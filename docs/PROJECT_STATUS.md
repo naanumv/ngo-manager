@@ -1,7 +1,7 @@
 # NGO Manager — project status and handoff
 
 Read this first in any new conversation. Keep it updated after every change.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-10-18.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-10-19.
 
 ## What it is
 A native Android app (Kotlin, Jetpack Compose) that runs a whole NGO in one place: people,
@@ -54,15 +54,16 @@ Working name "NGO Manager"; the final visible name is still open.
   With both present, CI builds a signed, R8-shrunk release APK; otherwise a debug APK.
   The key must never be replaced (updates would stop installing). Owner keeps a backup of the file
   and the password.
+- Done 2026-10-19: key created (run 39156837171); build #4 is the first signed release APK (~1 MB).
 - Test builds reach the owner through the MNS bot: admin panel → NGO Manager, or /ngo
   (Render setting NGO_GITHUB_TOKEN: Actions read-only on ngo-manager).
 
 ## Next steps
 1. Feedback on build #2 from a low vision tester (large font + third-party app): pending.
-2. Permanent signing key (owner adds NGO_KEYSTORE_PASSWORD, runs Create signing key).
-3. Create the Firebase project (needs the key's SHA fingerprints) and add sign-in.
-4. Update system and Report a problem (from MNS TTS).
-5. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
+2. Create the Firebase project (needs the key's SHA-1 and SHA-256 fingerprints, shown in the summary
+   of the Create signing key run) and add sign-in.
+3. Update system and Report a problem (from MNS TTS).
+4. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
 
 ## Reminders
 - MNS bot: with its next change, add a "Settings" view to Diagnostics listing every Render setting
