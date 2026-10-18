@@ -1,0 +1,76 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Each GitHub build gets a higher number, so a newer build always installs over an older one.
+val buildNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+
+android {
+    namespace = "mv.mns.ngo"
+    compileSdk = 36
+
+    defaultConfig {
+        // Permanent: Android identifies the app by this. Never change it.
+        applicationId = "mv.mns.ngo"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = buildNumber
+        versionName = "0.1.$buildNumber"
+    }
+
+    buildTypes {
+        release {
+            // R8 shrinks and obfuscates the code, which also makes reverse engineering harder.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    // Lets Android 13+ list the app's languages in the phone's own language settings.
+    androidResources {
+        generateLocaleConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2025.01.00")
+    implementation(composeBom)
+    testImplementation(composeBom)
+
+    implementation("androidx.core:core-ktx:1.15.0")
+    // AppCompat provides in-app language switching on Android versions older than 13.
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-core")
+
+    // Gives screen tests an empty activity to host each screen.
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test.ext:junit:1.2.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+}

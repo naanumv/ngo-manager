@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Must match the background colours in ui/theme/Theme.kt, so the app opens without a flash. -->
+    <color name="window_background">#FFEFF1F8</color>
+    <color name="ic_launcher_background">#FF2F4AA8</color>
+</resources>

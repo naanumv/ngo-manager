@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All texts shown to people. Every language has its own copy of this file (values-dv for Dhivehi).
+     A text missing from a language falls back to this English file automatically. -->
+<resources>
+    <string name="app_name">NGO Manager</string>
+    <string name="welcome_tagline">Your organisation, all in one place.</string>
+
+    <string name="welcome_highlights">What you can do</string>
+    <string name="highlight_people">Members, positions and committees</string>
+    <string name="highlight_work">Meetings, activities, classes and tasks</string>
+    <string name="highlight_finance">Finance, budgets and reports</string>
+    <string name="highlight_safe">Only people you allow can see your organisation\'s information</string>
+    <string name="highlight_access">Made for TalkBack, large text and magnification</string>
+
+    <string name="language_heading">Language</string>
+
+    <string name="sign_in_coming">Signing in comes in the next version.</string>
+    <string name="version_label">Version %1$s</string>
+</resources>

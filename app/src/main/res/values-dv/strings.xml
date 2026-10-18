@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dhivehi texts. Written naturally, not word for word. -->
+<resources>
+    <string name="app_name">NGO Manager</string>
+    <string name="welcome_tagline">ތިބާގެ ޖަމްޢިއްޔާގެ ހުރިހާ ކަމެއް، އެއް ތަނެއްގައި.</string>
+
+    <string name="welcome_highlights">ކުރެވޭނެ ކަންތައްތައް</string>
+    <string name="highlight_people">މެންބަރުން، މަޤާމުތަކާއި ކޮމިޓީތައް</string>
+    <string name="highlight_work">ބައްދަލުވުންތަކާއި ހަރަކާތްތައް، ކްލާސްތަކާއި މަސައްކަތްތައް</string>
+    <string name="highlight_finance">ފައިސާގެ ކަންތައްތަކާއި ބަޖެޓް، އަދި ރިޕޯޓުތައް</string>
+    <string name="highlight_safe">ޖަމްޢިއްޔާގެ މަޢުލޫމާތު ފެންނާނީ ތިބާ ހުއްދަ ދޭ މީހުންނަށް އެކަނި</string>
+    <string name="highlight_access">ޓޯކްބެކާއި ބޮޑު އަކުރާއި، ސްކްރީން ބޮޑުކޮށްގެން ބޭނުންކުރެވޭގޮތަށް ހަދާފައި</string>
+
+    <string name="language_heading">ބަސް</string>
+
+    <string name="sign_in_coming">ސައިން އިން ވުމުގެ ފުރުޞަތު ލިބޭނީ ދެން ނެރޭ ވަރޝަނުގައި.</string>
+    <string name="version_label">ވަރޝަން %1$s</string>
+</resources>
