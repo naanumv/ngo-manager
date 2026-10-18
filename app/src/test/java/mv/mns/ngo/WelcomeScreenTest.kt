@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import mv.mns.ngo.ui.theme.NgoTheme
 import mv.mns.ngo.ui.welcome.WelcomeScreen
 import org.junit.Assert.assertEquals
@@ -53,7 +54,7 @@ class WelcomeScreenTest {
         val picked = mutableListOf<String>()
         show(onSelect = { picked += it })
         compose.onNode(hasText("English") and isRadioButton).assertIsSelected()
-        compose.onNode(hasText("ދިވެހި") and isRadioButton).assertIsNotSelected().performClick()
+        compose.onNode(hasText("ދިވެހި") and isRadioButton).assertIsNotSelected().performScrollTo().performClick()
         assertEquals(listOf("dv"), picked)
     }
 
@@ -61,7 +62,7 @@ class WelcomeScreenTest {
     fun choosingTheCurrentLanguageDoesNothing() {
         val picked = mutableListOf<String>()
         show(onSelect = { picked += it })
-        compose.onNode(hasText("English") and isRadioButton).performClick()
+        compose.onNode(hasText("English") and isRadioButton).performScrollTo().performClick()
         assertEquals(emptyList<String>(), picked)
     }
 
