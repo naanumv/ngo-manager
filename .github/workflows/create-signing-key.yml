@@ -1,0 +1,57 @@
+name: Create signing key (one time)
+
+# Creates the app's permanent signing key, locked with the NGO_KEYSTORE_PASSWORD secret, and saves it
+# in signing/ngo-release.jks. Run once by hand (Actions > Create signing key > Run workflow).
+# The password never appears in the log or the repository; the key file is useless without it.
+# Refuses to run if a key already exists: replacing it would stop updates installing over the old app.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Create the key
+        env:
+          NGO_KEYSTORE_PASSWORD: ${{ secrets.NGO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -f signing/ngo-release.jks ]; then
+            echo "::error::A signing key already exists. It must never be replaced."
+            exit 1
+          fi
+          if [ ${#NGO_KEYSTORE_PASSWORD} -lt 20 ]; then
+            echo "::error::The NGO_KEYSTORE_PASSWORD secret is missing or shorter than 20 characters."
+            exit 1
+          fi
+          mkdir -p signing
+          keytool -genkeypair -noprompt -storetype PKCS12 -keystore signing/ngo-release.jks \
+            -alias ngo -keyalg RSA -keysize 4096 -validity 36500 \
+            -dname "CN=MNS Technologies, O=MNS Technologies, C=MV" \
+            -storepass:env NGO_KEYSTORE_PASSWORD -keypass:env NGO_KEYSTORE_PASSWORD
+          {
+            echo "Signing key created. Fingerprints (public, needed for Firebase and Google sign-in):"
+            echo '```'
+            keytool -list -v -keystore signing/ngo-release.jks -alias ngo -storepass:env NGO_KEYSTORE_PASSWORD \
+              | grep -E "SHA1:|SHA256:"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the key in the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signing/ngo-release.jks
+          git commit -m "Add the permanent signing key (locked by the NGO_KEYSTORE_PASSWORD secret)"
+          git push

@@ -4,6 +4,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Permanent signing: the key is in signing/, locked by a password that only exists as the GitHub
+// secret NGO_KEYSTORE_PASSWORD. Without it (or before the key exists) only debug builds are made.
+val releasePassword: String? = System.getenv("NGO_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val releaseKey = rootProject.file("signing/ngo-release.jks")
+
 // Each GitHub build gets a higher number, so a newer build always installs over an older one.
 val buildNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
@@ -20,12 +25,25 @@ android {
         versionName = "0.1.$buildNumber"
     }
 
+    signingConfigs {
+        if (releasePassword != null && releaseKey.exists()) {
+            create("release") {
+                storeFile = releaseKey
+                storeType = "PKCS12"
+                storePassword = releasePassword
+                keyAlias = "ngo"
+                keyPassword = releasePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             // R8 shrinks and obfuscates the code, which also makes reverse engineering harder.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

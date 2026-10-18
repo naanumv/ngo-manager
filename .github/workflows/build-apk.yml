@@ -39,13 +39,22 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      # Signing with a permanent key is added in a later step; until then builds are debug-signed.
-      # assembleRelease still runs, so problems with code shrinking (R8) show up early.
       - name: Test and build
+        env:
+          NGO_KEYSTORE_PASSWORD: ${{ secrets.NGO_KEYSTORE_PASSWORD }}
         run: |
-          gradle --no-daemon clean testDebugUnitTest assembleDebug assembleRelease
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/NGO-Manager-0.1.${GITHUB_RUN_NUMBER}-debug.apk"
+          if [ -n "$NGO_KEYSTORE_PASSWORD" ] && [ -f signing/ngo-release.jks ]; then
+            # Tests run on the debug variant, which holds the test-only screen host (ui-test-manifest).
+            gradle --no-daemon clean testDebugUnitTest assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "out/NGO-Manager-0.1.${GITHUB_RUN_NUMBER}.apk"
+            echo "Signed release APK built with the permanent key."
+          else
+            echo "::warning::No permanent signing key yet. Building a debug APK (temporary signature)."
+            # assembleRelease still runs, so problems with code shrinking (R8) show up early.
+            gradle --no-daemon clean testDebugUnitTest assembleDebug assembleRelease
+            cp app/build/outputs/apk/debug/app-debug.apk "out/NGO-Manager-0.1.${GITHUB_RUN_NUMBER}-debug.apk"
+          fi
 
       - name: Report test failures
         if: failure()

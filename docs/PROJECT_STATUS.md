@@ -49,10 +49,21 @@ Working name "NGO Manager"; the final visible name is still open.
 - GitHub Actions .github/workflows/build-apk.yml: unit tests, debug and release builds on every
   push to main. Artifact NGO-Manager-APK. versionCode = run number, versionName 0.1.<run>.
 - compileSdk/targetSdk 36, minSdk 24, AGP 8.10.1, Kotlin 2.0.21, Gradle 8.11.1, Compose BOM 2025.01.00.
-- Not yet: permanent signing key (debug-signed until then).
+- Permanent signing: signing/ngo-release.jks (PKCS12, alias ngo), created once by
+  .github/workflows/create-signing-key.yml and locked by the GitHub secret NGO_KEYSTORE_PASSWORD.
+  With both present, CI builds a signed, R8-shrunk release APK; otherwise a debug APK.
+  The key must never be replaced (updates would stop installing). Owner keeps a backup of the file
+  and the password.
+- Test builds reach the owner through the MNS bot: admin panel → NGO Manager, or /ngo
+  (Render setting NGO_GITHUB_TOKEN: Actions read-only on ngo-manager).
 
 ## Next steps
-1. Confirm the first build passes and the welcome screen works with TalkBack and large text.
-2. Create the Firebase project (owner steps, one at a time) and add sign-in.
-3. Permanent signing key, update system and Report a problem (from MNS TTS).
-4. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
+1. Feedback on build #2 from a low vision tester (large font + third-party app): pending.
+2. Permanent signing key (owner adds NGO_KEYSTORE_PASSWORD, runs Create signing key).
+3. Create the Firebase project (needs the key's SHA fingerprints) and add sign-in.
+4. Update system and Report a problem (from MNS TTS).
+5. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
+
+## Reminders
+- MNS bot: with its next change, add a "Settings" view to Diagnostics listing every Render setting
+  with a plain explanation and whether it is set and working (never its value).
