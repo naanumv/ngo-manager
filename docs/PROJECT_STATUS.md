@@ -55,8 +55,11 @@ Working name "NGO Manager"; the final visible name is still open.
   every record carries updatedBy/updatedAt checked against the server time.
 - firebase/firestore.indexes.json — account email searchable across organisations ("my organisations").
 - firebase/tests/rules.test.js — the promises, tested on the emulator by .github/workflows/rules-tests.yml.
-- Not yet deployed to the real database (it is still fully locked). Deployment from GitHub needs a
-  service account with the "Firebase Rules Admin" role only (next setup step).
+- Installed automatically by the deploy job of rules-tests.yml after all tests pass (main only), as the
+  robot account github-rules-deploy-861@ngo-manager-9af98.iam.gserviceaccount.com with roles Firebase
+  Rules Admin, Cloud Datastore Index Admin, Service Usage Consumer (no data access). Its key is the
+  GitHub secret FIREBASE_SERVICE_ACCOUNT, created 2026-10-19; replace it yearly. An unused account
+  github-rules-deploy@ (no roles, no keys) can be deleted.
 
 ## Code map (app/src/main/java/mv/mns/ngo)
 - MainActivity.kt — single activity; picks Welcome / Confirm email / Signed in from the sign-in state.

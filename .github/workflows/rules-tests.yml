@@ -1,4 +1,4 @@
-name: Test database rules
+name: Test and install database rules
 
 # Proves the security rules keep their promises (who can see or change what), using Google's
 # emulator: a private, temporary copy of the database. Nothing touches the real database.
@@ -57,3 +57,33 @@ jobs:
                   note(log, open(log, errors="replace").read()[-3000:])
               note("no results", "The tests did not run; the emulator may not have started.")
           PY
+
+  # Installs the tested rules and indexes on the real database. Runs only after every test above
+  # has passed, so rules that break a promise never reach the real data.
+  deploy:
+    needs: rules
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: firebase/tests/package-lock.json
+
+      # The robot account github-rules-deploy-861 may only manage rules and indexes; it cannot read data.
+      - name: Sign in as the rules robot
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Install the rules and indexes
+        working-directory: firebase/tests
+        run: |
+          npm ci --no-audit --no-fund
+          npx firebase deploy --config ../../firebase.json --project ngo-manager-9af98 \
+            --only firestore:rules,firestore:indexes --non-interactive
