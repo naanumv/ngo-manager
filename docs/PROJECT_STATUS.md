@@ -34,11 +34,12 @@ Working name "NGO Manager"; the final visible name is still open.
   and display size and with magnification; no fixed heights.
 - Every part must make sense when TalkBack reads it alone, in reading order: no "or ...", "above",
   "on the right" that only work visually. Each group starts with a heading that says what it is.
-- Text fields: always ui/Components.kt TextInput (never OutlinedTextField directly). The field has no
-  inner parts (label, help/error line and buttons such as "Show password" are drawn outside it) and
-  carries its own name. Reason: Material's labelled field merges its inner parts, and Android then
-  drops the field's name, so TalkBack said only "edit box" (found in Compose's source, 2026-10-19).
-  SignInScreensTest checks that exact condition.
+- Screen readers: the app must work with TalkBack AND other screen readers such as Jieshuo (the owner
+  uses both). Test with both.
+- Text fields: always ui/TextInput.kt TextInput (never a Compose text field). It is Android's own
+  EditText with a real hint (its name for every screen reader), the visible label above it, errors
+  reported as the field's error and read out by a status line. Reason (2026-10-19): Compose's field
+  has no real hint; TalkBack coped after fixes, Jieshuo still heard an unnamed "edit box".
 - Contrast at least 4.5:1 in light and dark (palette in ui/theme/Theme.kt).
 - allowBackup stays off (organisation data must not go into phone backups).
 - No permission is added unless a built feature uses it.
@@ -85,7 +86,7 @@ Working name "NGO Manager"; the final visible name is still open.
 - Languages.kt — supported languages, current choice, switching.
 - ui/theme/Theme.kt — colours, light and dark.
 - ui/Components.kt — Page (scrolling screen), Notice + StatusText (spoken status), SectionTitle
-  (heading), Section (card), InfoRow (one-focus row), TextInput (text field TalkBack always names).
+  (heading), Section (card), InfoRow (one-focus row). ui/TextInput.kt — the text field every screen reader names.
 - ui/welcome/WelcomeScreen.kt — first screen: introduction and language choice.
 - Tests (app/src/test): LanguagesTest, WelcomeScreenTest, SignInInputTest, SignInScreensTest,
   MyOrganisationsTest, PlatformScreenTest (Robolectric).

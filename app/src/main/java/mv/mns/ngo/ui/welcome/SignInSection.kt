@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -20,21 +18,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.auth.SignInInput
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.InputFocus
+import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.TextInput
 
 /**
@@ -59,15 +53,15 @@ fun SignInSection(
     var showPassword by remember { mutableStateOf(false) }
     var emailError by remember { mutableStateOf<Int?>(null) }
     var passwordError by remember { mutableStateOf<Int?>(null) }
-    val emailFocus = remember { FocusRequester() }
-    val passwordFocus = remember { FocusRequester() }
+    val emailFocus = remember { InputFocus() }
+    val passwordFocus = remember { InputFocus() }
 
     fun submit() {
         emailError = SignInInput.emailProblem(email)
         passwordError = if (creating) SignInInput.newPasswordProblem(password) else SignInInput.passwordProblem(password)
         when {
-            emailError != null -> emailFocus.requestFocus()
-            passwordError != null -> passwordFocus.requestFocus()
+            emailError != null -> emailFocus.request()
+            passwordError != null -> passwordFocus.request()
             creating -> onCreateAccount(email, password)
             else -> onSignIn(email, password)
         }
@@ -100,11 +94,11 @@ fun SignInSection(
                 value = email,
                 onValueChange = { email = it; emailError = null },
                 label = stringResource(R.string.email_label),
+                kind = InputKind.Email,
                 error = emailError?.let { stringResource(it) },
                 enabled = !busy,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
-                modifier = Modifier.focusRequester(emailFocus)
+                focus = emailFocus,
+                onNext = { passwordFocus.request(showKeyboard = true) }
             )
 
             val showText = stringResource(R.string.show_password)
@@ -113,13 +107,12 @@ fun SignInSection(
                 value = password,
                 onValueChange = { password = it; passwordError = null },
                 label = stringResource(if (creating) R.string.new_password_label else R.string.password_label),
+                kind = InputKind.Password,
                 error = passwordError?.let { stringResource(it) },
                 enabled = !busy,
-                secret = true,
-                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                modifier = Modifier.focusRequester(passwordFocus),
+                showSecret = showPassword,
+                focus = passwordFocus,
+                onDone = { submit() },
                 below = {
                     TextButton(onClick = { showPassword = !showPassword }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(if (showPassword) hideText else showText)
@@ -146,7 +139,7 @@ fun SignInSection(
                 TextButton(
                     onClick = {
                         emailError = SignInInput.emailProblem(email)
-                        if (emailError != null) emailFocus.requestFocus() else onForgotPassword(email)
+                        if (emailError != null) emailFocus.request() else onForgotPassword(email)
                     },
                     enabled = !busy,
                     modifier = Modifier.heightIn(min = 48.dp)

@@ -4,14 +4,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
+import android.text.InputType
+import androidx.activity.ComponentActivity
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.account.ConfirmEmailScreen
@@ -30,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
 class SignInScreensTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
     private val calls = mutableListOf<String>()
@@ -52,10 +51,6 @@ class SignInScreensTest {
         }
     }
 
-    // A field is found by the name TalkBack hears (its label, then what was typed).
-    private fun field(label: String) =
-        compose.onNode(hasSetTextAction() and hasContentDescription(label, substring = true)).performScrollTo()
-
     // Buttons only: "Sign in" is both the section heading and the button.
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
 
@@ -76,32 +71,24 @@ class SignInScreensTest {
         compose.onNode(hasText("Create an account with your email") and isHeading).assertExists()
     }
 
-    // TalkBack reads an edit field's own description, not the label text drawn next to it, so the
-    // field itself must carry its label (and, once typed, the value, but never the password).
-    private fun fieldNamed(description: String) =
-        compose.onNode(hasSetTextAction() and hasContentDescription(description), useUnmergedTree = true)
-
     @Test
-    fun fieldsTellTalkBackWhatTheyAreFor() {
+    fun everyScreenReaderIsToldWhatEachFieldIsFor() {
         showSignIn()
-        fieldNamed("Email").assertExists()
-        fieldNamed("Password").assertExists()
-        field("Email").performTextInput("aminath@bvism.mv")
-        field("Password").performTextInput("secret12")
-        fieldNamed("Email, aminath@bvism.mv").assertExists()
-        fieldNamed("Password").assertExists()
-        compose.onNode(hasContentDescription("secret12", substring = true), useUnmergedTree = true).assertDoesNotExist()
+        // The hint is the name every screen reader reads for an edit field (TalkBack, Jieshuo...).
+        assertEquals("Email", compose.field("Email").forScreenReaders().hintText.toString())
+        assertEquals("Password", compose.field("Password").forScreenReaders().hintText.toString())
+        // The password field hides what is typed, also from screen readers.
+        assertTrue(compose.field("Password").forScreenReaders().isPassword)
+        compose.type("Email", "aminath@bvism.mv")
+        assertEquals("aminath@bvism.mv", compose.field("Email").text.toString())
+        assertEquals("Email", compose.field("Email").forScreenReaders().hintText.toString())
     }
 
     @Test
-    fun fieldsKeepTheirNameWhenHandedToTalkBack() {
+    fun theKeyboardSuitsEachField() {
         showSignIn()
-        // Android drops a field's name if the field merges inner parts (as Material's labelled
-        // field does). This is the exact condition it checks, so the name always reaches TalkBack.
-        for (name in listOf("Email", "Password")) {
-            val node = fieldNamed(name).fetchSemanticsNode()
-            assertTrue("$name field has inner parts", !node.config.isMergingSemanticsOfDescendants || node.children.isEmpty())
-        }
+        val email = compose.field("Email").inputType
+        assertEquals(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, email and InputType.TYPE_MASK_VARIATION)
     }
 
     @Test
@@ -109,21 +96,24 @@ class SignInScreensTest {
         showSignIn()
         tap("Show password")
         compose.onNode(hasText("Hide password") and hasClickAction()).assertExists()
+        assertTrue(!compose.field("Password").forScreenReaders().isPassword)
     }
 
     @Test
     fun emptyFormExplainsTheProblemAndSendsNothing() {
         showSignIn()
         tap("Sign in")
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Please enter your email.")).assertExists()
+        // Told by the field itself and by a status line that is read out when it appears.
+        assertEquals("Please enter your email.", compose.field("Email").forScreenReaders().error)
+        compose.onNodeWithText("Please enter your email.").assertExists()
         assertEquals(emptyList<String>(), calls)
     }
 
     @Test
     fun validEmailAndPasswordSignIn() {
         showSignIn()
-        field("Email").performTextInput("aminath@bvism.mv")
-        field("Password").performTextInput("secret12")
+        compose.type("Email", "aminath@bvism.mv")
+        compose.type("Password", "secret12")
         tap("Sign in")
         assertEquals(listOf("signIn:aminath@bvism.mv:secret12"), calls)
     }
@@ -132,17 +122,18 @@ class SignInScreensTest {
     fun newAccountNeedsALongerPassword() {
         showSignIn()
         tap("New here? Create an account")
-        field("Email").performTextInput("aminath@bvism.mv")
-        field("Choose a password (at least 8 characters)").performTextInput("short")
+        compose.type("Email", "aminath@bvism.mv")
+        compose.type("Choose a password (at least 8 characters)", "short")
         tap("Create account")
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Please use at least 8 characters.")).assertExists()
+        assertEquals("Please use at least 8 characters.",
+            compose.field("Choose a password (at least 8 characters)").forScreenReaders().error)
         assertEquals(emptyList<String>(), calls)
     }
 
     @Test
     fun forgotPasswordUsesTheTypedEmail() {
         showSignIn()
-        field("Email").performTextInput("aminath@bvism.mv")
+        compose.type("Email", "aminath@bvism.mv")
         tap("Forgot your password?")
         assertEquals(listOf("reset:aminath@bvism.mv"), calls)
     }

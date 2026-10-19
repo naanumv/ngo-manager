@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -23,15 +21,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.data.RegisterInput
@@ -41,6 +34,8 @@ import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.InputFocus
+import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.TextInput
 
 /** The registered organisations, as loaded from the server. */
@@ -144,15 +139,15 @@ private fun RegisterForm(
     var owner by rememberSaveable { mutableStateOf("") }
     var nameError by remember { mutableStateOf<Int?>(null) }
     var ownerError by remember { mutableStateOf<Int?>(null) }
-    val nameFocus = remember { FocusRequester() }
-    val ownerFocus = remember { FocusRequester() }
+    val nameFocus = remember { InputFocus() }
+    val ownerFocus = remember { InputFocus() }
 
     fun submit() {
         nameError = RegisterInput.nameProblem(name, existing)
         ownerError = RegisterInput.ownerProblem(owner)
         when {
-            nameError != null -> nameFocus.requestFocus()
-            ownerError != null -> ownerFocus.requestFocus()
+            nameError != null -> nameFocus.request()
+            ownerError != null -> ownerFocus.request()
             else -> onRegister(name, owner) { name = ""; owner = "" }
         }
     }
@@ -163,23 +158,22 @@ private fun RegisterForm(
                 value = name,
                 onValueChange = { name = it; nameError = null },
                 label = stringResource(R.string.org_name_label),
+                kind = InputKind.Words,
                 error = nameError?.let { stringResource(it) },
                 enabled = !busy,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { ownerFocus.requestFocus() }),
-                modifier = Modifier.focusRequester(nameFocus)
+                focus = nameFocus,
+                onNext = { ownerFocus.request(showKeyboard = true) }
             )
             TextInput(
                 value = owner,
                 onValueChange = { owner = it; ownerError = null },
                 label = stringResource(R.string.first_owner_label),
+                kind = InputKind.Email,
                 error = ownerError?.let { stringResource(it) },
-                // The explanation stays visible under the field until there is an error to show.
                 help = stringResource(R.string.first_owner_help),
                 enabled = !busy,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                modifier = Modifier.focusRequester(ownerFocus)
+                focus = ownerFocus,
+                onDone = { submit() }
             )
             Button(
                 onClick = { submit() },

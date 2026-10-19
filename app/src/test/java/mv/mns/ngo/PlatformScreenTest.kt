@@ -4,17 +4,16 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
+import androidx.activity.ComponentActivity
 import mv.mns.ngo.data.RegisterInput
 import mv.mns.ngo.data.RegisteredOrganisation
 import mv.mns.ngo.ui.Notice
@@ -32,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 class PlatformScreenTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
     private val calls = mutableListOf<String>()
@@ -56,11 +55,9 @@ class PlatformScreenTest {
         }
     }
 
-    // A field is found by the name TalkBack hears (its label, then what was typed).
-    private fun field(label: String) =
-        compose.onNode(hasSetTextAction() and hasContentDescription(label, substring = true)).performScrollTo()
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
-    private fun error(text: String) = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Error, text))
+    // The problem is shown under the field and read out when it appears.
+    private fun error(text: String) = compose.onNodeWithText(text)
 
     @Test
     fun headingsLetTalkBackJumpBetweenParts() {
@@ -75,14 +72,15 @@ class PlatformScreenTest {
         show()
         tap("Register")
         error("Please enter the organisation's name.").assertExists()
+        assertEquals("Please enter the organisation's name.", compose.field("Organisation name").forScreenReaders().error)
         assertEquals(emptyList<String>(), calls)
     }
 
     @Test
     fun aNameAlreadyRegisteredIsRefused() {
         show()
-        field("Organisation name").performTextInput(" bvism ")
-        field("First owner's email").performTextInput("someone@bvism.mv")
+        compose.type("Organisation name", " bvism ")
+        compose.type("First owner's email", "someone@bvism.mv")
         tap("Register")
         error("An organisation with this name is already registered.").assertExists()
         assertEquals(emptyList<String>(), calls)
@@ -91,8 +89,8 @@ class PlatformScreenTest {
     @Test
     fun aBadOwnerEmailIsExplained() {
         show()
-        field("Organisation name").performTextInput("Reading Club")
-        field("First owner's email").performTextInput("not an email")
+        compose.type("Organisation name", "Reading Club")
+        compose.type("First owner's email", "not an email")
         tap("Register")
         error("This email doesn't look right. Please check it.").assertExists()
         assertEquals(emptyList<String>(), calls)
@@ -101,10 +99,18 @@ class PlatformScreenTest {
     @Test
     fun aValidFormRegisters() {
         show()
-        field("Organisation name").performTextInput("Reading Club")
-        field("First owner's email").performTextInput("Head@Club.mv")
+        compose.type("Organisation name", "Reading Club")
+        compose.type("First owner's email", "Head@Club.mv")
         tap("Register")
         assertEquals(listOf("register:Reading Club:Head@Club.mv"), calls)
+    }
+
+    @Test
+    fun fieldsAreNamedForScreenReaders_andTheHelpIsReadOnce() {
+        show()
+        assertEquals("Organisation name", compose.field("Organisation name").forScreenReaders().hintText.toString())
+        assertEquals("First owner's email", compose.field("First owner's email").forScreenReaders().hintText.toString())
+        compose.onAllNodesWithText("This person becomes the owner and can give others access.").assertCountEquals(1)
     }
 
     @Test
