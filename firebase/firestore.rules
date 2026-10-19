@@ -12,6 +12,7 @@ rules_version = '2';
 // - organizations/{org}/auditLog/{entry} history of changes; can only be added to, never edited
 // - users/{uid}                          a person's own settings, private to them
 // - directory/{code}                     the few public facts the app needs to find an organisation
+// - platformAdmins/{email}               who may register organisations (changed only in the console)
 //
 // Everything not matched below is denied.
 
@@ -35,10 +36,13 @@ service cloud.firestore {
       return request.auth.token.email.lower();
     }
 
-    // Set only by the server (custom claim). Lets someone register organisations and invite their
-    // first owner, but gives no access to any organisation's members, finance or other records.
+    // The platform admins' confirmed emails are listed in platformAdmins/{email}. That list can only
+    // be changed in the Firebase console (see the match below), never from the app. Platform admins
+    // register organisations and invite their first owner, but get no access to any organisation's
+    // members, finance or other records.
     function platformAdmin() {
-      return signedIn() && request.auth.token.platformAdmin == true;
+      return confirmed()
+        && exists(/databases/$(database)/documents/platformAdmins/$(myEmail()));
     }
 
     function orgPath(org) {
@@ -168,6 +172,12 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // ---- Platform admins: each can see their own entry; nobody can change the list from the app.
+    match /platformAdmins/{email} {
+      allow read: if confirmed() && email == myEmail();
+      allow write: if false;
     }
 
     // ---- Directory --------------------------------------------------------------------------

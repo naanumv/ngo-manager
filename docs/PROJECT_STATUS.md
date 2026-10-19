@@ -49,8 +49,8 @@ Working name "NGO Manager"; the final visible name is still open.
 ## Database rules (firebase/)
 - firebase/firestore.rules — access decided by the rules, with no server: organizations/{org}/accounts/{email}
   lists who may use the app (keyed by confirmed lower-case email) with owner flag and permissions.
-  Owners can do everything; others what their permissions list allows. Platform admin (custom claim
-  platformAdmin) registers organisations, invites the first owner and sets status/modules, but cannot
+  Owners can do everything; others what their permissions list allows. Platform admin (confirmed email listed in
+  platformAdmins/{email}, editable only in the Firebase console) registers organisations, invites the first owner and sets status/modules, but cannot
   read people or other records. Records are archived, never deleted; audit log is append-only;
   every record carries updatedBy/updatedAt checked against the server time.
 - firebase/firestore.indexes.json — account email searchable across organisations ("my organisations").

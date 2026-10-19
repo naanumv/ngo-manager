@@ -25,7 +25,7 @@ const member = { uid: "u_member", email: "member@bvism.mv", email_verified: true
 const formerMember = { uid: "u_former", email: "former@bvism.mv", email_verified: true };
 const unconfirmed = { uid: "u_unconfirmed", email: "member@bvism.mv", email_verified: false };
 const stranger = { uid: "u_stranger", email: "stranger@gmail.com", email_verified: true };
-const platform = { uid: "u_platform", email: "admin@mns.mv", email_verified: true, platformAdmin: true };
+const platform = { uid: "u_platform", email: "admin@mns.mv", email_verified: true };
 
 const as = (person) => {
   const { uid, ...token } = person;
@@ -63,6 +63,7 @@ beforeEach(async () => {
     await setDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), account(member.email));
     await setDoc(doc(db, `organizations/${ORG}/accounts/${formerMember.email}`),
       account(formerMember.email, { active: false, permissions: ["people.view"] }));
+    await setDoc(doc(db, `platformAdmins/${platform.email}`), { addedBy: "console" });
     await setDoc(doc(db, `organizations/${ORG}/people/p1`), { name: "Aminath", updatedBy: "seed", updatedAt: new Date() });
     await setDoc(doc(db, `organizations/${OTHER}/people/p9`), { name: "Someone else", updatedBy: "seed", updatedAt: new Date() });
   });
@@ -199,6 +200,16 @@ describe("platform admin", () => {
 
   it("an organisation cannot unsuspend itself or give itself modules", async () => {
     await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}`), { modules: ["people", "finance"] }));
+  });
+
+  it("nobody can add themselves to the platform admins from the app", async () => {
+    await assertFails(setDoc(doc(as(owner), `platformAdmins/${owner.email}`), { addedBy: "me" }));
+    await assertFails(setDoc(doc(as(platform), `platformAdmins/${stranger.email}`), { addedBy: "me" }));
+  });
+
+  it("an unconfirmed email matching a platform admin gets no platform powers", async () => {
+    const fake = { uid: "u_fake", email: platform.email, email_verified: false };
+    await assertFails(setDoc(doc(as(fake), "organizations/org_fake2"), { name: "Fake", status: "active", modules: [] }));
   });
 
   it("only the platform admin can register organisations", async () => {
