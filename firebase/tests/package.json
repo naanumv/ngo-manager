@@ -1,0 +1,14 @@
+{
+  "name": "ngo-manager-rules-tests",
+  "private": true,
+  "description": "Automatic tests of the database security rules, run against the Firebase emulator.",
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --config ../../firebase.json --only firestore --project demo-ngo-manager \"node --test rules.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.1.0",
+    "firebase-tools": "^13.29.0"
+  }
+}

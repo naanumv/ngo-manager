@@ -1,0 +1,39 @@
+name: Test database rules
+
+# Proves the security rules keep their promises (who can see or change what), using Google's
+# emulator: a private, temporary copy of the database. Nothing touches the real database.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'firebase/**'
+      - 'firebase.json'
+      - '.github/workflows/rules-tests.yml'
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Java 21 (the emulator needs it)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: firebase/tests/package-lock.json
+
+      - name: Run the rules tests
+        working-directory: firebase/tests
+        run: |
+          npm ci --no-audit --no-fund
+          npm test

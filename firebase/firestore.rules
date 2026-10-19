@@ -1,0 +1,180 @@
+rules_version = '2';
+
+// Security rules for the NGO Manager database. They run on Google's servers for every read and
+// write, so a modified app or a stranger with a login still gets nothing it is not allowed.
+//
+// Model (also in docs/PROJECT_STATUS.md, "Database rules"):
+// - organizations/{org}                  one NGO: name, status, branding, enabled modules
+// - organizations/{org}/accounts/{email} who may use the app in that NGO and with which permissions,
+//                                        keyed by lower-case confirmed email. Written by the NGO's
+//                                        access managers.
+// - organizations/{org}/people/{person}  member records
+// - organizations/{org}/auditLog/{entry} history of changes; can only be added to, never edited
+// - users/{uid}                          a person's own settings, private to them
+// - directory/{code}                     the few public facts the app needs to find an organisation
+//
+// Everything not matched below is denied.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Who is asking ----------------------------------------------------------------------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Google accounts are confirmed by Google; email accounts after clicking the link.
+    function confirmed() {
+      return signedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // Set only by the server (custom claim). Lets someone register organisations and invite their
+    // first owner, but gives no access to any organisation's members, finance or other records.
+    function platformAdmin() {
+      return signedIn() && request.auth.token.platformAdmin == true;
+    }
+
+    function orgPath(org) {
+      return /databases/$(database)/documents/organizations/$(org);
+    }
+
+    function accountPath(org) {
+      return /databases/$(database)/documents/organizations/$(org)/accounts/$(myEmail());
+    }
+
+    function orgIsActive(org) {
+      return get(orgPath(org)).data.status == 'active';
+    }
+
+    // A confirmed email with access turned on, in an organisation that is not suspended.
+    function member(org) {
+      return confirmed()
+        && exists(accountPath(org))
+        && get(accountPath(org)).data.active == true
+        && orgIsActive(org);
+    }
+
+    function isOwner(org) {
+      return member(org) && get(accountPath(org)).data.owner == true;
+    }
+
+    // Owners can do everything in their organisation; others only what their permissions list says.
+    function can(org, permission) {
+      return member(org)
+        && (get(accountPath(org)).data.owner == true
+            || permission in get(accountPath(org)).data.permissions);
+    }
+
+    // Every saved record says who changed it and when; the time must be the server's own time.
+    function stamped() {
+      return request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // ---- Organisations ----------------------------------------------------------------------
+
+    match /organizations/{org} {
+      allow read: if member(org) || platformAdmin();
+
+      // Only the platform admin registers organisations; they start active.
+      allow create: if platformAdmin()
+        && request.resource.data.status == 'active'
+        && request.resource.data.name is string;
+
+      // The organisation manages its own profile; only the platform admin changes its status
+      // (active or suspended) or which modules it has.
+      allow update: if (can(org, 'org.manage')
+                          && !request.resource.data.diff(resource.data).affectedKeys()
+                                .hasAny(['status', 'modules']))
+                    || (platformAdmin()
+                          && request.resource.data.diff(resource.data).affectedKeys()
+                                .hasOnly(['status', 'modules', 'updatedAt', 'updatedBy']));
+
+      allow delete: if false;
+
+      // -- Who may use the app in this organisation --
+      match /accounts/{email} {
+        function ownerAccount(data) {
+          return data.owner == true;
+        }
+
+        function validAccount() {
+          return email == email.lower()
+            && request.resource.data.email == email
+            && request.resource.data.active is bool
+            && request.resource.data.owner is bool
+            && request.resource.data.permissions is list
+            && stamped();
+        }
+
+        // Each person can see their own access; access managers see everyone's.
+        allow read: if (confirmed() && email == myEmail()) || can(org, 'access.manage');
+
+        // The platform admin can only add the first owner of a new organisation.
+        allow create: if platformAdmin()
+          && validAccount()
+          && request.resource.data.owner == true
+          && !exists(/databases/$(database)/documents/organizations/$(org)/accounts/$(email));
+
+        // Access managers handle ordinary accounts. Only owners may create, change or remove an
+        // owner, and nobody can take away their own owner role (so there is always an owner).
+        allow create: if can(org, 'access.manage')
+          && validAccount()
+          && (!ownerAccount(request.resource.data) || isOwner(org));
+
+        allow update: if can(org, 'access.manage')
+          && validAccount()
+          && ((!ownerAccount(resource.data) && !ownerAccount(request.resource.data)) || isOwner(org))
+          && !(email == myEmail() && ownerAccount(resource.data) && !ownerAccount(request.resource.data));
+
+        // Accounts are turned off (active: false), never deleted, so history stays complete.
+        allow delete: if false;
+      }
+
+      // -- Member records --
+      match /people/{person} {
+        allow read: if can(org, 'people.view');
+        allow create, update: if can(org, 'people.edit') && stamped();
+        // Records are archived, never deleted.
+        allow delete: if false;
+      }
+
+      // -- History of changes: anyone working in the organisation adds entries about their own
+      //    actions; nobody can edit or delete an entry. --
+      match /auditLog/{entry} {
+        allow read: if can(org, 'audit.view');
+        allow create: if member(org)
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // A person finds the organisations they belong to by searching all accounts for their own
+    // email. Only entries for their own confirmed email can be read this way.
+    match /{path=**}/accounts/{email} {
+      allow read: if confirmed() && email == myEmail();
+    }
+
+    // ---- Personal settings --------------------------------------------------------------------
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // ---- Directory --------------------------------------------------------------------------
+
+    // Name and code of each organisation, so the app can find it. Nothing private is stored here.
+    match /directory/{code} {
+      allow read: if signedIn();
+      allow write: if platformAdmin();
+    }
+  }
+}

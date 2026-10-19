@@ -1,0 +1,226 @@
+// Automatic tests of firebase/firestore.rules against the Firebase emulator.
+// Each test states one promise the app makes about who can see or change what.
+// Run: npm test (from this folder). GitHub Actions runs them whenever the rules change.
+
+import { readFileSync } from "node:fs";
+import { after, before, beforeEach, describe, it } from "node:test";
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from "@firebase/rules-unit-testing";
+import {
+  collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
+} from "firebase/firestore";
+
+let env;
+
+const ORG = "org_bvism";
+const OTHER = "org_other";
+
+// People used in the tests (uid, email and whether the email is confirmed).
+const owner = { uid: "u_owner", email: "owner@bvism.mv", email_verified: true };
+const treasurer = { uid: "u_treasurer", email: "treasurer@bvism.mv", email_verified: true };
+const member = { uid: "u_member", email: "member@bvism.mv", email_verified: true };
+const formerMember = { uid: "u_former", email: "former@bvism.mv", email_verified: true };
+const unconfirmed = { uid: "u_unconfirmed", email: "member@bvism.mv", email_verified: false };
+const stranger = { uid: "u_stranger", email: "stranger@gmail.com", email_verified: true };
+const platform = { uid: "u_platform", email: "admin@mns.mv", email_verified: true, platformAdmin: true };
+
+const as = (person) => {
+  const { uid, ...token } = person;
+  return env.authenticatedContext(uid, token).firestore();
+};
+const nobody = () => env.unauthenticatedContext().firestore();
+
+const stamp = (person) => ({ updatedBy: person.uid, updatedAt: serverTimestamp() });
+
+function account(email, extra = {}) {
+  return { email, active: true, owner: false, permissions: [], updatedBy: "seed", updatedAt: new Date(), ...extra };
+}
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: "demo-ngo-manager",
+    firestore: { rules: readFileSync(new URL("../firestore.rules", import.meta.url), "utf8") },
+  });
+});
+
+after(async () => {
+  await env.cleanup();
+});
+
+// Fresh data before each test, written with the rules switched off.
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, `organizations/${ORG}`), { name: "BVISM", status: "active", modules: ["people"] });
+    await setDoc(doc(db, `organizations/${OTHER}`), { name: "Other NGO", status: "active", modules: ["people"] });
+    await setDoc(doc(db, `organizations/${ORG}/accounts/${owner.email}`), account(owner.email, { owner: true }));
+    await setDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`),
+      account(treasurer.email, { permissions: ["people.view", "access.manage"] }));
+    await setDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), account(member.email));
+    await setDoc(doc(db, `organizations/${ORG}/accounts/${formerMember.email}`),
+      account(formerMember.email, { active: false, permissions: ["people.view"] }));
+    await setDoc(doc(db, `organizations/${ORG}/people/p1`), { name: "Aminath", updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `organizations/${OTHER}/people/p9`), { name: "Someone else", updatedBy: "seed", updatedAt: new Date() });
+  });
+});
+
+describe("strangers and unconfirmed emails", () => {
+  it("someone not signed in sees nothing", async () => {
+    await assertFails(getDoc(doc(nobody(), `organizations/${ORG}`)));
+    await assertFails(getDoc(doc(nobody(), `organizations/${ORG}/people/p1`)));
+  });
+
+  it("a signed-in stranger sees nothing of an organisation", async () => {
+    await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}`)));
+    await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/people/p1`)));
+  });
+
+  it("an unconfirmed email gets nothing, even if it matches a member", async () => {
+    await assertFails(getDoc(doc(as(unconfirmed), `organizations/${ORG}`)));
+    await assertFails(getDoc(doc(as(unconfirmed), `organizations/${ORG}/accounts/${member.email}`)));
+  });
+});
+
+describe("members and permissions", () => {
+  it("a member with access can open the organisation", async () => {
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}`)));
+  });
+
+  it("a member without the permission cannot read member records", async () => {
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/people/p1`)));
+  });
+
+  it("a member with people.view can read member records, but not change them", async () => {
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/people/p1`)));
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/people/p1`), { name: "X", ...stamp(treasurer) }));
+  });
+
+  it("the owner can change member records, but only with an honest stamp", async () => {
+    const db = as(owner);
+    await assertSucceeds(updateDoc(doc(db, `organizations/${ORG}/people/p1`), { name: "Aminath Ali", ...stamp(owner) }));
+    await assertFails(updateDoc(doc(db, `organizations/${ORG}/people/p1`),
+      { name: "Fake", updatedBy: member.uid, updatedAt: serverTimestamp() }));
+  });
+
+  it("member records can never be deleted", async () => {
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/people/p1`)));
+  });
+
+  it("someone whose access was turned off loses everything at once", async () => {
+    await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}`)));
+    await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/people/p1`)));
+  });
+
+  it("members of one organisation never see another organisation", async () => {
+    await assertFails(getDoc(doc(as(owner), `organizations/${OTHER}`)));
+    await assertFails(getDoc(doc(as(owner), `organizations/${OTHER}/people/p9`)));
+  });
+
+  it("a suspended organisation is closed to its members", async () => {
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { status: "suspended" }));
+    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/people/p1`)));
+  });
+});
+
+describe("access management", () => {
+  it("everyone can see their own access", async () => {
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/accounts/${member.email}`)));
+  });
+
+  it("a member cannot see other people's access, or give themselves more", async () => {
+    const db = as(member);
+    await assertFails(getDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`)));
+    await assertFails(updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`),
+      { permissions: ["people.view"], ...stamp(member) }));
+  });
+
+  it("an access manager can give access to a new person", async () => {
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/accounts/new@bvism.mv`),
+      { email: "new@bvism.mv", active: true, owner: false, permissions: ["people.view"], ...stamp(treasurer) }));
+  });
+
+  it("an access manager who is not an owner cannot create or change owners", async () => {
+    const db = as(treasurer);
+    await assertFails(setDoc(doc(db, `organizations/${ORG}/accounts/boss@bvism.mv`),
+      { email: "boss@bvism.mv", active: true, owner: true, permissions: [], ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(db, `organizations/${ORG}/accounts/${owner.email}`), { active: false, ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { owner: true, ...stamp(treasurer) }));
+  });
+
+  it("an owner cannot remove their own owner role", async () => {
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/accounts/${owner.email}`), { owner: false, ...stamp(owner) }));
+  });
+
+  it("account emails must be lower case, so one person cannot have two entries", async () => {
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/accounts/New@BVISM.mv`),
+      { email: "New@BVISM.mv", active: true, owner: false, permissions: [], ...stamp(owner) }));
+  });
+
+  it("accounts are turned off, never deleted", async () => {
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/accounts/${member.email}`)));
+  });
+
+  it("a person can find all organisations they belong to, and only their own entries", async () => {
+    const mine = await assertSucceeds(getDocs(query(collectionGroup(as(member), "accounts"), where("email", "==", member.email))));
+    if (mine.size !== 1) throw new Error(`expected 1 organisation, got ${mine.size}`);
+    await assertFails(getDocs(query(collectionGroup(as(member), "accounts"), where("email", "==", owner.email))));
+  });
+});
+
+describe("platform admin", () => {
+  it("can register an organisation and invite its first owner", async () => {
+    const db = as(platform);
+    await assertSucceeds(setDoc(doc(db, "organizations/org_new"), { name: "New NGO", status: "active", modules: [] }));
+    await assertSucceeds(setDoc(doc(db, "organizations/org_new/accounts/head@new.mv"),
+      { email: "head@new.mv", active: true, owner: true, permissions: [], ...stamp(platform) }));
+  });
+
+  it("cannot read an organisation's member records", async () => {
+    await assertFails(getDoc(doc(as(platform), `organizations/${ORG}/people/p1`)));
+  });
+
+  it("cannot add ordinary accounts or a second owner to an existing organisation", async () => {
+    const db = as(platform);
+    await assertFails(setDoc(doc(db, `organizations/${ORG}/accounts/spy@mns.mv`),
+      { email: "spy@mns.mv", active: true, owner: false, permissions: ["people.view"], ...stamp(platform) }));
+    await assertFails(setDoc(doc(db, `organizations/${ORG}/accounts/${owner.email}`),
+      { email: owner.email, active: true, owner: true, permissions: [], ...stamp(platform) }));
+  });
+
+  it("can suspend an organisation, but not change its profile", async () => {
+    const db = as(platform);
+    await assertSucceeds(updateDoc(doc(db, `organizations/${ORG}`), { status: "suspended", ...stamp(platform) }));
+    await assertFails(updateDoc(doc(db, `organizations/${ORG}`), { name: "Renamed" }));
+  });
+
+  it("an organisation cannot unsuspend itself or give itself modules", async () => {
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}`), { modules: ["people", "finance"] }));
+  });
+
+  it("only the platform admin can register organisations", async () => {
+    await assertFails(setDoc(doc(as(owner), "organizations/org_fake"), { name: "Fake", status: "active", modules: [] }));
+  });
+});
+
+describe("history and personal settings", () => {
+  it("members add history entries about themselves only, and nobody can edit them", async () => {
+    const db = as(member);
+    await assertSucceeds(setDoc(doc(db, `organizations/${ORG}/auditLog/e1`), { by: member.uid, at: serverTimestamp(), what: "signed in" }));
+    await assertFails(setDoc(doc(db, `organizations/${ORG}/auditLog/e2`), { by: owner.uid, at: serverTimestamp(), what: "fake" }));
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/auditLog/e1`), { what: "changed" }));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/auditLog/e1`)));
+  });
+
+  it("personal settings are private to their owner", async () => {
+    await assertSucceeds(setDoc(doc(as(member), `users/${member.uid}`), { theme: "dark" }));
+    await assertFails(getDoc(doc(as(owner), `users/${member.uid}`)));
+  });
+
+  it("anything not described in the rules is denied", async () => {
+    await assertFails(setDoc(doc(as(owner), "secrets/x"), { a: 1 }));
+  });
+});

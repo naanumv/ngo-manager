@@ -46,6 +46,18 @@ Working name "NGO Manager"; the final visible name is still open.
 - To do: add the MNS Technologies Google account as a second project owner, then switch the
   support email to it.
 
+## Database rules (firebase/)
+- firebase/firestore.rules — access decided by the rules, with no server: organizations/{org}/accounts/{email}
+  lists who may use the app (keyed by confirmed lower-case email) with owner flag and permissions.
+  Owners can do everything; others what their permissions list allows. Platform admin (custom claim
+  platformAdmin) registers organisations, invites the first owner and sets status/modules, but cannot
+  read people or other records. Records are archived, never deleted; audit log is append-only;
+  every record carries updatedBy/updatedAt checked against the server time.
+- firebase/firestore.indexes.json — account email searchable across organisations ("my organisations").
+- firebase/tests/rules.test.js — the promises, tested on the emulator by .github/workflows/rules-tests.yml.
+- Not yet deployed to the real database (it is still fully locked). Deployment from GitHub needs a
+  service account with the "Firebase Rules Admin" role only (next setup step).
+
 ## Code map (app/src/main/java/mv/mns/ngo)
 - MainActivity.kt — single activity; picks Welcome / Confirm email / Signed in from the sign-in state.
 - auth/Auth.kt — Firebase sign-in (Google via Credential Manager, email and password, confirmation,
