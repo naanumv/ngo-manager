@@ -86,6 +86,8 @@ Working name "NGO Manager"; the final visible name is still open.
 ## Build
 - GitHub Actions .github/workflows/build-apk.yml: unit tests, debug and release builds on every
   push to main. Artifact NGO-Manager-APK. versionCode = run number, versionName 0.1.<run>.
+  A failed run explains itself in annotations (compile/R8 errors, Gradle's summary, failed tests),
+  because run logs can't always be downloaded.
 - compileSdk/targetSdk 36, minSdk 24, AGP 8.10.1, Kotlin 2.0.21, Gradle 8.11.1, Compose BOM 2025.01.00.
 - Permanent signing: signing/ngo-release.jks (PKCS12, alias ngo), created once by
   .github/workflows/create-signing-key.yml and locked by the GitHub secret NGO_KEYSTORE_PASSWORD.
