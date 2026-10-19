@@ -10,7 +10,8 @@ import {
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import {
-  collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
+  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
+  writeBatch,
 } from "firebase/firestore";
 
 let env;
@@ -186,6 +187,34 @@ describe("platform admin", () => {
     await assertSucceeds(setDoc(doc(db, "organizations/org_new"), { name: "New NGO", status: "active", modules: [] }));
     await assertSucceeds(setDoc(doc(db, "organizations/org_new/accounts/head@new.mv"),
       { email: "head@new.mv", active: true, owner: true, permissions: [], ...stamp(platform) }));
+  });
+
+  it("registers an organisation, its public name, first owner and history entry in one step", async () => {
+    const db = as(platform);
+    const batch = writeBatch(db);
+    batch.set(doc(db, "organizations/org_new"),
+      { name: "New NGO", status: "active", modules: [], firstOwner: "head@new.mv", ...stamp(platform) });
+    batch.set(doc(db, "directory/org_new"), { name: "New NGO" });
+    batch.set(doc(db, "organizations/org_new/accounts/head@new.mv"),
+      { email: "head@new.mv", active: true, owner: true, permissions: [], ...stamp(platform) });
+    batch.set(doc(db, "organizations/org_new/auditLog/e1"),
+      { by: platform.uid, byEmail: platform.email, as: "platform", action: "organisation.registered", at: serverTimestamp() });
+    await assertSucceeds(batch.commit());
+    // The platform's actions show in the organisation's history, but the platform cannot read it.
+    await assertFails(getDocs(collection(db, "organizations/org_new/auditLog")));
+  });
+
+  it("can list all organisations; members cannot", async () => {
+    const all = await assertSucceeds(getDocs(collection(as(platform), "organizations")));
+    if (all.size !== 2) throw new Error(`expected 2 organisations, got ${all.size}`);
+    await assertFails(getDocs(collection(as(owner), "organizations")));
+  });
+
+  it("records pausing in the organisation's history, about itself only", async () => {
+    await assertSucceeds(setDoc(doc(as(platform), `organizations/${ORG}/auditLog/p1`),
+      { by: platform.uid, as: "platform", action: "organisation.paused", at: serverTimestamp() }));
+    await assertFails(setDoc(doc(as(platform), `organizations/${ORG}/auditLog/p2`),
+      { by: owner.uid, as: "platform", action: "organisation.paused", at: serverTimestamp() }));
   });
 
   it("cannot read an organisation's member records", async () => {

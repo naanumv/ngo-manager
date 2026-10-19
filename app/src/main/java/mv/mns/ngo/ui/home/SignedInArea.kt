@@ -15,33 +15,56 @@ import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.data.MyOrganisationsSource
+import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.PlatformSource
+import mv.mns.ngo.ui.platform.PlatformArea
+import java.util.Locale
 
 /**
  * Everything after sign-in: finds the person's organisations, opens one straight away when the
  * choice is obvious (fewer steps), otherwise lets them choose.
  */
 @Composable
-fun SignedInArea(person: SignedInPerson, source: MyOrganisationsSource, onSignOut: () -> Unit) {
+fun SignedInArea(
+    person: SignedInPerson,
+    source: MyOrganisationsSource,
+    platform: PlatformSource,
+    onSignOut: () -> Unit
+) {
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     var state by remember { mutableStateOf<MyOrganisations>(MyOrganisations.Loading) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
+    var inPlatform by rememberSaveable { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
+    // Opening an organisation without asking happens once, right after sign-in; after that the
+    // person is where they chose to be (for example the list, after "Switch organisation").
+    var autoOpenDone by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(person.email, attempt) {
         state = MyOrganisations.Loading
         val result = source.load(person.email)
         state = result
-        if (opened == null && result is MyOrganisations.Found) {
+        if (!autoOpenDone && result is MyOrganisations.Found) {
             opened = MyOrganisations.autoOpen(result.list, prefs.getString(LAST_OPENED, null))
+            autoOpenDone = true
         }
     }
 
-    val list = (state as? MyOrganisations.Found)?.list.orEmpty()
+    val found = state as? MyOrganisations.Found
+    val list = found?.list.orEmpty()
     val current: Membership? = list.firstOrNull { it.orgId == opened && it.status == Membership.Status.Open }
-    if (current != null) {
+    if (inPlatform && found?.platformAdmin == true) {
+        // Email in lower case, as the platform admin list and the history use it.
+        PlatformArea(platform, Actor(person.uid, person.email.trim().lowercase(Locale.ROOT)), onBack = {
+            inPlatform = false
+            returnTo = PLATFORM
+            attempt++ // a newly registered organisation may include this person
+        })
+    } else if (current != null) {
         LaunchedEffect(current.orgId) { prefs.edit().putString(LAST_OPENED, current.orgId).apply() }
-        val canSwitch = list.size > 1
+        // The list also leads to the Platform area, so platform admins can always get back to it.
+        val canSwitch = list.size > 1 || found?.platformAdmin == true
         val backToList = { returnTo = current.orgId; opened = null }
         // Back goes to the list only when there is a list to choose from.
         BackHandler(enabled = canSwitch, onBack = backToList)
@@ -52,6 +75,7 @@ fun SignedInArea(person: SignedInPerson, source: MyOrganisationsSource, onSignOu
             state = state,
             returnTo = returnTo,
             onOpen = { opened = it },
+            onPlatform = { inPlatform = true },
             onCheckAgain = { attempt++ },
             onSignOut = onSignOut
         )

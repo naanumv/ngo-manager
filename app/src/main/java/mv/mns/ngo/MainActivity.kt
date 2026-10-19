@@ -16,6 +16,7 @@ import mv.mns.ngo.auth.Auth
 import mv.mns.ngo.auth.AuthResult
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.MyOrganisationsSource
+import mv.mns.ngo.data.PlatformSource
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.account.ConfirmEmailScreen
 import mv.mns.ngo.ui.home.SignedInArea
@@ -28,6 +29,7 @@ class MainActivity : AppCompatActivity() {
 
     private val auth = Auth()
     private val organisations = MyOrganisationsSource()
+    private val platform = PlatformSource()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -94,6 +96,7 @@ class MainActivity : AppCompatActivity() {
             else -> SignedInArea(
                 person = current,
                 source = organisations,
+                platform = platform,
                 onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } }
             )
         }

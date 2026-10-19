@@ -28,7 +28,8 @@ data class Membership(
 /** The result of looking up the signed-in person's organisations. */
 sealed interface MyOrganisations {
     data object Loading : MyOrganisations
-    data class Found(val list: List<Membership>) : MyOrganisations
+    /** [platformAdmin]: this person may also open the Platform area. */
+    data class Found(val list: List<Membership>, val platformAdmin: Boolean = false) : MyOrganisations
     /** [message] is a text resource explaining the problem in plain words. */
     data class Problem(val message: Int) : MyOrganisations
 
@@ -66,11 +67,13 @@ sealed interface MyOrganisations {
 class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
     suspend fun load(email: String): MyOrganisations = try {
+        val key = email.trim().lowercase(Locale.ROOT)
         // Always ask the server: an empty answer from the phone's cache while offline would wrongly
         // say "not registered". Offline, this fails and the person is told there is no internet.
         val accounts = db.collectionGroup("accounts")
-            .whereEqualTo("email", email.trim().lowercase(Locale.ROOT))
+            .whereEqualTo("email", key)
             .get(Source.SERVER).await()
+        val platformAdmin = db.document("platformAdmins/$key").get(Source.SERVER).await().exists()
         val list = accounts.documents.mapNotNull { account ->
             val org = account.reference.parent.parent ?: return@mapNotNull null
             // The directory holds each organisation's public name, readable by anyone signed in, so
@@ -83,7 +86,7 @@ class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestor
             }
             Membership(org.id, name, owner = account.getBoolean("owner") == true, status = status)
         }
-        MyOrganisations.Found(MyOrganisations.sorted(list))
+        MyOrganisations.Found(MyOrganisations.sorted(list), platformAdmin)
     } catch (error: Exception) {
         MyOrganisations.Problem(MyOrganisations.messageFor(error))
     }

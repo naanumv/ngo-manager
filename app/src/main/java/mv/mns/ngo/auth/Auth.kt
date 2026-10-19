@@ -22,7 +22,7 @@ import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
 
 /** Who is signed in, as the screens need it. */
-data class SignedInPerson(val email: String, val name: String?, val emailConfirmed: Boolean)
+data class SignedInPerson(val email: String, val name: String?, val emailConfirmed: Boolean, val uid: String = "")
 
 /** The outcome of a sign-in action: done, or a message (text resource) to show. */
 sealed interface AuthResult {
@@ -114,7 +114,8 @@ class Auth(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) {
         email = email.orEmpty(),
         name = displayName,
         // Google accounts are confirmed by Google; email accounts must click the link.
-        emailConfirmed = isEmailVerified || providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }
+        emailConfirmed = isEmailVerified || providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID },
+        uid = uid
     )
 
     companion object {

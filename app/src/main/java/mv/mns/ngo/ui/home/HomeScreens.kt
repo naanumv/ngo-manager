@@ -41,12 +41,16 @@ fun MyOrganisationsScreen(
     state: MyOrganisations,
     returnTo: String?,
     onOpen: (String) -> Unit,
+    onPlatform: () -> Unit,
     onCheckAgain: () -> Unit,
     onSignOut: () -> Unit
 ) {
     Page {
         PageHeading(stringResource(R.string.orgs_heading))
         SignedInAs(person)
+        if (state is MyOrganisations.Found && state.platformAdmin) {
+            PlatformEntry(focusHere = returnTo == PLATFORM, onPlatform)
+        }
         when (state) {
             MyOrganisations.Loading -> StatusText(stringResource(R.string.orgs_looking), isError = false)
             is MyOrganisations.Problem -> Section {
@@ -61,6 +65,34 @@ fun MyOrganisationsScreen(
         }
         SignOut(onSignOut)
     }
+}
+
+/** Used as [MyOrganisationsScreen]'s returnTo after leaving the Platform area. */
+const val PLATFORM = "platform"
+
+/** Only for platform admins: the way into the Platform area, above their own organisations. */
+@Composable
+private fun PlatformEntry(focusHere: Boolean, onClick: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    Section {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .focusRequester(focus)
+                .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Text(stringResource(R.string.platform_heading), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.platform_entry_detail),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+    LaunchedEffect(focusHere) { if (focusHere) runCatching { focus.requestFocus() } }
 }
 
 @Composable

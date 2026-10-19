@@ -45,7 +45,8 @@ class MyOrganisationsTest {
         compose.setContent {
             NgoTheme {
                 MyOrganisationsScreen(person, state, returnTo = null,
-                    onOpen = { calls += "open:$it" }, onCheckAgain = { calls += "again" }, onSignOut = { calls += "out" })
+                    onOpen = { calls += "open:$it" }, onPlatform = { calls += "platform" },
+                    onCheckAgain = { calls += "again" }, onSignOut = { calls += "out" })
             }
         }
     }
@@ -93,6 +94,19 @@ class MyOrganisationsTest {
         assertEquals(listOf("open:org_bvism"), calls)
         compose.onNode(hasText("Your access is turned off", substring = true) and hasClickAction()).assertDoesNotExist()
         compose.onNodeWithText("This organisation is paused for now.").assertExists()
+    }
+
+    @Test
+    fun onlyPlatformAdminsSeeThePlatform() {
+        showList(MyOrganisations.Found(listOf(bvism), platformAdmin = true))
+        compose.onNode(hasText("Platform") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(listOf("platform"), calls)
+    }
+
+    @Test
+    fun membersDoNotSeeThePlatform() {
+        showList(MyOrganisations.Found(listOf(bvism)))
+        compose.onNodeWithText("Platform").assertDoesNotExist()
     }
 
     @Test

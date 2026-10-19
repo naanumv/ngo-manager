@@ -85,7 +85,9 @@ service cloud.firestore {
     // ---- Organisations ----------------------------------------------------------------------
 
     match /organizations/{org} {
-      allow read: if member(org) || platformAdmin();
+      // platformAdmin() first: it does not depend on the organisation, so the platform's list of
+      // all organisations can be read in one search.
+      allow read: if platformAdmin() || member(org);
 
       // Only the platform admin registers organisations; they start active.
       allow create: if platformAdmin()
@@ -151,10 +153,11 @@ service cloud.firestore {
       }
 
       // -- History of changes: anyone working in the organisation adds entries about their own
-      //    actions; nobody can edit or delete an entry. --
+      //    actions; nobody can edit or delete an entry. The platform admin records its actions on
+      //    the organisation here too, so the organisation sees them, but cannot read the history. --
       match /auditLog/{entry} {
         allow read: if can(org, 'audit.view');
-        allow create: if member(org)
+        allow create: if (member(org) || platformAdmin())
           && request.resource.data.by == request.auth.uid
           && request.resource.data.at == request.time;
         allow update, delete: if false;

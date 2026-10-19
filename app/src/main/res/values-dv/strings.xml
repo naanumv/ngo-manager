@@ -72,4 +72,33 @@
     <string name="org_open">ހުޅުވާ</string>
     <string name="org_switch">އެހެން ޖަމްޢިއްޔާއަކަށް ބަދަލުވާ</string>
     <string name="org_home_coming">މެމްބަރުން، ބައްދަލުވުންތައް، ފައިނޭންސް އަދި އިތުރު ކަންކަން މަރުހަލާވާރުކޮށް މިތާ ފެންނާނެ.</string>
+
+    <!-- Platform (only for platform admins) -->
+    <string name="platform_heading">ޕްލެޓްފޯމް</string>
+    <string name="platform_entry_detail">ޖަމްޢިއްޔާތައް ރަޖިސްޓަރީ ކުރުމާއި ހިންގުން</string>
+    <string name="platform_intro">މިތާނގައި ޖަމްޢިއްޔާތައް ރަޖިސްޓަރީ ކުރެވި، ހުއްޓާލެވި، އަލުން ފަށައިގަނެވޭނެ. ޕްލެޓްފޯމަށް އެއްވެސް ޖަމްޢިއްޔާއެއްގެ މެމްބަރުންނާއި ރެކޯޑްތައް ނުފެނޭނެ. މިތާނގައި ކުރާ ކޮންމެ ކަމެއް އެ ޖަމްޢިއްޔާގެ ތާރީޚުގައި ފެންނާނެ.</string>
+    <string name="register_heading">ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރުން</string>
+    <string name="org_name_label">ޖަމްޢިއްޔާގެ ނަން</string>
+    <string name="first_owner_label">ފުރަތަމަ ވެރިފަރާތުގެ އީމެއިލް</string>
+    <string name="first_owner_help">މި ފަރާތަކީ ވެރިފަރާތް. އެހެން މީހުންނަށް އެކްސެސް ދެވޭނީ މި ފަރާތަށް.</string>
+    <string name="register_button">ރަޖިސްޓަރީ ކުރޭ</string>
+    <string name="org_registered">ރަޖިސްޓަރީ ވެއްޖެ. ފުރަތަމަ ވެރިފަރާތް އެ އީމެއިލުން ސައިން އިން ވުމުން އެ ޖަމްޢިއްޔާ ހުޅުވޭނެ.</string>
+    <string name="registered_heading">ރަޖިސްޓަރީ ކުރެވިފައިވާ ޖަމްޢިއްޔާތައް</string>
+    <string name="registered_none">އަދި އެއްވެސް ޖަމްޢިއްޔާއެއް ނެތް.</string>
+    <string name="status_active">ހިނގަމުންދޭ</string>
+    <string name="status_paused">ހުއްޓާލެވިފައި</string>
+    <string name="first_owner_is">ފުރަތަމަ ވެރިފަރާތް: %1$s</string>
+    <string name="pause">ހުއްޓާލާ</string>
+    <string name="resume">އަލުން ފަށާ</string>
+    <string name="pause_named">%1$s ހުއްޓާލާ</string>
+    <string name="resume_named">%1$s އަލުން ފަށާ</string>
+    <string name="pause_confirm_title">%1$s ހުއްޓާލަންތަ؟</string>
+    <string name="pause_confirm_body">އަލުން ފަށާހާ ހިނދަކު މެމްބަރުންނަށް އެ ޖަމްޢިއްޔާ ނުހުޅުވޭނެ. އެއްވެސް އެއްޗެއް ފުހެވިގެން ނުދާނެ.</string>
+    <string name="cancel">ކެންސަލް</string>
+    <string name="org_paused_done">ހުއްޓާލެވިއްޖެ. އަލުން ފަށާހާ ހިނދަކު މެމްބަރުންނަށް ނުހުޅުވޭނެ.</string>
+    <string name="org_resumed_done">އަލުން ފަށައިފި. މެމްބަރުންނަށް އަލުން ހުޅުވޭނެ.</string>
+    <string name="back_to_organisations">ތިބާގެ ޖަމްޢިއްޔާތަކަށް އެނބުރި</string>
+    <string name="error_org_name_missing">ޖަމްޢިއްޔާގެ ނަން ލިޔުއްވާ.</string>
+    <string name="error_org_name_taken">މި ނަމުގައި ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރެވިފައި ވޭ.</string>
+    <string name="error_not_allowed">މި ކަން ކުރުމުގެ ހުއްދައެއް ތިބާއަކަށް ނެތް.</string>
 </resources>

@@ -71,13 +71,17 @@ Working name "NGO Manager"; the final visible name is still open.
   the server, so offline is never mistaken for "not registered"); names come from directory/{org}.
 - ui/home/SignedInArea.kt — after sign-in: opens the only organisation (or the last one opened)
   straight away, otherwise shows the list. ui/home/HomeScreens.kt — the list and the organisation's Home.
+- data/Platform.kt + ui/platform/ — Platform area (platform admins only): register an organisation
+  (organisation, directory name, first owner and a history entry in one all-or-nothing write), list
+  organisations, pause/resume with confirmation. Each action is written to that organisation's own
+  history (as: "platform"). Writes first check the server is reachable, so nothing is queued offline.
 - Languages.kt — supported languages, current choice, switching.
 - ui/theme/Theme.kt — colours, light and dark.
 - ui/Components.kt — Page (scrolling screen), Notice + StatusText (spoken status), SectionTitle
   (heading), Section (card), InfoRow (one-focus row).
 - ui/welcome/WelcomeScreen.kt — first screen: introduction and language choice.
 - Tests (app/src/test): LanguagesTest, WelcomeScreenTest, SignInInputTest, SignInScreensTest,
-  MyOrganisationsTest (Robolectric).
+  MyOrganisationsTest, PlatformScreenTest (Robolectric).
 
 ## Build
 - GitHub Actions .github/workflows/build-apk.yml: unit tests, debug and release builds on every
@@ -95,10 +99,22 @@ Working name "NGO Manager"; the final visible name is still open.
 ## Next steps
 1. Feedback from a low vision tester (large font + third-party app): pending.
 2. Test sign-in and "Your organisations" on a phone (Google, email with confirmation, forgot password).
-3. Platform area: register an organisation (organizations/{org} + directory/{org}) and invite its
-   first owner. Then the owner adds the platform admin email in the console: platformAdmins/{email}.
+3. Owner adds his platform admin email in the Firebase console (platformAdmins/{email}, lower case),
+   then registers BVISM in the app. Decision pending: same email or the MNS Technologies account.
+   Next app step: Admin section in an organisation (people, positions, permissions, access list).
 4. Update system and Report a problem (from MNS TTS).
 5. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
+
+## Design decisions (2026-10-19)
+- One app, one sign-in: NGO roles come from each NGO's access list; platform admin from platformAdmins.
+  Platform powers never include an NGO's data.
+- Position (Treasurer, board member) is separate from app permissions; a position can carry default
+  permissions, and extras like "Admin" can be given to anyone. Home shows e.g. "Treasurer · Admin".
+- Old Lua app (BVISM's own Firebase): separate user list, no conflict. Import is a one-time translator
+  into the new design, not a copy of the old screens. Recommended: fresh sign-in (Google).
+- Connections (NGO's own Telegram bot, Resend email...): admins add keys in the app; keys are
+  write-only (never readable by any app), encrypted, and used only by the Render server to send.
+  Shared platform email/bot by default for NGOs without their own.
 
 ## Reminders
 - MNS bot: with its next change, add a "Settings" view to Diagnostics listing every Render setting
