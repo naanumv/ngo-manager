@@ -43,10 +43,12 @@ jobs:
         env:
           NGO_KEYSTORE_PASSWORD: ${{ secrets.NGO_KEYSTORE_PASSWORD }}
         run: |
+          # Gradle's output is also kept in build.log, so the failure step can report the reason.
+          set -o pipefail
           mkdir -p out
           if [ -n "$NGO_KEYSTORE_PASSWORD" ] && [ -f signing/ngo-release.jks ]; then
             # Tests run on the debug variant, which holds the test-only screen host (ui-test-manifest).
-            gradle --no-daemon clean testDebugUnitTest assembleRelease
+            gradle --no-daemon clean testDebugUnitTest assembleRelease 2>&1 | tee build.log
             cp app/build/outputs/apk/release/app-release.apk "out/NGO-Manager-0.1.${GITHUB_RUN_NUMBER}.apk"
             echo "Signed release APK built with the permanent key."
             # The certificate fingerprints are public; Firebase and Google sign-in need them.
@@ -56,21 +58,31 @@ jobs:
           else
             echo "::warning::No permanent signing key yet. Building a debug APK (temporary signature)."
             # assembleRelease still runs, so problems with code shrinking (R8) show up early.
-            gradle --no-daemon clean testDebugUnitTest assembleDebug assembleRelease
+            gradle --no-daemon clean testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee build.log
             cp app/build/outputs/apk/debug/app-debug.apk "out/NGO-Manager-0.1.${GITHUB_RUN_NUMBER}-debug.apk"
           fi
 
-      - name: Report test failures
+      - name: Report failures
         if: failure()
         run: |
           python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET
+          import glob, os, re, xml.etree.ElementTree as ET
+          def note(title, text):
+              text = text[:3000].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+              print(f"::error title={title}::{text}")
+          # Compile errors (Kotlin "e: ..."), code shrinking (R8) errors and Gradle's summary.
+          if os.path.exists("build.log"):
+              lines = open("build.log", errors="replace").read().splitlines()
+              found = [l for l in lines if re.match(r"^(e: |ERROR:)", l) or "Missing class" in l]
+              for line in found[:20]:
+                  note("Build", line)
+              if "* What went wrong:" in lines:
+                  i = lines.index("* What went wrong:")
+                  note("What went wrong", "\n".join(lines[i + 1:i + 8]))
           for path in glob.glob("app/build/test-results/**/*.xml", recursive=True):
               for case in ET.parse(path).getroot().iter("testcase"):
                   for failure in list(case.iter("failure")) + list(case.iter("error")):
-                      text = (failure.text or failure.get("message") or "")[:3000]
-                      text = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-                      print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
+                      note(f"{case.get('classname')}.{case.get('name')}", failure.text or failure.get("message") or "")
           PY
 
       - name: Upload APK
