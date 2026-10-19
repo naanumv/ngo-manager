@@ -6,3 +6,5 @@ local.properties
 captures/
 .kotlin/
 node_modules/
+firebase/tests/results.xml
+firebase/tests/*-debug.log

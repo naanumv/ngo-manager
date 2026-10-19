@@ -37,3 +37,23 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm test
+
+      # Turns failures into short notes on the run, readable without opening the full log.
+      - name: Report failures
+        if: failure()
+        working-directory: firebase/tests
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          def note(title, text):
+              text = text[:3000].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+              print(f"::error title={title}::{text}")
+          if os.path.exists("results.xml"):
+              for case in ET.parse("results.xml").getroot().iter("testcase"):
+                  for failure in list(case.iter("failure")) + list(case.iter("error")):
+                      note(case.get("name", "test"), failure.get("message", "") + "\n" + (failure.text or ""))
+          else:
+              for log in glob.glob("*-debug.log"):
+                  note(log, open(log, errors="replace").read()[-3000:])
+              note("no results", "The tests did not run; the emulator may not have started.")
+          PY
