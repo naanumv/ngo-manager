@@ -32,6 +32,11 @@ Working name "NGO Manager"; the final visible name is still open.
 - Package ID mv.mns.ngo is permanent.
 - Every screen: real headings, one focus per item, labelled controls, works at the largest font
   and display size and with magnification; no fixed heights.
+- Every part must make sense when TalkBack reads it alone, in reading order: no "or ...", "above",
+  "on the right" that only work visually. Each group starts with a heading that says what it is.
+- Text fields: always ui/Components.kt TextInput (never OutlinedTextField directly). It puts the label
+  on the field itself, because TalkBack does not read Compose's separate label text for edit fields
+  (it said only "text field"; found 2026-10-19).
 - Contrast at least 4.5:1 in light and dark (palette in ui/theme/Theme.kt).
 - allowBackup stays off (organisation data must not go into phone backups).
 - No permission is added unless a built feature uses it.
@@ -78,7 +83,7 @@ Working name "NGO Manager"; the final visible name is still open.
 - Languages.kt — supported languages, current choice, switching.
 - ui/theme/Theme.kt — colours, light and dark.
 - ui/Components.kt — Page (scrolling screen), Notice + StatusText (spoken status), SectionTitle
-  (heading), Section (card), InfoRow (one-focus row).
+  (heading), Section (card), InfoRow (one-focus row), TextInput (text field TalkBack always names).
 - ui/welcome/WelcomeScreen.kt — first screen: introduction and language choice.
 - Tests (app/src/test): LanguagesTest, WelcomeScreenTest, SignInInputTest, SignInScreensTest,
   MyOrganisationsTest, PlatformScreenTest (Robolectric).
@@ -118,6 +123,11 @@ Working name "NGO Manager"; the final visible name is still open.
   write-only (never readable by any app), encrypted, and used only by the Render server to send.
   Shared platform email/bot by default for NGOs without their own.
 
+## Noted for the next build
+- Rule: nobody can change their own permissions (another admin or an owner must), with a test.
+  Today an access manager could give themselves extra permissions (not owner).
+
 ## Reminders
+- GitHub branch diag-labels (a finished diagnostic) can be deleted in GitHub; nothing uses it.
 - MNS bot: with its next change, add a "Settings" view to Diagnostics listing every Render setting
   with a plain explanation and whether it is set and working (never its value).

@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -43,6 +41,7 @@ import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.TextInput
 
 /** The registered organisations, as loaded from the server. */
 sealed interface PlatformList {
@@ -160,38 +159,27 @@ private fun RegisterForm(
 
     Section {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val nameErrorText = nameError?.let { stringResource(it) }
-            OutlinedTextField(
+            TextInput(
                 value = name,
                 onValueChange = { name = it; nameError = null },
-                label = { Text(stringResource(R.string.org_name_label)) },
-                isError = nameErrorText != null,
-                supportingText = nameErrorText?.let { { Text(it) } },
-                singleLine = true,
+                label = stringResource(R.string.org_name_label),
+                error = nameError?.let { stringResource(it) },
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { ownerFocus.requestFocus() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(nameFocus)
-                    .semantics { if (nameErrorText != null) error(nameErrorText) }
+                modifier = Modifier.focusRequester(nameFocus)
             )
-            val ownerErrorText = ownerError?.let { stringResource(it) }
-            OutlinedTextField(
+            TextInput(
                 value = owner,
                 onValueChange = { owner = it; ownerError = null },
-                label = { Text(stringResource(R.string.first_owner_label)) },
-                isError = ownerErrorText != null,
+                label = stringResource(R.string.first_owner_label),
+                error = ownerError?.let { stringResource(it) },
                 // The explanation stays visible under the field until there is an error to show.
-                supportingText = { Text(ownerErrorText ?: stringResource(R.string.first_owner_help)) },
-                singleLine = true,
+                help = stringResource(R.string.first_owner_help),
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(ownerFocus)
-                    .semantics { if (ownerErrorText != null) error(ownerErrorText) }
+                modifier = Modifier.focusRequester(ownerFocus)
             )
             Button(
                 onClick = { submit() },

@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -70,6 +71,23 @@ class SignInScreensTest {
         compose.onNodeWithText("Or use your email").assertDoesNotExist()
         tap("New here? Create an account")
         compose.onNode(hasText("Create an account with your email") and isHeading).assertExists()
+    }
+
+    // TalkBack reads an edit field's own description, not the label text drawn next to it, so the
+    // field itself must carry its label (and, once typed, the value, but never the password).
+    private fun fieldNamed(description: String) =
+        compose.onNode(hasSetTextAction() and hasContentDescription(description), useUnmergedTree = true)
+
+    @Test
+    fun fieldsTellTalkBackWhatTheyAreFor() {
+        showSignIn()
+        fieldNamed("Email").assertExists()
+        fieldNamed("Password").assertExists()
+        field("Email").performTextInput("aminath@bvism.mv")
+        field("Password").performTextInput("secret12")
+        fieldNamed("Email, aminath@bvism.mv").assertExists()
+        fieldNamed("Password").assertExists()
+        compose.onNode(hasContentDescription("secret12", substring = true), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

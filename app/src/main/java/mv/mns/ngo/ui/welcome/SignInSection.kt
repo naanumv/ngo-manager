@@ -11,7 +11,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -37,6 +35,7 @@ import mv.mns.ngo.auth.SignInInput
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.TextInput
 
 /**
  * Sign in or create an account: Google first (one tap), email and password below, each under its
@@ -97,36 +96,26 @@ fun SignInSection(
                 modifier = Modifier.semantics { heading() }
             )
 
-            val emailErrorText = emailError?.let { stringResource(it) }
-            OutlinedTextField(
+            TextInput(
                 value = email,
                 onValueChange = { email = it; emailError = null },
-                label = { Text(stringResource(R.string.email_label)) },
-                isError = emailErrorText != null,
-                supportingText = emailErrorText?.let { { Text(it) } },
-                singleLine = true,
+                label = stringResource(R.string.email_label),
+                error = emailError?.let { stringResource(it) },
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(emailFocus)
-                    .semantics { if (emailErrorText != null) error(emailErrorText) }
+                modifier = Modifier.focusRequester(emailFocus)
             )
 
-            val passwordErrorText = passwordError?.let { stringResource(it) }
             val showText = stringResource(R.string.show_password)
             val hideText = stringResource(R.string.hide_password)
-            OutlinedTextField(
+            TextInput(
                 value = password,
                 onValueChange = { password = it; passwordError = null },
-                label = {
-                    Text(stringResource(if (creating) R.string.new_password_label else R.string.password_label))
-                },
-                isError = passwordErrorText != null,
-                supportingText = passwordErrorText?.let { { Text(it) } },
-                singleLine = true,
+                label = stringResource(if (creating) R.string.new_password_label else R.string.password_label),
+                error = passwordError?.let { stringResource(it) },
                 enabled = !busy,
+                secret = true,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     TextButton(onClick = { showPassword = !showPassword }) {
@@ -135,10 +124,7 @@ fun SignInSection(
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(passwordFocus)
-                    .semantics { if (passwordErrorText != null) error(passwordErrorText) }
+                modifier = Modifier.focusRequester(passwordFocus)
             )
 
             Button(
