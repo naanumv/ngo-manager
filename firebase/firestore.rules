@@ -158,9 +158,10 @@ service cloud.firestore {
     }
 
     // A person finds the organisations they belong to by searching all accounts for their own
-    // email. Only entries for their own confirmed email can be read this way.
+    // email. Only entries for their own confirmed email can be read this way. A search cannot use
+    // the record's address, so this checks the stored email, which the rules above keep equal to it.
     match /{path=**}/accounts/{email} {
-      allow read: if confirmed() && email == myEmail();
+      allow read: if confirmed() && resource.data.email == myEmail();
     }
 
     // ---- Personal settings --------------------------------------------------------------------
