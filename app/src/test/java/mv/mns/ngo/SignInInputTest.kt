@@ -6,7 +6,11 @@ import mv.mns.ngo.auth.SignInInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+// Robolectric, because Firebase's error types use Android classes when they are created.
+@RunWith(RobolectricTestRunner::class)
 class SignInInputTest {
 
     @Test
