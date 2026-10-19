@@ -109,8 +109,10 @@ class PlatformScreenTest {
     fun fieldsAreNamedForScreenReaders_andTheHelpIsReadOnce() {
         show()
         assertEquals("Organisation name", compose.field("Organisation name").forScreenReaders().hintText.toString())
-        assertEquals("First owner's email", compose.field("First owner's email").forScreenReaders().hintText.toString())
-        compose.onAllNodesWithText("This person becomes the owner and can give others access.").assertCountEquals(1)
+        // The help is part of the field's name, so every screen reader hears it once, with the field.
+        assertEquals("First owner's email. This person becomes the owner and can give others access.",
+            compose.field("First owner's email").forScreenReaders().hintText.toString())
+        compose.onAllNodesWithText("This person becomes the owner and can give others access.").assertCountEquals(0)
     }
 
     @Test

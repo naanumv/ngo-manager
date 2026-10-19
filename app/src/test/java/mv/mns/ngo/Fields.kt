@@ -8,10 +8,10 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 
 // Test helpers for the app's text fields (Android EditText inside the screens).
 
-/** The text field whose name for screen readers (its hint) is [name]. */
+/** The text field whose name for screen readers (its hint) is [name], possibly followed by help. */
 fun AndroidComposeTestRule<*, out ComponentActivity>.field(name: String): EditText {
     waitForIdle()
-    return findFields(activity.window.decorView).firstOrNull { it.hint?.toString() == name }
+    return findFields(activity.window.decorView).firstOrNull { val hint = it.hint?.toString(); hint == name || hint?.startsWith("$name. ") == true }
         ?: error("No field named \"$name\". Fields: " + findFields(activity.window.decorView).map { it.hint })
 }
 

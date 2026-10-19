@@ -54,8 +54,9 @@ class InputFocus {
  * screen readers. TalkBack copes with what Compose provides, but other screen readers such as
  * Jieshuo read it as an unnamed "edit box" (tested on a phone, 2026-10-19). Android's EditText with
  * a hint is what every screen reader has supported for years, so it is used here, styled to match
- * the rest of the app. The hint holds the label (drawn invisibly inside the field; the visible
- * label is above it), and the error is reported as the field's error.
+ * the rest of the app. The hint holds the label and any help (drawn invisibly inside the field;
+ * the visible label and help are around it), and the error is reported as the field's error.
+ * Separate help text next to the field was read in the wrong place by Jieshuo, so it is not used.
  *
  * [onNext]: the keyboard shows "Next" and calls it; without it the keyboard shows "Done" and calls
  * [onDone]. [below] is drawn under the field, for example a "Show password" button.
@@ -86,7 +87,9 @@ fun TextInput(
     // The listeners are made once with the view; they read the latest values from here.
     val latest = remember { Latest() }
     latest.value = value
-    latest.label = label
+    // What screen readers hear as the field's name: the label, then the help if there is one.
+    val spoken = if (help != null) "$label. $help" else label
+    latest.label = spoken
     latest.error = error
     latest.onValueChange = onValueChange
     latest.onNext = onNext
@@ -105,7 +108,8 @@ fun TextInput(
             factory = { context -> newField(context, latest) },
             update = { field ->
                 focus?.view = field
-                field.hint = label
+                // The help goes into the hint, so every screen reader hears it once, with its field.
+                field.hint = spoken
                 if (field.text.toString() != value) {
                     field.setText(value)
                     field.setSelection(value.length)
@@ -135,11 +139,12 @@ fun TextInput(
         when {
             // Read out when it appears, by any screen reader; the field also carries it as its error.
             error != null -> StatusText(error, isError = true, modifier = Modifier.padding(horizontal = 4.dp))
+            // Only for the eyes: screen readers hear it from the field's hint.
             help != null -> Text(
                 help,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {}
             )
         }
         below?.invoke()
