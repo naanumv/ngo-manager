@@ -40,6 +40,8 @@ Working name "NGO Manager"; the final visible name is still open.
   EditText with a real hint (its name for every screen reader), the visible label above it, errors
   reported as the field's error and read out by a status line. Reason (2026-10-19): Compose's field
   has no real hint; TalkBack coped after fixes, Jieshuo still heard an unnamed "edit box".
+  A field's help sentence goes into its hint (TextInput `help`), never as separate text: Jieshuo read
+  separate help text in the wrong place. Aim: TalkBack and Jieshuo read every screen the same way.
 - Contrast at least 4.5:1 in light and dark (palette in ui/theme/Theme.kt).
 - allowBackup stays off (organisation data must not go into phone backups).
 - No permission is added unless a built feature uses it.
@@ -129,6 +131,11 @@ Working name "NGO Manager"; the final visible name is still open.
 ## Noted for the next build
 - Rule: nobody can change their own permissions (another admin or an owner must), with a test.
   Today an access manager could give themselves extra permissions (not owner).
+
+## Ideas for later
+- MNS screen reader (owner's idea, 2026-10-19): an MNS screen reader built like MNS TTS, going beyond
+  TalkBack (for example reading unlabelled buttons). Possible as an Android accessibility service;
+  a separate, large project.
 
 ## Reminders
 - GitHub branch diag-labels (a finished diagnostic) can be deleted in GitHub; nothing uses it.
