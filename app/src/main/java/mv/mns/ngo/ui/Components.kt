@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
@@ -121,11 +122,14 @@ fun InfoRow(icon: ImageVector, text: String) {
 }
 
 /**
- * A one-line text field that TalkBack always names. Compose puts a field's label in a separate
- * piece of text next to the field, and TalkBack does not read that for an edit field: it said only
- * "text field". So the label is also put on the field itself, followed by what was typed (never for
- * [secret] fields such as passwords). [error] is shown under the field and read as an error; [help]
- * is shown there when there is no error.
+ * A one-line text field that TalkBack always names.
+ *
+ * Why it is built this way: Material's text field with a `label` marks itself as a group that
+ * merges its children, and Android then drops the field's own name (contentDescription) for such a
+ * group, leaving TalkBack an unnamed "edit box" (checked in Compose's source, 2026-10-19). So the
+ * field here has no children at all: the label, the help or error line and any extra button
+ * ([below], such as "Show password") are drawn outside it. The field itself carries its name, plus
+ * what was typed (never for [secret] fields such as passwords), and the error.
  */
 @Composable
 fun TextInput(
@@ -138,27 +142,50 @@ fun TextInput(
     enabled: Boolean = true,
     secret: Boolean = false,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    trailingIcon: (@Composable () -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    below: (@Composable () -> Unit)? = null
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        isError = error != null,
-        supportingText = (error ?: help)?.let { { Text(it) } },
-        singleLine = true,
-        enabled = enabled,
-        visualTransformation = visualTransformation,
-        trailingIcon = trailingIcon,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics {
-                contentDescription = if (value.isEmpty() || secret) label else "$label, $value"
-                if (error != null) error(error)
-            }
-    )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Seen on screen; TalkBack hears the same words from the field itself.
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {}
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            isError = error != null,
+            singleLine = true,
+            enabled = enabled,
+            visualTransformation = visualTransformation,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            textStyle = MaterialTheme.typography.bodyLarge,
+            modifier = modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = if (value.isEmpty() || secret) label else "$label, $value"
+                    if (error != null) error(error)
+                }
+        )
+        when {
+            // The field already tells TalkBack the error, so this line is only for the eyes.
+            error != null -> Text(
+                error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {}
+            )
+            help != null -> Text(
+                help,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+        below?.invoke()
+    }
 }

@@ -19,6 +19,7 @@ import mv.mns.ngo.ui.theme.NgoTheme
 import mv.mns.ngo.ui.welcome.SignInSection
 import mv.mns.ngo.ui.welcome.WelcomeScreen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,7 +52,9 @@ class SignInScreensTest {
         }
     }
 
-    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo()
+    // A field is found by the name TalkBack hears (its label, then what was typed).
+    private fun field(label: String) =
+        compose.onNode(hasSetTextAction() and hasContentDescription(label, substring = true)).performScrollTo()
 
     // Buttons only: "Sign in" is both the section heading and the button.
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
@@ -88,6 +91,24 @@ class SignInScreensTest {
         fieldNamed("Email, aminath@bvism.mv").assertExists()
         fieldNamed("Password").assertExists()
         compose.onNode(hasContentDescription("secret12", substring = true), useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun fieldsKeepTheirNameWhenHandedToTalkBack() {
+        showSignIn()
+        // Android drops a field's name if the field merges inner parts (as Material's labelled
+        // field does). This is the exact condition it checks, so the name always reaches TalkBack.
+        for (name in listOf("Email", "Password")) {
+            val node = fieldNamed(name).fetchSemanticsNode()
+            assertTrue("$name field has inner parts", !node.config.isMergingSemanticsOfDescendants || node.children.isEmpty())
+        }
+    }
+
+    @Test
+    fun showPasswordIsItsOwnButton() {
+        showSignIn()
+        tap("Show password")
+        compose.onNode(hasText("Hide password") and hasClickAction()).assertExists()
     }
 
     @Test

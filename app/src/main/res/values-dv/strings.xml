@@ -24,8 +24,8 @@
     <string name="email_label">އީމެއިލް</string>
     <string name="password_label">ޕާސްވޯޑް</string>
     <string name="new_password_label">ޕާސްވޯޑެއް ހަދާ (މަދުވެގެން 8 އަކުރު)</string>
-    <string name="show_password">ދައްކާ</string>
-    <string name="hide_password">ފޮރުވާ</string>
+    <string name="show_password">ޕާސްވޯޑު ދައްކާ</string>
+    <string name="hide_password">ޕާސްވޯޑު ފޮރުވާ</string>
     <string name="sign_in_button">ސައިން އިން</string>
     <string name="create_account_button">އެކައުންޓް ހަދާ</string>
     <string name="forgot_password">ޕާސްވޯޑް ހަނދާން ނެތިއްޖެތަ؟</string>

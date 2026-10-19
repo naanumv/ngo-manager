@@ -25,8 +25,8 @@
     <string name="email_label">Email</string>
     <string name="password_label">Password</string>
     <string name="new_password_label">Choose a password (at least 8 characters)</string>
-    <string name="show_password">Show</string>
-    <string name="hide_password">Hide</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
     <string name="sign_in_button">Sign in</string>
     <string name="create_account_button">Create account</string>
     <string name="forgot_password">Forgot your password?</string>

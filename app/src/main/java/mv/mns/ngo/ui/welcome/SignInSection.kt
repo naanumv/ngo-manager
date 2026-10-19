@@ -117,14 +117,14 @@ fun SignInSection(
                 enabled = !busy,
                 secret = true,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    TextButton(onClick = { showPassword = !showPassword }) {
-                        Text(if (showPassword) hideText else showText)
-                    }
-                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
-                modifier = Modifier.focusRequester(passwordFocus)
+                modifier = Modifier.focusRequester(passwordFocus),
+                below = {
+                    TextButton(onClick = { showPassword = !showPassword }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(if (showPassword) hideText else showText)
+                    }
+                }
             )
 
             Button(

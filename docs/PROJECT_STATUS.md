@@ -34,9 +34,11 @@ Working name "NGO Manager"; the final visible name is still open.
   and display size and with magnification; no fixed heights.
 - Every part must make sense when TalkBack reads it alone, in reading order: no "or ...", "above",
   "on the right" that only work visually. Each group starts with a heading that says what it is.
-- Text fields: always ui/Components.kt TextInput (never OutlinedTextField directly). It puts the label
-  on the field itself, because TalkBack does not read Compose's separate label text for edit fields
-  (it said only "text field"; found 2026-10-19).
+- Text fields: always ui/Components.kt TextInput (never OutlinedTextField directly). The field has no
+  inner parts (label, help/error line and buttons such as "Show password" are drawn outside it) and
+  carries its own name. Reason: Material's labelled field merges its inner parts, and Android then
+  drops the field's name, so TalkBack said only "edit box" (found in Compose's source, 2026-10-19).
+  SignInScreensTest checks that exact condition.
 - Contrast at least 4.5:1 in light and dark (palette in ui/theme/Theme.kt).
 - allowBackup stays off (organisation data must not go into phone backups).
 - No permission is added unless a built feature uses it.

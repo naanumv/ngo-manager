@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
@@ -55,7 +56,9 @@ class PlatformScreenTest {
         }
     }
 
-    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo()
+    // A field is found by the name TalkBack hears (its label, then what was typed).
+    private fun field(label: String) =
+        compose.onNode(hasSetTextAction() and hasContentDescription(label, substring = true)).performScrollTo()
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
     private fun error(text: String) = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Error, text))
 
