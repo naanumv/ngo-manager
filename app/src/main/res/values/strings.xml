@@ -18,7 +18,10 @@
 
     <!-- Sign in -->
     <string name="continue_with_google">Continue with Google</string>
-    <string name="or_use_email">Or use your email</string>
+    <string name="sign_in_heading">Sign in</string>
+    <string name="sign_in_intro">Use the email your organisation registered for you. Google is quickest: one tap, no password.</string>
+    <string name="email_heading_sign_in">Sign in with email and password</string>
+    <string name="email_heading_create">Create an account with your email</string>
     <string name="email_label">Email</string>
     <string name="password_label">Password</string>
     <string name="new_password_label">Choose a password (at least 8 characters)</string>
@@ -29,7 +32,6 @@
     <string name="forgot_password">Forgot your password?</string>
     <string name="switch_to_create">New here? Create an account</string>
     <string name="switch_to_sign_in">Already have an account? Sign in</string>
-    <string name="access_note">You will see your organisation\'s information once it has added your email.</string>
     <string name="working">Please wait…</string>
     <string name="reset_sent">If an account uses this email, we have sent it a link to choose a new password.</string>
 

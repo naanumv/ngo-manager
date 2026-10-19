@@ -25,6 +25,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,7 +39,8 @@ import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.Section
 
 /**
- * Sign in or create an account: Google first (one tap), email and password below.
+ * Sign in or create an account: Google first (one tap), email and password below, each under its
+ * own heading.
  * Typing mistakes are explained under the field and focus moves to the first one, so TalkBack
  * reads it at once. [notice] is the result from the server (wrong password, email sent...).
  */
@@ -74,6 +76,14 @@ fun SignInSection(
 
     Section {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Each part starts with a real heading and says what it is, so it makes sense when
+            // TalkBack reads it alone (no "or ..." that only works if you saw the part before).
+            Text(
+                stringResource(R.string.sign_in_heading),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() }
+            )
+            Text(stringResource(R.string.sign_in_intro), style = MaterialTheme.typography.bodyLarge)
             Button(
                 onClick = onGoogle,
                 enabled = !busy,
@@ -82,9 +92,9 @@ fun SignInSection(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
-                stringResource(R.string.or_use_email),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                stringResource(if (creating) R.string.email_heading_create else R.string.email_heading_sign_in),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() }
             )
 
             val emailErrorText = emailError?.let { stringResource(it) }
@@ -163,12 +173,6 @@ fun SignInSection(
             ) {
                 Text(stringResource(if (creating) R.string.switch_to_sign_in else R.string.switch_to_create))
             }
-
-            Text(
-                stringResource(R.string.access_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

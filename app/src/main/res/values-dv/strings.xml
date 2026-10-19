@@ -17,7 +17,10 @@
 
     <!-- Sign in -->
     <string name="continue_with_google">ގޫގުލް އެކައުންޓުން ވަދެލާ</string>
-    <string name="or_use_email">ނުވަތަ އީމެއިލް ބޭނުންކޮށްލާ</string>
+    <string name="sign_in_heading">ސައިން އިން</string>
+    <string name="sign_in_intro">ތިބާގެ ޖަމްޢިއްޔާއިން ތިބާއަށް ރަޖިސްޓަރީ ކުރި އީމެއިލް ބޭނުންކުރައްވާ. އެންމެ ފަސޭހައީ ގޫގުލް: އެއް ފިއްތުމުން، ޕާސްވޯޑެއް ނުލާ.</string>
+    <string name="email_heading_sign_in">އީމެއިލާއި ޕާސްވޯޑުން ސައިން އިން</string>
+    <string name="email_heading_create">އީމެއިލުން އެކައުންޓެއް ހެދުން</string>
     <string name="email_label">އީމެއިލް</string>
     <string name="password_label">ޕާސްވޯޑް</string>
     <string name="new_password_label">ޕާސްވޯޑެއް ހަދާ (މަދުވެގެން 8 އަކުރު)</string>
@@ -28,7 +31,6 @@
     <string name="forgot_password">ޕާސްވޯޑް ހަނދާން ނެތިއްޖެތަ؟</string>
     <string name="switch_to_create">އާ މީހެއްތަ؟ އެކައުންޓެއް ހަދާ</string>
     <string name="switch_to_sign_in">އެކައުންޓް އޮތްތަ؟ ސައިން އިން ކުރޭ</string>
-    <string name="access_note">ތިބާގެ ޖަމްޢިއްޔާއިން ތިބާގެ އީމެއިލް އިތުރުކުރުމުން، ޖަމްޢިއްޔާގެ މަޢުލޫމާތު ފެންނާނެ.</string>
     <string name="working">މަޑުކޮށްލައްވާ…</string>
     <string name="reset_sent">މި އީމެއިލް ބޭނުންކުރާ އެކައުންޓެއް އޮތްނަމަ، އާ ޕާސްވޯޑެއް ހެދުމަށް ލިންކެއް ފޮނުވައިފީމު.</string>
 

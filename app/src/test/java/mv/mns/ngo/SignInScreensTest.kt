@@ -3,6 +3,7 @@ package mv.mns.ngo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -51,13 +52,24 @@ class SignInScreensTest {
 
     private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo()
 
-    private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    // Buttons only: "Sign in" is both the section heading and the button.
+    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
 
     @Test
     fun googleIsOneTap() {
         showSignIn()
         tap("Continue with Google")
         assertEquals(listOf("google"), calls)
+    }
+
+    @Test
+    fun eachPartHasItsOwnHeadingAndMakesSenseAlone() {
+        showSignIn()
+        compose.onNode(hasText("Sign in") and isHeading).assertExists()
+        compose.onNode(hasText("Sign in with email and password") and isHeading).assertExists()
+        compose.onNodeWithText("Or use your email").assertDoesNotExist()
+        tap("New here? Create an account")
+        compose.onNode(hasText("Create an account with your email") and isHeading).assertExists()
     }
 
     @Test
