@@ -4,21 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
@@ -31,7 +24,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,63 +49,44 @@ import androidx.compose.ui.unit.dp
 import mv.mns.ngo.Languages
 import mv.mns.ngo.R
 import mv.mns.ngo.ui.InfoRow
+import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 
 /**
- * First screen: what the app is, and the language choice.
- * Scrolls as one column and is capped in width on tablets, so very large text or display size
- * never cuts anything off.
+ * First screen: what the app is, signing in, and the language choice.
+ * [signIn] is the sign-in area, passed in so this screen stays free of sign-in logic (and testable).
  */
 @Composable
 fun WelcomeScreen(
     versionName: String,
     selectedLanguage: String = Languages.current(),
-    onSelectLanguage: (String) -> Unit = Languages::select
+    onSelectLanguage: (String) -> Unit = Languages::select,
+    signIn: @Composable () -> Unit = {}
 ) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 16.dp, vertical = 24.dp)
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()
-            ) {
-                Hero()
-                SectionTitle(stringResource(R.string.welcome_highlights))
-                Section {
-                    InfoRow(Icons.Filled.Person, stringResource(R.string.highlight_people))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    InfoRow(Icons.Filled.DateRange, stringResource(R.string.highlight_work))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    InfoRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.highlight_finance))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    InfoRow(Icons.Filled.Lock, stringResource(R.string.highlight_safe))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    InfoRow(Icons.Filled.Face, stringResource(R.string.highlight_access))
-                }
-                SectionTitle(stringResource(R.string.language_heading))
-                LanguageChoice(selectedLanguage, onSelectLanguage)
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    stringResource(R.string.sign_in_coming),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-                Text(
-                    stringResource(R.string.version_label, versionName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
+    Page {
+        Hero()
+        signIn()
+        SectionTitle(stringResource(R.string.language_heading))
+        LanguageChoice(selectedLanguage, onSelectLanguage)
+        SectionTitle(stringResource(R.string.welcome_highlights))
+        Section {
+            InfoRow(Icons.Filled.Person, stringResource(R.string.highlight_people))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            InfoRow(Icons.Filled.DateRange, stringResource(R.string.highlight_work))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            InfoRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.highlight_finance))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            InfoRow(Icons.Filled.Lock, stringResource(R.string.highlight_safe))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            InfoRow(Icons.Filled.Face, stringResource(R.string.highlight_access))
         }
+        Text(
+            stringResource(R.string.version_label, versionName),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
     }
 }
 

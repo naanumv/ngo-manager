@@ -13,6 +13,49 @@
 
     <string name="language_heading">ބަސް</string>
 
-    <string name="sign_in_coming">ސައިން އިން ވުމުގެ ފުރުޞަތު ލިބޭނީ ދެން ނެރޭ ވަރޝަނުގައި.</string>
     <string name="version_label">ވަރޝަން %1$s</string>
+
+    <!-- Sign in -->
+    <string name="continue_with_google">ގޫގުލް އެކައުންޓުން ވަދެލާ</string>
+    <string name="or_use_email">ނުވަތަ އީމެއިލް ބޭނުންކޮށްލާ</string>
+    <string name="email_label">އީމެއިލް</string>
+    <string name="password_label">ޕާސްވޯޑް</string>
+    <string name="new_password_label">ޕާސްވޯޑެއް ހަދާ (މަދުވެގެން 8 އަކުރު)</string>
+    <string name="show_password">ދައްކާ</string>
+    <string name="hide_password">ފޮރުވާ</string>
+    <string name="sign_in_button">ސައިން އިން</string>
+    <string name="create_account_button">އެކައުންޓް ހަދާ</string>
+    <string name="forgot_password">ޕާސްވޯޑް ހަނދާން ނެތިއްޖެތަ؟</string>
+    <string name="switch_to_create">އާ މީހެއްތަ؟ އެކައުންޓެއް ހަދާ</string>
+    <string name="switch_to_sign_in">އެކައުންޓް އޮތްތަ؟ ސައިން އިން ކުރޭ</string>
+    <string name="access_note">ތިބާގެ ޖަމްޢިއްޔާއިން ތިބާގެ އީމެއިލް އިތުރުކުރުމުން، ޖަމްޢިއްޔާގެ މަޢުލޫމާތު ފެންނާނެ.</string>
+    <string name="working">މަޑުކޮށްލައްވާ…</string>
+    <string name="reset_sent">މި އީމެއިލް ބޭނުންކުރާ އެކައުންޓެއް އޮތްނަމަ، އާ ޕާސްވޯޑެއް ހެދުމަށް ލިންކެއް ފޮނުވައިފީމު.</string>
+
+    <string name="error_email_missing">އީމެއިލް ލިޔުއްވާ.</string>
+    <string name="error_email_invalid">މި އީމެއިލް ރަނގަޅެއް ނޫން ހެން ހީވޭ. ބައްލަވާލައްވާ.</string>
+    <string name="error_password_missing">ޕާސްވޯޑް ލިޔުއްވާ.</string>
+    <string name="error_password_short">މަދުވެގެން 8 އަކުރު ބޭނުންކުރައްވާ.</string>
+    <string name="error_wrong_email_or_password">އީމެއިލް ނުވަތަ ޕާސްވޯޑް ރަނގަޅެއް ނޫން.</string>
+    <string name="error_account_exists">މި އީމެއިލްގައި އެކައުންޓެއް ވަނީ ހުރެފައި. ސައިން އިން ކުރައްވާ.</string>
+    <string name="error_no_internet">އިންޓަނެޓް ކަނެކްޝަނެއް ނެތް. އޮންލައިން ވުމުން އަލުން މަސައްކަތް ކުރައްވާ.</string>
+    <string name="error_too_many_tries">ގިނަ ފަހަރު މަސައްކަތްކުރެވިއްޖެ. މިނިޓުކޮޅަކަށްފަހު އަލުން މަސައްކަތް ކުރައްވާ.</string>
+    <string name="error_something_went_wrong">ކުށެއް ދިމާވެއްޖެ. އަލުން މަސައްކަތް ކުރައްވާ.</string>
+    <string name="error_no_google_account">މި ފޯނުގައި ގޫގުލް އެކައުންޓެއް ނެތް. ފޯނުގެ ސެޓިންގްސްއިން އެކައުންޓެއް އިތުރުކުރައްވާ، ނުވަތަ އީމެއިލް ބޭނުންކުރައްވާ.</string>
+    <string name="error_google_failed">ގޫގުލް އެކައުންޓުން ވަދެވެން ނެތް. އަލުން މަސައްކަތް ކުރައްވާ.</string>
+
+    <!-- Confirm email -->
+    <string name="confirm_heading">ތިބާގެ އީމެއިލް ކަށަވަރުކުރައްވާ</string>
+    <string name="confirm_body">%1$s އަށް ލިންކެއް ފޮނުވައިފީމު. އެ ލިންކު ހުޅުވުމަށްފަހު، އެނބުރި އައިސް \"ކަށަވަރުކޮށްފީމު\" އިޚްތިޔާރު ކުރައްވާ.</string>
+    <string name="confirm_check">ކަށަވަރުކޮށްފީމު</string>
+    <string name="confirm_resend">އީމެއިލް އަލުން ފޮނުވާ</string>
+    <string name="confirm_resent">ފޮނުވައިފީމު. އިންބޮކްސް އާއި ސްޕޭމް ފޯލްޑަރު ބައްލަވާލައްވާ.</string>
+    <string name="confirm_not_yet">އީމެއިލް އަދި ކަށަވަރެއް ނުކުރޭ. ފުރަތަމަ އީމެއިލްގައިވާ ލިންކު ހުޅުއްވާ.</string>
+    <string name="use_another_account">އެހެން އެކައުންޓެއް ބޭނުންކުރާ</string>
+
+    <!-- Signed in -->
+    <string name="signed_in_heading">ސައިން އިން ވެވިއްޖެ</string>
+    <string name="signed_in_as">ސައިން އިން ވެފައިވަނީ %1$s</string>
+    <string name="signed_in_next">ތިބާގެ ޖަމްޢިއްޔާގެ މަޢުލޫމާތު ފެންނާނީ ދެން ނެރޭ ވަރޝަނުގައި.</string>
+    <string name="sign_out">ސައިން އައުޓް</string>
 </resources>

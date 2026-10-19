@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "853059977249",
+    "project_id": "ngo-manager-9af98",
+    "storage_bucket": "ngo-manager-9af98.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:853059977249:android:fbeb00181c389ab56da360",
+        "android_client_info": {
+          "package_name": "mv.mns.ngo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "853059977249-mqlei57gkvjk4ig33aobp1ujqv3foi9q.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "mv.mns.ngo",
+            "certificate_hash": "272201fd78dfd1d83815ac52ff4d9c28bda50600"
+          }
+        },
+        {
+          "client_id": "853059977249-jcbv1lv8vhaqno9ssgm0qjlrrl0usus5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6pA5OmziXxJ7VkiAOrDUmI5m6Pk6fJUM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "853059977249-jcbv1lv8vhaqno9ssgm0qjlrrl0usus5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -4,18 +4,95 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import mv.mns.ngo.auth.Auth
+import mv.mns.ngo.auth.AuthResult
+import mv.mns.ngo.auth.SignedInPerson
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.account.ConfirmEmailScreen
+import mv.mns.ngo.ui.account.SignedInScreen
 import mv.mns.ngo.ui.theme.NgoTheme
+import mv.mns.ngo.ui.welcome.SignInSection
 import mv.mns.ngo.ui.welcome.WelcomeScreen
 
 // AppCompatActivity (not plain ComponentActivity) so in-app language switching works on Android 7 to 12.
 class MainActivity : AppCompatActivity() {
+
+    private val auth = Auth()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent {
-            NgoTheme {
-                WelcomeScreen(versionName = BuildConfig.VERSION_NAME)
+        setContent { NgoTheme { App() } }
+    }
+
+    /** Chooses the screen from the sign-in state, and runs each sign-in action with its status. */
+    @Composable
+    private fun App() {
+        var person by remember { mutableStateOf(auth.current()) }
+        var busy by remember { mutableStateOf(false) }
+        var notice by remember { mutableStateOf<Notice?>(null) }
+        val scope = rememberCoroutineScope()
+
+        DisposableEffect(Unit) {
+            val stop = auth.watch { person = it }
+            onDispose { stop() }
+        }
+
+        fun perform(onDone: Notice? = null, action: suspend () -> AuthResult) {
+            busy = true
+            notice = null
+            scope.launch {
+                notice = when (val result = action()) {
+                    AuthResult.Done -> onDone
+                    AuthResult.Cancelled -> null
+                    is AuthResult.Problem -> Notice(result.message)
+                }
+                busy = false
             }
+        }
+
+        val current: SignedInPerson? = person
+        when {
+            current == null -> WelcomeScreen(versionName = BuildConfig.VERSION_NAME) {
+                SignInSection(
+                    busy = busy,
+                    notice = notice,
+                    onGoogle = { perform { auth.signInWithGoogle(this@MainActivity, getString(R.string.default_web_client_id)) } },
+                    onSignIn = { email, password -> perform { auth.signInWithEmail(email, password) } },
+                    onCreateAccount = { email, password -> perform { auth.createAccount(email, password) } },
+                    onForgotPassword = { email ->
+                        perform(onDone = Notice(R.string.reset_sent, isError = false)) { auth.sendPasswordReset(email) }
+                    }
+                )
+            }
+            !current.emailConfirmed -> ConfirmEmailScreen(
+                person = current,
+                busy = busy,
+                notice = notice,
+                onConfirmed = {
+                    perform {
+                        val result = auth.refresh()
+                        person = auth.current()
+                        if (result == AuthResult.Done && person?.emailConfirmed != true) {
+                            AuthResult.Problem(R.string.confirm_not_yet)
+                        } else result
+                    }
+                },
+                onResend = { perform(onDone = Notice(R.string.confirm_resent, isError = false)) { auth.resendConfirmation() } },
+                onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } }
+            )
+            else -> SignedInScreen(
+                person = current,
+                onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } }
+            )
         }
     }
 }

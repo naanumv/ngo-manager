@@ -36,14 +36,28 @@ Working name "NGO Manager"; the final visible name is still open.
 - allowBackup stays off (organisation data must not go into phone backups).
 - No permission is added unless a built feature uses it.
 
+## Firebase (project ngo-manager-9af98, owner's Google account, Spark free plan)
+- Android app mv.mns.ngo registered with the release key's SHA-1 and SHA-256.
+- Sign-in methods on: Google, Email/Password (no phone, no email link). Public-facing name "NGO Manager".
+- Firestore (default) database in asia-south1 (Mumbai), production mode (all access denied until
+  rules are written). Location is permanent.
+- app/google-services.json is the project's public settings file (API key = project address, not a
+  secret). Re-download it if fingerprints or sign-in providers change.
+- To do: add the MNS Technologies Google account as a second project owner, then switch the
+  support email to it.
+
 ## Code map (app/src/main/java/mv/mns/ngo)
-- MainActivity.kt — single activity, edge to edge, Compose.
+- MainActivity.kt — single activity; picks Welcome / Confirm email / Signed in from the sign-in state.
+- auth/Auth.kt — Firebase sign-in (Google via Credential Manager, email and password, confirmation,
+  password reset, sign out) and plain-language error messages.
+- auth/SignInInput.kt — checks typed email and password before sending.
+- ui/welcome/SignInSection.kt — sign-in form; ui/account/AccountScreens.kt — confirm email, signed in.
 - Languages.kt — supported languages, current choice, switching.
 - ui/theme/Theme.kt — colours, light and dark.
-- ui/Components.kt — SectionTitle (heading), Section (card), InfoRow (one-focus row).
+- ui/Components.kt — Page (scrolling screen), Notice + StatusText (spoken status), SectionTitle
+  (heading), Section (card), InfoRow (one-focus row).
 - ui/welcome/WelcomeScreen.kt — first screen: introduction and language choice.
-- Tests (app/src/test): LanguagesTest, WelcomeScreenTest (headings, merged rows, radio buttons,
-  very large text) with Robolectric.
+- Tests (app/src/test): LanguagesTest, WelcomeScreenTest, SignInInputTest, SignInScreensTest (Robolectric).
 
 ## Build
 - GitHub Actions .github/workflows/build-apk.yml: unit tests, debug and release builds on every
@@ -60,8 +74,8 @@ Working name "NGO Manager"; the final visible name is still open.
 
 ## Next steps
 1. Feedback on build #2 from a low vision tester (large font + third-party app): pending.
-2. Create the Firebase project (needs the key's SHA-1 and SHA-256 fingerprints, shown in the summary
-   of the Create signing key run) and add sign-in.
+2. Test sign-in on a phone (Google, email account with confirmation, forgot password).
+   Then: Firestore rules with automatic tests, rules deployment from GitHub, member link by email.
 3. Update system and Report a problem (from MNS TTS).
 4. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
 
