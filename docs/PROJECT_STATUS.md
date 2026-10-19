@@ -42,6 +42,9 @@ Working name "NGO Manager"; the final visible name is still open.
   has no real hint; TalkBack coped after fixes, Jieshuo still heard an unnamed "edit box".
   A field's help sentence goes into its hint (TextInput `help`), never as separate text: Jieshuo read
   separate help text in the wrong place. Aim: TalkBack and Jieshuo read every screen the same way.
+- Containers: ui/Components.kt Panel / Section, never Material Card or Surface. Card and Surface
+  mark reading groups, and Jieshuo then read the last line first and again at the end.
+  ReadingOrderTest checks every screen for reading groups (buttons excepted).
 - Contrast at least 4.5:1 in light and dark (palette in ui/theme/Theme.kt).
 - allowBackup stays off (organisation data must not go into phone backups).
 - No permission is added unless a built feature uses it.

@@ -1,0 +1,77 @@
+package mv.mns.ngo
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import mv.mns.ngo.auth.SignedInPerson
+import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.MyOrganisations
+import mv.mns.ngo.data.RegisteredOrganisation
+import mv.mns.ngo.ui.home.MyOrganisationsScreen
+import mv.mns.ngo.ui.home.OrganisationHomeScreen
+import mv.mns.ngo.ui.platform.PlatformList
+import mv.mns.ngo.ui.platform.PlatformScreen
+import mv.mns.ngo.ui.theme.NgoTheme
+import mv.mns.ngo.ui.welcome.SignInSection
+import mv.mns.ngo.ui.welcome.WelcomeScreen
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/**
+ * Every screen must read in the same order with every screen reader. Material's Card and Surface
+ * mark "reading groups", and Jieshuo read the last line of such a group first and then again at
+ * the end (TalkBack did not). So no screen may contain a reading group other than a button
+ * (a button is read as one item, so the order inside it does not matter).
+ */
+@RunWith(RobolectricTestRunner::class)
+class ReadingOrderTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val person = SignedInPerson("aminath@bvism.mv", "Aminath Ali", emailConfirmed = true)
+    private val bvism = Membership("org_bvism", "BVISM", owner = true, status = Membership.Status.Open)
+
+    private fun assertNoReadingGroups(screen: @Composable () -> Unit) {
+        compose.setContent { NgoTheme { screen() } }
+        val group = SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true)
+        compose.onAllNodes(group and !hasClickAction(), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun welcomeAndSignIn() = assertNoReadingGroups {
+        WelcomeScreen("0.1.1", "en", {}) { SignInSection(false, null, {}, { _, _ -> }, { _, _ -> }, {}) }
+    }
+
+    @Test
+    fun yourOrganisations() = assertNoReadingGroups {
+        MyOrganisationsScreen(person, MyOrganisations.Found(listOf(bvism), platformAdmin = true), null, {}, {}, {}, {})
+    }
+
+    @Test
+    fun organisationHome() = assertNoReadingGroups {
+        OrganisationHomeScreen(person, bvism, onSwitch = {}, onSignOut = {})
+    }
+
+    @Test
+    fun platform() = assertNoReadingGroups {
+        PlatformScreen(
+            PlatformList.Loaded(listOf(RegisteredOrganisation("org_bvism", "BVISM", true, "head@bvism.mv"))),
+            busy = false, registerNotice = null, listNotice = null,
+            onRegister = { _, _, _ -> }, onSetPaused = { _, _ -> }, onReload = {}, onBack = {}
+        )
+    }
+
+    @Test
+    fun eachTextOnTheHomeIsThereOnce() {
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onSignOut = {}) } }
+        compose.onAllNodesWithText("Members, meetings, finance and more will appear here, step by step.")
+            .assertCountEquals(1)
+    }
+}

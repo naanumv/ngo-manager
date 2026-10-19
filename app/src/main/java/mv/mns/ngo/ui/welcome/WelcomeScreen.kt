@@ -18,8 +18,6 @@ import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +48,7 @@ import mv.mns.ngo.Languages
 import mv.mns.ngo.R
 import mv.mns.ngo.ui.InfoRow
 import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Panel
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 
@@ -92,13 +91,10 @@ fun WelcomeScreen(
 
 @Composable
 private fun Hero() {
-    Card(
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ),
-        modifier = Modifier.fillMaxWidth()
+    Panel(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = RoundedCornerShape(28.dp)
     ) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(
