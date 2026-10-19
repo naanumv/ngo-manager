@@ -50,8 +50,9 @@ jobs:
             cp app/build/outputs/apk/release/app-release.apk "out/NGO-Manager-0.1.${GITHUB_RUN_NUMBER}.apk"
             echo "Signed release APK built with the permanent key."
             # The certificate fingerprints are public; Firebase and Google sign-in need them.
-            keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk \
-              | grep -E "SHA1:|SHA256:" | sed 's/^[[:space:]]*/::notice title=Signing certificate::/'
+            # apksigner, because keytool cannot read the newer signature formats this APK uses.
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk \
+              | grep -E "certificate SHA-(1|256) digest" | sed 's/^/::notice title=Signing certificate::/'
           else
             echo "::warning::No permanent signing key yet. Building a debug APK (temporary signature)."
             # assembleRelease still runs, so problems with code shrinking (R8) show up early.
