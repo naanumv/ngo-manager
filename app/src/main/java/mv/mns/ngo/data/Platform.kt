@@ -104,17 +104,19 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         put("at", FieldValue.serverTimestamp())
     }
 
-    private suspend fun attempt(actor: Actor, write: suspend () -> Unit): PlatformResult = try {
-        // Offline, Firestore would quietly queue a write and finish it later. A platform change must
-        // happen now or clearly not at all, so first ask the server for the admin's own entry. This
-        // also stops at once if the person was removed from the platform admins meanwhile.
-        if (!db.document("platformAdmins/${actor.email}").get(Source.SERVER).await().exists()) {
-            return PlatformResult.Problem(R.string.error_not_allowed)
+    private suspend fun attempt(actor: Actor, write: suspend () -> Unit): PlatformResult {
+        return try {
+            // Offline, Firestore would quietly queue a write and finish it later. A platform change
+            // must happen now or clearly not at all, so first ask the server for the admin's own
+            // entry. This also stops at once if the person was removed from the platform admins.
+            if (!db.document("platformAdmins/${actor.email}").get(Source.SERVER).await().exists()) {
+                return PlatformResult.Problem(R.string.error_not_allowed)
+            }
+            write()
+            PlatformResult.Done
+        } catch (error: Exception) {
+            PlatformResult.Problem(messageFor(error))
         }
-        write()
-        PlatformResult.Done
-    } catch (error: Exception) {
-        PlatformResult.Problem(messageFor(error))
     }
 
     companion object {
