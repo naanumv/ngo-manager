@@ -57,33 +57,6 @@ fun ConfirmEmailScreen(
     }
 }
 
-/** Signed in and confirmed. The organisation's information comes here in the next steps. */
-@Composable
-fun SignedInScreen(person: SignedInPerson, onSignOut: () -> Unit) {
-    Page {
-        PageHeading(stringResource(R.string.signed_in_heading))
-        Section {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                if (!person.name.isNullOrBlank()) {
-                    Text(person.email, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(
-                    stringResource(R.string.signed_in_next),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.sign_out))
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun PageHeading(text: String) {
     Text(

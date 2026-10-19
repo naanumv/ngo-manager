@@ -1,0 +1,123 @@
+package mv.mns.ngo
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.google.firebase.firestore.FirebaseFirestoreException
+import mv.mns.ngo.auth.SignedInPerson
+import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.Membership.Status.AccessOff
+import mv.mns.ngo.data.Membership.Status.Open
+import mv.mns.ngo.data.Membership.Status.Paused
+import mv.mns.ngo.data.MyOrganisations
+import mv.mns.ngo.ui.home.MyOrganisationsScreen
+import mv.mns.ngo.ui.home.OrganisationHomeScreen
+import mv.mns.ngo.ui.theme.NgoTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** "Your organisations": what the person hears and can do after signing in. */
+@RunWith(RobolectricTestRunner::class)
+class MyOrganisationsTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+    private val person = SignedInPerson("aminath@bvism.mv", "Aminath Ali", emailConfirmed = true)
+    private val calls = mutableListOf<String>()
+
+    private val bvism = Membership("org_bvism", "BVISM", owner = true, status = Open)
+    private val club = Membership("org_club", "Reading Club", owner = false, status = Open)
+    private val paused = Membership("org_paused", "Old Group", owner = false, status = Paused)
+    private val off = Membership("org_off", "Sports Team", owner = false, status = AccessOff)
+
+    private fun showList(state: MyOrganisations) {
+        compose.setContent {
+            NgoTheme {
+                MyOrganisationsScreen(person, state, returnTo = null,
+                    onOpen = { calls += "open:$it" }, onCheckAgain = { calls += "again" }, onSignOut = { calls += "out" })
+            }
+        }
+    }
+
+    @Test
+    fun theOnlyOpenOrganisationOpensWithoutAsking() {
+        assertEquals("org_bvism", MyOrganisations.autoOpen(listOf(bvism, paused, off), lastOpened = null))
+    }
+
+    @Test
+    fun withSeveralTheLastOpenedOneOpens_otherwiseThePersonChooses() {
+        assertEquals("org_club", MyOrganisations.autoOpen(listOf(bvism, club), lastOpened = "org_club"))
+        assertNull(MyOrganisations.autoOpen(listOf(bvism, club), lastOpened = null))
+        // A paused organisation is never opened automatically, even if it was opened last time.
+        assertNull(MyOrganisations.autoOpen(listOf(bvism, club, paused), lastOpened = "org_paused"))
+    }
+
+    @Test
+    fun openableOrganisationsComeFirst() {
+        val sorted = MyOrganisations.sorted(listOf(off, paused, club, bvism))
+        assertEquals(listOf("BVISM", "Reading Club", "Sports Team", "Old Group"), sorted.map { it.name })
+    }
+
+    @Test
+    fun beingOfflineIsNotMistakenForNotRegistered() {
+        val offline = FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
+        assertEquals(R.string.error_no_internet, MyOrganisations.messageFor(offline))
+        assertEquals(R.string.error_something_went_wrong, MyOrganisations.messageFor(IllegalStateException("x")))
+    }
+
+    @Test
+    fun notRegisteredSaysWhichEmailAndWhatToDo() {
+        showList(MyOrganisations.Found(emptyList()))
+        compose.onNode(hasText("Your organisations") and isHeading).assertExists()
+        compose.onNode(hasText("Not registered yet") and isHeading).assertExists()
+        compose.onNodeWithText("No organisation has added aminath@bvism.mv yet", substring = true).assertExists()
+        compose.onNodeWithText("Check again").performScrollTo().performClick()
+        assertEquals(listOf("again"), calls)
+    }
+
+    @Test
+    fun openableOrganisationsAreButtons_othersExplainWhy() {
+        showList(MyOrganisations.Found(listOf(bvism, off, paused)))
+        compose.onNode(hasText("BVISM") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(listOf("open:org_bvism"), calls)
+        compose.onNode(hasText("Your access is turned off", substring = true) and hasClickAction()).assertDoesNotExist()
+        compose.onNodeWithText("This organisation is paused for now.").assertExists()
+    }
+
+    @Test
+    fun problemsAreExplainedWithAWayToRetry() {
+        showList(MyOrganisations.Problem(R.string.error_no_internet))
+        compose.onNodeWithText("No internet connection. Please try again when you are online.").assertExists()
+        compose.onNodeWithText("Check again").performScrollTo().performClick()
+        assertEquals(listOf("again"), calls)
+    }
+
+    @Test
+    fun organisationHomeIsHeadedByItsName() {
+        compose.setContent {
+            NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = { calls += "switch" }, onSignOut = { calls += "out" }) }
+        }
+        compose.onNode(hasText("BVISM") and isHeading).assertExists()
+        compose.onNodeWithText("Your role: Owner").assertExists()
+        compose.onNodeWithText("Switch organisation").performScrollTo().performClick()
+        compose.onNodeWithText("Sign out").performScrollTo().performClick()
+        assertEquals(listOf("switch", "out"), calls)
+    }
+
+    @Test
+    fun withOneOrganisationThereIsNothingToSwitchTo() {
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onSignOut = {}) } }
+        compose.onNodeWithText("Switch organisation").assertDoesNotExist()
+    }
+}

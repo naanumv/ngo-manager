@@ -11,7 +11,7 @@ rules_version = '2';
 // - organizations/{org}/people/{person}  member records
 // - organizations/{org}/auditLog/{entry} history of changes; can only be added to, never edited
 // - users/{uid}                          a person's own settings, private to them
-// - directory/{code}                     the few public facts the app needs to find an organisation
+// - directory/{org}                      each organisation's public name, so the app can show it
 // - platformAdmins/{email}               who may register organisations (changed only in the console)
 //
 // Everything not matched below is denied.
@@ -182,8 +182,10 @@ service cloud.firestore {
 
     // ---- Directory --------------------------------------------------------------------------
 
-    // Name and code of each organisation, so the app can find it. Nothing private is stored here.
-    match /directory/{code} {
+    // Each organisation's public name, keyed like organizations/{org}. Readable when signed in, so
+    // the app can name an organisation even when the person's access is off or it is paused.
+    // Nothing private is stored here.
+    match /directory/{org} {
       allow read: if signedIn();
       allow write: if platformAdmin();
     }

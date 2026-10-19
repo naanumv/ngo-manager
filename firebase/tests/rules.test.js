@@ -64,6 +64,7 @@ beforeEach(async () => {
     await setDoc(doc(db, `organizations/${ORG}/accounts/${formerMember.email}`),
       account(formerMember.email, { active: false, permissions: ["people.view"] }));
     await setDoc(doc(db, `platformAdmins/${platform.email}`), { addedBy: "console" });
+    await setDoc(doc(db, `directory/${ORG}`), { name: "BVISM" });
     await setDoc(doc(db, `organizations/${ORG}/people/p1`), { name: "Aminath", updatedBy: "seed", updatedAt: new Date() });
     await setDoc(doc(db, `organizations/${OTHER}/people/p9`), { name: "Someone else", updatedBy: "seed", updatedAt: new Date() });
   });
@@ -163,6 +164,13 @@ describe("access management", () => {
 
   it("accounts are turned off, never deleted", async () => {
     await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/accounts/${member.email}`)));
+  });
+
+  it("anyone signed in can read an organisation's public name; only the platform admin sets it", async () => {
+    await assertSucceeds(getDoc(doc(as(formerMember), `directory/${ORG}`)));
+    await assertFails(getDoc(doc(nobody(), `directory/${ORG}`)));
+    await assertFails(setDoc(doc(as(owner), `directory/${ORG}`), { name: "Renamed" }));
+    await assertSucceeds(setDoc(doc(as(platform), "directory/org_new"), { name: "New NGO" }));
   });
 
   it("a person can find all organisations they belong to, and only their own entries", async () => {

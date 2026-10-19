@@ -13,7 +13,6 @@ import androidx.compose.ui.test.performTextInput
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.account.ConfirmEmailScreen
-import mv.mns.ngo.ui.account.SignedInScreen
 import mv.mns.ngo.ui.theme.NgoTheme
 import mv.mns.ngo.ui.welcome.SignInSection
 import mv.mns.ngo.ui.welcome.WelcomeScreen
@@ -124,15 +123,5 @@ class SignInScreensTest {
         tap("I have confirmed")
         tap("Send the email again")
         assertEquals(listOf("confirmed", "resend"), calls)
-    }
-
-    @Test
-    fun signedInScreenShowsWhoAndSignsOut() {
-        val person = SignedInPerson("aminath@bvism.mv", "Aminath Ali", emailConfirmed = true)
-        compose.setContent { NgoTheme { SignedInScreen(person, onSignOut = { calls += "out" }) } }
-        compose.onNode(hasText("You're signed in") and isHeading).assertExists()
-        compose.onNodeWithText("Signed in as Aminath Ali").assertExists()
-        tap("Sign out")
-        assertEquals(listOf("out"), calls)
     }
 }

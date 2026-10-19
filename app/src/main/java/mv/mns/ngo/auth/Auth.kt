@@ -85,7 +85,11 @@ class Auth(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) {
 
     /** After the person taps the link in the email: refreshes the account so the app sees it. */
     suspend fun refresh(): AuthResult = attempt {
-        auth.currentUser?.reload()?.await()
+        val user = auth.currentUser
+        user?.reload()?.await()
+        // The database rules read "email confirmed" from the sign-in token, which still says "no"
+        // until it is renewed. Renew it now, or the person's organisations would be refused.
+        if (user?.isEmailVerified == true) user.getIdToken(true).await()
         AuthResult.Done
     }
 

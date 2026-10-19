@@ -15,9 +15,10 @@ import kotlinx.coroutines.launch
 import mv.mns.ngo.auth.Auth
 import mv.mns.ngo.auth.AuthResult
 import mv.mns.ngo.auth.SignedInPerson
+import mv.mns.ngo.data.MyOrganisationsSource
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.account.ConfirmEmailScreen
-import mv.mns.ngo.ui.account.SignedInScreen
+import mv.mns.ngo.ui.home.SignedInArea
 import mv.mns.ngo.ui.theme.NgoTheme
 import mv.mns.ngo.ui.welcome.SignInSection
 import mv.mns.ngo.ui.welcome.WelcomeScreen
@@ -26,6 +27,7 @@ import mv.mns.ngo.ui.welcome.WelcomeScreen
 class MainActivity : AppCompatActivity() {
 
     private val auth = Auth()
+    private val organisations = MyOrganisationsSource()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -89,8 +91,9 @@ class MainActivity : AppCompatActivity() {
                 onResend = { perform(onDone = Notice(R.string.confirm_resent, isError = false)) { auth.resendConfirmation() } },
                 onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } }
             )
-            else -> SignedInScreen(
+            else -> SignedInArea(
                 person = current,
+                source = organisations,
                 onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } }
             )
         }

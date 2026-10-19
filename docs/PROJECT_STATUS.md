@@ -62,17 +62,22 @@ Working name "NGO Manager"; the final visible name is still open.
   github-rules-deploy@ (no roles, no keys) can be deleted.
 
 ## Code map (app/src/main/java/mv/mns/ngo)
-- MainActivity.kt — single activity; picks Welcome / Confirm email / Signed in from the sign-in state.
+- MainActivity.kt — single activity; picks Welcome / Confirm email / signed-in area from the sign-in state.
 - auth/Auth.kt — Firebase sign-in (Google via Credential Manager, email and password, confirmation,
   password reset, sign out) and plain-language error messages.
 - auth/SignInInput.kt — checks typed email and password before sending.
-- ui/welcome/SignInSection.kt — sign-in form; ui/account/AccountScreens.kt — confirm email, signed in.
+- ui/welcome/SignInSection.kt — sign-in form; ui/account/AccountScreens.kt — confirm email.
+- data/MyOrganisations.kt — finds the organisations that registered the person's email (always asks
+  the server, so offline is never mistaken for "not registered"); names come from directory/{org}.
+- ui/home/SignedInArea.kt — after sign-in: opens the only organisation (or the last one opened)
+  straight away, otherwise shows the list. ui/home/HomeScreens.kt — the list and the organisation's Home.
 - Languages.kt — supported languages, current choice, switching.
 - ui/theme/Theme.kt — colours, light and dark.
 - ui/Components.kt — Page (scrolling screen), Notice + StatusText (spoken status), SectionTitle
   (heading), Section (card), InfoRow (one-focus row).
 - ui/welcome/WelcomeScreen.kt — first screen: introduction and language choice.
-- Tests (app/src/test): LanguagesTest, WelcomeScreenTest, SignInInputTest, SignInScreensTest (Robolectric).
+- Tests (app/src/test): LanguagesTest, WelcomeScreenTest, SignInInputTest, SignInScreensTest,
+  MyOrganisationsTest (Robolectric).
 
 ## Build
 - GitHub Actions .github/workflows/build-apk.yml: unit tests, debug and release builds on every
@@ -88,11 +93,12 @@ Working name "NGO Manager"; the final visible name is still open.
   (Render setting NGO_GITHUB_TOKEN: Actions read-only on ngo-manager).
 
 ## Next steps
-1. Feedback on build #2 from a low vision tester (large font + third-party app): pending.
-2. Test sign-in on a phone (Google, email account with confirmation, forgot password).
-   Then: Firestore rules with automatic tests, rules deployment from GitHub, member link by email.
-3. Update system and Report a problem (from MNS TTS).
-4. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
+1. Feedback from a low vision tester (large font + third-party app): pending.
+2. Test sign-in and "Your organisations" on a phone (Google, email with confirmation, forgot password).
+3. Platform area: register an organisation (organizations/{org} + directory/{org}) and invite its
+   first owner. Then the owner adds the platform admin email in the console: platformAdmins/{email}.
+4. Update system and Report a problem (from MNS TTS).
+5. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
 
 ## Reminders
 - MNS bot: with its next change, add a "Settings" view to Diagnostics listing every Render setting

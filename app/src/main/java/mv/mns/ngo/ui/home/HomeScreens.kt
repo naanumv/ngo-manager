@@ -1,0 +1,188 @@
+package mv.mns.ngo.ui.home
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import mv.mns.ngo.R
+import mv.mns.ngo.auth.SignedInPerson
+import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.MyOrganisations
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.StatusText
+
+/**
+ * The organisations that have registered this person's email. Openable ones are buttons; the
+ * others explain in one sentence why they cannot be opened. [returnTo] is the organisation the
+ * person just came back from, so focus goes back to it rather than to the top.
+ */
+@Composable
+fun MyOrganisationsScreen(
+    person: SignedInPerson,
+    state: MyOrganisations,
+    returnTo: String?,
+    onOpen: (String) -> Unit,
+    onCheckAgain: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    Page {
+        PageHeading(stringResource(R.string.orgs_heading))
+        SignedInAs(person)
+        when (state) {
+            MyOrganisations.Loading -> StatusText(stringResource(R.string.orgs_looking), isError = false)
+            is MyOrganisations.Problem -> Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatusText(stringResource(state.message), isError = true)
+                    CheckAgain(onCheckAgain)
+                }
+            }
+            is MyOrganisations.Found ->
+                if (state.list.isEmpty()) NotRegistered(person.email, onCheckAgain)
+                else OrganisationList(state.list, returnTo, onOpen)
+        }
+        SignOut(onSignOut)
+    }
+}
+
+@Composable
+private fun NotRegistered(email: String, onCheckAgain: () -> Unit) {
+    Section {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                stringResource(R.string.orgs_none_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() }
+            )
+            // Spoken when it appears, so a TalkBack user hears the result of the search at once.
+            StatusText(stringResource(R.string.orgs_none_body, email), isError = false)
+            CheckAgain(onCheckAgain)
+        }
+    }
+}
+
+@Composable
+private fun OrganisationList(list: List<Membership>, returnTo: String?, onOpen: (String) -> Unit) {
+    val returnFocus = remember { FocusRequester() }
+    Section {
+        list.forEachIndexed { index, membership ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val name = membership.name ?: stringResource(R.string.org_unnamed)
+            val detail = when (membership.status) {
+                Membership.Status.Open -> stringResource(R.string.org_role, roleText(membership.owner))
+                Membership.Status.AccessOff -> stringResource(R.string.org_access_off)
+                Membership.Status.Paused -> stringResource(R.string.org_paused)
+            }
+            val openLabel = stringResource(R.string.org_open)
+            // One item for TalkBack: "BVISM, Your role: Owner, double tap to open".
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .then(if (membership.orgId == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
+                    .then(
+                        if (membership.status == Membership.Status.Open) {
+                            Modifier.clickable(onClickLabel = openLabel, role = Role.Button) { onOpen(membership.orgId) }
+                        } else {
+                            Modifier.semantics(mergeDescendants = true) {}
+                        }
+                    )
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    LaunchedEffect(returnTo) {
+        if (returnTo != null && list.any { it.orgId == returnTo }) runCatching { returnFocus.requestFocus() }
+    }
+}
+
+/**
+ * Inside one organisation. Members, meetings, finance and the rest are added here step by step.
+ * [onSwitch] is null when the person belongs to only one organisation.
+ */
+@Composable
+fun OrganisationHomeScreen(
+    person: SignedInPerson,
+    membership: Membership,
+    onSwitch: (() -> Unit)?,
+    onSignOut: () -> Unit
+) {
+    Page {
+        PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
+        SignedInAs(person)
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.org_role, roleText(membership.owner)), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(R.string.org_home_coming),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (onSwitch != null) {
+            OutlinedButton(onClick = onSwitch, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.org_switch))
+            }
+        }
+        SignOut(onSignOut)
+    }
+}
+
+@Composable
+private fun roleText(owner: Boolean) = stringResource(if (owner) R.string.role_owner else R.string.role_member)
+
+@Composable
+private fun SignedInAs(person: SignedInPerson) {
+    Text(
+        stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp)
+    )
+}
+
+@Composable
+private fun CheckAgain(onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Text(stringResource(R.string.check_again))
+    }
+}
+
+@Composable
+private fun SignOut(onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Text(stringResource(R.string.sign_out))
+    }
+}
+
+@Composable
+private fun PageHeading(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineMedium,
+        modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
+    )
+}

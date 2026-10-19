@@ -55,8 +55,22 @@
     <string name="use_another_account">Use another account</string>
 
     <!-- Signed in -->
-    <string name="signed_in_heading">You\'re signed in</string>
     <string name="signed_in_as">Signed in as %1$s</string>
-    <string name="signed_in_next">Your organisation\'s information comes in the next version.</string>
     <string name="sign_out">Sign out</string>
+
+    <!-- Your organisations -->
+    <string name="orgs_heading">Your organisations</string>
+    <string name="orgs_looking">Looking for your organisations…</string>
+    <string name="orgs_none_title">Not registered yet</string>
+    <string name="orgs_none_body">No organisation has added %1$s yet. Ask your organisation\'s admin to add this email, then choose \"Check again\".</string>
+    <string name="check_again">Check again</string>
+    <string name="org_unnamed">An organisation</string>
+    <string name="org_role">Your role: %1$s</string>
+    <string name="role_owner">Owner</string>
+    <string name="role_member">Member</string>
+    <string name="org_access_off">Your access is turned off. Ask its admin if this is a mistake.</string>
+    <string name="org_paused">This organisation is paused for now.</string>
+    <string name="org_open">Open</string>
+    <string name="org_switch">Switch organisation</string>
+    <string name="org_home_coming">Members, meetings, finance and more will appear here, step by step.</string>
 </resources>

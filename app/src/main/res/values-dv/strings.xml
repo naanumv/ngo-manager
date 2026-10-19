@@ -54,8 +54,22 @@
     <string name="use_another_account">އެހެން އެކައުންޓެއް ބޭނުންކުރާ</string>
 
     <!-- Signed in -->
-    <string name="signed_in_heading">ސައިން އިން ވެވިއްޖެ</string>
     <string name="signed_in_as">ސައިން އިން ވެފައިވަނީ %1$s</string>
-    <string name="signed_in_next">ތިބާގެ ޖަމްޢިއްޔާގެ މަޢުލޫމާތު ފެންނާނީ ދެން ނެރޭ ވަރޝަނުގައި.</string>
     <string name="sign_out">ސައިން އައުޓް</string>
+
+    <!-- Your organisations -->
+    <string name="orgs_heading">ތިބާގެ ޖަމްޢިއްޔާތައް</string>
+    <string name="orgs_looking">ތިބާގެ ޖަމްޢިއްޔާތައް ހޯދަނީ…</string>
+    <string name="orgs_none_title">އަދި ރަޖިސްޓަރީ ވެފައެއް ނުވޭ</string>
+    <string name="orgs_none_body">%1$s އަދި އެއްވެސް ޖަމްޢިއްޔާއެއްގައި ރަޖިސްޓަރީ ކޮށްފައެއް ނުވޭ. މި އީމެއިލް އިތުރުކޮށްދިނުމަށް ތިބާގެ ޖަމްޢިއްޔާގެ އެޑްމިނަށް އެދިވަޑައިގަންނަވާ، ދެން \"އަލުން ބަލާ\" އިޚްތިޔާރު ކުރައްވާ.</string>
+    <string name="check_again">އަލުން ބަލާ</string>
+    <string name="org_unnamed">ޖަމްޢިއްޔާއެއް</string>
+    <string name="org_role">ތިބާގެ ދައުރު: %1$s</string>
+    <string name="role_owner">ވެރިފަރާތް</string>
+    <string name="role_member">މެމްބަރު</string>
+    <string name="org_access_off">ތިބާގެ އެކްސެސް ހުއްޓާލެވިފައި. މިއީ ގޯހެއް ނަމަ، އެ ޖަމްޢިއްޔާގެ އެޑްމިނާ ގުޅުއްވާ.</string>
+    <string name="org_paused">މި ޖަމްޢިއްޔާ މިވަގުތު ހުއްޓާލެވިފައި.</string>
+    <string name="org_open">ހުޅުވާ</string>
+    <string name="org_switch">އެހެން ޖަމްޢިއްޔާއަކަށް ބަދަލުވާ</string>
+    <string name="org_home_coming">މެމްބަރުން، ބައްދަލުވުންތައް، ފައިނޭންސް އަދި އިތުރު ކަންކަން މަރުހަލާވާރުކޮށް މިތާ ފެންނާނެ.</string>
 </resources>
