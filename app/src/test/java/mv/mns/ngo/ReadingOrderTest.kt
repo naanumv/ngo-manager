@@ -27,7 +27,8 @@ import org.robolectric.RobolectricTestRunner
  * Every screen must read in the same order with every screen reader. Material's Card and Surface
  * mark "reading groups", and Jieshuo read the last line of such a group first and then again at
  * the end (TalkBack did not). So no screen may contain a reading group other than a button
- * (a button is read as one item, so the order inside it does not matter).
+ * (read as one item) or the page's own scrolling area (it holds the whole page, so it changes
+ * nothing about the order).
  */
 @RunWith(RobolectricTestRunner::class)
 class ReadingOrderTest {
@@ -41,7 +42,8 @@ class ReadingOrderTest {
     private fun assertNoReadingGroups(screen: @Composable () -> Unit) {
         compose.setContent { NgoTheme { screen() } }
         val group = SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true)
-        compose.onAllNodes(group and !hasClickAction(), useUnmergedTree = true).assertCountEquals(0)
+        val page = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        compose.onAllNodes(group and !hasClickAction() and !page, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
