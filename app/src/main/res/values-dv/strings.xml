@@ -105,7 +105,7 @@
     <string name="error_not_allowed">މި ކަން ކުރުމުގެ ހުއްދައެއް ތިބާއަކަށް ނެތް.</string>
 
     <!-- Admin: people with access -->
-    <string name="admin_heading">އެޑްމިން</string>
+    <string name="admin_heading">ހިންގުން</string>
     <string name="access_heading">އެކްސެސް ލިބިފައިވާ މީހުން</string>
     <string name="access_entry_detail">މީހުން އިތުރުކޮށް، އެމީހުންނަށް ކުރެވޭނެ ކަންކަން ކަނޑައަޅާ</string>
     <string name="access_intro">%1$s ގައި ބޭނުންކުރެވޭނެ ގޮތަށް، ސައިން އިން ވާނެ އީމެއިލް އިތުރުކޮށް، އެ މީހާއަށް ކުރެވޭނެ ކަންކަން ކަނޑައަޅާ. އެމީހުން ސައިން އިން ވާނީ ގޫގުލުން، ނުވަތަ އެ އީމެއިލުން ޕާސްވޯޑެއް ހަދައިގެން.</string>

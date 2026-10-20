@@ -106,7 +106,7 @@
     <string name="error_not_allowed">You don\'t have permission to do this.</string>
 
     <!-- Admin: people with access -->
-    <string name="admin_heading">Admin</string>
+    <string name="admin_heading">Manage</string>
     <string name="access_heading">People with access</string>
     <string name="access_entry_detail">Add people and choose what they can do</string>
     <string name="access_intro">Add the email someone will sign in with, and choose what they can do in %1$s. They sign in with Google, or create a password with that email.</string>

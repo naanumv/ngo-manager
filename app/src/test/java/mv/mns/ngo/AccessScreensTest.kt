@@ -140,7 +140,7 @@ class AccessScreensTest {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val owner = Membership("org", "BVISM", owner = true, status = Membership.Status.Open)
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, owner, null, {}, onAccess = { opened += "access" }) } }
-        compose.onNode(hasText("Admin") and isHeading).assertExists()
+        compose.onNode(hasText("Manage") and isHeading).assertExists()
         tap("People with access")
         assertEquals(listOf("access"), opened)
     }
