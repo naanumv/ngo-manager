@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -130,7 +132,16 @@ fun Panel(
     }
 }
 
-/** A row with a decorative icon and text, read by TalkBack as one item. */
+/**
+ * Lines shown together (for example an email and what that person can do) that every screen reader
+ * reads as one item. Merging the lines as a group is not enough: Jieshuo then reads the group and
+ * each line again (tested 2026-10-20). Here the lines are replaced by one description with no parts.
+ * Not for buttons: a clickable row is already read as one item.
+ */
+fun Modifier.readAsOne(vararg lines: String?): Modifier =
+    clearAndSetSemantics { contentDescription = lines.filterNotNull().joinToString(". ") }
+
+/** A row with a decorative icon and text: the icon is silent, so only the text is read. */
 @Composable
 fun InfoRow(icon: ImageVector, text: String) {
     Row(
@@ -139,7 +150,6 @@ fun InfoRow(icon: ImageVector, text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .semantics(mergeDescendants = true) {}
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))

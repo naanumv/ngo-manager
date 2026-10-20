@@ -37,6 +37,7 @@ import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.readAsOne
 
 /** The registered organisations, as loaded from the server. */
 sealed interface PlatformList {
@@ -204,8 +205,8 @@ private fun OrganisationRows(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                // Name, status and owner are one item for TalkBack; the button is the next one.
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                // Name, status and owner are one item for screen readers; the button is the next one.
+                Column(Modifier.weight(1f).readAsOne(org.name, status, ownerLine)) {
                     Text(org.name, style = MaterialTheme.typography.titleMedium)
                     Text(status, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (ownerLine != null) {

@@ -39,6 +39,7 @@ import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.readAsOne
 
 /** The people with access, as loaded from the server. */
 sealed interface AccessList {
@@ -109,7 +110,7 @@ private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: Strin
                 if (isMe) add(stringResource(R.string.access_this_is_you))
             }.joinToString(". ")
             val changeLabel = stringResource(R.string.access_change)
-            // One item for every screen reader: "aminath@bvism.mv, Can: See member records".
+            // One item for every screen reader: "aminath@bvism.mv. Can: See member records".
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
@@ -117,7 +118,7 @@ private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: Strin
                     .heightIn(min = 56.dp)
                     .then(if (entry.email == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
                     .then(
-                        if (isMe) Modifier.semantics(mergeDescendants = true) {}
+                        if (isMe) Modifier.readAsOne(entry.email, detail)
                         else Modifier.clickable(onClickLabel = changeLabel, role = Role.Button) { onOpen(entry) }
                     )
                     .padding(horizontal = 16.dp, vertical = 12.dp)

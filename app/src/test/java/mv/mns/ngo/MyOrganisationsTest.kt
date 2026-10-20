@@ -3,6 +3,7 @@ package mv.mns.ngo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -94,7 +95,7 @@ class MyOrganisationsTest {
         compose.onNode(hasText("BVISM") and hasClickAction()).performScrollTo().performClick()
         assertEquals(listOf("open:org_bvism"), calls)
         compose.onNode(hasText("Your access is turned off", substring = true) and hasClickAction()).assertDoesNotExist()
-        compose.onNodeWithText("This organisation is paused for now.").assertExists()
+        compose.onNode(hasContentDescription("Old Group. This organisation is paused for now.")).assertExists()
     }
 
     @Test

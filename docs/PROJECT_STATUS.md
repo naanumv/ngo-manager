@@ -45,6 +45,11 @@ Working name "NGO Manager"; the final visible name is still open.
 - Containers: ui/Components.kt Panel / Section, never Material Card or Surface. Card and Surface
   mark reading groups, and Jieshuo then read the last line first and again at the end.
   ReadingOrderTest checks every screen for reading groups (buttons excepted).
+- Lines that belong together but are not a button (an email and what that person can do): use
+  Modifier.readAsOne(...), never merged semantics; Jieshuo read a merged group and then each line
+  again. ReadingOrderTest also checks every screen for this.
+- Open question: Jieshuo says "Admin" without "heading" (TalkBack says "heading"). To check: does
+  Jieshuo announce headings in other apps?
 - Contrast at least 4.5:1 in light and dark (palette in ui/theme/Theme.kt).
 - allowBackup stays off (organisation data must not go into phone backups).
 - No permission is added unless a built feature uses it.

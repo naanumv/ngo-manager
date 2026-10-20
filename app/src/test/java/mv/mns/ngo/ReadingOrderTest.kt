@@ -28,7 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Every screen must read in the same order with every screen reader. Material's Card and Surface
+ * Every screen must read the same way with every screen reader (checked here for every screen). Material's Card and Surface
  * mark "reading groups", and Jieshuo read the last line of such a group first and then again at
  * the end (TalkBack did not). So no screen may contain a reading group other than a button
  * (read as one item) or the page's own scrolling area (it holds the whole page, so it changes
@@ -48,6 +48,15 @@ class ReadingOrderTest {
         val group = SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true)
         val page = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         compose.onAllNodes(group and !hasClickAction() and !page, useUnmergedTree = true).assertCountEquals(0)
+        // Lines merged into one item that is not a control: Jieshuo read the item and then each line
+        // again. Such lines must use readAsOne (one description, no parts). Controls (buttons,
+        // checkboxes, radio buttons) are read as one item by every screen reader.
+        val mergedText = SemanticsMatcher("merges lines without being a control") {
+            it.config.isMergingSemanticsOfDescendants &&
+                SemanticsProperties.ToggleableState !in it.config &&
+                SemanticsProperties.Selected !in it.config
+        }
+        compose.onAllNodes(mergedText and !hasClickAction(), useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
@@ -57,7 +66,8 @@ class ReadingOrderTest {
 
     @Test
     fun yourOrganisations() = assertNoReadingGroups {
-        MyOrganisationsScreen(person, MyOrganisations.Found(listOf(bvism), platformAdmin = true), null, {}, {}, {}, {})
+        MyOrganisationsScreen(person, MyOrganisations.Found(listOf(bvism, bvism.copy(orgId = "p", status = Membership.Status.Paused)),
+            platformAdmin = true), null, {}, {}, {}, {})
     }
 
     @Test

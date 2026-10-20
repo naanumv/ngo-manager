@@ -30,6 +30,7 @@ import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.readAsOne
 
 /**
  * The organisations that have registered this person's email. Openable ones are buttons; the
@@ -136,7 +137,7 @@ private fun OrganisationList(list: List<Membership>, returnTo: String?, onOpen: 
                         if (membership.status == Membership.Status.Open) {
                             Modifier.clickable(onClickLabel = openLabel, role = Role.Button) { onOpen(membership.orgId) }
                         } else {
-                            Modifier.semantics(mergeDescendants = true) {}
+                            Modifier.readAsOne(name, detail)
                         }
                     )
                     .padding(horizontal = 16.dp, vertical = 12.dp)

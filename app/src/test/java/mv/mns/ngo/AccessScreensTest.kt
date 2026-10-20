@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -73,7 +74,8 @@ class AccessScreensTest {
         tap("treasurer@bvism.mv")
         assertEquals(listOf("treasurer@bvism.mv"), opened)
         compose.onNode(hasText("owner@bvism.mv") and hasClickAction()).assertDoesNotExist()
-        compose.onNodeWithText("Owner. This is you; someone else must change your access").assertExists()
+        // Read as one item, with no separate parts that Jieshuo would read again.
+        compose.onNode(hasContentDescription("owner@bvism.mv. Owner. This is you; someone else must change your access")).assertExists()
     }
 
     @Test

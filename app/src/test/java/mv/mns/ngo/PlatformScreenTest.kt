@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -135,8 +136,8 @@ class PlatformScreenTest {
     @Test
     fun eachOrganisationShowsItsStatusAndOwner() {
         show()
-        compose.onNodeWithText("First owner: head@bvism.mv").assertExists()
-        compose.onNodeWithText("Paused").assertExists()
+        compose.onNode(hasContentDescription("BVISM. Active. First owner: head@bvism.mv")).assertExists()
+        compose.onNode(hasContentDescription("Old Group. Paused")).assertExists()
     }
 
     @Test
