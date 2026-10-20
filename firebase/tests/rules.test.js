@@ -154,6 +154,27 @@ describe("access management", () => {
     await assertFails(updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { owner: true, ...stamp(treasurer) }));
   });
 
+  it("nobody can change their own permissions or access, not even an access manager", async () => {
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${treasurer.email}`),
+      { permissions: ["people.view", "access.manage", "people.edit"], ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${treasurer.email}`),
+      { active: false, ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/accounts/${owner.email}`),
+      { permissions: ["people.view"], ...stamp(owner) }));
+  });
+
+  it("an access manager can change someone else's permissions", async () => {
+    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`),
+      { permissions: ["people.view"], ...stamp(treasurer) }));
+  });
+
+  it("access managers can list everyone's access; others cannot", async () => {
+    const all = await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/accounts`)));
+    if (all.size !== 4) throw new Error(`expected 4 accounts, got ${all.size}`);
+    await assertSucceeds(getDocs(collection(as(treasurer), `organizations/${ORG}/accounts`)));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/accounts`)));
+  });
+
   it("an owner cannot remove their own owner role", async () => {
     await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/accounts/${owner.email}`), { owner: false, ...stamp(owner) }));
   });

@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import mv.mns.ngo.auth.Auth
 import mv.mns.ngo.auth.AuthResult
 import mv.mns.ngo.auth.SignedInPerson
+import mv.mns.ngo.data.AccessSource
 import mv.mns.ngo.data.MyOrganisationsSource
 import mv.mns.ngo.data.PlatformSource
 import mv.mns.ngo.ui.Notice
@@ -30,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private val auth = Auth()
     private val organisations = MyOrganisationsSource()
     private val platform = PlatformSource()
+    private val access = AccessSource()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -97,6 +99,7 @@ class MainActivity : AppCompatActivity() {
                 person = current,
                 source = organisations,
                 platform = platform,
+                access = access,
                 onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } }
             )
         }

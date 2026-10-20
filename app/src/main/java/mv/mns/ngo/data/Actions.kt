@@ -1,0 +1,34 @@
+package mv.mns.ngo.data
+
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestoreException
+import mv.mns.ngo.R
+
+/** The outcome of a change: done, or a text resource explaining the problem in plain words. */
+sealed interface ActionResult {
+    data object Done : ActionResult
+    data class Problem(val message: Int) : ActionResult
+}
+
+/** Who is acting, so every change records it. [email] is in lower case. */
+data class Actor(val uid: String, val email: String)
+
+/** Plain words for the database's errors. */
+fun messageForDatabaseError(error: Throwable): Int = when ((error as? FirebaseFirestoreException)?.code) {
+    FirebaseFirestoreException.Code.UNAVAILABLE -> R.string.error_no_internet
+    FirebaseFirestoreException.Code.PERMISSION_DENIED -> R.string.error_not_allowed
+    else -> R.string.error_something_went_wrong
+}
+
+/**
+ * An entry for an organisation's history (auditLog). [role] says in which capacity it was done
+ * ("platform" or "member"), so the organisation can tell the platform's actions from its own.
+ */
+fun historyEntry(actor: Actor, role: String, action: String, about: String?): Map<String, Any> = buildMap {
+    put("by", actor.uid)
+    put("byEmail", actor.email)
+    put("as", role)
+    put("action", action)
+    if (about != null) put("about", about)
+    put("at", FieldValue.serverTimestamp())
+}

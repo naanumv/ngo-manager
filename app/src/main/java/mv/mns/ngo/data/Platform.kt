@@ -2,7 +2,6 @@ package mv.mns.ngo.data
 
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
@@ -12,14 +11,6 @@ import java.util.Locale
 /** An organisation as the platform admin sees it: name and status, never its members or records. */
 data class RegisteredOrganisation(val id: String, val name: String, val active: Boolean, val firstOwner: String?)
 
-/** The outcome of a platform action: done, or a text resource explaining the problem. */
-sealed interface PlatformResult {
-    data object Done : PlatformResult
-    data class Problem(val message: Int) : PlatformResult
-}
-
-/** Who is acting, so every change records it. */
-data class Actor(val uid: String, val email: String)
 
 /** Checks for the "register an organisation" form. Returns a text resource, or null when fine. */
 object RegisterInput {
@@ -57,7 +48,7 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     }
 
     /** Registers the organisation, its public name and its first owner together: all or nothing. */
-    suspend fun register(name: String, ownerEmail: String, actor: Actor): PlatformResult = attempt(actor) {
+    suspend fun register(name: String, ownerEmail: String, actor: Actor): ActionResult = attempt(actor) {
         val owner = RegisterInput.cleanOwner(ownerEmail)
         val org = db.collection("organizations").document()
         db.batch()
@@ -78,11 +69,11 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
-            .set(org.collection("auditLog").document(), history(actor, "organisation.registered", owner))
+            .set(org.collection("auditLog").document(), historyEntry(actor, "platform", "organisation.registered", owner))
             .commit().await()
     }
 
-    suspend fun setPaused(orgId: String, paused: Boolean, actor: Actor): PlatformResult = attempt(actor) {
+    suspend fun setPaused(orgId: String, paused: Boolean, actor: Actor): ActionResult = attempt(actor) {
         val org = db.document("organizations/$orgId")
         db.batch()
             .update(org, mapOf(
@@ -91,39 +82,22 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
             .set(org.collection("auditLog").document(),
-                history(actor, if (paused) "organisation.paused" else "organisation.resumed", null))
+                historyEntry(actor, "platform", if (paused) "organisation.paused" else "organisation.resumed", null))
             .commit().await()
     }
 
-    private fun history(actor: Actor, action: String, about: String?) = buildMap<String, Any> {
-        put("by", actor.uid)
-        put("byEmail", actor.email)
-        put("as", "platform")
-        put("action", action)
-        if (about != null) put("about", about)
-        put("at", FieldValue.serverTimestamp())
-    }
-
-    private suspend fun attempt(actor: Actor, write: suspend () -> Unit): PlatformResult {
+    private suspend fun attempt(actor: Actor, write: suspend () -> Unit): ActionResult {
         return try {
             // Offline, Firestore would quietly queue a write and finish it later. A platform change
             // must happen now or clearly not at all, so first ask the server for the admin's own
             // entry. This also stops at once if the person was removed from the platform admins.
             if (!db.document("platformAdmins/${actor.email}").get(Source.SERVER).await().exists()) {
-                return PlatformResult.Problem(R.string.error_not_allowed)
+                return ActionResult.Problem(R.string.error_not_allowed)
             }
             write()
-            PlatformResult.Done
+            ActionResult.Done
         } catch (error: Exception) {
-            PlatformResult.Problem(messageFor(error))
-        }
-    }
-
-    companion object {
-        fun messageFor(error: Throwable): Int = when ((error as? FirebaseFirestoreException)?.code) {
-            FirebaseFirestoreException.Code.UNAVAILABLE -> R.string.error_no_internet
-            FirebaseFirestoreException.Code.PERMISSION_DENIED -> R.string.error_not_allowed
-            else -> R.string.error_something_went_wrong
+            ActionResult.Problem(messageForDatabaseError(error))
         }
     }
 }

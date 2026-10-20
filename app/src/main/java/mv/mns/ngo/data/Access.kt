@@ -1,0 +1,88 @@
+package mv.mns.ngo.data
+
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
+import kotlinx.coroutines.tasks.await
+import mv.mns.ngo.R
+import mv.mns.ngo.auth.SignInInput
+import java.util.Locale
+
+/**
+ * The permissions an owner or access manager can give. Each id is checked by the database rules
+ * (firebase/firestore.rules, can(org, '<id>')), so the app only offers what is really enforced.
+ * New modules add their permissions here and in the rules together.
+ */
+enum class Permission(val id: String, val title: Int, val description: Int) {
+    ManageAccess("access.manage", R.string.perm_access_title, R.string.perm_access_description),
+    ViewPeople("people.view", R.string.perm_people_view_title, R.string.perm_people_view_description),
+    EditPeople("people.edit", R.string.perm_people_edit_title, R.string.perm_people_edit_description),
+    ViewHistory("audit.view", R.string.perm_history_title, R.string.perm_history_description),
+    ManageOrganisation("org.manage", R.string.perm_org_title, R.string.perm_org_description);
+
+    companion object {
+        fun byId(id: String): Permission? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** One person's access to the organisation, keyed by the email they sign in with. */
+data class AccessEntry(
+    val email: String,
+    val active: Boolean,
+    val owner: Boolean,
+    val permissions: List<String>
+)
+
+/** Checks for the "add a person" form. Returns a text resource, or null when fine. */
+object AccessInput {
+    fun cleanEmail(email: String): String = SignInInput.cleanEmail(email).lowercase(Locale.ROOT)
+
+    fun emailProblem(email: String, existing: List<AccessEntry>): Int? =
+        SignInInput.emailProblem(email)
+            ?: if (existing.any { it.email == cleanEmail(email) }) R.string.error_access_exists else null
+}
+
+/**
+ * Who may use the app in one organisation (organizations/{org}/accounts). The database rules decide
+ * who may read or change it: access managers and owners; only owners touch owners; nobody changes
+ * their own permissions. Every change is also written to the organisation's history.
+ */
+class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+
+    suspend fun list(orgId: String): Result<List<AccessEntry>> = runCatching {
+        db.collection("organizations/$orgId/accounts").get(Source.SERVER).await().documents.map {
+            @Suppress("UNCHECKED_CAST")
+            AccessEntry(
+                email = it.id,
+                active = it.getBoolean("active") == true,
+                owner = it.getBoolean("owner") == true,
+                permissions = (it.get("permissions") as? List<String>).orEmpty()
+            )
+        }.sortedWith(compareByDescending<AccessEntry> { it.active }.thenByDescending { it.owner }.thenBy { it.email })
+    }
+
+    /** Adds a person ([isNew]) or changes their access, together with a history entry. */
+    suspend fun save(orgId: String, entry: AccessEntry, isNew: Boolean, actor: Actor): ActionResult = try {
+        val email = AccessInput.cleanEmail(entry.email)
+        // Offline, a write would be queued silently and finish later; ask the server first so a
+        // change happens now or clearly not at all.
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        val org = db.document("organizations/$orgId")
+        db.batch()
+            .set(org.collection("accounts").document(email), mapOf(
+                "email" to email,
+                "active" to entry.active,
+                "owner" to entry.owner,
+                // Owners can do everything; their list stays empty so it cannot mislead later.
+                "permissions" to if (entry.owner) emptyList() else entry.permissions,
+                "updatedBy" to actor.uid,
+                "updatedAt" to FieldValue.serverTimestamp()
+            ))
+            .set(org.collection("auditLog").document(),
+                historyEntry(actor, "member", if (isNew) "access.added" else "access.changed", email))
+            .commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+}

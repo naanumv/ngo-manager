@@ -84,6 +84,12 @@ Working name "NGO Manager"; the final visible name is still open.
   the server, so offline is never mistaken for "not registered"); names come from directory/{org}.
 - ui/home/SignedInArea.kt — after sign-in: opens the only organisation (or the last one opened)
   straight away, otherwise shows the list. ui/home/HomeScreens.kt — the list and the organisation's Home.
+- data/Access.kt + ui/access/ — "People with access" (Admin on an organisation's Home, for owners and
+  access managers): list, add a person by email, change access (permissions, on/off, owner only by
+  owners). Nobody can change their own access (UI and rules). Each change goes into the history.
+  Permission (data/Access.kt) lists only permissions the rules enforce.
+- data/Actions.kt — ActionResult, Actor, plain error wording, history entries.
+- ui/Components.kt CheckRow — a real checkbox row for choices.
 - data/Platform.kt + ui/platform/ — Platform area (platform admins only): register an organisation
   (organisation, directory name, first owner and a history entry in one all-or-nothing write), list
   organisations, pause/resume with confirmation. Each action is written to that organisation's own
@@ -116,7 +122,8 @@ Working name "NGO Manager"; the final visible name is still open.
 2. Test sign-in and "Your organisations" on a phone (Google, email with confirmation, forgot password).
 3. Owner adds his platform admin email in the Firebase console (platformAdmins/{email}, lower case),
    then registers BVISM in the app. Decision pending: same email or the MNS Technologies account.
-   Next app step: Admin section in an organisation (people, positions, permissions, access list).
+   Done 2026-10-20: BVISM registered; People with access built.
+   Next: positions (with default permissions), member records, welcome message to added people.
 4. Update system and Report a problem (from MNS TTS).
 5. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
 
@@ -130,10 +137,6 @@ Working name "NGO Manager"; the final visible name is still open.
 - Connections (NGO's own Telegram bot, Resend email...): admins add keys in the app; keys are
   write-only (never readable by any app), encrypted, and used only by the Render server to send.
   Shared platform email/bot by default for NGOs without their own.
-
-## Noted for the next build
-- Rule: nobody can change their own permissions (another admin or an owner must), with a test.
-  Today an access manager could give themselves extra permissions (not owner).
 
 ## Ideas for later
 - MNS screen reader (owner's idea, 2026-10-19): an MNS screen reader built like MNS TTS, going beyond

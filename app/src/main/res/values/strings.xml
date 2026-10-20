@@ -104,4 +104,45 @@
     <string name="error_org_name_missing">Please enter the organisation\'s name.</string>
     <string name="error_org_name_taken">An organisation with this name is already registered.</string>
     <string name="error_not_allowed">You don\'t have permission to do this.</string>
+
+    <!-- Admin: people with access -->
+    <string name="admin_heading">Admin</string>
+    <string name="access_heading">People with access</string>
+    <string name="access_entry_detail">Add people and choose what they can do</string>
+    <string name="access_intro">Add the email someone will sign in with, and choose what they can do in %1$s. They sign in with Google, or create a password with that email.</string>
+    <string name="access_add">Add a person</string>
+    <string name="access_everyone">Everyone with access</string>
+    <string name="access_change">Change</string>
+    <string name="access_this_is_you">This is you; someone else must change your access</string>
+    <string name="access_off">Access turned off</string>
+    <string name="access_no_permissions">Can sign in, no extra permissions</string>
+    <string name="access_can">Can: %1$s</string>
+    <string name="access_change_for">Access for %1$s</string>
+    <string name="access_email_label">Their email</string>
+    <string name="access_email_help">The email they will sign in with.</string>
+    <string name="access_owner_locked">This person is an owner. Only an owner can change an owner\'s access.</string>
+    <string name="access_status_heading">Access</string>
+    <string name="access_active_title">Can use the app</string>
+    <string name="access_active_description">Untick to turn their access off. Nothing is deleted, and you can turn it on again.</string>
+    <string name="access_owner_heading">Owner</string>
+    <string name="access_owner_title">Make them an owner</string>
+    <string name="access_owner_description">Owners can do everything, including managing other owners.</string>
+    <string name="access_permissions_heading">What they can do</string>
+    <string name="access_add_button">Add</string>
+    <string name="access_save_button">Save</string>
+    <string name="access_added">Added. They can now sign in with that email.</string>
+    <string name="access_saved">Saved.</string>
+    <string name="back_to_people">Back to people with access</string>
+    <string name="back_to_home">Back to home</string>
+    <string name="error_access_exists">This email already has access. Choose it in the list to change it.</string>
+    <string name="perm_access_title">Manage who has access</string>
+    <string name="perm_access_description">Add people, turn access off, and choose what others can do.</string>
+    <string name="perm_people_view_title">See member records</string>
+    <string name="perm_people_view_description">Read members\' details.</string>
+    <string name="perm_people_edit_title">Change member records</string>
+    <string name="perm_people_edit_description">Add and update members\' details.</string>
+    <string name="perm_history_title">See the history</string>
+    <string name="perm_history_description">See who changed what, and when.</string>
+    <string name="perm_org_title">Manage the organisation\'s profile</string>
+    <string name="perm_org_description">Change its name, logo and details.</string>
 </resources>

@@ -8,7 +8,11 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import mv.mns.ngo.auth.SignedInPerson
+import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.ui.access.AccessEditScreen
+import mv.mns.ngo.ui.access.AccessList
+import mv.mns.ngo.ui.access.AccessListScreen
 import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.data.RegisteredOrganisation
 import mv.mns.ngo.ui.home.MyOrganisationsScreen
@@ -68,6 +72,17 @@ class ReadingOrderTest {
             busy = false, registerNotice = null, listNotice = null,
             onRegister = { _, _, _ -> }, onSetPaused = { _, _ -> }, onReload = {}, onBack = {}
         )
+    }
+
+    @Test
+    fun peopleWithAccess() = assertNoReadingGroups {
+        AccessListScreen("BVISM", "owner@bvism.mv",
+            AccessList.Loaded(listOf(AccessEntry("owner@bvism.mv", true, true, emptyList()))), null, null, {}, {}, {}, {})
+    }
+
+    @Test
+    fun changingAccess() = assertNoReadingGroups {
+        AccessEditScreen(AccessEntry("a@bvism.mv", true, false, emptyList()), emptyList(), true, false, null, {}, {})
     }
 
     @Test

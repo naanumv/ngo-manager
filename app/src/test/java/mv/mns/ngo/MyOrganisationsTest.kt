@@ -15,6 +15,7 @@ import mv.mns.ngo.data.Membership.Status.AccessOff
 import mv.mns.ngo.data.Membership.Status.Open
 import mv.mns.ngo.data.Membership.Status.Paused
 import mv.mns.ngo.data.MyOrganisations
+import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.home.MyOrganisationsScreen
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
 import mv.mns.ngo.ui.theme.NgoTheme
@@ -73,8 +74,8 @@ class MyOrganisationsTest {
     @Test
     fun beingOfflineIsNotMistakenForNotRegistered() {
         val offline = FirebaseFirestoreException("offline", FirebaseFirestoreException.Code.UNAVAILABLE)
-        assertEquals(R.string.error_no_internet, MyOrganisations.messageFor(offline))
-        assertEquals(R.string.error_something_went_wrong, MyOrganisations.messageFor(IllegalStateException("x")))
+        assertEquals(R.string.error_no_internet, messageForDatabaseError(offline))
+        assertEquals(R.string.error_something_went_wrong, messageForDatabaseError(IllegalStateException("x")))
     }
 
     @Test

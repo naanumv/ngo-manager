@@ -12,8 +12,9 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.Actor
-import mv.mns.ngo.data.PlatformResult
+import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.PlatformSource
+import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.Notice
 
 /** Loads the organisations and runs the platform actions, each with a spoken result. */
@@ -30,18 +31,18 @@ fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit) {
     LaunchedEffect(reload) {
         organisations = source.organisations().fold(
             onSuccess = { PlatformList.Loaded(it) },
-            onFailure = { PlatformList.Problem(PlatformSource.messageFor(it)) }
+            onFailure = { PlatformList.Problem(messageForDatabaseError(it)) }
         )
     }
 
-    fun run(success: Int, show: (Notice?) -> Unit, action: suspend () -> PlatformResult, onDone: () -> Unit = {}) {
+    fun run(success: Int, show: (Notice?) -> Unit, action: suspend () -> ActionResult, onDone: () -> Unit = {}) {
         busy = true
         registerNotice = null
         listNotice = null
         scope.launch {
             show(when (val result = action()) {
-                PlatformResult.Done -> { onDone(); reload++; Notice(success, isError = false) }
-                is PlatformResult.Problem -> Notice(result.message)
+                ActionResult.Done -> { onDone(); reload++; Notice(success, isError = false) }
+                is ActionResult.Problem -> Notice(result.message)
             })
             busy = false
         }

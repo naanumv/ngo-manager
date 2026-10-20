@@ -120,14 +120,22 @@ service cloud.firestore {
             && stamped();
         }
 
-        // Each person can see their own access; access managers see everyone's.
-        allow read: if (confirmed() && email == myEmail()) || can(org, 'access.manage');
+        // Each person can see their own access; access managers see everyone's. can() first: it
+        // does not depend on the entry, so the whole list can be read in one search.
+        allow read: if can(org, 'access.manage') || (confirmed() && email == myEmail());
 
         // The platform admin can only add the first owner of a new organisation.
         allow create: if platformAdmin()
           && validAccount()
           && request.resource.data.owner == true
           && !exists(/databases/$(database)/documents/organizations/$(org)/accounts/$(email));
+
+        // Nobody changes their own permissions or turns their own access on or off: another
+        // access manager or an owner must do it, so nobody can quietly give themselves more.
+        function changesOwnAccess() {
+          return email == myEmail()
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['permissions', 'active']);
+        }
 
         // Access managers handle ordinary accounts. Only owners may create, change or remove an
         // owner, and nobody can take away their own owner role (so there is always an owner).
@@ -138,7 +146,8 @@ service cloud.firestore {
         allow update: if can(org, 'access.manage')
           && validAccount()
           && ((!ownerAccount(resource.data) && !ownerAccount(request.resource.data)) || isOwner(org))
-          && !(email == myEmail() && ownerAccount(resource.data) && !ownerAccount(request.resource.data));
+          && !(email == myEmail() && ownerAccount(resource.data) && !ownerAccount(request.resource.data))
+          && !changesOwnAccess();
 
         // Accounts are turned off (active: false), never deleted, so history stays complete.
         allow delete: if false;

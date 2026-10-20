@@ -15,7 +15,10 @@ import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.data.MyOrganisationsSource
+import mv.mns.ngo.data.AccessSource
 import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.Permission
+import mv.mns.ngo.ui.access.AccessArea
 import mv.mns.ngo.data.PlatformSource
 import mv.mns.ngo.ui.platform.PlatformArea
 import java.util.Locale
@@ -29,6 +32,7 @@ fun SignedInArea(
     person: SignedInPerson,
     source: MyOrganisationsSource,
     platform: PlatformSource,
+    access: AccessSource,
     onSignOut: () -> Unit
 ) {
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -36,6 +40,8 @@ fun SignedInArea(
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var inPlatform by rememberSaveable { mutableStateOf(false) }
+    var inAccess by rememberSaveable { mutableStateOf(false) }
+    var backFromAccess by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     // Opening an organisation without asking happens once, right after sign-in; after that the
     // person is where they chose to be (for example the list, after "Switch organisation").
@@ -54,9 +60,12 @@ fun SignedInArea(
     val found = state as? MyOrganisations.Found
     val list = found?.list.orEmpty()
     val current: Membership? = list.firstOrNull { it.orgId == opened && it.status == Membership.Status.Open }
-    if (inPlatform && found?.platformAdmin == true) {
-        // Email in lower case, as the platform admin list and the history use it.
-        PlatformArea(platform, Actor(person.uid, person.email.trim().lowercase(Locale.ROOT)), onBack = {
+    // Email in lower case, as the access lists and the history use it.
+    val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
+    if (inAccess && current != null && current.can(Permission.ManageAccess.id)) {
+        AccessArea(access, current, actor, onBack = { inAccess = false; backFromAccess = true })
+    } else if (inPlatform && found?.platformAdmin == true) {
+        PlatformArea(platform, actor, onBack = {
             inPlatform = false
             returnTo = PLATFORM
             attempt++ // a newly registered organisation may include this person
@@ -68,7 +77,13 @@ fun SignedInArea(
         val backToList = { returnTo = current.orgId; opened = null }
         // Back goes to the list only when there is a list to choose from.
         BackHandler(enabled = canSwitch, onBack = backToList)
-        OrganisationHomeScreen(person, current, onSwitch = if (canSwitch) backToList else null, onSignOut = onSignOut)
+        OrganisationHomeScreen(
+            person, current,
+            onSwitch = if (canSwitch) backToList else null,
+            onSignOut = onSignOut,
+            onAccess = if (current.can(Permission.ManageAccess.id)) ({ backFromAccess = false; inAccess = true }) else null,
+            focusAccess = backFromAccess
+        )
     } else {
         MyOrganisationsScreen(
             person = person,

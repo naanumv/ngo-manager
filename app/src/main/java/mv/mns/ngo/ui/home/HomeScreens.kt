@@ -28,6 +28,7 @@ import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 
 /**
@@ -159,7 +160,9 @@ fun OrganisationHomeScreen(
     person: SignedInPerson,
     membership: Membership,
     onSwitch: (() -> Unit)?,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onAccess: (() -> Unit)? = null,
+    focusAccess: Boolean = false
 ) {
     Page {
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
@@ -174,6 +177,15 @@ fun OrganisationHomeScreen(
                 )
             }
         }
+        if (onAccess != null) {
+            SectionTitle(stringResource(R.string.admin_heading))
+            AdminEntry(
+                title = stringResource(R.string.access_heading),
+                detail = stringResource(R.string.access_entry_detail),
+                focusHere = focusAccess,
+                onClick = onAccess
+            )
+        }
         if (onSwitch != null) {
             OutlinedButton(onClick = onSwitch, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.org_switch))
@@ -181,6 +193,27 @@ fun OrganisationHomeScreen(
         }
         SignOut(onSignOut)
     }
+}
+
+/** A way into an admin tool: one button with a title and what it is for. */
+@Composable
+private fun AdminEntry(title: String, detail: String, focusHere: Boolean, onClick: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    Section {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .focusRequester(focus)
+                .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    LaunchedEffect(focusHere) { if (focusHere) runCatching { focus.requestFocus() } }
 }
 
 @Composable

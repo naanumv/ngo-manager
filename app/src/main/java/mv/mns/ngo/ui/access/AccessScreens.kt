@@ -1,0 +1,264 @@
+package mv.mns.ngo.ui.access
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import mv.mns.ngo.R
+import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.data.AccessInput
+import mv.mns.ngo.data.Permission
+import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.InputFocus
+import mv.mns.ngo.ui.InputKind
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.TextInput
+
+/** The people with access, as loaded from the server. */
+sealed interface AccessList {
+    data object Loading : AccessList
+    data class Loaded(val list: List<AccessEntry>) : AccessList
+    data class Problem(val message: Int) : AccessList
+}
+
+/**
+ * Everyone who may use the app in this organisation, and a way to add someone. Each person is a
+ * button that opens their access; the signed-in person's own row is not, because nobody changes
+ * their own access. [returnTo] is the email just edited, so focus goes back to that row.
+ */
+@Composable
+fun AccessListScreen(
+    orgName: String,
+    myEmail: String,
+    state: AccessList,
+    notice: Notice?,
+    returnTo: String?,
+    onAdd: () -> Unit,
+    onOpen: (AccessEntry) -> Unit,
+    onReload: () -> Unit,
+    onBack: () -> Unit
+) {
+    Page {
+        Heading(stringResource(R.string.access_heading))
+        Text(
+            stringResource(R.string.access_intro, orgName),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.access_add))
+        }
+        if (notice != null) StatusText(stringResource(notice.text), notice.isError, Modifier.padding(horizontal = 4.dp))
+
+        SectionTitle(stringResource(R.string.access_everyone))
+        when (state) {
+            AccessList.Loading -> StatusText(stringResource(R.string.working), isError = false)
+            is AccessList.Problem -> Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatusText(stringResource(state.message), isError = true)
+                    Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.check_again))
+                    }
+                }
+            }
+            is AccessList.Loaded -> PeopleRows(state.list, myEmail, returnTo, onOpen)
+        }
+
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.back_to_home))
+        }
+    }
+}
+
+@Composable
+private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: String?, onOpen: (AccessEntry) -> Unit) {
+    val returnFocus = remember { FocusRequester() }
+    Section {
+        list.forEachIndexed { index, entry ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val isMe = entry.email == myEmail
+            val detail = buildList {
+                add(summary(entry))
+                if (isMe) add(stringResource(R.string.access_this_is_you))
+            }.joinToString(". ")
+            val changeLabel = stringResource(R.string.access_change)
+            // One item for every screen reader: "aminath@bvism.mv, Can: See member records".
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .then(if (entry.email == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
+                    .then(
+                        if (isMe) Modifier.semantics(mergeDescendants = true) {}
+                        else Modifier.clickable(onClickLabel = changeLabel, role = Role.Button) { onOpen(entry) }
+                    )
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(entry.email, style = MaterialTheme.typography.titleMedium)
+                Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    LaunchedEffect(returnTo, list) {
+        if (returnTo != null && list.any { it.email == returnTo && it.email != myEmail }) {
+            runCatching { returnFocus.requestFocus() }
+        }
+    }
+}
+
+/** "Owner", "Access off", "Can: …" or "Can sign in, no extra permissions". */
+@Composable
+private fun summary(entry: AccessEntry): String {
+    if (!entry.active) return stringResource(R.string.access_off)
+    if (entry.owner) return stringResource(R.string.role_owner)
+    val names = entry.permissions.mapNotNull { Permission.byId(it) }.map { stringResource(it.title) }
+    return if (names.isEmpty()) stringResource(R.string.access_no_permissions)
+    else stringResource(R.string.access_can, names.joinToString(", "))
+}
+
+/**
+ * Adding a person ([existing] is null) or changing someone's access. Only owners can make someone
+ * an owner or change an owner. Owners can do everything, so the permission list is hidden for them.
+ */
+@Composable
+fun AccessEditScreen(
+    existing: AccessEntry?,
+    everyone: List<AccessEntry>,
+    iAmOwner: Boolean,
+    busy: Boolean,
+    notice: Notice?,
+    onSave: (AccessEntry) -> Unit,
+    onCancel: () -> Unit
+) {
+    var email by rememberSaveable { mutableStateOf(existing?.email.orEmpty()) }
+    var emailError by remember { mutableStateOf<Int?>(null) }
+    var owner by rememberSaveable { mutableStateOf(existing?.owner ?: false) }
+    var active by rememberSaveable { mutableStateOf(existing?.active ?: true) }
+    var chosen by rememberSaveable { mutableStateOf(existing?.permissions.orEmpty()) }
+    val emailFocus = remember { InputFocus() }
+    // Someone who is not an owner may look at an owner's entry but not change it (the rules agree).
+    val locked = existing?.owner == true && !iAmOwner
+
+    fun save() {
+        if (existing == null) {
+            emailError = AccessInput.emailProblem(email, everyone)
+            if (emailError != null) { emailFocus.request(); return }
+        }
+        onSave(AccessEntry(email = existing?.email ?: AccessInput.cleanEmail(email), active = active, owner = owner, permissions = chosen))
+    }
+
+    Page {
+        Heading(
+            if (existing == null) stringResource(R.string.access_add)
+            else stringResource(R.string.access_change_for, existing.email)
+        )
+        if (existing == null) {
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TextInput(
+                        value = email,
+                        onValueChange = { email = it; emailError = null },
+                        label = stringResource(R.string.access_email_label),
+                        kind = InputKind.Email,
+                        error = emailError?.let { stringResource(it) },
+                        help = stringResource(R.string.access_email_help),
+                        enabled = !busy,
+                        focus = emailFocus
+                    )
+                }
+            }
+        }
+
+        if (locked) {
+            Text(
+                stringResource(R.string.access_owner_locked),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        } else {
+            if (existing != null) {
+                SectionTitle(stringResource(R.string.access_status_heading))
+                Section {
+                    CheckRow(
+                        title = stringResource(R.string.access_active_title),
+                        description = stringResource(R.string.access_active_description),
+                        checked = active,
+                        enabled = !busy
+                    ) { active = it }
+                }
+            }
+            if (iAmOwner) {
+                SectionTitle(stringResource(R.string.access_owner_heading))
+                Section {
+                    CheckRow(
+                        title = stringResource(R.string.access_owner_title),
+                        description = stringResource(R.string.access_owner_description),
+                        checked = owner,
+                        enabled = !busy
+                    ) { owner = it }
+                }
+            }
+            if (!owner) {
+                SectionTitle(stringResource(R.string.access_permissions_heading))
+                Section {
+                    Permission.entries.forEachIndexed { index, permission ->
+                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        CheckRow(
+                            title = stringResource(permission.title),
+                            description = stringResource(permission.description),
+                            checked = permission.id in chosen,
+                            enabled = !busy
+                        ) { on -> chosen = if (on) chosen + permission.id else chosen - permission.id }
+                    }
+                }
+            }
+            Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
+            }
+        }
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false)
+            notice != null -> StatusText(stringResource(notice.text), notice.isError)
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.back_to_people))
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineMedium,
+        modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
+    )
+}

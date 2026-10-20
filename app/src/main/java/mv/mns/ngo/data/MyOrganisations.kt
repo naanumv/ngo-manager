@@ -13,8 +13,13 @@ data class Membership(
     /** The organisation's public name; null if it has none yet. */
     val name: String?,
     val owner: Boolean,
-    val status: Status
+    val status: Status,
+    /** What this person may do there (see Permissions); owners may do everything. */
+    val permissions: List<String> = emptyList()
 ) {
+    /** Mirrors can() in the database rules, which make the real decision. */
+    fun can(permission: String): Boolean = owner || permission in permissions
+
     enum class Status {
         /** Access is on and the organisation is active: it can be opened. */
         Open,
@@ -50,13 +55,6 @@ sealed interface MyOrganisations {
                 else -> null
             }
         }
-
-        fun messageFor(error: Exception): Int =
-            if (error is FirebaseFirestoreException && error.code == FirebaseFirestoreException.Code.UNAVAILABLE) {
-                R.string.error_no_internet
-            } else {
-                R.string.error_something_went_wrong
-            }
     }
 }
 
@@ -84,11 +82,13 @@ class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestor
                 isActive(org.id) -> Membership.Status.Open
                 else -> Membership.Status.Paused
             }
-            Membership(org.id, name, owner = account.getBoolean("owner") == true, status = status)
+            @Suppress("UNCHECKED_CAST")
+            val permissions = (account.get("permissions") as? List<String>).orEmpty()
+            Membership(org.id, name, owner = account.getBoolean("owner") == true, status = status, permissions = permissions)
         }
         MyOrganisations.Found(MyOrganisations.sorted(list), platformAdmin)
     } catch (error: Exception) {
-        MyOrganisations.Problem(MyOrganisations.messageFor(error))
+        MyOrganisations.Problem(messageForDatabaseError(error))
     }
 
     // With access on, the rules refuse to open the organisation only when it is paused.

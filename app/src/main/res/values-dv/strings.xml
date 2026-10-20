@@ -103,4 +103,45 @@
     <string name="error_org_name_missing">ޖަމްޢިއްޔާގެ ނަން ލިޔުއްވާ.</string>
     <string name="error_org_name_taken">މި ނަމުގައި ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރެވިފައި ވޭ.</string>
     <string name="error_not_allowed">މި ކަން ކުރުމުގެ ހުއްދައެއް ތިބާއަކަށް ނެތް.</string>
+
+    <!-- Admin: people with access -->
+    <string name="admin_heading">އެޑްމިން</string>
+    <string name="access_heading">އެކްސެސް ލިބިފައިވާ މީހުން</string>
+    <string name="access_entry_detail">މީހުން އިތުރުކޮށް، އެމީހުންނަށް ކުރެވޭނެ ކަންކަން ކަނޑައަޅާ</string>
+    <string name="access_intro">%1$s ގައި ބޭނުންކުރެވޭނެ ގޮތަށް، ސައިން އިން ވާނެ އީމެއިލް އިތުރުކޮށް، އެ މީހާއަށް ކުރެވޭނެ ކަންކަން ކަނޑައަޅާ. އެމީހުން ސައިން އިން ވާނީ ގޫގުލުން، ނުވަތަ އެ އީމެއިލުން ޕާސްވޯޑެއް ހަދައިގެން.</string>
+    <string name="access_add">މީހަކު އިތުރުކުރުން</string>
+    <string name="access_everyone">އެކްސެސް ލިބިފައިވާ ހުރިހާ މީހުން</string>
+    <string name="access_change">ބަދަލުކުރޭ</string>
+    <string name="access_this_is_you">މިއީ ތިބާ؛ ތިބާގެ އެކްސެސް ބަދަލުކުރާނީ އެހެން މީހެއް</string>
+    <string name="access_off">އެކްސެސް ހުއްޓާލެވިފައި</string>
+    <string name="access_no_permissions">ސައިން އިން ވެވޭނެ، އިތުރު ހުއްދައެއް ނެތް</string>
+    <string name="access_can">ކުރެވޭނެ: %1$s</string>
+    <string name="access_change_for">%1$s ގެ އެކްސެސް</string>
+    <string name="access_email_label">އެ މީހާގެ އީމެއިލް</string>
+    <string name="access_email_help">ސައިން އިން ވާނެ އީމެއިލް.</string>
+    <string name="access_owner_locked">މި މީހަކީ ވެރިފަރާތެއް. ވެރިފަރާތެއްގެ އެކްސެސް ބަދަލުކުރެވޭނީ ވެރިފަރާތަކަށް.</string>
+    <string name="access_status_heading">އެކްސެސް</string>
+    <string name="access_active_title">އެޕް ބޭނުންކުރެވޭނެ</string>
+    <string name="access_active_description">އެކްސެސް ހުއްޓާލަން ފާހަގަ ނަގާލާ. އެއްވެސް އެއްޗެއް ފުހެވިގެން ނުދާނެ، އަލުން ފަށައިވެސް ދެވޭނެ.</string>
+    <string name="access_owner_heading">ވެރިފަރާތް</string>
+    <string name="access_owner_title">ވެރިފަރާތަކަށް ހަދާ</string>
+    <string name="access_owner_description">ވެރިފަރާތްތަކަށް ހުރިހާ ކަމެއް ކުރެވޭނެ، އެހެން ވެރިފަރާތްތައް ހިންގުންވެސް.</string>
+    <string name="access_permissions_heading">ކުރެވޭނެ ކަންކަން</string>
+    <string name="access_add_button">އިތުރުކުރޭ</string>
+    <string name="access_save_button">ސޭވްކުރޭ</string>
+    <string name="access_added">އިތުރުކުރެވިއްޖެ. މިހާރު އެ އީމެއިލުން ސައިން އިން ވެވޭނެ.</string>
+    <string name="access_saved">ސޭވްކުރެވިއްޖެ.</string>
+    <string name="back_to_people">އެކްސެސް ލިބިފައިވާ މީހުންނަށް އެނބުރި</string>
+    <string name="back_to_home">ހޯމަށް އެނބުރި</string>
+    <string name="error_access_exists">މި އީމެއިލަށް އެކްސެސް ލިބިފައި ވޭ. ބަދަލުކުރަން ލިސްޓުން އެ މީހާ އިޚްތިޔާރު ކުރައްވާ.</string>
+    <string name="perm_access_title">އެކްސެސް ހިންގުން</string>
+    <string name="perm_access_description">މީހުން އިތުރުކުރުން، އެކްސެސް ހުއްޓާލުން، އަދި އެހެން މީހުންނަށް ކުރެވޭނެ ކަންކަން ކަނޑައެޅުން.</string>
+    <string name="perm_people_view_title">މެމްބަރުންގެ ރެކޯޑްތައް ބެލުން</string>
+    <string name="perm_people_view_description">މެމްބަރުންގެ މަޢުލޫމާތު ކިޔުން.</string>
+    <string name="perm_people_edit_title">މެމްބަރުންގެ ރެކޯޑްތައް ބަދަލުކުރުން</string>
+    <string name="perm_people_edit_description">މެމްބަރުންގެ މަޢުލޫމާތު އިތުރުކުރުމާއި އަޕްޑޭޓްކުރުން.</string>
+    <string name="perm_history_title">ތާރީޚު ބެލުން</string>
+    <string name="perm_history_description">ކޮން ބަދަލެއް، ކާކު، ކޮންއިރަކު ގެނައިކަން ބެލުން.</string>
+    <string name="perm_org_title">ޖަމްޢިއްޔާގެ ޕްރޮފައިލް ހިންގުން</string>
+    <string name="perm_org_description">ނަން، ލޯގޯ އަދި މަޢުލޫމާތު ބަދަލުކުރުން.</string>
 </resources>
