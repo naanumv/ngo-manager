@@ -16,6 +16,8 @@ import mv.mns.ngo.auth.Auth
 import mv.mns.ngo.auth.AuthResult
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.AccessSource
+import mv.mns.ngo.data.HistorySource
+import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.MyOrganisationsSource
 import mv.mns.ngo.data.PlatformSource
 import mv.mns.ngo.ui.Notice
@@ -32,6 +34,8 @@ class MainActivity : AppCompatActivity() {
     private val organisations = MyOrganisationsSource()
     private val platform = PlatformSource()
     private val access = AccessSource()
+    private val people = PeopleSource()
+    private val history = HistorySource()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -100,6 +104,8 @@ class MainActivity : AppCompatActivity() {
                 source = organisations,
                 platform = platform,
                 access = access,
+                people = people,
+                history = history,
                 onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } }
             )
         }

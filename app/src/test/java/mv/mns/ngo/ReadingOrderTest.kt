@@ -16,7 +16,15 @@ import mv.mns.ngo.ui.access.AccessListScreen
 import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.data.RegisteredOrganisation
 import mv.mns.ngo.ui.home.MyOrganisationsScreen
+import mv.mns.ngo.ui.home.HomeTool
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
+import mv.mns.ngo.data.HistoryEntry
+import mv.mns.ngo.data.Person
+import mv.mns.ngo.ui.history.HistoryList
+import mv.mns.ngo.ui.history.HistoryScreen
+import mv.mns.ngo.ui.members.MemberScreen
+import mv.mns.ngo.ui.members.MembersList
+import mv.mns.ngo.ui.members.MembersListScreen
 import mv.mns.ngo.ui.platform.PlatformList
 import mv.mns.ngo.ui.platform.PlatformScreen
 import mv.mns.ngo.ui.theme.NgoTheme
@@ -94,6 +102,33 @@ class ReadingOrderTest {
     @Test
     fun changingAccess() = assertNoReadingGroups {
         AccessEditScreen(AccessEntry("a@bvism.mv", true, false, emptyList()), emptyList(), true, false, null, {}, {})
+    }
+
+    @Test
+    fun members() = assertNoReadingGroups {
+        MembersListScreen(MembersList.Loaded(listOf(Person("p1", "Aminath", phone = "777"), Person("p2", "Ali", current = false))),
+            true, null, null, {}, {}, {}, {})
+    }
+
+    @Test
+    fun memberForm() = assertNoReadingGroups {
+        MemberScreen(Person("p1", "Aminath"), canEdit = true, busy = false, notice = null, onSave = {}, onBack = {})
+    }
+
+    @Test
+    fun memberDetails() = assertNoReadingGroups {
+        MemberScreen(Person("p1", "Aminath"), canEdit = false, busy = false, notice = null, onSave = {}, onBack = {})
+    }
+
+    @Test
+    fun history() = assertNoReadingGroups {
+        HistoryScreen(HistoryList.Loaded(listOf(HistoryEntry(null, "a@b.mv", "member", "member.added", "Ali"))), {}, {})
+    }
+
+    @Test
+    fun homeWithTools() = assertNoReadingGroups {
+        OrganisationHomeScreen(person, bvism, onSwitch = null, onSignOut = {},
+            tools = listOf(HomeTool("members", R.string.members_heading, R.string.members_entry_detail) {}))
     }
 
     @Test

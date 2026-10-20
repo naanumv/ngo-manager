@@ -162,8 +162,8 @@ fun OrganisationHomeScreen(
     membership: Membership,
     onSwitch: (() -> Unit)?,
     onSignOut: () -> Unit,
-    onAccess: (() -> Unit)? = null,
-    focusAccess: Boolean = false
+    tools: List<HomeTool> = emptyList(),
+    focusTool: String? = null
 ) {
     Page {
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
@@ -178,14 +178,16 @@ fun OrganisationHomeScreen(
                 )
             }
         }
-        if (onAccess != null) {
+        if (tools.isNotEmpty()) {
             SectionTitle(stringResource(R.string.admin_heading))
-            AdminEntry(
-                title = stringResource(R.string.access_heading),
-                detail = stringResource(R.string.access_entry_detail),
-                focusHere = focusAccess,
-                onClick = onAccess
-            )
+            tools.forEach { tool ->
+                AdminEntry(
+                    title = stringResource(tool.title),
+                    detail = stringResource(tool.detail),
+                    focusHere = focusTool == tool.id,
+                    onClick = tool.onOpen
+                )
+            }
         }
         if (onSwitch != null) {
             OutlinedButton(onClick = onSwitch, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -196,7 +198,13 @@ fun OrganisationHomeScreen(
     }
 }
 
-/** A way into an admin tool: one button with a title and what it is for. */
+/**
+ * A tool on the organisation's Home, shown only to people allowed to use it. [id] lets focus
+ * return to it after leaving the tool.
+ */
+class HomeTool(val id: String, val title: Int, val detail: Int, val onOpen: () -> Unit)
+
+/** A way into a tool: one button with a title and what it is for. */
 @Composable
 private fun AdminEntry(title: String, detail: String, focusHere: Boolean, onClick: () -> Unit) {
     val focus = remember { FocusRequester() }

@@ -134,14 +134,55 @@
     <string name="back_to_people">އެކްސެސް ލިބިފައިވާ މީހުންނަށް އެނބުރި</string>
     <string name="back_to_home">ހޯމަށް އެނބުރި</string>
     <string name="error_access_exists">މި އީމެއިލަށް އެކްސެސް ލިބިފައި ވޭ. ބަދަލުކުރަން ލިސްޓުން އެ މީހާ އިޚްތިޔާރު ކުރައްވާ.</string>
-    <string name="perm_access_title">އެކްސެސް ހިންގުން</string>
-    <string name="perm_access_description">މީހުން އިތުރުކުރުން، އެކްސެސް ހުއްޓާލުން، އަދި އެހެން މީހުންނަށް ކުރެވޭނެ ކަންކަން ކަނޑައެޅުން.</string>
-    <string name="perm_people_view_title">މެމްބަރުންގެ ރެކޯޑްތައް ބެލުން</string>
-    <string name="perm_people_view_description">މެމްބަރުންގެ މަޢުލޫމާތު ކިޔުން.</string>
-    <string name="perm_people_edit_title">މެމްބަރުންގެ ރެކޯޑްތައް ބަދަލުކުރުން</string>
-    <string name="perm_people_edit_description">މެމްބަރުންގެ މަޢުލޫމާތު އިތުރުކުރުމާއި އަޕްޑޭޓްކުރުން.</string>
-    <string name="perm_history_title">ތާރީޚު ބެލުން</string>
-    <string name="perm_history_description">ކޮން ބަދަލެއް، ކާކު، ކޮންއިރަކު ގެނައިކަން ބެލުން.</string>
+    <string name="perm_access_title">އެޕަށް އެކްސެސް ދިނުން ހިންގުން</string>
+    <string name="perm_access_description">ސައިން އިން ވެވޭނެ މީހުން އިތުރުކުރުން، އެކްސެސް ހުއްޓާލުން، އަދި ކުރެވޭނެ ކަންކަން ކަނޑައެޅުން.</string>
+    <string name="perm_people_view_title">މެމްބަރުންގެ ރަޖިސްޓަރީ ބެލުން</string>
+    <string name="perm_people_view_description">ޖަމްޢިއްޔާގެ މެމްބަރުންގެ މަޢުލޫމާތު ކިޔުން. މިއީ މެމްބަރުންނާ ބެހޭ ކަމެއް، އެޕް ބޭނުންކުރާ މީހުންނާ ބެހޭ ކަމެއް ނޫން.</string>
+    <string name="perm_people_edit_title">މެމްބަރުންގެ ރަޖިސްޓަރީ ބަދަލުކުރުން</string>
+    <string name="perm_people_edit_description">މެމްބަރުން އިތުރުކުރުމާއި މަޢުލޫމާތު އަޕްޑޭޓްކުރުން. ބެލުންވެސް ހިމެނޭ.</string>
+    <string name="perm_history_title">ކަންކަމުގެ ތާރީޚު ބެލުން</string>
+    <string name="perm_history_description">އެޕްގައި ގެނެވުނު ކޮންމެ ބަދަލެއް: ކާކު، ކޮން ބަދަލެއް، ކޮންއިރަކު.</string>
     <string name="perm_org_title">ޖަމްޢިއްޔާގެ ޕްރޮފައިލް ހިންގުން</string>
     <string name="perm_org_description">ނަން، ލޯގޯ އަދި މަޢުލޫމާތު ބަދަލުކުރުން.</string>
+
+    <!-- Members register -->
+    <string name="members_heading">މެމްބަރުން</string>
+    <string name="members_entry_detail">މެމްބަރުންގެ ރަޖިސްޓަރީ: ޖަމްޢިއްޔާގެ ހުރިހާ މެމްބަރުން</string>
+    <string name="members_add">މެމްބަރަކު އިތުރުކުރުން</string>
+    <string name="members_search">ނަމުން ހޯދާ</string>
+    <string name="members_none">އަދި އެއްވެސް މެމްބަރެއް ނެތް.</string>
+    <string name="members_count">މިހާރުގެ މެމްބަރުން: %1$d</string>
+    <string name="members_found">ފެނުނީ: %1$d</string>
+    <string name="members_no_match">ހޯދި ނަމާ ދިމާވާ މެމްބަރެއް ނެތް.</string>
+    <string name="members_current">މިހާރުގެ މެމްބަރުން</string>
+    <string name="members_former">ކުރީގެ މެމްބަރުން</string>
+    <string name="member_name">ފުރިހަމަ ނަން</string>
+    <string name="member_phone">ފޯނު</string>
+    <string name="member_email">އީމެއިލް</string>
+    <string name="member_note">ނޯޓު</string>
+    <string name="member_note_help">މި މެމްބަރާ ބެހޭގޮތުން ހަނދާން ބަހައްޓަން ބޭނުންވާ އެއްޗެއް.</string>
+    <string name="member_current_title">މިހާރުގެ މެމްބަރެއް</string>
+    <string name="member_current_description">މެމްބަރުކަން ނިމުމުން ފާހަގަ ނަގާލާ. ރެކޯޑު ބެހެއްޓޭނެ، ފުހެވިގެން ނުދާނެ.</string>
+    <string name="member_status">މެމްބަރުކަން</string>
+    <string name="member_status_current">މިހާރުގެ މެމްބަރެއް</string>
+    <string name="member_status_former">ކުރީގެ މެމްބަރެއް</string>
+    <string name="member_not_given">ދީފައެއް ނުވޭ</string>
+    <string name="member_added">މެމްބަރުންގެ ރަޖިސްޓަރީއަށް އިތުރުކުރެވިއްޖެ.</string>
+    <string name="back_to_members">މެމްބަރުންނަށް އެނބުރި</string>
+    <string name="error_member_name_missing">ފުރިހަމަ ނަން ލިޔުއްވާ.</string>
+
+    <!-- Activity history -->
+    <string name="history_heading">ކަންކަމުގެ ތާރީޚު</string>
+    <string name="history_entry_detail">އެޕްގައި ގެނެވުނު ކޮންމެ ބަދަލެއް، ކާކު، ކޮންއިރަކު</string>
+    <string name="history_intro">އެންމެ އާ އެއްޗެހި ފުރަތަމަ. މިތާނގައިވާ އެއްވެސް އެއްޗެއް ބަދަލެއް ނުވަތަ ފުހެލެއް ނުކުރެވޭނެ.</string>
+    <string name="history_none">އަދި އެއްވެސް ބަދަލެއް ނުގެނެވޭ.</string>
+    <string name="history_platform">ޕްލެޓްފޯމް (%1$s)</string>
+    <string name="history_registered">%1$s ޖަމްޢިއްޔާ ރަޖިސްޓަރީ ކުރި، ފުރަތަމަ ވެރިފަރާތަކީ %2$s.</string>
+    <string name="history_paused">%1$s ޖަމްޢިއްޔާ ހުއްޓާލި.</string>
+    <string name="history_resumed">%1$s ޖަމްޢިއްޔާ އަލުން ފެށި.</string>
+    <string name="history_access_added">%1$s، %2$s އަށް އެކްސެސް ދިނީ.</string>
+    <string name="history_access_changed">%1$s، %2$s ގެ އެކްސެސް ބަދަލުކުރި.</string>
+    <string name="history_member_added">%1$s، %2$s މެމްބަރުންގެ ރަޖިސްޓަރީއަށް އިތުރުކުރި.</string>
+    <string name="history_member_changed">%1$s، %2$s ގެ ރެކޯޑު ބަދަލުކުރި.</string>
+    <string name="history_other">%1$s: %2$s.</string>
 </resources>

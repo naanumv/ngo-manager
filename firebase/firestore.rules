@@ -153,10 +153,17 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // -- Member records --
+      // -- Member records (the members register; not the same as app access) --
       match /people/{person} {
-        allow read: if can(org, 'people.view');
-        allow create, update: if can(org, 'people.edit') && stamped();
+        function validPerson() {
+          return request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.status in ['active', 'archived'];
+        }
+
+        // Whoever may change the register may also see it.
+        allow read: if can(org, 'people.view') || can(org, 'people.edit');
+        allow create, update: if can(org, 'people.edit') && validPerson() && stamped();
         // Records are archived, never deleted.
         allow delete: if false;
       }

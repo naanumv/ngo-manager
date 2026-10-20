@@ -21,6 +21,7 @@ import mv.mns.ngo.data.Membership
 import mv.mns.ngo.ui.access.AccessEditScreen
 import mv.mns.ngo.ui.access.AccessList
 import mv.mns.ngo.ui.access.AccessListScreen
+import mv.mns.ngo.ui.home.HomeTool
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
@@ -69,7 +70,7 @@ class AccessScreensTest {
     fun eachPersonSaysWhatTheyCanDo_andYourOwnRowCannotBeChanged() {
         showList()
         compose.onNode(hasText("People with access") and isHeading).assertExists()
-        compose.onNodeWithText("Can: See member records").assertExists()
+        compose.onNodeWithText("Can: See the members register").assertExists()
         compose.onNodeWithText("Access turned off").assertExists()
         tap("treasurer@bvism.mv")
         assertEquals(listOf("treasurer@bvism.mv"), opened)
@@ -93,8 +94,8 @@ class AccessScreensTest {
     fun addingSavesTheLowerCaseEmailAndTheChosenPermissions() {
         showEdit(null)
         compose.type("Their email", "  New@BVISM.mv ")
-        check("See member records").performScrollTo().performClick()
-        check("See the history").performScrollTo().performClick()
+        check("See the members register").performScrollTo().performClick()
+        check("See the activity history").performScrollTo().performClick()
         tap("Add")
         assertEquals(listOf(AccessEntry("new@bvism.mv", true, false, listOf("people.view", "audit.view"))), saved)
     }
@@ -102,8 +103,8 @@ class AccessScreensTest {
     @Test
     fun permissionsAreRealCheckboxes() {
         showEdit(treasurer)
-        check("See member records").assertIsOn()
-        check("Manage who has access").assertIsOff()
+        check("See the members register").assertIsOn()
+        check("Manage who has access to the app").assertIsOff()
         check("Can use the app").assertIsOn()
     }
 
@@ -117,7 +118,7 @@ class AccessScreensTest {
     fun anOwnerHasEverything_soThePermissionListIsHidden() {
         showEdit(null)
         check("Make them an owner").performScrollTo().performClick()
-        compose.onAllNodesWithText("See member records").assertCountEquals(0)
+        compose.onAllNodesWithText("See the members register").assertCountEquals(0)
     }
 
     @Test
@@ -131,7 +132,7 @@ class AccessScreensTest {
     fun homeShowsAdminOnlyToThoseWhoManageAccess() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, onAccess = null) } }
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, tools = emptyList()) } }
         compose.onAllNodesWithText("People with access").assertCountEquals(0)
     }
 
@@ -139,7 +140,8 @@ class AccessScreensTest {
     fun theAdminEntryOpensPeopleWithAccess() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val owner = Membership("org", "BVISM", owner = true, status = Membership.Status.Open)
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, owner, null, {}, onAccess = { opened += "access" }) } }
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, owner, null, {},
+            tools = listOf(HomeTool("access", R.string.access_heading, R.string.access_entry_detail) { opened += "access" })) } }
         compose.onNode(hasText("Manage") and isHeading).assertExists()
         tap("People with access")
         assertEquals(listOf("access"), opened)

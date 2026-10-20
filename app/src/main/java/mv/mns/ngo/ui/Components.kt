@@ -139,7 +139,7 @@ fun Panel(
  * Not for buttons: a clickable row is already read as one item.
  */
 fun Modifier.readAsOne(vararg lines: String?): Modifier =
-    clearAndSetSemantics { contentDescription = lines.filterNotNull().joinToString(". ") }
+    clearAndSetSemantics { contentDescription = lines.filterNot { it.isNullOrBlank() }.joinToString(". ") }
 
 /** A row with a decorative icon and text: the icon is silent, so only the text is read. */
 @Composable

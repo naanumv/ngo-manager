@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
 /** What a field is for; decides the keyboard, autofill and whether the text is hidden. */
-enum class InputKind { Text, Words, Email, Password }
+enum class InputKind { Text, Words, Email, Phone, Password }
 
 /** Lets a screen move focus into a field, for example to the first one with a mistake. */
 class InputFocus {
@@ -126,6 +126,7 @@ fun TextInput(
                     when (kind) {
                         InputKind.Email -> field.setAutofillHints(View.AUTOFILL_HINT_EMAIL_ADDRESS)
                         InputKind.Password -> field.setAutofillHints(View.AUTOFILL_HINT_PASSWORD)
+                        InputKind.Phone -> field.setAutofillHints(View.AUTOFILL_HINT_PHONE)
                         else -> field.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
                     }
                 }
@@ -176,12 +177,15 @@ private class FieldLook(val text: Int, val fill: Int, val outline: Int, val focu
     }
 }
 
-private fun inputTypeFor(kind: InputKind, showSecret: Boolean): Int = InputType.TYPE_CLASS_TEXT or when (kind) {
-    InputKind.Text -> InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-    InputKind.Words -> InputType.TYPE_TEXT_FLAG_CAP_WORDS
-    InputKind.Email -> InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-    InputKind.Password ->
-        if (showSecret) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_TEXT_VARIATION_PASSWORD
+private fun inputTypeFor(kind: InputKind, showSecret: Boolean): Int = when (kind) {
+    InputKind.Phone -> InputType.TYPE_CLASS_PHONE
+    else -> InputType.TYPE_CLASS_TEXT or when (kind) {
+        InputKind.Words -> InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        InputKind.Email -> InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        InputKind.Password ->
+            if (showSecret) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_TEXT_VARIATION_PASSWORD
+        else -> InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+    }
 }
 
 private fun newField(context: Context, latest: Latest): EditText = EditText(context).apply {

@@ -1,0 +1,130 @@
+package mv.mns.ngo.ui.history
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import mv.mns.ngo.R
+import mv.mns.ngo.data.HistoryEntry
+import mv.mns.ngo.data.HistorySource
+import mv.mns.ngo.data.messageForDatabaseError
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.readAsOne
+import java.text.DateFormat
+
+/** The activity history, as loaded from the server. */
+sealed interface HistoryList {
+    data object Loading : HistoryList
+    data class Loaded(val list: List<HistoryEntry>) : HistoryList
+    data class Problem(val message: Int) : HistoryList
+}
+
+/** Loads the history and shows it. */
+@Composable
+fun HistoryArea(source: HistorySource, orgId: String, onBack: () -> Unit) {
+    var state by remember { mutableStateOf<HistoryList>(HistoryList.Loading) }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reload) {
+        state = source.recent(orgId).fold(
+            onSuccess = { HistoryList.Loaded(it) },
+            onFailure = { HistoryList.Problem(messageForDatabaseError(it)) }
+        )
+    }
+    BackHandler(onBack = onBack)
+    HistoryScreen(state, onReload = { state = HistoryList.Loading; reload++ }, onBack = onBack)
+}
+
+/**
+ * Every change made in the app, newest first, each as one plain sentence with its date and time:
+ * "20 Oct 2026, 10:05. bvism2010@gmail.com gave access to naanu@gmail.com."
+ */
+@Composable
+fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) {
+    Page {
+        Text(
+            stringResource(R.string.history_heading),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
+        )
+        Text(
+            stringResource(R.string.history_intro),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        when (state) {
+            HistoryList.Loading -> StatusText(stringResource(R.string.working), isError = false)
+            is HistoryList.Problem -> Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatusText(stringResource(state.message), isError = true)
+                    Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.check_again))
+                    }
+                }
+            }
+            is HistoryList.Loaded ->
+                if (state.list.isEmpty()) {
+                    StatusText(stringResource(R.string.history_none), isError = false)
+                } else Section {
+                    val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+                    state.list.forEachIndexed { index, entry ->
+                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        val sentence = historySentence(entry)
+                        val time = entry.at?.let { format.format(it) }.orEmpty()
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .readAsOne(time, sentence)
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(sentence, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+        }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.back_to_home))
+        }
+    }
+}
+
+/** One history entry as a plain sentence. Unknown actions still say who did what. */
+@Composable
+fun historySentence(entry: HistoryEntry): String {
+    val who = if (entry.role == "platform") stringResource(R.string.history_platform, entry.byEmail) else entry.byEmail
+    val about = entry.about.orEmpty()
+    return when (entry.action) {
+        "organisation.registered" -> stringResource(R.string.history_registered, who, about)
+        "organisation.paused" -> stringResource(R.string.history_paused, who)
+        "organisation.resumed" -> stringResource(R.string.history_resumed, who)
+        "access.added" -> stringResource(R.string.history_access_added, who, about)
+        "access.changed" -> stringResource(R.string.history_access_changed, who, about)
+        "member.added" -> stringResource(R.string.history_member_added, who, about)
+        "member.changed" -> stringResource(R.string.history_member_changed, who, about)
+        else -> stringResource(R.string.history_other, who, entry.action)
+    }
+}

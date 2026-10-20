@@ -135,14 +135,55 @@
     <string name="back_to_people">Back to people with access</string>
     <string name="back_to_home">Back to home</string>
     <string name="error_access_exists">This email already has access. Choose it in the list to change it.</string>
-    <string name="perm_access_title">Manage who has access</string>
-    <string name="perm_access_description">Add people, turn access off, and choose what others can do.</string>
-    <string name="perm_people_view_title">See member records</string>
-    <string name="perm_people_view_description">Read members\' details.</string>
-    <string name="perm_people_edit_title">Change member records</string>
-    <string name="perm_people_edit_description">Add and update members\' details.</string>
-    <string name="perm_history_title">See the history</string>
-    <string name="perm_history_description">See who changed what, and when.</string>
+    <string name="perm_access_title">Manage who has access to the app</string>
+    <string name="perm_access_description">Add people who may sign in, turn their access off, and choose what they can do.</string>
+    <string name="perm_people_view_title">See the members register</string>
+    <string name="perm_people_view_description">Read the details of the organisation\'s members. This is about the members, not about who uses the app.</string>
+    <string name="perm_people_edit_title">Change the members register</string>
+    <string name="perm_people_edit_description">Add members and update their details. Includes seeing them.</string>
+    <string name="perm_history_title">See the activity history</string>
+    <string name="perm_history_description">See every change made in the app: who changed what, and when.</string>
     <string name="perm_org_title">Manage the organisation\'s profile</string>
     <string name="perm_org_description">Change its name, logo and details.</string>
+
+    <!-- Members register -->
+    <string name="members_heading">Members</string>
+    <string name="members_entry_detail">The members register: everyone in the organisation</string>
+    <string name="members_add">Add a member</string>
+    <string name="members_search">Search by name</string>
+    <string name="members_none">No members yet.</string>
+    <string name="members_count">Current members: %1$d</string>
+    <string name="members_found">Found: %1$d</string>
+    <string name="members_no_match">No member matches your search.</string>
+    <string name="members_current">Current members</string>
+    <string name="members_former">Former members</string>
+    <string name="member_name">Full name</string>
+    <string name="member_phone">Phone</string>
+    <string name="member_email">Email</string>
+    <string name="member_note">Note</string>
+    <string name="member_note_help">Anything useful to remember about this member.</string>
+    <string name="member_current_title">Current member</string>
+    <string name="member_current_description">Untick when they are no longer a member. Their record is kept, never deleted.</string>
+    <string name="member_status">Membership</string>
+    <string name="member_status_current">Current member</string>
+    <string name="member_status_former">Former member</string>
+    <string name="member_not_given">Not given</string>
+    <string name="member_added">Added to the members register.</string>
+    <string name="back_to_members">Back to members</string>
+    <string name="error_member_name_missing">Please enter their full name.</string>
+
+    <!-- Activity history -->
+    <string name="history_heading">Activity history</string>
+    <string name="history_entry_detail">Every change made in the app, who made it and when</string>
+    <string name="history_intro">Newest first. Nothing here can be changed or deleted.</string>
+    <string name="history_none">Nothing has been changed yet.</string>
+    <string name="history_platform">The platform (%1$s)</string>
+    <string name="history_registered">%1$s registered the organisation, with %2$s as its first owner.</string>
+    <string name="history_paused">%1$s paused the organisation.</string>
+    <string name="history_resumed">%1$s resumed the organisation.</string>
+    <string name="history_access_added">%1$s gave access to %2$s.</string>
+    <string name="history_access_changed">%1$s changed the access of %2$s.</string>
+    <string name="history_member_added">%1$s added %2$s to the members register.</string>
+    <string name="history_member_changed">%1$s changed the record of %2$s.</string>
+    <string name="history_other">%1$s: %2$s.</string>
 </resources>

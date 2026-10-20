@@ -93,6 +93,12 @@ Working name "NGO Manager"; the final visible name is still open.
   access managers): list, add a person by email, change access (permissions, on/off, owner only by
   owners). Nobody can change their own access (UI and rules). Each change goes into the history.
   Permission (data/Access.kt) lists only permissions the rules enforce.
+- data/People.kt + ui/members/ — the members register (Manage → Members): current and former
+  members, search by name, add/change (people.edit), read-only details (people.view). Former members
+  are kept (status archived), never deleted. Separate from app access.
+- data/History.kt + ui/history/ — the activity history (Manage → Activity history, audit.view):
+  every change as a plain sentence, newest first.
+- ui/home: Home's "Manage" section lists only the tools the person may use (HomeTool).
 - data/Actions.kt — ActionResult, Actor, plain error wording, history entries.
 - ui/Components.kt CheckRow — a real checkbox row for choices.
 - data/Platform.kt + ui/platform/ — Platform area (platform admins only): register an organisation
@@ -128,7 +134,8 @@ Working name "NGO Manager"; the final visible name is still open.
 3. Owner adds his platform admin email in the Firebase console (platformAdmins/{email}, lower case),
    then registers BVISM in the app. Decision pending: same email or the MNS Technologies account.
    Done 2026-10-20: BVISM registered; People with access built.
-   Next: positions (with default permissions), member records, welcome message to added people.
+   Done 2026-10-20: members register, activity history, clearer permission names.
+   Next: positions (with default permissions), custom member fields, welcome message to added people.
 4. Update system and Report a problem (from MNS TTS).
 5. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
 

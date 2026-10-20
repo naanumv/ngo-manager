@@ -66,7 +66,7 @@ beforeEach(async () => {
       account(formerMember.email, { active: false, permissions: ["people.view"] }));
     await setDoc(doc(db, `platformAdmins/${platform.email}`), { addedBy: "console" });
     await setDoc(doc(db, `directory/${ORG}`), { name: "BVISM" });
-    await setDoc(doc(db, `organizations/${ORG}/people/p1`), { name: "Aminath", updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `organizations/${ORG}/people/p1`), { name: "Aminath", status: "active", updatedBy: "seed", updatedAt: new Date() });
     await setDoc(doc(db, `organizations/${OTHER}/people/p9`), { name: "Someone else", updatedBy: "seed", updatedAt: new Date() });
   });
 });
@@ -105,8 +105,28 @@ describe("members and permissions", () => {
   it("the owner can change member records, but only with an honest stamp", async () => {
     const db = as(owner);
     await assertSucceeds(updateDoc(doc(db, `organizations/${ORG}/people/p1`), { name: "Aminath Ali", ...stamp(owner) }));
+    await assertSucceeds(updateDoc(doc(db, `organizations/${ORG}/people/p1`), { status: "archived", ...stamp(owner) }));
     await assertFails(updateDoc(doc(db, `organizations/${ORG}/people/p1`),
       { name: "Fake", updatedBy: member.uid, updatedAt: serverTimestamp() }));
+  });
+
+  it("a member record needs a name and a known status", async () => {
+    const db = as(owner);
+    await assertFails(setDoc(doc(db, `organizations/${ORG}/people/p2`), { name: "", status: "active", ...stamp(owner) }));
+    await assertFails(setDoc(doc(db, `organizations/${ORG}/people/p2`), { name: "Ali", status: "deleted", ...stamp(owner) }));
+    await assertSucceeds(setDoc(doc(db, `organizations/${ORG}/people/p2`), { name: "Ali", status: "active", ...stamp(owner) }));
+  });
+
+  it("whoever may change member records may also see them; others see nothing", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      account(member.email, { permissions: ["people.edit"] })));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/people`)));
+    await assertFails(getDocs(collection(as(stranger), `organizations/${ORG}/people`)));
+  });
+
+  it("the activity history can be read only with its permission", async () => {
+    await assertFails(getDocs(collection(as(treasurer), `organizations/${ORG}/auditLog`)));
+    await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/auditLog`)));
   });
 
   it("member records can never be deleted", async () => {

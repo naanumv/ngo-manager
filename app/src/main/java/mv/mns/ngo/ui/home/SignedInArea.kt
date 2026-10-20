@@ -18,7 +18,12 @@ import mv.mns.ngo.data.MyOrganisationsSource
 import mv.mns.ngo.data.AccessSource
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Permission
+import mv.mns.ngo.R
+import mv.mns.ngo.data.HistorySource
+import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.ui.access.AccessArea
+import mv.mns.ngo.ui.history.HistoryArea
+import mv.mns.ngo.ui.members.MembersArea
 import mv.mns.ngo.data.PlatformSource
 import mv.mns.ngo.ui.platform.PlatformArea
 import java.util.Locale
@@ -33,6 +38,8 @@ fun SignedInArea(
     source: MyOrganisationsSource,
     platform: PlatformSource,
     access: AccessSource,
+    people: PeopleSource,
+    history: HistorySource,
     onSignOut: () -> Unit
 ) {
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -40,8 +47,9 @@ fun SignedInArea(
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var inPlatform by rememberSaveable { mutableStateOf(false) }
-    var inAccess by rememberSaveable { mutableStateOf(false) }
-    var backFromAccess by remember { mutableStateOf(false) }
+    // The tool open inside the organisation (TOOL_MEMBERS, TOOL_ACCESS, TOOL_HISTORY), or null for Home.
+    var tool by rememberSaveable { mutableStateOf<String?>(null) }
+    var backFromTool by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     // Opening an organisation without asking happens once, right after sign-in; after that the
     // person is where they chose to be (for example the list, after "Switch organisation").
@@ -62,8 +70,13 @@ fun SignedInArea(
     val current: Membership? = list.firstOrNull { it.orgId == opened && it.status == Membership.Status.Open }
     // Email in lower case, as the access lists and the history use it.
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
-    if (inAccess && current != null && current.can(Permission.ManageAccess.id)) {
-        AccessArea(access, current, actor, onBack = { inAccess = false; backFromAccess = true })
+    val leaveTool = { backFromTool = tool; tool = null }
+    if (current != null && tool == TOOL_ACCESS && current.can(Permission.ManageAccess.id)) {
+        AccessArea(access, current, actor, onBack = leaveTool)
+    } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {
+        MembersArea(people, current, actor, onBack = leaveTool)
+    } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
+        HistoryArea(history, current.orgId, onBack = leaveTool)
     } else if (inPlatform && found?.platformAdmin == true) {
         PlatformArea(platform, actor, onBack = {
             inPlatform = false
@@ -81,8 +94,8 @@ fun SignedInArea(
             person, current,
             onSwitch = if (canSwitch) backToList else null,
             onSignOut = onSignOut,
-            onAccess = if (current.can(Permission.ManageAccess.id)) ({ backFromAccess = false; inAccess = true }) else null,
-            focusAccess = backFromAccess
+            tools = toolsFor(current) { backFromTool = null; tool = it },
+            focusTool = backFromTool
         )
     } else {
         MyOrganisationsScreen(
@@ -95,6 +108,19 @@ fun SignedInArea(
             onSignOut = onSignOut
         )
     }
+}
+
+private const val TOOL_MEMBERS = "members"
+private const val TOOL_ACCESS = "access"
+private const val TOOL_HISTORY = "history"
+
+private fun canSeeMembers(m: Membership) = m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
+
+/** The tools this person may use, in the order they appear on Home. */
+private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = buildList {
+    if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
+    if (m.can(Permission.ManageAccess.id)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
+    if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
 }
 
 private const val PREFS = "home"
