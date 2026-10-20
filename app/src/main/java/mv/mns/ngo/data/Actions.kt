@@ -7,7 +7,8 @@ import mv.mns.ngo.R
 /** The outcome of a change: done, or a text resource explaining the problem in plain words. */
 sealed interface ActionResult {
     data object Done : ActionResult
-    data class Problem(val message: Int) : ActionResult
+    /** [args] fill in names or values the message mentions, such as the member who already has an ID. */
+    data class Problem(val message: Int, val args: List<String> = emptyList()) : ActionResult
 }
 
 /** Who is acting, so every change records it. [email] is in lower case. */

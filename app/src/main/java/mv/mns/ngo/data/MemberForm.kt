@@ -12,7 +12,9 @@ enum class FieldType(val id: String, val title: Int) {
     Choice("choice", R.string.field_type_choice),
     YesNo("yesno", R.string.field_type_yesno),
     Phone("phone", R.string.field_type_phone),
-    Email("email", R.string.field_type_email);
+    Email("email", R.string.field_type_email),
+    Link("link", R.string.field_type_link),
+    Country("country", R.string.field_type_country);
 
     companion object {
         fun byId(id: String?): FieldType = entries.firstOrNull { it.id == id } ?: Text
@@ -32,10 +34,41 @@ data class FormField(
     val required: Boolean = false,
     val inList: Boolean = false,
     val choices: List<String> = emptyList(),
-    val retired: Boolean = false
+    val retired: Boolean = false,
+    /** No two members may give the same answer (for example an ID card number); the database checks it. */
+    val unique: Boolean = false,
+    /** Shown only when the field [showWhenField] has the answer [showWhenValue] (for example Country = MV). */
+    val showWhenField: String? = null,
+    val showWhenValue: String? = null,
+    /**
+     * Choices that depend on another choice field's answer (for example islands by atoll):
+     * [choicesFrom] is that field, and [choiceGroups] gives the choices for each of its answers, in
+     * the order the admin entered them. [choices] then holds all of them together.
+     */
+    val choicesFrom: String? = null,
+    val choiceGroups: Map<String, List<String>> = emptyMap()
 ) {
+
+    /** Only these kinds of answer can be unique; choices and yes/no are shared by many members by nature. */
+    val canBeUnique: Boolean get() = type in UNIQUE_TYPES
+
+    /** Whether the given answer must be unique and is worth checking. */
+    fun uniqueValue(answer: Any?): String? =
+        if (unique) answerText(answer)?.trim()?.lowercase()?.replace(Regex("\\s+"), "")?.takeIf { it.isNotEmpty() } else null
+
     companion object {
+        /** Up to this many choices are shown on the form; longer lists open as a page with a search box. */
+        const val SHORT_LIST = 7
+        val UNIQUE_TYPES = setOf(FieldType.Text, FieldType.Number, FieldType.Phone, FieldType.Email, FieldType.Link)
         fun newId(): String = "f" + UUID.randomUUID().toString().replace("-", "").take(10)
+
+        /** Yes/no answers are compared as "yes" and "no"; everything else as text. */
+        fun answerText(answer: Any?): String? = when (answer) {
+            null -> null
+            is Boolean -> if (answer) "yes" else "no"
+            is Number -> answer.toDouble().let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }
+            else -> answer.toString()
+        }
     }
 }
 
@@ -51,6 +84,46 @@ data class MemberForm(val fields: List<FormField>, val sortBy: String = SORT_BY_
 
     fun field(id: String): FormField? = fields.firstOrNull { it.id == id }
 
+    /**
+     * Whether [field] is asked, given the answers so far. A condition on a field no longer in use
+     * is ignored, so a field never disappears because another one was retired.
+     */
+    fun shows(field: FormField, answers: Map<String, Any?>): Boolean {
+        val condition = field.showWhenField?.let { inUseField(it) }
+        if (condition != null && (!shows(condition, answers) || FormField.answerText(answers[condition.id]) != field.showWhenValue)) return false
+        // Choices that depend on another answer appear once that answer is given and has choices.
+        val source = field.choicesFrom?.let { inUseField(it) } ?: return true
+        return shows(source, answers) && options(field, answers).isNotEmpty()
+    }
+
+    /** The choices [field] offers, given the answers so far. */
+    fun options(field: FormField, answers: Map<String, Any?>): List<String> {
+        val source = field.choicesFrom?.let { inUseField(it) } ?: return field.choices
+        return field.choiceGroups[FormField.answerText(answers[source.id])].orEmpty()
+    }
+
+    private fun inUseField(id: String): FormField? = inUse.firstOrNull { it.id == id }
+
+    /** Whether [field] depends, directly or through others, on the field [id]. */
+    private fun dependsOn(field: FormField, id: String, seen: Set<String> = emptySet()): Boolean {
+        if (field.id in seen) return false
+        return listOfNotNull(field.showWhenField, field.choicesFrom).any { parent ->
+            parent == id || field(parent)?.let { dependsOn(it, id, seen + field.id) } == true
+        }
+    }
+
+    /**
+     * Fields that [forField] can be shown depending on: answers with a fixed set of values. Fields
+     * that themselves depend on [forField] are left out, so no two fields wait for each other.
+     */
+    fun possibleConditions(forField: String?): List<FormField> =
+        inUse.filter { it.id != forField && it.type in setOf(FieldType.Choice, FieldType.YesNo, FieldType.Country) &&
+            (forField == null || !dependsOn(it, forField)) }
+
+    /** Choice fields whose answer can decide the choices of [forField]. */
+    fun possibleChoiceSources(forField: String?): List<FormField> =
+        possibleConditions(forField).filter { it.type == FieldType.Choice }
+
     /** Moves a field one place up (-1) or down (+1) among the fields in use. */
     fun move(id: String, by: Int): MemberForm {
         val order = inUse.map { it.id }.toMutableList()
@@ -62,9 +135,19 @@ data class MemberForm(val fields: List<FormField>, val sortBy: String = SORT_BY_
         return copy(fields = order.mapNotNull { byId[it] } + fields.filter { it.retired })
     }
 
-    fun withField(field: FormField): MemberForm =
-        if (fields.any { it.id == field.id }) copy(fields = fields.map { if (it.id == field.id) field else it })
+    /**
+     * Adds or replaces a field. A choice whose spelling was corrected is corrected too where other
+     * fields depend on it, so "Show only when" and dependent choices keep working.
+     */
+    fun withField(field: FormField): MemberForm {
+        val renamed = ChoiceRename.between(field(field.id), field).filter { it.whenField == null }.associate { it.from to it.to }
+        fun follow(other: FormField): FormField = if (renamed.isEmpty()) other else other.copy(
+            showWhenValue = if (other.showWhenField == field.id) other.showWhenValue?.let { renamed[it] ?: it } else other.showWhenValue,
+            choiceGroups = if (other.choicesFrom == field.id) other.choiceGroups.mapKeys { renamed[it.key] ?: it.key } else other.choiceGroups
+        )
+        return if (fields.any { it.id == field.id }) copy(fields = fields.map { if (it.id == field.id) field else follow(it) })
         else copy(fields = inUse + field + fields.filter { it.retired })
+    }
 
     companion object {
         const val SORT_BY_NAME = "name"
@@ -80,8 +163,66 @@ data class MemberForm(val fields: List<FormField>, val sortBy: String = SORT_BY_
     }
 }
 
+/**
+ * A choice whose spelling was corrected: when exactly one choice is replaced by exactly one new
+ * choice (in the same group, for dependent choices), members' answers are corrected with it.
+ * Anything else changes no answers: a removed choice stays on the members who chose it.
+ */
+data class ChoiceRename(val fieldId: String, val from: String, val to: String, val whenField: String? = null, val whenValue: String? = null) {
+    companion object {
+        fun between(before: FormField?, after: FormField): List<ChoiceRename> {
+            if (before == null || after.type != FieldType.Choice || before.choicesFrom != after.choicesFrom) return emptyList()
+            fun one(old: List<String>, new: List<String>, whenValue: String?): ChoiceRename? {
+                val removed = old - new.toSet()
+                val added = new - old.toSet()
+                return if (removed.size == 1 && added.size == 1)
+                    ChoiceRename(after.id, removed.single(), added.single(), after.choicesFrom, whenValue) else null
+            }
+            return if (after.choicesFrom == null) listOfNotNull(one(before.choices, after.choices, null))
+            else after.choiceGroups.mapNotNull { (group, new) -> before.choiceGroups[group]?.let { one(it, new, group) } }
+        }
+    }
+}
+
+/**
+ * Choices as the admin types or pastes them. A simple list: one choice per line (commas also
+ * separate). Choices that depend on another field: one line per answer of that field, then a
+ * colon, then its choices separated by commas, for example "Seenu: Hithadhoo, Maradhoo".
+ */
+object ChoiceText {
+    sealed interface Parsed {
+        data class Groups(val groups: Map<String, List<String>>) : Parsed
+        data class Problem(val message: Int, val args: List<String> = emptyList()) : Parsed
+    }
+
+    fun list(text: String): List<String> = text.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    /** The field's choices as text, ready to change. */
+    fun of(field: FormField): String =
+        if (field.choicesFrom == null) field.choices.joinToString("\n")
+        else field.choiceGroups.entries.joinToString("\n") { (group, choices) -> "$group: ${choices.joinToString(", ")}" }
+
+    /** Reads dependent choices. Each group must be one of [sourceChoices], written in any case. */
+    fun groups(text: String, sourceLabel: String, sourceChoices: List<String>): Parsed {
+        val groups = LinkedHashMap<String, List<String>>()
+        for (line in text.lines().map { it.trim() }.filter { it.isNotEmpty() }) {
+            val colon = line.indexOf(':')
+            if (colon < 0) return Parsed.Problem(R.string.error_choices_colon, listOf(line))
+            val typed = line.substring(0, colon).trim()
+            val group = sourceChoices.firstOrNull { it.equals(typed, ignoreCase = true) }
+                ?: return Parsed.Problem(R.string.error_choices_unknown_group, listOf(typed, sourceLabel))
+            val choices = line.substring(colon + 1).split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            if (choices.isEmpty()) return Parsed.Problem(R.string.error_choices_group_empty, listOf(group))
+            groups[group] = (groups[group].orEmpty() + choices).distinct()
+        }
+        return if (groups.isEmpty()) Parsed.Problem(R.string.error_choices_groups_missing, listOf(sourceLabel)) else Parsed.Groups(groups)
+    }
+}
+
 /** Checks one answer against its field. Returns a text resource, or null when fine. */
 object FieldInput {
+    private val LINK = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
+
     fun problem(field: FormField, value: Any?): Int? {
         val text = (value as? String)?.trim()
         val empty = value == null || text?.isEmpty() == true
@@ -90,6 +231,7 @@ object FieldInput {
             empty -> null
             field.type == FieldType.Email -> SignInInput.emailProblem(text.orEmpty())
             field.type == FieldType.Number && text != null && text.toDoubleOrNull() == null -> R.string.error_field_number
+            field.type == FieldType.Link && text != null && !LINK.matches(text) -> R.string.error_field_link
             else -> null
         }
     }

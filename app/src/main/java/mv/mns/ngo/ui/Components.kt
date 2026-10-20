@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -76,7 +77,11 @@ fun Page(content: @Composable ColumnScope.() -> Unit) {
 }
 
 /** A short status for the person: an error (shown in the error colour) or plain news. */
-data class Notice(val text: Int, val isError: Boolean = true)
+data class Notice(val text: Int, val isError: Boolean = true, val args: List<String> = emptyList())
+
+/** The notice's words, with any names or values filled in. */
+@Composable
+fun Notice.spoken(): String = stringResource(text, *args.toTypedArray())
 
 /** A status line TalkBack reads automatically when it appears or changes. */
 @Composable

@@ -14,15 +14,22 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import java.text.DateFormat
@@ -32,11 +39,11 @@ import java.util.Locale
 
 /**
  * One choice from a short list, as real radio buttons in one group ("Hithadhoo, radio button,
- * selected, 2 of 4"). [label] is a heading-like line above the choices; it is read before them.
+ * selected, 2 of 4"). [label], when given, is a line above the choices, read before them.
  */
 @Composable
 fun RadioChoices(
-    label: String,
+    label: String?,
     options: List<Pair<String, String>>,
     selected: String?,
     enabled: Boolean = true,
@@ -44,12 +51,14 @@ fun RadioChoices(
     onSelect: (String) -> Unit
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+        if (label != null) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
         Column(Modifier.selectableGroup()) {
             options.forEachIndexed { index, (value, text) ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -121,5 +130,78 @@ fun DateChoice(label: String, value: String?, enabled: Boolean = true, error: St
             ) { Text(stringResource(R.string.date_clear, label)) }
         }
         if (error != null) StatusText(error, isError = true, modifier = Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+/** Every country, by its two-letter code, named in the phone's language by Android itself. */
+object Countries {
+    fun all(): List<Pair<String, String>> =
+        Locale.getISOCountries().map { it to name(it) }.sortedBy { it.second.lowercase() }
+
+    fun name(code: String): String = Locale("", code).getDisplayCountry(Locale.getDefault()).ifBlank { code }
+}
+
+/**
+ * A choice made on its own page (long lists, countries): one button that says the field and the
+ * current answer ("Island (required): Hithadhoo. Choose") and opens [ChoicePage].
+ */
+@Composable
+fun ChoiceButton(label: String, shown: String, enabled: Boolean, error: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(enabled = enabled, onClickLabel = stringResource(R.string.choice_choose), role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyMedium,
+                color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(shown, style = MaterialTheme.typography.bodyLarge)
+        }
+        if (error != null) StatusText(error, isError = true, modifier = Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+/**
+ * Choosing from a long list on its own page: a search box that narrows the list as you type and
+ * says how many match, then the choices as radio buttons. [noneLabel] adds a "not chosen" option.
+ */
+@Composable
+fun ChoicePage(
+    title: String,
+    options: List<Pair<String, String>>,
+    selected: String?,
+    noneLabel: String?,
+    onPick: (String) -> Unit,
+    onCancel: () -> Unit
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    Page {
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
+        )
+        TextInput(query, { query = it }, stringResource(R.string.choice_search), kind = InputKind.Words)
+        val shown = options.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }
+        if (query.isNotBlank()) {
+            StatusText(
+                if (shown.isEmpty()) stringResource(R.string.choice_no_match) else stringResource(R.string.members_found, shown.size),
+                isError = false,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+        val all = (if (noneLabel != null && query.isBlank()) listOf("" to noneLabel) else emptyList()) + shown
+        if (all.isNotEmpty()) {
+            Section {
+                // The page heading already says what is being chosen.
+                RadioChoices(label = null, options = all, selected = selected.orEmpty(), onSelect = onPick)
+            }
+        }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
     }
 }

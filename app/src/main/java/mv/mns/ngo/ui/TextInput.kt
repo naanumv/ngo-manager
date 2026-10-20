@@ -29,8 +29,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
-/** What a field is for; decides the keyboard, autofill and whether the text is hidden. */
-enum class InputKind { Text, Words, Email, Phone, Number, Password }
+/**
+ * What a field is for; decides the keyboard, autofill and whether the text is hidden. [Lines] takes
+ * several lines, for example a pasted list; Enter starts a new line.
+ */
+enum class InputKind { Text, Words, Email, Phone, Number, Link, Password, Lines }
 
 /** Lets a screen move focus into a field, for example to the first one with a mistake. */
 class InputFocus {
@@ -116,6 +119,8 @@ fun TextInput(
                 }
                 val type = inputTypeFor(kind, showSecret)
                 if (field.inputType != type) {
+                    // Set before the type: the type decides whether the field may wrap lines.
+                    field.maxLines = if (kind == InputKind.Lines) 12 else 1
                     field.inputType = type
                     // A password type switches to a fixed-width font; keep the normal one.
                     field.typeface = Typeface.DEFAULT
@@ -183,6 +188,8 @@ private fun inputTypeFor(kind: InputKind, showSecret: Boolean): Int = when (kind
     else -> InputType.TYPE_CLASS_TEXT or when (kind) {
         InputKind.Words -> InputType.TYPE_TEXT_FLAG_CAP_WORDS
         InputKind.Email -> InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        InputKind.Link -> InputType.TYPE_TEXT_VARIATION_URI
+        InputKind.Lines -> InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         InputKind.Password ->
             if (showSecret) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_TEXT_VARIATION_PASSWORD
         else -> InputType.TYPE_TEXT_FLAG_CAP_SENTENCES

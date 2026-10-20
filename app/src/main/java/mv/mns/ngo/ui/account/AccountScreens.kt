@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.StatusText
@@ -70,6 +71,6 @@ private fun PageHeading(text: String) {
 private fun Status(busy: Boolean, notice: Notice?) {
     when {
         busy -> StatusText(stringResource(R.string.working), isError = false)
-        notice != null -> StatusText(stringResource(notice.text), notice.isError)
+        notice != null -> StatusText(notice.spoken(), notice.isError)
     }
 }

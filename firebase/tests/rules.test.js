@@ -146,6 +146,15 @@ describe("members and permissions", () => {
     await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/people/p1/private/details`), { values: {}, updatedBy: owner.uid, updatedAt: new Date(0) }));
   });
 
+  it("a unique answer can be claimed once; nobody can take over another member's claim", async () => {
+    const claim = (person, memberId) => ({ field: "idcard", member: memberId, ...stamp(person) });
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/unique/idcard_abc`), claim(owner, "p1")));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/unique/idcard_abc`), claim(owner, "p2")));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/unique/idcard_xyz`), claim(treasurer, "p2")));
+    await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/unique/idcard_abc`)));
+    await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/unique/idcard_abc`)));
+  });
+
   it("settings are readable by everyone in the organisation, changed only with org.manage", async () => {
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/memberForm`)));
     await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/settings/memberForm`)));

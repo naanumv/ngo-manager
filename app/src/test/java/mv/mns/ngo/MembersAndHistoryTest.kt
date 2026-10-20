@@ -151,6 +151,79 @@ class MembersAndHistoryTest {
     }
 
     @Test
+    fun islandsFollowTheChosenAtoll_andAChangedAtollClearsTheIsland() {
+        val atoll = FormField("atoll", "Atoll", FieldType.Choice, choices = listOf("Seenu", "Laamu"))
+        val home = FormField("home", "Island", FieldType.Choice, choices = listOf("Hithadhoo", "Gan"), choicesFrom = "atoll",
+            choiceGroups = linkedMapOf("Seenu" to listOf("Hithadhoo"), "Laamu" to listOf("Gan")))
+        compose.setContent {
+            NgoTheme { MemberEditScreen(MemberForm(listOf(atoll, home)), null, emptyMap(), busy = false, notice = null,
+                onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+        }
+        compose.onAllNodesWithText("Island").assertCountEquals(0)
+        tap("Seenu")
+        tap("Hithadhoo")
+        compose.onAllNodesWithText("Gan").assertCountEquals(0)
+        tap("Laamu")
+        compose.type("Full name", "Mariyam Saeed")
+        tap("Add")
+        assertEquals("Laamu", saved?.third?.get("atoll"))
+        assertNull(saved?.third?.get("home"))
+    }
+
+    @Test
+    fun aLongListOpensItsOwnPageWithSearch_andTheAnswerComesBack() {
+        val many = FormField("isl", "Island", FieldType.Choice, choices = (1..9).map { "Island $it" } + "Hithadhoo")
+        compose.setContent {
+            NgoTheme { MemberEditScreen(MemberForm(listOf(many)), null, emptyMap(), busy = false, notice = null,
+                onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+        }
+        tap("Island")
+        compose.onNode(hasText("Island") and isHeading).assertExists()
+        compose.type("Search", "hitha")
+        compose.onNodeWithText("Found: 1").assertExists()
+        tap("Hithadhoo")
+        compose.onNodeWithText("Hithadhoo").assertExists()
+        compose.type("Full name", "Ali")
+        tap("Add")
+        assertEquals("Hithadhoo", saved?.third?.get("isl"))
+    }
+
+    @Test
+    fun addingSomeoneWithTheSameNameAsksToConfirm() {
+        compose.setContent {
+            NgoTheme { MemberEditScreen(MemberForm(emptyList()), null, emptyMap(), busy = false, notice = null,
+                otherNames = listOf("Aminath Ali"), onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+        }
+        compose.type("Full name", "aminath ali ")
+        tap("Add")
+        compose.onNodeWithText("There's already a member called Aminath Ali. If this is a different person, press Add again.").assertExists()
+        assertNull(saved)
+        tap("Add")
+        assertEquals("aminath ali ", saved?.first)
+    }
+
+    @Test
+    fun aFieldCanBeAskedOnlyForCertainAnswers_andMadeUnique() {
+        var savedField: FormField? = null
+        val volunteer = FormField("vol", "Volunteer", FieldType.YesNo)
+        compose.setContent {
+            NgoTheme { FieldEditScreen(MemberForm(listOf(volunteer)), null, canMoveAnswers = true, busy = false, notice = null,
+                onSave = { savedField = it }, onCancel = {}) }
+        }
+        compose.type("Field name", "ID card number")
+        compose.onNode(hasText("Each member's answer must be different") and hasClickAction()).performScrollTo().performClick()
+        tap("Only for a certain answer to Volunteer")
+        tap("Add")
+        compose.onNodeWithText("Please choose the answer that makes this field appear.").assertExists()
+        assertNull(savedField)
+        compose.onNode(hasText("Yes") and hasClickAction()).performScrollTo().performClick()
+        tap("Add")
+        assertEquals(true, savedField?.unique)
+        assertEquals("vol", savedField?.showWhenField)
+        assertEquals("yes", savedField?.showWhenValue)
+    }
+
+    @Test
     fun answersAreCheckedAndStoredByKind() {
         val age = FormField("age", "Age", FieldType.Number)
         assertEquals(R.string.error_field_number, FieldInput.problem(age, "abc"))
@@ -190,13 +263,13 @@ class MembersAndHistoryTest {
     fun aChoiceFieldNeedsAtLeastTwoChoices() {
         var savedField: FormField? = null
         compose.setContent {
-            NgoTheme { FieldEditScreen(null, canMoveAnswers = true, busy = false, notice = null, onSave = { savedField = it }, onCancel = {}) }
+            NgoTheme { FieldEditScreen(form, null, canMoveAnswers = true, busy = false, notice = null, onSave = { savedField = it }, onCancel = {}) }
         }
         compose.type("Field name", "Island")
         compose.onNode(hasText("Choice from a list") and hasClickAction()).performScrollTo().performClick()
         compose.type("Choices", "Hithadhoo")
         tap("Add")
-        compose.onNodeWithText("Please enter at least two choices, separated by commas.").assertExists()
+        compose.onNodeWithText("Please enter at least two choices, one per line.").assertExists()
         compose.type("Choices", "Hithadhoo, Maradhoo, Hithadhoo")
         tap("Add")
         assertEquals(listOf("Hithadhoo", "Maradhoo"), savedField?.choices)

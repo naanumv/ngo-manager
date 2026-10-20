@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.auth.SignInInput
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.InputFocus
@@ -130,7 +131,7 @@ fun SignInSection(
 
             val status = when {
                 busy -> stringResource(R.string.working)
-                notice != null -> stringResource(notice.text)
+                notice != null -> notice.spoken()
                 else -> null
             }
             if (status != null) StatusText(status, isError = notice?.isError == true && !busy)

@@ -30,6 +30,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.RegisterInput
 import mv.mns.ngo.data.RegisteredOrganisation
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
@@ -81,7 +82,7 @@ fun PlatformScreen(
         RegisterForm(existing, busy, registerNotice, onRegister)
 
         SectionTitle(stringResource(R.string.registered_heading))
-        listNotice?.let { StatusText(stringResource(it.text), it.isError, Modifier.padding(horizontal = 4.dp)) }
+        listNotice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
         when (organisations) {
             PlatformList.Loading -> StatusText(stringResource(R.string.working), isError = false)
             is PlatformList.Problem -> Section {
@@ -183,7 +184,7 @@ private fun RegisterForm(
             ) { Text(stringResource(R.string.register_button)) }
             when {
                 busy -> StatusText(stringResource(R.string.working), isError = false)
-                notice != null -> StatusText(stringResource(notice.text), notice.isError)
+                notice != null -> StatusText(notice.spoken(), notice.isError)
             }
         }
     }

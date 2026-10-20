@@ -180,6 +180,19 @@ service cloud.firestore {
         }
       }
 
+      // -- Unique answers (for example ID card numbers): one document per answer, keyed by the field
+      //    and a fingerprint of the answer. A claim can be created or removed, never taken over, so
+      //    the database itself refuses a second member with the same answer. --
+      match /unique/{key} {
+        allow read: if can(org, 'people.edit');
+        allow create: if can(org, 'people.edit')
+          && request.resource.data.member is string
+          && request.resource.data.field is string
+          && stamped();
+        allow update: if false;
+        allow delete: if can(org, 'people.edit');
+      }
+
       // -- The organisation's settings, such as the member form. Everyone in the organisation
       //    needs them to show its screens; changing them needs org.manage. --
       match /settings/{name} {

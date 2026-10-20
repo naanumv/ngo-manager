@@ -34,6 +34,7 @@ import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
@@ -76,7 +77,7 @@ fun AccessListScreen(
         Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.access_add))
         }
-        if (notice != null) StatusText(stringResource(notice.text), notice.isError, Modifier.padding(horizontal = 4.dp))
+        if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
 
         SectionTitle(stringResource(R.string.access_everyone))
         when (state) {
@@ -247,7 +248,7 @@ fun AccessEditScreen(
         }
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false)
-            notice != null -> StatusText(stringResource(notice.text), notice.isError)
+            notice != null -> StatusText(notice.spoken(), notice.isError)
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_people))

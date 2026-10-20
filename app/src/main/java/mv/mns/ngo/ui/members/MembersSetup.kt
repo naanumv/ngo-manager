@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.members
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,12 +31,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.data.ChoiceText
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.ChoiceButton
+import mv.mns.ngo.ui.ChoicePage
+import mv.mns.ngo.ui.Countries
+import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.RadioChoices
 import mv.mns.ngo.ui.Section
@@ -69,7 +76,7 @@ fun MembersSetupScreen(
         )
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, modifier = Modifier.padding(horizontal = 4.dp))
-            notice != null -> StatusText(stringResource(notice.text), notice.isError, Modifier.padding(horizontal = 4.dp))
+            notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
 
         SectionTitle(stringResource(R.string.setup_form_heading))
@@ -78,7 +85,7 @@ fun MembersSetupScreen(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
-        FieldRows(form.inUse, busy, focusField, onField, onMove)
+        FieldRows(form, busy, focusField, onField, onMove)
         Button(onClick = { onField(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.setup_add_field))
         }
@@ -108,18 +115,19 @@ fun MembersSetupScreen(
 
 @Composable
 private fun FieldRows(
-    fields: List<FormField>,
+    form: MemberForm,
     busy: Boolean,
     focusField: String?,
     onField: (FormField) -> Unit,
     onMove: (FormField, Int) -> Unit
 ) {
+    val fields = form.inUse
     val returnFocus = remember { FocusRequester() }
     val changeLabel = stringResource(R.string.access_change)
     Section {
         fields.forEachIndexed { index, field ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val about = fieldSummary(field)
+            val about = fieldSummary(form, field)
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
@@ -157,21 +165,34 @@ private fun FieldRows(
     }
 }
 
-/** "Date, required, shown in the members list" */
+/** "Choice from a list, required, choices depend on Atoll, asked only when Country is Maldives, private" */
 @Composable
-private fun fieldSummary(field: FormField): String = buildList {
+private fun fieldSummary(form: MemberForm, field: FormField): String = buildList {
     add(stringResource(field.type.title))
     if (field.required) add(stringResource(R.string.setup_summary_required))
+    if (field.unique) add(stringResource(R.string.setup_summary_unique))
+    field.choicesFrom?.let { form.field(it) }?.let { add(stringResource(R.string.setup_summary_choices_from, it.label)) }
+    field.showWhenField?.let { form.field(it) }?.let { parent ->
+        val value = field.showWhenValue.orEmpty()
+        val shown = when {
+            parent.type == FieldType.Country -> Countries.name(value)
+            parent.type == FieldType.YesNo -> stringResource(if (value == "yes") R.string.yes else R.string.no)
+            else -> value
+        }
+        add(stringResource(R.string.setup_summary_condition, parent.label, shown))
+    }
     add(stringResource(if (field.inList) R.string.setup_summary_in_list else R.string.setup_summary_private))
 }.joinToString(", ")
 
 /**
  * Adding a field ([existing] null) or changing one. The kind of answer is chosen once: changing it
  * later would make answers already recorded meaningless. A field no longer needed is retired,
- * never deleted, so recorded answers are kept.
+ * never deleted, so recorded answers are kept. [form] is the whole form, for the fields this one
+ * can depend on.
  */
 @Composable
 fun FieldEditScreen(
+    form: MemberForm,
     existing: FormField?,
     canMoveAnswers: Boolean,
     busy: Boolean,
@@ -181,36 +202,78 @@ fun FieldEditScreen(
 ) {
     var label by rememberSaveable { mutableStateOf(existing?.label.orEmpty()) }
     var type by rememberSaveable { mutableStateOf(existing?.type?.id ?: FieldType.Text.id) }
-    var choices by rememberSaveable { mutableStateOf(existing?.choices?.joinToString(", ").orEmpty()) }
+    var choicesFrom by rememberSaveable { mutableStateOf(existing?.choicesFrom.orEmpty()) }
+    var choices by rememberSaveable { mutableStateOf(existing?.let { ChoiceText.of(it) }.orEmpty()) }
     var required by rememberSaveable { mutableStateOf(existing?.required ?: false) }
     var inList by rememberSaveable { mutableStateOf(existing?.inList ?: false) }
     var retired by rememberSaveable { mutableStateOf(existing?.retired ?: false) }
+    var unique by rememberSaveable { mutableStateOf(existing?.unique ?: false) }
+    var showWhenField by rememberSaveable { mutableStateOf(existing?.showWhenField.orEmpty()) }
+    var showWhenValue by rememberSaveable { mutableStateOf(existing?.showWhenValue.orEmpty()) }
+    var pickingValue by rememberSaveable { mutableStateOf(false) }
+    var backFromPicking by remember { mutableStateOf(false) }
     var labelError by remember { mutableStateOf<Int?>(null) }
-    var choicesError by remember { mutableStateOf<Int?>(null) }
+    var choicesError by remember { mutableStateOf<Notice?>(null) }
+    var conditionError by remember { mutableStateOf<Int?>(null) }
     val labelFocus = remember { InputFocus() }
     val choicesFocus = remember { InputFocus() }
-    val isChoice = type == FieldType.Choice.id
+    val valueFocus = remember { FocusRequester() }
+    val fieldType = FieldType.byId(type)
+    val isChoice = fieldType == FieldType.Choice
+    val source = form.field(choicesFrom).takeIf { isChoice && choicesFrom.isNotEmpty() }
+    val condition = form.field(showWhenField).takeIf { showWhenField.isNotEmpty() }
 
     fun save() {
-        val choiceList = choices.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         labelError = if (label.isBlank()) R.string.error_field_label_missing else null
-        choicesError = if (isChoice && choiceList.size < 2) R.string.error_field_choices else null
+        var groups = emptyMap<String, List<String>>()
+        var choiceList = emptyList<String>()
+        choicesError = null
+        if (isChoice && source != null) {
+            when (val parsed = ChoiceText.groups(choices, source.label, source.choices)) {
+                is ChoiceText.Parsed.Problem -> choicesError = Notice(parsed.message, args = parsed.args)
+                is ChoiceText.Parsed.Groups -> { groups = parsed.groups; choiceList = groups.values.flatten().distinct() }
+            }
+        } else if (isChoice) {
+            choiceList = ChoiceText.list(choices)
+            if (choiceList.size < 2) choicesError = Notice(R.string.error_field_choices)
+        }
+        conditionError = if (condition != null && showWhenValue.isEmpty()) R.string.error_field_condition_value else null
         when {
             labelError != null -> labelFocus.request()
             choicesError != null -> choicesFocus.request()
+            conditionError != null -> Unit // said aloud where the answer is chosen
             else -> onSave(
                 FormField(
                     id = existing?.id ?: FormField.newId(),
                     label = label.trim(),
-                    type = FieldType.byId(type),
+                    type = fieldType,
                     required = required,
                     // A retired field's answers go back to the private part, out of the list.
                     inList = inList && !retired,
-                    choices = if (isChoice) choiceList else emptyList(),
-                    retired = retired
+                    choices = choiceList,
+                    retired = retired,
+                    unique = unique && fieldType in FormField.UNIQUE_TYPES,
+                    showWhenField = condition?.id,
+                    showWhenValue = showWhenValue.takeIf { condition != null },
+                    choicesFrom = source?.id,
+                    choiceGroups = groups
                 )
             )
         }
+    }
+
+    // The answer that shows this field, chosen from a long list or from all countries.
+    if (pickingValue && condition != null) {
+        BackHandler { pickingValue = false; backFromPicking = true }
+        ChoicePage(
+            title = stringResource(R.string.field_condition_value, condition.label),
+            options = if (condition.type == FieldType.Country) Countries.all() else condition.choices.map { it to it },
+            selected = showWhenValue,
+            noneLabel = null,
+            onPick = { showWhenValue = it; conditionError = null; pickingValue = false; backFromPicking = true },
+            onCancel = { pickingValue = false; backFromPicking = true }
+        )
+        return
     }
 
     Page {
@@ -231,26 +294,83 @@ fun FieldEditScreen(
                     enabled = !busy
                 ) { type = it }
             } else {
-                val typeName = stringResource(existing.type.title)
                 Text(
-                    stringResource(R.string.field_type_fixed, typeName),
+                    stringResource(R.string.field_type_fixed, stringResource(existing.type.title)),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.fillMaxWidth().padding(16.dp)
                 )
             }
         }
         if (isChoice) {
+            val sources = form.possibleChoiceSources(existing?.id)
+            if (sources.isNotEmpty()) {
+                Section {
+                    RadioChoices(
+                        label = stringResource(R.string.field_choices_from),
+                        options = listOf("" to stringResource(R.string.field_choices_same)) +
+                            sources.map { it.id to stringResource(R.string.field_choices_depend_on, it.label) },
+                        selected = choicesFrom,
+                        enabled = !busy
+                    ) { choicesFrom = it; choicesError = null }
+                }
+            }
             Section {
                 Column(Modifier.padding(16.dp)) {
-                    TextInput(choices, { choices = it; choicesError = null }, stringResource(R.string.field_choices),
-                        error = choicesError?.let { stringResource(it) }, help = stringResource(R.string.field_choices_help),
-                        enabled = !busy, focus = choicesFocus)
+                    TextInput(
+                        choices, { choices = it; choicesError = null }, stringResource(R.string.field_choices),
+                        kind = InputKind.Lines,
+                        error = choicesError?.spoken(),
+                        help = if (source == null) stringResource(R.string.field_choices_help)
+                        else stringResource(R.string.field_choices_groups_help, source.label, source.choices.firstOrNull().orEmpty()),
+                        enabled = !busy, focus = choicesFocus
+                    )
+                }
+            }
+        }
+        val conditions = form.possibleConditions(existing?.id)
+        if (conditions.isNotEmpty()) {
+            Section {
+                RadioChoices(
+                    label = stringResource(R.string.field_condition_heading),
+                    options = listOf("" to stringResource(R.string.field_condition_always)) +
+                        conditions.map { it.id to stringResource(R.string.field_condition_depends, it.label) },
+                    selected = showWhenField,
+                    enabled = !busy
+                ) { if (it != showWhenField) { showWhenField = it; showWhenValue = ""; conditionError = null } }
+                if (condition != null) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    val valueLabel = stringResource(R.string.field_condition_value, condition.label)
+                    val error = conditionError?.let { stringResource(it) }
+                    when {
+                        condition.type == FieldType.YesNo -> RadioChoices(valueLabel,
+                            listOf("yes" to stringResource(R.string.yes), "no" to stringResource(R.string.no)), showWhenValue, !busy, error) {
+                            showWhenValue = it; conditionError = null
+                        }
+                        condition.type == FieldType.Choice && condition.choices.size <= FormField.SHORT_LIST ->
+                            RadioChoices(valueLabel, condition.choices.map { it to it }, showWhenValue, !busy, error) {
+                                showWhenValue = it; conditionError = null
+                            }
+                        else -> ChoiceButton(
+                            valueLabel,
+                            when {
+                                showWhenValue.isEmpty() -> stringResource(R.string.field_not_chosen)
+                                condition.type == FieldType.Country -> Countries.name(showWhenValue)
+                                else -> showWhenValue
+                            },
+                            !busy, error, Modifier.focusRequester(valueFocus)
+                        ) { pickingValue = true }
+                    }
                 }
             }
         }
         Section {
             CheckRow(stringResource(R.string.field_required_title), stringResource(R.string.field_required_description),
                 required, !busy) { required = it }
+            if (fieldType in FormField.UNIQUE_TYPES) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.field_unique_title), stringResource(R.string.field_unique_description),
+                    unique, !busy) { unique = it }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CheckRow(
                 stringResource(R.string.field_in_list_title),
@@ -268,11 +388,16 @@ fun FieldEditScreen(
             Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
         }
         when {
+            conditionError != null -> StatusText(stringResource(R.string.member_check_answers), isError = true)
             busy -> StatusText(stringResource(R.string.working), isError = false)
-            notice != null -> StatusText(stringResource(notice.text), notice.isError)
+            notice != null -> StatusText(notice.spoken(), notice.isError)
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.cancel))
         }
+    }
+    // Back from choosing the answer: focus returns to that button.
+    LaunchedEffect(backFromPicking) {
+        if (backFromPicking) runCatching { valueFocus.requestFocus() }
     }
 }

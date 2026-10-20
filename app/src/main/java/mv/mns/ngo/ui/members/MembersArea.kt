@@ -85,7 +85,7 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
         scope.launch {
             when (val result = action()) {
                 ActionResult.Done -> { notice = Notice(success, isError = false); then(); reload++ }
-                is ActionResult.Problem -> notice = Notice(result.message)
+                is ActionResult.Problem -> notice = Notice(result.message, args = result.args)
             }
             busy = false
         }
@@ -117,16 +117,19 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
         is Place.Edit -> {
             val back = { if (shown.person == null) go(Place.List) else go(Place.Details(shown.person)) }
             BackHandler(enabled = !busy, onBack = back)
+            val everyone = (state as? MembersList.Loaded)?.list.orEmpty()
+            val beforeAnswers = (details as? DetailsState.Loaded)?.details?.values?.takeIf { shown.person != null }
+                ?: shown.person?.listValues.orEmpty()
             MemberEditScreen(
                 form = form,
                 existing = shown.person,
-                existingValues = (details as? DetailsState.Loaded)?.details?.values?.takeIf { shown.person != null }
-                    ?: shown.person?.listValues.orEmpty(),
+                existingValues = beforeAnswers,
                 busy = busy, notice = notice,
+                otherNames = everyone.filter { it.id != shown.person?.id }.map { it.name },
                 onSave = { name, current, answers ->
                     run(
                         if (shown.person == null) R.string.member_added else R.string.access_saved,
-                        { source.save(orgId, form, shown.person, name, current, answers, actor) }
+                        { source.save(orgId, form, shown.person, beforeAnswers, name, current, answers, everyone, actor) }
                     ) {
                         if (shown.person == null) place = Place.List
                         else { place = Place.Details(shown.person.copy(name = name.trim(), current = current)); detailsReload++ }
@@ -156,6 +159,7 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
             val back = { focusField = shown.field?.id; go(Place.SetUp) }
             BackHandler(enabled = !busy, onBack = back)
             FieldEditScreen(
+                form = form,
                 existing = shown.field,
                 canMoveAnswers = canEdit,
                 busy = busy, notice = notice,

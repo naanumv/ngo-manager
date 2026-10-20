@@ -103,6 +103,16 @@ Working name "NGO Manager"; the final visible name is still open.
   and people/{id}/private/details (other fields + membership history: people.view). Showing/hiding a
   field in the list moves its answers between the parts for every member. Tapping a member opens
   their details; editors get Edit. Former members are kept, never deleted. Separate from app access.
+  Since build 41: kinds of answer also link (opens from details) and country (stored as the ISO code,
+  named in the phone's language). "Each member's answer must be different" (text, number, phone,
+  email, link): claims in organizations/{org}/unique/{field_sha256(answer)}, which the rules let
+  nobody claim twice; turning it on checks existing answers first. "When to ask this": a field shows
+  only for one answer of a choice, yes/no or country field (no two fields may wait for each other).
+  Choices can depend on another choice field (atoll -> island), pasted as "Atoll: island, island"
+  lines (ChoiceText); a changed atoll clears the island. More than 7 choices, and countries, are
+  chosen on their own page with a search box (ui/Choices.kt ChoicePage). Correcting the spelling
+  of one choice also corrects members' answers and dependent fields (ChoiceRename). Adding a member
+  with an existing name asks to press Add again.
 - data/History.kt + ui/history/ — the activity history (Manage → Activity history, audit.view):
   every change as a plain sentence, newest first.
 - ui/home: Home's "Manage" section lists only the tools the person may use (HomeTool).
@@ -143,7 +153,12 @@ Working name "NGO Manager"; the final visible name is still open.
    Done 2026-10-20: BVISM registered; People with access built.
    Done 2026-10-20: members register, activity history, clearer permission names; member form
    set-up, two-part storage with list/details/edit permissions, details page, membership history.
-   Next: positions (with default permissions), custom member fields, welcome message to added people.
+   Done 2026-10-20 (build 41): unique answers, conditional fields, dependent choices, long-list
+   page, link and country answers, same-name warning.
+   Next: atoll/island list text for the owner to paste (from an official source); positions with
+   default permissions; member <-> access link by email; "also add to members" on the access form;
+   Google name on first sign-in; owner recovery; import with matching map; website connection and
+   notifications; file attachments (storage to be agreed); welcome message to added people.
 4. Update system and Report a problem (from MNS TTS).
 5. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
 

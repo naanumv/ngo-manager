@@ -8,6 +8,7 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
+import java.security.MessageDigest
 import java.util.Date
 
 /**
@@ -28,6 +29,13 @@ data class MembershipEvent(val change: String, val at: Date?, val byEmail: Strin
 
 /** Everything recorded about one member that the reader may see. */
 data class PersonDetails(val values: Map<String, Any>, val history: List<MembershipEvent>)
+
+/**
+ * The unique index key for one answer: the field and a fingerprint of the answer, so the answer
+ * itself (for example an ID card number) never appears in the key.
+ */
+internal fun uniqueKey(fieldId: String, value: String): String =
+    fieldId + "_" + MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 
 /** Checks for the member form's fixed field, and the list's order. */
 object PersonInput {
@@ -85,19 +93,24 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
 
     /**
      * Adds a member ([before] null) or changes one. Answers go to the list part or the private
-     * part by the form's choice; the membership history and the activity history are updated.
+     * part by the form's choice; answers to fields not shown (their condition is not met) are not
+     * kept. Unique answers are claimed in the organisation's unique index, which the database
+     * rules let nobody claim twice; [everyone] names the member who already has an answer.
      */
     suspend fun save(
         orgId: String,
         form: MemberForm,
         before: Person?,
+        beforeAnswers: Map<String, Any>,
         name: String,
         current: Boolean,
         answers: Map<String, Any?>,
+        everyone: List<Person>,
         actor: Actor
     ): ActionResult = attempt(orgId, actor) {
         val ref = if (before == null) people(orgId).document() else people(orgId).document(before.id)
-        val stored = form.inUse.associate { it.id to FieldInput.stored(it, answers[it.id]) }
+        val stored = form.inUse.filter { form.shows(it, answers) }
+            .associate { it.id to FieldInput.stored(it, answers[it.id]) }
             .filterValues { it != null }.mapValues { it.value!! }
         val listIds = form.listFields.map { it.id }.toSet()
         val change = when {
@@ -106,7 +119,24 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             !before.current && current -> "rejoined"
             else -> "changed"
         }
-        db.batch()
+        val batch = db.batch()
+        for (field in form.inUse.filter { it.unique }) {
+            val old = field.uniqueValue(beforeAnswers[field.id])
+            val new = field.uniqueValue(stored[field.id])
+            if (old == new) continue
+            if (new != null) {
+                val claim = uniqueDoc(orgId, field.id, new).get(Source.SERVER).await()
+                val holder = claim.getString("member")
+                if (claim.exists() && holder != ref.id) {
+                    val other = everyone.firstOrNull { it.id == holder }?.name ?: "?"
+                    return@attempt ActionResult.Problem(R.string.error_field_duplicate, listOf(field.label, other))
+                }
+                // Already this member's (for example claimed when the field became unique): keep it.
+                if (!claim.exists()) batch.set(uniqueDoc(orgId, field.id, new), claimOf(field.id, ref.id, actor))
+            }
+            if (old != null) batch.delete(uniqueDoc(orgId, field.id, old))
+        }
+        batch
             .set(ref, mapOf(
                 "name" to name.trim(),
                 "status" to if (current) "active" else "archived",
@@ -123,6 +153,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "member.$change", name.trim()))
             .commit().await()
+        ActionResult.Done
     }
 
     /**
@@ -131,8 +162,15 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
      */
     suspend fun saveForm(orgId: String, before: MemberForm, after: MemberForm, actor: Actor): ActionResult =
         attempt(orgId, actor) {
+            val isUnique = { f: FormField? -> f != null && f.unique && !f.retired }
+            val nowUnique = after.fields.filter { isUnique(it) && !isUnique(before.field(it.id)) }
+            val noLongerUnique = before.fields.filter { isUnique(it) && !isUnique(after.field(it.id)) }
+            if (nowUnique.isNotEmpty()) claimExistingAnswers(orgId, nowUnique, actor)?.let { return@attempt it }
+            noLongerUnique.forEach { releaseClaims(orgId, it.id) }
             val toList = after.fields.filter { it.inList && before.field(it.id)?.inList == false }.map { it.id }
             val toPrivate = after.fields.filter { !it.inList && before.field(it.id)?.inList == true }.map { it.id }
+            val renames = after.fields.flatMap { ChoiceRename.between(before.field(it.id), it) }
+            if (renames.isNotEmpty()) renameAnswers(orgId, renames, actor)
             if (toList.isNotEmpty() || toPrivate.isNotEmpty()) moveAnswers(orgId, toList, toPrivate, actor)
             db.batch()
                 .set(formDoc(orgId), mapOf(
@@ -140,7 +178,12 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                         mapOf(
                             "id" to field.id, "label" to field.label, "type" to field.type.id,
                             "required" to field.required, "inList" to field.inList,
-                            "choices" to field.choices, "retired" to field.retired
+                            "choices" to field.choices, "retired" to field.retired,
+                            "unique" to field.unique,
+                            "showWhenField" to field.showWhenField, "showWhenValue" to field.showWhenValue,
+                            "choicesFrom" to field.choicesFrom,
+                            // A list, not a map, so the groups keep the order the admin entered.
+                            "choiceGroups" to field.choiceGroups.map { (group, choices) -> mapOf("group" to group, "choices" to choices) }
                         )
                     },
                     "sortBy" to after.sortBy,
@@ -150,7 +193,56 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 .set(db.collection("organizations/$orgId/auditLog").document(),
                     historyEntry(actor, "member", "form.changed", null))
                 .commit().await()
+            ActionResult.Done
         }
+
+    private fun uniqueDoc(orgId: String, fieldId: String, value: String) =
+        db.document("organizations/$orgId/unique/${uniqueKey(fieldId, value)}")
+
+    private fun claimOf(fieldId: String, memberId: String, actor: Actor) = mapOf(
+        "field" to fieldId, "member" to memberId, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+    )
+
+    /**
+     * When a field becomes unique: claims every member's answer, or refuses with the names of two
+     * members who share an answer, so the admin can fix that first.
+     */
+    private suspend fun claimExistingAnswers(orgId: String, fields: List<FormField>, actor: Actor): ActionResult? {
+        val everyone = people(orgId).get(Source.SERVER).await().documents
+        val answers = everyone.associate { member ->
+            member.id to (valuesOf(member) + valuesOf(privatePart(orgId, member.id).get(Source.SERVER).await()))
+        }
+        val names = everyone.associate { it.id to it.getString("name").orEmpty() }
+        val claims = mutableListOf<Triple<String, String, String>>() // field, value, member
+        for (field in fields) {
+            val seen = mutableMapOf<String, String>()
+            for ((memberId, values) in answers) {
+                val value = field.uniqueValue(values[field.id]) ?: continue
+                seen[value]?.let { first ->
+                    return ActionResult.Problem(R.string.error_field_unique_existing,
+                        listOf(field.label, names[first].orEmpty(), names[memberId].orEmpty()))
+                }
+                seen[value] = memberId
+                claims += Triple(field.id, value, memberId)
+            }
+        }
+        claims.chunked(400).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { (fieldId, value, memberId) -> batch.set(uniqueDoc(orgId, fieldId, value), claimOf(fieldId, memberId, actor)) }
+            batch.commit().await()
+        }
+        return null
+    }
+
+    /** When a field stops being unique, its claims are removed, so turning it on again starts clean. */
+    private suspend fun releaseClaims(orgId: String, fieldId: String) {
+        db.collection("organizations/$orgId/unique").whereEqualTo("field", fieldId).get(Source.SERVER).await()
+            .documents.chunked(400).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { batch.delete(it.reference) }
+                batch.commit().await()
+            }
+    }
 
     private suspend fun moveAnswers(orgId: String, toList: List<String>, toPrivate: List<String>, actor: Actor) {
         val everyone = people(orgId).get(Source.SERVER).await().documents
@@ -174,11 +266,43 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         }
     }
 
-    private suspend fun attempt(orgId: String, actor: Actor, write: suspend () -> Unit): ActionResult = try {
+    /** Corrects members' answers when a choice's spelling was corrected (see [ChoiceRename]). */
+    private suspend fun renameAnswers(orgId: String, renames: List<ChoiceRename>, actor: Actor) {
+        val everyone = people(orgId).get(Source.SERVER).await().documents
+        everyone.chunked(200).forEach { chunk ->
+            val batch = db.batch()
+            var writes = 0
+            chunk.forEach { member ->
+                val privateDoc = privatePart(orgId, member.id).get(Source.SERVER).await()
+                val listValues = valuesOf(member).toMutableMap()
+                val privateValues = valuesOf(privateDoc).toMutableMap()
+                val all = listValues + privateValues
+                var listChanged = false
+                var privateChanged = false
+                for (rename in renames) {
+                    if (rename.whenField != null && FormField.answerText(all[rename.whenField]) != rename.whenValue) continue
+                    if (listValues[rename.fieldId] == rename.from) { listValues[rename.fieldId] = rename.to; listChanged = true }
+                    if (privateValues[rename.fieldId] == rename.from) { privateValues[rename.fieldId] = rename.to; privateChanged = true }
+                }
+                if (listChanged) {
+                    batch.update(member.reference, mapOf("values" to listValues, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                    writes++
+                }
+                if (privateChanged) {
+                    batch.set(privatePart(orgId, member.id), mapOf(
+                        "values" to privateValues, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+                    ), SetOptions.mergeFields("values", "updatedBy", "updatedAt"))
+                    writes++
+                }
+            }
+            if (writes > 0) batch.commit().await()
+        }
+    }
+
+    private suspend fun attempt(orgId: String, actor: Actor, write: suspend () -> ActionResult): ActionResult = try {
         // Ask the server first, so that offline a change is refused now instead of queued silently.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         write()
-        ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
     }
@@ -193,7 +317,14 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 required = it["required"] == true,
                 inList = it["inList"] == true,
                 choices = (it["choices"] as? List<*>).orEmpty().filterIsInstance<String>(),
-                retired = it["retired"] == true
+                retired = it["retired"] == true,
+                unique = it["unique"] == true,
+                showWhenField = it["showWhenField"] as? String,
+                showWhenValue = it["showWhenValue"] as? String,
+                choicesFrom = it["choicesFrom"] as? String,
+                choiceGroups = (it["choiceGroups"] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
+                    .mapNotNull { g -> (g["group"] as? String)?.let { name -> name to (g["choices"] as? List<*>).orEmpty().filterIsInstance<String>() } }
+                    .toMap(LinkedHashMap())
             )
         }
         return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME)

@@ -36,6 +36,8 @@ import mv.mns.ngo.ui.members.MembersList
 import mv.mns.ngo.ui.members.MembersListScreen
 import mv.mns.ngo.ui.platform.PlatformList
 import mv.mns.ngo.ui.platform.PlatformScreen
+import mv.mns.ngo.ui.ChoicePage
+import mv.mns.ngo.ui.Countries
 import mv.mns.ngo.ui.theme.NgoTheme
 import mv.mns.ngo.ui.welcome.SignInSection
 import mv.mns.ngo.ui.welcome.WelcomeScreen
@@ -143,7 +145,26 @@ class ReadingOrderTest {
 
     @Test
     fun fieldSetUp() = assertNoReadingGroups {
-        FieldEditScreen(form.fields.first(), canMoveAnswers = true, busy = false, notice = null, onSave = {}, onCancel = {})
+        FieldEditScreen(form, form.fields.first(), canMoveAnswers = true, busy = false, notice = null, onSave = {}, onCancel = {})
+    }
+
+    @Test
+    fun fieldSetUpWithACondition() = assertNoReadingGroups {
+        FieldEditScreen(form, FormField("x", "Atoll", FieldType.Choice, choices = listOf("A", "B"), showWhenField = "ok", showWhenValue = "yes"),
+            canMoveAnswers = true, busy = false, notice = null, onSave = {}, onCancel = {})
+    }
+
+    @Test
+    fun choosingFromALongList() = assertNoReadingGroups {
+        ChoicePage("Country", Countries.all(), selected = "MV", noneLabel = "Not chosen", onPick = {}, onCancel = {})
+    }
+
+    @Test
+    fun memberDetailsWithALink() = assertNoReadingGroups {
+        val withLink = MemberForm(listOf(FormField("card", "ID card", FieldType.Link)))
+        MemberDetailsScreen(withLink, Person("p1", "Aminath"),
+            DetailsState.Loaded(PersonDetails(mapOf("card" to "https://example.org/card"), emptyList())),
+            canEdit = true, notice = null, {}, {}, {})
     }
 
     @Test

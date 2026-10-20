@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.members
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -39,11 +41,15 @@ import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.PersonDetails
 import mv.mns.ngo.data.PersonInput
 import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.ChoiceButton
+import mv.mns.ngo.ui.ChoicePage
+import mv.mns.ngo.ui.Countries
 import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.RadioChoices
 import mv.mns.ngo.ui.Section
@@ -95,7 +101,7 @@ fun MembersListScreen(
                 Text(stringResource(R.string.members_add))
             }
         }
-        if (notice != null) StatusText(stringResource(notice.text), notice.isError, Modifier.padding(horizontal = 4.dp))
+        if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         when (state) {
             MembersList.Loading -> StatusText(stringResource(R.string.working), isError = false)
             is MembersList.Problem -> ProblemWithRetry(state.message, onReload)
@@ -193,7 +199,7 @@ fun MemberDetailsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
-        if (notice != null) StatusText(stringResource(notice.text), notice.isError, Modifier.padding(horizontal = 4.dp))
+        if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         if (canEdit) {
             Button(onClick = onEdit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.member_edit))
@@ -204,7 +210,7 @@ fun MemberDetailsScreen(
             DetailsState.Loading -> StatusText(stringResource(R.string.working), isError = false)
             is DetailsState.Problem -> ProblemWithRetry(details.message, onReload)
             DetailsState.NotAllowed -> {
-                DetailRows(form.listFields, person.listValues)
+                DetailRows(form, form.listFields, person.listValues)
                 Text(
                     stringResource(R.string.member_private_note),
                     style = MaterialTheme.typography.bodyLarge,
@@ -213,7 +219,7 @@ fun MemberDetailsScreen(
                 )
             }
             is DetailsState.Loaded -> {
-                DetailRows(form.inUse, details.details.values)
+                DetailRows(form, form.inUse, details.details.values)
                 SectionTitle(stringResource(R.string.member_history_heading))
                 HistoryRows(details.details.history)
             }
@@ -224,19 +230,32 @@ fun MemberDetailsScreen(
     }
 }
 
+/**
+ * Each answer as one line ("Island: Hithadhoo"). Fields not asked for this member (their condition
+ * is not met) are left out unless an answer was recorded earlier. A link opens when pressed.
+ */
 @Composable
-private fun DetailRows(fields: List<FormField>, values: Map<String, Any>) {
+private fun DetailRows(form: MemberForm, candidates: List<FormField>, values: Map<String, Any>) {
+    val fields = candidates.filter { values[it.id] != null || form.shows(it, values) }
     if (fields.isEmpty()) return
+    val uriHandler = LocalUriHandler.current
+    val openLabel = stringResource(R.string.member_open_link)
     Section {
         fields.forEachIndexed { index, field ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val shown = shownValue(field, values[field.id]) ?: stringResource(R.string.member_not_given)
+            val link = (values[field.id] as? String)?.takeIf { field.type == FieldType.Link && it.isNotBlank() }
             Column(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .readAsOne("${field.label}: $shown")
+                    // A link is a button (read as one item by every screen reader); other rows read as one line.
+                    .then(
+                        if (link != null) Modifier.clickable(onClickLabel = openLabel, role = Role.Button) {
+                            runCatching { uriHandler.openUri(link) }
+                        } else Modifier.readAsOne("${field.label}: $shown")
+                    )
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Text(field.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -278,8 +297,11 @@ private fun HistoryRows(history: List<MembershipEvent>) {
 
 /**
  * Adding a member ([existing] null) or changing one. The full name is always asked first; then the
- * organisation's own fields, in its order, each with the right kind of answer. Mistakes are
- * explained at each answer, and focus goes to the first text answer that needs fixing.
+ * organisation's own fields, in its order, each with the right kind of answer. A field whose
+ * condition is not met is not asked. Long lists and countries are chosen on their own page, and
+ * focus comes back to the field afterwards. Mistakes are explained at each answer, and focus goes
+ * to the first text answer that needs fixing. [otherNames]: the other members, so adding someone
+ * twice by mistake is noticed.
  */
 @Composable
 fun MemberEditScreen(
@@ -288,6 +310,7 @@ fun MemberEditScreen(
     existingValues: Map<String, Any>,
     busy: Boolean,
     notice: Notice?,
+    otherNames: List<String> = emptyList(),
     onSave: (name: String, current: Boolean, answers: Map<String, Any?>) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -300,20 +323,58 @@ fun MemberEditScreen(
     val errors = remember { mutableStateMapOf<String, Int>() }
     val nameFocus = remember { InputFocus() }
     val focuses = remember { mutableMapOf<String, InputFocus>() }
-    var summary by remember { mutableStateOf<Int?>(null) }
+    var summary by remember { mutableStateOf<Notice?>(null) }
+    // The name the person confirmed is not a duplicate by pressing Add again.
+    var confirmedName by rememberSaveable { mutableStateOf<String?>(null) }
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickedFrom by remember { mutableStateOf<String?>(null) }
+    val pickFocus = remember { FocusRequester() }
+
+    fun answer(field: FormField, value: Any?) {
+        answers[field.id] = value
+        errors.remove(field.id)
+        // A choice that the new answer no longer offers (an island of another atoll) is cleared.
+        repeat(form.inUse.size) {
+            form.inUse.filter { it.choicesFrom != null }.forEach { other ->
+                val chosen = answers[other.id] as? String
+                if (chosen != null && chosen.isNotEmpty() && chosen !in form.options(other, answers)) answers.remove(other.id)
+            }
+        }
+    }
 
     fun save() {
         nameError = PersonInput.nameProblem(name)
         errors.clear()
-        form.inUse.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { errors[field.id] = it } }
+        val asked = form.inUse.filter { form.shows(it, answers) }
+        asked.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { errors[field.id] = it } }
+        val sameName = name.trim().takeIf { !it.equals(existing?.name, ignoreCase = true) }
+            ?.let { typed -> otherNames.firstOrNull { it.trim().equals(typed, ignoreCase = true) } }
         when {
             nameError != null -> nameFocus.request()
             errors.isNotEmpty() -> {
-                summary = R.string.member_check_answers
-                form.inUse.firstOrNull { it.id in errors && it.id in focuses }?.let { focuses[it.id]?.request() }
+                summary = Notice(R.string.member_check_answers)
+                asked.firstOrNull { it.id in errors && it.id in focuses }?.let { focuses[it.id]?.request() }
+            }
+            sameName != null && confirmedName != name.trim() -> {
+                confirmedName = name.trim()
+                summary = Notice(if (existing == null) R.string.member_same_name_add else R.string.member_same_name_save, args = listOf(sameName))
             }
             else -> { summary = null; onSave(name, current, answers.toMap()) }
         }
+    }
+
+    picking?.let { id -> form.field(id) }?.let { field ->
+        val options = if (field.type == FieldType.Country) Countries.all() else form.options(field, answers).map { it to it }
+        BackHandler { pickedFrom = field.id; picking = null }
+        ChoicePage(
+            title = field.label,
+            options = options,
+            selected = answers[field.id] as? String,
+            noneLabel = if (field.required) null else stringResource(R.string.field_not_chosen),
+            onPick = { answer(field, it.ifEmpty { null }); pickedFrom = field.id; picking = null },
+            onCancel = { pickedFrom = field.id; picking = null }
+        )
+        return
     }
 
     Page {
@@ -324,11 +385,19 @@ fun MemberEditScreen(
                     kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy, focus = nameFocus)
             }
         }
-        form.inUse.forEach { field ->
+        form.inUse.filter { form.shows(it, answers) }.forEach { field ->
             Section {
                 Column(Modifier.padding(vertical = 8.dp)) {
-                    FieldAnswer(field, answers[field.id], errors[field.id]?.let { stringResource(it) }, !busy,
-                        focuses.getOrPut(field.id) { InputFocus() }) { answers[field.id] = it; errors.remove(field.id) }
+                    FieldAnswer(
+                        field = field,
+                        options = form.options(field, answers),
+                        value = answers[field.id],
+                        error = errors[field.id]?.let { stringResource(it) },
+                        enabled = !busy,
+                        focus = focuses.getOrPut(field.id) { InputFocus() },
+                        pickModifier = if (field.id == pickedFrom) Modifier.focusRequester(pickFocus) else Modifier,
+                        onPick = { picking = field.id }
+                    ) { answer(field, it) }
                 }
             }
         }
@@ -342,30 +411,49 @@ fun MemberEditScreen(
                 ) { current = it }
             }
         }
-        summary?.let { StatusText(stringResource(it), isError = true, modifier = Modifier.padding(horizontal = 4.dp)) }
+        summary?.let { StatusText(it.spoken(), it.isError, modifier = Modifier.padding(horizontal = 4.dp)) }
         Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
         }
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false)
-            notice != null -> StatusText(stringResource(notice.text), notice.isError)
+            notice != null -> StatusText(notice.spoken(), notice.isError)
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.cancel))
         }
     }
+    // Back from the choice page: focus returns to the field that was being chosen.
+    LaunchedEffect(pickedFrom) {
+        if (pickedFrom != null) runCatching { pickFocus.requestFocus() }
+    }
 }
 
-/** The right way to answer each kind of field. */
+/**
+ * The right way to answer each kind of field. [options] are the choices offered now; up to
+ * [FormField.SHORT_LIST] are radio buttons, longer lists and countries open their own page ([onPick]).
+ */
 @Composable
-private fun FieldAnswer(field: FormField, value: Any?, error: String?, enabled: Boolean, focus: InputFocus, onChange: (Any?) -> Unit) {
+private fun FieldAnswer(
+    field: FormField,
+    options: List<String>,
+    value: Any?,
+    error: String?,
+    enabled: Boolean,
+    focus: InputFocus,
+    pickModifier: Modifier,
+    onPick: () -> Unit,
+    onChange: (Any?) -> Unit
+) {
     val label = if (field.required) stringResource(R.string.field_required_label, field.label) else field.label
-    when (field.type) {
-        FieldType.Date -> DateChoice(label, value as? String, enabled, error) { onChange(it) }
-        FieldType.YesNo -> CheckRow(label, null, value == true, enabled) { onChange(it) }
-        FieldType.Choice -> {
+    when {
+        field.type == FieldType.Date -> DateChoice(label, value as? String, enabled, error) { onChange(it) }
+        field.type == FieldType.YesNo -> CheckRow(label, null, value == true, enabled) { onChange(it) }
+        field.type == FieldType.Country || (field.type == FieldType.Choice && options.size > FormField.SHORT_LIST) ->
+            ChoiceButton(label, shownValue(field, value) ?: stringResource(R.string.member_not_given), enabled, error, pickModifier, onPick)
+        field.type == FieldType.Choice -> {
             val notChosen = if (field.required) emptyList() else listOf("" to stringResource(R.string.field_not_chosen))
-            RadioChoices(label, notChosen + field.choices.map { it to it }, (value as? String).orEmpty(), enabled, error) { onChange(it) }
+            RadioChoices(label, notChosen + options.map { it to it }, (value as? String).orEmpty(), enabled, error) { onChange(it) }
         }
         else -> Column(Modifier.padding(horizontal = 16.dp)) {
             TextInput(
@@ -376,9 +464,11 @@ private fun FieldAnswer(field: FormField, value: Any?, error: String?, enabled: 
                     FieldType.Phone -> InputKind.Phone
                     FieldType.Email -> InputKind.Email
                     FieldType.Number -> InputKind.Number
+                    FieldType.Link -> InputKind.Link
                     else -> InputKind.Text
                 },
                 error = error,
+                help = if (field.type == FieldType.Link) stringResource(R.string.field_link_help) else null,
                 enabled = enabled,
                 focus = focus
             )
@@ -396,13 +486,19 @@ private fun asAnswer(value: Any): Any? = when (value) {
 private fun numberText(value: Number): String =
     value.toDouble().let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }
 
-/** An answer as people read it, or null when there is none. */
+/** An answer as people read it, or null when there is none. Countries are stored by code and named in the phone's language. */
 @Composable
 fun shownValue(field: FormField, value: Any?): String? = when (value) {
     null -> null
     is Boolean -> stringResource(if (value) R.string.yes else R.string.no)
     is Number -> numberText(value)
-    is String -> value.takeIf { it.isNotBlank() }?.let { if (field.type == FieldType.Date) Dates.shown(it) else it }
+    is String -> value.takeIf { it.isNotBlank() }?.let {
+        when (field.type) {
+            FieldType.Date -> Dates.shown(it)
+            FieldType.Country -> Countries.name(it)
+            else -> it
+        }
+    }
     else -> value.toString()
 }
 
