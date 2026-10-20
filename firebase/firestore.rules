@@ -8,7 +8,8 @@ rules_version = '2';
 // - organizations/{org}/accounts/{email} who may use the app in that NGO and with which permissions,
 //                                        keyed by lower-case confirmed email. Written by the NGO's
 //                                        access managers.
-// - organizations/{org}/people/{person}  member records
+// - organizations/{org}/people/{person}  members register (list part; private part below it)
+// - organizations/{org}/settings/{name}  the organisation's settings (member form, list order)
 // - organizations/{org}/auditLog/{entry} history of changes; can only be added to, never edited
 // - users/{uid}                          a person's own settings, private to them
 // - directory/{org}                      each organisation's public name, so the app can show it
@@ -153,18 +154,37 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // -- Member records (the members register; not the same as app access) --
+      // -- The members register (not the same as app access) --
+      // Each member has two parts: the list part (name, status and the fields the organisation
+      // shows in the members list) and a private part (every other field). The database can only
+      // allow or refuse a whole document, so the split is what keeps private fields private.
       match /people/{person} {
         function validPerson() {
           return request.resource.data.name is string
             && request.resource.data.name.size() > 0
-            && request.resource.data.status in ['active', 'archived'];
+            && request.resource.data.status in ['active', 'archived']
+            && request.resource.data.get('values', {}) is map;
         }
 
-        // Whoever may change the register may also see it.
-        allow read: if can(org, 'people.view') || can(org, 'people.edit');
+        allow read: if can(org, 'people.list') || can(org, 'people.view') || can(org, 'people.edit');
         allow create, update: if can(org, 'people.edit') && validPerson() && stamped();
         // Records are archived, never deleted.
+        allow delete: if false;
+
+        match /private/{part} {
+          allow read: if can(org, 'people.view') || can(org, 'people.edit');
+          allow create, update: if can(org, 'people.edit')
+            && request.resource.data.get('values', {}) is map
+            && stamped();
+          allow delete: if false;
+        }
+      }
+
+      // -- The organisation's settings, such as the member form. Everyone in the organisation
+      //    needs them to show its screens; changing them needs org.manage. --
+      match /settings/{name} {
+        allow read: if member(org);
+        allow create, update: if can(org, 'org.manage') && stamped();
         allow delete: if false;
       }
 

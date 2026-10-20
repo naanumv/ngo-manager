@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.FormField
+import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Permission
@@ -20,67 +22,153 @@ import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.Notice
 
-/** The members register: the list, one member, adding and saving with a spoken result. */
+/** Where the person is inside Members. */
+private sealed interface Place {
+    data object List : Place
+    data class Details(val person: Person) : Place
+    data class Edit(val person: Person?) : Place
+    data object SetUp : Place
+    data class Field(val field: FormField?) : Place
+}
+
+/**
+ * The members register: the list, a member's details, adding and changing members, and setting up
+ * the form. Loads the form and the list together; each save is said aloud and leads back to where
+ * the person came from, with focus on what they worked on.
+ */
 @Composable
 fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBack: () -> Unit) {
     val canEdit = membership.can(Permission.EditPeople.id)
+    val canSeeDetails = canEdit || membership.can(Permission.ViewPeople.id)
+    val canSetUp = membership.can(Permission.ManageOrganisation.id)
+    val orgId = membership.orgId
+
+    var form by remember { mutableStateOf(MemberForm.starter) }
     var state by remember { mutableStateOf<MembersList>(MembersList.Loading) }
     var reload by remember { mutableIntStateOf(0) }
-    // null: the list; Opened(null): adding a member; Opened(person): that member.
-    var opened by remember { mutableStateOf<Opened?>(null) }
+    var place by remember { mutableStateOf<Place>(Place.List) }
+    var details by remember { mutableStateOf<DetailsState>(DetailsState.Loading) }
+    var detailsReload by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
+    var focusField by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(reload) {
-        state = source.list(membership.orgId).fold(
+        val loadedForm = source.form(orgId)
+        val loadedList = source.list(orgId)
+        loadedForm.getOrNull()?.let { form = it }
+        state = loadedList.fold(
             onSuccess = { MembersList.Loaded(it) },
             onFailure = { MembersList.Problem(messageForDatabaseError(it)) }
         )
+        // A member open on screen shows their newly saved values.
+        (place as? Place.Details)?.let { open -> loadedList.getOrNull()?.firstOrNull { it.id == open.person.id }?.let { place = Place.Details(it) } }
     }
 
-    val current = opened
-    if (current == null) {
-        BackHandler(onBack = onBack)
-        MembersListScreen(
-            state = state,
-            canEdit = canEdit,
-            notice = notice,
-            returnTo = returnTo,
-            onAdd = { notice = null; opened = Opened(null) },
-            onOpen = { notice = null; opened = Opened(it) },
-            onReload = { state = MembersList.Loading; reload++ },
-            onBack = onBack
-        )
-    } else {
-        val close = { returnTo = current.person?.id; opened = null }
-        BackHandler(enabled = !busy, onBack = close)
-        MemberScreen(
-            existing = current.person,
-            canEdit = canEdit,
-            busy = busy,
-            notice = notice,
-            onSave = { person ->
-                busy = true
-                notice = null
-                scope.launch {
-                    when (val result = source.save(membership.orgId, person, actor)) {
-                        ActionResult.Done -> {
-                            notice = Notice(if (current.person == null) R.string.member_added else R.string.access_saved, isError = false)
-                            returnTo = current.person?.id
-                            opened = null
-                            state = MembersList.Loading
-                            reload++
-                        }
-                        is ActionResult.Problem -> notice = Notice(result.message)
+    val shown = place
+    LaunchedEffect((shown as? Place.Details)?.person?.id, detailsReload) {
+        val person = (shown as? Place.Details)?.person ?: return@LaunchedEffect
+        details = if (!canSeeDetails) DetailsState.NotAllowed else DetailsState.Loading
+        if (canSeeDetails) {
+            details = source.details(orgId, person).fold(
+                onSuccess = { DetailsState.Loaded(it) },
+                onFailure = { DetailsState.Problem(messageForDatabaseError(it)) }
+            )
+        }
+    }
+
+    fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit) {
+        busy = true
+        notice = null
+        scope.launch {
+            when (val result = action()) {
+                ActionResult.Done -> { notice = Notice(success, isError = false); then(); reload++ }
+                is ActionResult.Problem -> notice = Notice(result.message)
+            }
+            busy = false
+        }
+    }
+
+    fun go(to: Place) { notice = null; place = to }
+
+    when (shown) {
+        Place.List -> {
+            BackHandler(onBack = onBack)
+            MembersListScreen(
+                form = form, state = state, canEdit = canEdit, canSetUp = canSetUp, notice = notice, returnTo = returnTo,
+                onAdd = { go(Place.Edit(null)) },
+                onOpen = { returnTo = it.id; go(Place.Details(it)) },
+                onSetUp = { focusField = null; go(Place.SetUp) },
+                onReload = { state = MembersList.Loading; reload++ },
+                onBack = onBack
+            )
+        }
+        is Place.Details -> {
+            BackHandler { go(Place.List) }
+            MemberDetailsScreen(
+                form = form, person = shown.person, details = details, canEdit = canEdit, notice = notice,
+                onEdit = { go(Place.Edit(shown.person)) },
+                onReload = { detailsReload++ },
+                onBack = { go(Place.List) }
+            )
+        }
+        is Place.Edit -> {
+            val back = { if (shown.person == null) go(Place.List) else go(Place.Details(shown.person)) }
+            BackHandler(enabled = !busy, onBack = back)
+            MemberEditScreen(
+                form = form,
+                existing = shown.person,
+                existingValues = (details as? DetailsState.Loaded)?.details?.values?.takeIf { shown.person != null }
+                    ?: shown.person?.listValues.orEmpty(),
+                busy = busy, notice = notice,
+                onSave = { name, current, answers ->
+                    run(
+                        if (shown.person == null) R.string.member_added else R.string.access_saved,
+                        { source.save(orgId, form, shown.person, name, current, answers, actor) }
+                    ) {
+                        if (shown.person == null) place = Place.List
+                        else { place = Place.Details(shown.person.copy(name = name.trim(), current = current)); detailsReload++ }
                     }
-                    busy = false
-                }
-            },
-            onBack = close
-        )
+                },
+                onCancel = back
+            )
+        }
+        Place.SetUp -> {
+            BackHandler(enabled = !busy) { go(Place.List) }
+            MembersSetupScreen(
+                form = form, busy = busy, notice = notice, focusField = focusField,
+                onField = { go(Place.Field(it)) },
+                onMove = { field, by ->
+                    focusField = field.id
+                    val after = form.move(field.id, by)
+                    run(R.string.setup_moved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onSortBy = { sortBy ->
+                    val after = form.copy(sortBy = sortBy)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onBack = { go(Place.List) }
+            )
+        }
+        is Place.Field -> {
+            val back = { focusField = shown.field?.id; go(Place.SetUp) }
+            BackHandler(enabled = !busy, onBack = back)
+            FieldEditScreen(
+                existing = shown.field,
+                canMoveAnswers = canEdit,
+                busy = busy, notice = notice,
+                onSave = { field ->
+                    val after = form.withField(field)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) {
+                        form = after
+                        focusField = field.id.takeIf { !field.retired }
+                        place = Place.SetUp
+                    }
+                },
+                onCancel = back
+            )
+        }
     }
 }
-
-private class Opened(val person: Person?)

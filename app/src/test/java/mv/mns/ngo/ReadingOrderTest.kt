@@ -22,7 +22,16 @@ import mv.mns.ngo.data.HistoryEntry
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.ui.history.HistoryList
 import mv.mns.ngo.ui.history.HistoryScreen
-import mv.mns.ngo.ui.members.MemberScreen
+import mv.mns.ngo.ui.members.DetailsState
+import mv.mns.ngo.ui.members.FieldEditScreen
+import mv.mns.ngo.ui.members.MemberDetailsScreen
+import mv.mns.ngo.ui.members.MemberEditScreen
+import mv.mns.ngo.ui.members.MembersSetupScreen
+import mv.mns.ngo.data.FieldType
+import mv.mns.ngo.data.FormField
+import mv.mns.ngo.data.MemberForm
+import mv.mns.ngo.data.MembershipEvent
+import mv.mns.ngo.data.PersonDetails
 import mv.mns.ngo.ui.members.MembersList
 import mv.mns.ngo.ui.members.MembersListScreen
 import mv.mns.ngo.ui.platform.PlatformList
@@ -104,20 +113,37 @@ class ReadingOrderTest {
         AccessEditScreen(AccessEntry("a@bvism.mv", true, false, emptyList()), emptyList(), true, false, null, {}, {})
     }
 
+    private val form = MemberForm(listOf(
+        FormField("island", "Island", FieldType.Choice, inList = true, choices = listOf("A", "B")),
+        FormField("born", "Born", FieldType.Date), FormField("ok", "Volunteer", FieldType.YesNo)))
+
     @Test
     fun members() = assertNoReadingGroups {
-        MembersListScreen(MembersList.Loaded(listOf(Person("p1", "Aminath", phone = "777"), Person("p2", "Ali", current = false))),
-            true, null, null, {}, {}, {}, {})
+        MembersListScreen(form, MembersList.Loaded(listOf(Person("p1", "Aminath", listValues = mapOf("island" to "A")),
+            Person("p2", "Ali", current = false))), true, true, null, null, {}, {}, {}, {}, {})
     }
 
     @Test
     fun memberForm() = assertNoReadingGroups {
-        MemberScreen(Person("p1", "Aminath"), canEdit = true, busy = false, notice = null, onSave = {}, onBack = {})
+        MemberEditScreen(form, Person("p1", "Aminath"), mapOf("born" to "2000-01-02"), busy = false, notice = null,
+            onSave = { _, _, _ -> }, onCancel = {})
     }
 
     @Test
     fun memberDetails() = assertNoReadingGroups {
-        MemberScreen(Person("p1", "Aminath"), canEdit = false, busy = false, notice = null, onSave = {}, onBack = {})
+        MemberDetailsScreen(form, Person("p1", "Aminath"),
+            DetailsState.Loaded(PersonDetails(mapOf("ok" to true), listOf(MembershipEvent("joined", null, "a@b.mv")))),
+            canEdit = true, notice = null, {}, {}, {})
+    }
+
+    @Test
+    fun membersSetUp() = assertNoReadingGroups {
+        MembersSetupScreen(form, busy = false, notice = null, focusField = null, {}, { _, _ -> }, {}, {})
+    }
+
+    @Test
+    fun fieldSetUp() = assertNoReadingGroups {
+        FieldEditScreen(form.fields.first(), canMoveAnswers = true, busy = false, notice = null, onSave = {}, onCancel = {})
     }
 
     @Test

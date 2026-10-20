@@ -48,6 +48,8 @@ Working name "NGO Manager"; the final visible name is still open.
 - Lines that belong together but are not a button (an email and what that person can do): use
   Modifier.readAsOne(...), never merged semantics; Jieshuo read a merged group and then each line
   again. ReadingOrderTest also checks every screen for this.
+- Choices: RadioChoices (real radio buttons); dates: DateChoice (Android's own date picker); yes/no:
+  CheckRow. Reordering is done with Move up / Move down buttons, never dragging.
 - Open question: Jieshuo says "Admin" without "heading" (TalkBack says "heading"). To check: does
   Jieshuo announce headings in other apps?
 - Contrast at least 4.5:1 in light and dark (palette in ui/theme/Theme.kt).
@@ -93,9 +95,14 @@ Working name "NGO Manager"; the final visible name is still open.
   access managers): list, add a person by email, change access (permissions, on/off, owner only by
   owners). Nobody can change their own access (UI and rules). Each change goes into the history.
   Permission (data/Access.kt) lists only permissions the rules enforce.
-- data/People.kt + ui/members/ — the members register (Manage → Members): current and former
-  members, search by name, add/change (people.edit), read-only details (people.view). Former members
-  are kept (status archived), never deleted. Separate from app access.
+- data/MemberForm.kt, data/People.kt + ui/members/ — the members register (Manage → Members).
+  Each organisation designs its member form (Set up members, org.manage): fields with permanent ids,
+  kinds of answer (text, number, date, choice, yes/no, phone, email), required, order (move up/down),
+  "show in the members list", retire (answers kept); list sorted by name or a list field.
+  Storage in two parts, each guarded by the rules: people/{id} (name, status, list fields: people.list)
+  and people/{id}/private/details (other fields + membership history: people.view). Showing/hiding a
+  field in the list moves its answers between the parts for every member. Tapping a member opens
+  their details; editors get Edit. Former members are kept, never deleted. Separate from app access.
 - data/History.kt + ui/history/ — the activity history (Manage → Activity history, audit.view):
   every change as a plain sentence, newest first.
 - ui/home: Home's "Manage" section lists only the tools the person may use (HomeTool).
@@ -134,7 +141,8 @@ Working name "NGO Manager"; the final visible name is still open.
 3. Owner adds his platform admin email in the Firebase console (platformAdmins/{email}, lower case),
    then registers BVISM in the app. Decision pending: same email or the MNS Technologies account.
    Done 2026-10-20: BVISM registered; People with access built.
-   Done 2026-10-20: members register, activity history, clearer permission names.
+   Done 2026-10-20: members register, activity history, clearer permission names; member form
+   set-up, two-part storage with list/details/edit permissions, details page, membership history.
    Next: positions (with default permissions), custom member fields, welcome message to added people.
 4. Update system and Report a problem (from MNS TTS).
 5. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.

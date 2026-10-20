@@ -14,10 +14,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -27,18 +30,28 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.data.FieldInput
+import mv.mns.ngo.data.FieldType
+import mv.mns.ngo.data.FormField
+import mv.mns.ngo.data.MemberForm
+import mv.mns.ngo.data.MembershipEvent
 import mv.mns.ngo.data.Person
+import mv.mns.ngo.data.PersonDetails
 import mv.mns.ngo.data.PersonInput
 import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.DateChoice
+import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.RadioChoices
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.readAsOne
+import java.text.DateFormat
 
 /** The members register, as loaded from the server. */
 sealed interface MembersList {
@@ -47,19 +60,30 @@ sealed interface MembersList {
     data class Problem(val message: Int) : MembersList
 }
 
+/** A member's private part: not allowed, loading, loaded or a problem. */
+sealed interface DetailsState {
+    data object NotAllowed : DetailsState
+    data object Loading : DetailsState
+    data class Loaded(val details: PersonDetails) : DetailsState
+    data class Problem(val message: Int) : DetailsState
+}
+
 /**
- * The members register: current members, then former members, with a search by name. Every
- * member is a button that opens their details. [returnTo] is the member just opened, so focus
- * goes back to that row.
+ * The members register: active members, then former members, each heading with its count, and a
+ * search by name. Each member is a button that opens their details. [returnTo] is the member just
+ * opened, so focus goes back to that row.
  */
 @Composable
 fun MembersListScreen(
+    form: MemberForm,
     state: MembersList,
     canEdit: Boolean,
+    canSetUp: Boolean,
     notice: Notice?,
     returnTo: String?,
     onAdd: () -> Unit,
     onOpen: (Person) -> Unit,
+    onSetUp: () -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -74,46 +98,38 @@ fun MembersListScreen(
         if (notice != null) StatusText(stringResource(notice.text), notice.isError, Modifier.padding(horizontal = 4.dp))
         when (state) {
             MembersList.Loading -> StatusText(stringResource(R.string.working), isError = false)
-            is MembersList.Problem -> Section {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatusText(stringResource(state.message), isError = true)
-                    Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(R.string.check_again))
+            is MembersList.Problem -> ProblemWithRetry(state.message, onReload)
+            is MembersList.Loaded -> {
+                val sorted = PersonInput.sorted(state.list, form.sortBy)
+                if (sorted.isEmpty()) {
+                    StatusText(stringResource(R.string.members_none), isError = false, modifier = Modifier.padding(horizontal = 4.dp))
+                } else {
+                    TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
+                    val active = PersonInput.matching(sorted.filter { it.current }, query)
+                    val former = PersonInput.matching(sorted.filter { !it.current }, query)
+                    if (query.isNotBlank()) {
+                        // Spoken while typing, so a screen reader user hears how many match.
+                        StatusText(
+                            if (active.isEmpty() && former.isEmpty()) stringResource(R.string.members_no_match)
+                            else stringResource(R.string.members_found, active.size + former.size),
+                            isError = false,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
+                    if (active.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.members_active_count, active.size))
+                        PersonRows(form, active, returnTo, onOpen)
+                    }
+                    if (former.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.members_former_count, former.size))
+                        PersonRows(form, former, returnTo, onOpen)
                     }
                 }
             }
-            is MembersList.Loaded -> {
-                val current = state.list.filter { it.current }
-                val former = state.list.filter { !it.current }
-                if (state.list.isNotEmpty()) {
-                    TextInput(
-                        value = query,
-                        onValueChange = { query = it },
-                        label = stringResource(R.string.members_search),
-                        kind = InputKind.Words
-                    )
-                }
-                val shownCurrent = PersonInput.matching(current, query)
-                val shownFormer = PersonInput.matching(former, query)
-                // Spoken when it changes, so a screen reader user hears how many match while typing.
-                StatusText(
-                    when {
-                        state.list.isEmpty() -> stringResource(R.string.members_none)
-                        query.isBlank() -> stringResource(R.string.members_count, current.size)
-                        shownCurrent.isEmpty() && shownFormer.isEmpty() -> stringResource(R.string.members_no_match)
-                        else -> stringResource(R.string.members_found, shownCurrent.size + shownFormer.size)
-                    },
-                    isError = false,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-                if (shownCurrent.isNotEmpty()) {
-                    SectionTitle(stringResource(R.string.members_current))
-                    PersonRows(shownCurrent, returnTo, onOpen)
-                }
-                if (shownFormer.isNotEmpty()) {
-                    SectionTitle(stringResource(R.string.members_former))
-                    PersonRows(shownFormer, returnTo, onOpen)
-                }
+        }
+        if (canSetUp) {
+            OutlinedButton(onClick = onSetUp, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.setup_heading))
             }
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -123,13 +139,16 @@ fun MembersListScreen(
 }
 
 @Composable
-private fun PersonRows(list: List<Person>, returnTo: String?, onOpen: (Person) -> Unit) {
+private fun PersonRows(form: MemberForm, list: List<Person>, returnTo: String?, onOpen: (Person) -> Unit) {
     val returnFocus = remember { FocusRequester() }
     val openLabel = stringResource(R.string.org_open)
     Section {
         list.forEachIndexed { index, person ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val contact = listOf(person.phone, person.email).filter { it.isNotBlank() }.joinToString(", ")
+            // The fields the organisation shows in the list, in its order: "Island: Hithadhoo; Phone: 777".
+            val shown = form.listFields.mapNotNull { field ->
+                shownValue(field, person.listValues[field.id])?.let { "${field.label}: $it" }
+            }.joinToString("; ")
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
@@ -140,8 +159,8 @@ private fun PersonRows(list: List<Person>, returnTo: String?, onOpen: (Person) -
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(person.name, style = MaterialTheme.typography.titleMedium)
-                if (contact.isNotEmpty()) {
-                    Text(contact, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (shown.isNotEmpty()) {
+                    Text(shown, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -152,112 +171,261 @@ private fun PersonRows(list: List<Person>, returnTo: String?, onOpen: (Person) -
 }
 
 /**
- * One member: a form for those who may change the register ([canEdit]), otherwise the details to
- * read. [existing] is null when adding a member. A former member is kept, never deleted.
+ * One member's details. Everyone who may see the list sees the list fields; the private fields
+ * and the membership history only with "See member details". Editors get an Edit button.
  */
 @Composable
-fun MemberScreen(
-    existing: Person?,
+fun MemberDetailsScreen(
+    form: MemberForm,
+    person: Person,
+    details: DetailsState,
     canEdit: Boolean,
-    busy: Boolean,
     notice: Notice?,
-    onSave: (Person) -> Unit,
+    onEdit: () -> Unit,
+    onReload: () -> Unit,
     onBack: () -> Unit
 ) {
-    var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
-    var phone by rememberSaveable { mutableStateOf(existing?.phone.orEmpty()) }
-    var email by rememberSaveable { mutableStateOf(existing?.email.orEmpty()) }
-    var note by rememberSaveable { mutableStateOf(existing?.note.orEmpty()) }
-    var current by rememberSaveable { mutableStateOf(existing?.current ?: true) }
-    var nameError by remember { mutableStateOf<Int?>(null) }
-    var emailError by remember { mutableStateOf<Int?>(null) }
-    val nameFocus = remember { InputFocus() }
-    val phoneFocus = remember { InputFocus() }
-    val emailFocus = remember { InputFocus() }
-    val noteFocus = remember { InputFocus() }
-
-    fun save() {
-        nameError = PersonInput.nameProblem(name)
-        emailError = PersonInput.emailProblem(email)
-        when {
-            nameError != null -> nameFocus.request()
-            emailError != null -> emailFocus.request()
-            else -> onSave(Person(existing?.id.orEmpty(), name, phone, email, note, current))
-        }
-    }
-
     Page {
-        Heading(existing?.name ?: stringResource(R.string.members_add))
+        Heading(person.name)
+        Text(
+            stringResource(if (person.current) R.string.member_status_current else R.string.member_status_former),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        if (notice != null) StatusText(stringResource(notice.text), notice.isError, Modifier.padding(horizontal = 4.dp))
         if (canEdit) {
-            Section {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextInput(name, { name = it; nameError = null }, stringResource(R.string.member_name),
-                        kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy,
-                        focus = nameFocus, onNext = { phoneFocus.request(showKeyboard = true) })
-                    TextInput(phone, { phone = it }, stringResource(R.string.member_phone),
-                        kind = InputKind.Phone, enabled = !busy,
-                        focus = phoneFocus, onNext = { emailFocus.request(showKeyboard = true) })
-                    TextInput(email, { email = it; emailError = null }, stringResource(R.string.member_email),
-                        kind = InputKind.Email, error = emailError?.let { stringResource(it) }, enabled = !busy,
-                        focus = emailFocus, onNext = { noteFocus.request(showKeyboard = true) })
-                    TextInput(note, { note = it }, stringResource(R.string.member_note),
-                        help = stringResource(R.string.member_note_help), enabled = !busy,
-                        focus = noteFocus, onDone = { save() })
-                }
+            Button(onClick = onEdit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.member_edit))
             }
-            if (existing != null) {
-                Section {
-                    CheckRow(
-                        title = stringResource(R.string.member_current_title),
-                        description = stringResource(R.string.member_current_description),
-                        checked = current,
-                        enabled = !busy
-                    ) { current = it }
-                }
-            }
-            Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
-            }
-            when {
-                busy -> StatusText(stringResource(R.string.working), isError = false)
-                notice != null -> StatusText(stringResource(notice.text), notice.isError)
-            }
-        } else if (existing != null) {
-            Section {
-                Detail(stringResource(R.string.member_phone), existing.phone)
-                Detail(stringResource(R.string.member_email), existing.email)
-                Detail(stringResource(R.string.member_note), existing.note)
-                Detail(
-                    stringResource(R.string.member_status),
-                    stringResource(if (existing.current) R.string.member_status_current else R.string.member_status_former)
+        }
+        SectionTitle(stringResource(R.string.member_details_heading))
+        when (details) {
+            DetailsState.Loading -> StatusText(stringResource(R.string.working), isError = false)
+            is DetailsState.Problem -> ProblemWithRetry(details.message, onReload)
+            DetailsState.NotAllowed -> {
+                DetailRows(form.listFields, person.listValues)
+                Text(
+                    stringResource(R.string.member_private_note),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
+            is DetailsState.Loaded -> {
+                DetailRows(form.inUse, details.details.values)
+                SectionTitle(stringResource(R.string.member_history_heading))
+                HistoryRows(details.details.history)
+            }
         }
-        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_members))
         }
     }
 }
 
-/** A read-only detail, read as one item: "Phone: 7771234". Empty details say so. */
 @Composable
-private fun Detail(label: String, value: String) {
-    val shown = value.ifBlank { stringResource(R.string.member_not_given) }
-    Column(
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .readAsOne("$label: $shown")
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(shown, style = MaterialTheme.typography.bodyLarge)
+private fun DetailRows(fields: List<FormField>, values: Map<String, Any>) {
+    if (fields.isEmpty()) return
+    Section {
+        fields.forEachIndexed { index, field ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val shown = shownValue(field, values[field.id]) ?: stringResource(R.string.member_not_given)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .readAsOne("${field.label}: $shown")
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Text(field.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(shown, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }
 
 @Composable
-private fun Heading(text: String) {
+private fun HistoryRows(history: List<MembershipEvent>) {
+    if (history.isEmpty()) {
+        Text(stringResource(R.string.member_history_none), style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 4.dp))
+        return
+    }
+    val format = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
+    Section {
+        history.forEachIndexed { index, event ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val date = event.at?.let { format.format(it) }.orEmpty()
+            val sentence = stringResource(
+                when (event.change) {
+                    "joined" -> R.string.member_event_joined
+                    "left" -> R.string.member_event_left
+                    "rejoined" -> R.string.member_event_rejoined
+                    else -> R.string.member_event_changed
+                },
+                date, event.byEmail
+            )
+            Text(
+                sentence,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Adding a member ([existing] null) or changing one. The full name is always asked first; then the
+ * organisation's own fields, in its order, each with the right kind of answer. Mistakes are
+ * explained at each answer, and focus goes to the first text answer that needs fixing.
+ */
+@Composable
+fun MemberEditScreen(
+    form: MemberForm,
+    existing: Person?,
+    existingValues: Map<String, Any>,
+    busy: Boolean,
+    notice: Notice?,
+    onSave: (name: String, current: Boolean, answers: Map<String, Any?>) -> Unit,
+    onCancel: () -> Unit
+) {
+    var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
+    var current by rememberSaveable { mutableStateOf(existing?.current ?: true) }
+    val answers = rememberSaveable(saver = answersSaver) {
+        mutableStateMapOf<String, Any?>().apply { existingValues.forEach { (id, value) -> put(id, asAnswer(value)) } }
+    }
+    var nameError by remember { mutableStateOf<Int?>(null) }
+    val errors = remember { mutableStateMapOf<String, Int>() }
+    val nameFocus = remember { InputFocus() }
+    val focuses = remember { mutableMapOf<String, InputFocus>() }
+    var summary by remember { mutableStateOf<Int?>(null) }
+
+    fun save() {
+        nameError = PersonInput.nameProblem(name)
+        errors.clear()
+        form.inUse.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { errors[field.id] = it } }
+        when {
+            nameError != null -> nameFocus.request()
+            errors.isNotEmpty() -> {
+                summary = R.string.member_check_answers
+                form.inUse.firstOrNull { it.id in errors && it.id in focuses }?.let { focuses[it.id]?.request() }
+            }
+            else -> { summary = null; onSave(name, current, answers.toMap()) }
+        }
+    }
+
+    Page {
+        Heading(existing?.name ?: stringResource(R.string.members_add))
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextInput(name, { name = it; nameError = null }, stringResource(R.string.member_name),
+                    kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy, focus = nameFocus)
+            }
+        }
+        form.inUse.forEach { field ->
+            Section {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    FieldAnswer(field, answers[field.id], errors[field.id]?.let { stringResource(it) }, !busy,
+                        focuses.getOrPut(field.id) { InputFocus() }) { answers[field.id] = it; errors.remove(field.id) }
+                }
+            }
+        }
+        if (existing != null) {
+            Section {
+                CheckRow(
+                    title = stringResource(R.string.member_current_title),
+                    description = stringResource(R.string.member_current_description),
+                    checked = current,
+                    enabled = !busy
+                ) { current = it }
+            }
+        }
+        summary?.let { StatusText(stringResource(it), isError = true, modifier = Modifier.padding(horizontal = 4.dp)) }
+        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
+        }
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false)
+            notice != null -> StatusText(stringResource(notice.text), notice.isError)
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
+    }
+}
+
+/** The right way to answer each kind of field. */
+@Composable
+private fun FieldAnswer(field: FormField, value: Any?, error: String?, enabled: Boolean, focus: InputFocus, onChange: (Any?) -> Unit) {
+    val label = if (field.required) stringResource(R.string.field_required_label, field.label) else field.label
+    when (field.type) {
+        FieldType.Date -> DateChoice(label, value as? String, enabled, error) { onChange(it) }
+        FieldType.YesNo -> CheckRow(label, null, value == true, enabled) { onChange(it) }
+        FieldType.Choice -> {
+            val notChosen = if (field.required) emptyList() else listOf("" to stringResource(R.string.field_not_chosen))
+            RadioChoices(label, notChosen + field.choices.map { it to it }, (value as? String).orEmpty(), enabled, error) { onChange(it) }
+        }
+        else -> Column(Modifier.padding(horizontal = 16.dp)) {
+            TextInput(
+                value = (value as? String).orEmpty(),
+                onValueChange = { onChange(it) },
+                label = label,
+                kind = when (field.type) {
+                    FieldType.Phone -> InputKind.Phone
+                    FieldType.Email -> InputKind.Email
+                    FieldType.Number -> InputKind.Number
+                    else -> InputKind.Text
+                },
+                error = error,
+                enabled = enabled,
+                focus = focus
+            )
+        }
+    }
+}
+
+/** A stored answer as the form edits it: numbers and text as text, yes/no as true or false. */
+private fun asAnswer(value: Any): Any? = when (value) {
+    is Boolean -> value
+    is Number -> numberText(value)
+    else -> value.toString()
+}
+
+private fun numberText(value: Number): String =
+    value.toDouble().let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }
+
+/** An answer as people read it, or null when there is none. */
+@Composable
+fun shownValue(field: FormField, value: Any?): String? = when (value) {
+    null -> null
+    is Boolean -> stringResource(if (value) R.string.yes else R.string.no)
+    is Number -> numberText(value)
+    is String -> value.takeIf { it.isNotBlank() }?.let { if (field.type == FieldType.Date) Dates.shown(it) else it }
+    else -> value.toString()
+}
+
+// Answers survive turning the phone: text and yes/no are stored as they are.
+private val answersSaver = mapSaver(
+    save = { map: SnapshotStateMap<String, Any?> -> map.filterValues { it != null }.mapValues { it.value!! } },
+    restore = { saved -> mutableStateMapOf<String, Any?>().apply { putAll(saved) } }
+)
+
+@Composable
+internal fun ProblemWithRetry(message: Int, onReload: () -> Unit) {
+    Section {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatusText(stringResource(message), isError = true)
+            Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.check_again))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Heading(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.headlineMedium,

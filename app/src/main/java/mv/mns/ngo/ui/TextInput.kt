@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
 /** What a field is for; decides the keyboard, autofill and whether the text is hidden. */
-enum class InputKind { Text, Words, Email, Phone, Password }
+enum class InputKind { Text, Words, Email, Phone, Number, Password }
 
 /** Lets a screen move focus into a field, for example to the first one with a mistake. */
 class InputFocus {
@@ -179,6 +179,7 @@ private class FieldLook(val text: Int, val fill: Int, val outline: Int, val focu
 
 private fun inputTypeFor(kind: InputKind, showSecret: Boolean): Int = when (kind) {
     InputKind.Phone -> InputType.TYPE_CLASS_PHONE
+    InputKind.Number -> InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
     else -> InputType.TYPE_CLASS_TEXT or when (kind) {
         InputKind.Words -> InputType.TYPE_TEXT_FLAG_CAP_WORDS
         InputKind.Email -> InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS

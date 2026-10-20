@@ -114,7 +114,8 @@ private const val TOOL_MEMBERS = "members"
 private const val TOOL_ACCESS = "access"
 private const val TOOL_HISTORY = "history"
 
-private fun canSeeMembers(m: Membership) = m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
+private fun canSeeMembers(m: Membership) =
+    m.can(Permission.ListPeople.id) || m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
 
 /** The tools this person may use, in the order they appear on Home. */
 private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = buildList {

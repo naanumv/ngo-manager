@@ -123,8 +123,11 @@ fun historySentence(entry: HistoryEntry): String {
         "organisation.resumed" -> stringResource(R.string.history_resumed, who)
         "access.added" -> stringResource(R.string.history_access_added, who, about)
         "access.changed" -> stringResource(R.string.history_access_changed, who, about)
-        "member.added" -> stringResource(R.string.history_member_added, who, about)
+        "member.added", "member.joined" -> stringResource(R.string.history_member_added, who, about)
         "member.changed" -> stringResource(R.string.history_member_changed, who, about)
+        "member.left" -> stringResource(R.string.history_member_left, who, about)
+        "member.rejoined" -> stringResource(R.string.history_member_rejoined, who, about)
+        "form.changed" -> stringResource(R.string.history_form_changed, who)
         else -> stringResource(R.string.history_other, who, entry.action)
     }
 }

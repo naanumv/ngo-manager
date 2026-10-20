@@ -15,6 +15,7 @@ import java.util.Locale
  */
 enum class Permission(val id: String, val title: Int, val description: Int) {
     ManageAccess("access.manage", R.string.perm_access_title, R.string.perm_access_description),
+    ListPeople("people.list", R.string.perm_people_list_title, R.string.perm_people_list_description),
     ViewPeople("people.view", R.string.perm_people_view_title, R.string.perm_people_view_description),
     EditPeople("people.edit", R.string.perm_people_edit_title, R.string.perm_people_edit_description),
     ViewHistory("audit.view", R.string.perm_history_title, R.string.perm_history_description),

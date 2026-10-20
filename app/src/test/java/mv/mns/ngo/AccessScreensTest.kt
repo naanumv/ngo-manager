@@ -70,7 +70,7 @@ class AccessScreensTest {
     fun eachPersonSaysWhatTheyCanDo_andYourOwnRowCannotBeChanged() {
         showList()
         compose.onNode(hasText("People with access") and isHeading).assertExists()
-        compose.onNodeWithText("Can: See the members register").assertExists()
+        compose.onNodeWithText("Can: See member details").assertExists()
         compose.onNodeWithText("Access turned off").assertExists()
         tap("treasurer@bvism.mv")
         assertEquals(listOf("treasurer@bvism.mv"), opened)
@@ -94,7 +94,7 @@ class AccessScreensTest {
     fun addingSavesTheLowerCaseEmailAndTheChosenPermissions() {
         showEdit(null)
         compose.type("Their email", "  New@BVISM.mv ")
-        check("See the members register").performScrollTo().performClick()
+        check("See member details").performScrollTo().performClick()
         check("See the activity history").performScrollTo().performClick()
         tap("Add")
         assertEquals(listOf(AccessEntry("new@bvism.mv", true, false, listOf("people.view", "audit.view"))), saved)
@@ -103,7 +103,7 @@ class AccessScreensTest {
     @Test
     fun permissionsAreRealCheckboxes() {
         showEdit(treasurer)
-        check("See the members register").assertIsOn()
+        check("See member details").assertIsOn()
         check("Manage who has access to the app").assertIsOff()
         check("Can use the app").assertIsOn()
     }
@@ -118,7 +118,7 @@ class AccessScreensTest {
     fun anOwnerHasEverything_soThePermissionListIsHidden() {
         showEdit(null)
         check("Make them an owner").performScrollTo().performClick()
-        compose.onAllNodesWithText("See the members register").assertCountEquals(0)
+        compose.onAllNodesWithText("See member details").assertCountEquals(0)
     }
 
     @Test

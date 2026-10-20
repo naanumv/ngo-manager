@@ -12,22 +12,33 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import mv.mns.ngo.data.FieldInput
+import mv.mns.ngo.data.FieldType
+import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.HistoryEntry
+import mv.mns.ngo.data.MemberForm
+import mv.mns.ngo.data.MembershipEvent
 import mv.mns.ngo.data.Person
+import mv.mns.ngo.data.PersonDetails
 import mv.mns.ngo.data.PersonInput
 import mv.mns.ngo.ui.history.HistoryList
 import mv.mns.ngo.ui.history.HistoryScreen
-import mv.mns.ngo.ui.members.MemberScreen
+import mv.mns.ngo.ui.members.DetailsState
+import mv.mns.ngo.ui.members.FieldEditScreen
+import mv.mns.ngo.ui.members.MemberDetailsScreen
+import mv.mns.ngo.ui.members.MemberEditScreen
 import mv.mns.ngo.ui.members.MembersList
 import mv.mns.ngo.ui.members.MembersListScreen
+import mv.mns.ngo.ui.members.MembersSetupScreen
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The members register and the activity history, as people meet them. */
+/** The members register, its form set-up and the activity history, as people meet them. */
 @RunWith(RobolectricTestRunner::class)
 class MembersAndHistoryTest {
 
@@ -35,32 +46,46 @@ class MembersAndHistoryTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-    private val aminath = Person("p1", "Aminath Ali", phone = "7771234", email = "aminath@bvism.mv")
-    private val hassan = Person("p2", "Hassan Moosa")
+    private val island = FormField("island", "Island", FieldType.Choice, required = true, inList = true,
+        choices = listOf("Hithadhoo", "Maradhoo"))
+    private val phone = FormField("phone", "Phone", FieldType.Phone)
+    private val born = FormField("born", "Date of birth", FieldType.Date)
+    private val form = MemberForm(listOf(island, phone, born))
+    private val aminath = Person("p1", "Aminath Ali", listValues = mapOf("island" to "Maradhoo"))
+    private val hassan = Person("p2", "Hassan Moosa", listValues = mapOf("island" to "Hithadhoo"))
     private val former = Person("p3", "Ibrahim Former", current = false)
-    private val saved = mutableListOf<Person>()
     private val opened = mutableListOf<String>()
+    private var saved: Triple<String, Boolean, Map<String, Any?>>? = null
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
 
-    private fun showList(canEdit: Boolean = true) {
+    private fun showList(canEdit: Boolean = true, sortBy: String = MemberForm.SORT_BY_NAME) {
         compose.setContent {
             NgoTheme {
-                MembersListScreen(MembersList.Loaded(PersonInput.sorted(listOf(former, hassan, aminath))), canEdit, null, null,
-                    onAdd = { opened += "add" }, onOpen = { opened += it.id }, onReload = {}, onBack = {})
+                MembersListScreen(form.copy(sortBy = sortBy), MembersList.Loaded(listOf(former, hassan, aminath)), canEdit,
+                    canSetUp = true, notice = null, returnTo = null,
+                    onAdd = { opened += "add" }, onOpen = { opened += it.id }, onSetUp = { opened += "setup" },
+                    onReload = {}, onBack = {})
             }
         }
     }
 
     @Test
-    fun currentMembersComeFirst_formerMembersAreKeptApart() {
+    fun eachCategorySaysHowMany_andTheListShowsTheChosenFields() {
         showList()
         compose.onNode(hasText("Members") and isHeading).assertExists()
-        compose.onNodeWithText("Current members: 2").assertExists()
-        compose.onNode(hasText("Current members") and isHeading).assertExists()
-        compose.onNode(hasText("Former members") and isHeading).assertExists()
+        compose.onNode(hasText("Active members, 2") and isHeading).assertExists()
+        compose.onNode(hasText("Former members, 1") and isHeading).assertExists()
+        compose.onNodeWithText("Island: Maradhoo").assertExists()
         tap("Aminath Ali")
         assertEquals(listOf("p1"), opened)
+    }
+
+    @Test
+    fun theListCanBeSortedByAField() {
+        val byIsland = PersonInput.sorted(listOf(aminath, hassan), "island")
+        assertEquals(listOf("Hassan Moosa", "Aminath Ali"), byIsland.map { it.name })
+        assertEquals(listOf("Aminath Ali", "Hassan Moosa"), PersonInput.sorted(listOf(hassan, aminath)).map { it.name })
     }
 
     @Test
@@ -80,45 +105,115 @@ class MembersAndHistoryTest {
     }
 
     @Test
-    fun aNewMemberNeedsAName_andAnEmailOnlyIfGiven() {
-        compose.setContent { NgoTheme { MemberScreen(null, canEdit = true, busy = false, notice = null, onSave = { saved += it }, onBack = {}) } }
+    fun withoutDetailsPermissionOnlyTheListFieldsShow() {
+        compose.setContent {
+            NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.NotAllowed, canEdit = false, notice = null, {}, {}, {}) }
+        }
+        compose.onNode(hasText("Aminath Ali") and isHeading).assertExists()
+        compose.onNode(hasContentDescription("Island: Maradhoo")).assertExists()
+        compose.onNode(hasContentDescription("Phone", substring = true)).assertDoesNotExist()
+        compose.onNodeWithText("Other details are private.").assertExists()
+        compose.onAllNodesWithText("Edit details").assertCountEquals(0)
+    }
+
+    @Test
+    fun detailsShowEveryFieldAndTheMembershipHistory() {
+        val details = PersonDetails(mapOf("island" to "Maradhoo", "phone" to "7771234"),
+            listOf(MembershipEvent("joined", null, "bvism2010@gmail.com")))
+        compose.setContent {
+            NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.Loaded(details), canEdit = true, notice = null, { opened += "edit" }, {}, {}) }
+        }
+        compose.onNode(hasContentDescription("Phone: 7771234")).assertExists()
+        compose.onNode(hasContentDescription("Date of birth: Not given")).assertExists()
+        compose.onNode(hasText("Membership history") and isHeading).assertExists()
+        compose.onNodeWithText("Added on  by bvism2010@gmail.com.").assertExists()
+        tap("Edit details")
+        assertEquals(listOf("edit"), opened)
+    }
+
+    @Test
+    fun aNewMemberNeedsANameAndTheRequiredAnswers() {
+        compose.setContent {
+            NgoTheme { MemberEditScreen(form, null, emptyMap(), busy = false, notice = null, onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+        }
         tap("Add")
         compose.onNodeWithText("Please enter their full name.").assertExists()
         compose.type("Full name", "Mariyam Saeed")
-        compose.type("Email", "not an email")
         tap("Add")
-        compose.onNodeWithText("This email doesn't look right. Please check it.").assertExists()
-        compose.type("Email", "")
+        compose.onNodeWithText("Some answers need checking. They are marked below.").assertExists()
+        assertNull(saved)
+        compose.onNode(hasText("Hithadhoo") and hasClickAction()).performScrollTo().performClick()
         compose.type("Phone", "7654321")
         tap("Add")
-        assertEquals(listOf(Person("", "Mariyam Saeed", phone = "7654321")), saved)
+        assertEquals("Mariyam Saeed", saved?.first)
+        assertEquals("Hithadhoo", saved?.third?.get("island"))
+        assertEquals("7654321", saved?.third?.get("phone"))
     }
 
     @Test
-    fun aMemberCanBeMarkedFormer_neverDeleted() {
-        compose.setContent { NgoTheme { MemberScreen(aminath, canEdit = true, busy = false, notice = null, onSave = { saved += it }, onBack = {}) } }
-        compose.onNode(hasText("Current member") and hasClickAction()).performScrollTo().performClick()
-        tap("Save")
-        assertEquals(listOf(aminath.copy(current = false)), saved)
+    fun answersAreCheckedAndStoredByKind() {
+        val age = FormField("age", "Age", FieldType.Number)
+        assertEquals(R.string.error_field_number, FieldInput.problem(age, "abc"))
+        assertEquals(42.0, FieldInput.stored(age, " 42 "))
+        assertNull(FieldInput.stored(phone, "  "))
+        assertEquals(R.string.error_field_required, FieldInput.problem(island, ""))
+        assertNull(FieldInput.problem(FormField("ok", "OK", FieldType.YesNo, required = true), null))
     }
 
     @Test
-    fun withoutEditPermissionTheDetailsAreReadOnly() {
-        compose.setContent { NgoTheme { MemberScreen(aminath, canEdit = false, busy = false, notice = null, onSave = {}, onBack = {}) } }
-        compose.onNode(hasContentDescription("Phone: 7771234")).assertExists()
-        compose.onNode(hasContentDescription("Note: Not given")).assertExists()
-        compose.onAllNodesWithText("Save").assertCountEquals(0)
+    fun fieldsMoveUpAndDown_andNewOnesGoLast() {
+        assertEquals(listOf("phone", "island", "born"), form.move("phone", -1).inUse.map { it.id })
+        assertEquals(form, form.move("island", -1))
+        val added = form.withField(FormField("x", "X", FieldType.Text))
+        assertEquals("x", added.inUse.last().id)
+        assertEquals(listOf("island", "phone"), form.withField(born.copy(retired = true)).inUse.map { it.id })
+    }
+
+    @Test
+    fun setUpListsTheFieldsWithMoveButtons() {
+        compose.setContent {
+            NgoTheme {
+                MembersSetupScreen(form, busy = false, notice = null, focusField = null,
+                    onField = { opened += (it?.id ?: "new") }, onMove = { f, by -> opened += "${f.id}:$by" },
+                    onSortBy = { opened += "sort:$it" }, onBack = {})
+            }
+        }
+        compose.onNode(hasText("Set up members") and isHeading).assertExists()
+        compose.onNodeWithText("Choice from a list, required, shown in the members list").assertExists()
+        compose.onNode(hasContentDescription("Move Phone up")).performScrollTo().performClick()
+        compose.onNode(hasContentDescription("Move Island up")).assertDoesNotExist()
+        tap("Add a field")
+        assertEquals(listOf("phone:-1", "new"), opened)
+    }
+
+    @Test
+    fun aChoiceFieldNeedsAtLeastTwoChoices() {
+        var savedField: FormField? = null
+        compose.setContent {
+            NgoTheme { FieldEditScreen(null, canMoveAnswers = true, busy = false, notice = null, onSave = { savedField = it }, onCancel = {}) }
+        }
+        compose.type("Field name", "Island")
+        compose.onNode(hasText("Choice from a list") and hasClickAction()).performScrollTo().performClick()
+        compose.type("Choices", "Hithadhoo")
+        tap("Add")
+        compose.onNodeWithText("Please enter at least two choices, separated by commas.").assertExists()
+        compose.type("Choices", "Hithadhoo, Maradhoo, Hithadhoo")
+        tap("Add")
+        assertEquals(listOf("Hithadhoo", "Maradhoo"), savedField?.choices)
+        assertEquals(FieldType.Choice, savedField?.type)
     }
 
     @Test
     fun theHistoryReadsAsPlainSentences() {
         val entries = listOf(
             HistoryEntry(null, "bvism2010@gmail.com", "member", "access.added", "naanu@gmail.com"),
+            HistoryEntry(null, "bvism2010@gmail.com", "member", "member.left", "Ali"),
             HistoryEntry(null, "mns.dev.mv@gmail.com", "platform", "organisation.registered", "bvism2010@gmail.com")
         )
         compose.setContent { NgoTheme { HistoryScreen(HistoryList.Loaded(entries), onReload = {}, onBack = {}) } }
         compose.onNode(hasText("Activity history") and isHeading).assertExists()
         compose.onNode(hasContentDescription("bvism2010@gmail.com gave access to naanu@gmail.com.", substring = true)).assertExists()
+        compose.onNode(hasContentDescription("bvism2010@gmail.com marked Ali as a former member.", substring = true)).assertExists()
         compose.onNode(hasContentDescription(
             "The platform (mns.dev.mv@gmail.com) registered the organisation, with bvism2010@gmail.com as its first owner.",
             substring = true

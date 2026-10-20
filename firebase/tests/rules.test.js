@@ -129,6 +129,30 @@ describe("members and permissions", () => {
     await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/auditLog`)));
   });
 
+  it("the list part is readable with people.list; the private part is not", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), account(member.email, { permissions: ["people.list"] }));
+      await setDoc(doc(db, `organizations/${ORG}/people/p1/private/details`), { values: { phone: "7771234" }, updatedBy: "seed", updatedAt: new Date() });
+    });
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/people/p1`)));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/people/p1/private/details`)));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/people/p1/private/details`)));
+  });
+
+  it("only editors write the private part, with an honest stamp", async () => {
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/people/p1/private/details`), { values: {}, ...stamp(treasurer) }));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/people/p1/private/details`), { values: { phone: "1" }, ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/people/p1/private/details`), { values: {}, updatedBy: owner.uid, updatedAt: new Date(0) }));
+  });
+
+  it("settings are readable by everyone in the organisation, changed only with org.manage", async () => {
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/memberForm`)));
+    await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/settings/memberForm`)));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/settings/memberForm`), { fields: [], ...stamp(treasurer) }));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/memberForm`), { fields: [], ...stamp(owner) }));
+  });
+
   it("member records can never be deleted", async () => {
     await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/people/p1`)));
   });
