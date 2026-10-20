@@ -52,7 +52,8 @@ class ReadingOrderTest {
         // again. Such lines must use readAsOne (one description, no parts). Controls (buttons,
         // checkboxes, radio buttons) are read as one item by every screen reader.
         val mergedText = SemanticsMatcher("merges lines without being a control") {
-            it.config.isMergingSemanticsOfDescendants &&
+            // Android's own text fields show up as an empty group; only groups with lines count.
+            it.config.isMergingSemanticsOfDescendants && it.children.isNotEmpty() &&
                 SemanticsProperties.ToggleableState !in it.config &&
                 SemanticsProperties.Selected !in it.config
         }
