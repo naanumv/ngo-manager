@@ -164,6 +164,9 @@ Working name "NGO Manager"; the final visible name is still open.
   a separate, large project.
 
 ## Reminders
+- Before real use: BVISM is used for testing now (decided 2026-10-20). Reset it once before going
+  live: delete organizations/{BVISM id} and directory/{BVISM id} in the Firebase console, then
+  register BVISM again (owner bvism2010@gmail.com), so its history starts with real entries only.
 - GitHub branch diag-labels (a finished diagnostic) can be deleted in GitHub; nothing uses it.
 - MNS bot: with its next change, add a "Settings" view to Diagnostics listing every Render setting
   with a plain explanation and whether it is set and working (never its value).
