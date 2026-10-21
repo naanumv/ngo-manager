@@ -113,7 +113,7 @@ Working name "NGO Manager"; the final visible name is still open.
   chosen on their own page with a search box (ui/Choices.kt ChoicePage). Correcting the spelling
   of one choice also corrects members' answers and dependent fields (ChoiceRename). Adding a member
   with an existing name asks to press Add again.
-  Since build 42: a unique answer another member has is shown at that answer (focus moves there,
+  Since build 43: a unique answer another member has is shown at that answer (focus moves there,
   everything typed stays). On the details page a phone number starts a call and an email a new
   message; a link shows the organisation's own button text (FormField.linkText).
   Import members (data/Import.kt, ui/members/ImportScreen.kt): turned on or off in Set up members
@@ -164,8 +164,13 @@ Working name "NGO Manager"; the final visible name is still open.
    set-up, two-part storage with list/details/edit permissions, details page, membership history.
    Done 2026-10-20 (build 41): unique answers, conditional fields, dependent choices, long-list
    page, link and country answers, same-name warning.
-   Done 2026-10-21 (build 42): duplicate shown at the field, call/email from details, link button
+   Done 2026-10-21 (build 43): duplicate shown at the field, call/email from details, link button
    text, import members.
+   Noted for the next update (owner, 2026-10-21):
+   - Import: fix a problem row inside the app (a "Fix" button opens the row as a member form), and
+     a matching map so a column with another name (for example "Name") can be matched to a field.
+   - Activity history: say exactly what changed (which member, which answers or settings), and
+     read in the order: who, what they did, then the date.
    Next: positions with
    default permissions; member <-> access link by email; "also add to members" on the access form;
    Google name on first sign-in; owner recovery; import with matching map; website connection and
