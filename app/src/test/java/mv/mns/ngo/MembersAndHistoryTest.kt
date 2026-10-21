@@ -124,7 +124,8 @@ class MembersAndHistoryTest {
         compose.setContent {
             NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.Loaded(details), canEdit = true, notice = null, { opened += "edit" }, {}, {}) }
         }
-        compose.onNode(hasContentDescription("Phone: 7771234")).assertExists()
+        // A phone number is a button that starts a call; other answers read as one line.
+        compose.onNode(hasText("Phone") and hasText("7771234") and hasClickAction()).assertExists()
         compose.onNode(hasContentDescription("Date of birth: Not given")).assertExists()
         compose.onNode(hasText("Membership history") and isHeading).assertExists()
         compose.onNodeWithText("Added on  by bvism2010@gmail.com.").assertExists()
