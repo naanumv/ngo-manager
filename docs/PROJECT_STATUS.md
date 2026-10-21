@@ -113,6 +113,15 @@ Working name "NGO Manager"; the final visible name is still open.
   chosen on their own page with a search box (ui/Choices.kt ChoicePage). Correcting the spelling
   of one choice also corrects members' answers and dependent fields (ChoiceRename). Adding a member
   with an existing name asks to press Add again.
+  Since build 42: a unique answer another member has is shown at that answer (focus moves there,
+  everything typed stays). On the details page a phone number starts a call and an email a new
+  message; a link shows the organisation's own button text (FormField.linkText).
+  Import members (data/Import.kt, ui/members/ImportScreen.kt): turned on or off in Set up members
+  (memberForm.importOn, org.manage); offered to people.edit. A CSV file or pasted spreadsheet rows,
+  first row = "Full name" + the form's field names (+ optional "Active member"). Every row is checked
+  first (choices, dependent choices, conditions, required, dates, yes/no, countries, unique answers,
+  names already in the register); rows with problems are listed by row number and not imported.
+  One history entry "members.imported"; each member's history says "Imported".
 - data/History.kt + ui/history/ — the activity history (Manage → Activity history, audit.view):
   every change as a plain sentence, newest first.
 - ui/home: Home's "Manage" section lists only the tools the person may use (HomeTool).
@@ -155,7 +164,9 @@ Working name "NGO Manager"; the final visible name is still open.
    set-up, two-part storage with list/details/edit permissions, details page, membership history.
    Done 2026-10-20 (build 41): unique answers, conditional fields, dependent choices, long-list
    page, link and country answers, same-name warning.
-   Next: atoll/island list text for the owner to paste (from an official source); positions with
+   Done 2026-10-21 (build 42): duplicate shown at the field, call/email from details, link button
+   text, import members.
+   Next: positions with
    default permissions; member <-> access link by email; "also add to members" on the access form;
    Google name on first sign-in; owner recovery; import with matching map; website connection and
    notifications; file attachments (storage to be agreed); welcome message to added people.

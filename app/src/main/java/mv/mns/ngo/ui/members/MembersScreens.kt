@@ -91,7 +91,9 @@ fun MembersListScreen(
     onOpen: (Person) -> Unit,
     onSetUp: () -> Unit,
     onReload: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Shown only while the organisation allows importing, to people who may change members. */
+    onImport: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     Page {
@@ -131,6 +133,11 @@ fun MembersListScreen(
                         PersonRows(form, former, returnTo, onOpen)
                     }
                 }
+            }
+        }
+        if (onImport != null) {
+            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.import_heading))
             }
         }
         if (canSetUp) {
@@ -232,7 +239,8 @@ fun MemberDetailsScreen(
 
 /**
  * Each answer as one line ("Island: Hithadhoo"). Fields not asked for this member (their condition
- * is not met) are left out unless an answer was recorded earlier. A link opens when pressed.
+ * is not met) are left out unless an answer was recorded earlier. A link opens when pressed, a phone
+ * number starts a call and an email address a new message.
  */
 @Composable
 private fun DetailRows(form: MemberForm, candidates: List<FormField>, values: Map<String, Any>) {
@@ -240,11 +248,20 @@ private fun DetailRows(form: MemberForm, candidates: List<FormField>, values: Ma
     if (fields.isEmpty()) return
     val uriHandler = LocalUriHandler.current
     val openLabel = stringResource(R.string.member_open_link)
+    val callLabel = stringResource(R.string.member_call)
+    val emailLabel = stringResource(R.string.member_send_email)
     Section {
         fields.forEachIndexed { index, field ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val shown = shownValue(field, values[field.id]) ?: stringResource(R.string.member_not_given)
-            val link = (values[field.id] as? String)?.takeIf { field.type == FieldType.Link && it.isNotBlank() }
+            // Links open; phone numbers start a call and emails a new message, in the phone's own apps.
+            val text = (values[field.id] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            val (link, actionLabel) = when (field.type) {
+                FieldType.Link -> text to openLabel
+                FieldType.Phone -> text?.let { "tel:" + it.filter { c -> c.isDigit() || c == '+' } } to callLabel
+                FieldType.Email -> text?.let { "mailto:$it" } to emailLabel
+                else -> null to openLabel
+            }
             Column(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
@@ -252,7 +269,7 @@ private fun DetailRows(form: MemberForm, candidates: List<FormField>, values: Ma
                     .heightIn(min = 56.dp)
                     // A link is a button (read as one item by every screen reader); other rows read as one line.
                     .then(
-                        if (link != null) Modifier.clickable(onClickLabel = openLabel, role = Role.Button) {
+                        if (link != null) Modifier.clickable(onClickLabel = actionLabel, role = Role.Button) {
                             runCatching { uriHandler.openUri(link) }
                         } else Modifier.readAsOne("${field.label}: $shown")
                     )
@@ -282,6 +299,7 @@ private fun HistoryRows(history: List<MembershipEvent>) {
                     "joined" -> R.string.member_event_joined
                     "left" -> R.string.member_event_left
                     "rejoined" -> R.string.member_event_rejoined
+                    "imported" -> R.string.member_event_imported
                     else -> R.string.member_event_changed
                 },
                 date, event.byEmail
@@ -326,6 +344,9 @@ fun MemberEditScreen(
     var summary by remember { mutableStateOf<Notice?>(null) }
     // The name the person confirmed is not a duplicate by pressing Add again.
     var confirmedName by rememberSaveable { mutableStateOf<String?>(null) }
+    // A problem the server found with one answer (an ID card number another member has): shown at
+    // that answer, with focus moved there, until the answer is changed.
+    var answerProblem by remember(notice) { mutableStateOf(notice?.takeIf { it.field != null }) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedFrom by remember { mutableStateOf<String?>(null) }
     val pickFocus = remember { FocusRequester() }
@@ -333,6 +354,7 @@ fun MemberEditScreen(
     fun answer(field: FormField, value: Any?) {
         answers[field.id] = value
         errors.remove(field.id)
+        if (answerProblem?.field == field.id) answerProblem = null
         // A choice that the new answer no longer offers (an island of another atoll) is cleared.
         repeat(form.inUse.size) {
             form.inUse.filter { it.choicesFrom != null }.forEach { other ->
@@ -392,7 +414,8 @@ fun MemberEditScreen(
                         field = field,
                         options = form.options(field, answers),
                         value = answers[field.id],
-                        error = errors[field.id]?.let { stringResource(it) },
+                        error = errors[field.id]?.let { stringResource(it) }
+                            ?: answerProblem?.takeIf { it.field == field.id }?.spoken(),
                         enabled = !busy,
                         focus = focuses.getOrPut(field.id) { InputFocus() },
                         pickModifier = if (field.id == pickedFrom) Modifier.focusRequester(pickFocus) else Modifier,
@@ -417,11 +440,16 @@ fun MemberEditScreen(
         }
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false)
+            // The problem itself is read at its answer; here only that something needs checking.
+            notice?.field != null -> StatusText(stringResource(R.string.member_check_answers), isError = true)
             notice != null -> StatusText(notice.spoken(), notice.isError)
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.cancel))
         }
+    }
+    LaunchedEffect(notice) {
+        notice?.field?.let { focuses[it]?.request() }
     }
     // Back from the choice page: focus returns to the field that was being chosen.
     LaunchedEffect(pickedFrom) {
@@ -496,6 +524,8 @@ fun shownValue(field: FormField, value: Any?): String? = when (value) {
         when (field.type) {
             FieldType.Date -> Dates.shown(it)
             FieldType.Country -> Countries.name(it)
+            // The organisation's own words for the link ("Open ID card") instead of a long address.
+            FieldType.Link -> field.linkText.ifBlank { stringResource(R.string.member_open_link) }
             else -> it
         }
     }

@@ -14,6 +14,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.FormField
+import mv.mns.ngo.data.ImportResult
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.PeopleSource
@@ -29,6 +30,7 @@ private sealed interface Place {
     data class Edit(val person: Person?) : Place
     data object SetUp : Place
     data class Field(val field: FormField?) : Place
+    data object Import : Place
 }
 
 /**
@@ -53,6 +55,7 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
     var focusField by remember { mutableStateOf<String?>(null) }
+    var importResult by remember { mutableStateOf<ImportResult?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(reload) {
@@ -85,7 +88,7 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
         scope.launch {
             when (val result = action()) {
                 ActionResult.Done -> { notice = Notice(success, isError = false); then(); reload++ }
-                is ActionResult.Problem -> notice = Notice(result.message, args = result.args)
+                is ActionResult.Problem -> notice = Notice(result.message, args = result.args, field = result.field)
             }
             busy = false
         }
@@ -99,6 +102,7 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
             MembersListScreen(
                 form = form, state = state, canEdit = canEdit, canSetUp = canSetUp, notice = notice, returnTo = returnTo,
                 onAdd = { go(Place.Edit(null)) },
+                onImport = if (canEdit && form.importOn) ({ importResult = null; go(Place.Import) }) else null,
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
                 onSetUp = { focusField = null; go(Place.SetUp) },
                 onReload = { state = MembersList.Loading; reload++ },
@@ -151,6 +155,29 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                 onSortBy = { sortBy ->
                     val after = form.copy(sortBy = sortBy)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onImportOn = { on ->
+                    val after = form.copy(importOn = on)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onBack = { go(Place.List) }
+            )
+        }
+        Place.Import -> {
+            BackHandler(enabled = !busy) { go(Place.List) }
+            ImportScreen(
+                form = form,
+                everyone = (state as? MembersList.Loaded)?.list.orEmpty(),
+                busy = busy,
+                result = importResult,
+                onImport = { rows ->
+                    busy = true
+                    importResult = null
+                    scope.launch {
+                        importResult = source.importMembers(orgId, form, rows, (state as? MembersList.Loaded)?.list.orEmpty(), actor)
+                        busy = false
+                        reload++
+                    }
                 },
                 onBack = { go(Place.List) }
             )

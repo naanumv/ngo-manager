@@ -46,7 +46,9 @@ data class FormField(
      * the order the admin entered them. [choices] then holds all of them together.
      */
     val choicesFrom: String? = null,
-    val choiceGroups: Map<String, List<String>> = emptyMap()
+    val choiceGroups: Map<String, List<String>> = emptyMap(),
+    /** For a link: the words people see instead of the address, for example "Open ID card". */
+    val linkText: String = ""
 ) {
 
     /** Only these kinds of answer can be unique; choices and yes/no are shared by many members by nature. */
@@ -76,7 +78,12 @@ data class FormField(
  * An organisation's member form and list settings (organizations/{org}/settings/memberForm).
  * The full name is always asked and is not part of [fields].
  */
-data class MemberForm(val fields: List<FormField>, val sortBy: String = SORT_BY_NAME) {
+data class MemberForm(
+    val fields: List<FormField>,
+    val sortBy: String = SORT_BY_NAME,
+    /** Import members is offered (to people who may change members) only while this is on. */
+    val importOn: Boolean = false
+) {
 
     /** The fields in use, in the order the organisation chose. */
     val inUse: List<FormField> get() = fields.filter { !it.retired }

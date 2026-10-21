@@ -77,7 +77,7 @@ fun Page(content: @Composable ColumnScope.() -> Unit) {
 }
 
 /** A short status for the person: an error (shown in the error colour) or plain news. */
-data class Notice(val text: Int, val isError: Boolean = true, val args: List<String> = emptyList())
+data class Notice(val text: Int, val isError: Boolean = true, val args: List<String> = emptyList(), val field: String? = null)
 
 /** The notice's words, with any names or values filled in. */
 @Composable

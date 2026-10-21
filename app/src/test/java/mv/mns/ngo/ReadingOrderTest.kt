@@ -24,6 +24,7 @@ import mv.mns.ngo.ui.history.HistoryList
 import mv.mns.ngo.ui.history.HistoryScreen
 import mv.mns.ngo.ui.members.DetailsState
 import mv.mns.ngo.ui.members.FieldEditScreen
+import mv.mns.ngo.ui.members.ImportScreen
 import mv.mns.ngo.ui.members.MemberDetailsScreen
 import mv.mns.ngo.ui.members.MemberEditScreen
 import mv.mns.ngo.ui.members.MembersSetupScreen
@@ -165,6 +166,11 @@ class ReadingOrderTest {
         MemberDetailsScreen(withLink, Person("p1", "Aminath"),
             DetailsState.Loaded(PersonDetails(mapOf("card" to "https://example.org/card"), emptyList())),
             canEdit = true, notice = null, {}, {}, {})
+    }
+
+    @Test
+    fun importMembers() = assertNoReadingGroups {
+        ImportScreen(form, emptyList(), busy = false, result = null, onImport = {}, onBack = {})
     }
 
     @Test

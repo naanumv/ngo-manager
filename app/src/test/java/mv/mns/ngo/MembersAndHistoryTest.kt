@@ -30,6 +30,7 @@ import mv.mns.ngo.ui.members.MemberEditScreen
 import mv.mns.ngo.ui.members.MembersList
 import mv.mns.ngo.ui.members.MembersListScreen
 import mv.mns.ngo.ui.members.MembersSetupScreen
+import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -221,6 +222,34 @@ class MembersAndHistoryTest {
         assertEquals(true, savedField?.unique)
         assertEquals("vol", savedField?.showWhenField)
         assertEquals("yes", savedField?.showWhenValue)
+    }
+
+    @Test
+    fun aDuplicateAnswerIsShownAtItsField_andEverythingTypedStays() {
+        val card = FormField("card", "ID card", FieldType.Text, unique = true)
+        compose.setContent {
+            NgoTheme { MemberEditScreen(MemberForm(listOf(card)), null, emptyMap(), busy = false,
+                notice = Notice(R.string.error_field_duplicate, args = listOf("Aminath Ali"), field = "card"),
+                onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+        }
+        assertEquals("Aminath Ali already has this answer. Each member's answer must be different.",
+            compose.field("ID card").forScreenReaders().error)
+        compose.onNodeWithText("Some answers need checking. They are marked below.").assertExists()
+        compose.type("ID card", "A999")
+        assertNull(compose.field("ID card").forScreenReaders().error)
+    }
+
+    @Test
+    fun aLinkShowsTheOrganisationsOwnWords_andPhoneNumbersCanBeCalled() {
+        val idCard = FormField("doc", "ID card", FieldType.Link, linkText = "Open ID card")
+        compose.setContent {
+            NgoTheme { MemberDetailsScreen(MemberForm(listOf(idCard, phone)), aminath,
+                DetailsState.Loaded(PersonDetails(mapOf("doc" to "https://drive.google.com/x", "phone" to "7771234"), emptyList())),
+                canEdit = false, notice = null, {}, {}, {}) }
+        }
+        compose.onNode(hasText("Open ID card") and hasClickAction()).assertExists()
+        compose.onAllNodesWithText("https://drive.google.com/x").assertCountEquals(0)
+        compose.onNode(hasText("7771234") and hasClickAction()).assertExists()
     }
 
     @Test

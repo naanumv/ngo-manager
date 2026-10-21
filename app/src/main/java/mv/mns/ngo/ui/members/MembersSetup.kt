@@ -64,7 +64,8 @@ fun MembersSetupScreen(
     onField: (FormField?) -> Unit,
     onMove: (FormField, Int) -> Unit,
     onSortBy: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onImportOn: (Boolean) -> Unit = {}
 ) {
     Page {
         Heading(stringResource(R.string.setup_heading))
@@ -106,6 +107,11 @@ fun MembersSetupScreen(
                 enabled = !busy,
                 onSelect = onSortBy
             )
+        }
+        SectionTitle(stringResource(R.string.import_heading))
+        Section {
+            CheckRow(stringResource(R.string.setup_import_title), stringResource(R.string.setup_import_description),
+                form.importOn, !busy, onImportOn)
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_members))
@@ -208,6 +214,7 @@ fun FieldEditScreen(
     var inList by rememberSaveable { mutableStateOf(existing?.inList ?: false) }
     var retired by rememberSaveable { mutableStateOf(existing?.retired ?: false) }
     var unique by rememberSaveable { mutableStateOf(existing?.unique ?: false) }
+    var linkText by rememberSaveable { mutableStateOf(existing?.linkText.orEmpty()) }
     var showWhenField by rememberSaveable { mutableStateOf(existing?.showWhenField.orEmpty()) }
     var showWhenValue by rememberSaveable { mutableStateOf(existing?.showWhenValue.orEmpty()) }
     var pickingValue by rememberSaveable { mutableStateOf(false) }
@@ -256,7 +263,8 @@ fun FieldEditScreen(
                     showWhenField = condition?.id,
                     showWhenValue = showWhenValue.takeIf { condition != null },
                     choicesFrom = source?.id,
-                    choiceGroups = groups
+                    choiceGroups = groups,
+                    linkText = if (fieldType == FieldType.Link) linkText.trim() else ""
                 )
             )
         }
@@ -324,6 +332,14 @@ fun FieldEditScreen(
                         else stringResource(R.string.field_choices_groups_help, source.label, source.choices.firstOrNull().orEmpty()),
                         enabled = !busy, focus = choicesFocus
                     )
+                }
+            }
+        }
+        if (fieldType == FieldType.Link) {
+            Section {
+                Column(Modifier.padding(16.dp)) {
+                    TextInput(linkText, { linkText = it }, stringResource(R.string.field_link_text),
+                        help = stringResource(R.string.field_link_text_help), enabled = !busy)
                 }
             }
         }

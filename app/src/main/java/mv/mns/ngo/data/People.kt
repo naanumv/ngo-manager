@@ -37,6 +37,13 @@ data class PersonDetails(val values: Map<String, Any>, val history: List<Members
 internal fun uniqueKey(fieldId: String, value: String): String =
     fieldId + "_" + MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 
+/**
+ * How an import went: [imported] members added; [skipped] rows another member's unique answer
+ * blocked; [problem]: nothing could be saved (for example no internet), as a text resource.
+ * If the connection drops part way, the members saved so far stay saved.
+ */
+data class ImportResult(val imported: Int, val skipped: List<ImportProblem>, val problem: Int?)
+
 /** Checks for the member form's fixed field, and the list's order. */
 object PersonInput {
     fun nameProblem(name: String): Int? = if (name.isBlank()) R.string.error_member_name_missing else null
@@ -129,7 +136,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 val holder = claim.getString("member")
                 if (claim.exists() && holder != ref.id) {
                     val other = everyone.firstOrNull { it.id == holder }?.name ?: "?"
-                    return@attempt ActionResult.Problem(R.string.error_field_duplicate, listOf(field.label, other))
+                    return@attempt ActionResult.Problem(R.string.error_field_duplicate, listOf(other), field = field.id)
                 }
                 // Already this member's (for example claimed when the field became unique): keep it.
                 if (!claim.exists()) batch.set(uniqueDoc(orgId, field.id, new), claimOf(field.id, ref.id, actor))
@@ -157,6 +164,60 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     }
 
     /**
+     * Adds checked rows ([MemberImport]) as new members, in batches. A unique answer another member
+     * already has (found only now, in the database) skips that row; the rest are added. One entry
+     * in the activity history says how many were imported.
+     */
+    suspend fun importMembers(orgId: String, form: MemberForm, rows: List<ImportRow>, everyone: List<Person>, actor: Actor): ImportResult =
+        try {
+            db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+            val listIds = form.listFields.map { it.id }.toSet()
+            val names = everyone.associate { it.id to it.name }
+            val skipped = mutableListOf<ImportProblem>()
+            var imported = 0
+            var batch = db.batch()
+            var writes = 0
+            var waiting = 0
+            for (row in rows) {
+                val ref = people(orgId).document()
+                val claims = form.inUse.filter { it.unique }.mapNotNull { f -> f.uniqueValue(row.answers[f.id])?.let { f to it } }
+                val holder = claims.firstNotNullOfOrNull { (field, value) ->
+                    uniqueDoc(orgId, field.id, value).get(Source.SERVER).await().getString("member")?.let { field to it }
+                }
+                if (holder != null) {
+                    skipped += ImportProblem(row.line, R.string.import_problem_unique_member, listOf(holder.first.label, names[holder.second] ?: "?"))
+                    continue
+                }
+                claims.forEach { (field, value) -> batch.set(uniqueDoc(orgId, field.id, value), claimOf(field.id, ref.id, actor)) }
+                batch.set(ref, mapOf(
+                    "name" to row.name,
+                    "status" to if (row.current) "active" else "archived",
+                    "values" to row.answers.filterKeys { it in listIds },
+                    "updatedBy" to actor.uid,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                batch.set(privatePart(orgId, ref.id), mapOf(
+                    "values" to row.answers.filterKeys { it !in listIds },
+                    "history" to listOf(mapOf("change" to "imported", "at" to Timestamp.now(), "by" to actor.email)),
+                    "updatedBy" to actor.uid,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                writes += 2 + claims.size
+                waiting++
+                // A batch takes at most 500 writes.
+                if (writes > 450) { batch.commit().await(); imported += waiting; batch = db.batch(); writes = 0; waiting = 0 }
+            }
+            if (waiting > 0) { batch.commit().await(); imported += waiting }
+            if (imported > 0) {
+                db.collection("organizations/$orgId/auditLog").document()
+                    .set(historyEntry(actor, "member", "members.imported", imported.toString())).await()
+            }
+            ImportResult(imported, skipped, null)
+        } catch (error: Exception) {
+            ImportResult(0, emptyList(), messageForDatabaseError(error))
+        }
+
+    /**
      * Saves the form. When a field starts or stops showing in the list, its answers are moved
      * between every member's list part and private part, so the database rules protect them.
      */
@@ -182,11 +243,13 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                             "unique" to field.unique,
                             "showWhenField" to field.showWhenField, "showWhenValue" to field.showWhenValue,
                             "choicesFrom" to field.choicesFrom,
+                            "linkText" to field.linkText,
                             // A list, not a map, so the groups keep the order the admin entered.
                             "choiceGroups" to field.choiceGroups.map { (group, choices) -> mapOf("group" to group, "choices" to choices) }
                         )
                     },
                     "sortBy" to after.sortBy,
+                    "importOn" to after.importOn,
                     "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
@@ -322,12 +385,13 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 showWhenField = it["showWhenField"] as? String,
                 showWhenValue = it["showWhenValue"] as? String,
                 choicesFrom = it["choicesFrom"] as? String,
+                linkText = it["linkText"] as? String ?: "",
                 choiceGroups = (it["choiceGroups"] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
                     .mapNotNull { g -> (g["group"] as? String)?.let { name -> name to (g["choices"] as? List<*>).orEmpty().filterIsInstance<String>() } }
                     .toMap(LinkedHashMap())
             )
         }
-        return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME)
+        return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME, importOn = doc.getBoolean("importOn") == true)
     }
 
     /**
