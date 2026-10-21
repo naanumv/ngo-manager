@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ImportCheck
 import mv.mns.ngo.data.ImportProblem
@@ -54,6 +56,8 @@ fun ImportScreen(
     busy: Boolean,
     result: ImportResult?,
     onImport: (List<ImportRow>) -> Unit,
+    /** Checks the ready rows against answers already in the register (on the server). */
+    onCheckRegister: suspend (ImportCheck) -> Result<ImportCheck> = { Result.success(it) },
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -64,6 +68,8 @@ fun ImportScreen(
     var pasted by remember { mutableStateOf("") }
     var check by remember { mutableStateOf<ImportCheck?>(null) }
     var status by remember { mutableStateOf<Int?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val columns = listOf(stringResource(R.string.member_name)) + form.inUse.map { it.label } + stringResource(R.string.member_current_title)
     val nameColumns = setOf(stringResource(R.string.member_name).lowercase(), "full name", "name")
@@ -121,17 +127,26 @@ fun ImportScreen(
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Text(stringResource(R.string.import_remove_file)) }
         }
-        status?.let { StatusText(stringResource(it), isError = it == R.string.import_file_unreadable, Modifier.padding(horizontal = 4.dp)) }
+        status?.let { StatusText(stringResource(it), isError = it == R.string.import_file_unreadable || it == R.string.import_check_failed, Modifier.padding(horizontal = 4.dp)) }
         Button(
             onClick = {
                 val table = Table.parse(fileText ?: pasted)
                 status = null
-                check = MemberImport.check(form, table, everyone, nameColumns, activeColumns, setOf(yesWord), setOf(noWord))
+                check = null
+                checking = true
+                val inFile = MemberImport.check(form, table, everyone, nameColumns, activeColumns, setOf(yesWord), setOf(noWord))
+                scope.launch {
+                    onCheckRegister(inFile)
+                        .onSuccess { check = it }
+                        .onFailure { status = R.string.import_check_failed }
+                    checking = false
+                }
             },
-            enabled = !busy && (fileText != null || pasted.isNotBlank()),
+            enabled = !busy && !checking && (fileText != null || pasted.isNotBlank()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) { Text(stringResource(R.string.import_check)) }
 
+        if (checking) StatusText(stringResource(R.string.import_checking), isError = false)
         check?.let { found ->
             SectionTitle(stringResource(R.string.import_check_heading))
             when {

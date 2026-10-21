@@ -99,7 +99,9 @@ object MemberImport {
 
         val yes = YES + extraYes.map { it.lowercase() }
         val no = NO + extraNo.map { it.lowercase() }
-        val takenNames = existing.map { it.name.trim().lowercase() }.toMutableSet()
+        // Names are compared only when the organisation wants to hear about members with the same name.
+        val registerNames = existing.map { it.name.trim().lowercase() }.toSet()
+        val fileNames = mutableMapOf<String, Int>() // name -> first row with it
         val takenUnique = mutableMapOf<String, Int>() // field + answer -> first row
         val ready = mutableListOf<ImportRow>()
         val problems = mutableListOf<ImportProblem>()
@@ -111,7 +113,10 @@ object MemberImport {
             val name = cell(nameAt)
             when {
                 name.isEmpty() -> rowProblems += ImportProblem(line, R.string.import_problem_no_name)
-                name.lowercase() in takenNames -> rowProblems += ImportProblem(line, R.string.import_problem_same_name, listOf(name))
+                !form.nameCheck -> Unit
+                name.lowercase() in registerNames -> rowProblems += ImportProblem(line, R.string.import_problem_same_name, listOf(name))
+                name.lowercase() in fileNames ->
+                    rowProblems += ImportProblem(line, R.string.import_problem_same_name_in_file, listOf(name, fileNames.getValue(name.lowercase()).toString()))
             }
             val activeText = if (activeAt >= 0) cell(activeAt).lowercase() else ""
             val current = when {
@@ -140,7 +145,7 @@ object MemberImport {
             }
             if (rowProblems.isEmpty()) {
                 ready += ImportRow(line, name, current, answers)
-                takenNames += name.lowercase()
+                fileNames.putIfAbsent(name.lowercase(), line)
                 form.inUse.filter { it.unique }.forEach { f -> f.uniqueValue(answers[f.id])?.let { takenUnique[f.id + "\u0000" + it] = line } }
             } else problems += rowProblems
         }

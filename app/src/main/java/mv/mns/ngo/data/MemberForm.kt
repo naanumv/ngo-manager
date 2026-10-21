@@ -82,7 +82,12 @@ data class MemberForm(
     val fields: List<FormField>,
     val sortBy: String = SORT_BY_NAME,
     /** Import members is offered (to people who may change members) only while this is on. */
-    val importOn: Boolean = false
+    val importOn: Boolean = false,
+    /**
+     * Whether a member with a name already in the register needs confirming (and is left out of an
+     * import). Off for organisations where different members may share a name.
+     */
+    val nameCheck: Boolean = true
 ) {
 
     /** The fields in use, in the order the organisation chose. */
@@ -158,6 +163,30 @@ data class MemberForm(
 
     companion object {
         const val SORT_BY_NAME = "name"
+
+        /** What changed between two versions of the form, for the activity history (see HistoryEntry.details). */
+        fun changes(before: MemberForm, after: MemberForm): List<String> = buildList {
+            for (field in after.fields) {
+                val old = before.field(field.id)
+                when {
+                    old == null -> add("+" + field.label)
+                    field.retired && !old.retired -> add("-" + field.label)
+                    field != old -> add(field.label)
+                }
+            }
+            val kept = after.inUse.map { it.id }.filter { id -> before.inUse.any { it.id == id } }
+            if (kept != before.inUse.map { it.id }.filter { id -> kept.contains(id) }) add("@order")
+            if (before.sortBy != after.sortBy) add("@sort")
+            if (before.importOn != after.importOn) add(if (after.importOn) "@import:on" else "@import:off")
+            if (before.nameCheck != after.nameCheck) add(if (after.nameCheck) "@name:on" else "@name:off")
+        }
+
+        /** The answers that differ between two versions of a member, by field name; "@name" for the full name. */
+        fun answerChanges(form: MemberForm, beforeName: String?, name: String, before: Map<String, Any>, after: Map<String, Any>): List<String> =
+            buildList {
+                if (beforeName != null && beforeName != name) add("@name")
+                form.inUse.filter { FormField.answerText(before[it.id]) != FormField.answerText(after[it.id]) }.forEach { add(it.label) }
+            }
 
         /** Until an organisation sets up its own form: the details the first version asked for. */
         val starter = MemberForm(

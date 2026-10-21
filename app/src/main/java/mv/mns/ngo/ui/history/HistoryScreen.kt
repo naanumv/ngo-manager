@@ -97,11 +97,12 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 56.dp)
-                                .readAsOne(time, sentence)
+                                // Who did what first, then when: the date is the least important part to hear.
+                                .readAsOne(sentence, time)
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
                         ) {
-                            Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(sentence, style = MaterialTheme.typography.bodyLarge)
+                            Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -110,6 +111,21 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
             Text(stringResource(R.string.back_to_home))
         }
     }
+}
+
+/** One part of what changed (see HistoryEntry.details), in words. */
+@Composable
+private fun detailName(detail: String): String = when {
+    detail == "@name" -> stringResource(R.string.member_name)
+    detail == "@order" -> stringResource(R.string.history_detail_order)
+    detail == "@sort" -> stringResource(R.string.history_detail_sort)
+    detail == "@import:on" -> stringResource(R.string.history_detail_import_on)
+    detail == "@import:off" -> stringResource(R.string.history_detail_import_off)
+    detail == "@name:on" -> stringResource(R.string.history_detail_name_check_on)
+    detail == "@name:off" -> stringResource(R.string.history_detail_name_check_off)
+    detail.startsWith("+") -> stringResource(R.string.history_detail_added, detail.drop(1))
+    detail.startsWith("-") -> stringResource(R.string.history_detail_retired, detail.drop(1))
+    else -> stringResource(R.string.history_detail_changed, detail)
 }
 
 /** One history entry as a plain sentence. Unknown actions still say who did what. */
@@ -124,10 +140,14 @@ fun historySentence(entry: HistoryEntry): String {
         "access.added" -> stringResource(R.string.history_access_added, who, about)
         "access.changed" -> stringResource(R.string.history_access_changed, who, about)
         "member.added", "member.joined" -> stringResource(R.string.history_member_added, who, about)
-        "member.changed" -> stringResource(R.string.history_member_changed, who, about)
+        "member.changed" ->
+            if (entry.details.isEmpty()) stringResource(R.string.history_member_changed, who, about)
+            else stringResource(R.string.history_member_changed_what, who, about, entry.details.map { detailName(it) }.joinToString(", "))
         "member.left" -> stringResource(R.string.history_member_left, who, about)
         "member.rejoined" -> stringResource(R.string.history_member_rejoined, who, about)
-        "form.changed" -> stringResource(R.string.history_form_changed, who)
+        "form.changed" ->
+            if (entry.details.isEmpty()) stringResource(R.string.history_form_changed, who)
+            else stringResource(R.string.history_form_changed_what, who, entry.details.map { detailName(it) }.joinToString("; "))
         "members.imported" -> stringResource(R.string.history_members_imported, who, about)
         else -> stringResource(R.string.history_other, who, entry.action)
     }

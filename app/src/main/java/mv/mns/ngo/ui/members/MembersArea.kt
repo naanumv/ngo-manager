@@ -129,7 +129,7 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                 existing = shown.person,
                 existingValues = beforeAnswers,
                 busy = busy, notice = notice,
-                otherNames = everyone.filter { it.id != shown.person?.id }.map { it.name },
+                otherNames = if (form.nameCheck) everyone.filter { it.id != shown.person?.id }.map { it.name } else emptyList(),
                 onSave = { name, current, answers ->
                     run(
                         if (shown.person == null) R.string.member_added else R.string.access_saved,
@@ -160,6 +160,10 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                     val after = form.copy(importOn = on)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
                 },
+                onNameCheck = { on ->
+                    val after = form.copy(nameCheck = on)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
                 onBack = { go(Place.List) }
             )
         }
@@ -178,6 +182,9 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                         busy = false
                         reload++
                     }
+                },
+                onCheckRegister = { found ->
+                    source.checkAgainstRegister(orgId, form, found, (state as? MembersList.Loaded)?.list.orEmpty())
                 },
                 onBack = { go(Place.List) }
             )

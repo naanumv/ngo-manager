@@ -28,11 +28,13 @@ fun messageForDatabaseError(error: Throwable): Int = when ((error as? FirebaseFi
  * An entry for an organisation's history (auditLog). [role] says in which capacity it was done
  * ("platform" or "member"), so the organisation can tell the platform's actions from its own.
  */
-fun historyEntry(actor: Actor, role: String, action: String, about: String?): Map<String, Any> = buildMap {
+fun historyEntry(actor: Actor, role: String, action: String, about: String?, details: List<String> = emptyList()): Map<String, Any> = buildMap {
     put("by", actor.uid)
     put("byEmail", actor.email)
     put("as", role)
     put("action", action)
     if (about != null) put("about", about)
+    // What exactly changed (for example the answers changed in a member's record), see HistoryEntry.
+    if (details.isNotEmpty()) put("details", details)
     put("at", FieldValue.serverTimestamp())
 }

@@ -81,6 +81,15 @@ class ImportTest {
     }
 
     @Test
+    fun aRepeatedNameInTheTableIsToldApartFromOneInTheRegister_andCanBeAllowed() {
+        val table = "Full name,Atoll,Island\nAli,Seenu,Hithadhoo\nali,Seenu,Hithadhoo"
+        assertEquals(listOf(ImportProblem(3, R.string.import_problem_same_name_in_file, listOf("ali", "2"))), check(table).problems)
+        val sharedNames = form.copy(nameCheck = false)
+        val result = MemberImport.check(sharedNames, Table.parse(table), listOf(Person("p", "Ali")), setOf("full name"), setOf("active member"))
+        assertEquals(2, result.ready.size)
+    }
+
+    @Test
     fun aTableWithoutNamesIsRefusedAsAWhole() {
         assertTrue(check("Name of person,Atoll\nAli,Seenu").noNameColumn)
     }

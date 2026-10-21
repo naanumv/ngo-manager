@@ -213,7 +213,7 @@
     <string name="setup_heading">މެމްބަރުން ސެޓަޕްކުރުން</string>
     <string name="setup_intro">މެމްބަރުންގެ ފޯމުގައި ސުވާލުކުރާނެ ކަންކަމާއި މެމްބަރުންގެ ލިސްޓުގައި ދައްކާނެ ކަންކަން ކަނޑައަޅާ. ކޮންމެ ބަދަލެއް އެވަގުތު ސޭވްވެ، ހުރިހާ ބޭފުޅުންނަށް ބޭނުންކުރެވޭނެ.</string>
     <string name="setup_form_heading">މެމްބަރުންގެ ފޯމު</string>
-    <string name="setup_name_always">ފުރިހަމަ ނަން އަބަދުވެސް ފުރަތަމަ އަހާނެ.</string>
+    <string name="setup_name_always">ފުރިހަމަ ނަން އަބަދުވެސް ފުރަތަމަ ސުވާލުކުރެވޭނެ، އަދި ކޮންމެ މެންބަރަކަށް ނަމެއް ބޭނުންވޭ.</string>
     <string name="setup_add_field">ފީލްޑެއް އިތުރުކުރުން</string>
     <string name="setup_list_heading">މެމްބަރުންގެ ލިސްޓު</string>
     <string name="setup_list_only_names">ލިސްޓުގައި ދައްކަނީ ނަންތައް އެކަނި. އިތުރު ދައްކަން، ފީލްޑެއް ހުޅުވައި \"މެމްބަރުންގެ ލިސްޓުގައި ދައްކާ\" ފާހަގަކުރައްވާ.</string>
@@ -320,4 +320,20 @@
     <string name="import_problem_country">%1$s: %2$s އަކީ ޤައުމެއްގެ ނަމެއް ނުވަތަ ކޯޑެއް ނޫން.</string>
     <string name="import_problem_date">%1$s: %2$s އަކީ ތާރީޚެއް ނޫން. 2026-10-20 ނުވަތަ 20/10/2026 ގޮތަށް ލިޔުއްވާ.</string>
     <string name="import_problem_answer">%1$s: %2$s އަކީ ރަނގަޅު ޖަވާބެއް ނޫން.</string>
+    <string name="setup_name_check_title">އެއް ނަމެއްގެ މެންބަރުންނާ ބެހޭގޮތުން އަންގައިދޭ</string>
+    <string name="setup_name_check_description">ރަޖިސްޓަރީގައި މިހާރުވެސް ހުންނަ ނަމެއްގެ މެންބަރަކު އިތުރު ކުރާއިރު ޔަޤީން ކުރަން ސުވާލުކުރެވޭނެ، އަދި އިމްޕޯޓުގައި އެފަދަ ރޯތައް ދޫކޮށްލެވޭނެ. ތަފާތު މެންބަރުންނަށް އެއް ނަން ކިޔެން އެނގޭނަމަ މިކަން ނިއްވާލައްވާ؛ އައިޑީ ކާޑު ނަންބަރު ފަދަ ތަފާތު ޖަވާބުތަކުން، އެއް ބޭފުޅަކު ދެފަހަރު އިތުރުވުމުން ދުރުކުރާނެ.</string>
+    <string name="import_problem_same_name_in_file">%1$s، މި ޓޭބަލުގެ %2$s ވަނަ ރޯގައި ވެސް އެބަހުރި.</string>
+    <string name="import_checking">ޗެކް ކުރަނީ…</string>
+    <string name="import_check_failed">ރަޖިސްޓަރީގައި ހުރި ޖަވާބުތައް ޗެކް ނުކުރެވުނު. އިންޓަރނެޓް ކަނެކްޝަން ޗެކް ކުރައްވައި އަލުން ޗެކް ކުރައްވާ އަށް ފިއްތަވާ.</string>
+    <string name="history_member_changed_what">%1$s، %2$s ގެ ރެކޯޑު ބަދަލު ކުރެއްވި: %3$s.</string>
+    <string name="history_form_changed_what">%1$s މެންބަރުންގެ ފޯމު ބަދަލު ކުރެއްވި: %2$s.</string>
+    <string name="history_detail_order">ސުވާލުތައް ތަން ބަދަލު ކުރެއްވި</string>
+    <string name="history_detail_sort">ލިސްޓު ތަރުތީބު ކުރާ ގޮތް ބަދަލު ކުރެއްވި</string>
+    <string name="history_detail_import_on">އިމްޕޯޓް ކުރުން ހުޅުއްވި</string>
+    <string name="history_detail_import_off">އިމްޕޯޓް ކުރުން ނިއްވާލެއްވި</string>
+    <string name="history_detail_name_check_on">އެއް ނަމުގެ އިންޒާރު ހުޅުއްވި</string>
+    <string name="history_detail_name_check_off">އެއް ނަމުގެ އިންޒާރު ނިއްވާލެއްވި</string>
+    <string name="history_detail_added">%1$s ސުވާލު އިތުރު ކުރެއްވި</string>
+    <string name="history_detail_retired">%1$s ސުވާލު ރިޓަޔަރ ކުރެއްވި</string>
+    <string name="history_detail_changed">%1$s ސުވާލު ބަދަލު ކުރެއްވި</string>
 </resources>

@@ -6,6 +6,9 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
 import java.security.MessageDigest
@@ -158,7 +161,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 "updatedAt" to FieldValue.serverTimestamp()
             ), SetOptions.mergeFields("values", "history", "updatedBy", "updatedAt"))
             .set(db.collection("organizations/$orgId/auditLog").document(),
-                historyEntry(actor, "member", "member.$change", name.trim()))
+                historyEntry(actor, "member", "member.$change", name.trim(),
+                    if (change == "changed") MemberForm.answerChanges(form, before?.name, name.trim(), beforeAnswers, stored) else emptyList()))
             .commit().await()
         ActionResult.Done
     }
@@ -218,6 +222,33 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         }
 
     /**
+     * Checks the rows an import found ready against the answers already in the register: a unique
+     * answer another member has (for example an ID card number) moves that row to the problems, so
+     * the check shows it before anything is imported.
+     */
+    suspend fun checkAgainstRegister(orgId: String, form: MemberForm, check: ImportCheck, everyone: List<Person>): Result<ImportCheck> =
+        runCatching {
+            val unique = form.inUse.filter { it.unique }
+            if (unique.isEmpty() || check.ready.isEmpty()) return@runCatching check
+            val names = everyone.associate { it.id to it.name }
+            val found = coroutineScope {
+                check.ready.map { row ->
+                    async {
+                        unique.mapNotNull { field ->
+                            val value = field.uniqueValue(row.answers[field.id]) ?: return@mapNotNull null
+                            val holder = uniqueDoc(orgId, field.id, value).get(Source.SERVER).await().getString("member")
+                            holder?.let { ImportProblem(row.line, R.string.import_problem_unique_member, listOf(field.label, names[it] ?: "?")) }
+                        }
+                    }
+                }.awaitAll()
+            }
+            check.copy(
+                ready = check.ready.filterIndexed { index, _ -> found[index].isEmpty() },
+                problems = (check.problems + found.flatten()).sortedBy { it.line }
+            )
+        }
+
+    /**
      * Saves the form. When a field starts or stops showing in the list, its answers are moved
      * between every member's list part and private part, so the database rules protect them.
      */
@@ -250,11 +281,12 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     },
                     "sortBy" to after.sortBy,
                     "importOn" to after.importOn,
+                    "nameCheck" to after.nameCheck,
                     "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
                 .set(db.collection("organizations/$orgId/auditLog").document(),
-                    historyEntry(actor, "member", "form.changed", null))
+                    historyEntry(actor, "member", "form.changed", null, MemberForm.changes(before, after)))
                 .commit().await()
             ActionResult.Done
         }
@@ -391,7 +423,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     .toMap(LinkedHashMap())
             )
         }
-        return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME, importOn = doc.getBoolean("importOn") == true)
+        return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME, importOn = doc.getBoolean("importOn") == true,
+            nameCheck = doc.getBoolean("nameCheck") != false)
     }
 
     /**

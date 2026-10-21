@@ -214,7 +214,7 @@
     <string name="setup_heading">Set up members</string>
     <string name="setup_intro">Choose what the member form asks and what the members list shows. Each change is saved at once and applies to everyone.</string>
     <string name="setup_form_heading">Member form</string>
-    <string name="setup_name_always">Full name is always asked first.</string>
+    <string name="setup_name_always">Full name is always asked first, and every member needs one.</string>
     <string name="setup_add_field">Add a field</string>
     <string name="setup_list_heading">Members list</string>
     <string name="setup_list_only_names">The list shows only names. To show more, open a field and tick \"Show in the members list\".</string>
@@ -321,4 +321,20 @@
     <string name="import_problem_country">%1$s: %2$s is not a country name or code.</string>
     <string name="import_problem_date">%1$s: %2$s is not a date. Use 2026-10-20 or 20/10/2026.</string>
     <string name="import_problem_answer">%1$s: %2$s is not a valid answer.</string>
+    <string name="setup_name_check_title">Warn about members with the same name</string>
+    <string name="setup_name_check_description">Adding a member whose name is already in the register asks you to confirm, and an import leaves out such rows. Turn it off if different members can share a name; unique answers such as an ID card number still prevent adding someone twice.</string>
+    <string name="import_problem_same_name_in_file">%1$s is also in row %2$s of this table.</string>
+    <string name="import_checking">Checking…</string>
+    <string name="import_check_failed">Couldn\'t check the answers already in the register. Check the internet connection and press Check again.</string>
+    <string name="history_member_changed_what">%1$s changed the record of %2$s: %3$s.</string>
+    <string name="history_form_changed_what">%1$s changed the member form: %2$s.</string>
+    <string name="history_detail_order">moved fields</string>
+    <string name="history_detail_sort">changed how the list is sorted</string>
+    <string name="history_detail_import_on">turned on importing</string>
+    <string name="history_detail_import_off">turned off importing</string>
+    <string name="history_detail_name_check_on">turned on the same-name warning</string>
+    <string name="history_detail_name_check_off">turned off the same-name warning</string>
+    <string name="history_detail_added">added the field %1$s</string>
+    <string name="history_detail_retired">retired the field %1$s</string>
+    <string name="history_detail_changed">changed the field %1$s</string>
 </resources>

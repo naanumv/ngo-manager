@@ -85,4 +85,13 @@ class FormRulesTest {
         assertNull(card.uniqueValue("  "))
         assertFalse(atoll.canBeUnique)
     }
+
+    @Test
+    fun theHistorySaysWhatChanged() {
+        val after = form.move("island", -1).withField(FormField("card", "ID card", FieldType.Text))
+            .withField(country.copy(retired = true)).copy(importOn = true)
+        assertEquals(listOf("-Country", "+ID card", "@order", "@import:on"), MemberForm.changes(form, after))
+        assertEquals(listOf("@name", "Island"), MemberForm.answerChanges(form, "Ali", "Ali Moosa",
+            mapOf("atoll" to "Seenu", "island" to "Hithadhoo"), mapOf("atoll" to "Seenu", "island" to "Maradhoo")))
+    }
 }

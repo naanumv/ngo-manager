@@ -166,11 +166,15 @@ Working name "NGO Manager"; the final visible name is still open.
    page, link and country answers, same-name warning.
    Done 2026-10-21 (build 43): duplicate shown at the field, call/email from details, link button
    text, import members.
-   Noted for the next update (owner, 2026-10-21):
+   Done 2026-10-21 (build 44): the import check also compares unique answers with the register
+   (PeopleSource.checkAgainstRegister); a name repeated in the table is told apart from one already
+   in the register; "Warn about members with the same name" (memberForm.nameCheck, default on) can
+   be turned off where members share names (the full name itself stays fixed and required); the
+   activity history says what changed (auditLog "details") and reads who, what, then the date.
+   Noted for a later update (owner, 2026-10-21):
    - Import: fix a problem row inside the app (a "Fix" button opens the row as a member form), and
      a matching map so a column with another name (for example "Name") can be matched to a field.
-   - Activity history: say exactly what changed (which member, which answers or settings), and
-     read in the order: who, what they did, then the date.
+   - Language: today it is chosen only on the Welcome screen (before signing in).
    Next: positions with
    default permissions; member <-> access link by email; "also add to members" on the access form;
    Google name on first sign-in; owner recovery; import with matching map; website connection and

@@ -13,7 +13,13 @@ data class HistoryEntry(
     /** "platform" for the platform's actions, otherwise someone in the organisation. */
     val role: String,
     val action: String,
-    val about: String?
+    val about: String?,
+    /**
+     * What exactly changed: names of fields, or "@code" for things the app names itself
+     * ("@name" the full name; form settings "@order", "@sort", "@import:on", "@name:off"...);
+     * "+Field" a field added, "-Field" a field retired.
+     */
+    val details: List<String> = emptyList()
 )
 
 /** Reads the organisation's activity history (organizations/{org}/auditLog), newest first. */
@@ -29,7 +35,8 @@ class HistorySource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     byEmail = it.getString("byEmail").orEmpty(),
                     role = it.getString("as").orEmpty(),
                     action = it.getString("action").orEmpty(),
-                    about = it.getString("about")
+                    about = it.getString("about"),
+                    details = (it.get("details") as? List<*>).orEmpty().filterIsInstance<String>()
                 )
             }
     }

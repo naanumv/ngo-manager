@@ -65,7 +65,8 @@ fun MembersSetupScreen(
     onMove: (FormField, Int) -> Unit,
     onSortBy: (String) -> Unit,
     onBack: () -> Unit,
-    onImportOn: (Boolean) -> Unit = {}
+    onImportOn: (Boolean) -> Unit = {},
+    onNameCheck: (Boolean) -> Unit = {}
 ) {
     Page {
         Heading(stringResource(R.string.setup_heading))
@@ -86,6 +87,11 @@ fun MembersSetupScreen(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
+        // The full name is fixed (every feature finds a member by it); only how repeats are handled is the organisation's choice.
+        Section {
+            CheckRow(stringResource(R.string.setup_name_check_title), stringResource(R.string.setup_name_check_description),
+                form.nameCheck, !busy, onNameCheck)
+        }
         FieldRows(form, busy, focusField, onField, onMove)
         Button(onClick = { onField(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.setup_add_field))
