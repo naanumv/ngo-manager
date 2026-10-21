@@ -180,6 +180,23 @@ Working name "NGO Manager"; the final visible name is still open.
      the bottom of Home; the language as a drop-down there (test it with TalkBack and Jieshuo).
    - Import: open Excel files (.xlsx) as well as CSV; shorten the instructions to one clear line,
      for example "Use a CSV or Excel file, or paste rows copied from a spreadsheet."
+   - Delete a member record added by mistake: its own permission (like "change members"), a
+     confirmation, the record's unique answers freed, an activity history entry.
+   - Why a member left: unticking "Active member" asks for a reason from a list (ready-made:
+     Resigned, Removed, Suspended, Passed away; the organisation can rename or add, no free typing,
+     so filtering stays reliable). Members list filters and counts by reason.
+   - Unique fields: setting "Former members' answers count too" (on for ID card / membership number,
+     off for phone: a former member's phone is freed). "Give this answer to the new member": an
+     admin with permission moves a unique answer; the old record shows "Phone moved to <name> on
+     <date> by <who>" so it never looks as if it was never filled; recorded in the activity history.
+   - Activity history stays permanent (owner decided 2026-10-21). Clearing it only through the
+     platform, on request of the organisation's owners (every owner agrees), done from the app's
+     Platform area instead of the Firebase console; the clearing itself leaves a permanent line.
+   - Platform area: manage things now done in the Firebase console (platform admins, resets).
+   - Email verification codes need the helper server: Render free tier (no card) + Resend free
+     tier is possible; Firebase Functions needs the Blaze plan (card). Decide with the helper choice.
+   - Set up members: owner finds it fine with TalkBack and Jieshuo (Jieshuo scrolls a little less
+     smoothly, as in other apps). Keep the move up/down buttons; improve only without losing speed.
    Next: positions with
    default permissions; member <-> access link by email; "also add to members" on the access form;
    Google name on first sign-in; owner recovery; import with matching map; website connection and
