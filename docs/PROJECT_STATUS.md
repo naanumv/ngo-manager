@@ -175,6 +175,11 @@ Working name "NGO Manager"; the final visible name is still open.
    - Import: fix a problem row inside the app (a "Fix" button opens the row as a member form), and
      a matching map so a column with another name (for example "Name") can be matched to a field.
    Done 2026-10-21 (build 45): language choice also on Home and Your organisations (ui/LanguageChoice.kt).
+   Noted for a later update (owner, 2026-10-21):
+   - A menu button (like Gmail or Telegram) holding Language, Sign out and later settings, instead of
+     the bottom of Home; the language as a drop-down there (test it with TalkBack and Jieshuo).
+   - Import: open Excel files (.xlsx) as well as CSV; shorten the instructions to one clear line,
+     for example "Use a CSV or Excel file, or paste rows copied from a spreadsheet."
    Next: positions with
    default permissions; member <-> access link by email; "also add to members" on the access form;
    Google name on first sign-in; owner recovery; import with matching map; website connection and
