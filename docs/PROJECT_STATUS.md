@@ -217,6 +217,21 @@ Working name "NGO Manager"; the final visible name is still open.
 4. Update system and Report a problem (from MNS TTS).
 5. Phase 1 of the design: organisation setup, people, permissions, audit log, Home.
 
+## Owner's plan for the whole system (2026-10-21) - remind him at the right step
+- Target: the full system in about one month (not 3-4), building as much as is safe per build.
+- Activities log (before finance): daily entries ("today we held / attended / participated in a meeting,
+  workshop, session..."): date, type, place, who held it, partners, and participants - members (any,
+  not only executives) and outside people. Anyone permitted can see what was done on any day.
+- Report builder, flexible per NGO: choose which entries go in; merge related entries (for example 4
+  validation sessions of one disability law) into one report item with its own wording. Make this
+  smarter than today's manual merge: suggest groups by title, type and partner; optional written
+  draft (AI, helper). Each NGO keeps its own report style.
+- Finance reports: for one client or donor, one month or any period, choosing what is included.
+- Letters and documents: member reference letters; letters and proposals with the NGO's letterhead and
+  signatures, made in the app.
+- Telegram bot and email (owner's ideas): reply-to-record, send-as-email, receipt photo to a draft
+  expense. Ideas list: project doc claude/ideas-for-later.md.
+
 ## Design decisions (2026-10-19)
 - One app, one sign-in: NGO roles come from each NGO's access list; platform admin from platformAdmins.
   Platform powers never include an NGO's data.
