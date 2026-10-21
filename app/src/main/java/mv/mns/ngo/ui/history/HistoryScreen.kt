@@ -150,6 +150,10 @@ fun historySentence(entry: HistoryEntry): String {
             if (entry.details.isEmpty()) stringResource(R.string.history_member_left, who, about)
             else stringResource(R.string.history_member_left_what, who, about, entry.details.map { reasonName(it.removePrefix("@reason:")) }.joinToString(", "))
         "member.deleted" -> stringResource(R.string.history_member_deleted, who, about)
+        "position.saved" ->
+            if (entry.details.isEmpty()) stringResource(R.string.history_position_saved, who, about)
+            else stringResource(R.string.history_position_saved_applied, who, about, entry.details.joinToString(", "))
+        "position.removed" -> stringResource(R.string.history_position_removed, who, about)
         "member.rejoined" -> stringResource(R.string.history_member_rejoined, who, about)
         "form.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_form_changed, who)

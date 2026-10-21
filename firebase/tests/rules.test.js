@@ -221,6 +221,13 @@ describe("access management", () => {
       { active: false, ...stamp(treasurer) }));
     await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/accounts/${owner.email}`),
       { permissions: ["people.view"], ...stamp(owner) }));
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${treasurer.email}`),
+      { position: "pos_president", ...stamp(treasurer) }));
+  });
+
+  it("an access manager can give someone a position", async () => {
+    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`),
+      { position: "pos_secretary", permissions: ["people.list"], ...stamp(treasurer) }));
   });
 
   it("an access manager can change someone else's permissions", async () => {

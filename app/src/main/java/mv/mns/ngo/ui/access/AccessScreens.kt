@@ -30,6 +30,8 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.AccessInput
 import mv.mns.ngo.data.Permission
+import mv.mns.ngo.data.Position
+import mv.mns.ngo.ui.RadioChoices
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
@@ -64,7 +66,10 @@ fun AccessListScreen(
     onAdd: () -> Unit,
     onOpen: (AccessEntry) -> Unit,
     onReload: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    positions: List<Position> = emptyList(),
+    /** Opens the organisation's positions; only for people who may manage the organisation. */
+    onPositions: (() -> Unit)? = null
 ) {
     Page {
         Heading(stringResource(R.string.access_heading))
@@ -90,7 +95,12 @@ fun AccessListScreen(
                     }
                 }
             }
-            is AccessList.Loaded -> PeopleRows(state.list, myEmail, returnTo, onOpen)
+            is AccessList.Loaded -> PeopleRows(state.list, myEmail, returnTo, positions, onOpen)
+        }
+        if (onPositions != null) {
+            OutlinedButton(onClick = onPositions, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.positions_heading))
+            }
         }
 
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -100,13 +110,14 @@ fun AccessListScreen(
 }
 
 @Composable
-private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: String?, onOpen: (AccessEntry) -> Unit) {
+private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: String?, positions: List<Position>, onOpen: (AccessEntry) -> Unit) {
     val returnFocus = remember { FocusRequester() }
     Section {
         list.forEachIndexed { index, entry ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val isMe = entry.email == myEmail
             val detail = buildList {
+                positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
                 add(summary(entry))
                 if (isMe) add(stringResource(R.string.access_this_is_you))
             }.joinToString(". ")
@@ -158,8 +169,12 @@ fun AccessEditScreen(
     busy: Boolean,
     notice: Notice?,
     onSave: (AccessEntry) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    positions: List<Position> = emptyList()
 ) {
+    var position by rememberSaveable { mutableStateOf(existing?.position.orEmpty()) }
+    // Said once a position has ticked its permissions, so nobody is surprised by the change.
+    var positionApplied by remember { mutableStateOf<String?>(null) }
     var email by rememberSaveable { mutableStateOf(existing?.email.orEmpty()) }
     var emailError by remember { mutableStateOf<Int?>(null) }
     var owner by rememberSaveable { mutableStateOf(existing?.owner ?: false) }
@@ -174,7 +189,8 @@ fun AccessEditScreen(
             emailError = AccessInput.emailProblem(email, everyone)
             if (emailError != null) { emailFocus.request(); return }
         }
-        onSave(AccessEntry(email = existing?.email ?: AccessInput.cleanEmail(email), active = active, owner = owner, permissions = chosen))
+        onSave(AccessEntry(email = existing?.email ?: AccessInput.cleanEmail(email), active = active, owner = owner,
+            permissions = chosen, position = position.ifEmpty { null }))
     }
 
     Page {
@@ -228,6 +244,24 @@ fun AccessEditScreen(
                     ) { owner = it }
                 }
             }
+            if (positions.isNotEmpty()) {
+                SectionTitle(stringResource(R.string.access_position_heading))
+                Section {
+                    RadioChoices(
+                        label = null,
+                        options = listOf("" to stringResource(R.string.access_no_position)) + positions.map { it.id to it.name },
+                        selected = position,
+                        enabled = !busy
+                    ) { id ->
+                        position = id
+                        positions.firstOrNull { it.id == id }?.let { chosen = it.permissions; positionApplied = it.name }
+                    }
+                }
+                if (positionApplied != null && !owner) {
+                    StatusText(stringResource(R.string.access_position_applied, positionApplied.orEmpty()), isError = false,
+                        Modifier.padding(horizontal = 4.dp))
+                }
+            }
             if (!owner) {
                 SectionTitle(stringResource(R.string.access_permissions_heading))
                 Section {
@@ -257,7 +291,7 @@ fun AccessEditScreen(
 }
 
 @Composable
-private fun Heading(text: String) {
+internal fun Heading(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.headlineMedium,

@@ -32,7 +32,9 @@ data class AccessEntry(
     val email: String,
     val active: Boolean,
     val owner: Boolean,
-    val permissions: List<String>
+    val permissions: List<String>,
+    /** Their position in the organisation ([Position.id]), if any. */
+    val position: String? = null
 )
 
 /** Checks for the "add a person" form. Returns a text resource, or null when fine. */
@@ -58,7 +60,8 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 email = it.id,
                 active = it.getBoolean("active") == true,
                 owner = it.getBoolean("owner") == true,
-                permissions = (it.get("permissions") as? List<String>).orEmpty()
+                permissions = (it.get("permissions") as? List<String>).orEmpty(),
+                position = it.getString("position")
             )
         }.sortedWith(compareByDescending<AccessEntry> { it.active }.thenByDescending { it.owner }.thenBy { it.email })
     }
@@ -77,6 +80,7 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 "owner" to entry.owner,
                 // Owners can do everything; their list stays empty so it cannot mislead later.
                 "permissions" to if (entry.owner) emptyList() else entry.permissions,
+                "position" to entry.position,
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))

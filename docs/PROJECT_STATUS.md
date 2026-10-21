@@ -181,6 +181,13 @@ Working name "NGO Manager"; the final visible name is still open.
    by mistake (permission people.delete, enforced by the rules; frees its unique answers; history
    "member.deleted"); import reads Excel .xlsx (data/Xlsx.kt; Excel date numbers understood);
    shorter import instructions.
+   Done 2026-10-21 (build 47): positions (data/Positions.kt, settings/positions, org.manage):
+   name + default permissions; chosen on the access form (ticks its permissions, still changeable);
+   shown in People with access; changing a position can also update the people in it (not owners,
+   not oneself); removing a position takes it off people, their permissions stay. accounts.position;
+   nobody changes their own position (rules).
+   Next: link a member record and app access by email ("where they came from"); "also add to the
+   members register" on the access form; Google name on first sign-in; owner recovery.
    Noted for a later update (owner, 2026-10-21):
    - A menu button (like Gmail or Telegram) holding Language, Sign out and later settings, instead of
      the bottom of Home; the language as a drop-down there (test it with TalkBack and Jieshuo).

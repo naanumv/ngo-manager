@@ -11,6 +11,9 @@ import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.ui.access.AccessEditScreen
+import mv.mns.ngo.ui.access.PositionEditScreen
+import mv.mns.ngo.ui.access.PositionsScreen
+import mv.mns.ngo.data.Position
 import mv.mns.ngo.ui.access.AccessList
 import mv.mns.ngo.ui.access.AccessListScreen
 import mv.mns.ngo.data.MyOrganisations
@@ -167,6 +170,16 @@ class ReadingOrderTest {
         MemberDetailsScreen(withLink, Person("p1", "Aminath"),
             DetailsState.Loaded(PersonDetails(mapOf("card" to "https://example.org/card"), emptyList())),
             canEdit = true, notice = null, {}, {}, {})
+    }
+
+    @Test
+    fun positions() = assertNoReadingGroups {
+        PositionsScreen(listOf(Position("p", "Treasurer", listOf("people.view"))), { 1 }, false, null, null, {}, {}, {})
+    }
+
+    @Test
+    fun positionSetUp() = assertNoReadingGroups {
+        PositionEditScreen(Position("p", "Treasurer", listOf("people.view")), emptyList(), 2, false, null, { _, _ -> }, {}, {})
     }
 
     @Test

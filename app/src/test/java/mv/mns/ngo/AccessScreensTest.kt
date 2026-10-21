@@ -19,6 +19,9 @@ import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.ui.access.AccessEditScreen
+import mv.mns.ngo.ui.access.PositionEditScreen
+import mv.mns.ngo.ui.access.PositionsScreen
+import mv.mns.ngo.data.Position
 import mv.mns.ngo.ui.access.AccessList
 import mv.mns.ngo.ui.access.AccessListScreen
 import mv.mns.ngo.ui.home.HomeTool
@@ -158,5 +161,48 @@ class AccessScreensTest {
         compose.onNode(hasText("English") and hasClickAction()).assertExists()
         tap("Sign out")
         assertEquals(1, out)
+    }
+
+    private val treasurerPosition = Position("pos_t", "Treasurer", listOf("people.view", "audit.view"))
+
+    @Test
+    fun choosingAPositionTicksItsPermissions_whichCanStillBeChanged() {
+        compose.setContent {
+            NgoTheme {
+                AccessEditScreen(null, listOf(me), iAmOwner = true, busy = false, notice = null,
+                    onSave = { saved += it }, onCancel = {}, positions = listOf(treasurerPosition))
+            }
+        }
+        compose.type("Their email", "new@bvism.mv")
+        compose.onNode(hasText("Treasurer") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("The permissions for Treasurer are ticked below. You can still change them.").assertExists()
+        check("See the activity history").performScrollTo().performClick()
+        tap("Add")
+        assertEquals(listOf(AccessEntry("new@bvism.mv", true, false, listOf("people.view"), position = "pos_t")), saved)
+    }
+
+    @Test
+    fun aPositionSaysWhoHoldsIt_andCanBeGivenToThemAgain() {
+        var result: Pair<Position, Boolean>? = null
+        compose.setContent {
+            NgoTheme {
+                PositionEditScreen(treasurerPosition, others = emptyList(), peopleInIt = 2, busy = false, notice = null,
+                    onSave = { p, apply -> result = p to apply }, onRemove = {}, onCancel = {})
+            }
+        }
+        check("Manage who has access to the app").performScrollTo().performClick()
+        check("Also give these permissions to the 2 people in this position").performScrollTo().performClick()
+        tap("Save")
+        assertEquals(listOf("people.view", "audit.view", "access.manage"), result?.first?.permissions)
+        assertEquals(true, result?.second)
+    }
+
+    @Test
+    fun positionsListTheirPermissionsAndPeople() {
+        compose.setContent {
+            NgoTheme { PositionsScreen(listOf(treasurerPosition), { 3 }, busy = false, notice = null, returnTo = null, onAdd = {}, onOpen = {}, onBack = {}) }
+        }
+        compose.onNode(hasText("Positions") and isHeading).assertExists()
+        compose.onNodeWithText("Can: See member details, See the activity history. People in it: 3").assertExists()
     }
 }

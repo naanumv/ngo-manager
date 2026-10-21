@@ -135,7 +135,7 @@ service cloud.firestore {
         // access manager or an owner must do it, so nobody can quietly give themselves more.
         function changesOwnAccess() {
           return email == myEmail()
-            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['permissions', 'active']);
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['permissions', 'active', 'position']);
         }
 
         // Access managers handle ordinary accounts. Only owners may create, change or remove an
