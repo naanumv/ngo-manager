@@ -162,8 +162,15 @@ describe("members and permissions", () => {
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/memberForm`), { fields: [], ...stamp(owner) }));
   });
 
-  it("member records can never be deleted", async () => {
-    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/people/p1`)));
+  it("member records are deleted only with people.delete, even by editors", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      account(member.email, { permissions: ["people.edit"] })));
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/people/p1`)));
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/people/p1/private/details`)));
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      account(member.email, { permissions: ["people.delete"] })));
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/people/p1/private/details`)));
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/people/p1`)));
   });
 
   it("someone whose access was turned off loses everything at once", async () => {

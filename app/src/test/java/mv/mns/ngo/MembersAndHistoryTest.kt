@@ -136,7 +136,7 @@ class MembersAndHistoryTest {
     @Test
     fun aNewMemberNeedsANameAndTheRequiredAnswers() {
         compose.setContent {
-            NgoTheme { MemberEditScreen(form, null, emptyMap(), busy = false, notice = null, onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+            NgoTheme { MemberEditScreen(form, null, emptyMap(), busy = false, notice = null, onSave = { n, c, a, _ -> saved = Triple(n, c, a) }, onCancel = {}) }
         }
         tap("Add")
         compose.onNodeWithText("Please enter their full name.").assertExists()
@@ -159,7 +159,7 @@ class MembersAndHistoryTest {
             choiceGroups = linkedMapOf("Seenu" to listOf("Hithadhoo"), "Laamu" to listOf("Gan")))
         compose.setContent {
             NgoTheme { MemberEditScreen(MemberForm(listOf(atoll, home)), null, emptyMap(), busy = false, notice = null,
-                onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+                onSave = { n, c, a, _ -> saved = Triple(n, c, a) }, onCancel = {}) }
         }
         compose.onAllNodesWithText("Island").assertCountEquals(0)
         tap("Seenu")
@@ -177,7 +177,7 @@ class MembersAndHistoryTest {
         val many = FormField("isl", "Island", FieldType.Choice, choices = (1..9).map { "Island $it" } + "Hithadhoo")
         compose.setContent {
             NgoTheme { MemberEditScreen(MemberForm(listOf(many)), null, emptyMap(), busy = false, notice = null,
-                onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+                onSave = { n, c, a, _ -> saved = Triple(n, c, a) }, onCancel = {}) }
         }
         tap("Island")
         compose.onNode(hasText("Island") and isHeading).assertExists()
@@ -194,7 +194,7 @@ class MembersAndHistoryTest {
     fun addingSomeoneWithTheSameNameAsksToConfirm() {
         compose.setContent {
             NgoTheme { MemberEditScreen(MemberForm(emptyList()), null, emptyMap(), busy = false, notice = null,
-                otherNames = listOf("Aminath Ali"), onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+                otherNames = listOf("Aminath Ali"), onSave = { n, c, a, _ -> saved = Triple(n, c, a) }, onCancel = {}) }
         }
         compose.type("Full name", "aminath ali ")
         tap("Add")
@@ -231,7 +231,7 @@ class MembersAndHistoryTest {
         compose.setContent {
             NgoTheme { MemberEditScreen(MemberForm(listOf(card)), null, emptyMap(), busy = false,
                 notice = Notice(R.string.error_field_duplicate, args = listOf("Aminath Ali"), field = "card"),
-                onSave = { n, c, a -> saved = Triple(n, c, a) }, onCancel = {}) }
+                onSave = { n, c, a, _ -> saved = Triple(n, c, a) }, onCancel = {}) }
         }
         assertEquals("Aminath Ali already has this answer. Each member's answer must be different.",
             compose.field("ID card").forScreenReaders().error)
@@ -251,6 +251,50 @@ class MembersAndHistoryTest {
         compose.onNode(hasText("Open ID card") and hasClickAction()).assertExists()
         compose.onAllNodesWithText("https://drive.google.com/x").assertCountEquals(0)
         compose.onNode(hasText("7771234") and hasClickAction()).assertExists()
+    }
+
+    @Test
+    fun aFormerMemberNeedsAReason_andTheListCanBeFilteredByIt() {
+        var reason: String? = null
+        compose.setContent {
+            NgoTheme { MemberEditScreen(form, aminath, mapOf("island" to "Maradhoo"), busy = false, notice = null,
+                onSave = { _, _, _, r -> reason = r ?: "none" }, onCancel = {}) }
+        }
+        compose.onNode(hasText("Active member") and hasClickAction()).performScrollTo().performClick()
+        tap("Save")
+        compose.onNodeWithText("Please choose why they left.").assertExists()
+        assertNull(reason)
+        tap("Passed away")
+        tap("Save")
+        assertEquals("@died", reason)
+    }
+
+    @Test
+    fun formerMembersCanBeShownByReason() {
+        val list = listOf(aminath, former.copy(leftReason = "@resigned"), Person("p4", "Moosa Late", current = false, leftReason = "@died"))
+        compose.setContent {
+            NgoTheme { MembersListScreen(form, MembersList.Loaded(list), true, canSetUp = false, notice = null, returnTo = null,
+                onAdd = {}, onOpen = {}, onSetUp = {}, onReload = {}, onBack = {}) }
+        }
+        tap("Passed away (1)")
+        compose.onNodeWithText("Moosa Late").assertExists()
+        compose.onAllNodesWithText("Ibrahim Former").assertCountEquals(0)
+    }
+
+    @Test
+    fun deletingARecordAsksFirst() {
+        var deleted = 0
+        compose.setContent {
+            NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.Loaded(PersonDetails(emptyMap(), emptyList())),
+                canEdit = true, notice = null, onEdit = {}, onReload = {}, onBack = {}, onDelete = { deleted++ }) }
+        }
+        tap("Delete this record")
+        compose.onNodeWithText("Delete the record of Aminath Ali?", substring = true).assertExists()
+        tap("Keep the record")
+        assertEquals(0, deleted)
+        tap("Delete this record")
+        tap("Delete the record")
+        assertEquals(1, deleted)
     }
 
     @Test

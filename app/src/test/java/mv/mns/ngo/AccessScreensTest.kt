@@ -22,6 +22,7 @@ import mv.mns.ngo.ui.access.AccessEditScreen
 import mv.mns.ngo.ui.access.AccessList
 import mv.mns.ngo.ui.access.AccessListScreen
 import mv.mns.ngo.ui.home.HomeTool
+import mv.mns.ngo.ui.home.MenuScreen
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
@@ -148,11 +149,14 @@ class AccessScreensTest {
     }
 
     @Test
-    fun theLanguageCanBeChangedFromHome() {
+    fun theMenuHoldsTheLanguageAndSigningOut() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
-        val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}) } }
+        var out = 0
+        compose.setContent { NgoTheme { MenuScreen(person, onSignOut = { out++ }, onBack = {}) } }
+        compose.onNode(hasText("Menu") and isHeading).assertExists()
         compose.onNode(hasText("Language") and isHeading).assertExists()
         compose.onNode(hasText("English") and hasClickAction()).assertExists()
+        tap("Sign out")
+        assertEquals(1, out)
     }
 }

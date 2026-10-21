@@ -54,6 +54,9 @@ fun SignedInArea(
     // Opening an organisation without asking happens once, right after sign-in; after that the
     // person is where they chose to be (for example the list, after "Switch organisation").
     var autoOpenDone by rememberSaveable { mutableStateOf(false) }
+    // Kept across the screen being rebuilt, so choosing a language leaves the person in the menu.
+    var menu by rememberSaveable { mutableStateOf(false) }
+    var backFromMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(person.email, attempt) {
         state = MyOrganisations.Loading
@@ -71,7 +74,10 @@ fun SignedInArea(
     // Email in lower case, as the access lists and the history use it.
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
     val leaveTool = { backFromTool = tool; tool = null }
-    if (current != null && tool == TOOL_ACCESS && current.can(Permission.ManageAccess.id)) {
+    if (menu) {
+        BackHandler { menu = false; backFromMenu = true }
+        MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true })
+    } else if (current != null && tool == TOOL_ACCESS && current.can(Permission.ManageAccess.id)) {
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {
         MembersArea(people, current, actor, onBack = leaveTool)
@@ -93,7 +99,8 @@ fun SignedInArea(
         OrganisationHomeScreen(
             person, current,
             onSwitch = if (canSwitch) backToList else null,
-            onSignOut = onSignOut,
+            onMenu = { backFromMenu = false; menu = true },
+            focusMenu = backFromMenu,
             tools = toolsFor(current) { backFromTool = null; tool = it },
             focusTool = backFromTool
         )
@@ -105,7 +112,8 @@ fun SignedInArea(
             onOpen = { opened = it },
             onPlatform = { inPlatform = true },
             onCheckAgain = { attempt++ },
-            onSignOut = onSignOut
+            onMenu = { backFromMenu = false; menu = true },
+            focusMenu = backFromMenu
         )
     }
 }

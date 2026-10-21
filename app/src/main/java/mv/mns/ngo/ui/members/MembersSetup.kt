@@ -66,8 +66,10 @@ fun MembersSetupScreen(
     onSortBy: (String) -> Unit,
     onBack: () -> Unit,
     onImportOn: (Boolean) -> Unit = {},
-    onNameCheck: (Boolean) -> Unit = {}
+    onNameCheck: (Boolean) -> Unit = {},
+    onReasons: (List<String>) -> Unit = {}
 ) {
+    var reasons by rememberSaveable(form.leaveReasons) { mutableStateOf(form.leaveReasons.joinToString("\n")) }
     Page {
         Heading(stringResource(R.string.setup_heading))
         Text(
@@ -114,6 +116,20 @@ fun MembersSetupScreen(
                 onSelect = onSortBy
             )
         }
+        SectionTitle(stringResource(R.string.setup_reasons_heading))
+        Text(
+            stringResource(R.string.setup_reasons_ready, MemberForm.READY_REASONS.map { reasonName(it) }.joinToString(", ")),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        TextInput(reasons, { reasons = it }, stringResource(R.string.setup_reasons_own),
+            kind = InputKind.Lines, help = stringResource(R.string.setup_reasons_own_help), enabled = !busy)
+        OutlinedButton(
+            onClick = { onReasons(reasons.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()) },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        ) { Text(stringResource(R.string.setup_reasons_save)) }
+
         SectionTitle(stringResource(R.string.import_heading))
         Section {
             CheckRow(stringResource(R.string.setup_import_title), stringResource(R.string.setup_import_description),

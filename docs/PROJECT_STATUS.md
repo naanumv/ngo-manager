@@ -175,6 +175,12 @@ Working name "NGO Manager"; the final visible name is still open.
    - Import: fix a problem row inside the app (a "Fix" button opens the row as a member form), and
      a matching map so a column with another name (for example "Name") can be matched to a field.
    Done 2026-10-21 (build 45): language choice also on Home and Your organisations (ui/LanguageChoice.kt).
+   Done 2026-10-21 (build 46): Menu (top of Home and Your organisations: language, sign out);
+   reasons for leaving (ready-made @resigned/@removed/@suspended/@died + the organisation's own,
+   memberForm.leaveReasons; people/{id}.leftReason; list filter by reason); delete a record added
+   by mistake (permission people.delete, enforced by the rules; frees its unique answers; history
+   "member.deleted"); import reads Excel .xlsx (data/Xlsx.kt; Excel date numbers understood);
+   shorter import instructions.
    Noted for a later update (owner, 2026-10-21):
    - A menu button (like Gmail or Telegram) holding Language, Sign out and later settings, instead of
      the bottom of Home; the language as a drop-down there (test it with TalkBack and Jieshuo).

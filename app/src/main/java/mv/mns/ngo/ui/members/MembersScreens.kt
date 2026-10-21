@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -96,6 +97,8 @@ fun MembersListScreen(
     onImport: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    // Which former members to show: "" all, a reason, or NO_REASON.
+    var reasonFilter by rememberSaveable { mutableStateOf("") }
     Page {
         Heading(stringResource(R.string.members_heading))
         if (canEdit) {
@@ -130,7 +133,26 @@ fun MembersListScreen(
                     }
                     if (former.isNotEmpty()) {
                         SectionTitle(stringResource(R.string.members_former_count, former.size))
-                        PersonRows(form, former, returnTo, onOpen)
+                        val reasons = (form.allLeaveReasons + former.mapNotNull { it.leftReason }).distinct()
+                            .map { reason -> reason to former.count { it.leftReason == reason } }.filter { it.second > 0 } +
+                            listOf(NO_REASON to former.count { it.leftReason == null }).filter { it.second > 0 }
+                        val shownFormer = if (reasonFilter.isEmpty()) former
+                            else former.filter { (it.leftReason ?: NO_REASON) == reasonFilter }
+                        // Filtering is offered only when the former members left for more than one reason.
+                        if (reasons.size > 1) {
+                            Section {
+                                RadioChoices(
+                                    label = stringResource(R.string.members_former_show),
+                                    options = listOf("" to stringResource(R.string.members_former_all, former.size)) +
+                                        reasons.map { (reason, count) ->
+                                            reason to stringResource(R.string.members_former_reason_count,
+                                                if (reason == NO_REASON) stringResource(R.string.reason_none) else reasonName(reason), count)
+                                        },
+                                    selected = reasonFilter
+                                ) { reasonFilter = it }
+                            }
+                        }
+                        PersonRows(form, shownFormer, returnTo, onOpen)
                     }
                 }
             }
@@ -159,9 +181,10 @@ private fun PersonRows(form: MemberForm, list: List<Person>, returnTo: String?, 
         list.forEachIndexed { index, person ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // The fields the organisation shows in the list, in its order: "Island: Hithadhoo; Phone: 777".
-            val shown = form.listFields.mapNotNull { field ->
-                shownValue(field, person.listValues[field.id])?.let { "${field.label}: $it" }
-            }.joinToString("; ")
+            val shown = (listOfNotNull(person.leftReason?.takeIf { !person.current }?.let { reasonName(it) }) +
+                form.listFields.mapNotNull { field ->
+                    shownValue(field, person.listValues[field.id])?.let { "${field.label}: $it" }
+                }).joinToString("; ")
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
@@ -196,12 +219,18 @@ fun MemberDetailsScreen(
     notice: Notice?,
     onEdit: () -> Unit,
     onReload: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Only for people allowed to delete records added by mistake. */
+    onDelete: (() -> Unit)? = null,
+    busy: Boolean = false
 ) {
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     Page {
         Heading(person.name)
         Text(
-            stringResource(if (person.current) R.string.member_status_current else R.string.member_status_former),
+            if (person.current) stringResource(R.string.member_status_current)
+            else person.leftReason?.let { stringResource(R.string.member_status_former_reason, reasonName(it)) }
+                ?: stringResource(R.string.member_status_former),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp)
@@ -231,7 +260,27 @@ fun MemberDetailsScreen(
                 HistoryRows(details.details.history)
             }
         }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        if (onDelete != null) {
+            if (!confirmingDelete) {
+                OutlinedButton(onClick = { confirmingDelete = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.member_delete))
+                }
+            } else {
+                // Asked on the page itself (read out at once), with both choices right after it.
+                StatusText(stringResource(R.string.member_delete_confirm, person.name), isError = true, Modifier.padding(horizontal = 4.dp))
+                Button(
+                    onClick = { confirmingDelete = false; onDelete() },
+                    enabled = !busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) { Text(stringResource(R.string.member_delete_yes)) }
+                OutlinedButton(onClick = { confirmingDelete = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.member_delete_no))
+                }
+            }
+        }
+        if (busy) StatusText(stringResource(R.string.working), isError = false)
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_members))
         }
     }
@@ -294,16 +343,14 @@ private fun HistoryRows(history: List<MembershipEvent>) {
         history.forEachIndexed { index, event ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val date = event.at?.let { format.format(it) }.orEmpty()
-            val sentence = stringResource(
-                when (event.change) {
-                    "joined" -> R.string.member_event_joined
-                    "left" -> R.string.member_event_left
-                    "rejoined" -> R.string.member_event_rejoined
-                    "imported" -> R.string.member_event_imported
-                    else -> R.string.member_event_changed
-                },
-                date, event.byEmail
-            )
+            val sentence = when (event.change) {
+                "joined" -> stringResource(R.string.member_event_joined, date, event.byEmail)
+                "rejoined" -> stringResource(R.string.member_event_rejoined, date, event.byEmail)
+                "imported" -> stringResource(R.string.member_event_imported, date, event.byEmail)
+                "left" -> event.reason?.let { stringResource(R.string.member_event_left_reason, date, event.byEmail, reasonName(it)) }
+                    ?: stringResource(R.string.member_event_left, date, event.byEmail)
+                else -> stringResource(R.string.member_event_changed, date, event.byEmail)
+            }
             Text(
                 sentence,
                 style = MaterialTheme.typography.bodyLarge,
@@ -329,11 +376,13 @@ fun MemberEditScreen(
     busy: Boolean,
     notice: Notice?,
     otherNames: List<String> = emptyList(),
-    onSave: (name: String, current: Boolean, answers: Map<String, Any?>) -> Unit,
+    onSave: (name: String, current: Boolean, answers: Map<String, Any?>, leftReason: String?) -> Unit,
     onCancel: () -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var current by rememberSaveable { mutableStateOf(existing?.current ?: true) }
+    var leftReason by rememberSaveable { mutableStateOf(existing?.leftReason.orEmpty()) }
+    var reasonError by remember { mutableStateOf(false) }
     val answers = rememberSaveable(saver = answersSaver) {
         mutableStateMapOf<String, Any?>().apply { existingValues.forEach { (id, value) -> put(id, asAnswer(value)) } }
     }
@@ -369,11 +418,12 @@ fun MemberEditScreen(
         errors.clear()
         val asked = form.inUse.filter { form.shows(it, answers) }
         asked.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { errors[field.id] = it } }
+        reasonError = !current && leftReason.isEmpty()
         val sameName = name.trim().takeIf { !it.equals(existing?.name, ignoreCase = true) }
             ?.let { typed -> otherNames.firstOrNull { it.trim().equals(typed, ignoreCase = true) } }
         when {
             nameError != null -> nameFocus.request()
-            errors.isNotEmpty() -> {
+            errors.isNotEmpty() || reasonError -> {
                 summary = Notice(R.string.member_check_answers)
                 asked.firstOrNull { it.id in errors && it.id in focuses }?.let { focuses[it.id]?.request() }
             }
@@ -381,7 +431,7 @@ fun MemberEditScreen(
                 confirmedName = name.trim()
                 summary = Notice(if (existing == null) R.string.member_same_name_add else R.string.member_same_name_save, args = listOf(sameName))
             }
-            else -> { summary = null; onSave(name, current, answers.toMap()) }
+            else -> { summary = null; onSave(name, current, answers.toMap(), leftReason.takeIf { !current && it.isNotEmpty() }) }
         }
     }
 
@@ -431,7 +481,18 @@ fun MemberEditScreen(
                     description = stringResource(R.string.member_current_description),
                     checked = current,
                     enabled = !busy
-                ) { current = it }
+                ) { current = it; reasonError = false }
+                // Why they left, from a fixed list, so the members list can be filtered reliably.
+                if (!current) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    RadioChoices(
+                        label = stringResource(R.string.member_left_reason),
+                        options = form.allLeaveReasons.map { it to reasonName(it) },
+                        selected = leftReason,
+                        enabled = !busy,
+                        error = if (reasonError) stringResource(R.string.member_left_reason_missing) else null
+                    ) { leftReason = it; reasonError = false }
+                }
             }
         }
         summary?.let { StatusText(it.spoken(), it.isError, modifier = Modifier.padding(horizontal = 4.dp)) }
@@ -558,3 +619,16 @@ internal fun Heading(text: String) {
         modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
     )
 }
+
+/** A reason for leaving in words: the ready-made ones in the person's language, the organisation's own as written. */
+@Composable
+fun reasonName(reason: String): String = when (reason) {
+    "@resigned" -> stringResource(R.string.reason_resigned)
+    "@removed" -> stringResource(R.string.reason_removed)
+    "@suspended" -> stringResource(R.string.reason_suspended)
+    "@died" -> stringResource(R.string.reason_died)
+    else -> reason
+}
+
+/** The filter value for former members recorded without a reason (before reasons existed). */
+private const val NO_REASON = "@none"

@@ -17,6 +17,7 @@ import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.data.RegisteredOrganisation
 import mv.mns.ngo.ui.home.MyOrganisationsScreen
 import mv.mns.ngo.ui.home.HomeTool
+import mv.mns.ngo.ui.home.MenuScreen
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
 import mv.mns.ngo.data.HistoryEntry
 import mv.mns.ngo.data.Person
@@ -93,7 +94,7 @@ class ReadingOrderTest {
 
     @Test
     fun organisationHome() = assertNoReadingGroups {
-        OrganisationHomeScreen(person, bvism, onSwitch = {}, onSignOut = {})
+        OrganisationHomeScreen(person, bvism, onSwitch = {}, onMenu = {})
     }
 
     @Test
@@ -129,7 +130,7 @@ class ReadingOrderTest {
     @Test
     fun memberForm() = assertNoReadingGroups {
         MemberEditScreen(form, Person("p1", "Aminath"), mapOf("born" to "2000-01-02"), busy = false, notice = null,
-            onSave = { _, _, _ -> }, onCancel = {})
+            onSave = { _, _, _, _ -> }, onCancel = {})
     }
 
     @Test
@@ -169,6 +170,15 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun menu() = assertNoReadingGroups { MenuScreen(person, onSignOut = {}, onBack = {}) }
+
+    @Test
+    fun formerMembersByReason() = assertNoReadingGroups {
+        MembersListScreen(form, MembersList.Loaded(listOf(Person("p1", "Ali", current = false, leftReason = "@resigned"),
+            Person("p2", "Hassan", current = false, leftReason = "@died"))), true, true, null, null, {}, {}, {}, {}, {})
+    }
+
+    @Test
     fun importMembers() = assertNoReadingGroups {
         ImportScreen(form, emptyList(), busy = false, result = null, onImport = {}, onBack = {})
     }
@@ -180,13 +190,13 @@ class ReadingOrderTest {
 
     @Test
     fun homeWithTools() = assertNoReadingGroups {
-        OrganisationHomeScreen(person, bvism, onSwitch = null, onSignOut = {},
+        OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {},
             tools = listOf(HomeTool("members", R.string.members_heading, R.string.members_entry_detail) {}))
     }
 
     @Test
     fun eachTextOnTheHomeIsThereOnce() {
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onSignOut = {}) } }
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {}) } }
         compose.onAllNodesWithText("Members, meetings, finance and more will appear here, step by step.")
             .assertCountEquals(1)
     }

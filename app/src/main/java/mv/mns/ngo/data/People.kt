@@ -24,11 +24,16 @@ data class Person(
     val id: String,
     val name: String,
     val current: Boolean = true,
-    val listValues: Map<String, Any> = emptyMap()
+    val listValues: Map<String, Any> = emptyMap(),
+    /** Why a former member left: a ready-made reason ("@resigned"...) or one the organisation added. */
+    val leftReason: String? = null
 )
 
-/** One step in a member's membership history. [change] is "joined", "left", "rejoined" or "changed". */
-data class MembershipEvent(val change: String, val at: Date?, val byEmail: String)
+/**
+ * One step in a member's membership history. [change] is "joined", "left", "rejoined", "changed"
+ * or "imported"; [reason] says why someone left.
+ */
+data class MembershipEvent(val change: String, val at: Date?, val byEmail: String, val reason: String? = null)
 
 /** Everything recorded about one member that the reader may see. */
 data class PersonDetails(val values: Map<String, Any>, val history: List<MembershipEvent>)
@@ -86,6 +91,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 id = doc.id,
                 name = doc.getString("name").orEmpty(),
                 current = doc.getString("status") != "archived",
+                leftReason = doc.getString("leftReason"),
                 listValues = valuesOf(doc)
             )
         }
@@ -96,7 +102,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         val doc = privatePart(orgId, person.id).get(Source.SERVER).await()
         @Suppress("UNCHECKED_CAST")
         val history = (doc.get("history") as? List<Map<String, Any?>>).orEmpty().map {
-            MembershipEvent(it["change"] as? String ?: "changed", (it["at"] as? Timestamp)?.toDate(), it["by"] as? String ?: "")
+            MembershipEvent(it["change"] as? String ?: "changed", (it["at"] as? Timestamp)?.toDate(), it["by"] as? String ?: "", it["reason"] as? String)
         }.sortedByDescending { it.at }
         PersonDetails(values = person.listValues + valuesOf(doc), history = history)
     }
@@ -116,8 +122,10 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         current: Boolean,
         answers: Map<String, Any?>,
         everyone: List<Person>,
-        actor: Actor
+        actor: Actor,
+        leftReason: String? = null
     ): ActionResult = attempt(orgId, actor) {
+        val reason = leftReason.takeIf { !current }
         val ref = if (before == null) people(orgId).document() else people(orgId).document(before.id)
         val stored = form.inUse.filter { form.shows(it, answers) }
             .associate { it.id to FieldInput.stored(it, answers[it.id]) }
@@ -150,19 +158,28 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             .set(ref, mapOf(
                 "name" to name.trim(),
                 "status" to if (current) "active" else "archived",
+                "leftReason" to reason,
                 "values" to stored.filterKeys { it in listIds },
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
             .set(privatePart(orgId, ref.id), mapOf(
                 "values" to stored.filterKeys { it !in listIds },
-                "history" to FieldValue.arrayUnion(mapOf("change" to change, "at" to Timestamp.now(), "by" to actor.email)),
+                "history" to FieldValue.arrayUnion(
+                    mapOf("change" to change, "at" to Timestamp.now(), "by" to actor.email) +
+                        (if (change == "left" && reason != null) mapOf("reason" to reason) else emptyMap())
+                ),
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ), SetOptions.mergeFields("values", "history", "updatedBy", "updatedAt"))
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "member.$change", name.trim(),
-                    if (change == "changed") MemberForm.answerChanges(form, before?.name, name.trim(), beforeAnswers, stored) else emptyList()))
+                    when {
+                        change == "changed" -> MemberForm.answerChanges(form, before?.name, name.trim(), beforeAnswers, stored) +
+                            listOfNotNull(reason?.takeIf { it != before?.leftReason }?.let { "@reason:$it" })
+                        change == "left" -> listOfNotNull(reason?.let { "@reason:$it" })
+                        else -> emptyList()
+                    }))
             .commit().await()
         ActionResult.Done
     }
@@ -220,6 +237,22 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         } catch (error: Exception) {
             ImportResult(0, emptyList(), messageForDatabaseError(error))
         }
+
+    /**
+     * Deletes a member record added by mistake (only with people.delete): both parts, the unique
+     * answers it held (so others can have them), and one entry in the activity history.
+     * Former members are not deleted; they are kept with a reason.
+     */
+    suspend fun delete(orgId: String, person: Person, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val claims = db.collection("organizations/$orgId/unique").whereEqualTo("member", person.id).get(Source.SERVER).await().documents
+        db.batch().apply {
+            claims.forEach { delete(it.reference) }
+            delete(privatePart(orgId, person.id))
+            delete(people(orgId).document(person.id))
+            set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "member.deleted", person.name))
+        }.commit().await()
+        ActionResult.Done
+    }
 
     /**
      * Checks the rows an import found ready against the answers already in the register: a unique
@@ -282,6 +315,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     "sortBy" to after.sortBy,
                     "importOn" to after.importOn,
                     "nameCheck" to after.nameCheck,
+                    "leaveReasons" to after.leaveReasons,
                     "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
@@ -424,7 +458,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             )
         }
         return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME, importOn = doc.getBoolean("importOn") == true,
-            nameCheck = doc.getBoolean("nameCheck") != false)
+            nameCheck = doc.getBoolean("nameCheck") != false,
+            leaveReasons = (doc.get("leaveReasons") as? List<*>).orEmpty().filterIsInstance<String>())
     }
 
     /**

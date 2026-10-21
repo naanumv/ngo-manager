@@ -18,6 +18,7 @@ enum class Permission(val id: String, val title: Int, val description: Int) {
     ListPeople("people.list", R.string.perm_people_list_title, R.string.perm_people_list_description),
     ViewPeople("people.view", R.string.perm_people_view_title, R.string.perm_people_view_description),
     EditPeople("people.edit", R.string.perm_people_edit_title, R.string.perm_people_edit_description),
+    DeletePeople("people.delete", R.string.perm_people_delete_title, R.string.perm_people_delete_description),
     ViewHistory("audit.view", R.string.perm_history_title, R.string.perm_history_description),
     ManageOrganisation("org.manage", R.string.perm_org_title, R.string.perm_org_description);
 

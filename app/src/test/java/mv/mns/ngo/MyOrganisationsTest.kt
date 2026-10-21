@@ -48,7 +48,7 @@ class MyOrganisationsTest {
             NgoTheme {
                 MyOrganisationsScreen(person, state, returnTo = null,
                     onOpen = { calls += "open:$it" }, onPlatform = { calls += "platform" },
-                    onCheckAgain = { calls += "again" }, onSignOut = { calls += "out" })
+                    onCheckAgain = { calls += "again" }, onMenu = { calls += "menu" })
             }
         }
     }
@@ -122,18 +122,18 @@ class MyOrganisationsTest {
     @Test
     fun organisationHomeIsHeadedByItsName() {
         compose.setContent {
-            NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = { calls += "switch" }, onSignOut = { calls += "out" }) }
+            NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = { calls += "switch" }, onMenu = { calls += "menu" }) }
         }
         compose.onNode(hasText("BVISM") and isHeading).assertExists()
         compose.onNodeWithText("Your role: Owner").assertExists()
         compose.onNodeWithText("Switch organisation").performScrollTo().performClick()
-        compose.onNodeWithText("Sign out").performScrollTo().performClick()
-        assertEquals(listOf("switch", "out"), calls)
+        compose.onNodeWithText("Menu").performScrollTo().performClick()
+        assertEquals(listOf("switch", "menu"), calls)
     }
 
     @Test
     fun withOneOrganisationThereIsNothingToSwitchTo() {
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onSignOut = {}) } }
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {}) } }
         compose.onNodeWithText("Switch organisation").assertDoesNotExist()
     }
 }

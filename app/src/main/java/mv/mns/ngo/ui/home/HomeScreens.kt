@@ -47,11 +47,14 @@ fun MyOrganisationsScreen(
     onOpen: (String) -> Unit,
     onPlatform: () -> Unit,
     onCheckAgain: () -> Unit,
-    onSignOut: () -> Unit
+    onMenu: () -> Unit,
+    focusMenu: Boolean = false
 ) {
     Page {
         PageHeading(stringResource(R.string.orgs_heading))
         SignedInAs(person)
+        // At the top, like the menu in Gmail or Telegram: language, signing out and later settings.
+        MenuButton(onMenu, focusMenu)
         if (state is MyOrganisations.Found && state.platformAdmin) {
             PlatformEntry(focusHere = returnTo == PLATFORM, onPlatform)
         }
@@ -67,10 +70,6 @@ fun MyOrganisationsScreen(
                 if (state.list.isEmpty()) NotRegistered(person.email, onCheckAgain)
                 else OrganisationList(state.list, returnTo, onOpen)
         }
-        // The language can be changed at any time, not only before signing in.
-        SectionTitle(stringResource(R.string.language_heading))
-        LanguageChoice(Languages.current(), Languages::select)
-        SignOut(onSignOut)
     }
 }
 
@@ -166,13 +165,15 @@ fun OrganisationHomeScreen(
     person: SignedInPerson,
     membership: Membership,
     onSwitch: (() -> Unit)?,
-    onSignOut: () -> Unit,
+    onMenu: () -> Unit,
+    focusMenu: Boolean = false,
     tools: List<HomeTool> = emptyList(),
     focusTool: String? = null
 ) {
     Page {
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
         SignedInAs(person)
+        MenuButton(onMenu, focusMenu)
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.org_role, roleText(membership.owner)), style = MaterialTheme.typography.bodyLarge)
@@ -199,10 +200,6 @@ fun OrganisationHomeScreen(
                 Text(stringResource(R.string.org_switch))
             }
         }
-        // The language can be changed at any time, not only before signing in.
-        SectionTitle(stringResource(R.string.language_heading))
-        LanguageChoice(Languages.current(), Languages::select)
-        SignOut(onSignOut)
     }
 }
 
@@ -254,9 +251,33 @@ private fun CheckAgain(onClick: () -> Unit) {
 }
 
 @Composable
-private fun SignOut(onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text(stringResource(R.string.sign_out))
+private fun MenuButton(onClick: () -> Unit, focusHere: Boolean) {
+    val focus = remember { FocusRequester() }
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRequester(focus)) {
+        Text(stringResource(R.string.menu_button))
+    }
+    // Back from the menu: focus returns to this button, not the top of the page.
+    LaunchedEffect(focusHere) { if (focusHere) runCatching { focus.requestFocus() } }
+}
+
+/**
+ * The menu: the person's own settings (language) and signing out, in one place instead of at the
+ * bottom of every screen. Later settings go here too.
+ */
+@Composable
+fun MenuScreen(person: SignedInPerson, onSignOut: () -> Unit, onBack: () -> Unit) {
+    Page {
+        PageHeading(stringResource(R.string.menu_heading))
+        SignedInAs(person)
+        SectionTitle(stringResource(R.string.language_heading))
+        LanguageChoice(Languages.current(), Languages::select)
+        SectionTitle(stringResource(R.string.menu_account_heading))
+        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.sign_out))
+        }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.menu_close))
+        }
     }
 }
 

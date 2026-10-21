@@ -37,6 +37,7 @@ import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.MemberImport
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Table
+import mv.mns.ngo.data.Xlsx
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
@@ -64,7 +65,7 @@ fun ImportScreen(
     val clipboard = LocalClipboardManager.current
     // Kept in memory only: a whole table can be too big to keep across a screen rotation.
     var fileName by remember { mutableStateOf<String?>(null) }
-    var fileText by remember { mutableStateOf<String?>(null) }
+    var fileTable by remember { mutableStateOf<List<List<String>>?>(null) }
     var pasted by remember { mutableStateOf("") }
     var check by remember { mutableStateOf<ImportCheck?>(null) }
     var status by remember { mutableStateOf<Int?>(null) }
@@ -83,9 +84,10 @@ fun ImportScreen(
             val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
-            val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+            val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            // Excel (.xlsx) or a text table (CSV), told apart by the file's first bytes, not its name.
+            fileTable = if (Xlsx.isXlsx(bytes)) Xlsx.read(bytes) else Table.parse(bytes.toString(Charsets.UTF_8))
             fileName = name ?: "?"
-            fileText = text
             check = null
             status = R.string.import_file_chosen
         }.onFailure { status = R.string.import_file_unreadable }
@@ -113,7 +115,8 @@ fun ImportScreen(
         SectionTitle(stringResource(R.string.import_add_heading))
         if (fileName == null) {
             Button(
-                onClick = { chooseFile.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream")) },
+                onClick = { chooseFile.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) { Text(stringResource(R.string.import_choose_file)) }
@@ -122,7 +125,7 @@ fun ImportScreen(
         } else {
             Paragraph(stringResource(R.string.import_file_name, fileName.orEmpty()))
             TextButton(
-                onClick = { fileName = null; fileText = null; check = null; status = null },
+                onClick = { fileName = null; fileTable = null; check = null; status = null },
                 enabled = !busy,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Text(stringResource(R.string.import_remove_file)) }
@@ -130,7 +133,7 @@ fun ImportScreen(
         status?.let { StatusText(stringResource(it), isError = it == R.string.import_file_unreadable || it == R.string.import_check_failed, Modifier.padding(horizontal = 4.dp)) }
         Button(
             onClick = {
-                val table = Table.parse(fileText ?: pasted)
+                val table = fileTable ?: Table.parse(pasted)
                 status = null
                 check = null
                 checking = true
@@ -142,7 +145,7 @@ fun ImportScreen(
                     checking = false
                 }
             },
-            enabled = !busy && !checking && (fileText != null || pasted.isNotBlank()),
+            enabled = !busy && !checking && (fileTable != null || pasted.isNotBlank()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) { Text(stringResource(R.string.import_check)) }
 

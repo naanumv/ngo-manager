@@ -43,6 +43,7 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
     val canEdit = membership.can(Permission.EditPeople.id)
     val canSeeDetails = canEdit || membership.can(Permission.ViewPeople.id)
     val canSetUp = membership.can(Permission.ManageOrganisation.id)
+    val canDelete = membership.can(Permission.DeletePeople.id)
     val orgId = membership.orgId
 
     var form by remember { mutableStateOf(MemberForm.starter) }
@@ -115,7 +116,14 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                 form = form, person = shown.person, details = details, canEdit = canEdit, notice = notice,
                 onEdit = { go(Place.Edit(shown.person)) },
                 onReload = { detailsReload++ },
-                onBack = { go(Place.List) }
+                onBack = { go(Place.List) },
+                onDelete = if (canDelete) ({
+                    run(R.string.member_deleted, { source.delete(orgId, shown.person, actor) }) {
+                        returnTo = null
+                        place = Place.List
+                    }
+                }) else null,
+                busy = busy
             )
         }
         is Place.Edit -> {
@@ -130,13 +138,16 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                 existingValues = beforeAnswers,
                 busy = busy, notice = notice,
                 otherNames = if (form.nameCheck) everyone.filter { it.id != shown.person?.id }.map { it.name } else emptyList(),
-                onSave = { name, current, answers ->
+                onSave = { name, current, answers, leftReason ->
                     run(
                         if (shown.person == null) R.string.member_added else R.string.access_saved,
-                        { source.save(orgId, form, shown.person, beforeAnswers, name, current, answers, everyone, actor) }
+                        { source.save(orgId, form, shown.person, beforeAnswers, name, current, answers, everyone, actor, leftReason) }
                     ) {
                         if (shown.person == null) place = Place.List
-                        else { place = Place.Details(shown.person.copy(name = name.trim(), current = current)); detailsReload++ }
+                        else {
+                            place = Place.Details(shown.person.copy(name = name.trim(), current = current, leftReason = leftReason.takeIf { !current }))
+                            detailsReload++
+                        }
                     }
                 },
                 onCancel = back
@@ -158,6 +169,10 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                 },
                 onImportOn = { on ->
                     val after = form.copy(importOn = on)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onReasons = { reasons ->
+                    val after = form.copy(leaveReasons = reasons)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
                 },
                 onNameCheck = { on ->

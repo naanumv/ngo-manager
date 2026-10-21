@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.members.reasonName
 import mv.mns.ngo.data.HistoryEntry
 import mv.mns.ngo.data.HistorySource
 import mv.mns.ngo.data.messageForDatabaseError
@@ -117,6 +118,8 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
 @Composable
 private fun detailName(detail: String): String = when {
     detail == "@name" -> stringResource(R.string.member_name)
+    detail == "@reasons" -> stringResource(R.string.history_detail_reasons)
+    detail.startsWith("@reason:") -> stringResource(R.string.history_detail_reason, reasonName(detail.removePrefix("@reason:")))
     detail == "@order" -> stringResource(R.string.history_detail_order)
     detail == "@sort" -> stringResource(R.string.history_detail_sort)
     detail == "@import:on" -> stringResource(R.string.history_detail_import_on)
@@ -143,7 +146,10 @@ fun historySentence(entry: HistoryEntry): String {
         "member.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_member_changed, who, about)
             else stringResource(R.string.history_member_changed_what, who, about, entry.details.map { detailName(it) }.joinToString(", "))
-        "member.left" -> stringResource(R.string.history_member_left, who, about)
+        "member.left" ->
+            if (entry.details.isEmpty()) stringResource(R.string.history_member_left, who, about)
+            else stringResource(R.string.history_member_left_what, who, about, entry.details.map { reasonName(it.removePrefix("@reason:")) }.joinToString(", "))
+        "member.deleted" -> stringResource(R.string.history_member_deleted, who, about)
         "member.rejoined" -> stringResource(R.string.history_member_rejoined, who, about)
         "form.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_form_changed, who)

@@ -87,8 +87,13 @@ data class MemberForm(
      * Whether a member with a name already in the register needs confirming (and is left out of an
      * import). Off for organisations where different members may share a name.
      */
-    val nameCheck: Boolean = true
+    val nameCheck: Boolean = true,
+    /** Reasons for leaving the organisation added to the ready-made ones ([READY_REASONS]). */
+    val leaveReasons: List<String> = emptyList()
 ) {
+    /** Every reason a member can leave for: the ready-made ones first, then the organisation's own. */
+    val allLeaveReasons: List<String> get() = READY_REASONS + leaveReasons
+
 
     /** The fields in use, in the order the organisation chose. */
     val inUse: List<FormField> get() = fields.filter { !it.retired }
@@ -164,6 +169,9 @@ data class MemberForm(
     companion object {
         const val SORT_BY_NAME = "name"
 
+        /** Ready-made reasons for leaving, named in the person's language by the app. */
+        val READY_REASONS = listOf("@resigned", "@removed", "@suspended", "@died")
+
         /** What changed between two versions of the form, for the activity history (see HistoryEntry.details). */
         fun changes(before: MemberForm, after: MemberForm): List<String> = buildList {
             for (field in after.fields) {
@@ -179,6 +187,7 @@ data class MemberForm(
             if (before.sortBy != after.sortBy) add("@sort")
             if (before.importOn != after.importOn) add(if (after.importOn) "@import:on" else "@import:off")
             if (before.nameCheck != after.nameCheck) add(if (after.nameCheck) "@name:on" else "@name:off")
+            if (before.leaveReasons != after.leaveReasons) add("@reasons")
         }
 
         /** The answers that differ between two versions of a member, by field name; "@name" for the full name. */

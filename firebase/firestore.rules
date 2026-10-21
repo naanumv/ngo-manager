@@ -168,15 +168,16 @@ service cloud.firestore {
 
         allow read: if can(org, 'people.list') || can(org, 'people.view') || can(org, 'people.edit');
         allow create, update: if can(org, 'people.edit') && validPerson() && stamped();
-        // Records are archived, never deleted.
-        allow delete: if false;
+        // Members who leave are kept (archived, with a reason). Only a record added by mistake is
+        // deleted, by someone given that separate permission.
+        allow delete: if can(org, 'people.delete');
 
         match /private/{part} {
           allow read: if can(org, 'people.view') || can(org, 'people.edit');
           allow create, update: if can(org, 'people.edit')
             && request.resource.data.get('values', {}) is map
             && stamped();
-          allow delete: if false;
+          allow delete: if can(org, 'people.delete');
         }
       }
 
@@ -184,13 +185,13 @@ service cloud.firestore {
       //    and a fingerprint of the answer. A claim can be created or removed, never taken over, so
       //    the database itself refuses a second member with the same answer. --
       match /unique/{key} {
-        allow read: if can(org, 'people.edit');
+        allow read: if can(org, 'people.edit') || can(org, 'people.delete');
         allow create: if can(org, 'people.edit')
           && request.resource.data.member is string
           && request.resource.data.field is string
           && stamped();
         allow update: if false;
-        allow delete: if can(org, 'people.edit');
+        allow delete: if can(org, 'people.edit') || can(org, 'people.delete');
       }
 
       // -- The organisation's settings, such as the member form. Everyone in the organisation

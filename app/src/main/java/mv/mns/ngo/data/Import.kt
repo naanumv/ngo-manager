@@ -179,6 +179,13 @@ object MemberImport {
 
     /** "2026-10-20", "20/10/2026", "20.10.2026" or "20-10-2026", stored as "2026-10-20". */
     fun date(raw: String): String? {
+        // Excel files keep dates as a day count from 30 December 1899 (45000 is 15 March 2023).
+        Regex("^(\\d{5})(\\.\\d+)?$").find(raw.trim())?.let { serial ->
+            val day = java.util.GregorianCalendar(1899, java.util.Calendar.DECEMBER, 30)
+            day.add(java.util.Calendar.DAY_OF_MONTH, serial.groupValues[1].toInt())
+            return "%04d-%02d-%02d".format(Locale.ROOT, day.get(java.util.Calendar.YEAR),
+                day.get(java.util.Calendar.MONTH) + 1, day.get(java.util.Calendar.DAY_OF_MONTH))
+        }
         for ((form, order) in DATE_FORMS) {
             val parts = form.find(raw.trim())?.groupValues ?: continue
             val (y, m, d) = order.map { parts[it].toInt() }
