@@ -22,7 +22,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import mv.mns.ngo.Languages
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.LanguageChoice
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.MyOrganisations
@@ -65,6 +67,9 @@ fun MyOrganisationsScreen(
                 if (state.list.isEmpty()) NotRegistered(person.email, onCheckAgain)
                 else OrganisationList(state.list, returnTo, onOpen)
         }
+        // The language can be changed at any time, not only before signing in.
+        SectionTitle(stringResource(R.string.language_heading))
+        LanguageChoice(Languages.current(), Languages::select)
         SignOut(onSignOut)
     }
 }
@@ -194,6 +199,9 @@ fun OrganisationHomeScreen(
                 Text(stringResource(R.string.org_switch))
             }
         }
+        // The language can be changed at any time, not only before signing in.
+        SectionTitle(stringResource(R.string.language_heading))
+        LanguageChoice(Languages.current(), Languages::select)
         SignOut(onSignOut)
     }
 }

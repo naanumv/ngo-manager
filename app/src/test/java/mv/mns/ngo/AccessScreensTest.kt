@@ -146,4 +146,13 @@ class AccessScreensTest {
         tap("People with access")
         assertEquals(listOf("access"), opened)
     }
+
+    @Test
+    fun theLanguageCanBeChangedFromHome() {
+        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
+        val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}) } }
+        compose.onNode(hasText("Language") and isHeading).assertExists()
+        compose.onNode(hasText("English") and hasClickAction()).assertExists()
+    }
 }

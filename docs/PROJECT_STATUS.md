@@ -174,7 +174,7 @@ Working name "NGO Manager"; the final visible name is still open.
    Noted for a later update (owner, 2026-10-21):
    - Import: fix a problem row inside the app (a "Fix" button opens the row as a member form), and
      a matching map so a column with another name (for example "Name") can be matched to a field.
-   - Language: today it is chosen only on the Welcome screen (before signing in).
+   Done 2026-10-21 (build 45): language choice also on Home and Your organisations (ui/LanguageChoice.kt).
    Next: positions with
    default permissions; member <-> access link by email; "also add to members" on the access form;
    Google name on first sign-in; owner recovery; import with matching map; website connection and
