@@ -175,7 +175,8 @@ service cloud.firestore {
 
       // -- A member's own suggested changes: they create them for their own record only; nothing
       //    changes until someone with people.edit approves or rejects (never deleted). --
-      match /changeRequests/{request} {
+      // The name must not be "request": that would hide the incoming request the rules check.
+      match /changeRequests/{requestId} {
         allow read: if can(org, 'people.edit') || (confirmed() && resource.data.email == myEmail());
         allow create: if isSelf(org, request.resource.data.member)
           && request.resource.data.email == myEmail()
