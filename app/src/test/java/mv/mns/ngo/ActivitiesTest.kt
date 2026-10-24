@@ -130,7 +130,7 @@ class ActivitiesTest {
 
     private val camp1 = Activity("c1", "2026-03-01", "@awareness", Activity.HELD, place = "Sh. Atoll")
     private val camp2 = Activity("c2", "2026-05-01", "@awareness", Activity.HELD, place = "Addu City")
-    private val session2 = session1.copy(id = "a3", date = "2026-10-15", involvement = Activity.HELD)
+    private val session2 = session1.copy(id = "a3", date = "2026-10-15", involvement = Activity.ATTENDED)
 
     @Test
     fun aReportMakesEachSeriesOneItem_andGroupsRepeatedKinds() {
