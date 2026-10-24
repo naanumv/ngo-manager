@@ -426,4 +426,37 @@
         <item quantity="one">%d person</item>
         <item quantity="other">%d people</item>
     </plurals>
+    <string name="import_mode">What do you want to do?</string>
+    <string name="import_mode_add">Add new members</string>
+    <string name="import_mode_update">Update members already in the register</string>
+    <string name="import_replace_title">Also replace answers members already have</string>
+    <string name="import_replace_description">Otherwise only missing answers are filled in. An empty cell never erases anything.</string>
+    <string name="import_prepare_update">Use an Excel or CSV file, or paste rows. One column tells who each member is: a field whose answers are different for each member (like an ID card number), or Full name. Then add only the columns you want to fill. Tip: export the members from the members list, fill in the new column, and import it back.</string>
+    <string name="import_no_key_column">The table needs a column that tells who each member is: a field whose answers are different for each member, or Full name.</string>
+    <string name="import_update_some">%1$s %2$d rows need fixing and won\'t change anything. They are listed below.</string>
+    <string name="import_found_by">Members are found by: %1$s</string>
+    <string name="import_done_skipped_update">%1$s %2$d rows were not updated:</string>
+    <string name="import_change_added">%1$s: %2$s added</string>
+    <string name="import_change_replaced">%1$s: %2$s → %3$s</string>
+    <string name="import_update_row">Row %1$d, %2$s: %3$s</string>
+    <string name="import_problem_no_key">%1$s is empty, so the member can\'t be found.</string>
+    <string name="import_problem_no_member">No member has %1$s %2$s.</string>
+    <string name="import_problem_many_members">Several members have %1$s %2$s. Use a column whose answers are different for each member.</string>
+    <string name="import_problem_member_twice">%1$s is also in row %2$s of this table.</string>
+    <string name="export_button">Export members</string>
+    <string name="export_file_name">%1$s members.csv</string>
+    <string name="export_done">Exported %1$s members. Open the file in Excel or Google Sheets.</string>
+    <string name="export_failed">Couldn\'t save the file. Try again and choose another place.</string>
+    <plurals name="import_update_ready">
+        <item quantity="one">%d member will be updated.</item>
+        <item quantity="other">%d members will be updated.</item>
+    </plurals>
+    <plurals name="import_update_button">
+        <item quantity="one">Update %d member</item>
+        <item quantity="other">Update %d members</item>
+    </plurals>
+    <plurals name="import_updated">
+        <item quantity="one">Updated %d member.</item>
+        <item quantity="other">Updated %d members.</item>
+    </plurals>
 </resources>

@@ -425,4 +425,37 @@
         <item quantity="one">%d ބޭފުޅުން</item>
         <item quantity="other">%d ބޭފުޅުން</item>
     </plurals>
+    <string name="import_mode">ކޮން ކަމެއް ކުރަން ބޭނުންފުޅު؟</string>
+    <string name="import_mode_add">އާ މެންބަރުން އިތުރު ކުރުން</string>
+    <string name="import_mode_update">ރަޖިސްޓަރީގައި ހުރި މެންބަރުންގެ މަޢުލޫމާތު އަޕްޑޭޓް ކުރުން</string>
+    <string name="import_replace_title">މެންބަރުންގެ ކިބައިގައި މިހާރު ހުރި ޖަވާބުތައް ވެސް ބަދަލު ކުރައްވާ</string>
+    <string name="import_replace_description">ނޫންނަމަ ފުރިހަމަ ކުރެވޭނީ ނެތް ޖަވާބުތައް ހަމައެކަނި. ހުސް ސެލަކުން އެއްވެސް އެއްޗެއް ފުހެލައެއް ނުވާނެ.</string>
+    <string name="import_prepare_update">އެކްސެލް ނުވަތަ CSV ފައިލެއް ބޭނުން ކުރައްވާ، ނުވަތަ ރޯތައް ޕޭސްޓް ކުރައްވާ. އެއް ކޮލަމަކުން ކޮންމެ މެންބަރަކީ ކާކުކަން އެނގެން ޖެހޭ: ކޮންމެ މެންބަރަކަށް ތަފާތު ޖަވާބު ހުންނަ ސުވާލެއް (އައިޑީ ކާޑު ނަންބަރު ފަދަ)، ނުވަތަ ފުރިހަމަ ނަން. ދެން ފުރިހަމަ ކުރަން ބޭނުންވާ ކޮލަމްތައް ހަމައެކަނި. ޓިޕް: މެންބަރުންގެ ލިސްޓުން މެންބަރުން އެކްސްޕޯޓް ކޮށް، އާ ކޮލަމް ފުރިހަމަކޮށް، އަނބުރާ އިމްޕޯޓް ކުރައްވާ.</string>
+    <string name="import_no_key_column">ޓޭބަލުގައި ކޮންމެ މެންބަރަކީ ކާކުކަން އަންގައިދޭ ކޮލަމެއް ބޭނުންވޭ: ކޮންމެ މެންބަރަކަށް ތަފާތު ޖަވާބު ހުންނަ ސުވާލެއް، ނުވަތަ ފުރިހަމަ ނަން.</string>
+    <string name="import_update_some">%1$s %2$d ރޯ ރަނގަޅު ކުރަން ޖެހޭ، އެ ރޯތަކުން އެއްވެސް އެއްޗެއް ބަދަލެއް ނުވާނެ. އެ ރޯތައް ތިރީގައި.</string>
+    <string name="import_found_by">މެންބަރުން ހޯދަނީ: %1$s</string>
+    <string name="import_done_skipped_update">%1$s %2$d ރޯ އަޕްޑޭޓް ނުކުރެވުނު:</string>
+    <string name="import_change_added">%1$s: %2$s އިތުރު ކުރެވޭނެ</string>
+    <string name="import_change_replaced">%1$s: %2$s → %3$s</string>
+    <string name="import_update_row">ރޯ %1$d، %2$s: %3$s</string>
+    <string name="import_problem_no_key">%1$s ހުސްވާތީ މެންބަރު ނުފެނޭނެ.</string>
+    <string name="import_problem_no_member">%1$s %2$s ހުންނަ މެންބަރެއް ނެތް.</string>
+    <string name="import_problem_many_members">%1$s %2$s ހުންނަ ގިނަ މެންބަރުން ތިބި. ކޮންމެ މެންބަރަކަށް ތަފާތު ޖަވާބު ހުންނަ ކޮލަމެއް ބޭނުން ކުރައްވާ.</string>
+    <string name="import_problem_member_twice">%1$s، މި ޓޭބަލުގެ %2$s ވަނަ ރޯގައި ވެސް އެބަހުރި.</string>
+    <string name="export_button">މެންބަރުން އެކްސްޕޯޓް ކުރައްވާ</string>
+    <string name="export_file_name">%1$s members.csv</string>
+    <string name="export_done">%1$s މެންބަރުން އެކްސްޕޯޓް ކުރެވިއްޖެ. ފައިލް އެކްސެލް ނުވަތަ ގޫގަލް ޝީޓްސްގައި ހުޅުއްވާ.</string>
+    <string name="export_failed">ފައިލް ރައްކާ ނުކުރެވުނު. އަލުން މަސައްކަތްކޮށް އެހެން ތަނެއް އިޚްތިޔާރު ކުރައްވާ.</string>
+    <plurals name="import_update_ready">
+        <item quantity="one">%d މެންބަރުން އަޕްޑޭޓް ކުރެވޭނެ.</item>
+        <item quantity="other">%d މެންބަރުން އަޕްޑޭޓް ކުރެވޭނެ.</item>
+    </plurals>
+    <plurals name="import_update_button">
+        <item quantity="one">%d މެންބަރުން އަޕްޑޭޓް ކުރައްވާ</item>
+        <item quantity="other">%d މެންބަރުން އަޕްޑޭޓް ކުރައްވާ</item>
+    </plurals>
+    <plurals name="import_updated">
+        <item quantity="one">%d މެންބަރުން އަޕްޑޭޓް ކުރެވިއްޖެ.</item>
+        <item quantity="other">%d މެންބަރުން އަޕްޑޭޓް ކުރެވިއްޖެ.</item>
+    </plurals>
 </resources>

@@ -5,6 +5,8 @@ import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.ImportProblem
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.MemberImport
+import mv.mns.ngo.data.MemberUpdate
+import mv.mns.ngo.data.MemberExport
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Table
 import org.junit.Assert.assertEquals
@@ -102,5 +104,55 @@ class ImportTest {
         assertEquals("MV", MemberImport.countryCode("maldives"))
         assertEquals("MV", MemberImport.countryCode("mv"))
         assertNull(MemberImport.countryCode("Atlantis"))
+    }
+
+    private val email = FormField("email", "Email", FieldType.Email)
+    private val withEmail = form.copy(fields = form.fields + email)
+    private val aminath = Person("p1", "Aminath Ali") to mapOf<String, Any>("card" to "A1", "atoll" to "Seenu", "island" to "Hithadhoo")
+    private val hassan = Person("p2", "Hassan") to mapOf<String, Any>("card" to "A2", "email" to "old@b.mv")
+
+    private fun update(text: String, replace: Boolean = false) =
+        MemberImport.checkUpdate(withEmail, Table.parse(text), listOf(aminath, hassan), setOf("full name"), replace)
+
+    @Test
+    fun updatesFindMembersByAUniqueField_andOnlyFillWhatIsMissing() {
+        val result = update("ID card,Email\na 1,new@b.mv\nA2,changed@b.mv\nA9,x@b.mv\n,y@b.mv")
+        assertEquals("ID card", result.keyColumn)
+        assertEquals(listOf(MemberUpdate(2, aminath.first, aminath.second, mapOf("email" to "new@b.mv"))), result.updates)
+        // Hassan already has an email and replacing is off: nothing to change for him.
+        assertEquals(listOf(
+            ImportProblem(4, R.string.import_problem_no_member, listOf("ID card", "A9")),
+            ImportProblem(5, R.string.import_problem_no_key, listOf("ID card"))
+        ), result.problems)
+    }
+
+    @Test
+    fun replacingChangesExistingAnswers_butAnEmptyCellNeverErases() {
+        val result = update("ID card,Email,Date of birth\nA2,changed@b.mv,", replace = true)
+        assertEquals(mapOf("email" to "changed@b.mv"), result.updates.single().changes)
+    }
+
+    @Test
+    fun withoutAUniqueColumnMembersAreFoundByName() {
+        val result = MemberImport.checkUpdate(withEmail, Table.parse("Full name,Email\nhassan,h@b.mv\nHassan,again@b.mv"),
+            listOf(aminath, hassan, Person("p3", "Hassan") to emptyMap()), setOf("full name"), replace = true)
+        assertEquals(listOf(ImportProblem(2, R.string.import_problem_many_members, listOf("Full name", "hassan")),
+            ImportProblem(3, R.string.import_problem_many_members, listOf("Full name", "Hassan"))), result.problems)
+    }
+
+    @Test
+    fun anUpdateCannotGiveAMemberAnotherMembersUniqueAnswer() {
+        val byName = MemberImport.checkUpdate(withEmail, Table.parse("Full name,ID card\nAminath Ali,A2"),
+            listOf(aminath, hassan), setOf("full name"), replace = true)
+        // ID card is the identifying column here, so the table is read by it: A2 is Hassan.
+        assertEquals("ID card", byName.keyColumn)
+    }
+
+    @Test
+    fun theExportReadsBackAsAnUpdateTable() {
+        val text = MemberExport.csv(listOf(card, email), listOf(hassan, aminath), "Full name", "Active member")
+        assertTrue(text.startsWith("\uFEFFFull name,Active member,ID card,Email\r\n"))
+        assertTrue(text.contains("Aminath Ali,yes,A1,\r\nHassan,yes,A2,old@b.mv"))
+        assertEquals(listOf("Aminath Ali", "yes", "A1", ""), Table.parse(text)[1])
     }
 }

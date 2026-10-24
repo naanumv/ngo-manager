@@ -38,6 +38,12 @@ import mv.mns.ngo.data.MemberImport
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Table
 import mv.mns.ngo.data.Xlsx
+import mv.mns.ngo.data.MemberUpdate
+import mv.mns.ngo.data.UpdateCheck
+import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.RadioChoices
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.pluralStringResource
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
@@ -59,8 +65,15 @@ fun ImportScreen(
     onImport: (List<ImportRow>) -> Unit,
     /** Checks the ready rows against answers already in the register (on the server). */
     onCheckRegister: suspend (ImportCheck) -> Result<ImportCheck> = { Result.success(it) },
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Every member with all their answers, for "Update existing members". */
+    loadAnswers: suspend () -> Result<List<Pair<Person, Map<String, Any>>>> = { Result.success(everyone.map { it to it.listValues }) },
+    onUpdate: (List<MemberUpdate>) -> Unit = {}
 ) {
+    // "add": new members; "update": answers of members already in the register.
+    var mode by rememberSaveable { mutableStateOf("add") }
+    var replace by rememberSaveable { mutableStateOf(false) }
+    var updateCheck by remember { mutableStateOf<UpdateCheck?>(null) }
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     // Kept in memory only: a whole table can be too big to keep across a screen rotation.
@@ -94,14 +107,27 @@ fun ImportScreen(
     }
 
     // After an import, the checked rows are done: checking again starts from the updated register.
-    LaunchedEffect(result) { if (result != null && result.problem == null) check = null }
+    LaunchedEffect(result) { if (result != null && result.problem == null) { check = null; updateCheck = null } }
 
     Page {
         Heading(stringResource(R.string.import_heading))
         Paragraph(stringResource(R.string.import_intro))
+        Section {
+            RadioChoices(
+                label = stringResource(R.string.import_mode),
+                options = listOf("add" to stringResource(R.string.import_mode_add), "update" to stringResource(R.string.import_mode_update)),
+                selected = mode,
+                enabled = !busy && !checking
+            ) { mode = it; check = null; updateCheck = null }
+            if (mode == "update") {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.import_replace_title), stringResource(R.string.import_replace_description), replace,
+                    !busy && !checking) { replace = it; updateCheck = null }
+            }
+        }
 
         SectionTitle(stringResource(R.string.import_prepare_heading))
-        Paragraph(stringResource(R.string.import_prepare_columns))
+        Paragraph(stringResource(if (mode == "update") R.string.import_prepare_update else R.string.import_prepare_columns))
         Paragraph(stringResource(R.string.import_your_columns, columns.joinToString(", ")))
         Paragraph(stringResource(R.string.import_prepare_answers))
         OutlinedButton(
@@ -120,12 +146,12 @@ fun ImportScreen(
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) { Text(stringResource(R.string.import_choose_file)) }
-            TextInput(pasted, { pasted = it; check = null }, stringResource(R.string.import_paste),
+            TextInput(pasted, { pasted = it; check = null; updateCheck = null }, stringResource(R.string.import_paste),
                 kind = InputKind.Lines, help = stringResource(R.string.import_paste_help), enabled = !busy)
         } else {
             Paragraph(stringResource(R.string.import_file_name, fileName.orEmpty()))
             TextButton(
-                onClick = { fileName = null; fileTable = null; check = null; status = null },
+                onClick = { fileName = null; fileTable = null; check = null; updateCheck = null; status = null },
                 enabled = !busy,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Text(stringResource(R.string.import_remove_file)) }
@@ -136,12 +162,18 @@ fun ImportScreen(
                 val table = fileTable ?: Table.parse(pasted)
                 status = null
                 check = null
+                updateCheck = null
                 checking = true
-                val inFile = MemberImport.check(form, table, everyone, nameColumns, activeColumns, setOf(yesWord), setOf(noWord))
                 scope.launch {
-                    onCheckRegister(inFile)
-                        .onSuccess { check = it }
-                        .onFailure { status = R.string.import_check_failed }
+                    if (mode == "update") {
+                        loadAnswers()
+                            .onSuccess { updateCheck = MemberImport.checkUpdate(form, table, it, nameColumns, replace, setOf(yesWord), setOf(noWord)) }
+                            .onFailure { status = R.string.import_check_failed }
+                    } else {
+                        onCheckRegister(MemberImport.check(form, table, everyone, nameColumns, activeColumns, setOf(yesWord), setOf(noWord)))
+                            .onSuccess { check = it }
+                            .onFailure { status = R.string.import_check_failed }
+                    }
                     checking = false
                 }
             },
@@ -171,13 +203,43 @@ fun ImportScreen(
             }
         }
 
+        updateCheck?.let { found ->
+            SectionTitle(stringResource(R.string.import_check_heading))
+            if (found.noKeyColumn) {
+                StatusText(stringResource(R.string.import_no_key_column), isError = true)
+            } else {
+                val rowsWithProblems = found.problems.map { it.line }.distinct().size
+                StatusText(
+                    if (rowsWithProblems == 0) pluralStringResource(R.plurals.import_update_ready, found.updates.size, found.updates.size)
+                    else stringResource(R.string.import_update_some, pluralStringResource(R.plurals.import_update_ready, found.updates.size, found.updates.size), rowsWithProblems),
+                    isError = found.updates.isEmpty()
+                )
+                Paragraph(stringResource(R.string.import_found_by, found.keyColumn.orEmpty()))
+            }
+            if (found.unusedColumns.isNotEmpty()) {
+                Paragraph(stringResource(R.string.import_unused_columns, found.unusedColumns.joinToString(", ")))
+            }
+            UpdateRows(form, found.updates)
+            ProblemRows(found.problems)
+            if (found.updates.isNotEmpty()) {
+                Button(onClick = { onUpdate(found.updates) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(pluralStringResource(R.plurals.import_update_button, found.updates.size, found.updates.size))
+                }
+            }
+        }
+
         when {
             busy -> StatusText(stringResource(R.string.import_working), isError = false)
             result?.problem != null -> StatusText(stringResource(result.problem), isError = true)
             result != null -> {
                 StatusText(
-                    if (result.skipped.isEmpty()) stringResource(R.string.import_done, result.imported)
-                    else stringResource(R.string.import_done_skipped, result.imported, result.skipped.size),
+                    when {
+                        mode == "update" && result.skipped.isEmpty() -> pluralStringResource(R.plurals.import_updated, result.imported, result.imported)
+                        mode == "update" -> stringResource(R.string.import_done_skipped_update,
+                            pluralStringResource(R.plurals.import_updated, result.imported, result.imported), result.skipped.size)
+                        result.skipped.isEmpty() -> stringResource(R.string.import_done, result.imported)
+                        else -> stringResource(R.string.import_done_skipped, result.imported, result.skipped.size)
+                    },
                     isError = false
                 )
                 ProblemRows(result.skipped)
@@ -185,6 +247,31 @@ fun ImportScreen(
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_members))
+        }
+    }
+}
+
+/** Each member an update changes, as one line: "Row 2, Aminath Ali: Email: a@b.mv; Phone: 7771234 → 7779999". */
+@Composable
+private fun UpdateRows(form: MemberForm, updates: List<MemberUpdate>) {
+    if (updates.isEmpty()) return
+    Section {
+        Column {
+            updates.forEachIndexed { index, update ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                val parts = update.changes.mapNotNull { (id, value) ->
+                    val field = form.field(id) ?: return@mapNotNull null
+                    val new = shownValue(field, value).orEmpty()
+                    val old = shownValue(field, update.before[id])
+                    if (old == null) stringResource(R.string.import_change_added, field.label, new)
+                    else stringResource(R.string.import_change_replaced, field.label, old, new)
+                }
+                Text(
+                    stringResource(R.string.import_update_row, update.line, update.person.name, parts.joinToString("; ")),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
         }
     }
 }

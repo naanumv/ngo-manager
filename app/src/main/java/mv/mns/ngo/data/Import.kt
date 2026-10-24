@@ -37,10 +37,23 @@ object Table {
         return rows.filter { r -> r.any { it.isNotEmpty() } }
     }
 
-    /** One line of column names, quoted where needed, ready to paste as a spreadsheet's first row. */
+    /** One line of cells, quoted where needed, as a spreadsheet's row (for example the column names). */
     fun line(cells: List<String>): String =
-        cells.joinToString(",") { if (it.any { c -> c == ',' || c == '"' }) "\"" + it.replace("\"", "\"\"") + "\"" else it }
+        cells.joinToString(",") { if (it.any { c -> c == ',' || c == '"' || c == '\n' }) "\"" + it.replace("\"", "\"\"") + "\"" else it }
 }
+
+/** One member's answers that an update will change: [before] all their answers, [changes] the new ones. */
+data class MemberUpdate(val line: Int, val person: Person, val before: Map<String, Any>, val changes: Map<String, Any>)
+
+data class UpdateCheck(
+    val updates: List<MemberUpdate>,
+    val problems: List<ImportProblem>,
+    val unusedColumns: List<String>,
+    /** The column that tells which member each row is (an ID card number, or the full name). */
+    val keyColumn: String?,
+    /** No column tells which member a row is: nothing can be updated. */
+    val noKeyColumn: Boolean
+)
 
 /** One member ready to import. [line] is the row number people see in their spreadsheet. */
 data class ImportRow(val line: Int, val name: String, val current: Boolean, val answers: Map<String, Any>)
@@ -152,6 +165,93 @@ object MemberImport {
         return ImportCheck(ready, problems, unused, noNameColumn = false)
     }
 
+    /**
+     * Checks a table that updates members already in the register ("Update existing members").
+     * Each row is matched to one member by an identifying column: the first column that is a
+     * unique field (an ID card number), or else the full name. Only the cells that hold something
+     * change anything: an empty cell never erases. With [replace] off, answers a member already has
+     * are kept and only missing ones are filled. [everyone] holds every member with all their answers.
+     */
+    fun checkUpdate(
+        form: MemberForm,
+        table: List<List<String>>,
+        everyone: List<Pair<Person, Map<String, Any>>>,
+        nameColumns: Set<String>,
+        replace: Boolean,
+        extraYes: Set<String> = emptySet(),
+        extraNo: Set<String> = emptySet()
+    ): UpdateCheck {
+        val header = table.firstOrNull().orEmpty().map { it.trim() }
+        val fieldAt = form.inUse.associateWith { field -> header.indexOfFirst { it.equals(field.label.trim(), ignoreCase = true) } }
+            .filterValues { it >= 0 }
+        val keyField = fieldAt.keys.firstOrNull { it.unique }
+        val nameAt = header.indexOfFirst { it.lowercase() in nameColumns }
+        val keyAt = keyField?.let { fieldAt.getValue(it) } ?: nameAt
+        val used = setOf(nameAt) + fieldAt.values
+        val unused = header.filterIndexed { i, h -> i !in used && h.isNotEmpty() }
+        if (keyAt < 0) return UpdateCheck(emptyList(), emptyList(), unused, null, noKeyColumn = true)
+        val keyLabel = keyField?.label ?: header[nameAt]
+
+        val yes = YES + extraYes.map { it.lowercase() }
+        val no = NO + extraNo.map { it.lowercase() }
+        val updates = mutableListOf<MemberUpdate>()
+        val problems = mutableListOf<ImportProblem>()
+        val seen = mutableMapOf<String, Int>() // member id -> first row
+        // Unique answers as they will be after the update, to catch two members ending up with the same one.
+        val taken = mutableMapOf<String, String>() // field + answer -> member id
+        everyone.forEach { (person, values) ->
+            form.inUse.filter { it.unique }.forEach { f -> f.uniqueValue(values[f.id])?.let { taken[f.id + "\u0000" + it] = person.id } }
+        }
+
+        table.drop(1).forEachIndexed { index, cells ->
+            val line = index + 2
+            fun cell(at: Int) = cells.getOrNull(at)?.trim().orEmpty()
+            val key = cell(keyAt)
+            val matches = if (key.isEmpty()) emptyList() else everyone.filter { (person, values) ->
+                if (keyField != null) keyField.uniqueValue(values[keyField.id]) == keyField.uniqueValue(key)
+                else person.name.trim().equals(key, ignoreCase = true)
+            }
+            when {
+                key.isEmpty() -> { problems += ImportProblem(line, R.string.import_problem_no_key, listOf(keyLabel)); return@forEachIndexed }
+                matches.isEmpty() -> { problems += ImportProblem(line, R.string.import_problem_no_member, listOf(keyLabel, key)); return@forEachIndexed }
+                matches.size > 1 -> { problems += ImportProblem(line, R.string.import_problem_many_members, listOf(keyLabel, key)); return@forEachIndexed }
+            }
+            val (person, before) = matches.single()
+            seen[person.id]?.let { first ->
+                problems += ImportProblem(line, R.string.import_problem_member_twice, listOf(person.name, first.toString())); return@forEachIndexed
+            }
+            val rowProblems = mutableListOf<ImportProblem>()
+            val answers = before.toMutableMap()
+            val changes = mutableMapOf<String, Any>()
+            for (field in byDependency(form)) {
+                if (field == keyField) continue
+                val raw = fieldAt[field]?.let { cell(it) }.orEmpty()
+                if (raw.isEmpty() || !form.shows(field, answers)) continue
+                val value = convert(form, field, raw, answers, yes, no)
+                if (value is ImportProblem) { rowProblems += value.copy(line = line); continue }
+                if (value == null || FormField.answerText(value) == FormField.answerText(before[field.id])) continue
+                if (before[field.id] != null && !replace) continue
+                answers[field.id] = value
+                changes[field.id] = value
+            }
+            for (field in form.inUse.filter { it.unique }) {
+                val new = field.uniqueValue(changes[field.id]) ?: continue
+                val holder = taken[field.id + "\u0000" + new]
+                if (holder != null && holder != person.id) {
+                    val other = everyone.firstOrNull { it.first.id == holder }?.first?.name ?: "?"
+                    rowProblems += ImportProblem(line, R.string.import_problem_unique_member, listOf(field.label, other))
+                }
+            }
+            if (rowProblems.isNotEmpty()) { problems += rowProblems; return@forEachIndexed }
+            seen[person.id] = line
+            if (changes.isNotEmpty()) {
+                form.inUse.filter { it.unique }.forEach { f -> f.uniqueValue(changes[f.id])?.let { taken[f.id + "\u0000" + it] = person.id } }
+                updates += MemberUpdate(line, person, before, changes)
+            }
+        }
+        return UpdateCheck(updates, problems, unused, keyLabel, noKeyColumn = false)
+    }
+
     /** The answer as stored, or the problem with it (its line is filled in by the caller). */
     private fun convert(form: MemberForm, field: FormField, raw: String, answers: Map<String, Any>, yes: Set<String>, no: Set<String>): Any? =
         when (field.type) {
@@ -206,5 +306,22 @@ object MemberImport {
             place.getDisplayCountry(Locale.ENGLISH).equals(text, ignoreCase = true) ||
                 place.getDisplayCountry(Locale.getDefault()).equals(text, ignoreCase = true)
         }
+    }
+}
+
+/**
+ * The members register as a CSV file, in the same shape import reads: Full name, Active member, then
+ * the fields. Answers are written as import expects them (dates 2026-10-20, yes or no, countries by
+ * code), so a filled-in copy can be imported back with "Update existing members".
+ */
+object MemberExport {
+    fun csv(fields: List<FormField>, members: List<Pair<Person, Map<String, Any>>>, nameColumn: String, activeColumn: String): String {
+        val lines = mutableListOf(Table.line(listOf(nameColumn, activeColumn) + fields.map { it.label }))
+        members.sortedBy { it.first.name.lowercase() }.forEach { (person, values) ->
+            lines += Table.line(listOf(person.name, if (person.current) "yes" else "no") +
+                fields.map { FormField.answerText(values[it.id]).orEmpty() })
+        }
+        // The mark at the start tells Excel the file is UTF-8, so Dhivehi names show correctly.
+        return "\uFEFF" + lines.joinToString("\r\n") + "\r\n"
     }
 }

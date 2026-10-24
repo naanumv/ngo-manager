@@ -94,7 +94,8 @@ fun MembersListScreen(
     onReload: () -> Unit,
     onBack: () -> Unit,
     /** Shown only while the organisation allows importing, to people who may change members. */
-    onImport: (() -> Unit)? = null
+    onImport: (() -> Unit)? = null,
+    onExport: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
@@ -156,6 +157,11 @@ fun MembersListScreen(
                         PersonRows(form, shownFormer, returnTo, onOpen)
                     }
                 }
+            }
+        }
+        if (onExport != null && state is MembersList.Loaded && state.list.isNotEmpty()) {
+            OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.export_button))
             }
         }
         if (onImport != null) {

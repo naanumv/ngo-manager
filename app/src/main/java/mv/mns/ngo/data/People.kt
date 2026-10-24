@@ -254,6 +254,34 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         ActionResult.Done
     }
 
+    /** Every member with all the answers the reader may see (list and private parts), for updating and exporting. */
+    suspend fun everyoneWithAnswers(orgId: String, list: List<Person>): Result<List<Pair<Person, Map<String, Any>>>> = runCatching {
+        coroutineScope {
+            list.map { person -> async { person to (person.listValues + valuesOf(privatePart(orgId, person.id).get(Source.SERVER).await())) } }.awaitAll()
+        }
+    }
+
+    /**
+     * Saves checked updates, one member at a time through [save], so unique answers, the member's
+     * history and the activity history work exactly as when a member is changed by hand.
+     * Returns how many were updated, and the rows refused (for example a unique answer taken meanwhile).
+     */
+    suspend fun applyUpdates(orgId: String, form: MemberForm, updates: List<MemberUpdate>, everyone: List<Person>, actor: Actor): ImportResult {
+        var done = 0
+        val refused = mutableListOf<ImportProblem>()
+        for (update in updates) {
+            val person = update.person
+            when (val result = save(orgId, form, person, update.before, person.name, person.current, update.before + update.changes,
+                everyone, actor, person.leftReason)) {
+                ActionResult.Done -> done++
+                is ActionResult.Problem ->
+                    if (result.field == null) return ImportResult(done, refused, result.message)
+                    else refused += ImportProblem(update.line, result.message, result.args)
+            }
+        }
+        return ImportResult(done, refused, null)
+    }
+
     /**
      * Checks the rows an import found ready against the answers already in the register: a unique
      * answer another member has (for example an ID card number) moves that row to the problems, so

@@ -15,6 +15,10 @@ import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.ImportResult
+import mv.mns.ngo.data.MemberExport
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.PeopleSource
@@ -58,6 +62,29 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
     var focusField by remember { mutableStateOf<String?>(null) }
     var importResult by remember { mutableStateOf<ImportResult?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val exportName = context.getString(R.string.export_file_name, membership.name ?: "members")
+    // Export: the register as a CSV file (opens in Excel and Google Sheets), saved where the person
+    // chooses. Its columns match import, so a column can be filled in and the file imported back.
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val list = (state as? MembersList.Loaded)?.list.orEmpty()
+        busy = true
+        notice = null
+        scope.launch {
+            val rows = if (canSeeDetails) source.everyoneWithAnswers(orgId, list) else Result.success(list.map { it to it.listValues })
+            notice = rows.fold(
+                onSuccess = { members ->
+                    val fields = if (canSeeDetails) form.inUse else form.listFields
+                    val text = MemberExport.csv(fields, members, context.getString(R.string.member_name), context.getString(R.string.member_current_title))
+                    runCatching { context.contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray(Charsets.UTF_8)) } }
+                        .fold({ Notice(R.string.export_done, isError = false, args = listOf(members.size.toString())) }, { Notice(R.string.export_failed) })
+                },
+                onFailure = { Notice(messageForDatabaseError(it)) }
+            )
+            busy = false
+        }
+    }
 
     LaunchedEffect(reload) {
         val loadedForm = source.form(orgId)
@@ -104,6 +131,7 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                 form = form, state = state, canEdit = canEdit, canSetUp = canSetUp, notice = notice, returnTo = returnTo,
                 onAdd = { go(Place.Edit(null)) },
                 onImport = if (canEdit && form.importOn) ({ importResult = null; go(Place.Import) }) else null,
+                onExport = { exportFile.launch(exportName) },
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
                 onSetUp = { focusField = null; go(Place.SetUp) },
                 onReload = { state = MembersList.Loading; reload++ },
@@ -201,7 +229,17 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                 onCheckRegister = { found ->
                     source.checkAgainstRegister(orgId, form, found, (state as? MembersList.Loaded)?.list.orEmpty())
                 },
-                onBack = { go(Place.List) }
+                onBack = { go(Place.List) },
+                loadAnswers = { source.everyoneWithAnswers(orgId, (state as? MembersList.Loaded)?.list.orEmpty()) },
+                onUpdate = { updates ->
+                    busy = true
+                    importResult = null
+                    scope.launch {
+                        importResult = source.applyUpdates(orgId, form, updates, (state as? MembersList.Loaded)?.list.orEmpty(), actor)
+                        busy = false
+                        reload++
+                    }
+                }
             )
         }
         is Place.Field -> {

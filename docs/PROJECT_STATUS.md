@@ -192,10 +192,17 @@ Working name "NGO Manager"; the final visible name is still open.
    people.setup, other settings org.manage); "Who can do what" screen; Position and Language are
    drop-downs (ui/Choices.kt DropDownChoice, Android's own list dialog); list screens keep their
    heading and main button fixed at the top (Page(top = ...)).
-   Done 2026-10-24 (build 50): the agreed design below; Who can do what shows counts and opens
+   Done 2026-10-24 (build 51): the agreed design below; Who can do what shows counts and opens
    each permission with everyone as checkboxes (personal permissions change there; ones from a
    position are said and changed in Positions); the Menu shows "Your access in <organisation>";
    removing a position turns its permissions into personal ones; plurals ("1 person").
+   Done 2026-10-24 (build 52): import "Update members already in the register" (MemberImport.
+   checkUpdate: members found by the first unique-field column, else Full name; only filled cells
+   change; "also replace answers" off by default; each change shown per row before saving; saved
+   one member at a time through PeopleSource.save, so unique answers and histories work as by hand);
+   "Export members" (CSV, UTF-8 for Excel; same columns as import, so a filled copy imports back).
+   Next: activities log (choices, not typing: kind, how involved, date, partner, members and
+   guests, place; repeat a past activity; linked sessions for the report).
    Agreed 2026-10-24: each access entry keeps its position and its own
    "extras" (permissions given personally) separately; what a person can do = the position's
    permissions + their extras. Editing a position updates everyone in it automatically (the
