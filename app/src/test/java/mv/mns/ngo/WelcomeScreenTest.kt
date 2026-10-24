@@ -50,11 +50,11 @@ class WelcomeScreenTest {
     }
 
     @Test
-    fun languagesAreRadioButtonsAndChoosingOneSelectsIt() {
+    fun theLanguageIsADropDownAndChoosingOneSelectsIt() {
         val picked = mutableListOf<String>()
         show(onSelect = { picked += it })
-        compose.onNode(hasText("English") and isRadioButton).assertIsSelected()
-        compose.onNode(hasText("ދިވެހި") and isRadioButton).assertIsNotSelected().performScrollTo().performClick()
+        compose.onNode(hasText("Language") and hasText("English")).assertExists()
+        assertEquals(listOf("English", "ދިވެހި"), compose.chooseFromDropDown("Language", "ދިވެހި"))
         assertEquals(listOf("dv"), picked)
     }
 
@@ -62,7 +62,7 @@ class WelcomeScreenTest {
     fun choosingTheCurrentLanguageDoesNothing() {
         val picked = mutableListOf<String>()
         show(onSelect = { picked += it })
-        compose.onNode(hasText("English") and isRadioButton).performScrollTo().performClick()
+        compose.chooseFromDropDown("Language", "English")
         assertEquals(emptyList<String>(), picked)
     }
 

@@ -269,7 +269,6 @@ fun MenuScreen(person: SignedInPerson, onSignOut: () -> Unit, onBack: () -> Unit
     Page {
         PageHeading(stringResource(R.string.menu_heading))
         SignedInAs(person)
-        SectionTitle(stringResource(R.string.language_heading))
         LanguageChoice(Languages.current(), Languages::select)
         SectionTitle(stringResource(R.string.menu_account_heading))
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

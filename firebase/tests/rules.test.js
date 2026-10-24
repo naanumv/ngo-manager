@@ -155,11 +155,22 @@ describe("members and permissions", () => {
     await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/unique/idcard_abc`)));
   });
 
-  it("settings are readable by everyone in the organisation, changed only with org.manage", async () => {
+  it("settings are readable by everyone in the organisation; the member form needs people.setup, others org.manage", async () => {
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/memberForm`)));
     await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/settings/memberForm`)));
     await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/settings/memberForm`), { fields: [], ...stamp(treasurer) }));
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/memberForm`), { fields: [], ...stamp(owner) }));
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      account(member.email, { permissions: ["people.setup"] })));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/memberForm`), { fields: [], ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/positions`), { positions: [], ...stamp(member) }));
+  });
+
+  it("access.view sees who has access but cannot change it", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      account(member.email, { permissions: ["access.view"] })));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/accounts`)));
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/accounts/${formerMember.email}`), { active: true, ...stamp(member) }));
   });
 
   it("member records are deleted only with people.delete, even by editors", async () => {

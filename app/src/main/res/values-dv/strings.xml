@@ -142,8 +142,8 @@
     <string name="perm_people_edit_description">މެމްބަރުން އިތުރުކުރުމާއި ހުރިހާ މަޢުލޫމާތެއް އަޕްޑޭޓްކުރުން. ބެލުންވެސް ހިމެނޭ.</string>
     <string name="perm_history_title">ކަންކަމުގެ ތާރީޚު ބެލުން</string>
     <string name="perm_history_description">އެޕްގައި ގެނެވުނު ކޮންމެ ބަދަލެއް: ކާކު، ކޮން ބަދަލެއް، ކޮންއިރަކު.</string>
-    <string name="perm_org_title">ޖަމްޢިއްޔާގެ ޕްރޮފައިލް ހިންގުން</string>
-    <string name="perm_org_description">ޖަމްޢިއްޔާގެ ޕްރޮފައިލާއި ސެޓިންގްސް ބަދަލުކުރުން، މެމްބަރުންގެ ފޯމުފަދަ.</string>
+    <string name="perm_org_title">ޖަމްޢިއްޔާގެ ސެޓިންގްސް ބެލެހެއްޓުން</string>
+    <string name="perm_org_description">މަޤާމުތައް ސެޓަޕް ކުރުން، އަދި ފަހުން ޖަމްޢިއްޔާގެ ޕްރޮފައިލް.</string>
 
     <!-- Members register -->
     <string name="members_heading">މެމްބަރުން</string>
@@ -393,4 +393,19 @@
     <string name="history_position_saved">%1$s، %2$s މަޤާމު ރައްކާ ކުރެއްވި.</string>
     <string name="history_position_saved_applied">%1$s، %2$s މަޤާމު ރައްކާކޮށް، މި ބޭފުޅުންގެ ހުއްދަތައް ބަދަލު ކުރެއްވި: %3$s.</string>
     <string name="history_position_removed">%1$s، %2$s މަޤާމު ނައްތާލެއްވި.</string>
+    <string name="perm_people_setup_title">މެންބަރުންގެ ރަޖިސްޓަރީ ސެޓަޕް ކުރުން</string>
+    <string name="perm_people_setup_description">މެންބަރުންގެ ފޯމު ބަދަލު ކުރުން: ސުވާލުތައް، ލިސްޓުގައި ދައްކާ އެއްޗެހި، ދޫކޮށްލާ ސަބަބުތައް، އަދި އިމްޕޯޓް ކުރުން.</string>
+    <string name="perm_access_view_title">އެޕް ބޭނުންކުރެވޭ ބޭފުޅުން ބެލުން</string>
+    <string name="perm_access_view_description">ސައިން އިން ވެވޭ ބޭފުޅުންނާއި ކޮންމެ ބޭފުޅަކަށް ކުރެވޭނެ ކަންތައް ބެލުން، އެއްވެސް އެއްޗެއް ބަދަލު ނުކޮށް.</string>
+    <string name="perm_area_members">މެންބަރުން</string>
+    <string name="perm_area_access">އެޕް ބޭނުންކުރެވޭ ބޭފުޅުން</string>
+    <string name="perm_area_organisation">ޖަމްޢިއްޔާ</string>
+    <string name="perm_area_count">%2$d ގެ ތެރެއިން %1$d އިޚްތިޔާރު ކުރެވިފައި</string>
+    <string name="perm_area_open">ހުޅުވިފައި</string>
+    <string name="perm_area_closed">ބަންދު</string>
+    <string name="access_intro_view">%1$s އަށް ސައިން އިން ވެވޭ ބޭފުޅުންނާއި، ކޮންމެ ބޭފުޅަކަށް ކުރެވޭނެ ކަންތައް.</string>
+    <string name="who_can_heading">ކާކަށް ކޮން ކަމެއް ކުރެވޭތޯ</string>
+    <string name="who_can_owners">އޯނަރުންނަށް ހުރިހާ ކަމެއް ކުރެވޭނެ: %1$s.</string>
+    <string name="who_can_no_owners">އެކްޓިވް އެކްސެސް ލިބިފައިވާ އޯނަރެއް ނެތް.</string>
+    <string name="who_can_only_owners">އޯނަރުންނަށް ހަމައެކަނި</string>
 </resources>

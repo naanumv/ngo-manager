@@ -77,7 +77,7 @@ fun SignedInArea(
     if (menu) {
         BackHandler { menu = false; backFromMenu = true }
         MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true })
-    } else if (current != null && tool == TOOL_ACCESS && current.can(Permission.ManageAccess.id)) {
+    } else if (current != null && tool == TOOL_ACCESS && canSeeAccess(current)) {
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {
         MembersArea(people, current, actor, onBack = leaveTool)
@@ -122,13 +122,15 @@ private const val TOOL_MEMBERS = "members"
 private const val TOOL_ACCESS = "access"
 private const val TOOL_HISTORY = "history"
 
+private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m.can(Permission.ViewAccess.id)
+
 private fun canSeeMembers(m: Membership) =
     m.can(Permission.ListPeople.id) || m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
 
 /** The tools this person may use, in the order they appear on Home. */
 private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = buildList {
     if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
-    if (m.can(Permission.ManageAccess.id)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
+    if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
     if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
 }
 

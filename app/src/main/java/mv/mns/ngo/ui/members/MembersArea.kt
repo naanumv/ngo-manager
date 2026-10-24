@@ -42,7 +42,7 @@ private sealed interface Place {
 fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBack: () -> Unit) {
     val canEdit = membership.can(Permission.EditPeople.id)
     val canSeeDetails = canEdit || membership.can(Permission.ViewPeople.id)
-    val canSetUp = membership.can(Permission.ManageOrganisation.id)
+    val canSetUp = membership.can(Permission.SetUpMembers.id)
     val canDelete = membership.can(Permission.DeletePeople.id)
     val orgId = membership.orgId
 

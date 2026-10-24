@@ -143,8 +143,8 @@
     <string name="perm_people_edit_description">Add members and update everything about them. Includes seeing them.</string>
     <string name="perm_history_title">See the activity history</string>
     <string name="perm_history_description">See every change made in the app: who changed what, and when.</string>
-    <string name="perm_org_title">Manage the organisation\'s profile</string>
-    <string name="perm_org_description">Change the organisation\'s profile and settings, such as the member form.</string>
+    <string name="perm_org_title">Manage the organisation\'s settings</string>
+    <string name="perm_org_description">Set up positions and, later, the organisation\'s profile.</string>
 
     <!-- Members register -->
     <string name="members_heading">Members</string>
@@ -394,4 +394,19 @@
     <string name="history_position_saved">%1$s saved the position %2$s.</string>
     <string name="history_position_saved_applied">%1$s saved the position %2$s and updated the permissions of: %3$s.</string>
     <string name="history_position_removed">%1$s removed the position %2$s.</string>
+    <string name="perm_people_setup_title">Set up the members register</string>
+    <string name="perm_people_setup_description">Change the member form: its fields, what the list shows, reasons for leaving, and importing.</string>
+    <string name="perm_access_view_title">See who has access</string>
+    <string name="perm_access_view_description">See who may sign in and what each person can do, without changing anything.</string>
+    <string name="perm_area_members">Members</string>
+    <string name="perm_area_access">People with access</string>
+    <string name="perm_area_organisation">Organisation</string>
+    <string name="perm_area_count">%1$d of %2$d chosen</string>
+    <string name="perm_area_open">open</string>
+    <string name="perm_area_closed">closed</string>
+    <string name="access_intro_view">People who may sign in to %1$s, and what each can do.</string>
+    <string name="who_can_heading">Who can do what</string>
+    <string name="who_can_owners">Owners can do everything: %1$s.</string>
+    <string name="who_can_no_owners">No owner has active access.</string>
+    <string name="who_can_only_owners">Only owners</string>
 </resources>

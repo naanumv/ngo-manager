@@ -53,13 +53,14 @@ fun PositionsScreen(
     onBack: () -> Unit
 ) {
     val returnFocus = remember { FocusRequester() }
-    Page {
+    Page(top = {
         Heading(stringResource(R.string.positions_heading))
-        Text(stringResource(R.string.positions_intro), style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         Button(onClick = onAdd, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.positions_add))
         }
+    }) {
+        Text(stringResource(R.string.positions_intro), style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
@@ -144,14 +145,7 @@ fun PositionEditScreen(
             }
         }
         SectionTitle(stringResource(R.string.position_permissions_heading))
-        Section {
-            Permission.entries.forEachIndexed { index, permission ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                CheckRow(stringResource(permission.title), stringResource(permission.description), permission.id in chosen, !busy) { on ->
-                    chosen = if (on) chosen + permission.id else chosen - permission.id
-                }
-            }
-        }
+        PermissionChecks(chosen, enabled = !busy) { chosen = it }
         if (existing != null && peopleInIt > 0) {
             Section {
                 CheckRow(stringResource(R.string.position_apply_title, peopleInIt), stringResource(R.string.position_apply_description),

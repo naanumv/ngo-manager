@@ -99,13 +99,14 @@ fun MembersListScreen(
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
     var reasonFilter by rememberSaveable { mutableStateOf("") }
-    Page {
+    Page(top = {
         Heading(stringResource(R.string.members_heading))
         if (canEdit) {
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.members_add))
             }
         }
+    }) {
         if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         when (state) {
             MembersList.Loading -> StatusText(stringResource(R.string.working), isError = false)

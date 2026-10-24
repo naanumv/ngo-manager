@@ -45,7 +45,6 @@ fun WelcomeScreen(
     Page {
         Hero()
         signIn()
-        SectionTitle(stringResource(R.string.language_heading))
         LanguageChoice(selectedLanguage, onSelectLanguage)
         SectionTitle(stringResource(R.string.welcome_highlights))
         Section {

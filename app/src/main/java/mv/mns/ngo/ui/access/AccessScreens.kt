@@ -31,7 +31,7 @@ import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.AccessInput
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Position
-import mv.mns.ngo.ui.RadioChoices
+import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
@@ -63,25 +63,31 @@ fun AccessListScreen(
     state: AccessList,
     notice: Notice?,
     returnTo: String?,
-    onAdd: () -> Unit,
+    /** Adding and changing people; null for people who may only see the list. */
+    onAdd: (() -> Unit)?,
     onOpen: (AccessEntry) -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit,
     positions: List<Position> = emptyList(),
+    /** Opens "Who can do what". */
+    onWhoCan: (() -> Unit)? = null,
     /** Opens the organisation's positions; only for people who may manage the organisation. */
     onPositions: (() -> Unit)? = null
 ) {
-    Page {
+    Page(top = {
         Heading(stringResource(R.string.access_heading))
+        if (onAdd != null) {
+            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.access_add))
+            }
+        }
+    }) {
         Text(
-            stringResource(R.string.access_intro, orgName),
+            stringResource(if (onAdd != null) R.string.access_intro else R.string.access_intro_view, orgName),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
-        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.access_add))
-        }
         if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
 
         SectionTitle(stringResource(R.string.access_everyone))
@@ -95,7 +101,12 @@ fun AccessListScreen(
                     }
                 }
             }
-            is AccessList.Loaded -> PeopleRows(state.list, myEmail, returnTo, positions, onOpen)
+            is AccessList.Loaded -> PeopleRows(state.list, myEmail, returnTo, positions, if (onAdd != null) onOpen else null)
+        }
+        if (onWhoCan != null) {
+            OutlinedButton(onClick = onWhoCan, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.who_can_heading))
+            }
         }
         if (onPositions != null) {
             OutlinedButton(onClick = onPositions, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -110,7 +121,7 @@ fun AccessListScreen(
 }
 
 @Composable
-private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: String?, positions: List<Position>, onOpen: (AccessEntry) -> Unit) {
+private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: String?, positions: List<Position>, onOpen: ((AccessEntry) -> Unit)?) {
     val returnFocus = remember { FocusRequester() }
     Section {
         list.forEachIndexed { index, entry ->
@@ -130,7 +141,8 @@ private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: Strin
                     .heightIn(min = 56.dp)
                     .then(if (entry.email == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
                     .then(
-                        if (isMe) Modifier.readAsOne(entry.email, detail)
+                        // Rows open only for people who may change access; others read each row as one line.
+                        if (isMe || onOpen == null) Modifier.readAsOne(entry.email, detail)
                         else Modifier.clickable(onClickLabel = changeLabel, role = Role.Button) { onOpen(entry) }
                     )
                     .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -245,10 +257,9 @@ fun AccessEditScreen(
                 }
             }
             if (positions.isNotEmpty()) {
-                SectionTitle(stringResource(R.string.access_position_heading))
                 Section {
-                    RadioChoices(
-                        label = null,
+                    DropDownChoice(
+                        label = stringResource(R.string.access_position_heading),
                         options = listOf("" to stringResource(R.string.access_no_position)) + positions.map { it.id to it.name },
                         selected = position,
                         enabled = !busy
@@ -264,17 +275,7 @@ fun AccessEditScreen(
             }
             if (!owner) {
                 SectionTitle(stringResource(R.string.access_permissions_heading))
-                Section {
-                    Permission.entries.forEachIndexed { index, permission ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        CheckRow(
-                            title = stringResource(permission.title),
-                            description = stringResource(permission.description),
-                            checked = permission.id in chosen,
-                            enabled = !busy
-                        ) { on -> chosen = if (on) chosen + permission.id else chosen - permission.id }
-                    }
-                }
+                PermissionChecks(chosen, enabled = !busy) { chosen = it }
             }
             Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))

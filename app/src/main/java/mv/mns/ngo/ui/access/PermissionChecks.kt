@@ -1,0 +1,73 @@
+package mv.mns.ngo.ui.access
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import mv.mns.ngo.R
+import mv.mns.ngo.data.Permission
+import mv.mns.ngo.data.PermissionArea
+import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.Section
+
+/**
+ * Permissions grouped by part of the app (Members, People with access, Organisation; Finance
+ * later). Each group is one button saying how many are chosen ("Members: 2 of 5 chosen") that
+ * opens its checkboxes, so the page stays short however many permissions the app gets.
+ */
+@Composable
+fun PermissionChecks(chosen: List<String>, enabled: Boolean, onChange: (List<String>) -> Unit) {
+    PermissionArea.entries.forEach { area ->
+        val inArea = Permission.entries.filter { it.area == area }
+        var open by rememberSaveable(area.name) { mutableStateOf(false) }
+        val count = inArea.count { it.id in chosen }
+        val title = stringResource(area.title)
+        val state = stringResource(if (open) R.string.perm_area_open else R.string.perm_area_closed)
+        Section {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clickable(role = Role.Button) { open = !open }
+                    .semantics {
+                        heading()
+                        stateDescription = state
+                        if (open) collapse { open = false; true } else expand { open = true; true }
+                    }
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.perm_area_count, count, inArea.size), style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (open) {
+                inArea.forEach { permission ->
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(stringResource(permission.title), stringResource(permission.description), permission.id in chosen, enabled) { on ->
+                        onChange(if (on) chosen + permission.id else chosen - permission.id)
+                    }
+                }
+            }
+        }
+    }
+}

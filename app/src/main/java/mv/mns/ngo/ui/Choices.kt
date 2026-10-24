@@ -205,3 +205,33 @@ fun ChoicePage(
         }
     }
 }
+
+/**
+ * A drop-down: one button that says the field and the current choice ("Position: Treasurer.
+ * Choose") and opens Android's own list of choices, which every screen reader reads as a list of
+ * radio buttons. Used where a list of choices would make the page long (positions, language).
+ * [options] are (value, words); the words may carry a language for the screen reader's voice.
+ */
+@Composable
+fun DropDownChoice(
+    label: String,
+    options: List<Pair<String, CharSequence>>,
+    selected: String?,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    onSelect: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val cancel = stringResource(R.string.cancel)
+    val shown = options.firstOrNull { it.first == selected }?.second?.toString() ?: stringResource(R.string.field_not_chosen)
+    ChoiceButton(label, shown, enabled, error = null, modifier = modifier) {
+        android.app.AlertDialog.Builder(context)
+            .setTitle(label)
+            .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == selected }) { dialog, which ->
+                dialog.dismiss()
+                if (options[which].first != selected) onSelect(options[which].first)
+            }
+            .setNegativeButton(cancel, null)
+            .show()
+    }
+}

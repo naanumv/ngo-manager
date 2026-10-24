@@ -13,18 +13,27 @@ import java.util.Locale
  * (firebase/firestore.rules, can(org, '<id>')), so the app only offers what is really enforced.
  * New modules add their permissions here and in the rules together.
  */
-enum class Permission(val id: String, val title: Int, val description: Int) {
-    ManageAccess("access.manage", R.string.perm_access_title, R.string.perm_access_description),
-    ListPeople("people.list", R.string.perm_people_list_title, R.string.perm_people_list_description),
-    ViewPeople("people.view", R.string.perm_people_view_title, R.string.perm_people_view_description),
-    EditPeople("people.edit", R.string.perm_people_edit_title, R.string.perm_people_edit_description),
-    DeletePeople("people.delete", R.string.perm_people_delete_title, R.string.perm_people_delete_description),
-    ViewHistory("audit.view", R.string.perm_history_title, R.string.perm_history_description),
-    ManageOrganisation("org.manage", R.string.perm_org_title, R.string.perm_org_description);
+enum class Permission(val id: String, val area: PermissionArea, val title: Int, val description: Int) {
+    ListPeople("people.list", PermissionArea.Members, R.string.perm_people_list_title, R.string.perm_people_list_description),
+    ViewPeople("people.view", PermissionArea.Members, R.string.perm_people_view_title, R.string.perm_people_view_description),
+    EditPeople("people.edit", PermissionArea.Members, R.string.perm_people_edit_title, R.string.perm_people_edit_description),
+    DeletePeople("people.delete", PermissionArea.Members, R.string.perm_people_delete_title, R.string.perm_people_delete_description),
+    SetUpMembers("people.setup", PermissionArea.Members, R.string.perm_people_setup_title, R.string.perm_people_setup_description),
+    ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
+    ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
+    ViewHistory("audit.view", PermissionArea.Organisation, R.string.perm_history_title, R.string.perm_history_description),
+    ManageOrganisation("org.manage", PermissionArea.Organisation, R.string.perm_org_title, R.string.perm_org_description);
 
     companion object {
         fun byId(id: String): Permission? = entries.firstOrNull { it.id == id }
     }
+}
+
+/** The parts of the app permissions belong to, so long lists stay grouped (finance will be one more). */
+enum class PermissionArea(val title: Int) {
+    Members(R.string.perm_area_members),
+    Access(R.string.perm_area_access),
+    Organisation(R.string.perm_area_organisation)
 }
 
 /** One person's access to the organisation, keyed by the email they sign in with. */

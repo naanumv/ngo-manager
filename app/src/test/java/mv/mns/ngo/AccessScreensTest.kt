@@ -20,6 +20,7 @@ import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.ui.access.AccessEditScreen
 import mv.mns.ngo.ui.access.PositionEditScreen
+import mv.mns.ngo.ui.access.WhoCanScreen
 import mv.mns.ngo.ui.access.PositionsScreen
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.ui.access.AccessList
@@ -51,6 +52,8 @@ class AccessScreensTest {
 
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
     private fun check(text: String) = compose.onNode(hasText(text) and isToggleable())
+    /** Opens a group of permissions ("Members", "People with access", "Organisation"). */
+    private fun open(group: String) = compose.onNode(hasText(group) and hasClickAction()).performScrollTo().performClick()
 
     private fun showList() {
         compose.setContent {
@@ -98,6 +101,8 @@ class AccessScreensTest {
     fun addingSavesTheLowerCaseEmailAndTheChosenPermissions() {
         showEdit(null)
         compose.type("Their email", "  New@BVISM.mv ")
+        open("Members")
+        open("Organisation")
         check("See member details").performScrollTo().performClick()
         check("See the activity history").performScrollTo().performClick()
         tap("Add")
@@ -107,6 +112,9 @@ class AccessScreensTest {
     @Test
     fun permissionsAreRealCheckboxes() {
         showEdit(treasurer)
+        compose.onNodeWithText("1 of 5 chosen").assertExists()
+        open("Members")
+        open("People with access")
         check("See member details").assertIsOn()
         check("Manage who has access to the app").assertIsOff()
         check("Can use the app").assertIsOn()
@@ -174,8 +182,9 @@ class AccessScreensTest {
             }
         }
         compose.type("Their email", "new@bvism.mv")
-        compose.onNode(hasText("Treasurer") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(listOf("No position", "Treasurer"), compose.chooseFromDropDown("Position", "Treasurer"))
         compose.onNodeWithText("The permissions for Treasurer are ticked below. You can still change them.").assertExists()
+        open("Organisation")
         check("See the activity history").performScrollTo().performClick()
         tap("Add")
         assertEquals(listOf(AccessEntry("new@bvism.mv", true, false, listOf("people.view"), position = "pos_t")), saved)
@@ -190,6 +199,7 @@ class AccessScreensTest {
                     onSave = { p, apply -> result = p to apply }, onRemove = {}, onCancel = {})
             }
         }
+        open("People with access")
         check("Manage who has access to the app").performScrollTo().performClick()
         check("Also give these permissions to the 2 people in this position").performScrollTo().performClick()
         tap("Save")
@@ -204,5 +214,27 @@ class AccessScreensTest {
         }
         compose.onNode(hasText("Positions") and isHeading).assertExists()
         compose.onNodeWithText("Can: See member details, See the activity history. People in it: 3").assertExists()
+    }
+
+    @Test
+    fun seeingWhoHasAccessDoesNotAllowChanging() {
+        compose.setContent {
+            NgoTheme {
+                AccessListScreen("BVISM", "viewer@bvism.mv", AccessList.Loaded(listOf(me, treasurer)), null, null,
+                    onAdd = null, onOpen = { opened += it.email }, onReload = {}, onBack = {}, onWhoCan = { opened += "who" })
+            }
+        }
+        compose.onAllNodesWithText("Add a person").assertCountEquals(0)
+        compose.onNode(hasText("treasurer@bvism.mv") and hasClickAction()).assertDoesNotExist()
+        tap("Who can do what")
+        assertEquals(listOf("who"), opened)
+    }
+
+    @Test
+    fun whoCanDoWhatNamesThePeopleForEachPermission() {
+        compose.setContent { NgoTheme { WhoCanScreen(listOf(me, treasurer, former), onBack = {}) } }
+        compose.onNodeWithText("Owners can do everything: owner@bvism.mv.").assertExists()
+        compose.onNode(hasContentDescription("See member details. treasurer@bvism.mv")).assertExists()
+        compose.onNode(hasContentDescription("Delete member records added by mistake. Only owners")).assertExists()
     }
 }

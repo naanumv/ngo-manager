@@ -28,6 +28,7 @@ private sealed interface Place {
     data class Edit(val entry: AccessEntry?) : Place
     data object Positions : Place
     data class PositionEdit(val position: Position?) : Place
+    data object WhoCan : Place
 }
 
 /**
@@ -52,6 +53,8 @@ fun AccessArea(
     var returnToPosition by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val canManagePositions = membership.can(Permission.ManageOrganisation.id)
+    // People with only "See who has access" get the list without anything to change.
+    val canManage = membership.can(Permission.ManageAccess.id)
 
     LaunchedEffect(reload) {
         positionsSource.list(membership.orgId).getOrNull()?.let { positions = it }
@@ -86,13 +89,18 @@ fun AccessArea(
                 state = state,
                 notice = notice,
                 returnTo = returnTo,
-                onAdd = { go(Place.Edit(null)) },
+                onAdd = if (canManage) ({ go(Place.Edit(null)) }) else null,
                 onOpen = { go(Place.Edit(it)) },
                 onReload = { state = AccessList.Loading; reload++ },
                 onBack = onBack,
                 positions = positions,
-                onPositions = if (canManagePositions) ({ returnToPosition = null; go(Place.Positions) }) else null
+                onPositions = if (canManagePositions && canManage) ({ returnToPosition = null; go(Place.Positions) }) else null,
+                onWhoCan = { go(Place.WhoCan) }
             )
+        }
+        Place.WhoCan -> {
+            BackHandler { go(Place.List) }
+            WhoCanScreen(everyone, onBack = { go(Place.List) })
         }
         is Place.Edit -> {
             val close = { returnTo = shown.entry?.email; go(Place.List) }

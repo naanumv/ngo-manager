@@ -53,24 +53,46 @@ import androidx.compose.ui.unit.dp
  * cuts anything off.
  */
 @Composable
-fun Page(content: @Composable ColumnScope.() -> Unit) {
+fun Page(
+    /**
+     * Kept in place above the scrolling part: the page's heading and its main action (like Add),
+     * reachable at once from anywhere on the page, as in Gmail or Telegram.
+     */
+    top: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     // A plain coloured background, not Material's Surface: Surface marks a reading group, and
     // screen readers other than TalkBack (Jieshuo) then read its parts out of order.
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = 16.dp, vertical = 24.dp)
-            ) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                if (top != null) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                            content = top
+                        )
+                    }
+                }
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                    content = content
-                )
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = if (top != null) 16.dp else 24.dp)
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                        content = content
+                    )
+                }
             }
         }
     }
