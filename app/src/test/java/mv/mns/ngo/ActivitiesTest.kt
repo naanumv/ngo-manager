@@ -41,7 +41,12 @@ class ActivitiesTest {
     private val settings = ActivitySettings(partners = listOf("Elections Commission", "Addu City Council"), places = listOf("Hithadhoo"))
     private val members = listOf(Person("p1", "Aminath Ali"), Person("p2", "Hassan Moosa"))
 
-    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+    /** Taps a button; buttons in a page's fixed top area are not in the scrolling part, so they are not scrolled to. */
+    private fun tap(text: String) {
+        val node = compose.onNode(hasText(text) and hasClickAction())
+        runCatching { node.performScrollTo() }
+        node.performClick()
+    }
 
     @Test
     fun relatedSessionsAreSuggestedAsOneSeries() {
