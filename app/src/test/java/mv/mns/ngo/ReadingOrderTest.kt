@@ -12,6 +12,9 @@ import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.ui.access.AccessEditScreen
 import mv.mns.ngo.ui.access.PositionEditScreen
+import mv.mns.ngo.ui.access.WhoCanScreen
+import mv.mns.ngo.ui.access.PermissionPeopleScreen
+import mv.mns.ngo.data.Permission
 import mv.mns.ngo.ui.access.PositionsScreen
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.ui.access.AccessList
@@ -179,7 +182,18 @@ class ReadingOrderTest {
 
     @Test
     fun positionSetUp() = assertNoReadingGroups {
-        PositionEditScreen(Position("p", "Treasurer", listOf("people.view")), emptyList(), 2, false, null, { _, _ -> }, {}, {})
+        PositionEditScreen(Position("p", "Treasurer", listOf("people.view")), emptyList(), 2, false, null, {}, {}, {})
+    }
+
+    @Test
+    fun whoCanDoWhat() = assertNoReadingGroups {
+        WhoCanScreen(listOf(AccessEntry("a@b.mv", true, false, listOf("people.view"))), null, {}, {})
+    }
+
+    @Test
+    fun peopleWithOnePermission() = assertNoReadingGroups {
+        PermissionPeopleScreen(Permission.ViewPeople, listOf(AccessEntry("a@b.mv", true, false, listOf("people.view"))),
+            emptyList(), "me@b.mv", true, false, null, {}, {})
     }
 
     @Test

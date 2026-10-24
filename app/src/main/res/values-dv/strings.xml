@@ -373,12 +373,9 @@
     <string name="positions_add">މަޤާމެއް އިތުރު ކުރައްވާ</string>
     <string name="positions_none">އަދި އެއްވެސް މަޤާމެއް ނެތް.</string>
     <string name="positions_list_heading">މަޤާމުތައް (%1$d)</string>
-    <string name="positions_people">މި މަޤާމުގައި ތިބި ބޭފުޅުން: %1$d</string>
     <string name="position_name">މަޤާމުގެ ނަން</string>
     <string name="position_name_help">މިސާލަކަށް: ޚަޒާންދާރު</string>
     <string name="position_permissions_heading">މި މަޤާމުގެ ހުއްދަތައް</string>
-    <string name="position_apply_title">މި ހުއްދަތައް މި މަޤާމުގައި ތިބި %1$d ބޭފުޅުންނަށް ވެސް ދެއްވާ</string>
-    <string name="position_apply_description">ނޫންނަމަ، މިކަން ބޭނުންވާނީ މިއަދުން ފެށިގެން މި މަޤާމު ދެވޭ ބޭފުޅުންނަށް ހަމައެކަނި. އޯނަރުންނާއި ތިބާއަށް ބަދަލެއް ނާދޭނެ.</string>
     <string name="position_remove">މި މަޤާމު ނައްތާލައްވާ</string>
     <string name="position_remove_confirm">%1$s މަޤާމު ނައްތާލަންތަ؟ އެ މަޤާމުގައި ތިބި ބޭފުޅުންގެ ހުއްދަތައް ބަދަލެއް ނުވާނެ؛ ނަގާލެވޭނީ މަޤާމު ހަމައެކަނި.</string>
     <string name="position_remove_yes">މަޤާމު ނައްތާލައްވާ</string>
@@ -389,7 +386,7 @@
     <string name="error_position_exists">މި ނަމުގައި މަޤާމެއް މިހާރުވެސް އެބައޮތް.</string>
     <string name="access_position_heading">މަޤާމު</string>
     <string name="access_no_position">މަޤާމެއް ނެތް</string>
-    <string name="access_position_applied">%1$s ގެ ހުއްދަތައް ތިރީގައި ފާހަގަ ކުރެވިއްޖެ. އެ ހުއްދަތައް ބަދަލު ކުރެވޭނެ.</string>
+    <string name="access_position_applied">%1$s ގެ ހުއްދަތައް ތިރީގައި ފާހަގަ ކުރެވިއްޖެ. މި ބޭފުޅާއަށް އިތުރު ހުއްދަތައް ބޭނުންނަމަ ފާހަގަ ކުރައްވާ.</string>
     <string name="history_position_saved">%1$s، %2$s މަޤާމު ރައްކާ ކުރެއްވި.</string>
     <string name="history_position_saved_applied">%1$s، %2$s މަޤާމު ރައްކާކޮށް، މި ބޭފުޅުންގެ ހުއްދަތައް ބަދަލު ކުރެއްވި: %3$s.</string>
     <string name="history_position_removed">%1$s، %2$s މަޤާމު ނައްތާލެއްވި.</string>
@@ -408,4 +405,24 @@
     <string name="who_can_owners">އޯނަރުންނަށް ހުރިހާ ކަމެއް ކުރެވޭނެ: %1$s.</string>
     <string name="who_can_no_owners">އެކްޓިވް އެކްސެސް ލިބިފައިވާ އޯނަރެއް ނެތް.</string>
     <string name="who_can_only_owners">އޯނަރުންނަށް ހަމައެކަނި</string>
+    <string name="access_from_position">%1$s މަޤާމާއެކު ލިބޭ ހުއްދައެއް. މަޤާމުތަކުން ބަދަލު ކުރައްވާ.</string>
+    <string name="who_can_from_position">%1$s މަޤާމުން ލިބޭ ހުއްދައެއް. މަޤާމުތަކުން ބަދަލު ކުރައްވާ.</string>
+    <string name="who_can_personal">ވަކިން ދީފައިވާ ހުއްދައެއް</string>
+    <string name="who_can_nobody_else">އޯނަރުންނަށް ފިޔަވައި އަދި އެއްވެސް ބޭފުޅަކަށް އެކްސެސް ނުދެވޭ.</string>
+    <string name="who_can_back">ކާކަށް ކޮން ކަމެއް ކުރެވޭތޯ އަށް އެނބުރި</string>
+    <string name="menu_your_access">%1$s ގައި ތިބާގެ އެކްސެސް</string>
+    <string name="menu_access_owner">ތިބާއަކީ އޯނަރެއް: ތިބާއަށް ހުރިހާ ކަމެއް ކުރެވޭނެ.</string>
+    <string name="menu_access_none">ތިބާއަށް ސައިން އިން ވެވޭނެ. އެހެން އެއްވެސް ހުއްދައެއް އަދި ނުދެވޭ.</string>
+    <plurals name="position_reaches">
+        <item quantity="one">ރައްކާ ކުރުމުން މި މަޤާމުގައި ތިބި %d ބޭފުޅުންނަށް ކުރެވޭ ކަންތައް ބަދަލުވާނެ.</item>
+        <item quantity="other">ރައްކާ ކުރުމުން މި މަޤާމުގައި ތިބި %d ބޭފުޅުންނަށް ކުރެވޭ ކަންތައް ބަދަލުވާނެ.</item>
+    </plurals>
+    <plurals name="positions_people">
+        <item quantity="one">މި މަޤާމުގައި %d ބޭފުޅުން</item>
+        <item quantity="other">މި މަޤާމުގައި %d ބޭފުޅުން</item>
+    </plurals>
+    <plurals name="who_can_count">
+        <item quantity="one">%d ބޭފުޅުން</item>
+        <item quantity="other">%d ބޭފުޅުން</item>
+    </plurals>
 </resources>

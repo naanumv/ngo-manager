@@ -29,6 +29,7 @@ private sealed interface Place {
     data object Positions : Place
     data class PositionEdit(val position: Position?) : Place
     data object WhoCan : Place
+    data class WhoHas(val permission: Permission) : Place
 }
 
 /**
@@ -51,6 +52,7 @@ fun AccessArea(
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
     var returnToPosition by remember { mutableStateOf<String?>(null) }
+    var returnToPermission by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val canManagePositions = membership.can(Permission.ManageOrganisation.id)
     // People with only "See who has access" get the list without anything to change.
@@ -95,12 +97,27 @@ fun AccessArea(
                 onBack = onBack,
                 positions = positions,
                 onPositions = if (canManagePositions && canManage) ({ returnToPosition = null; go(Place.Positions) }) else null,
-                onWhoCan = { go(Place.WhoCan) }
+                onWhoCan = { returnToPermission = null; go(Place.WhoCan) }
             )
         }
         Place.WhoCan -> {
             BackHandler { go(Place.List) }
-            WhoCanScreen(everyone, onBack = { go(Place.List) })
+            WhoCanScreen(everyone, returnToPermission, onOpen = { go(Place.WhoHas(it)) }, onBack = { go(Place.List) })
+        }
+        is Place.WhoHas -> {
+            val back = { returnToPermission = shown.permission.id; go(Place.WhoCan) }
+            BackHandler(enabled = !busy, onBack = back)
+            PermissionPeopleScreen(
+                permission = shown.permission,
+                everyone = everyone,
+                positions = positions,
+                myEmail = actor.email,
+                canChange = canManage,
+                busy = busy,
+                notice = notice,
+                onChange = { entry -> run(R.string.access_saved, { source.save(membership.orgId, entry, isNew = false, actor) }) {} },
+                onBack = back
+            )
         }
         is Place.Edit -> {
             val close = { returnTo = shown.entry?.email; go(Place.List) }
@@ -140,18 +157,17 @@ fun AccessArea(
         is Place.PositionEdit -> {
             val close = { returnToPosition = shown.position?.id; go(Place.Positions) }
             BackHandler(enabled = !busy, onBack = close)
-            val holders = everyone.filter { shown.position != null && it.position == shown.position.id }
             PositionEditScreen(
                 existing = shown.position,
                 others = positions.filter { it.id != shown.position?.id },
-                peopleInIt = holders.count { !it.owner && it.email != actor.email },
+                peopleInIt = everyone.count { shown.position != null && it.position == shown.position.id && !it.owner && it.email != actor.email },
                 busy = busy,
                 notice = notice,
-                onSave = { position, applyToPeople ->
+                onSave = { position ->
                     val after = if (positions.any { it.id == position.id }) positions.map { if (it.id == position.id) position else it }
                         else positions + position
                     run(R.string.access_saved, {
-                        positionsSource.save(membership.orgId, after, position, if (applyToPeople) holders else emptyList(), actor)
+                        positionsSource.save(membership.orgId, positions, after, everyone, actor, position.name)
                     }) {
                         positions = after
                         returnToPosition = position.id
@@ -162,7 +178,7 @@ fun AccessArea(
                     val position = shown.position ?: return@PositionEditScreen
                     val after = positions.filter { it.id != position.id }
                     run(R.string.position_removed, {
-                        positionsSource.save(membership.orgId, after, null, emptyList(), actor, clearFrom = holders, removedName = position.name)
+                        positionsSource.save(membership.orgId, positions, after, everyone, actor, position.name, removed = true)
                     }) {
                         positions = after
                         returnToPosition = null

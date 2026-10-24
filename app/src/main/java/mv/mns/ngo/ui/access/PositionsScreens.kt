@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -76,7 +77,7 @@ fun PositionsScreen(
                     val names = position.permissions.mapNotNull { Permission.byId(it) }.map { stringResource(it.title) }
                     val detail = listOf(
                         if (names.isEmpty()) stringResource(R.string.access_no_permissions) else stringResource(R.string.access_can, names.joinToString(", ")),
-                        stringResource(R.string.positions_people, peopleIn(position))
+                        pluralStringResource(R.plurals.positions_people, peopleIn(position), peopleIn(position))
                     ).joinToString(". ")
                     Column(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -104,8 +105,8 @@ fun PositionsScreen(
 
 /**
  * Adding a position ([existing] null) or changing one: its name and the permissions people in it
- * usually need. When people already hold it, the new permissions can be given to them too.
- * Removing a position keeps everyone's permissions as they are.
+ * usually need. Saving updates the people in it at once (their personal extras stay). Removing a
+ * position keeps everyone's permissions as they are, as personal ones.
  */
 @Composable
 fun PositionEditScreen(
@@ -114,13 +115,12 @@ fun PositionEditScreen(
     peopleInIt: Int,
     busy: Boolean,
     notice: Notice?,
-    onSave: (Position, applyToPeople: Boolean) -> Unit,
+    onSave: (Position) -> Unit,
     onRemove: () -> Unit,
     onCancel: () -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var chosen by rememberSaveable { mutableStateOf(existing?.permissions.orEmpty()) }
-    var applyToPeople by rememberSaveable { mutableStateOf(false) }
     var confirmingRemove by rememberSaveable { mutableStateOf(false) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     val nameFocus = remember { InputFocus() }
@@ -132,7 +132,7 @@ fun PositionEditScreen(
             else -> null
         }
         if (nameError != null) nameFocus.request()
-        else onSave(Position(existing?.id ?: Position.newId(), name.trim(), chosen), applyToPeople && peopleInIt > 0)
+        else onSave(Position(existing?.id ?: Position.newId(), name.trim(), chosen))
     }
 
     Page {
@@ -147,10 +147,9 @@ fun PositionEditScreen(
         SectionTitle(stringResource(R.string.position_permissions_heading))
         PermissionChecks(chosen, enabled = !busy) { chosen = it }
         if (existing != null && peopleInIt > 0) {
-            Section {
-                CheckRow(stringResource(R.string.position_apply_title, peopleInIt), stringResource(R.string.position_apply_description),
-                    applyToPeople, !busy) { applyToPeople = it }
-            }
+            // Said plainly: saving changes what these people can do, straight away.
+            Text(pluralStringResource(R.plurals.position_reaches, peopleInIt, peopleInIt), style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = 4.dp))
         }
         Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))

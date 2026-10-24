@@ -43,8 +43,23 @@ data class AccessEntry(
     val owner: Boolean,
     val permissions: List<String>,
     /** Their position in the organisation ([Position.id]), if any. */
-    val position: String? = null
-)
+    val position: String? = null,
+    /**
+     * Permissions given to this person personally, on top of their position's. Null for entries
+     * saved before positions kept the two apart; see [personal].
+     */
+    val extras: List<String>? = null
+) {
+    /** The permissions given personally: kept apart, or (older entries) whatever the position does not give. */
+    fun personal(positions: List<Position>): List<String> =
+        extras ?: (permissions - positions.firstOrNull { it.id == position }?.permissions.orEmpty().toSet())
+
+    /** What this person can do: their position's permissions and their own, each once. */
+    fun withPosition(positions: List<Position>, extras: List<String> = personal(positions)): AccessEntry {
+        val fromPosition = positions.firstOrNull { it.id == position }?.permissions.orEmpty()
+        return copy(extras = extras, permissions = (fromPosition + extras).distinct())
+    }
+}
 
 /** Checks for the "add a person" form. Returns a text resource, or null when fine. */
 object AccessInput {
@@ -70,7 +85,8 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 active = it.getBoolean("active") == true,
                 owner = it.getBoolean("owner") == true,
                 permissions = (it.get("permissions") as? List<String>).orEmpty(),
-                position = it.getString("position")
+                position = it.getString("position"),
+                extras = (it.get("extras") as? List<*>)?.filterIsInstance<String>()
             )
         }.sortedWith(compareByDescending<AccessEntry> { it.active }.thenByDescending { it.owner }.thenBy { it.email })
     }
@@ -90,6 +106,7 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 // Owners can do everything; their list stays empty so it cannot mislead later.
                 "permissions" to if (entry.owner) emptyList() else entry.permissions,
                 "position" to entry.position,
+                "extras" to if (entry.owner) emptyList() else entry.extras.orEmpty(),
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))

@@ -32,21 +32,22 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
     }
 
     /**
-     * Saves the positions. With [applyTo], the people in [changed] get its permissions too (except
-     * owners, who have everything, and the person saving, who cannot change their own access).
-     * The activity history names the position and the people whose permissions were updated.
+     * Saves the positions and keeps everyone in them up to date: each person's permissions are
+     * their position's plus their own extras ([AccessEntry.withPosition]), so a change to a
+     * position reaches its people without touching what was given to them personally. When a
+     * position is removed, its permissions become personal for the people who had it, so nobody
+     * silently loses access; "Who can do what" shows them. Owners have everything and are not
+     * changed; nobody can change their own access, so the person saving is left as they are.
      */
     suspend fun save(
         orgId: String,
+        before: List<Position>,
         after: List<Position>,
-        changed: Position?,
-        applyTo: List<AccessEntry>,
+        everyone: List<AccessEntry>,
         actor: Actor,
-        /** People whose position was removed: it is taken off their entry; their permissions stay. */
-        clearFrom: List<AccessEntry> = emptyList(),
-        removedName: String? = null
+        about: String?,
+        removed: Boolean = false
     ): ActionResult = try {
-        val updated = mutableListOf<String>()
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val batch = db.batch()
         batch.set(doc(orgId), mapOf(
@@ -54,22 +55,21 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
             "updatedBy" to actor.uid,
             "updatedAt" to FieldValue.serverTimestamp()
         ))
-        if (changed != null) {
-            applyTo.filter { !it.owner && it.email != actor.email }.forEach { entry ->
-                batch.update(db.document("organizations/$orgId/accounts/${entry.email}"), mapOf(
-                    "permissions" to changed.permissions, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
-                ))
-                updated += entry.email
-            }
-        }
-        clearFrom.filter { it.email != actor.email }.forEach { entry ->
+        val updated = mutableListOf<String>()
+        for (entry in everyone.filter { it.position != null && !it.owner && it.email != actor.email }) {
+            val extras = entry.personal(before)
+            val gone = after.none { it.id == entry.position }
+            val now = if (gone) entry.copy(position = null).withPosition(after, (entry.permissions).distinct())
+                else entry.withPosition(after, extras)
+            if (now.permissions.toSet() == entry.permissions.toSet() && now.position == entry.position && entry.extras != null) continue
             batch.update(db.document("organizations/$orgId/accounts/${entry.email}"), mapOf(
-                "position" to null, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+                "permissions" to now.permissions, "extras" to now.extras.orEmpty(), "position" to now.position,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
             ))
+            if (now.permissions.toSet() != entry.permissions.toSet()) updated += entry.email
         }
         batch.set(db.collection("organizations/$orgId/auditLog").document(),
-            if (removedName != null) historyEntry(actor, "member", "position.removed", removedName)
-            else historyEntry(actor, "member", "position.saved", changed?.name, updated))
+            historyEntry(actor, "member", if (removed) "position.removed" else "position.saved", about, updated))
         batch.commit().await()
         ActionResult.Done
     } catch (error: Exception) {

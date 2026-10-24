@@ -192,7 +192,11 @@ Working name "NGO Manager"; the final visible name is still open.
    people.setup, other settings org.manage); "Who can do what" screen; Position and Language are
    drop-downs (ui/Choices.kt DropDownChoice, Android's own list dialog); list screens keep their
    heading and main button fixed at the top (Page(top = ...)).
-   For the next build (agreed 2026-10-24): each access entry keeps its position and its own
+   Done 2026-10-24 (build 50): the agreed design below; Who can do what shows counts and opens
+   each permission with everyone as checkboxes (personal permissions change there; ones from a
+   position are said and changed in Positions); the Menu shows "Your access in <organisation>";
+   removing a position turns its permissions into personal ones; plurals ("1 person").
+   Agreed 2026-10-24: each access entry keeps its position and its own
    "extras" (permissions given personally) separately; what a person can do = the position's
    permissions + their extras. Editing a position updates everyone in it automatically (the
    "also give these permissions" checkbox goes away); extras are never lost. The access page shows

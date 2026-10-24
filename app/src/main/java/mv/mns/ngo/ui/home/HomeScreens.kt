@@ -27,6 +27,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.ui.LanguageChoice
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
@@ -265,10 +266,24 @@ private fun MenuButton(onClick: () -> Unit, focusHere: Boolean) {
  * bottom of every screen. Later settings go here too.
  */
 @Composable
-fun MenuScreen(person: SignedInPerson, onSignOut: () -> Unit, onBack: () -> Unit) {
+fun MenuScreen(person: SignedInPerson, onSignOut: () -> Unit, onBack: () -> Unit, membership: Membership? = null) {
     Page {
         PageHeading(stringResource(R.string.menu_heading))
         SignedInAs(person)
+        // What this person may do in the open organisation, so nobody has to ask.
+        if (membership != null) {
+            SectionTitle(stringResource(R.string.menu_your_access, membership.name ?: stringResource(R.string.org_unnamed)))
+            val names = membership.permissions.mapNotNull { Permission.byId(it) }.map { stringResource(it.title) }
+            Text(
+                when {
+                    membership.owner -> stringResource(R.string.menu_access_owner)
+                    names.isEmpty() -> stringResource(R.string.menu_access_none)
+                    else -> stringResource(R.string.access_can, names.joinToString(", "))
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
         LanguageChoice(Languages.current(), Languages::select)
         SectionTitle(stringResource(R.string.menu_account_heading))
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

@@ -191,7 +191,10 @@ fun AccessEditScreen(
     var emailError by remember { mutableStateOf<Int?>(null) }
     var owner by rememberSaveable { mutableStateOf(existing?.owner ?: false) }
     var active by rememberSaveable { mutableStateOf(existing?.active ?: true) }
-    var chosen by rememberSaveable { mutableStateOf(existing?.permissions.orEmpty()) }
+    // Only the permissions given personally are chosen here; the position's come with it.
+    var extras by rememberSaveable { mutableStateOf(existing?.personal(positions).orEmpty()) }
+    val fromPosition = positions.firstOrNull { it.id == position }
+    val chosen = (fromPosition?.permissions.orEmpty() + extras).distinct()
     val emailFocus = remember { InputFocus() }
     // Someone who is not an owner may look at an owner's entry but not change it (the rules agree).
     val locked = existing?.owner == true && !iAmOwner
@@ -202,7 +205,7 @@ fun AccessEditScreen(
             if (emailError != null) { emailFocus.request(); return }
         }
         onSave(AccessEntry(email = existing?.email ?: AccessInput.cleanEmail(email), active = active, owner = owner,
-            permissions = chosen, position = position.ifEmpty { null }))
+            permissions = emptyList(), position = position.ifEmpty { null }).withPosition(positions, extras))
     }
 
     Page {
@@ -265,7 +268,8 @@ fun AccessEditScreen(
                         enabled = !busy
                     ) { id ->
                         position = id
-                        positions.firstOrNull { it.id == id }?.let { chosen = it.permissions; positionApplied = it.name }
+                        // What the new position already gives is no longer needed as a personal extra.
+                        positions.firstOrNull { it.id == id }?.let { p -> extras = extras - p.permissions.toSet(); positionApplied = p.name }
                     }
                 }
                 if (positionApplied != null && !owner) {
@@ -275,7 +279,11 @@ fun AccessEditScreen(
             }
             if (!owner) {
                 SectionTitle(stringResource(R.string.access_permissions_heading))
-                PermissionChecks(chosen, enabled = !busy) { chosen = it }
+                val reason = fromPosition?.let { stringResource(R.string.access_from_position, it.name) }
+                PermissionChecks(chosen, enabled = !busy,
+                    locked = fromPosition?.permissions.orEmpty().associateWith { reason.orEmpty() }) { now ->
+                    extras = now - fromPosition?.permissions.orEmpty().toSet()
+                }
             }
             Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))

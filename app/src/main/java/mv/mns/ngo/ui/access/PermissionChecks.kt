@@ -35,7 +35,13 @@ import mv.mns.ngo.ui.Section
  * opens its checkboxes, so the page stays short however many permissions the app gets.
  */
 @Composable
-fun PermissionChecks(chosen: List<String>, enabled: Boolean, onChange: (List<String>) -> Unit) {
+fun PermissionChecks(
+    chosen: List<String>,
+    enabled: Boolean,
+    /** Permissions that come from elsewhere (the person's position), with the reason said instead of the description. */
+    locked: Map<String, String> = emptyMap(),
+    onChange: (List<String>) -> Unit
+) {
     PermissionArea.entries.forEach { area ->
         val inArea = Permission.entries.filter { it.area == area }
         var open by rememberSaveable(area.name) { mutableStateOf(false) }
@@ -63,7 +69,8 @@ fun PermissionChecks(chosen: List<String>, enabled: Boolean, onChange: (List<Str
             if (open) {
                 inArea.forEach { permission ->
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    CheckRow(stringResource(permission.title), stringResource(permission.description), permission.id in chosen, enabled) { on ->
+                    CheckRow(stringResource(permission.title), locked[permission.id] ?: stringResource(permission.description),
+                        permission.id in chosen, enabled && permission.id !in locked) { on ->
                         onChange(if (on) chosen + permission.id else chosen - permission.id)
                     }
                 }

@@ -374,12 +374,9 @@
     <string name="positions_add">Add a position</string>
     <string name="positions_none">No positions yet.</string>
     <string name="positions_list_heading">Positions (%1$d)</string>
-    <string name="positions_people">People in it: %1$d</string>
     <string name="position_name">Position name</string>
     <string name="position_name_help">For example: Treasurer</string>
     <string name="position_permissions_heading">Permissions for this position</string>
-    <string name="position_apply_title">Also give these permissions to the %1$d people in this position</string>
-    <string name="position_apply_description">Otherwise the change is used only when someone is given this position from now on. Owners and you are not changed.</string>
     <string name="position_remove">Remove this position</string>
     <string name="position_remove_confirm">Remove the position %1$s? People in it keep their permissions; only the position is taken off.</string>
     <string name="position_remove_yes">Remove the position</string>
@@ -390,7 +387,7 @@
     <string name="error_position_exists">There\'s already a position with this name.</string>
     <string name="access_position_heading">Position</string>
     <string name="access_no_position">No position</string>
-    <string name="access_position_applied">The permissions for %1$s are ticked below. You can still change them.</string>
+    <string name="access_position_applied">The permissions of %1$s are ticked below. Tick any extra ones for this person.</string>
     <string name="history_position_saved">%1$s saved the position %2$s.</string>
     <string name="history_position_saved_applied">%1$s saved the position %2$s and updated the permissions of: %3$s.</string>
     <string name="history_position_removed">%1$s removed the position %2$s.</string>
@@ -409,4 +406,24 @@
     <string name="who_can_owners">Owners can do everything: %1$s.</string>
     <string name="who_can_no_owners">No owner has active access.</string>
     <string name="who_can_only_owners">Only owners</string>
+    <string name="access_from_position">Comes with the position %1$s. Change it in Positions.</string>
+    <string name="who_can_from_position">From the position %1$s. Change it in Positions.</string>
+    <string name="who_can_personal">Given personally</string>
+    <string name="who_can_nobody_else">Nobody except owners has access yet.</string>
+    <string name="who_can_back">Back to who can do what</string>
+    <string name="menu_your_access">Your access in %1$s</string>
+    <string name="menu_access_owner">You\'re an owner: you can do everything.</string>
+    <string name="menu_access_none">You can sign in. Nothing else has been given to you yet.</string>
+    <plurals name="position_reaches">
+        <item quantity="one">Saving changes what the %d person in this position can do.</item>
+        <item quantity="other">Saving changes what the %d people in this position can do.</item>
+    </plurals>
+    <plurals name="positions_people">
+        <item quantity="one">%d person in it</item>
+        <item quantity="other">%d people in it</item>
+    </plurals>
+    <plurals name="who_can_count">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
 </resources>

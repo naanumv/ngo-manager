@@ -76,7 +76,7 @@ fun SignedInArea(
     val leaveTool = { backFromTool = tool; tool = null }
     if (menu) {
         BackHandler { menu = false; backFromMenu = true }
-        MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true })
+        MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true }, membership = current)
     } else if (current != null && tool == TOOL_ACCESS && canSeeAccess(current)) {
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {
