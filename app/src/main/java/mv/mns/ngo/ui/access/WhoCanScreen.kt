@@ -117,7 +117,8 @@ fun PermissionPeopleScreen(
                 people.forEachIndexed { index, entry ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val position = positions.firstOrNull { it.id == entry.position }
-                    val fromPosition = position != null && permission.id in position.permissions
+                    // What the database checks is the stored list; "from the position" only when they really have it.
+                    val fromPosition = position != null && permission.id in position.permissions && permission.id in entry.permissions
                     val why = when {
                         entry.email == myEmail -> stringResource(R.string.access_this_is_you)
                         fromPosition -> stringResource(R.string.who_can_from_position, position!!.name)

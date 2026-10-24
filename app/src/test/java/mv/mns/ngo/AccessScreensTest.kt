@@ -259,7 +259,7 @@ class AccessScreensTest {
     @Test
     fun aPermissionCanBeGivenOrTakenFromItsPage() {
         val changes = mutableListOf<AccessEntry>()
-        val ali = AccessEntry("ali@bvism.mv", true, false, listOf("people.view"), position = "pos_t", extras = emptyList())
+        val ali = AccessEntry("ali@bvism.mv", true, false, listOf("people.view", "audit.view"), position = "pos_t", extras = emptyList())
         compose.setContent {
             NgoTheme {
                 PermissionPeopleScreen(Permission.ViewHistory, listOf(me, treasurer, ali), listOf(treasurerPosition), me.email,
