@@ -603,4 +603,26 @@
         <item quantity="one">From %d activity</item>
         <item quantity="other">From %d activities</item>
     </plurals>
+    <string name="my_details_heading">My details</string>
+    <string name="my_details_intro">Change what needs updating and send it. Nothing changes until someone responsible approves it.</string>
+    <string name="my_details_send">Send for approval</string>
+    <string name="my_details_nothing">Nothing has changed.</string>
+    <string name="my_details_sent">Sent for approval. It shows here until it\'s approved.</string>
+    <string name="my_details_waiting_heading">Waiting for approval</string>
+    <string name="my_details_suggest">Suggest changes</string>
+    <string name="change_removed">%1$s: %2$s removed</string>
+    <string name="requests_heading">Changes waiting for approval</string>
+    <string name="requests_none">No changes are waiting.</string>
+    <string name="requests_asked_by">Asked by %1$s</string>
+    <string name="requests_approve_named">Approve for %1$s</string>
+    <string name="requests_reject_named">Reject for %1$s</string>
+    <string name="requests_approved">Approved and saved.</string>
+    <string name="requests_rejected">Rejected.</string>
+    <string name="member_event_changed_request">Changed on %1$s by %2$s, as asked by %3$s.</string>
+    <string name="history_detail_request">as asked by %1$s</string>
+    <string name="history_request_rejected">%1$s rejected changes to %2$s asked by %3$s.</string>
+    <plurals name="requests_waiting">
+        <item quantity="one">%d change waiting for approval</item>
+        <item quantity="other">%d changes waiting for approval</item>
+    </plurals>
 </resources>

@@ -21,6 +21,8 @@ import mv.mns.ngo.data.Permission
 import mv.mns.ngo.R
 import mv.mns.ngo.data.HistorySource
 import mv.mns.ngo.data.ActivitiesSource
+import mv.mns.ngo.data.SelfServiceSource
+import mv.mns.ngo.ui.members.MyDetailsArea
 import mv.mns.ngo.ui.activities.ActivitiesArea
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.ui.access.AccessArea
@@ -43,7 +45,8 @@ fun SignedInArea(
     people: PeopleSource,
     history: HistorySource,
     onSignOut: () -> Unit,
-    activities: ActivitiesSource = ActivitiesSource()
+    activities: ActivitiesSource = ActivitiesSource(),
+    self: SelfServiceSource = SelfServiceSource()
 ) {
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     var state by remember { mutableStateOf<MyOrganisations>(MyOrganisations.Loading) }
@@ -60,6 +63,9 @@ fun SignedInArea(
     // Kept across the screen being rebuilt, so choosing a language leaves the person in the menu.
     var menu by rememberSaveable { mutableStateOf(false) }
     var backFromMenu by remember { mutableStateOf(false) }
+    // The member record linked to this person's email in the open organisation, for "My details".
+    var myMember by remember { mutableStateOf<String?>(null) }
+    var myDetails by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(person.email, attempt) {
         state = MyOrganisations.Loading
@@ -77,9 +83,14 @@ fun SignedInArea(
     // Email in lower case, as the access lists and the history use it.
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
     val leaveTool = { backFromTool = tool; tool = null }
-    if (menu) {
+    LaunchedEffect(current?.orgId) { myMember = current?.let { self.myMember(it.orgId, actor.email) } }
+    val mine = myMember
+    if (myDetails && current != null && mine != null) {
+        MyDetailsArea(self, people, current, actor, mine, onBack = { myDetails = false })
+    } else if (menu) {
         BackHandler { menu = false; backFromMenu = true }
-        MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true }, membership = current)
+        MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true }, membership = current,
+            onMyDetails = if (mine != null) ({ myDetails = true }) else null)
     } else if (current != null && tool == TOOL_ACCESS && canSeeAccess(current)) {
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {

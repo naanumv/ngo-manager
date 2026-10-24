@@ -33,7 +33,7 @@ data class Person(
  * One step in a member's membership history. [change] is "joined", "left", "rejoined", "changed"
  * or "imported"; [reason] says why someone left.
  */
-data class MembershipEvent(val change: String, val at: Date?, val byEmail: String, val reason: String? = null)
+data class MembershipEvent(val change: String, val at: Date?, val byEmail: String, val reason: String? = null, val requestedBy: String? = null)
 
 /** Everything recorded about one member that the reader may see. */
 data class PersonDetails(val values: Map<String, Any>, val history: List<MembershipEvent>)
@@ -102,7 +102,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         val doc = privatePart(orgId, person.id).get(Source.SERVER).await()
         @Suppress("UNCHECKED_CAST")
         val history = (doc.get("history") as? List<Map<String, Any?>>).orEmpty().map {
-            MembershipEvent(it["change"] as? String ?: "changed", (it["at"] as? Timestamp)?.toDate(), it["by"] as? String ?: "", it["reason"] as? String)
+            MembershipEvent(it["change"] as? String ?: "changed", (it["at"] as? Timestamp)?.toDate(), it["by"] as? String ?: "",
+                it["reason"] as? String, it["requestedBy"] as? String)
         }.sortedByDescending { it.at }
         PersonDetails(values = person.listValues + valuesOf(doc), history = history)
     }
@@ -123,7 +124,9 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         answers: Map<String, Any?>,
         everyone: List<Person>,
         actor: Actor,
-        leftReason: String? = null
+        leftReason: String? = null,
+        /** The member's own email when they asked for this change themselves (approved by [actor]). */
+        requestedBy: String? = null
     ): ActionResult = attempt(orgId, actor) {
         val reason = leftReason.takeIf { !current }
         val ref = if (before == null) people(orgId).document() else people(orgId).document(before.id)
@@ -154,6 +157,15 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             }
             if (old != null) batch.delete(uniqueDoc(orgId, field.id, old))
         }
+        // The member's own emails link the record to them, so they can see it and suggest changes.
+        val oldEmails = emailsOf(form, beforeAnswers)
+        val newEmails = emailsOf(form, stored)
+        for (email in oldEmails - newEmails) {
+            if (selfLink(orgId, email).get(Source.SERVER).await().getString("member") == ref.id) batch.delete(selfLink(orgId, email))
+        }
+        for (email in newEmails - oldEmails) {
+            batch.set(selfLink(orgId, email), mapOf("member" to ref.id, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+        }
         batch
             .set(ref, mapOf(
                 "name" to name.trim(),
@@ -167,7 +179,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 "values" to stored.filterKeys { it !in listIds },
                 "history" to FieldValue.arrayUnion(
                     mapOf("change" to change, "at" to Timestamp.now(), "by" to actor.email) +
-                        (if (change == "left" && reason != null) mapOf("reason" to reason) else emptyMap())
+                        (if (change == "left" && reason != null) mapOf("reason" to reason) else emptyMap()) +
+                        (if (requestedBy != null) mapOf("requestedBy" to requestedBy) else emptyMap())
                 ),
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
@@ -176,7 +189,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 historyEntry(actor, "member", "member.$change", name.trim(),
                     when {
                         change == "changed" -> MemberForm.answerChanges(form, before?.name, name.trim(), beforeAnswers, stored) +
-                            listOfNotNull(reason?.takeIf { it != before?.leftReason }?.let { "@reason:$it" })
+                            listOfNotNull(reason?.takeIf { it != before?.leftReason }?.let { "@reason:$it" }) +
+                            listOfNotNull(requestedBy?.let { "@request:$it" })
                         change == "left" -> listOfNotNull(reason?.let { "@reason:$it" })
                         else -> emptyList()
                     }))
@@ -210,6 +224,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     continue
                 }
                 claims.forEach { (field, value) -> batch.set(uniqueDoc(orgId, field.id, value), claimOf(field.id, ref.id, actor)) }
+                val links = emailsOf(form, row.answers)
+                links.forEach { email -> batch.set(selfLink(orgId, email), mapOf("member" to ref.id, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())) }
                 batch.set(ref, mapOf(
                     "name" to row.name,
                     "status" to if (row.current) "active" else "archived",
@@ -223,7 +239,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
-                writes += 2 + claims.size
+                writes += 2 + claims.size + links.size
                 waiting++
                 // A batch takes at most 500 writes.
                 if (writes > 450) { batch.commit().await(); imported += waiting; batch = db.batch(); writes = 0; waiting = 0 }
@@ -245,8 +261,10 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
      */
     suspend fun delete(orgId: String, person: Person, actor: Actor): ActionResult = attempt(orgId, actor) {
         val claims = db.collection("organizations/$orgId/unique").whereEqualTo("member", person.id).get(Source.SERVER).await().documents
+        val links = db.collection("organizations/$orgId/selfLinks").whereEqualTo("member", person.id).get(Source.SERVER).await().documents
         db.batch().apply {
             claims.forEach { delete(it.reference) }
+            links.forEach { delete(it.reference) }
             delete(privatePart(orgId, person.id))
             delete(people(orgId).document(person.id))
             set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "member.deleted", person.name))
@@ -352,6 +370,31 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 .commit().await()
             ActionResult.Done
         }
+
+    /**
+     * Links every member's email to their record once, for members saved before members could see
+     * their own details (later saves keep the links). Done by someone who may change members and the
+     * organisation's settings; settings/selfLinks remembers it is done.
+     */
+    suspend fun linkExistingOnce(orgId: String, form: MemberForm, list: List<Person>, actor: Actor) {
+        runCatching {
+            val marker = db.document("organizations/$orgId/settings/selfLinks")
+            if (marker.get(Source.SERVER).await().getBoolean("ready") == true) return
+            val everyone = everyoneWithAnswers(orgId, list).getOrThrow()
+            everyone.flatMap { (person, values) -> emailsOf(form, values).map { it to person.id } }.chunked(400).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { (email, id) -> batch.set(selfLink(orgId, email), mapOf("member" to id, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())) }
+                batch.commit().await()
+            }
+            marker.set(mapOf("ready" to true, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+        }
+    }
+
+    private fun selfLink(orgId: String, email: String) = db.document("organizations/$orgId/selfLinks/$email")
+
+    /** A member's email answers, lower case: what links the record to the person who signs in with one. */
+    private fun emailsOf(form: MemberForm, values: Map<String, Any?>): Set<String> =
+        form.inUse.filter { it.type == FieldType.Email }.mapNotNull { (values[it.id] as? String)?.trim()?.lowercase()?.takeIf { e -> e.isNotEmpty() } }.toSet()
 
     private fun uniqueDoc(orgId: String, fieldId: String, value: String) =
         db.document("organizations/$orgId/unique/${uniqueKey(fieldId, value)}")

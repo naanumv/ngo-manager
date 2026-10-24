@@ -119,6 +119,7 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
 private fun detailName(detail: String): String = when {
     detail == "@name" -> stringResource(R.string.member_name)
     detail == "@reasons" -> stringResource(R.string.history_detail_reasons)
+    detail.startsWith("@request:") -> stringResource(R.string.history_detail_request, detail.removePrefix("@request:"))
     detail.startsWith("@reason:") -> stringResource(R.string.history_detail_reason, reasonName(detail.removePrefix("@reason:")))
     detail == "@order" -> stringResource(R.string.history_detail_order)
     detail == "@sort" -> stringResource(R.string.history_detail_sort)
@@ -150,6 +151,8 @@ fun historySentence(entry: HistoryEntry): String {
             if (entry.details.isEmpty()) stringResource(R.string.history_member_left, who, about)
             else stringResource(R.string.history_member_left_what, who, about, entry.details.map { reasonName(it.removePrefix("@reason:")) }.joinToString(", "))
         "member.deleted" -> stringResource(R.string.history_member_deleted, who, about)
+        "member.request_rejected" -> stringResource(R.string.history_request_rejected, who, about,
+            entry.details.firstOrNull()?.removePrefix("@request:").orEmpty())
         "position.saved" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_position_saved, who, about)
             else stringResource(R.string.history_position_saved_applied, who, about, entry.details.joinToString(", "))

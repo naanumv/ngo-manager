@@ -180,6 +180,25 @@ describe("members and permissions", () => {
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/activities`), { kinds: ["Sports day"], ...stamp(owner) }));
   });
 
+  it("a member sees only their own record and suggests changes only to it; editors decide", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/selfLinks/${member.email}`), { member: "p1", updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/people/p2`), { name: "Other", status: "active", updatedBy: "seed", updatedAt: new Date() });
+    });
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/people/p1`)));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/people/p2`)));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/selfLinks/${treasurer.email}`)));
+    const suggestion = (memberId, email) => ({ member: memberId, memberName: "Aminath", email, changes: { phone: "7779999" }, status: "waiting", ...stamp(member) });
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r1`), suggestion("p1", member.email)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r2`), suggestion("p2", member.email)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r3`), { ...suggestion("p1", member.email), status: "approved" }));
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/changeRequests/r1`), { status: "approved", ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(owner), `organizations/${ORG}/changeRequests/r1`), { status: "approved", ...stamp(owner) }));
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/changeRequests/r1`), { status: "rejected", ...stamp(owner) }));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/changeRequests/r1`)));
+  });
+
   it("access.view sees who has access but cannot change it", async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
       account(member.email, { permissions: ["access.view"] })));

@@ -1,0 +1,192 @@
+package mv.mns.ngo.ui.members
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import mv.mns.ngo.R
+import mv.mns.ngo.data.ActionResult
+import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.ChangeRequest
+import mv.mns.ngo.data.MemberForm
+import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.PeopleSource
+import mv.mns.ngo.data.Person
+import mv.mns.ngo.data.SelfChanges
+import mv.mns.ngo.data.SelfServiceSource
+import mv.mns.ngo.data.messageForDatabaseError
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.readAsOne
+import mv.mns.ngo.ui.spoken
+
+/** What a suggestion changes, said plainly: "Phone: 7771234 → 7779999; Email: a@b.mv added". */
+@Composable
+fun changeSummary(form: MemberForm, beforeName: String, before: Map<String, Any>, changes: Map<String, Any>): String =
+    changes.map { (id, value) ->
+        if (id == ChangeRequest.NAME) return@map stringResource(R.string.import_change_replaced, stringResource(R.string.member_name), beforeName, value.toString())
+        val field = form.field(id) ?: return@map ""
+        val new = shownValue(field, value)
+        val old = shownValue(field, before[id])
+        when {
+            new == null -> stringResource(R.string.change_removed, field.label, old.orEmpty())
+            old == null -> stringResource(R.string.import_change_added, field.label, new)
+            else -> stringResource(R.string.import_change_replaced, field.label, old, new)
+        }
+    }.filter { it.isNotEmpty() }.joinToString("; ")
+
+/**
+ * "My details" (from the Menu): a member's own record as the member form, sent for approval
+ * instead of saved. Suggestions still waiting are said at the top of the result.
+ */
+@Composable
+fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Membership, actor: Actor, memberId: String, onBack: () -> Unit) {
+    var form by remember { mutableStateOf<MemberForm?>(null) }
+    var record by remember { mutableStateOf<Pair<Person, Map<String, Any>>?>(null) }
+    var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    var editing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val orgId = membership.orgId
+
+    LaunchedEffect(reload) {
+        problem = null
+        form = people.form(orgId).getOrNull()
+        self.myRecord(orgId, memberId).fold({ record = it }, { problem = messageForDatabaseError(it) })
+        waiting = self.mine(orgId, actor.email)
+    }
+
+    val shownForm = form
+    val shownRecord = record
+    if (editing && shownForm != null && shownRecord != null) {
+        val (person, values) = shownRecord
+        BackHandler(enabled = !busy) { editing = false }
+        MemberEditScreen(
+            form = shownForm, existing = person, existingValues = values, busy = busy, notice = notice, selfService = true,
+            onSave = { name, _, answers, _ ->
+                val changes = SelfChanges.between(shownForm, person.name, name, values, answers)
+                if (changes.isEmpty()) {
+                    notice = Notice(R.string.my_details_nothing, isError = false)
+                } else {
+                    busy = true
+                    notice = null
+                    scope.launch {
+                        when (val result = self.suggest(orgId, memberId, person.name, changes, actor)) {
+                            ActionResult.Done -> { notice = Notice(R.string.my_details_sent, isError = false); editing = false; reload++ }
+                            is ActionResult.Problem -> notice = Notice(result.message)
+                        }
+                        busy = false
+                    }
+                }
+            },
+            onCancel = { editing = false }
+        )
+        return
+    }
+
+    BackHandler(onBack = onBack)
+    Page(top = { Heading(stringResource(R.string.my_details_heading)) }) {
+        if (notice != null) StatusText(notice!!.spoken(), notice!!.isError, Modifier.padding(horizontal = 4.dp))
+        when {
+            problem != null -> StatusText(stringResource(problem!!), isError = true)
+            shownForm == null || shownRecord == null -> StatusText(stringResource(R.string.working), isError = false)
+            else -> {
+                val (person, values) = shownRecord
+                Section {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).readAsOne(person.name,
+                            stringResource(if (person.current) R.string.member_status_current else R.string.member_status_former))
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                    ) {
+                        Text(person.name, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(if (person.current) R.string.member_status_current else R.string.member_status_former),
+                            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                DetailsList(shownForm, values)
+                if (waiting.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.my_details_waiting_heading))
+                    waiting.forEach { request ->
+                        StatusText(changeSummary(shownForm, person.name, values, request.changes), isError = false, Modifier.padding(horizontal = 4.dp))
+                    }
+                }
+                Button(onClick = { notice = null; editing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.my_details_suggest))
+                }
+            }
+        }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.menu_close))
+        }
+    }
+}
+
+/**
+ * Suggestions waiting for approval, each with the member, what would change ("from → to") and
+ * Approve or Reject. Approving saves the change as any change by hand, recording who asked.
+ */
+@Composable
+fun RequestsScreen(
+    form: MemberForm,
+    requests: List<Triple<ChangeRequest, Person, Map<String, Any>>>?,
+    busy: Boolean,
+    notice: Notice?,
+    onDecide: (Triple<ChangeRequest, Person, Map<String, Any>>, Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    Page(top = { Heading(stringResource(R.string.requests_heading)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
+            notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
+        }
+        when {
+            requests == null -> StatusText(stringResource(R.string.working), isError = false)
+            requests.isEmpty() -> StatusText(stringResource(R.string.requests_none), isError = false, Modifier.padding(horizontal = 4.dp))
+            else -> requests.forEach { item ->
+                val (request, person, before) = item
+                SectionTitle(person.name)
+                Section {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.requests_asked_by, request.email), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(changeSummary(form, person.name, before, request.changes), style = MaterialTheme.typography.bodyLarge)
+                        Button(onClick = { onDecide(item, true) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.requests_approve_named, person.name))
+                        }
+                        OutlinedButton(onClick = { onDecide(item, false) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.requests_reject_named, person.name))
+                        }
+                    }
+                }
+            }
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.back_to_members))
+        }
+    }
+}

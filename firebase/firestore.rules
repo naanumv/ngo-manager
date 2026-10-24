@@ -158,6 +158,39 @@ service cloud.firestore {
       // Each member has two parts: the list part (name, status and the fields the organisation
       // shows in the members list) and a private part (every other field). The database can only
       // allow or refuse a whole document, so the split is what keeps private fields private.
+      // The member record linked to the signed-in person's own email (see selfLinks below).
+      function isSelf(org, person) {
+        return confirmed()
+          && exists(/databases/$(database)/documents/organizations/$(org)/selfLinks/$(myEmail()))
+          && get(/databases/$(database)/documents/organizations/$(org)/selfLinks/$(myEmail())).data.member == person;
+      }
+
+      // -- Which member record belongs to which email, kept by those who change members, so a
+      //    member can see their own record and suggest changes to it. --
+      match /selfLinks/{email} {
+        allow read: if (confirmed() && email == myEmail()) || can(org, 'people.edit');
+        allow create, update: if can(org, 'people.edit') && request.resource.data.member is string && stamped();
+        allow delete: if can(org, 'people.edit') || can(org, 'people.delete');
+      }
+
+      // -- A member's own suggested changes: they create them for their own record only; nothing
+      //    changes until someone with people.edit approves or rejects (never deleted). --
+      match /changeRequests/{request} {
+        allow read: if can(org, 'people.edit') || (confirmed() && resource.data.email == myEmail());
+        allow create: if isSelf(org, request.resource.data.member)
+          && request.resource.data.email == myEmail()
+          && request.resource.data.status == 'waiting'
+          && request.resource.data.changes is map
+          && stamped();
+        allow update: if can(org, 'people.edit')
+          && resource.data.status == 'waiting'
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.member == resource.data.member
+          && request.resource.data.changes == resource.data.changes
+          && stamped();
+        allow delete: if false;
+      }
+
       match /people/{person} {
         function validPerson() {
           return request.resource.data.name is string
@@ -166,14 +199,14 @@ service cloud.firestore {
             && request.resource.data.get('values', {}) is map;
         }
 
-        allow read: if can(org, 'people.list') || can(org, 'people.view') || can(org, 'people.edit');
+        allow read: if can(org, 'people.list') || can(org, 'people.view') || can(org, 'people.edit') || isSelf(org, person);
         allow create, update: if can(org, 'people.edit') && validPerson() && stamped();
         // Members who leave are kept (archived, with a reason). Only a record added by mistake is
         // deleted, by someone given that separate permission.
         allow delete: if can(org, 'people.delete');
 
         match /private/{part} {
-          allow read: if can(org, 'people.view') || can(org, 'people.edit');
+          allow read: if can(org, 'people.view') || can(org, 'people.edit') || isSelf(org, person);
           allow create, update: if can(org, 'people.edit')
             && request.resource.data.get('values', {}) is map
             && stamped();

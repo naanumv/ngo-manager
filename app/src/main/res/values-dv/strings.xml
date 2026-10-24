@@ -602,4 +602,26 @@
         <item quantity="one">%d ހަރަކާތުން</item>
         <item quantity="other">%d ހަރަކާތުން</item>
     </plurals>
+    <string name="my_details_heading">އަހަރެންގެ މަޢުލޫމާތު</string>
+    <string name="my_details_intro">އަޕްޑޭޓް ކުރަން ޖެހޭ އެއްޗެހި ބަދަލުކޮށް ފޮނުއްވާ. ޒިންމާދާރު ބޭފުޅަކު ފާސްކުރަންދެން އެއްވެސް އެއްޗެއް ބަދަލެއް ނުވާނެ.</string>
+    <string name="my_details_send">ފާސްކުރުމަށް ފޮނުއްވާ</string>
+    <string name="my_details_nothing">އެއްވެސް އެއްޗެއް ބަދަލުވެފައެއް ނުވޭ.</string>
+    <string name="my_details_sent">ފާސްކުރުމަށް ފޮނުވިއްޖެ. ފާސްކުރަންދެން މިތަނުގައި ފެންނާނެ.</string>
+    <string name="my_details_waiting_heading">ފާސްކުރުމަށް އިންތިޒާރުގައި</string>
+    <string name="my_details_suggest">ބަދަލުތަކެއް ހުށަހަޅުއްވާ</string>
+    <string name="change_removed">%1$s: %2$s ނައްތާލެވޭނެ</string>
+    <string name="requests_heading">ފާސްކުރުމަށް އިންތިޒާރުގައިވާ ބަދަލުތައް</string>
+    <string name="requests_none">އިންތިޒާރުގައި އެއްވެސް ބަދަލެއް ނެތް.</string>
+    <string name="requests_asked_by">އެދިވަޑައިގަތީ %1$s</string>
+    <string name="requests_approve_named">%1$s ގެ ބަދަލު ފާސް ކުރައްވާ</string>
+    <string name="requests_reject_named">%1$s ގެ ބަދަލު ރަދްދު ކުރައްވާ</string>
+    <string name="requests_approved">ފާސްކޮށް ރައްކާ ކުރެވިއްޖެ.</string>
+    <string name="requests_rejected">ރަދްދު ކުރެވިއްޖެ.</string>
+    <string name="member_event_changed_request">%3$s ގެ އެދުމަށް، %1$s ގައި %2$s ބަދަލު ކުރެއްވި.</string>
+    <string name="history_detail_request">%1$s ގެ އެދުމަށް</string>
+    <string name="history_request_rejected">%1$s، %3$s އެދިވަޑައިގަތް %2$s ގެ ބަދަލުތައް ރަދްދު ކުރެއްވި.</string>
+    <plurals name="requests_waiting">
+        <item quantity="one">ފާސްކުރުމަށް އިންތިޒާރުގައި %d ބަދަލު</item>
+        <item quantity="other">ފާސްކުރުމަށް އިންތިޒާރުގައި %d ބަދަލު</item>
+    </plurals>
 </resources>

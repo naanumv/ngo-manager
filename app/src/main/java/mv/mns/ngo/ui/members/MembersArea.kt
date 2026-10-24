@@ -16,6 +16,8 @@ import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.ImportResult
 import mv.mns.ngo.data.ActivitiesSource
+import mv.mns.ngo.data.ChangeRequest
+import mv.mns.ngo.data.SelfServiceSource
 import mv.mns.ngo.data.Activity
 import mv.mns.ngo.data.MemberExport
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,6 +39,7 @@ private sealed interface Place {
     data object SetUp : Place
     data class Field(val field: FormField?) : Place
     data object Import : Place
+    data object Requests : Place
 }
 
 /**
@@ -50,8 +53,11 @@ fun MembersArea(
     membership: Membership,
     actor: Actor,
     onBack: () -> Unit,
-    activitiesSource: ActivitiesSource = ActivitiesSource()
+    activitiesSource: ActivitiesSource = ActivitiesSource(),
+    self: SelfServiceSource = SelfServiceSource()
 ) {
+    var waitingCount by remember { mutableIntStateOf(0) }
+    var requests by remember { mutableStateOf<List<Triple<ChangeRequest, Person, Map<String, Any>>>?>(null) }
     val canSeeActivities = membership.can(Permission.ViewActivities.id) || membership.can(Permission.EditActivities.id)
     var memberActivities by remember { mutableStateOf<List<Activity>?>(null) }
     val canEdit = membership.can(Permission.EditPeople.id)
@@ -104,6 +110,20 @@ fun MembersArea(
             onSuccess = { MembersList.Loaded(it) },
             onFailure = { MembersList.Problem(messageForDatabaseError(it)) }
         )
+        if (canEdit) {
+            waitingCount = self.waiting(orgId).getOrNull()?.size ?: 0
+            // Members saved before members could see their own details get linked once.
+            if (membership.can(Permission.ManageOrganisation.id)) {
+                loadedList.getOrNull()?.let { source.linkExistingOnce(orgId, form, it, actor) }
+            }
+        }
+        if (place == Place.Requests) {
+            val list = loadedList.getOrNull().orEmpty()
+            requests = self.waiting(orgId).getOrNull().orEmpty().mapNotNull { request ->
+                val person = list.firstOrNull { it.id == request.member } ?: return@mapNotNull null
+                Triple(request, person, source.details(orgId, person).getOrNull()?.values.orEmpty())
+            }
+        }
         // A member open on screen shows their newly saved values.
         (place as? Place.Details)?.let { open -> loadedList.getOrNull()?.firstOrNull { it.id == open.person.id }?.let { place = Place.Details(it) } }
     }
@@ -144,6 +164,8 @@ fun MembersArea(
                 onAdd = { go(Place.Edit(null)) },
                 onImport = if (canEdit && form.importOn) ({ importResult = null; go(Place.Import) }) else null,
                 onExport = { exportFile.launch(exportName) },
+                onRequests = if (canEdit && waitingCount > 0) ({ requests = null; go(Place.Requests); reload++ }) else null,
+                waitingCount = waitingCount,
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
                 onSetUp = { focusField = null; go(Place.SetUp) },
                 onReload = { state = MembersList.Loading; reload++ },
@@ -254,6 +276,16 @@ fun MembersArea(
                     }
                 }
             )
+        }
+        Place.Requests -> {
+            BackHandler(enabled = !busy) { go(Place.List) }
+            RequestsScreen(form, requests, busy, notice,
+                onDecide = { (request, person, before), approve ->
+                    run(if (approve) R.string.requests_approved else R.string.requests_rejected, {
+                        self.decide(orgId, request, approve, source, form, person, before, (state as? MembersList.Loaded)?.list.orEmpty(), actor)
+                    }) {}
+                },
+                onBack = { go(Place.List) })
         }
         is Place.Field -> {
             val back = { focusField = shown.field?.id; go(Place.SetUp) }

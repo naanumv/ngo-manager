@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -95,7 +96,10 @@ fun MembersListScreen(
     onBack: () -> Unit,
     /** Shown only while the organisation allows importing, to people who may change members. */
     onImport: (() -> Unit)? = null,
-    onExport: (() -> Unit)? = null
+    onExport: (() -> Unit)? = null,
+    /** Members' own suggestions waiting for approval; null when there are none or this person cannot decide. */
+    onRequests: (() -> Unit)? = null,
+    waitingCount: Int = 0
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
@@ -109,6 +113,11 @@ fun MembersListScreen(
         }
     }) {
         if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
+        if (onRequests != null) {
+            Button(onClick = onRequests, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(pluralStringResource(R.plurals.requests_waiting, waitingCount, waitingCount))
+            }
+        }
         when (state) {
             MembersList.Loading -> StatusText(stringResource(R.string.working), isError = false)
             is MembersList.Problem -> ProblemWithRetry(state.message, onReload)
@@ -359,7 +368,8 @@ private fun HistoryRows(history: List<MembershipEvent>) {
                 "imported" -> stringResource(R.string.member_event_imported, date, event.byEmail)
                 "left" -> event.reason?.let { stringResource(R.string.member_event_left_reason, date, event.byEmail, reasonName(it)) }
                     ?: stringResource(R.string.member_event_left, date, event.byEmail)
-                else -> stringResource(R.string.member_event_changed, date, event.byEmail)
+                else -> event.requestedBy?.let { stringResource(R.string.member_event_changed_request, date, event.byEmail, it) }
+                    ?: stringResource(R.string.member_event_changed, date, event.byEmail)
             }
             Text(
                 sentence,
@@ -387,7 +397,9 @@ fun MemberEditScreen(
     notice: Notice?,
     otherNames: List<String> = emptyList(),
     onSave: (name: String, current: Boolean, answers: Map<String, Any?>, leftReason: String?) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /** A member changing their own details: no "Active member", and the changes go for approval. */
+    selfService: Boolean = false
 ) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var current by rememberSaveable { mutableStateOf(existing?.current ?: true) }
@@ -460,7 +472,11 @@ fun MemberEditScreen(
     }
 
     Page {
-        Heading(existing?.name ?: stringResource(R.string.members_add))
+        Heading(if (selfService) stringResource(R.string.my_details_heading) else existing?.name ?: stringResource(R.string.members_add))
+        if (selfService) {
+            Text(stringResource(R.string.my_details_intro), style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+        }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(name, { name = it; nameError = null }, stringResource(R.string.member_name),
@@ -484,7 +500,7 @@ fun MemberEditScreen(
                 }
             }
         }
-        if (existing != null) {
+        if (existing != null && !selfService) {
             Section {
                 CheckRow(
                     title = stringResource(R.string.member_current_title),
@@ -507,7 +523,11 @@ fun MemberEditScreen(
         }
         summary?.let { StatusText(it.spoken(), it.isError, modifier = Modifier.padding(horizontal = 4.dp)) }
         Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
+            Text(stringResource(when {
+                selfService -> R.string.my_details_send
+                existing == null -> R.string.access_add_button
+                else -> R.string.access_save_button
+            }))
         }
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false)
@@ -642,3 +662,7 @@ fun reasonName(reason: String): String = when (reason) {
 
 /** The filter value for former members recorded without a reason (before reasons existed). */
 private const val NO_REASON = "@none"
+
+/** All of one member's answers, one line each, as on their details page. */
+@Composable
+internal fun DetailsList(form: MemberForm, values: Map<String, Any>) = DetailRows(form, form.inUse, values)

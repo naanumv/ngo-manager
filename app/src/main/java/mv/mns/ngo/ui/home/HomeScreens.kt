@@ -266,7 +266,14 @@ private fun MenuButton(onClick: () -> Unit, focusHere: Boolean) {
  * bottom of every screen. Later settings go here too.
  */
 @Composable
-fun MenuScreen(person: SignedInPerson, onSignOut: () -> Unit, onBack: () -> Unit, membership: Membership? = null) {
+fun MenuScreen(
+    person: SignedInPerson,
+    onSignOut: () -> Unit,
+    onBack: () -> Unit,
+    membership: Membership? = null,
+    /** Opens the person's own member record, when one is linked to their email. */
+    onMyDetails: (() -> Unit)? = null
+) {
     Page {
         PageHeading(stringResource(R.string.menu_heading))
         SignedInAs(person)
@@ -285,6 +292,11 @@ fun MenuScreen(person: SignedInPerson, onSignOut: () -> Unit, onBack: () -> Unit
             )
         }
         LanguageChoice(Languages.current(), Languages::select)
+        if (onMyDetails != null) {
+            OutlinedButton(onClick = onMyDetails, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.my_details_heading))
+            }
+        }
         SectionTitle(stringResource(R.string.menu_account_heading))
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.sign_out))

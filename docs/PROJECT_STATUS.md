@@ -209,15 +209,23 @@ Working name "NGO Manager"; the final visible name is still open.
    remembered from earlier, members picked from the register (stored with memberIds for a member's
    page), guests, series suggested from the latest activity of the same kind and partner; title and
    notes optional; "Record it again for today"; list by month with counts and search.
-   Done 2026-10-24 (build 55): place suggested from the last activity with the partner; title from
+   Done 2026-10-24 (build 56): place suggested from the last activity with the partner; title from
    the series' earlier session; guests remembered like partners; a member's page lists the
    activities they took part in (query memberIds); "Make a report" (data/Reports.kt ReportBuilder:
    a series is one item, the same kind and involvement without a series is one item; a first
    wording per item in the app's language, editable; include or leave out each; copy, or save as a
    .doc (simple HTML with a real heading and list) for Word and Google Docs). Reports are not
    stored yet. Later: AI rephrasing in the organisation's own style (helper server).
-   Next: members suggest changes to their own details (Menu, approval by people.edit, full history);
-   then finance.
+   Done 2026-10-24 (build 57): members suggest changes to their own details (data/SelfService.kt):
+   organizations/{org}/selfLinks/{email} -> member id, kept by PeopleSource.save from the record's
+   Email answers (and once for existing members by someone with people.edit + org.manage,
+   settings/selfLinks.ready); rules let a person read only the record linked to their email and
+   create changeRequests for it only (status waiting); people.edit approves or rejects (never
+   deleted). Menu -> "My details" (record, suggestions waiting, "Suggest changes" with the member
+   form in self-service mode); Members -> "N changes waiting for approval" (from -> to, Approve /
+   Reject). Approving saves through PeopleSource.save with requestedBy, so the member's history
+   says "Changed on <date> by <approver>, as asked by <member>" and the activity history too.
+   Next: finance (owner, 2026-10-24: after activities).
    Agreed 2026-10-24: each access entry keeps its position and its own
    "extras" (permissions given personally) separately; what a person can do = the position's
    permissions + their extras. Editing a position updates everyone in it automatically (the
