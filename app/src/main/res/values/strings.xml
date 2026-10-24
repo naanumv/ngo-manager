@@ -490,7 +490,6 @@
     <string name="activity_series">Part of a series</string>
     <string name="activity_members">Members who took part</string>
     <string name="activity_guests">Guests from outside</string>
-    <string name="activity_guests_help">One name per line. Optional.</string>
     <string name="activity_notes">Notes</string>
     <string name="activity_title">Short title</string>
     <string name="activity_optional">Optional.</string>
@@ -538,5 +537,70 @@
     <plurals name="activity_members_done">
         <item quantity="one">Done, %d chosen</item>
         <item quantity="other">Done, %d chosen</item>
+    </plurals>
+    <string name="activity_place_suggested">Place filled in as %1$s, as last time with this partner. Change it if not.</string>
+    <string name="activity_title_suggested">Title filled in from the earlier session. Change it if needed.</string>
+    <string name="activity_add_guest">Add a guest</string>
+    <string name="activity_guest_name">Guest\'s name</string>
+    <string name="activity_add_this_guest">Add this guest</string>
+    <string name="member_activities_none">No activities recorded for this member yet.</string>
+    <string name="report_heading">Make a report</string>
+    <string name="report_from">From</string>
+    <string name="report_to">To</string>
+    <string name="report_held">Held</string>
+    <string name="report_attended">Attended</string>
+    <string name="report_took_part">Took part in</string>
+    <string name="report_in">in %1$s</string>
+    <string name="report_and">%1$s and %2$s</string>
+    <string name="report_sentence">%1$s (%2$s).</string>
+    <string name="report_kind_count">%1$s (%2$d)</string>
+    <string name="report_title">%1$s: activities from %2$s to %3$s</string>
+    <string name="report_nothing">No activities match. Change the dates or choices above.</string>
+    <string name="report_include">Include in the report</string>
+    <string name="report_wording">Wording</string>
+    <string name="report_copy">Copy the report</string>
+    <string name="report_save">Save as a document</string>
+    <string name="report_copied">Report copied. Paste it where you need it.</string>
+    <string name="report_saved">Report saved. It opens in Word and Google Docs.</string>
+    <string name="report_file_name">%1$s activities report.doc</string>
+    <plurals name="member_activities">
+        <item quantity="one">Activities taken part in (%d)</item>
+        <item quantity="other">Activities taken part in (%d)</item>
+    </plurals>
+    <plurals name="report_meetings">
+        <item quantity="one">%d meeting</item>
+        <item quantity="other">%d meetings</item>
+    </plurals>
+    <plurals name="report_workshops">
+        <item quantity="one">%d workshop</item>
+        <item quantity="other">%d workshops</item>
+    </plurals>
+    <plurals name="report_trainings">
+        <item quantity="one">%d training</item>
+        <item quantity="other">%d trainings</item>
+    </plurals>
+    <plurals name="report_awareness">
+        <item quantity="one">%d awareness programme</item>
+        <item quantity="other">%d awareness programmes</item>
+    </plurals>
+    <plurals name="report_events">
+        <item quantity="one">%d event</item>
+        <item quantity="other">%d events</item>
+    </plurals>
+    <plurals name="report_visits">
+        <item quantity="one">%d visit</item>
+        <item quantity="other">%d visits</item>
+    </plurals>
+    <plurals name="report_sessions_of">
+        <item quantity="one">%1$d session of %2$s</item>
+        <item quantity="other">%1$d sessions of %2$s</item>
+    </plurals>
+    <plurals name="report_items">
+        <item quantity="one">Report: %d item</item>
+        <item quantity="other">Report: %d items</item>
+    </plurals>
+    <plurals name="report_item_from">
+        <item quantity="one">From %d activity</item>
+        <item quantity="other">From %d activities</item>
     </plurals>
 </resources>

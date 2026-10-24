@@ -113,7 +113,8 @@ fun ActivitiesListScreen(
     onOpen: (Activity) -> Unit,
     onKinds: () -> Unit,
     onReload: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onReport: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val returnFocus = remember { FocusRequester() }
@@ -170,6 +171,11 @@ fun ActivitiesListScreen(
                         }
                     }
                 }
+            }
+        }
+        if (onReport != null && (state as? ActivitiesList.Loaded)?.list?.isNotEmpty() == true) {
+            OutlinedButton(onClick = onReport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.report_heading))
             }
         }
         if (canEdit) {
@@ -286,7 +292,11 @@ fun ActivityEditScreen(
     var place by rememberSaveable { mutableStateOf(start?.place.orEmpty()) }
     var newPlace by rememberSaveable { mutableStateOf(false) }
     var chosenIds by rememberSaveable { mutableStateOf(start?.members?.map { it.id }.orEmpty()) }
-    var guests by rememberSaveable { mutableStateOf(start?.guests?.joinToString("\n").orEmpty()) }
+    var guests by rememberSaveable { mutableStateOf(start?.guests.orEmpty()) }
+    var newGuest by rememberSaveable { mutableStateOf<String?>(null) }
+    // What the app filled in from earlier activities, said once so nothing changes unnoticed.
+    var placeSuggested by remember { mutableStateOf<String?>(null) }
+    var titleSuggested by remember { mutableStateOf<String?>(null) }
     var series by rememberSaveable { mutableStateOf(start?.series.orEmpty()) }
     var seriesTouched by rememberSaveable { mutableStateOf(!isNew || !start?.series.isNullOrEmpty()) }
     var newSeries by rememberSaveable { mutableStateOf(false) }
@@ -305,6 +315,18 @@ fun ActivityEditScreen(
             val guess = ActivityRules.suggestedSeries(all, kind, partners)
             series = guess.orEmpty()
             suggested = guess
+        }
+    }
+    // The place last used with this partner, when no place is chosen yet.
+    LaunchedEffect(partners) {
+        if (isNew && place.isBlank() && partners.isNotEmpty()) {
+            ActivityRules.suggestedPlace(all, partners)?.let { place = it; placeSuggested = it }
+        }
+    }
+    // The next session of a series usually has the same title.
+    LaunchedEffect(series) {
+        if (isNew && title.isBlank() && series.isNotBlank()) {
+            ActivityRules.suggestedTitle(all, series)?.let { title = it; titleSuggested = it }
         }
     }
 
@@ -327,7 +349,7 @@ fun ActivityEditScreen(
             partners = partners,
             place = place.trim(),
             members = chosenIds.mapNotNull { byId[it] },
-            guests = guests.lines().map { it.trim() }.filter { it.isNotEmpty() },
+            guests = guests,
             series = series.trim(),
             notes = notes.trim()
         ))
@@ -384,7 +406,10 @@ fun ActivityEditScreen(
                     (settings.places + listOf(place).filter { it.isNotBlank() }).distinct().map { it to it } +
                     (NEW to stringResource(R.string.activity_somewhere_new)),
                 place, !busy
-            ) { if (it == NEW) { newPlace = true; place = "" } else { newPlace = false; place = it } }
+            ) { placeSuggested = null; if (it == NEW) { newPlace = true; place = "" } else { newPlace = false; place = it } }
+            if (placeSuggested != null) {
+                StatusText(stringResource(R.string.activity_place_suggested, placeSuggested.orEmpty()), isError = false, Modifier.padding(horizontal = 16.dp))
+            }
             if (newPlace) {
                 Column(Modifier.padding(16.dp)) {
                     TextInput(place, { place = it }, stringResource(R.string.activity_place_name), kind = InputKind.Words, enabled = !busy)
@@ -408,10 +433,35 @@ fun ActivityEditScreen(
                     if (names.isNotEmpty()) Text(names.joinToString(", "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(Modifier.padding(16.dp)) {
-                TextInput(guests, { guests = it }, stringResource(R.string.activity_guests), kind = InputKind.Lines,
-                    help = stringResource(R.string.activity_guests_help), enabled = !busy)
+        }
+
+        // Guests from outside, chosen from names used before like partners.
+        SectionTitle(stringResource(R.string.activity_guests))
+        Section {
+            guests.forEachIndexed { index, guest ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(guest, style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { guests = guests - guest }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.activity_remove_named, guest))
+                    }
+                }
+            }
+            if (guests.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DropDownChoice(
+                stringResource(R.string.activity_add_guest),
+                settings.guests.filter { g -> guests.none { it.equals(g, ignoreCase = true) } }.map { it to it } +
+                    (NEW to stringResource(R.string.activity_someone_new)),
+                null, !busy
+            ) { if (it == NEW) newGuest = "" else guests = guests + it }
+            if (newGuest != null) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextInput(newGuest.orEmpty(), { newGuest = it }, stringResource(R.string.activity_guest_name), kind = InputKind.Words, enabled = !busy)
+                    Button(
+                        onClick = { newGuest?.trim()?.takeIf { it.isNotEmpty() }?.let { guests = guests + it }; newGuest = null },
+                        enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    ) { Text(stringResource(R.string.activity_add_this_guest)) }
+                }
             }
         }
 
@@ -440,7 +490,10 @@ fun ActivityEditScreen(
 
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(title, { title = it }, stringResource(R.string.activity_title), help = stringResource(R.string.activity_optional), enabled = !busy)
+                TextInput(title, { title = it; titleSuggested = null }, stringResource(R.string.activity_title), help = stringResource(R.string.activity_optional), enabled = !busy)
+                if (titleSuggested != null) {
+                    StatusText(stringResource(R.string.activity_title_suggested), isError = false)
+                }
                 TextInput(notes, { notes = it }, stringResource(R.string.activity_notes), kind = InputKind.Lines,
                     help = stringResource(R.string.activity_optional), enabled = !busy)
             }
@@ -516,4 +569,30 @@ fun ActivityKindsScreen(settings: ActivitySettings, busy: Boolean, notice: Notic
 @Composable
 internal fun Heading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+}
+
+/**
+ * The activities one member took part in, newest first, each read as one line
+ * ("12 Oct 2026, Workshop: We held it, with Elections Commission"). Shown on the member's page.
+ */
+@Composable
+fun MemberActivities(activities: List<Activity>) {
+    SectionTitle(pluralStringResource(R.plurals.member_activities, activities.size, activities.size))
+    if (activities.isEmpty()) {
+        Text(stringResource(R.string.member_activities_none), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        return
+    }
+    Section {
+        ActivityRules.sorted(activities).forEachIndexed { index, activity ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val (first, second) = summaryLines(activity)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).readAsOne(first, second).padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Text(first, style = MaterialTheme.typography.titleMedium)
+                Text(second, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }

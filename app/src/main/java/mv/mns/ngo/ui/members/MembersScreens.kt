@@ -229,7 +229,9 @@ fun MemberDetailsScreen(
     onBack: () -> Unit,
     /** Only for people allowed to delete records added by mistake. */
     onDelete: (() -> Unit)? = null,
-    busy: Boolean = false
+    busy: Boolean = false,
+    /** The activities this member took part in; null when this person may not see activities. */
+    activities: List<mv.mns.ngo.data.Activity>? = null
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     Page {
@@ -267,6 +269,7 @@ fun MemberDetailsScreen(
                 HistoryRows(details.details.history)
             }
         }
+        if (activities != null) mv.mns.ngo.ui.activities.MemberActivities(activities)
         if (onDelete != null) {
             if (!confirmingDelete) {
                 OutlinedButton(onClick = { confirmingDelete = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

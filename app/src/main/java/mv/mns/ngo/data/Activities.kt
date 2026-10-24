@@ -1,5 +1,6 @@
 package mv.mns.ngo.data
 
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
@@ -40,14 +41,16 @@ data class ActivityMember(val id: String, val name: String)
 data class ActivitySettings(
     val kinds: List<String> = emptyList(),
     val partners: List<String> = emptyList(),
-    val places: List<String> = emptyList()
+    val places: List<String> = emptyList(),
+    val guests: List<String> = emptyList()
 ) {
     val allKinds: List<String> get() = READY_KINDS + kinds
 
     /** After saving [activity]: partners and places it used are remembered, most recent first. */
     fun remembering(activity: Activity): ActivitySettings = copy(
         partners = (activity.partners + partners).distinctBy { it.lowercase() }.take(MAX_REMEMBERED),
-        places = (listOf(activity.place).filter { it.isNotBlank() } + places).distinctBy { it.lowercase() }.take(MAX_REMEMBERED)
+        places = (listOf(activity.place).filter { it.isNotBlank() } + places).distinctBy { it.lowercase() }.take(MAX_REMEMBERED),
+        guests = (activity.guests + guests).distinctBy { it.lowercase() }.take(MAX_REMEMBERED)
     )
 
     companion object {
@@ -66,6 +69,15 @@ object ActivityRules {
     fun suggestedSeries(all: List<Activity>, kind: String, partners: List<String>): String? =
         all.filter { it.series.isNotBlank() && it.kind == kind && it.partners.any { p -> partners.any { q -> q.equals(p, ignoreCase = true) } } }
             .maxByOrNull { it.date }?.series
+
+    /** The place last used with any of these partners, so it need not be chosen again. */
+    fun suggestedPlace(all: List<Activity>, partners: List<String>): String? =
+        all.filter { it.place.isNotBlank() && it.partners.any { p -> partners.any { q -> q.equals(p, ignoreCase = true) } } }
+            .maxByOrNull { it.date }?.place
+
+    /** The title of the latest session in [series], for the next session of it. */
+    fun suggestedTitle(all: List<Activity>, series: String): String? =
+        all.filter { it.title.isNotBlank() && it.series.equals(series, ignoreCase = true) }.maxByOrNull { it.date }?.title
 
     /** Every series name used so far, most recent first. */
     fun seriesNames(all: List<Activity>): List<String> =
@@ -95,30 +107,37 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     private fun settingsDoc(orgId: String) = db.document("organizations/$orgId/settings/activities")
 
     suspend fun list(orgId: String): Result<List<Activity>> = runCatching {
-        activities(orgId).get(Source.SERVER).await().documents.map { doc ->
-            @Suppress("UNCHECKED_CAST")
-            Activity(
-                id = doc.id,
-                date = doc.getString("date").orEmpty(),
-                kind = doc.getString("kind").orEmpty(),
-                involvement = doc.getString("involvement") ?: Activity.HELD,
-                title = doc.getString("title").orEmpty(),
-                partners = (doc.get("partners") as? List<*>).orEmpty().filterIsInstance<String>(),
-                place = doc.getString("place").orEmpty(),
-                members = (doc.get("members") as? List<Map<String, Any?>>).orEmpty().mapNotNull { m ->
-                    (m["id"] as? String)?.let { ActivityMember(it, m["name"] as? String ?: "") }
-                },
-                guests = (doc.get("guests") as? List<*>).orEmpty().filterIsInstance<String>(),
-                series = doc.getString("series").orEmpty(),
-                notes = doc.getString("notes").orEmpty()
-            )
-        }
+        activities(orgId).get(Source.SERVER).await().documents.map { activityOf(it) }
+    }
+
+    private fun activityOf(doc: DocumentSnapshot): Activity {
+        @Suppress("UNCHECKED_CAST")
+        return Activity(
+            id = doc.id,
+            date = doc.getString("date").orEmpty(),
+            kind = doc.getString("kind").orEmpty(),
+            involvement = doc.getString("involvement") ?: Activity.HELD,
+            title = doc.getString("title").orEmpty(),
+            partners = (doc.get("partners") as? List<*>).orEmpty().filterIsInstance<String>(),
+            place = doc.getString("place").orEmpty(),
+            members = (doc.get("members") as? List<Map<String, Any?>>).orEmpty().mapNotNull { m ->
+                (m["id"] as? String)?.let { ActivityMember(it, m["name"] as? String ?: "") }
+            },
+            guests = (doc.get("guests") as? List<*>).orEmpty().filterIsInstance<String>(),
+            series = doc.getString("series").orEmpty(),
+            notes = doc.getString("notes").orEmpty()
+        )
+    }
+
+    /** The activities one member took part in (found by memberIds, which every save keeps). */
+    suspend fun forMember(orgId: String, memberId: String): Result<List<Activity>> = runCatching {
+        activities(orgId).whereArrayContains("memberIds", memberId).get(Source.SERVER).await().documents.map { activityOf(it) }
     }
 
     suspend fun settings(orgId: String): Result<ActivitySettings> = runCatching {
         val doc = settingsDoc(orgId).get(Source.SERVER).await()
         fun list(key: String) = (doc.get(key) as? List<*>).orEmpty().filterIsInstance<String>()
-        ActivitySettings(list("kinds"), list("partners"), list("places"))
+        ActivitySettings(list("kinds"), list("partners"), list("places"), list("guests"))
     }
 
     /** Adds ([activity] id empty) or changes an activity, remembers its partner and place, and records it in the history. */
@@ -170,7 +189,7 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     }
 
     private fun settingsMap(s: ActivitySettings, actor: Actor) = mapOf(
-        "kinds" to s.kinds, "partners" to s.partners, "places" to s.places,
+        "kinds" to s.kinds, "partners" to s.partners, "places" to s.places, "guests" to s.guests,
         "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
     )
 

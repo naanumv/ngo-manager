@@ -19,9 +19,13 @@ import mv.mns.ngo.ui.activities.ActivitiesList
 import mv.mns.ngo.ui.activities.ActivitiesListScreen
 import mv.mns.ngo.ui.activities.ActivityDetailsScreen
 import mv.mns.ngo.ui.activities.ActivityEditScreen
+import mv.mns.ngo.ui.activities.draftFor
+import mv.mns.ngo.ui.activities.wordDocument
+import mv.mns.ngo.data.ReportBuilder
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -122,5 +126,49 @@ class ActivitiesTest {
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Members who took part: Aminath Ali")).assertExists()
         compose.onNode(androidx.compose.ui.test.hasContentDescription("Part of a series: Disability Act validation")).assertExists()
         tap("Record it again for today")
+    }
+
+    private val camp1 = Activity("c1", "2026-03-01", "@awareness", Activity.HELD, place = "Sh. Atoll")
+    private val camp2 = Activity("c2", "2026-05-01", "@awareness", Activity.HELD, place = "Addu City")
+    private val session2 = session1.copy(id = "a3", date = "2026-10-15", involvement = Activity.HELD)
+
+    @Test
+    fun aReportMakesEachSeriesOneItem_andGroupsRepeatedKinds() {
+        val groups = ReportBuilder.groups(listOf(session2, camp2, meeting, session1, camp1))
+        assertEquals(listOf(listOf("c1", "c2"), listOf("a1", "a3"), listOf("a2")), groups.map { g -> g.activities.map { it.id } })
+        // Sessions held one way and attended another: said as "took part".
+        assertNull(groups[1].involvement)
+        assertEquals(listOf("Sh. Atoll", "Addu City"), groups[0].places)
+    }
+
+    @Test
+    fun eachItemGetsAFirstWording() {
+        var camps = ""
+        var series = ""
+        compose.setContent {
+            NgoTheme {
+                val groups = ReportBuilder.groups(listOf(camp1, camp2, session1, session2))
+                camps = draftFor(groups[0])
+                series = draftFor(groups[1])
+            }
+        }
+        compose.waitForIdle()
+        // Dates are written in the phone's own date style, so only the words around them are checked.
+        assertTrue(camps.startsWith("Held 2 awareness programmes in Sh. Atoll and Addu City ("))
+        assertTrue(series.startsWith("Took part in 2 sessions of Disability Act validation with Elections Commission ("))
+        assertTrue(series.endsWith(")."))
+    }
+
+    @Test
+    fun thePlaceUsedWithAPartnerIsSuggestedNextTime() {
+        val withPlace = session1.copy(place = "Malé")
+        assertEquals("Malé", ActivityRules.suggestedPlace(listOf(withPlace, meeting), listOf("Elections Commission")))
+        assertNull(ActivityRules.suggestedPlace(listOf(withPlace), listOf("Police")))
+    }
+
+    @Test
+    fun theDocumentHasARealHeadingAndList() {
+        assertEquals("<html><head><meta charset=\"utf-8\"><title>R &amp; D</title></head><body><h1>R &amp; D</h1><ul><li>A &lt;b&gt;</li></ul></body></html>",
+            wordDocument("R & D", listOf("A <b>")))
     }
 }

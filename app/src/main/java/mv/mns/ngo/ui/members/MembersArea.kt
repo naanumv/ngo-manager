@@ -15,6 +15,8 @@ import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.ImportResult
+import mv.mns.ngo.data.ActivitiesSource
+import mv.mns.ngo.data.Activity
 import mv.mns.ngo.data.MemberExport
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,7 +45,15 @@ private sealed interface Place {
  * the person came from, with focus on what they worked on.
  */
 @Composable
-fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBack: () -> Unit) {
+fun MembersArea(
+    source: PeopleSource,
+    membership: Membership,
+    actor: Actor,
+    onBack: () -> Unit,
+    activitiesSource: ActivitiesSource = ActivitiesSource()
+) {
+    val canSeeActivities = membership.can(Permission.ViewActivities.id) || membership.can(Permission.EditActivities.id)
+    var memberActivities by remember { mutableStateOf<List<Activity>?>(null) }
     val canEdit = membership.can(Permission.EditPeople.id)
     val canSeeDetails = canEdit || membership.can(Permission.ViewPeople.id)
     val canSetUp = membership.can(Permission.SetUpMembers.id)
@@ -101,7 +111,9 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
     val shown = place
     LaunchedEffect((shown as? Place.Details)?.person?.id, detailsReload) {
         val person = (shown as? Place.Details)?.person ?: return@LaunchedEffect
+        memberActivities = null
         details = if (!canSeeDetails) DetailsState.NotAllowed else DetailsState.Loading
+        if (canSeeActivities) memberActivities = activitiesSource.forMember(orgId, person.id).getOrNull()
         if (canSeeDetails) {
             details = source.details(orgId, person).fold(
                 onSuccess = { DetailsState.Loaded(it) },
@@ -151,7 +163,8 @@ fun MembersArea(source: PeopleSource, membership: Membership, actor: Actor, onBa
                         place = Place.List
                     }
                 }) else null,
-                busy = busy
+                busy = busy,
+                activities = memberActivities
             )
         }
         is Place.Edit -> {

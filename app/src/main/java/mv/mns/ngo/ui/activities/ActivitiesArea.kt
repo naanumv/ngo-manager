@@ -32,6 +32,7 @@ private sealed interface Place {
     data class Details(val activity: Activity) : Place
     data class Edit(val start: Activity?) : Place
     data object Kinds : Place
+    data object Report : Place
 }
 
 /**
@@ -98,7 +99,8 @@ fun ActivitiesArea(
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
                 onKinds = { go(Place.Kinds) },
                 onReload = { state = ActivitiesList.Loading; reload++ },
-                onBack = onBack
+                onBack = onBack,
+                onReport = { go(Place.Report) }
             )
         }
         is Place.Details -> {
@@ -128,6 +130,10 @@ fun ActivitiesArea(
                 },
                 onCancel = back
             )
+        }
+        Place.Report -> {
+            BackHandler { go(Place.List) }
+            ReportScreen(all, settings.allKinds, membership.name.orEmpty(), onBack = { go(Place.List) })
         }
         Place.Kinds -> {
             BackHandler(enabled = !busy) { go(Place.List) }

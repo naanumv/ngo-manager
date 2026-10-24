@@ -201,7 +201,7 @@ Working name "NGO Manager"; the final visible name is still open.
    change; "also replace answers" off by default; each change shown per row before saving; saved
    one member at a time through PeopleSource.save, so unique answers and histories work as by hand);
    "Export members" (CSV, UTF-8 for Excel; same columns as import, so a filled copy imports back).
-   Done 2026-10-24 (build 53): activities log (data/Activities.kt, ui/activities/; Home tool
+   Done 2026-10-24 (build 54): activities log (data/Activities.kt, ui/activities/; Home tool
    "Activities"; permissions activities.view / activities.edit; rules: activities/{id} with a
    checked date, kind and involvement; settings/activities with activities.edit). Recorded with
    choices: date (today), kind (ready-made @meeting/@workshop/@training/@awareness/@event/@visit/
@@ -209,8 +209,15 @@ Working name "NGO Manager"; the final visible name is still open.
    remembered from earlier, members picked from the register (stored with memberIds for a member's
    page), guests, series suggested from the latest activity of the same kind and partner; title and
    notes optional; "Record it again for today"; list by month with counts and search.
-   Next: a member's page lists their activities; the report builder (choose entries, series as one
-   item); then finance.
+   Done 2026-10-24 (build 55): place suggested from the last activity with the partner; title from
+   the series' earlier session; guests remembered like partners; a member's page lists the
+   activities they took part in (query memberIds); "Make a report" (data/Reports.kt ReportBuilder:
+   a series is one item, the same kind and involvement without a series is one item; a first
+   wording per item in the app's language, editable; include or leave out each; copy, or save as a
+   .doc (simple HTML with a real heading and list) for Word and Google Docs). Reports are not
+   stored yet. Later: AI rephrasing in the organisation's own style (helper server).
+   Next: members suggest changes to their own details (Menu, approval by people.edit, full history);
+   then finance.
    Agreed 2026-10-24: each access entry keeps its position and its own
    "extras" (permissions given personally) separately; what a person can do = the position's
    permissions + their extras. Editing a position updates everyone in it automatically (the

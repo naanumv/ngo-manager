@@ -489,7 +489,6 @@
     <string name="activity_series">ސިލްސިލާއެއްގެ ބައެއް</string>
     <string name="activity_members">ބައިވެރިވި މެންބަރުން</string>
     <string name="activity_guests">ބޭރުން ބައިވެރިވި ބޭފުޅުން</string>
-    <string name="activity_guests_help">ކޮންމެ ލައިނެއްގައި އެއް ނަން. ބޭނުންނަމަ.</string>
     <string name="activity_notes">ނޯޓު</string>
     <string name="activity_title">ކުރު ސުރުހީ</string>
     <string name="activity_optional">ބޭނުންނަމަ.</string>
@@ -537,5 +536,70 @@
     <plurals name="activity_members_done">
         <item quantity="one">ނިމިއްޖެ، %d އިޚްތިޔާރު ކުރެވިފައި</item>
         <item quantity="other">ނިމިއްޖެ، %d އިޚްތިޔާރު ކުރެވިފައި</item>
+    </plurals>
+    <string name="activity_place_suggested">ފަހުން މި ފަރާތާއެކު ބޭއްވި ގޮތަށް، ތަނަކީ %1$s ކަމަށް ފުރިހަމަ ކުރެވިއްޖެ. ނޫންނަމަ ބަދަލު ކުރައްވާ.</string>
+    <string name="activity_title_suggested">ކުރީގެ ސެޝަނުން ސުރުހީ ފުރިހަމަ ކުރެވިއްޖެ. ބޭނުންނަމަ ބަދަލު ކުރައްވާ.</string>
+    <string name="activity_add_guest">ބޭރުގެ ބޭފުޅަކު އިތުރު ކުރައްވާ</string>
+    <string name="activity_guest_name">ބޭފުޅާގެ ނަން</string>
+    <string name="activity_add_this_guest">މި ބޭފުޅާ އިތުރު ކުރައްވާ</string>
+    <string name="member_activities_none">މި މެންބަރަށް އަދި އެއްވެސް ހަރަކާތެއް ރެކޯޑު ނުކުރެވޭ.</string>
+    <string name="report_heading">ރިޕޯޓެއް ހައްދަވާ</string>
+    <string name="report_from">ފެށޭ ތާރީޚު</string>
+    <string name="report_to">ނިމޭ ތާރީޚު</string>
+    <string name="report_held">ބޭއްވި</string>
+    <string name="report_attended">ހާޒިރުވި</string>
+    <string name="report_took_part">ބައިވެރިވި</string>
+    <string name="report_in">%1$s ގައި</string>
+    <string name="report_and">%1$s އާއި %2$s</string>
+    <string name="report_sentence">%1$s (%2$s).</string>
+    <string name="report_kind_count">%1$s (%2$d)</string>
+    <string name="report_title">%1$s: %2$s އިން %3$s އަށް ހަރަކާތްތައް</string>
+    <string name="report_nothing">އެއްވެސް ހަރަކާތެއް ނުފެނުނު. މަތީގައިވާ ތާރީޚުތައް ނުވަތަ އިޚްތިޔާރުތައް ބަދަލު ކުރައްވާ.</string>
+    <string name="report_include">ރިޕޯޓުގައި ހިމަނާ</string>
+    <string name="report_wording">ލިޔުން</string>
+    <string name="report_copy">ރިޕޯޓް ކޮޕީ ކުރައްވާ</string>
+    <string name="report_save">ޑޮކިއުމެންޓެއްގެ ގޮތުގައި ރައްކާ ކުރައްވާ</string>
+    <string name="report_copied">ރިޕޯޓް ކޮޕީ ކުރެވިއްޖެ. ބޭނުންވާ ތަނެއްގައި ޕޭސްޓް ކުރައްވާ.</string>
+    <string name="report_saved">ރިޕޯޓް ރައްކާ ކުރެވިއްޖެ. ވޯޑް އަދި ގޫގަލް ޑޮކްސްގައި ހުޅުވޭނެ.</string>
+    <string name="report_file_name">%1$s activities report.doc</string>
+    <plurals name="member_activities">
+        <item quantity="one">ބައިވެރިވި ހަރަކާތްތައް (%d)</item>
+        <item quantity="other">ބައިވެރިވި ހަރަކާތްތައް (%d)</item>
+    </plurals>
+    <plurals name="report_meetings">
+        <item quantity="one">%d ބައްދަލުވުން</item>
+        <item quantity="other">%d ބައްދަލުވުން</item>
+    </plurals>
+    <plurals name="report_workshops">
+        <item quantity="one">%d ވޯކްޝޮޕް</item>
+        <item quantity="other">%d ވޯކްޝޮޕް</item>
+    </plurals>
+    <plurals name="report_trainings">
+        <item quantity="one">%d ތަމްރީނު</item>
+        <item quantity="other">%d ތަމްރީނު</item>
+    </plurals>
+    <plurals name="report_awareness">
+        <item quantity="one">%d ހޭލުންތެރިކުރުމުގެ ޕްރޮގްރާމް</item>
+        <item quantity="other">%d ހޭލުންތެރިކުރުމުގެ ޕްރޮގްރާމް</item>
+    </plurals>
+    <plurals name="report_events">
+        <item quantity="one">%d ހަފުލާ</item>
+        <item quantity="other">%d ހަފުލާ</item>
+    </plurals>
+    <plurals name="report_visits">
+        <item quantity="one">%d ޒިޔާރަތް</item>
+        <item quantity="other">%d ޒިޔާރަތް</item>
+    </plurals>
+    <plurals name="report_sessions_of">
+        <item quantity="one">%2$s ގެ %1$d ސެޝަން</item>
+        <item quantity="other">%2$s ގެ %1$d ސެޝަން</item>
+    </plurals>
+    <plurals name="report_items">
+        <item quantity="one">ރިޕޯޓް: %d ބައި</item>
+        <item quantity="other">ރިޕޯޓް: %d ބައި</item>
+    </plurals>
+    <plurals name="report_item_from">
+        <item quantity="one">%d ހަރަކާތުން</item>
+        <item quantity="other">%d ހަރަކާތުން</item>
     </plurals>
 </resources>

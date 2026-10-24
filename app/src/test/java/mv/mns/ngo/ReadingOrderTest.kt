@@ -216,6 +216,11 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun activitiesReport() = assertNoReadingGroups {
+        mv.mns.ngo.ui.activities.ReportScreen(listOf(activity), emptyList(), "BVISM", {})
+    }
+
+    @Test
     fun menu() = assertNoReadingGroups { MenuScreen(person, onSignOut = {}, onBack = {}) }
 
     @Test
