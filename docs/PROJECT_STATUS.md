@@ -192,6 +192,10 @@ Working name "NGO Manager"; the final visible name is still open.
    people.setup, other settings org.manage); "Who can do what" screen; Position and Language are
    drop-downs (ui/Choices.kt DropDownChoice, Android's own list dialog); list screens keep their
    heading and main button fixed at the top (Page(top = ...)).
+   For the next build (owner, 2026-10-24): position checkbox wording "Update the people already in
+   this position (1 person)" with correct singular/plural; applying a changed position must only
+   add or remove the permissions that changed, keeping permissions given to a person individually
+   (today it replaces their whole list).
    Next: link a member record and app access by email ("where they came from"); "also add to the
    members register" on the access form; Google name on first sign-in; owner recovery.
    Noted for a later update (owner, 2026-10-21):
