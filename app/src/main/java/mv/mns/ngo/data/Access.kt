@@ -19,6 +19,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     EditPeople("people.edit", PermissionArea.Members, R.string.perm_people_edit_title, R.string.perm_people_edit_description),
     DeletePeople("people.delete", PermissionArea.Members, R.string.perm_people_delete_title, R.string.perm_people_delete_description),
     SetUpMembers("people.setup", PermissionArea.Members, R.string.perm_people_setup_title, R.string.perm_people_setup_description),
+    ViewActivities("activities.view", PermissionArea.Activities, R.string.perm_activities_view_title, R.string.perm_activities_view_description),
+    EditActivities("activities.edit", PermissionArea.Activities, R.string.perm_activities_edit_title, R.string.perm_activities_edit_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
     ViewHistory("audit.view", PermissionArea.Organisation, R.string.perm_history_title, R.string.perm_history_description),
@@ -32,6 +34,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
 /** The parts of the app permissions belong to, so long lists stay grouped (finance will be one more). */
 enum class PermissionArea(val title: Int) {
     Members(R.string.perm_area_members),
+    Activities(R.string.perm_area_activities),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)
 }

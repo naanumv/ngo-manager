@@ -198,11 +198,28 @@ service cloud.firestore {
       //    needs them to show its screens; changing them needs org.manage. --
       match /settings/{name} {
         allow read: if member(org);
-        // The member form is set up with its own permission; every other setting with org.manage.
+        // The member form and the activities lists have their own permissions; every other
+        // setting needs org.manage.
         allow create, update: if stamped()
           && ((name == 'memberForm' && can(org, 'people.setup'))
-              || (name != 'memberForm' && can(org, 'org.manage')));
+              || (name == 'activities' && can(org, 'activities.edit'))
+              || (!(name in ['memberForm', 'activities']) && can(org, 'org.manage')));
         allow delete: if false;
+      }
+
+      // -- Activities: what the organisation did or took part in, day by day. Recorded with
+      //    activities.edit (also removing one recorded by mistake); seen with activities.view. --
+      match /activities/{activity} {
+        function validActivity() {
+          return request.resource.data.date is string
+            && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && request.resource.data.kind is string
+            && request.resource.data.involvement in ['held', 'attended', 'took_part']
+            && request.resource.data.get('members', []) is list;
+        }
+        allow read: if can(org, 'activities.view') || can(org, 'activities.edit');
+        allow create, update: if can(org, 'activities.edit') && validActivity() && stamped();
+        allow delete: if can(org, 'activities.edit');
       }
 
       // -- History of changes: anyone working in the organisation adds entries about their own

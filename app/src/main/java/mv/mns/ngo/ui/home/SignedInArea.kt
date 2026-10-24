@@ -20,6 +20,8 @@ import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.R
 import mv.mns.ngo.data.HistorySource
+import mv.mns.ngo.data.ActivitiesSource
+import mv.mns.ngo.ui.activities.ActivitiesArea
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.ui.access.AccessArea
 import mv.mns.ngo.ui.history.HistoryArea
@@ -40,7 +42,8 @@ fun SignedInArea(
     access: AccessSource,
     people: PeopleSource,
     history: HistorySource,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    activities: ActivitiesSource = ActivitiesSource()
 ) {
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     var state by remember { mutableStateOf<MyOrganisations>(MyOrganisations.Loading) }
@@ -81,6 +84,8 @@ fun SignedInArea(
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {
         MembersArea(people, current, actor, onBack = leaveTool)
+    } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
+        ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
     } else if (inPlatform && found?.platformAdmin == true) {
@@ -120,7 +125,10 @@ fun SignedInArea(
 
 private const val TOOL_MEMBERS = "members"
 private const val TOOL_ACCESS = "access"
+private const val TOOL_ACTIVITIES = "activities"
 private const val TOOL_HISTORY = "history"
+
+private fun canSeeActivities(m: Membership) = m.can(Permission.ViewActivities.id) || m.can(Permission.EditActivities.id)
 
 private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m.can(Permission.ViewAccess.id)
 
@@ -130,6 +138,7 @@ private fun canSeeMembers(m: Membership) =
 /** The tools this person may use, in the order they appear on Home. */
 private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = buildList {
     if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
+    if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
     if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
     if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
 }

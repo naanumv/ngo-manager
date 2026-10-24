@@ -1,0 +1,519 @@
+package mv.mns.ngo.ui.activities
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import mv.mns.ngo.R
+import mv.mns.ngo.data.Activity
+import mv.mns.ngo.data.ActivityMember
+import mv.mns.ngo.data.ActivityRules
+import mv.mns.ngo.data.ActivitySettings
+import mv.mns.ngo.data.Person
+import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.DateChoice
+import mv.mns.ngo.ui.Dates
+import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.InputKind
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.RadioChoices
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.readAsOne
+import mv.mns.ngo.ui.spoken
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+/** The activities as loaded from the server. */
+sealed interface ActivitiesList {
+    data object Loading : ActivitiesList
+    data class Loaded(val list: List<Activity>) : ActivitiesList
+    data class Problem(val message: Int) : ActivitiesList
+}
+
+/** A kind of activity in words: the ready-made ones in the person's language, the organisation's own as written. */
+@Composable
+fun kindName(kind: String): String = when (kind) {
+    "@meeting" -> stringResource(R.string.kind_meeting)
+    "@workshop" -> stringResource(R.string.kind_workshop)
+    "@training" -> stringResource(R.string.kind_training)
+    "@awareness" -> stringResource(R.string.kind_awareness)
+    "@event" -> stringResource(R.string.kind_event)
+    "@visit" -> stringResource(R.string.kind_visit)
+    "@other" -> stringResource(R.string.kind_other)
+    else -> kind
+}
+
+@Composable
+private fun involvementName(involvement: String): String = stringResource(
+    when (involvement) {
+        Activity.ATTENDED -> R.string.involvement_attended
+        Activity.TOOK_PART -> R.string.involvement_took_part
+        else -> R.string.involvement_held
+    }
+)
+
+/** "12 Oct 2026 · Workshop" and "We held it · with Elections Commission · 8 members". */
+@Composable
+private fun summaryLines(a: Activity): Pair<String, String> {
+    val first = listOf(Dates.shown(a.date), a.title.ifBlank { kindName(a.kind) }).joinToString(" · ")
+    val second = buildList {
+        if (a.title.isNotBlank()) add(kindName(a.kind))
+        add(involvementName(a.involvement))
+        if (a.partners.isNotEmpty()) add(stringResource(R.string.activity_with, a.partners.joinToString(", ")))
+        val people = a.members.size + a.guests.size
+        if (people > 0) add(pluralStringResource(R.plurals.activity_people, people, people))
+    }.joinToString(" · ")
+    return first to second
+}
+
+private fun today(): String = Calendar.getInstance().let { Dates.toStored(it.get(Calendar.YEAR), it.get(Calendar.MONTH), it.get(Calendar.DAY_OF_MONTH)) }
+
+/**
+ * The activity log: newest first, grouped by month with counts, and a search. Each activity is a
+ * button that opens it. The heading and "Record an activity" stay at the top.
+ */
+@Composable
+fun ActivitiesListScreen(
+    state: ActivitiesList,
+    canEdit: Boolean,
+    notice: Notice?,
+    returnTo: String?,
+    onAdd: () -> Unit,
+    onOpen: (Activity) -> Unit,
+    onKinds: () -> Unit,
+    onReload: () -> Unit,
+    onBack: () -> Unit
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val returnFocus = remember { FocusRequester() }
+    Page(top = {
+        Heading(stringResource(R.string.activities_heading))
+        if (canEdit) {
+            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.activities_add))
+            }
+        }
+    }) {
+        if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
+        when (state) {
+            ActivitiesList.Loading -> StatusText(stringResource(R.string.working), isError = false)
+            is ActivitiesList.Problem -> {
+                StatusText(stringResource(state.message), isError = true)
+                Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.check_again)) }
+            }
+            is ActivitiesList.Loaded -> {
+                if (state.list.isEmpty()) {
+                    StatusText(stringResource(R.string.activities_none), isError = false, Modifier.padding(horizontal = 4.dp))
+                } else {
+                    val now = today()
+                    val thisMonth = state.list.count { it.date.take(7) == now.take(7) }
+                    val thisYear = state.list.count { it.date.take(4) == now.take(4) }
+                    Text(stringResource(R.string.activities_counts, thisMonth, thisYear), style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 4.dp))
+                    TextInput(query, { query = it }, stringResource(R.string.activities_search), kind = InputKind.Words)
+                    val shown = ActivityRules.sorted(ActivityRules.matching(state.list, query))
+                    if (query.isNotBlank()) {
+                        StatusText(
+                            if (shown.isEmpty()) stringResource(R.string.members_no_match) else stringResource(R.string.members_found, shown.size),
+                            isError = false, Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
+                    shown.groupBy { it.date.take(7) }.forEach { (month, inMonth) ->
+                        SectionTitle(stringResource(R.string.activities_month, monthName(month), inMonth.size))
+                        Section {
+                            val openLabel = stringResource(R.string.org_open)
+                            inMonth.forEachIndexed { index, activity ->
+                                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                val (first, second) = summaryLines(activity)
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                        .then(if (activity.id == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
+                                        .clickable(onClickLabel = openLabel, role = Role.Button) { onOpen(activity) }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                ) {
+                                    Text(first, style = MaterialTheme.typography.titleMedium)
+                                    Text(second, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (canEdit) {
+            OutlinedButton(onClick = onKinds, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.activity_kinds_heading))
+            }
+        }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.back_to_home))
+        }
+    }
+    LaunchedEffect(returnTo, state) {
+        if (returnTo != null && (state as? ActivitiesList.Loaded)?.list?.any { it.id == returnTo } == true) runCatching { returnFocus.requestFocus() }
+    }
+}
+
+/** "2026-10" -> "October 2026" in the phone's language. */
+private fun monthName(month: String): String = runCatching {
+    SimpleDateFormat("LLLL yyyy", Locale.getDefault()).format(SimpleDateFormat("yyyy-MM", Locale.ROOT).parse(month)!!)
+}.getOrDefault(month)
+
+/** Everything recorded about one activity, each part read as one line; with Change, Repeat and Remove for editors. */
+@Composable
+fun ActivityDetailsScreen(
+    activity: Activity,
+    canEdit: Boolean,
+    busy: Boolean,
+    notice: Notice?,
+    onEdit: () -> Unit,
+    onRepeat: () -> Unit,
+    onDelete: () -> Unit,
+    onBack: () -> Unit
+) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    Page(top = { Heading(activity.title.ifBlank { kindName(activity.kind) }) }) {
+        if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
+        val rows = buildList {
+            add(stringResource(R.string.activity_date) to Dates.shown(activity.date))
+            add(stringResource(R.string.activity_kind) to kindName(activity.kind))
+            add(stringResource(R.string.activity_involvement) to involvementName(activity.involvement))
+            if (activity.partners.isNotEmpty()) add(stringResource(R.string.activity_partners) to activity.partners.joinToString(", "))
+            if (activity.place.isNotBlank()) add(stringResource(R.string.activity_place) to activity.place)
+            if (activity.series.isNotBlank()) add(stringResource(R.string.activity_series) to activity.series)
+            add(stringResource(R.string.activity_members) to
+                (activity.members.map { it.name }.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: stringResource(R.string.member_not_given)))
+            if (activity.guests.isNotEmpty()) add(stringResource(R.string.activity_guests) to activity.guests.joinToString(", "))
+            if (activity.notes.isNotBlank()) add(stringResource(R.string.activity_notes) to activity.notes)
+        }
+        Section {
+            rows.forEachIndexed { index, (label, value) ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).readAsOne("$label: $value").padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        if (canEdit) {
+            Button(onClick = onEdit, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.activity_change)) }
+            OutlinedButton(onClick = onRepeat, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.activity_repeat)) }
+            if (!confirming) {
+                OutlinedButton(onClick = { confirming = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.activity_delete))
+                }
+            } else {
+                StatusText(stringResource(R.string.activity_delete_confirm), isError = true, Modifier.padding(horizontal = 4.dp))
+                Button(
+                    onClick = { confirming = false; onDelete() }, enabled = !busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) { Text(stringResource(R.string.activity_delete_yes)) }
+                OutlinedButton(onClick = { confirming = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.activity_delete_no))
+                }
+            }
+        }
+        if (busy) StatusText(stringResource(R.string.working), isError = false)
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.back_to_activities))
+        }
+    }
+}
+
+private const val NEW = "@new"
+private const val NONE = ""
+
+/**
+ * Recording an activity ([start] id empty) or changing one, mostly by choosing: the date (today),
+ * kind, how the organisation was involved, partners and place from names used before, the members
+ * who took part (picked from the register), guests, and the series it belongs to, which is
+ * suggested from earlier activities of the same kind with the same partner. A title and notes
+ * are optional.
+ */
+@Composable
+fun ActivityEditScreen(
+    start: Activity?,
+    all: List<Activity>,
+    settings: ActivitySettings,
+    members: List<Person>?,
+    busy: Boolean,
+    notice: Notice?,
+    onSave: (Activity) -> Unit,
+    onCancel: () -> Unit
+) {
+    val isNew = start == null || start.id.isEmpty()
+    var date by rememberSaveable { mutableStateOf(start?.date ?: today()) }
+    var kind by rememberSaveable { mutableStateOf(start?.kind.orEmpty()) }
+    var involvement by rememberSaveable { mutableStateOf(start?.involvement ?: Activity.HELD) }
+    var partners by rememberSaveable { mutableStateOf(start?.partners.orEmpty()) }
+    var newPartner by rememberSaveable { mutableStateOf<String?>(null) }
+    var place by rememberSaveable { mutableStateOf(start?.place.orEmpty()) }
+    var newPlace by rememberSaveable { mutableStateOf(false) }
+    var chosenIds by rememberSaveable { mutableStateOf(start?.members?.map { it.id }.orEmpty()) }
+    var guests by rememberSaveable { mutableStateOf(start?.guests?.joinToString("\n").orEmpty()) }
+    var series by rememberSaveable { mutableStateOf(start?.series.orEmpty()) }
+    var seriesTouched by rememberSaveable { mutableStateOf(!isNew || !start?.series.isNullOrEmpty()) }
+    var newSeries by rememberSaveable { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf(start?.title.orEmpty()) }
+    var notes by rememberSaveable { mutableStateOf(start?.notes.orEmpty()) }
+    var kindError by remember { mutableStateOf(false) }
+    var suggested by remember { mutableStateOf<String?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var backFromPicking by remember { mutableStateOf(false) }
+    val pickFocus = remember { FocusRequester() }
+
+    // A new activity of the same kind with the same partner as an earlier series is most likely
+    // the next session of it: chosen for the person, and said, until they choose otherwise.
+    LaunchedEffect(kind, partners) {
+        if (!seriesTouched) {
+            val guess = ActivityRules.suggestedSeries(all, kind, partners)
+            series = guess.orEmpty()
+            suggested = guess
+        }
+    }
+
+    if (picking && members != null) {
+        BackHandler { picking = false; backFromPicking = true }
+        MemberPickPage(members, chosenIds, onDone = { chosenIds = it; picking = false; backFromPicking = true })
+        return
+    }
+
+    fun save() {
+        kindError = kind.isEmpty()
+        if (kindError) return
+        val byId = (members.orEmpty().map { ActivityMember(it.id, it.name) } + start?.members.orEmpty()).associateBy { it.id }
+        onSave(Activity(
+            id = start?.id.orEmpty(),
+            date = date,
+            kind = kind,
+            involvement = involvement,
+            title = title.trim(),
+            partners = partners,
+            place = place.trim(),
+            members = chosenIds.mapNotNull { byId[it] },
+            guests = guests.lines().map { it.trim() }.filter { it.isNotEmpty() },
+            series = series.trim(),
+            notes = notes.trim()
+        ))
+    }
+
+    Page(top = { Heading(stringResource(if (isNew) R.string.activities_add else R.string.activity_change)) }) {
+        Section {
+            DateChoice(stringResource(R.string.activity_date), date, !busy) { date = it ?: today() }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DropDownChoice(stringResource(R.string.activity_kind), settings.allKinds.map { it to kindName(it) }, kind, !busy) {
+                kind = it; kindError = false
+            }
+            if (kindError) StatusText(stringResource(R.string.activity_kind_missing), isError = true, Modifier.padding(horizontal = 16.dp))
+        }
+        Section {
+            RadioChoices(stringResource(R.string.activity_involvement), Activity.INVOLVEMENTS.map { it to involvementName(it) }, involvement, !busy) {
+                involvement = it
+            }
+        }
+
+        SectionTitle(stringResource(R.string.activity_partners))
+        Section {
+            partners.forEachIndexed { index, partner ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(partner, style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { partners = partners - partner }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.activity_remove_named, partner))
+                    }
+                }
+            }
+            if (partners.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val known = settings.partners.filter { p -> partners.none { it.equals(p, ignoreCase = true) } }
+            DropDownChoice(
+                stringResource(R.string.activity_add_partner),
+                known.map { it to it } + (NEW to stringResource(R.string.activity_someone_new)),
+                null, !busy
+            ) { if (it == NEW) newPartner = "" else partners = partners + it }
+            if (newPartner != null) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextInput(newPartner.orEmpty(), { newPartner = it }, stringResource(R.string.activity_partner_name), kind = InputKind.Words, enabled = !busy)
+                    Button(
+                        onClick = { newPartner?.trim()?.takeIf { it.isNotEmpty() }?.let { partners = partners + it }; newPartner = null },
+                        enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    ) { Text(stringResource(R.string.activity_add_this_partner)) }
+                }
+            }
+        }
+
+        Section {
+            DropDownChoice(
+                stringResource(R.string.activity_place),
+                listOf(NONE to stringResource(R.string.activity_no_place)) +
+                    (settings.places + listOf(place).filter { it.isNotBlank() }).distinct().map { it to it } +
+                    (NEW to stringResource(R.string.activity_somewhere_new)),
+                place, !busy
+            ) { if (it == NEW) { newPlace = true; place = "" } else { newPlace = false; place = it } }
+            if (newPlace) {
+                Column(Modifier.padding(16.dp)) {
+                    TextInput(place, { place = it }, stringResource(R.string.activity_place_name), kind = InputKind.Words, enabled = !busy)
+                }
+            }
+        }
+
+        SectionTitle(stringResource(R.string.activity_members))
+        Section {
+            if (members == null) {
+                Text(stringResource(R.string.activity_members_not_allowed), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+            } else {
+                val names = members.filter { it.id in chosenIds }.map { it.name }
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).focusRequester(pickFocus)
+                        .clickable(enabled = !busy, onClickLabel = stringResource(R.string.choice_choose), role = Role.Button) { picking = true }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(pluralStringResource(R.plurals.activity_members_chosen, chosenIds.size, chosenIds.size), style = MaterialTheme.typography.titleMedium)
+                    if (names.isNotEmpty()) Text(names.joinToString(", "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.padding(16.dp)) {
+                TextInput(guests, { guests = it }, stringResource(R.string.activity_guests), kind = InputKind.Lines,
+                    help = stringResource(R.string.activity_guests_help), enabled = !busy)
+            }
+        }
+
+        Section {
+            DropDownChoice(
+                stringResource(R.string.activity_series),
+                listOf(NONE to stringResource(R.string.activity_no_series)) +
+                    (ActivityRules.seriesNames(all) + listOf(series).filter { it.isNotBlank() }).distinct().map { it to it } +
+                    (NEW to stringResource(R.string.activity_new_series)),
+                series, !busy
+            ) {
+                seriesTouched = true
+                suggested = null
+                if (it == NEW) { newSeries = true; series = "" } else { newSeries = false; series = it }
+            }
+            if (suggested != null) {
+                StatusText(stringResource(R.string.activity_series_suggested, suggested.orEmpty()), isError = false, Modifier.padding(horizontal = 16.dp))
+            }
+            if (newSeries) {
+                Column(Modifier.padding(16.dp)) {
+                    TextInput(series, { series = it }, stringResource(R.string.activity_series_name),
+                        help = stringResource(R.string.activity_series_help), enabled = !busy)
+                }
+            }
+        }
+
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextInput(title, { title = it }, stringResource(R.string.activity_title), help = stringResource(R.string.activity_optional), enabled = !busy)
+                TextInput(notes, { notes = it }, stringResource(R.string.activity_notes), kind = InputKind.Lines,
+                    help = stringResource(R.string.activity_optional), enabled = !busy)
+            }
+        }
+
+        if (kindError) StatusText(stringResource(R.string.member_check_answers), isError = true)
+        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(if (isNew) R.string.access_add_button else R.string.access_save_button))
+        }
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false)
+            notice != null -> StatusText(notice.spoken(), notice.isError)
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
+    }
+    LaunchedEffect(backFromPicking) { if (backFromPicking) runCatching { pickFocus.requestFocus() } }
+}
+
+/** Choosing who took part: active members as checkboxes, with a search; former members after them. */
+@Composable
+private fun MemberPickPage(members: List<Person>, chosen: List<String>, onDone: (List<String>) -> Unit) {
+    var picked by rememberSaveable { mutableStateOf(chosen) }
+    var query by rememberSaveable { mutableStateOf("") }
+    Page(top = {
+        Heading(stringResource(R.string.activity_choose_members))
+        Button(onClick = { onDone(picked) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(pluralStringResource(R.plurals.activity_members_done, picked.size, picked.size))
+        }
+    }) {
+        TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
+        val shown = members.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+            .sortedWith(compareByDescending<Person> { it.current }.thenBy { it.name.lowercase() })
+        if (query.isNotBlank()) {
+            StatusText(if (shown.isEmpty()) stringResource(R.string.members_no_match) else stringResource(R.string.members_found, shown.size),
+                isError = false, Modifier.padding(horizontal = 4.dp))
+        }
+        if (shown.isNotEmpty()) {
+            Section {
+                shown.forEachIndexed { index, person ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(person.name, if (person.current) null else stringResource(R.string.member_status_former), person.id in picked) { on ->
+                        picked = if (on) picked + person.id else picked - person.id
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The organisation's kinds of activity: the ready-made ones, and its own, one per line. */
+@Composable
+fun ActivityKindsScreen(settings: ActivitySettings, busy: Boolean, notice: Notice?, onSave: (List<String>) -> Unit, onBack: () -> Unit) {
+    var own by rememberSaveable { mutableStateOf(settings.kinds.joinToString("\n")) }
+    Page(top = { Heading(stringResource(R.string.activity_kinds_heading)) }) {
+        Text(stringResource(R.string.activity_kinds_ready, ActivitySettings.READY_KINDS.map { kindName(it) }.joinToString(", ")),
+            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        TextInput(own, { own = it }, stringResource(R.string.activity_kinds_own), kind = InputKind.Lines,
+            help = stringResource(R.string.activity_kinds_own_help), enabled = !busy)
+        Button(onClick = { onSave(own.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()) }, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.access_save_button)) }
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false)
+            notice != null -> StatusText(notice.spoken(), notice.isError)
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.back_to_activities))
+        }
+    }
+}
+
+@Composable
+internal fun Heading(text: String) {
+    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+}

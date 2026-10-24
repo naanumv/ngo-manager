@@ -166,6 +166,20 @@ describe("members and permissions", () => {
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/positions`), { positions: [], ...stamp(member) }));
   });
 
+  it("activities are recorded with activities.edit and seen with activities.view", async () => {
+    const activity = (person) => ({ date: "2026-10-24", kind: "@meeting", involvement: "held", members: [], ...stamp(person) });
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/activities/a1`), activity(owner)));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/activities/a2`), { ...activity(owner), date: "24/10/2026" }));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/activities/a2`), { ...activity(owner), involvement: "watched" }));
+    await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/activities/a1`)));
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      account(member.email, { permissions: ["activities.view"] })));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/activities/a1`)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/activities/a3`), activity(member)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/activities`), { kinds: [], ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/activities`), { kinds: ["Sports day"], ...stamp(owner) }));
+  });
+
   it("access.view sees who has access but cannot change it", async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
       account(member.email, { permissions: ["access.view"] })));

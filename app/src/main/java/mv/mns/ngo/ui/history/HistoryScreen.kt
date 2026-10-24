@@ -154,6 +154,10 @@ fun historySentence(entry: HistoryEntry): String {
             if (entry.details.isEmpty()) stringResource(R.string.history_position_saved, who, about)
             else stringResource(R.string.history_position_saved_applied, who, about, entry.details.joinToString(", "))
         "position.removed" -> stringResource(R.string.history_position_removed, who, about)
+        "activity.added" -> stringResource(R.string.history_activity_added, who, about)
+        "activity.changed" -> stringResource(R.string.history_activity_changed, who, about)
+        "activity.deleted" -> stringResource(R.string.history_activity_deleted, who, about)
+        "activity.kinds" -> stringResource(R.string.history_activity_kinds, who)
         "member.rejoined" -> stringResource(R.string.history_member_rejoined, who, about)
         "form.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_form_changed, who)

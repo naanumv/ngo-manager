@@ -196,6 +196,25 @@ class ReadingOrderTest {
             emptyList(), "me@b.mv", true, false, null, {}, {})
     }
 
+    private val activity = mv.mns.ngo.data.Activity("a1", "2026-10-01", "@meeting", "held", partners = listOf("Council"))
+
+    @Test
+    fun activities() = assertNoReadingGroups {
+        mv.mns.ngo.ui.activities.ActivitiesListScreen(mv.mns.ngo.ui.activities.ActivitiesList.Loaded(listOf(activity)), true, null, null,
+            {}, {}, {}, {}, {})
+    }
+
+    @Test
+    fun activityDetails() = assertNoReadingGroups {
+        mv.mns.ngo.ui.activities.ActivityDetailsScreen(activity, true, false, null, {}, {}, {}, {})
+    }
+
+    @Test
+    fun recordingAnActivity() = assertNoReadingGroups {
+        mv.mns.ngo.ui.activities.ActivityEditScreen(null, listOf(activity), mv.mns.ngo.data.ActivitySettings(partners = listOf("Council")),
+            listOf(Person("p1", "Ali")), false, null, {}, {})
+    }
+
     @Test
     fun menu() = assertNoReadingGroups { MenuScreen(person, onSignOut = {}, onBack = {}) }
 
