@@ -165,8 +165,7 @@ class AccessScreensTest {
         var out = 0
         compose.setContent { NgoTheme { MenuScreen(person, onSignOut = { out++ }, onBack = {}) } }
         compose.onNode(hasText("Menu") and isHeading).assertExists()
-        compose.onNode(hasText("Language") and isHeading).assertExists()
-        compose.onNode(hasText("English") and hasClickAction()).assertExists()
+        compose.onNode(hasText("Language") and hasText("English") and hasClickAction()).assertExists()
         tap("Sign out")
         assertEquals(1, out)
     }

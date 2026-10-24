@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -38,7 +39,6 @@ class WelcomeScreenTest {
         show()
         compose.onNode(hasText("NGO Manager") and isHeading).assertExists()
         compose.onNode(hasText("What you can do") and isHeading).assertExists()
-        compose.onNode(hasText("Language") and isHeading).assertExists()
     }
 
     @Test
@@ -70,7 +70,8 @@ class WelcomeScreenTest {
     fun opensWithVeryLargeText() {
         RuntimeEnvironment.setFontScale(2f)
         show()
-        compose.onNode(hasText("Language") and isHeading).assertExists()
+        // The language is one drop-down button ("Language, English"), not a heading with a list.
+        compose.onNode(hasText("Language") and hasClickAction()).assertExists()
         compose.onNodeWithText("Version 0.1.1").assertExists()
     }
 }
