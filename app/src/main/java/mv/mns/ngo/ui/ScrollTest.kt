@@ -20,6 +20,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -295,4 +303,30 @@ private fun ClassicList(stats: Stats) {
             }
         }
     )
+}
+
+/**
+ * Rows that look like one [Section] (rounded group with dividers), each built only when near the
+ * screen. [key] gives each row a lasting identity, so a live update never moves focus to another
+ * row.
+ */
+private fun <T> LazyListScope.rowsInSection(items: List<T>, key: (Int, T) -> String, row: @Composable ColumnScope.(T) -> Unit) {
+    itemsIndexed(items, key = { index, item -> key(index, item) }) { index, item ->
+        val first = index == 0
+        val last = index == items.lastIndex
+        val shape = RoundedCornerShape(
+            topStart = if (first) 20.dp else 0.dp, topEnd = if (first) 20.dp else 0.dp,
+            bottomStart = if (last) 20.dp else 0.dp, bottomEnd = if (last) 20.dp else 0.dp
+        )
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Column(
+                Modifier.widthIn(max = 640.dp).fillMaxWidth()
+                    .padding(bottom = if (last) 12.dp else 0.dp)
+                    .clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)
+            ) {
+                if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                row(item)
+            }
+        }
+    }
 }

@@ -315,6 +315,12 @@ Working name "NGO Manager"; the final visible name is still open.
      the list too little; not confirmed (two-finger scrolling is usually passed through as a
      finger drag, and Compose's scroll actions move a whole screen). Reference that scrolls well:
      Bakurubeyge Tharujama 1.0.15 (com.ahsam.bakurubey_tharujama, Flutter).
+   Result (owner, 2026-10-25, Jieshuo): rows moved per two-finger swipe: 1 as now 11, 2 plain 0,
+     3 lazy 2, 4 Android ListView 133 (it measured the swipe at 7003 against about 1600 for
+     Compose). Our accessibility extras are not the cause (plain lines just as heavy); Compose's
+     scrolling of the swipe the screen reader passes on is. Way 4 feels like the reference app.
+     Decision (owner): History uses Android's own list now (ui/ClassicList.kt, build 82); once
+     proven, the other long lists follow. LazyPage removed (unused); the test page stays.
    Built 2026-10-25 (build 81, ui/ScrollTest.kt): the scrolling test page below, four ways (1 as
      now: Page + Section + readAsOne; 2 plain lines; 3 LazyColumn; 4 Android ListView). Waiting
      for the owner's results. Was planned as:

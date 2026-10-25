@@ -26,8 +26,6 @@ import mv.mns.ngo.ui.history.HistoryScreen
 import mv.mns.ngo.ui.members.DetailsState
 import mv.mns.ngo.ui.members.FieldEditScreen
 import mv.mns.ngo.ui.members.MemberDetailsScreen
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -366,12 +364,11 @@ class MembersAndHistoryTest {
         )
         compose.setContent { NgoTheme { HistoryScreen(HistoryList.Loaded(entries), onReload = {}, onBack = {}) } }
         compose.onNode(hasText("Activity history") and isHeading).assertExists()
-        compose.onNode(hasContentDescription("bvism2010@gmail.com gave access to naanu@gmail.com.", substring = true)).assertExists()
-        compose.onNode(hasContentDescription("bvism2010@gmail.com marked Ali as a former member.", substring = true)).assertExists()
-        compose.onNode(hasContentDescription(
-            "The platform (mns.dev.mv@gmail.com) registered the organisation, with bvism2010@gmail.com as its first owner.",
-            substring = true
-        )).assertExists()
+        val read = historyRows()
+        assertEquals(true, read[0].startsWith("bvism2010@gmail.com gave access to naanu@gmail.com."))
+        assertEquals(true, read[1].startsWith("bvism2010@gmail.com marked Ali as a former member."))
+        assertEquals(true, read[2].startsWith(
+            "The platform (mns.dev.mv@gmail.com) registered the organisation, with bvism2010@gmail.com as its first owner."))
     }
 
     @Test
@@ -411,8 +408,28 @@ class MembersAndHistoryTest {
     fun aLongHistoryScrollsToItsLastEntry_andEachEntryReadsAsOne() {
         val entries = (1..150).map { HistoryEntry(null, "bvism2010@gmail.com", "member", "member.added", "Member $it", id = "e$it") }
         compose.setContent { NgoTheme { HistoryScreen(HistoryList.Loaded(entries), onReload = {}, onBack = {}) } }
-        // Only the entries near the screen are built; scrolling brings the last one.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Member 150", substring = true))
-        compose.onNode(hasContentDescription("Member 150", substring = true)).assertExists()
+        // Android's own list holds every entry, each read as one item: the sentence, then when.
+        val list = historyList()
+        assertEquals(150, list.adapter.count)
+        compose.runOnUiThread { list.setSelection(149) }
+        compose.waitForIdle()
+        assertEquals(true, historyRows().last().contains("Member 150"))
+    }
+
+    /** The History screen's list (Android's own ListView). */
+    private fun historyList(): android.widget.ListView {
+        compose.waitForIdle()
+        fun find(v: android.view.View): android.widget.ListView? = when (v) {
+            is android.widget.ListView -> v
+            is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+            else -> null
+        }
+        return find(compose.activity.window.decorView) ?: error("No list on the screen")
+    }
+
+    /** What a screen reader reads for each row now on screen. */
+    private fun historyRows(): List<String> {
+        val list = historyList()
+        return (0 until list.childCount).map { list.getChildAt(it).contentDescription.toString() }
     }
 }

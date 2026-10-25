@@ -1,7 +1,13 @@
 package mv.mns.ngo.ui.history
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import mv.mns.ngo.ui.ClassicList
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -27,12 +33,7 @@ import mv.mns.ngo.ui.members.reasonName
 import mv.mns.ngo.data.HistoryEntry
 import mv.mns.ngo.data.HistorySource
 import mv.mns.ngo.data.messageForDatabaseError
-import mv.mns.ngo.ui.LazyPage
-import mv.mns.ngo.ui.block
-import mv.mns.ngo.ui.rowsInSection
-import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.StatusText
-import mv.mns.ngo.ui.readAsOne
 import java.text.DateFormat
 
 /** The activity history, as loaded from the server. */
@@ -66,61 +67,50 @@ fun HistoryArea(source: HistorySource, orgId: String, onBack: () -> Unit) {
 @Composable
 fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) {
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
-    // A long list: only the entries near the screen are built (LazyPage), so scrolling stays quick.
-    LazyPage {
-        block {
+    // The entries are Android's own list (ClassicList), which scrolls quickly with screen readers;
+    // the heading, introduction and Back stay above it, so they are reached at once.
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
             Text(
                 stringResource(R.string.history_heading),
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
             )
-        }
-        block {
             Text(
                 stringResource(R.string.history_intro),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
-        }
-        when (state) {
-            HistoryList.Loading -> block { StatusText(stringResource(R.string.working), isError = false) }
-            is HistoryList.Problem -> block {
-                Section {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatusText(stringResource(state.message), isError = true)
-                        Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            Text(stringResource(R.string.check_again))
-                        }
+            when (state) {
+                HistoryList.Loading -> StatusText(stringResource(R.string.working), isError = false)
+                is HistoryList.Problem -> {
+                    StatusText(stringResource(state.message), isError = true)
+                    Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.check_again))
                     }
                 }
+                is HistoryList.Loaded -> if (state.list.isEmpty()) StatusText(stringResource(R.string.history_none), isError = false)
             }
-            is HistoryList.Loaded ->
-                if (state.list.isEmpty()) {
-                    block { StatusText(stringResource(R.string.history_none), isError = false) }
-                } else {
-                    rowsInSection(state.list, key = { index, entry -> entry.id.ifEmpty { "row$index" } }) { entry ->
-                        val sentence = historySentence(entry)
-                        val time = entry.at?.let { format.format(it) }.orEmpty()
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                // Who did what first, then when: the date is the least important part to hear.
-                                .readAsOne(sentence, time)
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
-                            Text(sentence, style = MaterialTheme.typography.bodyLarge)
-                            Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-        }
-        block {
             OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.back_to_home))
             }
+        }
+        val entries = (state as? HistoryList.Loaded)?.list.orEmpty()
+        if (entries.isNotEmpty()) {
+            // Who did what first, then when: the date is the least important part to hear.
+            val sentences = entries.associateWith { historySentence(it) }
+            ClassicList(
+                items = entries.mapIndexed { index, entry -> index to entry },
+                id = { (index, entry) -> entry.id.ifEmpty { "row$index" } },
+                line = { (_, entry) -> sentences.getValue(entry) },
+                detail = { (_, entry) -> entry.at?.let { format.format(it) } },
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            )
         }
     }
 }
