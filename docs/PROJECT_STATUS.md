@@ -56,6 +56,13 @@ Working name "NGO Manager"; the final visible name is still open.
 - Screens with a long list: the main action (Add) is fixed at the top; the other tools (Import,
   Export, Set up, Positions, Who can do what) come right after the introduction, before the list,
   never after it (owner, 2026-10-25). Only Back comes after the list.
+- Long screens scroll as Android's own list (owner, 2026-10-25, after the scrolling test: Compose
+  lists barely move after a screen reader's two-finger swipe; Android's ListView moves freely):
+  every long screen, now and in future modules, is a ClassicPage (ui/ClassicList.kt): a fixed
+  Compose top (heading, main action, search) and ClassicRow rows (Heading, Line, Item, Action,
+  Choice), keeping real headings, one item per row, focus return, text size and colours.
+  Built: History (82), Members list, a member's page, Activities list (83). Still Compose: People
+  with access, Who can do what, positions, an activity's page, set-up screens, forms (short).
 - Live by default (owner, 2026-10-25): every screen, now and in every future module (notice board,
   policies, finance...), watches what it shows (data/Live.kt `watch`), so a change saved by anyone
   shows at once without leaving the screen. Only the changed item updates: list items are keyed
