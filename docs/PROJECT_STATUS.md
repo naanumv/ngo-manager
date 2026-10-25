@@ -421,6 +421,15 @@ Working name "NGO Manager"; the final visible name is still open.
        module. Until then the activity report stays as it is, improved only by the notes above.
      Then (to agree): features for general members (notices, events and attendance, tasks from the
      executive committee, polls), the member-facing side of the app.
+   Done 2026-10-25 from the notes: 85 activities list parts chosen in Set up activities (order,
+     commas instead of "·"), better report drafts (titles, Write each one separately, "other");
+     86 People with access for hundreds (quick list, search, groups Owners / Office holders /
+     With permissions / Members / Access turned off), Who can do what and a permission's page as
+     quick lists, Give app access to the members the filter shows (AccessSource.addMany); 87
+     member categories (MemberForm.categoryField: a choice question named as the category) and
+     Set an answer for the members the filter shows (SetAnswerScreen, via applyUpdates).
+   Next (agreed order): modules per organisation (platform admin), groups, then Meetings,
+     Finance, Plans, and the annual report module. Positions stays a Compose page (a few rows).
    Known limits: answers outside the members list are read for every member while a filter or the
    export needs them (one read per member; fine for an NGO's size, cache later if needed).
    - Offer for the same time (not yet agreed): Telegram-style offline - show the last copy kept on
