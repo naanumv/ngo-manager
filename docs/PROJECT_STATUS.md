@@ -273,11 +273,13 @@ Working name "NGO Manager"; the final visible name is still open.
    Sort members by are now drop-downs.
    Next: Fix problem rows inside the app (members and activities).
    Noted for the next build after the owner's next suggestions (owner, 2026-10-25):
-   - Faster scrolling, tried first on the members list: build only the rows near what is on
-     screen (Compose lazy list) instead of every row at once, as WhatsApp and Telegram do. The
-     owner compares it on his phone with many members; kept only if TalkBack and Jieshuo read it
-     as well as now (one focus per row, focus returns to the member opened, headings for Current
-     and Former members). If kept, the other long lists follow.
+   - Faster scrolling (REMIND the owner when he next sends feedback): build only the rows near
+     what is on screen (Compose lazy list) instead of every row at once, as WhatsApp and Telegram
+     do. Try it FIRST on the History screen (activity history: already has the most entries, so
+     the difference is easiest to feel), then the members list. The owner compares each on his
+     phone; kept only if TalkBack and Jieshuo read it as well as now (one focus per row, focus
+     returns to the item opened, headings stay, nothing re-read on live updates). If kept, the
+     other long lists follow.
    - Offer for the same time (not yet agreed): Telegram-style offline - show the last copy kept on
      the phone with a quiet "Waiting for internet" line, instead of the one-time "no internet".
    Planned before (owner, 2026-10-25): permissions as levels, each including the ones below:
