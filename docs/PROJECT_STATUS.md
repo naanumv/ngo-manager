@@ -272,6 +272,13 @@ Working name "NGO Manager"; the final visible name is still open.
    reloads whole lists. Kind of answer, choices depending on another answer, When to ask this and
    Sort members by are now drop-downs.
    Next: Fix problem rows inside the app (members and activities).
+     Same name in activity import (owner, 2026-10-25): never guess. The row's Fix shows every
+     member with that name, each with their other answers (whatever questions the organisation
+     has, nothing fixed in the code), and the person importing chooses who it is. Accepting a
+     unique answer (an ID card number) in the cell instead of a name: offered, not agreed.
+     Activity <-> finance link (owner liked it, 2026-10-25): money spent or given for an activity
+     (for example charity: an Iftar for Gaza, a water well) is linked to the activity, so the
+     annual report shows what was done and what it cost. Build with finance.
    Noted for the next build after the owner's next suggestions (owner, 2026-10-25):
    - Faster scrolling (REMIND the owner when he next sends feedback): build only the rows near
      what is on screen (Compose lazy list) instead of every row at once, as WhatsApp and Telegram
