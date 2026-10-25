@@ -151,4 +151,35 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
     }
+
+    /**
+     * Gives app access to many people at once (members chosen in Members), with no permissions:
+     * they can sign in and see their own details. People who already have access are left as they
+     * are. Saved in groups of up to [BATCH] (the database's limit is 500 writes at once), each
+     * group with one history entry, so the history says how many were added, not hundreds of lines.
+     */
+    suspend fun addMany(orgId: String, emails: List<String>, existing: Set<String>, actor: Actor): ActionResult = try {
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        val org = db.document("organizations/$orgId")
+        emails.map { AccessInput.cleanEmail(it) }.distinct().filter { it !in existing }.chunked(BATCH).forEach { group ->
+            val batch = db.batch()
+            group.forEach { email ->
+                batch.set(org.collection("accounts").document(email), mapOf(
+                    "email" to email, "active" to true, "owner" to false, "permissions" to emptyList<String>(),
+                    "position" to null, "extras" to emptyList<String>(),
+                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+                ))
+            }
+            batch.set(org.collection("auditLog").document(),
+                historyEntry(actor, "member", "access.added_many", group.size.toString(), group))
+            batch.commit().await()
+        }
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    private companion object {
+        const val BATCH = 400
+    }
 }

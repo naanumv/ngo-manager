@@ -109,7 +109,9 @@ fun MembersListScreen(
     filterLine: String? = null,
     onFilter: (() -> Unit)? = null,
     /** Which members the filter keeps. */
-    matches: (Person) -> Boolean = { true }
+    matches: (Person) -> Boolean = { true },
+    /** Giving app access to the members the filter shows, for access managers. */
+    onGiveAccess: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
@@ -150,6 +152,8 @@ fun MembersListScreen(
             }
             is MembersList.Loaded -> {
                 if (onFilter != null && filterLine != null && state.list.isNotEmpty()) add(ClassicRow.Action("filter", filterLine, onClick = onFilter))
+                if (onGiveAccess != null && sorted.isNotEmpty()) add(ClassicRow.Action("give-access",
+                    pluralStringResource(R.plurals.access_many_button, sorted.size, sorted.size), onClick = onGiveAccess))
                 if (sorted.isEmpty()) {
                     add(ClassicRow.Line("none", stringResource(if (state.list.isEmpty()) R.string.members_none else R.string.filter_none_match), live = true))
                 } else if (query.isNotBlank()) {
@@ -661,3 +665,26 @@ private const val NO_REASON = "@none"
 /** All of one member's answers, one line each, as on their details page. */
 @Composable
 internal fun DetailsList(form: MemberForm, values: Map<String, Any>) = DetailRows(form, form.inUse, values)
+
+/**
+ * Giving app access to many members at once (the ones the members list shows, with its filter):
+ * says how many have an email in their record and how many already have access, then gives the
+ * rest access with no permissions, so they can sign in and see their own details.
+ */
+@Composable
+fun GiveAccessScreen(shown: Int, withEmail: Int, already: Int, busy: Boolean, notice: Notice?, onGive: () -> Unit, onBack: () -> Unit) {
+    val toGive = withEmail - already
+    val rows = buildList {
+        add(ClassicRow.Line("summary", stringResource(R.string.access_many_summary, shown, withEmail, already)))
+        add(ClassicRow.Line("what", stringResource(R.string.access_many_what)))
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        if (toGive > 0) add(ClassicRow.Action("give", pluralStringResource(R.plurals.access_many_give, toGive, toGive), ClassicRow.FILLED,
+            enabled = !busy, onClick = onGive))
+        else add(ClassicRow.Line("nothing", stringResource(R.string.access_many_nothing)))
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_members), enabled = !busy, onClick = onBack))
+    }
+    ClassicPage(top = { Heading(stringResource(R.string.access_many_heading)) }, rows = rows)
+}

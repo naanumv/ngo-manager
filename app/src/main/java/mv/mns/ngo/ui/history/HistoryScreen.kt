@@ -146,6 +146,7 @@ fun historySentence(entry: HistoryEntry): String {
         "organisation.resumed" -> stringResource(R.string.history_resumed, who)
         "access.added" -> stringResource(R.string.history_access_added, who, about)
         "access.changed" -> stringResource(R.string.history_access_changed, who, about)
+        "access.added_many" -> stringResource(R.string.history_access_added_many, who, about)
         "member.added", "member.joined" -> stringResource(R.string.history_member_added, who, about)
         "member.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_member_changed, who, about)

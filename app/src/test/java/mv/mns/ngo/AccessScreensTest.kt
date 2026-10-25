@@ -81,13 +81,15 @@ class AccessScreensTest {
     fun eachPersonSaysWhatTheyCanDo_andYourOwnRowCannotBeChanged() {
         showList()
         compose.onNode(hasText("People with access") and isHeading).assertExists()
-        compose.onNodeWithText("Can: See member details").assertExists()
-        compose.onNodeWithText("Access turned off").assertExists()
-        tap("treasurer@bvism.mv")
+        val rows = compose.classicRows()
+        assertEquals(true, rows.contains("treasurer@bvism.mv. Can: See member details"))
+        assertEquals(true, compose.classicHeading("Access turned off (1)"))
+        compose.tapRow("treasurer@bvism.mv")
         assertEquals(listOf("treasurer@bvism.mv"), opened)
-        compose.onNode(hasText("owner@bvism.mv") and hasClickAction()).assertDoesNotExist()
-        // Read as one item, with no separate parts that Jieshuo would read again.
-        compose.onNode(hasContentDescription("owner@bvism.mv. Owner. This is you; someone else must change your access")).assertExists()
+        // Read as one item, with no separate parts that Jieshuo would read again; one's own row does not open.
+        val mine = compose.classicItem("owner@bvism.mv")
+        assertEquals("owner@bvism.mv. Owner. This is you; someone else must change your access", mine.contentDescription.toString())
+        assertEquals(false, mine.isClickable)
     }
 
     @Test
@@ -246,16 +248,17 @@ class AccessScreensTest {
             }
         }
         compose.onAllNodesWithText("Add a person").assertCountEquals(0)
-        compose.onNode(hasText("treasurer@bvism.mv") and hasClickAction()).assertDoesNotExist()
-        tap("Who can do what")
+        assertEquals(false, compose.classicItem("treasurer@bvism.mv").isClickable)
+        compose.tapRow("Who can do what")
         assertEquals(listOf("who"), opened)
     }
 
     @Test
     fun whoCanDoWhatCountsPeople_andEachPermissionOpensThem() {
         compose.setContent { NgoTheme { WhoCanScreen(listOf(me, treasurer, former), null, onOpen = { opened += it.id }, onBack = {}) } }
-        compose.onNodeWithText("Owners can do everything: owner@bvism.mv.").assertExists()
-        compose.onNode(hasText("See member details") and hasText("1 person") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(true, compose.classicRows().contains("Owners can do everything: owner@bvism.mv."))
+        assertEquals(true, compose.classicRows().contains("See member details. 1 person"))
+        compose.tapRow("See member details. 1 person")
         assertEquals(listOf("people.view"), opened)
     }
 
@@ -270,8 +273,12 @@ class AccessScreensTest {
             }
         }
         // Ali has it from his position: said, not changeable here.
-        check("ali@bvism.mv").assertIsOn().assertIsNotEnabled()
-        check("treasurer@bvism.mv").assertIsOff().performScrollTo().performClick()
+        val ali2 = compose.classicCheckBox("ali@bvism.mv")
+        assertEquals(true, ali2.isChecked)
+        assertEquals(false, ali2.isEnabled)
+        val treasurerBox = compose.classicCheckBox("treasurer@bvism.mv")
+        assertEquals(false, treasurerBox.isChecked)
+        compose.runOnUiThread { treasurerBox.performClick() }
         assertEquals(listOf("people.list", "people.view", "audit.view"), changes.single().permissions)
         // Treasurer has no position, so all of their permissions are personal.
         assertEquals(listOf("people.view", "audit.view"), changes.single().extras)
@@ -338,8 +345,8 @@ class AccessScreensTest {
                     onAdd = {}, onOpen = {}, onReload = {}, onBack = {}, members = mapOf(treasurer.email to "Aminath Ali"))
             }
         }
-        compose.onNode(hasContentDescription("Member: Aminath Ali", substring = true) or hasText("Member: Aminath Ali", substring = true))
-            .assertExists()
+        // Said by the member's name, with their email after it.
+        assertEquals(true, compose.classicRows().any { it.startsWith("Aminath Ali. treasurer@bvism.mv") })
     }
 
     @Test

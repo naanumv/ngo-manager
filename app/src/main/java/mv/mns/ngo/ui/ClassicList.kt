@@ -74,6 +74,16 @@ sealed interface ClassicRow {
     /** A button. [style]: OUTLINED (most), FILLED (the main one) or DANGER (deleting). */
     data class Action(override val id: String, val text: String, val style: Int = OUTLINED, val enabled: Boolean = true, val onClick: () -> Unit) : ClassicRow
 
+    /** Something to tick (a real checkbox for screen readers), with an optional [detail] read with it. */
+    data class Toggle(
+        override val id: String,
+        val text: String,
+        val detail: String? = null,
+        val checked: Boolean,
+        val enabled: Boolean = true,
+        val onChange: (Boolean) -> Unit
+    ) : ClassicRow
+
     /** A choice of one from a list, as Android's own list (like DropDownChoice): "Year: 2026". */
     data class Choice(
         override val id: String,
@@ -172,13 +182,14 @@ private class RowsAdapter : BaseAdapter() {
     // Stable ids: the list stays on the same row when a live update adds one above it.
     override fun hasStableIds() = true
     override fun getItemId(position: Int): Long = rows[position].id.hashCode().toLong()
-    override fun getViewTypeCount() = 5
+    override fun getViewTypeCount() = 6
     override fun getItemViewType(position: Int) = when (rows[position]) {
         is ClassicRow.Heading -> 0
         is ClassicRow.Line -> 1
         is ClassicRow.Item -> 2
         is ClassicRow.Action -> 3
         is ClassicRow.Choice -> 4
+        is ClassicRow.Toggle -> 5
     }
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -237,6 +248,31 @@ private class RowsAdapter : BaseAdapter() {
                 setOnClickListener { row.onClick() }
                 style(this, row.style, look)
             } }
+            is ClassicRow.Toggle -> (convertView as? android.widget.CheckBox ?: android.widget.CheckBox(context).apply {
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }).apply {
+                // Cleared first: setting the state of a reused row must not call the previous row's action.
+                setOnCheckedChangeListener(null)
+                text = SpannableStringBuilder(row.text).apply {
+                    if (!row.detail.isNullOrBlank()) {
+                        append("\n")
+                        val start = length
+                        append(row.detail)
+                        setSpan(RelativeSizeSpan(0.875f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        setSpan(ForegroundColorSpan(look.dim), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                }
+                isChecked = row.checked
+                isEnabled = row.enabled
+                alpha = if (row.enabled) 1f else 0.6f
+                setTextColor(look.text)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
+                buttonTintList = android.content.res.ColorStateList.valueOf(look.primary)
+                minHeight = dp(this, 56)
+                val d = resources.displayMetrics.density
+                setPadding((12 * d).toInt(), (10 * d).toInt(), (20 * d).toInt(), (10 * d).toInt())
+                setOnCheckedChangeListener { _, on -> row.onChange(on) }
+            }
             is ClassicRow.Choice -> holder(convertView, context).also { (it.getChildAt(0) as Button).apply {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 val shown = row.options.firstOrNull { it.first == row.selected }?.second ?: look.notChosen

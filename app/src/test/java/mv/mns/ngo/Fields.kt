@@ -111,3 +111,18 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.chooseFromRow(label: String
     org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
     waitForIdle()
 }
+
+/** The tick box row whose words start with [text]. */
+fun AndroidComposeTestRule<*, out ComponentActivity>.classicCheckBox(text: String): android.widget.CheckBox {
+    val list = classicList()
+    return (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }
+        .filterIsInstance<android.widget.CheckBox>().firstOrNull { it.text.startsWith(text) }
+        ?: error("No tick box \"$text\". Rows: " + classicRows())
+}
+
+/** The row (not a button) whose words start with [text]. */
+fun AndroidComposeTestRule<*, out ComponentActivity>.classicItem(text: String): View {
+    val list = classicList()
+    return (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }
+        .firstOrNull { it !is ViewGroup && readRow(it).startsWith(text) } ?: error("No row \"$text\". Rows: " + classicRows())
+}

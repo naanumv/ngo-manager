@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.ClassicRow
+import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.AccessInput
 import mv.mns.ngo.data.Permission
@@ -77,98 +79,74 @@ fun AccessListScreen(
     /** Who is also a member (email -> member's name); empty for people who may not see members. */
     members: Map<String, String> = emptyMap()
 ) {
-    Page(top = {
+    var query by rememberSaveable { mutableStateOf("") }
+    val changeLabel = stringResource(R.string.access_change)
+    val loaded = state as? AccessList.Loaded
+    // Searched by email, or by the member's name the email belongs to.
+    val found = loaded?.list.orEmpty().filter { e ->
+        query.isBlank() || e.email.contains(query.trim(), ignoreCase = true) || members[e.email]?.contains(query.trim(), ignoreCase = true) == true
+    }
+    // Hundreds of members may have access: grouped so office holders and those who can do more
+    // are found first, and people whose access is off last.
+    val groups = listOf(
+        R.string.access_group_owners to found.filter { it.active && it.owner },
+        R.string.access_group_positions to found.filter { it.active && !it.owner && it.position != null },
+        R.string.access_group_permissions to found.filter { it.active && !it.owner && it.position == null && it.permissions.isNotEmpty() },
+        R.string.access_group_members to found.filter { it.active && !it.owner && it.position == null && it.permissions.isEmpty() },
+        R.string.access_group_off to found.filter { !it.active }
+    )
+    @Composable
+    fun row(entry: AccessEntry): ClassicRow {
+        val isMe = entry.email == myEmail
+        val name = members[entry.email]
+        val detail = buildList {
+            if (name != null) add(entry.email)
+            positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
+            add(accessSummary(entry))
+            if (isMe) add(stringResource(R.string.access_this_is_you))
+        }.joinToString(". ")
+        // Rows open only for people who may change access, and never one's own.
+        val open = if (isMe || onAdd == null) null else ({ onOpen(entry) })
+        return ClassicRow.Item(entry.email, name ?: entry.email, detail, changeLabel, open)
+    }
+    val rows = buildList {
+        add(ClassicRow.Line("intro", stringResource(if (onAdd != null) R.string.access_intro else R.string.access_intro_view, orgName)))
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        // Tools come before the list, so they are found without going through every row.
+        if (onWhoCan != null) add(ClassicRow.Action("whocan", stringResource(R.string.who_can_heading), onClick = onWhoCan))
+        if (onPositions != null) add(ClassicRow.Action("positions", stringResource(R.string.positions_heading), onClick = onPositions))
+        when (state) {
+            AccessList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            is AccessList.Problem -> {
+                add(ClassicRow.Line("problem", stringResource(state.message), error = true, live = true))
+                add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
+            }
+            is AccessList.Loaded -> {
+                if (query.isNotBlank()) add(ClassicRow.Line("found",
+                    if (found.isEmpty()) stringResource(R.string.members_no_match) else stringResource(R.string.members_found, found.size), live = true))
+                groups.forEach { (title, people) ->
+                    if (people.isNotEmpty()) {
+                        add(ClassicRow.Heading("h-$title", stringResource(R.string.access_group_count, stringResource(title), people.size)))
+                        people.forEach { add(row(it)) }
+                    }
+                }
+            }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
+    }
+    ClassicPage(top = {
         Heading(stringResource(R.string.access_heading))
         if (onAdd != null) {
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.access_add))
             }
         }
-    }) {
-        Text(
-            stringResource(if (onAdd != null) R.string.access_intro else R.string.access_intro_view, orgName),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-        if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
-
-        // Tools come before the list, so they are found without going through every row.
-        if (onWhoCan != null) {
-            OutlinedButton(onClick = onWhoCan, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.who_can_heading))
-            }
+        if (loaded != null && loaded.list.size > 1) {
+            TextInput(query, { query = it }, stringResource(R.string.access_search), kind = InputKind.Words)
         }
-        if (onPositions != null) {
-            OutlinedButton(onClick = onPositions, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.positions_heading))
-            }
-        }
-        SectionTitle(stringResource(R.string.access_everyone))
-        when (state) {
-            AccessList.Loading -> StatusText(stringResource(R.string.working), isError = false)
-            is AccessList.Problem -> Section {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatusText(stringResource(state.message), isError = true)
-                    Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(R.string.check_again))
-                    }
-                }
-            }
-            is AccessList.Loaded -> PeopleRows(state.list, myEmail, returnTo, positions, if (onAdd != null) onOpen else null, members)
-        }
-
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_home))
-        }
-    }
+    }, rows = rows, focusId = returnTo)
 }
 
-@Composable
-private fun PeopleRows(
-    list: List<AccessEntry>, myEmail: String, returnTo: String?, positions: List<Position>, onOpen: ((AccessEntry) -> Unit)?,
-    members: Map<String, String>
-) {
-    val returnFocus = remember { FocusRequester() }
-    Section {
-        list.forEachIndexed { index, entry -> key(entry.email) {
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val isMe = entry.email == myEmail
-            val detail = buildList {
-                positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
-                add(accessSummary(entry))
-                members[entry.email]?.let { add(stringResource(R.string.access_member_named, it)) }
-                if (isMe) add(stringResource(R.string.access_this_is_you))
-            }.joinToString(". ")
-            val changeLabel = stringResource(R.string.access_change)
-            // One item for every screen reader: "aminath@bvism.mv. Can: See member records".
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .then(if (entry.email == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
-                    .then(
-                        // Rows open only for people who may change access; others read each row as one line.
-                        if (isMe || onOpen == null) Modifier.readAsOne(entry.email, detail)
-                        else Modifier.clickable(onClickLabel = changeLabel, role = Role.Button) { onOpen(entry) }
-                    )
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                Text(entry.email, style = MaterialTheme.typography.titleMedium)
-                Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            }
-        }
-    }
-    LaunchedEffect(returnTo, list) {
-        if (returnTo != null && list.any { it.email == returnTo && it.email != myEmail }) {
-            runCatching { returnFocus.requestFocus() }
-        }
-    }
-}
-
-/** "Owner", "Access off", "Can: …" or "Can sign in, no extra permissions". */
 @Composable
 internal fun accessSummary(entry: AccessEntry): String {
     if (!entry.active) return stringResource(R.string.access_off)

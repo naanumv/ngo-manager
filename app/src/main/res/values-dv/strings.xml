@@ -813,4 +813,25 @@
         <item quantity="one">އެހެން %d ހަރަކާތެއް</item>
         <item quantity="other">އެހެން %d ހަރަކާތެއް</item>
     </plurals>
+    <string name="access_search">އީމެއިލް ނުވަތަ ނަމުން ހޯއްދަވާ</string>
+    <string name="access_group_count">%1$s (%2$d)</string>
+    <string name="access_group_owners">ވެރިން</string>
+    <string name="access_group_positions">މަޤާމު ފުރުއްވާ ބޭފުޅުން</string>
+    <string name="access_group_permissions">ހުއްދަތައް ލިބިފައިވާ ބޭފުޅުން</string>
+    <string name="access_group_members">މެމްބަރުން</string>
+    <string name="access_group_off">ހުއްދަ ހުއްޓާލެވިފައިވާ ބޭފުޅުން</string>
+    <string name="access_many_heading">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ދިނުން</string>
+    <string name="access_many_summary">ލިސްޓުގައި %1$d މެމްބަރުން ފެންނަން ހުރި. އެބައިމީހުންގެ ތެރެއިން %2$d މެމްބަރުންގެ ރެކޯޑުގައި އީމެއިލް އެޑްރެސް ހުރި، އަދި އެއިން %3$d މެމްބަރުންނަށް މިހާރުވެސް ހުއްދަ ލިބިފައިވޭ.</string>
+    <string name="access_many_what">އެބައިމީހުންނަށް އެ އީމެއިލުން ސައިން އިން ކޮށް، އަމިއްލަ މަޢުލޫމާތު ބަލައި އަޕްޑޭޓް ކުރެވޭނެ. އެހެން ހުއްދައެއް ނުދެވޭނެ؛ އެ ހުއްދަތައް އެކްސެސް ލިބިފައިވާ މީހުންގެ ތެރެއިން އެކަކު އެކަކަށް ދެއްވާ.</string>
+    <string name="access_many_nothing">ފެންނަން ހުރި، އީމެއިލް ހުރި ހުރިހާ މެމްބަރުންނަށް މިހާރުވެސް ހުއްދަ ލިބިފައިވޭ.</string>
+    <string name="access_many_done">ނިމުނީ. އެބައިމީހުންނަށް މިހާރު ސައިން އިން ކުރެވޭނެ.</string>
+    <string name="history_access_added_many">%1$s، %2$s މެމްބަރުންނަށް އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ދެއްވި.</string>
+    <plurals name="access_many_button">
+        <item quantity="one">މި މެމްބަރަށް އެޕްގެ ހުއްދަ ދެއްވާ</item>
+        <item quantity="other">މި %d މެމްބަރުންނަށް އެޕްގެ ހުއްދަ ދެއްވާ</item>
+    </plurals>
+    <plurals name="access_many_give">
+        <item quantity="one">%d މެމްބަރަކަށް ހުއްދަ ދެއްވާ</item>
+        <item quantity="other">%d މެމްބަރުންނަށް ހުއްދަ ދެއްވާ</item>
+    </plurals>
 </resources>

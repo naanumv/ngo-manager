@@ -55,6 +55,7 @@ private sealed interface Place {
     data class Access(val person: Person, val email: String) : Place
     data object Filter : Place
     data object Export : Place
+    data object GiveAccess : Place
 }
 
 /**
@@ -244,8 +245,27 @@ fun MembersArea(
                     stringResource(R.string.filter_showing, filterSummary(listFilter, form), shownCount)
                 },
                 onFilter = { go(Place.Filter) },
-                matches = { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false }
+                matches = { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false },
+                onGiveAccess = if (canManageAccess) ({ go(Place.GiveAccess) }) else null
             )
+        }
+        Place.GiveAccess -> {
+            BackHandler(enabled = !busy) { go(Place.List) }
+            // The members the list shows, their emails (from their records), and who already has access.
+            val shownMembers = listNow.orEmpty().filter { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false }
+            val ids = shownMembers.map { it.id }.toSet()
+            val emails = links.filterValues { it in ids }
+            val withEmail = emails.values.toSet().size
+            val haveAccess = accessList.orEmpty().map { it.email }.toSet()
+            // One email per member: the first in the record (members rarely have several).
+            val firstEmails = emails.entries.groupBy { it.value }.mapValues { (_, e) -> e.map { it.key }.sorted() }
+            val already = firstEmails.count { (_, list) -> list.any { it in haveAccess } }
+            GiveAccessScreen(shownMembers.size, withEmail, already, busy, notice,
+                onGive = {
+                    val toAdd = firstEmails.values.filter { list -> list.none { it in haveAccess } }.map { it.first() }
+                    run(R.string.access_many_done, { access.addMany(orgId, toAdd, haveAccess, actor) }) {}
+                },
+                onBack = { go(Place.List) })
         }
         Place.Filter -> {
             val fields = if (canSeeDetails) form.inUse else form.listFields

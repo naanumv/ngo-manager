@@ -161,7 +161,8 @@ fun AccessArea(
                 busy = busy,
                 notice = notice,
                 onChange = { entry -> run(R.string.access_saved, { source.save(membership.orgId, entry, isNew = false, actor) }) {} },
-                onBack = back
+                onBack = back,
+                members = everyone.mapNotNull { e -> memberOf(e.email)?.let { e.email to it.name } }.toMap()
             )
         }
         is Place.Edit -> {

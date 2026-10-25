@@ -814,4 +814,25 @@
         <item quantity="one">%d other activity</item>
         <item quantity="other">%d other activities</item>
     </plurals>
+    <string name="access_search">Search by email or name</string>
+    <string name="access_group_count">%1$s (%2$d)</string>
+    <string name="access_group_owners">Owners</string>
+    <string name="access_group_positions">Office holders</string>
+    <string name="access_group_permissions">With permissions</string>
+    <string name="access_group_members">Members</string>
+    <string name="access_group_off">Access turned off</string>
+    <string name="access_many_heading">Give app access</string>
+    <string name="access_many_summary">The list shows %1$d members. %2$d of them have an email address in their record, and %3$d of those already have access.</string>
+    <string name="access_many_what">They will be able to sign in with that email and see and update their own details. No other permissions are given; give those one by one in People with access.</string>
+    <string name="access_many_nothing">Everyone shown who has an email already has access.</string>
+    <string name="access_many_done">Done. They can sign in now.</string>
+    <string name="history_access_added_many">%1$s gave app access to %2$s members.</string>
+    <plurals name="access_many_button">
+        <item quantity="one">Give app access to this member</item>
+        <item quantity="other">Give app access to these %d members</item>
+    </plurals>
+    <plurals name="access_many_give">
+        <item quantity="one">Give access to %d member</item>
+        <item quantity="other">Give access to %d members</item>
+    </plurals>
 </resources>
