@@ -287,7 +287,8 @@ class AccessScreensTest {
         compose.waitForIdle()
         assertEquals(listOf("people.list", "people.view", "people.edit", "people.delete"), Permission.withIncluded(chosen.value))
         check("Add and change members").assertIsOn().assertIsNotEnabled()
-        compose.onNodeWithText("Included in: Delete member records added by mistake", substring = true).assertExists()
+        // The list, details, and adding and changing all say why they are fixed.
+        compose.onAllNodesWithText("Included in: Delete member records added by mistake", substring = true).assertCountEquals(3)
         check("Set up the members register").assertIsOff()
     }
 
