@@ -63,6 +63,10 @@ import org.robolectric.RobolectricTestRunner
  * nothing about the order).
  */
 @RunWith(RobolectricTestRunner::class)
+// Real text measuring (Robolectric's default only pretends), on a common small phone screen, so
+// the largest-text check measures text as a phone does.
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+@org.robolectric.annotation.Config(qualifiers = "w360dp-h780dp")
 class ReadingOrderTest {
 
     @get:Rule
