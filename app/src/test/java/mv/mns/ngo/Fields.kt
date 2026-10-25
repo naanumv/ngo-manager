@@ -55,3 +55,59 @@ fun androidx.compose.ui.test.junit4.ComposeTestRule.chooseFromDropDown(label: St
     waitForIdle()
     return words
 }
+
+// Helpers for screens whose rows are Android's own list (ui/ClassicList.kt).
+
+/** The page's list of rows (Android's ListView). */
+fun AndroidComposeTestRule<*, out ComponentActivity>.classicList(): android.widget.ListView {
+    waitForIdle()
+    fun find(v: View): android.widget.ListView? = when (v) {
+        is android.widget.ListView -> v
+        is ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+        else -> null
+    }
+    return find(activity.window.decorView) ?: error("No list on the screen")
+}
+
+/** Each row as a screen reader says it (a row's lines read as one; a button by its words), in order. */
+fun AndroidComposeTestRule<*, out ComponentActivity>.classicRows(): List<String> {
+    val list = classicList()
+    return (0 until list.adapter.count).map { readRow(list.adapter.getView(it, null, list)) }
+}
+
+private fun readRow(view: View): String = when (view) {
+    is ViewGroup -> (view.getChildAt(0) as android.widget.TextView).text.toString()
+    is android.widget.TextView -> (view.contentDescription ?: view.text).toString()
+    else -> ""
+}
+
+/** Whether the row said as [text] is a heading. */
+fun AndroidComposeTestRule<*, out ComponentActivity>.classicHeading(text: String): Boolean {
+    val list = classicList()
+    return (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }
+        .any { readRow(it) == text && androidx.core.view.ViewCompat.isAccessibilityHeading(it) }
+}
+
+/** Presses the row (or its button) said as [text], or starting with it. */
+fun AndroidComposeTestRule<*, out ComponentActivity>.tapRow(text: String) {
+    val list = classicList()
+    val views = (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }
+    val view = views.firstOrNull { readRow(it) == text } ?: views.firstOrNull { readRow(it).startsWith(text) }
+        ?: error("No row \"$text\". Rows: " + classicRows())
+    runOnUiThread { (if (view is ViewGroup) view.getChildAt(0) else view).performClick() }
+    waitForIdle()
+}
+
+/** Opens the choice row starting with [label] and chooses [item] in Android's list. */
+fun AndroidComposeTestRule<*, out ComponentActivity>.chooseFromRow(label: String, item: String) {
+    tapRow(label)
+    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+    val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog
+    val list = dialog.listView
+    val words = (0 until list.adapter.count).map { list.adapter.getItem(it).toString() }
+    val index = words.indexOf(item)
+    check(index >= 0) { "No \"$item\" in $words" }
+    list.performItemClick(list.adapter.getView(index, null, list), index, index.toLong())
+    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+    waitForIdle()
+}

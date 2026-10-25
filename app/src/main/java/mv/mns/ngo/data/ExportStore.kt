@@ -40,7 +40,7 @@ object ExportStore {
             c.filter?.let { f ->
                 put("filter", JSONObject().put("who", f.who).put("conditions", JSONArray(f.conditions.map { k ->
                     JSONObject().put("field", k.field).put("values", JSONArray(k.values)).put("text", k.text)
-                        .put("from", k.from).put("to", k.to).put("age", k.age)
+                        .put("from", k.from).put("to", k.to).put("age", k.age).put("presence", k.presence)
                 })))
             }
         }
@@ -51,7 +51,7 @@ object ExportStore {
             val list = f.optJSONArray("conditions") ?: JSONArray()
             MemberFilter(f.optString("who", MemberFilter.CURRENT), (0 until list.length()).map { list.getJSONObject(it) }.map { k ->
                 Condition(k.getString("field"), strings(k.optJSONArray("values")), k.optString("text"), k.optString("from"),
-                    k.optString("to"), k.optBoolean("age"))
+                    k.optString("to"), k.optBoolean("age"), k.optString("presence"))
             })
         }
         return ExportChoice(filter, strings(o.optJSONArray("columns")), strings(o.optJSONArray("leftOut")).toSet(),

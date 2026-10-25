@@ -80,10 +80,10 @@ class MembersAndHistoryTest {
     fun eachCategorySaysHowMany_andTheListShowsTheChosenFields() {
         showList()
         compose.onNode(hasText("Members") and isHeading).assertExists()
-        compose.onNode(hasText("Active members, 2") and isHeading).assertExists()
-        compose.onNode(hasText("Former members, 1") and isHeading).assertExists()
-        compose.onNodeWithText("Island: Maradhoo").assertExists()
-        tap("Aminath Ali")
+        assertEquals(true, compose.classicHeading("Active members, 2"))
+        assertEquals(true, compose.classicHeading("Former members, 1"))
+        assertEquals(true, compose.classicRows().contains("Aminath Ali. Island: Maradhoo"))
+        compose.tapRow("Aminath Ali")
         assertEquals(listOf("p1"), opened)
     }
 
@@ -98,10 +98,10 @@ class MembersAndHistoryTest {
     fun searchingByNameSaysHowManyWereFound() {
         showList()
         compose.type("Search by name", "hass")
-        compose.onNodeWithText("Found: 1").assertExists()
-        compose.onAllNodesWithText("Aminath Ali").assertCountEquals(0)
+        assertEquals(true, compose.classicRows().contains("Found: 1"))
+        assertEquals(false, compose.classicRows().any { it.startsWith("Aminath Ali") })
         compose.type("Search by name", "zzz")
-        compose.onNodeWithText("No member matches your search.").assertExists()
+        assertEquals(true, compose.classicRows().contains("No member matches your search."))
     }
 
     @Test
@@ -116,10 +116,11 @@ class MembersAndHistoryTest {
             NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.NotAllowed, canEdit = false, notice = null, {}, {}, {}) }
         }
         compose.onNode(hasText("Aminath Ali") and isHeading).assertExists()
-        compose.onNode(hasContentDescription("Island: Maradhoo")).assertExists()
-        compose.onNode(hasContentDescription("Phone", substring = true)).assertDoesNotExist()
-        compose.onNodeWithText("Other details are private.").assertExists()
-        compose.onAllNodesWithText("Edit details").assertCountEquals(0)
+        val rows = compose.classicRows()
+        assertEquals(true, rows.contains("Island: Maradhoo"))
+        assertEquals(false, rows.any { it.startsWith("Phone") })
+        assertEquals(true, rows.contains("Other details are private."))
+        assertEquals(false, rows.contains("Edit details"))
     }
 
     @Test
@@ -129,12 +130,16 @@ class MembersAndHistoryTest {
         compose.setContent {
             NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.Loaded(details), canEdit = true, notice = null, { opened += "edit" }, {}, {}) }
         }
-        // A phone number is a button that starts a call; other answers read as one line.
-        compose.onNode(hasText("Phone") and hasText("7771234") and hasClickAction()).assertExists()
-        compose.onNode(hasContentDescription("Date of birth: Not given")).assertExists()
-        compose.onNode(hasText("Membership history") and isHeading).assertExists()
-        compose.onNodeWithText("Added on  by bvism2010@gmail.com.").assertExists()
-        tap("Edit details")
+        // A phone number starts a call when pressed; other answers read as one line.
+        val list = compose.classicList()
+        val phoneRow = (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }
+            .first { it.contentDescription?.toString() == "Phone: 7771234" }
+        assertEquals(true, phoneRow.isClickable)
+        val rows = compose.classicRows()
+        assertEquals(true, rows.contains("Date of birth: Not given"))
+        assertEquals(true, compose.classicHeading("Membership history"))
+        assertEquals(true, rows.contains("Added on  by bvism2010@gmail.com."))
+        compose.tapRow("Edit details")
         assertEquals(listOf("edit"), opened)
     }
 
@@ -253,9 +258,11 @@ class MembersAndHistoryTest {
                 DetailsState.Loaded(PersonDetails(mapOf("doc" to "https://drive.google.com/x", "phone" to "7771234"), emptyList())),
                 canEdit = false, notice = null, {}, {}, {}) }
         }
-        compose.onNode(hasText("Open ID card") and hasClickAction()).assertExists()
-        compose.onAllNodesWithText("https://drive.google.com/x").assertCountEquals(0)
-        compose.onNode(hasText("7771234") and hasClickAction()).assertExists()
+        val list = compose.classicList()
+        val views = (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }
+        assertEquals(true, views.first { it.contentDescription?.toString() == "ID card: Open ID card" }.isClickable)
+        assertEquals(false, compose.classicRows().any { it.contains("https://drive.google.com/x") })
+        assertEquals(true, views.first { it.contentDescription?.toString() == "Phone: 7771234" }.isClickable)
     }
 
     @Test
@@ -281,9 +288,9 @@ class MembersAndHistoryTest {
             NgoTheme { MembersListScreen(form, MembersList.Loaded(list), true, canSetUp = false, notice = null, returnTo = null,
                 onAdd = {}, onOpen = {}, onSetUp = {}, onReload = {}, onBack = {}) }
         }
-        tap("Passed away (1)")
-        compose.onNodeWithText("Moosa Late").assertExists()
-        compose.onAllNodesWithText("Ibrahim Former").assertCountEquals(0)
+        compose.chooseFromRow("Show former members", "Passed away (1)")
+        assertEquals(true, compose.classicRows().any { it.startsWith("Moosa Late") })
+        assertEquals(false, compose.classicRows().any { it.startsWith("Ibrahim Former") })
     }
 
     @Test
@@ -293,12 +300,12 @@ class MembersAndHistoryTest {
             NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.Loaded(PersonDetails(emptyMap(), emptyList())),
                 canEdit = true, notice = null, onEdit = {}, onReload = {}, onBack = {}, onDelete = { deleted++ }) }
         }
-        tap("Delete this record")
-        compose.onNodeWithText("Delete the record of Aminath Ali?", substring = true).assertExists()
-        tap("Keep the record")
+        compose.tapRow("Delete this record")
+        assertEquals(true, compose.classicRows().any { it.startsWith("Delete the record of Aminath Ali?") })
+        compose.tapRow("Keep the record")
         assertEquals(0, deleted)
-        tap("Delete this record")
-        tap("Delete the record")
+        compose.tapRow("Delete this record")
+        compose.tapRow("Delete the record")
         assertEquals(1, deleted)
     }
 
@@ -380,10 +387,11 @@ class MembersAndHistoryTest {
             }
         }
         compose.onAllNodesWithText("Add a member").assertCountEquals(0)
-        compose.onAllNodesWithText("Set up members").assertCountEquals(0)
-        compose.onAllNodesWithText("Import members").assertCountEquals(0)
+        val rows = compose.classicRows()
+        assertEquals(false, rows.contains("Set up members"))
+        assertEquals(false, rows.contains("Import members"))
         compose.onNode(hasText("Members") and isHeading).assertExists()
-        compose.onNodeWithText("Aminath Ali").assertExists()
+        assertEquals(true, rows.any { it.startsWith("Aminath Ali") })
     }
 
     @Test
@@ -392,16 +400,16 @@ class MembersAndHistoryTest {
         compose.setContent {
             NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.NotAllowed, canEdit = false, notice = null, {}, {}, {}, appAccess = state) }
         }
-        compose.onNodeWithText("App access: none yet.").assertExists()
-        compose.onNode(hasText("Give app access") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(true, compose.classicRows().contains("App access: none yet."))
+        compose.tapRow("Give app access")
         assertEquals(listOf("give"), opened)
         // Someone who may only see access hears the same, without a button.
         state = AppAccess("aminath@bvism.mv", AccessEntry("aminath@bvism.mv", active = true, owner = false,
             permissions = listOf("people.list")), onOpen = null)
-        compose.onNodeWithText("App access. Can: See the members list.").assertExists()
-        compose.onAllNodesWithText("Change app access").assertCountEquals(0)
+        assertEquals(true, compose.classicRows().contains("App access. Can: See the members list."))
+        assertEquals(false, compose.classicRows().contains("Change app access"))
         state = AppAccess(null, null) {}
-        compose.onNodeWithText("App access: none yet. Add an email address to the record first.").assertExists()
+        assertEquals(true, compose.classicRows().contains("App access: none yet. Add an email address to the record first."))
     }
 
     @Test

@@ -57,6 +57,8 @@ private fun whoName(who: String) = stringResource(
 /** One condition in words, for example "Island: Hithadhoo or Maradhoo". */
 @Composable
 internal fun conditionText(field: FormField, c: Condition): String {
+    if (c.presence == Condition.FILLED) return stringResource(R.string.filter_is, field.label, stringResource(R.string.filter_has_answer))
+    if (c.presence == Condition.EMPTY) return stringResource(R.string.filter_is, field.label, stringResource(R.string.filter_no_answer))
     val or = stringResource(R.string.filter_or)
     return when (field.type) {
         FieldType.Choice -> stringResource(R.string.filter_is, field.label, c.values.joinToString(" $or "))
@@ -172,8 +174,18 @@ private fun ConditionPage(field: FormField, start: Condition?, choices: List<Pai
     // Dates are filtered by age by default: that is what a date of birth is usually asked about.
     var age by rememberSaveable { mutableStateOf(start?.age ?: true) }
     var missing by remember { mutableStateOf(false) }
+    // By its answer, or simply whether there is one (for example: members with no email).
+    var presence by rememberSaveable { mutableStateOf(start?.presence.orEmpty()) }
     Page(top = { Heading(field.label) }) {
-        when (field.type) {
+        Section {
+            DropDownChoice(
+                stringResource(R.string.filter_show_whose),
+                listOf("" to stringResource(R.string.filter_by_answer), Condition.FILLED to stringResource(R.string.filter_has_answer),
+                    Condition.EMPTY to stringResource(R.string.filter_no_answer)),
+                presence
+            ) { presence = it; missing = false }
+        }
+        if (presence.isEmpty()) when (field.type) {
             FieldType.Choice, FieldType.Country -> Section {
                 Text(stringResource(R.string.filter_tick), style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
@@ -218,8 +230,9 @@ private fun ConditionPage(field: FormField, start: Condition?, choices: List<Pai
         }
         if (missing) StatusText(stringResource(R.string.filter_nothing_chosen), isError = true, Modifier.padding(horizontal = 4.dp))
         Button(onClick = {
-            val c = Condition(field.id, values = values, text = text.trim(), from = from.trim(), to = to.trim(), age = age && field.type == FieldType.Date)
-            val empty = when (field.type) {
+            val c = if (presence.isNotEmpty()) Condition(field.id, presence = presence)
+                else Condition(field.id, values = values, text = text.trim(), from = from.trim(), to = to.trim(), age = age && field.type == FieldType.Date)
+            val empty = presence.isEmpty() && when (field.type) {
                 FieldType.Choice, FieldType.Country, FieldType.YesNo -> values.isEmpty()
                 FieldType.Number, FieldType.Date -> c.from.isEmpty() && c.to.isEmpty()
                 else -> c.text.isEmpty()

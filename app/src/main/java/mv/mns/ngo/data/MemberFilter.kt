@@ -15,8 +15,15 @@ data class Condition(
     val text: String = "",
     val from: String = "",
     val to: String = "",
-    val age: Boolean = false
-)
+    val age: Boolean = false,
+    /** [FILLED]: any answer at all; [EMPTY]: no answer (for example members with no email); "" by value. */
+    val presence: String = ""
+) {
+    companion object {
+        const val FILLED = "filled"
+        const val EMPTY = "empty"
+    }
+}
 
 /**
  * Which members to show or export: current, former or everyone, and conditions that must all
@@ -46,7 +53,13 @@ data class MemberFilter(val who: String = CURRENT, val conditions: List<Conditio
 }
 
 object Conditions {
-    fun matches(field: FormField, condition: Condition, answer: Any?, today: String): Boolean = when (field.type) {
+    fun matches(field: FormField, condition: Condition, answer: Any?, today: String): Boolean = when {
+        condition.presence == Condition.FILLED -> !FormField.answerText(answer).isNullOrBlank()
+        condition.presence == Condition.EMPTY -> FormField.answerText(answer).isNullOrBlank()
+        else -> byValue(field, condition, answer, today)
+    }
+
+    private fun byValue(field: FormField, condition: Condition, answer: Any?, today: String): Boolean = when (field.type) {
         FieldType.Choice, FieldType.Country -> answer is String && condition.values.any { it.equals(answer, ignoreCase = true) }
         FieldType.YesNo -> answer is Boolean && condition.values.firstOrNull() == (if (answer) "yes" else "no")
         FieldType.Number -> (answer as? Number)?.toDouble()?.let { n ->

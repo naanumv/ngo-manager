@@ -42,6 +42,10 @@ class MemberFilterTest {
         assertTrue(with(Condition("born", to = "17", age = true)))
         assertTrue(with(Condition("born", from = "2008-01-01", to = "2008-12-31")))
         assertTrue(MemberFilter(conditions = listOf(Condition("born", to = "17", age = true))).needsDetails(form))
+        // Whether there is an answer at all, whatever the kind of question.
+        assertTrue(with(Condition("address", presence = Condition.FILLED)))
+        assertFalse(with(Condition("address", presence = Condition.EMPTY)))
+        assertTrue(MemberFilter(conditions = listOf(Condition("address", presence = Condition.EMPTY))).matches(form, aminath, emptyMap(), today))
     }
 
     @Test

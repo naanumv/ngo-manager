@@ -56,6 +56,8 @@ import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.ClassicPage
+import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.RadioChoices
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
@@ -112,128 +114,81 @@ fun MembersListScreen(
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
     var reasonFilter by rememberSaveable { mutableStateOf("") }
-    Page(top = {
+    val openLabel = stringResource(R.string.org_open)
+    val loaded = state as? MembersList.Loaded
+    val sorted = loaded?.let { PersonInput.sorted(it.list.filter(matches), form.sortBy) }.orEmpty()
+    val active = PersonInput.matching(sorted.filter { it.current }, query)
+    val former = PersonInput.matching(sorted.filter { !it.current }, query)
+    val reasons = (form.allLeaveReasons + former.mapNotNull { it.leftReason }).distinct()
+        .map { reason -> reason to former.count { it.leftReason == reason } }.filter { it.second > 0 } +
+        listOf(NO_REASON to former.count { it.leftReason == null }).filter { it.second > 0 }
+    val shownFormer = if (reasonFilter.isEmpty()) former else former.filter { (it.leftReason ?: NO_REASON) == reasonFilter }
+    @Composable
+    fun memberRow(person: Person) = ClassicRow.Item(
+        id = person.id,
+        line = person.name,
+        // The fields the organisation shows in the list, in its order: "Island: Hithadhoo; Phone: 777".
+        detail = (listOfNotNull(person.leftReason?.takeIf { !person.current }?.let { reasonName(it) }) +
+            form.listFields.mapNotNull { field -> shownValue(field, person.listValues[field.id])?.let { "${field.label}: $it" } })
+            .joinToString("; ").ifEmpty { null },
+        clickLabel = openLabel,
+        onClick = { onOpen(person) }
+    )
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (onRequests != null) add(ClassicRow.Action("requests", pluralStringResource(R.plurals.requests_waiting, waitingCount, waitingCount),
+            ClassicRow.FILLED, onClick = onRequests))
+        // Tools come before the list, so they are found without going through every row.
+        if (onExport != null && loaded != null && loaded.list.isNotEmpty()) add(ClassicRow.Action("export", stringResource(R.string.export_button), onClick = onExport))
+        if (onImport != null) add(ClassicRow.Action("import", stringResource(R.string.import_heading), onClick = onImport))
+        if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.setup_heading), onClick = onSetUp))
+        when (state) {
+            MembersList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            is MembersList.Problem -> {
+                add(ClassicRow.Line("problem", stringResource(state.message), error = true, live = true))
+                add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
+            }
+            is MembersList.Loaded -> {
+                if (onFilter != null && filterLine != null && state.list.isNotEmpty()) add(ClassicRow.Action("filter", filterLine, onClick = onFilter))
+                if (sorted.isEmpty()) {
+                    add(ClassicRow.Line("none", stringResource(if (state.list.isEmpty()) R.string.members_none else R.string.filter_none_match), live = true))
+                } else if (query.isNotBlank()) {
+                    // Said while typing, so a screen reader user hears how many match.
+                    add(ClassicRow.Line("found", if (active.isEmpty() && former.isEmpty()) stringResource(R.string.members_no_match)
+                        else stringResource(R.string.members_found, active.size + former.size), live = true))
+                }
+                if (active.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-active", stringResource(R.string.members_active_count, active.size)))
+                    active.forEach { add(memberRow(it)) }
+                }
+                if (former.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-former", stringResource(R.string.members_former_count, former.size)))
+                    // Filtering is offered only when the former members left for more than one reason.
+                    if (reasons.size > 1) {
+                        add(ClassicRow.Choice("reasons", stringResource(R.string.members_former_show),
+                            listOf("" to stringResource(R.string.members_former_all, former.size)) + reasons.map { (reason, count) ->
+                                reason to stringResource(R.string.members_former_reason_count,
+                                    if (reason == NO_REASON) stringResource(R.string.reason_none) else reasonName(reason), count)
+                            },
+                            reasonFilter) { reasonFilter = it })
+                    }
+                    shownFormer.forEach { add(memberRow(it)) }
+                }
+            }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
+    }
+    ClassicPage(top = {
         Heading(stringResource(R.string.members_heading))
         if (canEdit) {
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.members_add))
             }
         }
-    }) {
-        if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
-        if (onRequests != null) {
-            Button(onClick = onRequests, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(pluralStringResource(R.plurals.requests_waiting, waitingCount, waitingCount))
-            }
+        if (loaded != null && loaded.list.isNotEmpty()) {
+            TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
         }
-        // Tools come before the list, so they are found without going through every row.
-        if (onExport != null && state is MembersList.Loaded && state.list.isNotEmpty()) {
-            OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.export_button))
-            }
-        }
-        if (onImport != null) {
-            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.import_heading))
-            }
-        }
-        if (canSetUp) {
-            OutlinedButton(onClick = onSetUp, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.setup_heading))
-            }
-        }
-        when (state) {
-            MembersList.Loading -> StatusText(stringResource(R.string.working), isError = false)
-            is MembersList.Problem -> ProblemWithRetry(state.message, onReload)
-            is MembersList.Loaded -> {
-                if (onFilter != null && filterLine != null && state.list.isNotEmpty()) {
-                    OutlinedButton(onClick = onFilter, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(filterLine) }
-                }
-                val sorted = PersonInput.sorted(state.list.filter(matches), form.sortBy)
-                if (sorted.isEmpty()) {
-                    StatusText(stringResource(if (state.list.isEmpty()) R.string.members_none else R.string.filter_none_match),
-                        isError = false, modifier = Modifier.padding(horizontal = 4.dp))
-                } else {
-                    TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
-                    val active = PersonInput.matching(sorted.filter { it.current }, query)
-                    val former = PersonInput.matching(sorted.filter { !it.current }, query)
-                    if (query.isNotBlank()) {
-                        // Spoken while typing, so a screen reader user hears how many match.
-                        StatusText(
-                            if (active.isEmpty() && former.isEmpty()) stringResource(R.string.members_no_match)
-                            else stringResource(R.string.members_found, active.size + former.size),
-                            isError = false,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                    }
-                    if (active.isNotEmpty()) {
-                        SectionTitle(stringResource(R.string.members_active_count, active.size))
-                        PersonRows(form, active, returnTo, onOpen)
-                    }
-                    if (former.isNotEmpty()) {
-                        SectionTitle(stringResource(R.string.members_former_count, former.size))
-                        val reasons = (form.allLeaveReasons + former.mapNotNull { it.leftReason }).distinct()
-                            .map { reason -> reason to former.count { it.leftReason == reason } }.filter { it.second > 0 } +
-                            listOf(NO_REASON to former.count { it.leftReason == null }).filter { it.second > 0 }
-                        val shownFormer = if (reasonFilter.isEmpty()) former
-                            else former.filter { (it.leftReason ?: NO_REASON) == reasonFilter }
-                        // Filtering is offered only when the former members left for more than one reason.
-                        if (reasons.size > 1) {
-                            Section {
-                                RadioChoices(
-                                    label = stringResource(R.string.members_former_show),
-                                    options = listOf("" to stringResource(R.string.members_former_all, former.size)) +
-                                        reasons.map { (reason, count) ->
-                                            reason to stringResource(R.string.members_former_reason_count,
-                                                if (reason == NO_REASON) stringResource(R.string.reason_none) else reasonName(reason), count)
-                                        },
-                                    selected = reasonFilter
-                                ) { reasonFilter = it }
-                            }
-                        }
-                        PersonRows(form, shownFormer, returnTo, onOpen)
-                    }
-                }
-            }
-        }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_home))
-        }
-    }
-}
-
-@Composable
-private fun PersonRows(form: MemberForm, list: List<Person>, returnTo: String?, onOpen: (Person) -> Unit) {
-    val returnFocus = remember { FocusRequester() }
-    val openLabel = stringResource(R.string.org_open)
-    Section {
-        list.forEachIndexed { index, person -> key(person.id) {
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            // The fields the organisation shows in the list, in its order: "Island: Hithadhoo; Phone: 777".
-            val shown = (listOfNotNull(person.leftReason?.takeIf { !person.current }?.let { reasonName(it) }) +
-                form.listFields.mapNotNull { field ->
-                    shownValue(field, person.listValues[field.id])?.let { "${field.label}: $it" }
-                }).joinToString("; ")
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .then(if (person.id == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
-                    .clickable(onClickLabel = openLabel, role = Role.Button) { onOpen(person) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                Text(person.name, style = MaterialTheme.typography.titleMedium)
-                if (shown.isNotEmpty()) {
-                    Text(shown, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            }
-        }
-    }
-    LaunchedEffect(returnTo, list) {
-        if (returnTo != null && list.any { it.id == returnTo }) runCatching { returnFocus.requestFocus() }
-    }
+    }, rows = rows, focusId = returnTo)
 }
 
 /**
@@ -261,67 +216,49 @@ fun MemberDetailsScreen(
     backText: String? = null
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    Page {
-        Heading(person.name)
-        Text(
+    val uriHandler = LocalUriHandler.current
+    val rows = buildList {
+        add(ClassicRow.Line("status",
             if (person.current) stringResource(R.string.member_status_current)
             else person.leftReason?.let { stringResource(R.string.member_status_former_reason, reasonName(it)) }
-                ?: stringResource(R.string.member_status_former),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-        if (appAccess != null) AppAccessRow(appAccess, busy)
-        if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
-        if (canEdit) {
-            Button(onClick = onEdit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.member_edit))
-            }
-        }
-        SectionTitle(stringResource(R.string.member_details_heading))
+                ?: stringResource(R.string.member_status_former)))
+        if (appAccess != null) addAll(appAccessRows(appAccess, busy))
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (canEdit) add(ClassicRow.Action("edit", stringResource(R.string.member_edit), ClassicRow.FILLED, onClick = onEdit))
+        add(ClassicRow.Heading("h-details", stringResource(R.string.member_details_heading)))
         when (details) {
-            DetailsState.Loading -> StatusText(stringResource(R.string.working), isError = false)
-            is DetailsState.Problem -> ProblemWithRetry(details.message, onReload)
+            DetailsState.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            is DetailsState.Problem -> {
+                add(ClassicRow.Line("problem", stringResource(details.message), error = true, live = true))
+                add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
+            }
             DetailsState.NotAllowed -> {
-                DetailRows(form, form.listFields, person.listValues)
-                Text(
-                    stringResource(R.string.member_private_note),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+                addAll(detailRows(form, form.listFields, person.listValues) { link -> runCatching { uriHandler.openUri(link) } })
+                add(ClassicRow.Line("private", stringResource(R.string.member_private_note)))
             }
             is DetailsState.Loaded -> {
-                DetailRows(form, form.inUse, details.details.values)
-                SectionTitle(stringResource(R.string.member_history_heading))
-                HistoryRows(details.details.history)
+                addAll(detailRows(form, form.inUse, details.details.values) { link -> runCatching { uriHandler.openUri(link) } })
+                add(ClassicRow.Heading("h-history", stringResource(R.string.member_history_heading)))
+                addAll(historyRows(details.details.history))
             }
         }
-        if (activities != null) mv.mns.ngo.ui.activities.MemberActivities(activities)
+        if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities))
         if (onDelete != null) {
             if (!confirmingDelete) {
-                OutlinedButton(onClick = { confirmingDelete = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.member_delete))
-                }
+                add(ClassicRow.Action("delete", stringResource(R.string.member_delete), enabled = !busy) { confirmingDelete = true })
             } else {
                 // Asked on the page itself (read out at once), with both choices right after it.
-                StatusText(stringResource(R.string.member_delete_confirm, person.name), isError = true, Modifier.padding(horizontal = 4.dp))
-                Button(
-                    onClick = { confirmingDelete = false; onDelete() },
-                    enabled = !busy,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                ) { Text(stringResource(R.string.member_delete_yes)) }
-                OutlinedButton(onClick = { confirmingDelete = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.member_delete_no))
-                }
+                add(ClassicRow.Line("delete-confirm", stringResource(R.string.member_delete_confirm, person.name), error = true, live = true))
+                add(ClassicRow.Action("delete-yes", stringResource(R.string.member_delete_yes), ClassicRow.DANGER, enabled = !busy) {
+                    confirmingDelete = false; onDelete()
+                })
+                add(ClassicRow.Action("delete-no", stringResource(R.string.member_delete_no), enabled = !busy) { confirmingDelete = false })
             }
         }
-        if (busy) StatusText(stringResource(R.string.working), isError = false)
-        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(backText ?: stringResource(R.string.back_to_members))
-        }
+        if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+        add(ClassicRow.Action("back", backText ?: stringResource(R.string.back_to_members), enabled = !busy, onClick = onBack))
     }
+    ClassicPage(top = { Heading(person.name) }, rows = rows)
 }
 
 /**
@@ -331,23 +268,44 @@ fun MemberDetailsScreen(
  */
 class AppAccess(val email: String?, val entry: AccessEntry?, val onOpen: (() -> Unit)?)
 
-/** "App access: Can: ..." (or none yet), and Give / Change app access for access managers. */
+/** "App access. Can: ..." (or none yet), and Give / Change app access for access managers. */
 @Composable
-private fun AppAccessRow(access: AppAccess, busy: Boolean) {
+private fun appAccessRows(access: AppAccess, busy: Boolean): List<ClassicRow> = buildList {
     val entry = access.entry
-    Text(
-        when {
-            entry != null -> stringResource(R.string.member_access_has, accessSummary(entry))
-            access.email == null -> stringResource(R.string.member_access_needs_email)
-            else -> stringResource(R.string.member_access_none)
-        },
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-    )
-    if (access.onOpen != null) {
-        OutlinedButton(onClick = access.onOpen, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(if (entry != null) R.string.member_access_change else R.string.member_access_give))
+    add(ClassicRow.Line("access", when {
+        entry != null -> stringResource(R.string.member_access_has, accessSummary(entry))
+        access.email == null -> stringResource(R.string.member_access_needs_email)
+        else -> stringResource(R.string.member_access_none)
+    }))
+    access.onOpen?.let { open ->
+        add(ClassicRow.Action("access-open", stringResource(if (entry != null) R.string.member_access_change else R.string.member_access_give),
+            enabled = !busy, onClick = open))
+    }
+}
+
+/**
+ * Each answer as one row ("Island: Hithadhoo"). Fields not asked for this member (their condition
+ * is not met) are left out unless an answer was recorded earlier. A link opens when pressed, a phone
+ * number starts a call and an email address a new message ([open] gets the address to open).
+ */
+@Composable
+internal fun detailRows(form: MemberForm, candidates: List<FormField>, values: Map<String, Any>, open: (String) -> Unit): List<ClassicRow> {
+    val fields = candidates.filter { values[it.id] != null || form.shows(it, values) }
+    val openLabel = stringResource(R.string.member_open_link)
+    val callLabel = stringResource(R.string.member_call)
+    val emailLabel = stringResource(R.string.member_send_email)
+    return fields.map { field ->
+        val shown = shownValue(field, values[field.id]) ?: stringResource(R.string.member_not_given)
+        // Links open; phone numbers start a call and emails a new message, in the phone's own apps.
+        val text = (values[field.id] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        val (link, actionLabel) = when (field.type) {
+            FieldType.Link -> text to openLabel
+            FieldType.Phone -> text?.let { "tel:" + it.filter { c -> c.isDigit() || c == '+' } } to callLabel
+            FieldType.Email -> text?.let { "mailto:$it" } to emailLabel
+            else -> null to openLabel
         }
+        ClassicRow.Item("f-" + field.id, "${field.label}: $shown", clickLabel = actionLabel.takeIf { link != null },
+            onClick = link?.let { { open(it) } })
     }
 }
 
@@ -397,32 +355,21 @@ private fun DetailRows(form: MemberForm, candidates: List<FormField>, values: Ma
 }
 
 @Composable
-private fun HistoryRows(history: List<MembershipEvent>) {
-    if (history.isEmpty()) {
-        Text(stringResource(R.string.member_history_none), style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = 4.dp))
-        return
-    }
+private fun historyRows(history: List<MembershipEvent>): List<ClassicRow> {
+    if (history.isEmpty()) return listOf(ClassicRow.Line("history-none", stringResource(R.string.member_history_none)))
     val format = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
-    Section {
-        history.forEachIndexed { index, event ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val date = event.at?.let { format.format(it) }.orEmpty()
-            val sentence = when (event.change) {
-                "joined" -> stringResource(R.string.member_event_joined, date, event.byEmail)
-                "rejoined" -> stringResource(R.string.member_event_rejoined, date, event.byEmail)
-                "imported" -> stringResource(R.string.member_event_imported, date, event.byEmail)
-                "left" -> event.reason?.let { stringResource(R.string.member_event_left_reason, date, event.byEmail, reasonName(it)) }
-                    ?: stringResource(R.string.member_event_left, date, event.byEmail)
-                else -> event.requestedBy?.let { stringResource(R.string.member_event_changed_request, date, event.byEmail, it) }
-                    ?: stringResource(R.string.member_event_changed, date, event.byEmail)
-            }
-            Text(
-                sentence,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp)
-            )
+    return history.mapIndexed { index, event ->
+        val date = event.at?.let { format.format(it) }.orEmpty()
+        val sentence = when (event.change) {
+            "joined" -> stringResource(R.string.member_event_joined, date, event.byEmail)
+            "rejoined" -> stringResource(R.string.member_event_rejoined, date, event.byEmail)
+            "imported" -> stringResource(R.string.member_event_imported, date, event.byEmail)
+            "left" -> event.reason?.let { stringResource(R.string.member_event_left_reason, date, event.byEmail, reasonName(it)) }
+                ?: stringResource(R.string.member_event_left, date, event.byEmail)
+            else -> event.requestedBy?.let { stringResource(R.string.member_event_changed_request, date, event.byEmail, it) }
+                ?: stringResource(R.string.member_event_changed, date, event.byEmail)
         }
+        ClassicRow.Item("e-$index", sentence)
     }
 }
 

@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.ClassicRow
+import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.members.shownValue
 import mv.mns.ngo.data.Activity
 import mv.mns.ngo.data.ActivityMember
@@ -100,7 +102,7 @@ private fun involvementName(involvement: String): String = stringResource(
 
 /** "12 Oct 2026 · Workshop" and "We held it · with Elections Commission · 8 members". */
 @Composable
-private fun summaryLines(a: Activity): Pair<String, String> {
+internal fun summaryLines(a: Activity): Pair<String, String> {
     val first = listOf(Dates.shown(a.date), a.title.ifBlank { kindName(a.kind) }).joinToString(" · ")
     val second = buildList {
         if (a.title.isNotBlank()) add(kindName(a.kind))
@@ -140,9 +142,52 @@ fun ActivitiesListScreen(
     var query by rememberSaveable { mutableStateOf("") }
     // Which year is shown: this year unless the person chooses another, or all years.
     var year by rememberSaveable { mutableStateOf(today().take(4)) }
-    val returnFocus = remember { FocusRequester() }
     val hasActivities = (state as? ActivitiesList.Loaded)?.list?.isNotEmpty() == true
-    Page(top = {
+    val openLabel = stringResource(R.string.org_open)
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        // Tools come before the list, so they are found without going through every row.
+        if (onImport != null) add(ClassicRow.Action("import", stringResource(R.string.activity_import_heading), onClick = onImport))
+        if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.activity_setup_heading), onClick = onKinds))
+        when (state) {
+            ActivitiesList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            is ActivitiesList.Problem -> {
+                add(ClassicRow.Line("problem", stringResource(state.message), error = true, live = true))
+                add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
+            }
+            is ActivitiesList.Loaded -> {
+                if (state.list.isEmpty()) {
+                    add(ClassicRow.Line("none", stringResource(R.string.activities_none), live = true))
+                } else {
+                    val now = today()
+                    val thisMonth = state.list.count { it.date.take(7) == now.take(7) }
+                    val thisYear = state.list.count { it.date.take(4) == now.take(4) }
+                    add(ClassicRow.Line("counts", stringResource(R.string.activities_counts, thisMonth, thisYear)))
+                    val years = (state.list.map { it.date.take(4) } + now.take(4)).distinct().sortedDescending()
+                    add(ClassicRow.Choice("year", stringResource(R.string.activities_year),
+                        years.map { it to it } + (ALL_YEARS to stringResource(R.string.activities_all_years)), year) { year = it })
+                    val inYear = if (year == ALL_YEARS) state.list else state.list.filter { it.date.take(4) == year }
+                    val shown = ActivityRules.sorted(ActivityRules.matching(inYear, query))
+                    if (shown.isEmpty() && query.isBlank()) {
+                        add(ClassicRow.Line("none-year", stringResource(R.string.activities_none_in_year, year), live = true))
+                    }
+                    if (query.isNotBlank()) {
+                        add(ClassicRow.Line("found", if (shown.isEmpty()) stringResource(R.string.members_no_match)
+                            else stringResource(R.string.members_found, shown.size), live = true))
+                    }
+                    shown.groupBy { it.date.take(7) }.forEach { (month, inMonth) ->
+                        add(ClassicRow.Heading("m-$month", stringResource(R.string.activities_month, monthName(month), inMonth.size)))
+                        inMonth.forEach { activity ->
+                            val (first, second) = summaryLines(activity)
+                            add(ClassicRow.Item(activity.id, first, second, openLabel) { onOpen(activity) })
+                        }
+                    }
+                }
+            }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
+    }
+    ClassicPage(top = {
         Heading(stringResource(R.string.activities_heading))
         if (canEdit) {
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -154,83 +199,8 @@ fun ActivitiesListScreen(
                 Text(stringResource(R.string.report_heading))
             }
         }
-    }) {
-        if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
-        // Tools come before the list, so they are found without going through every row.
-        if (onImport != null) {
-            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.activity_import_heading))
-            }
-        }
-        if (canSetUp) {
-            OutlinedButton(onClick = onKinds, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.activity_setup_heading))
-            }
-        }
-        when (state) {
-            ActivitiesList.Loading -> StatusText(stringResource(R.string.working), isError = false)
-            is ActivitiesList.Problem -> {
-                StatusText(stringResource(state.message), isError = true)
-                Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.check_again)) }
-            }
-            is ActivitiesList.Loaded -> {
-                if (state.list.isEmpty()) {
-                    StatusText(stringResource(R.string.activities_none), isError = false, Modifier.padding(horizontal = 4.dp))
-                } else {
-                    val now = today()
-                    val thisMonth = state.list.count { it.date.take(7) == now.take(7) }
-                    val thisYear = state.list.count { it.date.take(4) == now.take(4) }
-                    Text(stringResource(R.string.activities_counts, thisMonth, thisYear), style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(horizontal = 4.dp))
-                    val years = (state.list.map { it.date.take(4) } + now.take(4)).distinct().sortedDescending()
-                    DropDownChoice(
-                        stringResource(R.string.activities_year),
-                        years.map { it to it } + (ALL_YEARS to stringResource(R.string.activities_all_years)),
-                        year
-                    ) { year = it }
-                    TextInput(query, { query = it }, stringResource(R.string.activities_search), kind = InputKind.Words)
-                    val inYear = if (year == ALL_YEARS) state.list else state.list.filter { it.date.take(4) == year }
-                    val shown = ActivityRules.sorted(ActivityRules.matching(inYear, query))
-                    if (shown.isEmpty() && query.isBlank()) {
-                        StatusText(stringResource(R.string.activities_none_in_year, year), isError = false, Modifier.padding(horizontal = 4.dp))
-                    }
-                    if (query.isNotBlank()) {
-                        StatusText(
-                            if (shown.isEmpty()) stringResource(R.string.members_no_match) else stringResource(R.string.members_found, shown.size),
-                            isError = false, Modifier.padding(horizontal = 4.dp)
-                        )
-                    }
-                    shown.groupBy { it.date.take(7) }.forEach { (month, inMonth) ->
-                        SectionTitle(stringResource(R.string.activities_month, monthName(month), inMonth.size))
-                        Section {
-                            val openLabel = stringResource(R.string.org_open)
-                            inMonth.forEachIndexed { index, activity -> key(activity.id) {
-                                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                val (first, second) = summaryLines(activity)
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                                        .then(if (activity.id == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
-                                        .clickable(onClickLabel = openLabel, role = Role.Button) { onOpen(activity) }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                                ) {
-                                    Text(first, style = MaterialTheme.typography.titleMedium)
-                                    Text(second, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_home))
-        }
-    }
-    LaunchedEffect(returnTo, state) {
-        if (returnTo != null && (state as? ActivitiesList.Loaded)?.list?.any { it.id == returnTo } == true) runCatching { returnFocus.requestFocus() }
-    }
+        if (hasActivities) TextInput(query, { query = it }, stringResource(R.string.activities_search), kind = InputKind.Words)
+    }, rows = rows, focusId = returnTo)
 }
 
 /** "2026-10" -> "October 2026" in the phone's language. */
@@ -767,27 +737,14 @@ internal fun Heading(text: String) {
 
 /**
  * The activities one member took part in, newest first, each read as one line
- * ("12 Oct 2026, Workshop: We held it, with Elections Commission"). Shown on the member's page.
+ * ("12 Oct 2026, Workshop: We held it, with Elections Commission"), as rows of the member's page.
  */
 @Composable
-fun MemberActivities(activities: List<Activity>) {
-    SectionTitle(pluralStringResource(R.plurals.member_activities, activities.size, activities.size))
-    if (activities.isEmpty()) {
-        Text(stringResource(R.string.member_activities_none), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        return
-    }
-    Section {
-        ActivityRules.sorted(activities).forEachIndexed { index, activity -> key(activity.id) {
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val (first, second) = summaryLines(activity)
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).readAsOne(first, second).padding(horizontal = 16.dp, vertical = 10.dp)
-            ) {
-                Text(first, style = MaterialTheme.typography.titleMedium)
-                Text(second, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            }
-        }
+internal fun memberActivityRows(activities: List<Activity>): List<ClassicRow> = buildList {
+    add(ClassicRow.Heading("h-activities", pluralStringResource(R.plurals.member_activities, activities.size, activities.size)))
+    if (activities.isEmpty()) add(ClassicRow.Line("activities-none", stringResource(R.string.member_activities_none)))
+    ActivityRules.sorted(activities).forEach { activity ->
+        val (first, second) = summaryLines(activity)
+        add(ClassicRow.Item("a-" + activity.id, first, second))
     }
 }

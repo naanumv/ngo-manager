@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import mv.mns.ngo.ui.ClassicList
+import mv.mns.ngo.ui.ClassicRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -105,10 +106,9 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
             // Who did what first, then when: the date is the least important part to hear.
             val sentences = entries.associateWith { historySentence(it) }
             ClassicList(
-                items = entries.mapIndexed { index, entry -> index to entry },
-                id = { (index, entry) -> entry.id.ifEmpty { "row$index" } },
-                line = { (_, entry) -> sentences.getValue(entry) },
-                detail = { (_, entry) -> entry.at?.let { format.format(it) } },
+                entries.mapIndexed { index, entry ->
+                    ClassicRow.Item(entry.id.ifEmpty { "row$index" }, sentences.getValue(entry), entry.at?.let { format.format(it) })
+                },
                 modifier = Modifier.fillMaxWidth().weight(1f)
             )
         }
