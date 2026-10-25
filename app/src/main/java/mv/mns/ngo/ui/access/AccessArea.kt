@@ -16,6 +16,7 @@ import mv.mns.ngo.data.AccessSource
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.OfficeHoldersSource
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Person
@@ -53,7 +54,8 @@ fun AccessArea(
      * with [startEmail] filled in; leaving it goes back to the member, as [backText] says.
      */
     startEmail: String? = null,
-    backText: String? = null
+    backText: String? = null,
+    officeHolders: OfficeHoldersSource = OfficeHoldersSource()
 ) {
     var state by remember { mutableStateOf<AccessList>(AccessList.Loading) }
     var positions by remember { mutableStateOf<List<Position>>(emptyList()) }
@@ -76,7 +78,8 @@ fun AccessArea(
     val canManage = membership.can(Permission.ManageAccess.id)
 
     // Live (data/Live.kt): a change made by another manager shows here at once.
-    LaunchedEffect(reload) { positionsSource.watchList(membership.orgId).collect { answer -> answer.getOrNull()?.let { positions = it } } }
+    var positionsKnown by remember { mutableStateOf(false) }
+    LaunchedEffect(reload) { positionsSource.watchList(membership.orgId).collect { answer -> answer.getOrNull()?.let { positions = it; positionsKnown = true } } }
     LaunchedEffect(reload) {
         source.watchList(membership.orgId).collect { answer ->
             state = answer.fold(
@@ -88,6 +91,16 @@ fun AccessArea(
 
     LaunchedEffect(reload) { if (canSeeMembers) people.watchList(membership.orgId).collect { answer -> answer.getOrNull()?.let { registered = it } } }
     LaunchedEffect(reload) { if (canSeeMembers) people.watchLinks(membership.orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
+    // Office holders (which member holds which position) follow every change made here.
+    var holders by remember { mutableStateOf<Map<String, String>?>(null) }
+    var holdersKnown by remember { mutableStateOf(false) }
+    LaunchedEffect(reload) {
+        if (canManage) officeHolders.watch(membership.orgId).collect { answer -> holders = answer.getOrNull(); holdersKnown = true }
+    }
+    val listNow = (state as? AccessList.Loaded)?.list
+    LaunchedEffect(listNow, positions, holdersKnown, positionsKnown) {
+        if (canManage && holdersKnown && positionsKnown && listNow != null) officeHolders.keepUpToDate(membership.orgId, listNow, positions, holders, actor)
+    }
     fun memberOf(email: String): Person? = links[email]?.let { id -> registered.firstOrNull { it.id == id } }
 
     val everyone = (state as? AccessList.Loaded)?.list.orEmpty()

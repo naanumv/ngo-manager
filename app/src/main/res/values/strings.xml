@@ -692,4 +692,9 @@
     <string name="back_to_member">Back to %1$s</string>
     <string name="access_member_named">Member: %1$s</string>
     <string name="access_open_member">Open member record: %1$s</string>
+    <string name="pick_chosen">Chosen (%1$d)</string>
+    <string name="pick_office_holders">Office holders</string>
+    <string name="pick_often">Often take part</string>
+    <string name="pick_everyone_else">Everyone else</string>
+    <string name="pick_all">All members</string>
 </resources>

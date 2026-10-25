@@ -225,4 +225,31 @@ class ActivitiesTest {
         tap("Add")
         assertEquals(mapOf("count" to 25.0), saved?.values)
     }
+
+    @Test
+    fun choosingWhoTookPart_officeHoldersFirst_thenThoseWhoOftenTakePart_eachToldApart() {
+        val island = mv.mns.ngo.data.FormField("island", "Island", mv.mns.ngo.data.FieldType.Text, inList = true)
+        val people = listOf(
+            Person("p1", "Aminath Ali", listValues = mapOf("island" to "Hithadhoo")),
+            Person("p2", "Hassan Moosa"),
+            Person("p3", "Zahir Ahmed"),
+            Person("p4", "Aminath Ali", listValues = mapOf("island" to "Maradhoo"))
+        )
+        compose.setContent {
+            NgoTheme {
+                ActivityEditScreen(null, listOf(session1), settings, people, busy = false, notice = null, onSave = {}, onCancel = {},
+                    memberForm = mv.mns.ngo.data.MemberForm(listOf(island)), officeHolders = mapOf("p3" to "President"))
+            }
+        }
+        compose.chooseFromDropDown("Kind of activity", "Workshop")
+        compose.onNode(hasText("0 members chosen") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasText("Office holders") and isHeading).assertExists()
+        compose.onNode(hasText("Zahir Ahmed") and hasText("President") and isToggleable()).assertExists()
+        // Aminath of Hithadhoo took part in the earlier workshop; her namesake is told apart by island.
+        compose.onNode(hasText("Often take part") and isHeading).assertExists()
+        compose.onNode(hasText("Hithadhoo") and isToggleable()).assertExists()
+        compose.onNode(hasText("Maradhoo") and isToggleable()).assertExists()
+        compose.onNode(hasText("Everyone else") and isHeading).assertExists()
+        assertEquals(listOf("p1"), ActivityRules.oftenTakePart(listOf(session1, meeting), "@workshop", emptyList(), setOf("p3")))
+    }
 }

@@ -182,6 +182,10 @@ describe("members and permissions", () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
       account(member.email, { permissions: ["activities.edit"] })));
     await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/activityNames`), { partners: ["Council"], ...stamp(member) }));
+    // The office holders list is kept by access managers only, and read by everyone in the organisation.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/officeHolders`), { holders: [], ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/settings/officeHolders`), { holders: [], ...stamp(treasurer) }));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/officeHolders`)));
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/activities`), { kinds: ["Mine"], ...stamp(member) }));
   });
 

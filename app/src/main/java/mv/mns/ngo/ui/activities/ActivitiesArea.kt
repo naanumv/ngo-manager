@@ -18,6 +18,7 @@ import mv.mns.ngo.data.ActivityRules
 import mv.mns.ngo.data.ActivitySettings
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.OfficeHoldersSource
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Person
@@ -48,7 +49,8 @@ fun ActivitiesArea(
     people: PeopleSource,
     membership: Membership,
     actor: Actor,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    holdersSource: OfficeHoldersSource = OfficeHoldersSource()
 ) {
     val orgId = membership.orgId
     val canEdit = membership.can(Permission.EditActivities.id)
@@ -69,6 +71,10 @@ fun ActivitiesArea(
     // Live (data/Live.kt): what anyone saves shows here at once; Try again ([reload]) watches afresh.
     LaunchedEffect(reload) { source.watchSettings(orgId).collect { answer -> answer.getOrNull()?.let { settings = it } } }
     LaunchedEffect(reload) { if (canListMembers) people.watchList(orgId).collect { answer -> answer.getOrNull()?.let { members = it } } }
+    var memberForm by remember { mutableStateOf<mv.mns.ngo.data.MemberForm?>(null) }
+    var officeHolders by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(reload) { if (canListMembers) people.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
+    LaunchedEffect(reload) { if (canListMembers) holdersSource.watch(orgId).collect { answer -> answer.getOrNull()?.let { officeHolders = it } } }
     LaunchedEffect(reload) {
         source.watchList(orgId).collect { answer ->
             state = answer.fold(
@@ -144,7 +150,9 @@ fun ActivitiesArea(
                         place = if (existing != null) Place.Details(activity) else Place.List
                     }
                 },
-                onCancel = back
+                onCancel = back,
+                memberForm = memberForm,
+                officeHolders = officeHolders
             )
         }
         Place.Report -> {

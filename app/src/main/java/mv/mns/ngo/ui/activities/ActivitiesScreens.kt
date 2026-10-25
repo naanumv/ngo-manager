@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.members.shownValue
 import mv.mns.ngo.data.Activity
 import mv.mns.ngo.data.ActivityMember
 import mv.mns.ngo.data.ActivityRules
@@ -327,7 +328,11 @@ fun ActivityEditScreen(
     busy: Boolean,
     notice: Notice?,
     onSave: (Activity) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /** The member form, so each member in the list shows what the members list shows (tells namesakes apart). */
+    memberForm: MemberForm? = null,
+    /** Member id -> position, offered first when choosing who took part. */
+    officeHolders: Map<String, String> = emptyMap()
 ) {
     val isNew = start == null || start.id.isEmpty()
     var date by rememberSaveable { mutableStateOf(start?.date ?: today()) }
@@ -409,7 +414,10 @@ fun ActivityEditScreen(
 
     if (picking && members != null) {
         BackHandler { picking = false; backFromPicking = true }
-        MemberPickPage(members, chosenIds, onDone = { chosenIds = it; picking = false; backFromPicking = true })
+        val offered = officeHolders.keys + chosenIds
+        MemberPickPage(members, chosenIds, memberForm, officeHolders,
+            suggested = ActivityRules.oftenTakePart(all.filter { it.id != start?.id }, kind, partners, offered),
+            onDone = { chosenIds = it; picking = false; backFromPicking = true })
         return
     }
 
@@ -622,11 +630,32 @@ fun ActivityEditScreen(
     LaunchedEffect(pickedField) { if (pickedField != null) runCatching { fieldPickFocus.requestFocus() } }
 }
 
-/** Choosing who took part: active members as checkboxes, with a search; former members after them. */
+/**
+ * Choosing who took part, in the order people are usually picked: those already chosen, office
+ * holders, up to three who often take part in activities like this one, then everyone else A to
+ * Z (former members last). Typing searches everyone. Each row says what tells namesakes apart.
+ */
 @Composable
-private fun MemberPickPage(members: List<Person>, chosen: List<String>, onDone: (List<String>) -> Unit) {
+private fun MemberPickPage(
+    members: List<Person>,
+    chosen: List<String>,
+    form: MemberForm?,
+    officeHolders: Map<String, String>,
+    suggested: List<String>,
+    onDone: (List<String>) -> Unit
+) {
     var picked by rememberSaveable { mutableStateOf(chosen) }
     var query by rememberSaveable { mutableStateOf("") }
+    val byName = compareByDescending<Person> { it.current }.thenBy { it.name.lowercase() }
+    // The groups are worked out once, when the page opens: ticking someone never moves them, so
+    // focus stays where it is.
+    val groups = remember(members) {
+        val chosenFirst = members.filter { it.id in chosen }.sortedWith(byName)
+        val holders = members.filter { it.id in officeHolders && it.id !in chosen }.sortedWith(byName)
+        val often = suggested.mapNotNull { id -> members.firstOrNull { it.id == id && it.current } }
+        val shown = (chosenFirst + holders + often).map { it.id }.toSet()
+        listOf(chosenFirst, holders, often, members.filter { it.id !in shown }.sortedWith(byName))
+    }
     Page(top = {
         Heading(stringResource(R.string.activity_choose_members))
         Button(onClick = { onDone(picked) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -634,24 +663,50 @@ private fun MemberPickPage(members: List<Person>, chosen: List<String>, onDone: 
         }
     }) {
         TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
-        val shown = members.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
-            .sortedWith(compareByDescending<Person> { it.current }.thenBy { it.name.lowercase() })
-        if (query.isNotBlank()) {
-            StatusText(if (shown.isEmpty()) stringResource(R.string.members_no_match) else stringResource(R.string.members_found, shown.size),
-                isError = false, Modifier.padding(horizontal = 4.dp))
-        }
-        if (shown.isNotEmpty()) {
+
+        @Composable
+        fun Rows(list: List<Person>) {
+            if (list.isEmpty()) return
             Section {
-                shown.forEachIndexed { index, person ->
+                list.forEachIndexed { index, person -> key(person.id) {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    CheckRow(person.name, if (person.current) null else stringResource(R.string.member_status_former), person.id in picked) { on ->
+                    CheckRow(person.name, memberDetail(person, form, officeHolders[person.id]), person.id in picked) { on ->
                         picked = if (on) picked + person.id else picked - person.id
                     }
-                }
+                } }
+            }
+        }
+
+        if (query.isNotBlank()) {
+            val found = members.filter { it.name.contains(query.trim(), ignoreCase = true) }.sortedWith(byName)
+            StatusText(if (found.isEmpty()) stringResource(R.string.members_no_match) else stringResource(R.string.members_found, found.size),
+                isError = false, Modifier.padding(horizontal = 4.dp))
+            Rows(found)
+        } else {
+            val (chosenFirst, holders, often, rest) = groups
+            if (chosenFirst.isNotEmpty()) { SectionTitle(stringResource(R.string.pick_chosen, chosenFirst.size)); Rows(chosenFirst) }
+            if (holders.isNotEmpty()) { SectionTitle(stringResource(R.string.pick_office_holders)); Rows(holders) }
+            if (often.isNotEmpty()) { SectionTitle(stringResource(R.string.pick_often)); Rows(often) }
+            if (rest.isNotEmpty()) {
+                // "Everyone else" only when groups above it took some members out.
+                SectionTitle(stringResource(if (rest.size == members.size) R.string.pick_all else R.string.pick_everyone_else))
+                Rows(rest)
             }
         }
     }
 }
+
+/**
+ * What tells a member apart in a list: their position, the answers the organisation shows in its
+ * members list (Set up members; nothing fixed in the code) and "Former member". Null when there is
+ * nothing more than the name.
+ */
+@Composable
+internal fun memberDetail(person: Person, form: MemberForm?, position: String?): String? = buildList {
+    if (!position.isNullOrBlank()) add(position)
+    form?.listFields?.forEach { field -> shownValue(field, person.listValues[field.id])?.let { add(it) } }
+    if (!person.current) add(stringResource(R.string.member_status_former))
+}.joinToString(", ").ifEmpty { null }
 
 /**
  * Setting up activities (activities.setup): the organisation's own kinds of activity, its own

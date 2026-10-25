@@ -70,6 +70,24 @@ data class ActivitySettings(
 /** Pure rules for activities, kept apart from the database so they can be tested. */
 object ActivityRules {
     /**
+     * Up to [limit] members who most often took part in activities like this one (the same kind,
+     * or with one of the same partners; any activity while neither is chosen), most frequent
+     * first, then the most recent. [leaveOut]: people already offered (office holders, chosen).
+     */
+    fun oftenTakePart(all: List<Activity>, kind: String, partners: List<String>, leaveOut: Set<String>, limit: Int = 3): List<String> {
+        val alike = all.filter { (kind.isEmpty() && partners.isEmpty()) || it.kind == kind || it.partners.any { p -> p in partners } }
+        val times = mutableMapOf<String, Int>()
+        val last = mutableMapOf<String, String>()
+        alike.forEach { activity ->
+            activity.members.map { it.id }.distinct().filter { it !in leaveOut }.forEach { id ->
+                times[id] = (times[id] ?: 0) + 1
+                if (activity.date > (last[id] ?: "")) last[id] = activity.date
+            }
+        }
+        return times.keys.sortedWith(compareByDescending<String> { times[it] }.thenByDescending { last[it] }).take(limit)
+    }
+
+    /**
      * When adding an activity: the series the organisation is most likely continuing, from the
      * latest activity of the same kind with the same partner that belonged to a series. Offered,
      * never forced.

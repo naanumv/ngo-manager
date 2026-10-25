@@ -691,4 +691,9 @@
     <string name="back_to_member">%1$s އަށް އެނބުރި</string>
     <string name="access_member_named">މެމްބަރު: %1$s</string>
     <string name="access_open_member">މެމްބަރުގެ ރެކޯޑު ހުޅުއްވާ: %1$s</string>
+    <string name="pick_chosen">ހޮވިފައިވާ (%1$d)</string>
+    <string name="pick_office_holders">މަޤާމު ފުރުއްވާ ބޭފުޅުން</string>
+    <string name="pick_often">ގިނައިން ބައިވެރިވާ ބޭފުޅުން</string>
+    <string name="pick_everyone_else">އެހެން ހުރިހާ މެމްބަރުން</string>
+    <string name="pick_all">ހުރިހާ މެމްބަރުން</string>
 </resources>
