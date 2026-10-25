@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -198,7 +199,7 @@ private fun OrganisationRows(
     onResume: (RegisteredOrganisation) -> Unit
 ) {
     Section {
-        list.forEachIndexed { index, org ->
+        list.forEachIndexed { index, org -> key(org.id) {
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val status = stringResource(if (org.active) R.string.status_active else R.string.status_paused)
             val ownerLine = org.firstOwner?.let { stringResource(R.string.first_owner_is, it) }
@@ -221,6 +222,7 @@ private fun OrganisationRows(
                     enabled = !busy,
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }
                 ) { Text(action) }
+            }
             }
         }
     }

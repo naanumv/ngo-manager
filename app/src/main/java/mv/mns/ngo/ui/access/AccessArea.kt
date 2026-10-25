@@ -58,12 +58,15 @@ fun AccessArea(
     // People with only "See who has access" get the list without anything to change.
     val canManage = membership.can(Permission.ManageAccess.id)
 
+    // Live (data/Live.kt): a change made by another manager shows here at once.
+    LaunchedEffect(reload) { positionsSource.watchList(membership.orgId).collect { answer -> answer.getOrNull()?.let { positions = it } } }
     LaunchedEffect(reload) {
-        positionsSource.list(membership.orgId).getOrNull()?.let { positions = it }
-        state = source.list(membership.orgId).fold(
-            onSuccess = { AccessList.Loaded(it) },
-            onFailure = { AccessList.Problem(messageForDatabaseError(it)) }
-        )
+        source.watchList(membership.orgId).collect { answer ->
+            state = answer.fold(
+                onSuccess = { AccessList.Loaded(it) },
+                onFailure = { AccessList.Problem(messageForDatabaseError(it)) }
+            )
+        }
     }
 
     val everyone = (state as? AccessList.Loaded)?.list.orEmpty()
@@ -73,7 +76,7 @@ fun AccessArea(
         notice = null
         scope.launch {
             when (val result = action()) {
-                ActionResult.Done -> { notice = Notice(success, isError = false); then(); reload++ }
+                ActionResult.Done -> { notice = Notice(success, isError = false); then() }
                 is ActionResult.Problem -> notice = Notice(result.message)
             }
             busy = false
@@ -122,19 +125,22 @@ fun AccessArea(
         is Place.Edit -> {
             val close = { returnTo = shown.entry?.email; go(Place.List) }
             BackHandler(enabled = !busy, onBack = close)
+            // Someone else changed this person's access meanwhile: said, and what was chosen here is kept.
+            val stored = shown.entry?.let { e -> everyone.firstOrNull { it.email == e.email } }
+            val atStart = remember(shown) { stored }
+            val changedElsewhere = !busy && shown.entry != null && stored != atStart
             AccessEditScreen(
                 existing = shown.entry,
                 everyone = everyone,
                 iAmOwner = membership.owner,
                 busy = busy,
-                notice = notice,
+                notice = notice ?: if (changedElsewhere) Notice(R.string.changed_elsewhere, isError = false) else null,
                 onSave = { entry ->
                     run(if (shown.entry == null) R.string.access_added else R.string.access_saved,
                         { source.save(membership.orgId, entry, isNew = shown.entry == null, actor) }) {
                         // Back to the list, which says what happened and puts focus on that person.
                         returnTo = entry.email
                         place = Place.List
-                        state = AccessList.Loading
                     }
                 },
                 onCancel = close,

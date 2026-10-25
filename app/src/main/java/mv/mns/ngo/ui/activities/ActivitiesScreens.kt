@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -191,7 +192,7 @@ fun ActivitiesListScreen(
                         SectionTitle(stringResource(R.string.activities_month, monthName(month), inMonth.size))
                         Section {
                             val openLabel = stringResource(R.string.org_open)
-                            inMonth.forEachIndexed { index, activity ->
+                            inMonth.forEachIndexed { index, activity -> key(activity.id) {
                                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 val (first, second) = summaryLines(activity)
                                 Column(
@@ -203,6 +204,7 @@ fun ActivitiesListScreen(
                                 ) {
                                     Text(first, style = MaterialTheme.typography.titleMedium)
                                     Text(second, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                                 }
                             }
                         }
@@ -719,7 +721,7 @@ fun MemberActivities(activities: List<Activity>) {
         return
     }
     Section {
-        ActivityRules.sorted(activities).forEachIndexed { index, activity ->
+        ActivityRules.sorted(activities).forEachIndexed { index, activity -> key(activity.id) {
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val (first, second) = summaryLines(activity)
             Column(
@@ -728,6 +730,7 @@ fun MemberActivities(activities: List<Activity>) {
             ) {
                 Text(first, style = MaterialTheme.typography.titleMedium)
                 Text(second, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             }
         }
     }

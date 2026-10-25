@@ -2,7 +2,11 @@ package mv.mns.ngo.data
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
 import java.util.Locale
@@ -64,13 +68,24 @@ sealed interface MyOrganisations {
  */
 class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
-    suspend fun load(email: String): MyOrganisations = try {
+    /**
+     * The person's organisations, live: when someone gives them access, changes what they may do
+     * or turns their access off, Home changes at once (tools appear or go). Only the server's
+     * answer counts ([watch]): an empty answer from the phone's cache while offline would wrongly
+     * say "not registered".
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun watch(email: String): Flow<MyOrganisations> {
         val key = email.trim().lowercase(Locale.ROOT)
-        // Always ask the server: an empty answer from the phone's cache while offline would wrongly
-        // say "not registered". Offline, this fails and the person is told there is no internet.
-        val accounts = db.collectionGroup("accounts")
-            .whereEqualTo("email", key)
-            .get(Source.SERVER).await()
+        return db.collectionGroup("accounts").whereEqualTo("email", key).watch { it }.mapLatest { answer ->
+            answer.fold(
+                onSuccess = { accounts -> runCatching { build(key, accounts) }.getOrElse { MyOrganisations.Problem(messageForDatabaseError(it)) } },
+                onFailure = { MyOrganisations.Problem(messageForDatabaseError(it)) }
+            )
+        }
+    }
+
+    private suspend fun build(key: String, accounts: QuerySnapshot): MyOrganisations {
         val platformAdmin = db.document("platformAdmins/$key").get(Source.SERVER).await().exists()
         val list = accounts.documents.mapNotNull { account ->
             val org = account.reference.parent.parent ?: return@mapNotNull null
@@ -86,9 +101,7 @@ class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestor
             val permissions = (account.get("permissions") as? List<String>).orEmpty()
             Membership(org.id, name, owner = account.getBoolean("owner") == true, status = status, permissions = permissions)
         }
-        MyOrganisations.Found(MyOrganisations.sorted(list), platformAdmin)
-    } catch (error: Exception) {
-        MyOrganisations.Problem(messageForDatabaseError(error))
+        return MyOrganisations.Found(MyOrganisations.sorted(list), platformAdmin)
     }
 
     // With access on, the rules refuse to open the organisation only when it is paused.

@@ -3,6 +3,7 @@ package mv.mns.ngo.data
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
 import mv.mns.ngo.auth.SignInInput
@@ -109,8 +110,9 @@ object AccessInput {
  */
 class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
-    suspend fun list(orgId: String): Result<List<AccessEntry>> = runCatching {
-        db.collection("organizations/$orgId/accounts").get(Source.SERVER).await().documents.map {
+    /** Everyone with access, live. */
+    fun watchList(orgId: String): Flow<Result<List<AccessEntry>>> = db.collection("organizations/$orgId/accounts").watch { snapshot ->
+        snapshot.documents.map {
             @Suppress("UNCHECKED_CAST")
             AccessEntry(
                 email = it.id,

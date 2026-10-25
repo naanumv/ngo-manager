@@ -214,7 +214,7 @@ class MembersAndHistoryTest {
         }
         compose.type("Field name", "ID card number")
         compose.onNode(hasText("Each member's answer must be different") and hasClickAction()).performScrollTo().performClick()
-        tap("Only for a certain answer to Volunteer")
+        compose.chooseFromDropDown("When to ask this", "Only for a certain answer to Volunteer")
         tap("Add")
         compose.onNodeWithText("Please choose the answer that makes this field appear.").assertExists()
         assertNull(savedField)
@@ -340,7 +340,7 @@ class MembersAndHistoryTest {
             NgoTheme { FieldEditScreen(form, null, canMoveAnswers = true, busy = false, notice = null, onSave = { savedField = it }, onCancel = {}) }
         }
         compose.type("Field name", "Island")
-        compose.onNode(hasText("Choice from a list") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(true, compose.chooseFromDropDown("Kind of answer", "Choice from a list").contains("Yes or no"))
         compose.type("Choices", "Hithadhoo")
         tap("Add")
         compose.onNodeWithText("Please enter at least two choices, one per line.").assertExists()

@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,10 +48,12 @@ fun HistoryArea(source: HistorySource, orgId: String, onBack: () -> Unit) {
     var state by remember { mutableStateOf<HistoryList>(HistoryList.Loading) }
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(reload) {
-        state = source.recent(orgId).fold(
-            onSuccess = { HistoryList.Loaded(it) },
-            onFailure = { HistoryList.Problem(messageForDatabaseError(it)) }
-        )
+        source.watchRecent(orgId).collect { answer ->
+            state = answer.fold(
+                onSuccess = { HistoryList.Loaded(it) },
+                onFailure = { HistoryList.Problem(messageForDatabaseError(it)) }
+            )
+        }
     }
     BackHandler(onBack = onBack)
     HistoryScreen(state, onReload = { state = HistoryList.Loading; reload++ }, onBack = onBack)
@@ -89,7 +92,7 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
                     StatusText(stringResource(R.string.history_none), isError = false)
                 } else Section {
                     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
-                    state.list.forEachIndexed { index, entry ->
+                    state.list.forEachIndexed { index, entry -> key(entry) {
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         val sentence = historySentence(entry)
                         val time = entry.at?.let { format.format(it) }.orEmpty()
@@ -104,6 +107,7 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
                         ) {
                             Text(sentence, style = MaterialTheme.typography.bodyLarge)
                             Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         }
                     }
                 }

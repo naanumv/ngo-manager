@@ -3,6 +3,7 @@ package mv.mns.ngo.data
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
 import mv.mns.ngo.auth.SignInInput
@@ -34,8 +35,9 @@ object RegisterInput {
  */
 class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
-    suspend fun organisations(): Result<List<RegisteredOrganisation>> = runCatching {
-        db.collection("organizations").get(Source.SERVER).await().documents
+    /** Every registered organisation, live. */
+    fun watchOrganisations(): Flow<Result<List<RegisteredOrganisation>>> = db.collection("organizations").watch { snapshot ->
+        snapshot.documents
             .map {
                 RegisteredOrganisation(
                     id = it.id,

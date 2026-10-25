@@ -4,6 +4,8 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -115,9 +117,8 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     private fun settingsDoc(orgId: String) = db.document("organizations/$orgId/settings/activities")
     private fun namesDoc(orgId: String) = db.document("organizations/$orgId/settings/activityNames")
 
-    suspend fun list(orgId: String): Result<List<Activity>> = runCatching {
-        activities(orgId).get(Source.SERVER).await().documents.map { activityOf(it) }
-    }
+    /** Every activity, live. */
+    fun watchList(orgId: String): Flow<Result<List<Activity>>> = activities(orgId).watch { snapshot -> snapshot.documents.map { activityOf(it) } }
 
     private fun activityOf(doc: DocumentSnapshot): Activity {
         @Suppress("UNCHECKED_CAST")
@@ -140,16 +141,19 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     }
 
     /** The activities one member took part in (found by memberIds, which every save keeps). */
-    suspend fun forMember(orgId: String, memberId: String): Result<List<Activity>> = runCatching {
-        activities(orgId).whereArrayContains("memberIds", memberId).get(Source.SERVER).await().documents.map { activityOf(it) }
-    }
+    fun watchForMember(orgId: String, memberId: String): Flow<Result<List<Activity>>> =
+        activities(orgId).whereArrayContains("memberIds", memberId).watch { snapshot -> snapshot.documents.map { activityOf(it) } }
 
-    suspend fun settings(orgId: String): Result<ActivitySettings> = runCatching {
-        val doc = settingsDoc(orgId).get(Source.SERVER).await()
-        val names = namesDoc(orgId).get(Source.SERVER).await()
+    /** Kinds, the activity form and the remembered names, live (two documents, watched together). */
+    fun watchSettings(orgId: String): Flow<Result<ActivitySettings>> =
+        combine(settingsDoc(orgId).watch { it }, namesDoc(orgId).watch { it }) { doc, names ->
+            runCatching { settingsOf(doc.getOrThrow(), names.getOrThrow()) }
+        }
+
+    private fun settingsOf(doc: DocumentSnapshot, names: DocumentSnapshot): ActivitySettings {
         // Names recorded before they had their own place are still read from the settings.
         fun list(key: String) = ((names.get(key) ?: doc.get(key)) as? List<*>).orEmpty().filterIsInstance<String>()
-        ActivitySettings(
+        return ActivitySettings(
             kinds = (doc.get("kinds") as? List<*>).orEmpty().filterIsInstance<String>(),
             partners = list("partners"), places = list("places"), guests = list("guests"),
             form = MemberForm(FormFields.fromStored(doc.get("fields"))),

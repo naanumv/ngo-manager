@@ -29,10 +29,12 @@ fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(reload) {
-        organisations = source.organisations().fold(
-            onSuccess = { PlatformList.Loaded(it) },
-            onFailure = { PlatformList.Problem(messageForDatabaseError(it)) }
-        )
+        source.watchOrganisations().collect { answer ->
+            organisations = answer.fold(
+                onSuccess = { PlatformList.Loaded(it) },
+                onFailure = { PlatformList.Problem(messageForDatabaseError(it)) }
+            )
+        }
     }
 
     fun run(success: Int, show: (Notice?) -> Unit, action: suspend () -> ActionResult, onDone: () -> Unit = {}) {
@@ -41,7 +43,7 @@ fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit) {
         listNotice = null
         scope.launch {
             show(when (val result = action()) {
-                ActionResult.Done -> { onDone(); reload++; Notice(success, isError = false) }
+                ActionResult.Done -> { onDone(); Notice(success, isError = false) }
                 is ActionResult.Problem -> Notice(result.message)
             })
             busy = false

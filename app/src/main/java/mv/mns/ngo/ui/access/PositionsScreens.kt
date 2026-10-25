@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +73,7 @@ fun PositionsScreen(
             SectionTitle(stringResource(R.string.positions_list_heading, positions.size))
             val changeLabel = stringResource(R.string.access_change)
             Section {
-                positions.forEachIndexed { index, position ->
+                positions.forEachIndexed { index, position -> key(position.id) {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val names = position.permissions.mapNotNull { Permission.byId(it) }.map { stringResource(it.title) }
                     val detail = listOf(
@@ -90,6 +91,7 @@ fun PositionsScreen(
                     ) {
                         Text(position.name, style = MaterialTheme.typography.titleMedium)
                         Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     }
                 }
             }

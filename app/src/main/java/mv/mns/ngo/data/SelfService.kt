@@ -4,6 +4,8 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
 import java.util.Date
 
@@ -40,20 +42,23 @@ class SelfServiceSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
 
     private fun requests(orgId: String) = db.collection("organizations/$orgId/changeRequests")
 
-    /** The member record linked to [email] in this organisation, if any. */
-    suspend fun myMember(orgId: String, email: String): String? = runCatching {
-        db.document("organizations/$orgId/selfLinks/$email").get(Source.SERVER).await().getString("member")
-    }.getOrNull()
+    /** The member record linked to [email] in this organisation (null if none), live. */
+    fun watchMyMember(orgId: String, email: String): Flow<Result<String?>> =
+        db.document("organizations/$orgId/selfLinks/$email").watch { it.getString("member") }
 
-    /** One's own record: name, whether active, and every answer. */
-    suspend fun myRecord(orgId: String, memberId: String): Result<Pair<Person, Map<String, Any>>> = runCatching {
-        val doc = db.document("organizations/$orgId/people/$memberId").get(Source.SERVER).await()
-        val private = db.document("organizations/$orgId/people/$memberId/private/details").get(Source.SERVER).await()
-        @Suppress("UNCHECKED_CAST")
-        val listValues = (doc.get("values") as? Map<String, Any>).orEmpty()
-        @Suppress("UNCHECKED_CAST")
-        val privateValues = (private.get("values") as? Map<String, Any>).orEmpty()
-        Person(memberId, doc.getString("name").orEmpty(), doc.getString("status") != "archived", listValues) to (listValues + privateValues)
+    /** One's own record, live: name, whether active, and every answer. */
+    fun watchMyRecord(orgId: String, memberId: String): Flow<Result<Pair<Person, Map<String, Any>>>> = combine(
+        db.document("organizations/$orgId/people/$memberId").watch { it },
+        db.document("organizations/$orgId/people/$memberId/private/details").watch { it }
+    ) { listPart, privatePart ->
+        runCatching {
+            val doc = listPart.getOrThrow()
+            @Suppress("UNCHECKED_CAST")
+            val listValues = (doc.get("values") as? Map<String, Any>).orEmpty()
+            @Suppress("UNCHECKED_CAST")
+            val privateValues = (privatePart.getOrThrow().get("values") as? Map<String, Any>).orEmpty()
+            Person(memberId, doc.getString("name").orEmpty(), doc.getString("status") != "archived", listValues) to (listValues + privateValues)
+        }
     }
 
     /** Sends a suggestion for approval. */
@@ -69,23 +74,23 @@ class SelfServiceSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         ActionResult.Problem(messageForDatabaseError(error))
     }
 
-    /** One's own suggestions still waiting. */
-    suspend fun mine(orgId: String, email: String): List<ChangeRequest> = runCatching {
-        requests(orgId).whereEqualTo("email", email).whereEqualTo("status", ChangeRequest.WAITING).get(Source.SERVER).await()
-            .documents.map { requestOf(it) }
-    }.getOrDefault(emptyList())
+    /** One's own suggestions still waiting, live. */
+    fun watchMine(orgId: String, email: String): Flow<Result<List<ChangeRequest>>> =
+        requests(orgId).whereEqualTo("email", email).whereEqualTo("status", ChangeRequest.WAITING).watch { snapshot ->
+            snapshot.documents.map { requestOf(it) }
+        }
 
-    /** One's own suggestions decided (approved or rejected), newest first. */
-    suspend fun decided(orgId: String, email: String): List<ChangeRequest> = runCatching {
-        requests(orgId).whereEqualTo("email", email).whereIn("status", listOf(ChangeRequest.APPROVED, ChangeRequest.REJECTED))
-            .get(Source.SERVER).await().documents.map { requestOf(it) }.sortedByDescending { it.at }
-    }.getOrDefault(emptyList())
+    /** One's own suggestions decided (approved or rejected), newest first, live. */
+    fun watchDecided(orgId: String, email: String): Flow<Result<List<ChangeRequest>>> =
+        requests(orgId).whereEqualTo("email", email).whereIn("status", listOf(ChangeRequest.APPROVED, ChangeRequest.REJECTED)).watch { snapshot ->
+            snapshot.documents.map { requestOf(it) }.sortedByDescending { it.at }
+        }
 
-    /** Every suggestion waiting for approval (people.edit). */
-    suspend fun waiting(orgId: String): Result<List<ChangeRequest>> = runCatching {
-        requests(orgId).whereEqualTo("status", ChangeRequest.WAITING).get(Source.SERVER).await()
-            .documents.map { requestOf(it) }.sortedBy { it.at }
-    }
+    /** Every suggestion waiting for approval (people.edit), oldest first, live. */
+    fun watchWaiting(orgId: String): Flow<Result<List<ChangeRequest>>> =
+        requests(orgId).whereEqualTo("status", ChangeRequest.WAITING).watch { snapshot ->
+            snapshot.documents.map { requestOf(it) }.sortedBy { it.at }
+        }
 
     /**
      * Approves (the change is saved through [PeopleSource.save], so unique answers and histories

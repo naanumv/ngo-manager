@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
@@ -58,7 +59,9 @@ fun MembersArea(
     /** Opened from "Waiting for you" on Home: straight at the changes to approve; Back returns Home. */
     startAtRequests: Boolean = false
 ) {
-    var waitingCount by remember { mutableIntStateOf(0) }
+    var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
+    val waitingCount = waiting.size
+    var formReady by remember { mutableStateOf(false) }
     var requests by remember { mutableStateOf<List<Triple<ChangeRequest, Person, Map<String, Any>>>?>(null) }
     val canSeeActivities = membership.can(Permission.ViewActivities.id) || membership.can(Permission.EditActivities.id)
     var memberActivities by remember { mutableStateOf<List<Activity>?>(null) }
@@ -104,52 +107,69 @@ fun MembersArea(
         }
     }
 
+    // Live (data/Live.kt): the form, the register and the changes waiting are watched, so what
+    // anyone saves shows here at once. Try again ([reload]) watches afresh.
+    LaunchedEffect(reload) { source.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { form = it; formReady = true } } }
     LaunchedEffect(reload) {
-        val loadedForm = source.form(orgId)
-        val loadedList = source.list(orgId)
-        loadedForm.getOrNull()?.let { form = it }
-        state = loadedList.fold(
-            onSuccess = { MembersList.Loaded(it) },
-            onFailure = { MembersList.Problem(messageForDatabaseError(it)) }
-        )
-        if (canEdit) {
-            waitingCount = self.waiting(orgId).getOrNull()?.size ?: 0
-            // Members saved before members could see their own details get linked once.
-            if (membership.can(Permission.ManageOrganisation.id)) {
-                loadedList.getOrNull()?.let { source.linkExistingOnce(orgId, form, it, actor) }
+        source.watchList(orgId).collect { answer ->
+            state = answer.fold(
+                onSuccess = { MembersList.Loaded(it) },
+                onFailure = { MembersList.Problem(messageForDatabaseError(it)) }
+            )
+            val list = answer.getOrNull() ?: return@collect
+            // A member open on screen shows what was just saved, by anyone; one removed by someone
+            // else is left, with a word why (not while this person's own removal is under way).
+            (place as? Place.Details)?.let { open ->
+                val now = list.firstOrNull { it.id == open.person.id }
+                if (now != null) place = Place.Details(now)
+                else if (!busy) { place = Place.List; notice = Notice(R.string.removed_elsewhere, isError = false) }
             }
         }
-        if (place == Place.Requests) {
-            val list = loadedList.getOrNull().orEmpty()
-            requests = self.waiting(orgId).getOrNull().orEmpty().mapNotNull { request ->
-                val person = list.firstOrNull { it.id == request.member } ?: return@mapNotNull null
-                Triple(request, person, source.details(orgId, person).getOrNull()?.values.orEmpty())
-            }
+    }
+    LaunchedEffect(reload) { if (canEdit) self.watchWaiting(orgId).collect { answer -> answer.getOrNull()?.let { waiting = it } } }
+    val loaded = state is MembersList.Loaded
+    // Members saved before members could see their own details get linked once.
+    LaunchedEffect(formReady, loaded) {
+        val list = (state as? MembersList.Loaded)?.list
+        if (formReady && list != null && membership.can(Permission.ManageOrganisation.id)) source.linkExistingOnce(orgId, form, list, actor)
+    }
+    val atRequests = place == Place.Requests
+    LaunchedEffect(atRequests, waiting, loaded) {
+        val list = (state as? MembersList.Loaded)?.list
+        if (!atRequests || list == null) return@LaunchedEffect
+        requests = waiting.mapNotNull { request ->
+            val person = list.firstOrNull { it.id == request.member } ?: return@mapNotNull null
+            Triple(request, person, source.details(orgId, person).getOrNull()?.values.orEmpty())
         }
-        // A member open on screen shows their newly saved values.
-        (place as? Place.Details)?.let { open -> loadedList.getOrNull()?.firstOrNull { it.id == open.person.id }?.let { place = Place.Details(it) } }
     }
 
     val shown = place
     LaunchedEffect((shown as? Place.Details)?.person?.id, detailsReload) {
-        val person = (shown as? Place.Details)?.person ?: return@LaunchedEffect
+        val id = (shown as? Place.Details)?.person?.id ?: return@LaunchedEffect
         memberActivities = null
         details = if (!canSeeDetails) DetailsState.NotAllowed else DetailsState.Loading
-        if (canSeeActivities) memberActivities = activitiesSource.forMember(orgId, person.id).getOrNull()
-        if (canSeeDetails) {
-            details = source.details(orgId, person).fold(
-                onSuccess = { DetailsState.Loaded(it) },
-                onFailure = { DetailsState.Problem(messageForDatabaseError(it)) }
-            )
+        coroutineScope {
+            if (canSeeActivities) launch { activitiesSource.watchForMember(orgId, id).collect { memberActivities = it.getOrNull() } }
+            if (canSeeDetails) launch {
+                source.watchDetails(orgId, id).collect { answer ->
+                    details = answer.fold(
+                        onSuccess = { DetailsState.Loaded(it) },
+                        onFailure = { DetailsState.Problem(messageForDatabaseError(it)) }
+                    )
+                }
+            }
         }
     }
+    // The private answers with the member's list answers, both as they are now.
+    fun withListPart(person: Person?, state: DetailsState): DetailsState =
+        if (person != null && state is DetailsState.Loaded) DetailsState.Loaded(state.details.copy(values = person.listValues + state.details.values)) else state
 
     fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit) {
         busy = true
         notice = null
         scope.launch {
             when (val result = action()) {
-                ActionResult.Done -> { notice = Notice(success, isError = false); then(); reload++ }
+                ActionResult.Done -> { notice = Notice(success, isError = false); then() }
                 is ActionResult.Problem -> notice = Notice(result.message, args = result.args, field = result.field)
             }
             busy = false
@@ -166,7 +186,7 @@ fun MembersArea(
                 onAdd = { go(Place.Edit(null)) },
                 onImport = if (canEdit && form.importOn) ({ importResult = null; go(Place.Import) }) else null,
                 onExport = { exportFile.launch(exportName) },
-                onRequests = if (canEdit && waitingCount > 0) ({ requests = null; go(Place.Requests); reload++ }) else null,
+                onRequests = if (canEdit && waitingCount > 0) ({ requests = null; go(Place.Requests) }) else null,
                 waitingCount = waitingCount,
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
                 onSetUp = { focusField = null; go(Place.SetUp) },
@@ -177,7 +197,7 @@ fun MembersArea(
         is Place.Details -> {
             BackHandler { go(Place.List) }
             MemberDetailsScreen(
-                form = form, person = shown.person, details = details, canEdit = canEdit, notice = notice,
+                form = form, person = shown.person, details = withListPart(shown.person, details), canEdit = canEdit, notice = notice,
                 onEdit = { go(Place.Edit(shown.person)) },
                 onReload = { detailsReload++ },
                 onBack = { go(Place.List) },
@@ -195,13 +215,21 @@ fun MembersArea(
             val back = { if (shown.person == null) go(Place.List) else go(Place.Details(shown.person)) }
             BackHandler(enabled = !busy, onBack = back)
             val everyone = (state as? MembersList.Loaded)?.list.orEmpty()
-            val beforeAnswers = (details as? DetailsState.Loaded)?.details?.values?.takeIf { shown.person != null }
-                ?: shown.person?.listValues.orEmpty()
+            // The answers as they are now, and as they were when changing began (kept for
+            // saving, so what is being typed is never replaced by someone else's change).
+            val stored = shown.person?.let { p -> everyone.firstOrNull { it.id == p.id } ?: p }
+            val answersNow = (withListPart(stored, details) as? DetailsState.Loaded)?.details?.values ?: stored?.listValues.orEmpty()
+            var atStart by remember(shown) { mutableStateOf<Map<String, Any>?>(null) }
+            if (atStart == null && (shown.person == null || details is DetailsState.Loaded || !canSeeDetails)) atStart = answersNow
+            val beforeAnswers = atStart ?: answersNow
+            val changedElsewhere = !busy && shown.person != null && atStart != null &&
+                (answersNow != atStart || stored?.name != shown.person.name || stored?.current != shown.person.current)
             MemberEditScreen(
                 form = form,
                 existing = shown.person,
                 existingValues = beforeAnswers,
-                busy = busy, notice = notice,
+                busy = busy,
+                notice = notice ?: if (changedElsewhere) Notice(R.string.changed_elsewhere, isError = false) else null,
                 otherNames = if (form.nameCheck) everyone.filter { it.id != shown.person?.id }.map { it.name } else emptyList(),
                 onSave = { name, current, answers, leftReason ->
                     run(
@@ -211,7 +239,6 @@ fun MembersArea(
                         if (shown.person == null) place = Place.List
                         else {
                             place = Place.Details(shown.person.copy(name = name.trim(), current = current, leftReason = leftReason.takeIf { !current }))
-                            detailsReload++
                         }
                     }
                 },
@@ -260,7 +287,6 @@ fun MembersArea(
                     scope.launch {
                         importResult = source.importMembers(orgId, form, rows, (state as? MembersList.Loaded)?.list.orEmpty(), actor)
                         busy = false
-                        reload++
                     }
                 },
                 onCheckRegister = { found ->
@@ -274,7 +300,6 @@ fun MembersArea(
                     scope.launch {
                         importResult = source.applyUpdates(orgId, form, updates, (state as? MembersList.Loaded)?.list.orEmpty(), actor)
                         busy = false
-                        reload++
                     }
                 }
             )

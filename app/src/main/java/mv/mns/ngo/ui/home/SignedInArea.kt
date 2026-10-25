@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import mv.mns.ngo.data.InboxSource
+import mv.mns.ngo.data.Seen
 import mv.mns.ngo.data.WaitingItem
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.Membership
@@ -79,13 +80,15 @@ fun SignedInArea(
     var atRequests by rememberSaveable { mutableStateOf(false) }
     var detailsFromHome by rememberSaveable { mutableStateOf(false) }
 
+    // Live: access given, changed or turned off shows at once (tools appear or go).
     LaunchedEffect(person.email, attempt) {
         state = MyOrganisations.Loading
-        val result = source.load(person.email)
-        state = result
-        if (!autoOpenDone && result is MyOrganisations.Found) {
-            opened = MyOrganisations.autoOpen(result.list, prefs.getString(LAST_OPENED, null))
-            autoOpenDone = true
+        source.watch(person.email).collect { result ->
+            state = result
+            if (!autoOpenDone && result is MyOrganisations.Found) {
+                opened = MyOrganisations.autoOpen(result.list, prefs.getString(LAST_OPENED, null))
+                autoOpenDone = true
+            }
         }
     }
 
@@ -95,14 +98,17 @@ fun SignedInArea(
     // Email in lower case, as the access lists and the history use it.
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
     val leaveTool = { backFromTool = tool; tool = null }
-    LaunchedEffect(current?.orgId) { myMember = current?.let { self.myMember(it.orgId, actor.email) } }
+    LaunchedEffect(current?.orgId) {
+        myMember = null
+        current?.let { self.watchMyMember(it.orgId, actor.email).collect { answer -> myMember = answer.getOrNull() } }
+    }
     val mine = myMember
     val onHome = current != null && tool == null && !menu && !myDetails && !settings
-    // Worked out again each time the person comes back to Home, so it is never out of date.
-    LaunchedEffect(current?.orgId, mine, onHome) {
+    // Live while Home is open: a new suggestion, or an answer to one's own, appears at once.
+    LaunchedEffect(current, mine, onHome) {
         if (current != null && onHome) {
             waiting = null
-            waiting = inbox.load(context, current, actor.email, linked = mine != null)
+            inbox.watch(current, actor.email, linked = mine != null, seen = Seen.since(context, current.orgId)).collect { waiting = it }
         }
     }
     if (settings) {

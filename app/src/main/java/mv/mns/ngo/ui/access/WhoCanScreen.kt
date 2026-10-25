@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -114,7 +115,7 @@ fun PermissionPeopleScreen(
         } else {
             SectionTitle(pluralStringResource(R.plurals.who_can_count, holders(everyone, permission).size, holders(everyone, permission).size))
             Section {
-                people.forEachIndexed { index, entry ->
+                people.forEachIndexed { index, entry -> key(entry.email) {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val position = positions.firstOrNull { it.id == entry.position }
                     // What the database checks is the stored list; "from the position" only when they really have it.
@@ -132,6 +133,7 @@ fun PermissionPeopleScreen(
                         enabled = canChange && !busy && !fromPosition && includedIn == null && entry.email != myEmail) { on ->
                         val extras = entry.personal(positions)
                         onChange(entry.withPosition(positions, if (on) extras + permission.id else extras - permission.id))
+                    }
                     }
                 }
             }

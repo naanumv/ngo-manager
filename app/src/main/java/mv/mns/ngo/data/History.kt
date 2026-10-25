@@ -2,8 +2,7 @@ package mv.mns.ngo.data
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
-import com.google.firebase.firestore.Source
-import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.flow.Flow
 import java.util.Date
 
 /** One entry of the activity history: who did what, when, and about whom. */
@@ -25,11 +24,12 @@ data class HistoryEntry(
 /** Reads the organisation's activity history (organizations/{org}/auditLog), newest first. */
 class HistorySource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
-    suspend fun recent(orgId: String, limit: Long = 200): Result<List<HistoryEntry>> = runCatching {
-        db.collection("organizations/$orgId/auditLog")
-            .orderBy("at", Query.Direction.DESCENDING)
-            .limit(limit)
-            .get(Source.SERVER).await().documents.map {
+    /** The latest entries, live: something done while the history is open appears at the top. */
+    fun watchRecent(orgId: String, limit: Long = 200): Flow<Result<List<HistoryEntry>>> = db.collection("organizations/$orgId/auditLog")
+        .orderBy("at", Query.Direction.DESCENDING)
+        .limit(limit)
+        .watch { snapshot ->
+            snapshot.documents.map {
                 HistoryEntry(
                     at = it.getTimestamp("at")?.toDate(),
                     byEmail = it.getString("byEmail").orEmpty(),

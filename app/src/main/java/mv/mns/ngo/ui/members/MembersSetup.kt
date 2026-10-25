@@ -44,6 +44,7 @@ import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.RadioChoices
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
@@ -107,7 +108,7 @@ fun MembersSetupScreen(
             modifier = Modifier.padding(horizontal = 4.dp)
         )
         Section {
-            RadioChoices(
+            DropDownChoice(
                 label = stringResource(R.string.setup_sort_by),
                 options = listOf(MemberForm.SORT_BY_NAME to stringResource(R.string.member_name)) +
                     form.listFields.map { it.id to it.label },
@@ -324,7 +325,7 @@ fun FieldEditScreen(
         }
         Section {
             if (existing == null) {
-                RadioChoices(
+                DropDownChoice(
                     label = stringResource(R.string.field_type_heading),
                     options = FieldType.entries.map { it.id to stringResource(it.title) },
                     selected = type,
@@ -342,7 +343,7 @@ fun FieldEditScreen(
             val sources = form.possibleChoiceSources(existing?.id)
             if (sources.isNotEmpty()) {
                 Section {
-                    RadioChoices(
+                    DropDownChoice(
                         label = stringResource(R.string.field_choices_from),
                         options = listOf("" to stringResource(R.string.field_choices_same)) +
                             sources.map { it.id to stringResource(R.string.field_choices_depend_on, it.label) },
@@ -375,7 +376,7 @@ fun FieldEditScreen(
         val conditions = form.possibleConditions(existing?.id)
         if (conditions.isNotEmpty()) {
             Section {
-                RadioChoices(
+                DropDownChoice(
                     label = stringResource(R.string.field_condition_heading),
                     options = listOf("" to stringResource(R.string.field_condition_always)) +
                         conditions.map { it.id to stringResource(R.string.field_condition_depends, it.label) },

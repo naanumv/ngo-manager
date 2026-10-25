@@ -11,9 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,19 +72,24 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
     var problem by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val orgId = membership.orgId
 
-    LaunchedEffect(reload) {
-        problem = null
-        form = people.form(orgId).getOrNull()
-        self.myRecord(orgId, memberId).fold({ record = it }, { problem = messageForDatabaseError(it) })
-        waiting = self.mine(orgId, actor.email)
-        answered = self.decided(orgId, actor.email).take(ANSWERED_SHOWN)
-        // Seen now, so "Waiting for you" on Home stops mentioning these answers.
-        Seen.now(context, orgId)
+    // Live (data/Live.kt): an approval or a change by someone responsible shows here at once.
+    LaunchedEffect(orgId, memberId) { people.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { form = it } } }
+    LaunchedEffect(orgId, memberId) {
+        self.watchMyRecord(orgId, memberId).collect { answer ->
+            answer.fold({ record = it; problem = null }, { problem = messageForDatabaseError(it) })
+        }
+    }
+    LaunchedEffect(orgId, memberId) { self.watchMine(orgId, actor.email).collect { answer -> answer.getOrNull()?.let { waiting = it } } }
+    LaunchedEffect(orgId, memberId) {
+        self.watchDecided(orgId, actor.email).collect { answer ->
+            answer.getOrNull()?.let { answered = it.take(ANSWERED_SHOWN) }
+            // Seen now, so "Waiting for you" on Home stops mentioning these answers.
+            Seen.now(context, orgId)
+        }
     }
 
     val shownForm = form
@@ -103,7 +108,7 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                     notice = null
                     scope.launch {
                         when (val result = self.suggest(orgId, memberId, person.name, changes, actor)) {
-                            ActionResult.Done -> { notice = Notice(R.string.my_details_sent, isError = false); editing = false; reload++ }
+                            ActionResult.Done -> { notice = Notice(R.string.my_details_sent, isError = false); editing = false }
                             is ActionResult.Problem -> notice = Notice(result.message)
                         }
                         busy = false
@@ -138,19 +143,21 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                 DetailsList(shownForm, values)
                 if (waiting.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.my_details_waiting_heading))
-                    waiting.forEach { request ->
+                    waiting.forEach { request -> key(request.id) {
                         StatusText(changeSummary(shownForm, person.name, values, request.changes), isError = false, Modifier.padding(horizontal = 4.dp))
+                        }
                     }
                 }
                 if (answered.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.my_details_answered_heading))
-                    answered.forEach { request ->
+                    answered.forEach { request -> key(request.id) {
                         val what = changedNames(shownForm, request.changes)
                         Text(
                             stringResource(if (request.status == ChangeRequest.APPROVED) R.string.my_details_approved else R.string.my_details_not_approved, what),
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
                         )
+                        }
                     }
                 }
                 Button(onClick = { notice = null; editing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -187,7 +194,7 @@ fun RequestsScreen(
         when {
             requests == null -> StatusText(stringResource(R.string.working), isError = false)
             requests.isEmpty() -> StatusText(stringResource(R.string.requests_none), isError = false, Modifier.padding(horizontal = 4.dp))
-            else -> requests.forEach { item ->
+            else -> requests.forEach { item -> key(item.first.id) {
                 val (request, person, before) = item
                 SectionTitle(person.name)
                 Section {
@@ -202,6 +209,7 @@ fun RequestsScreen(
                             Text(stringResource(R.string.requests_reject_named, person.name))
                         }
                     }
+                }
                 }
             }
         }

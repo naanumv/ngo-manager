@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -125,7 +126,7 @@ private fun NotRegistered(email: String, onCheckAgain: () -> Unit) {
 private fun OrganisationList(list: List<Membership>, returnTo: String?, onOpen: (String) -> Unit) {
     val returnFocus = remember { FocusRequester() }
     Section {
-        list.forEachIndexed { index, membership ->
+        list.forEachIndexed { index, membership -> key(membership.orgId) {
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val name = membership.name ?: stringResource(R.string.org_unnamed)
             val detail = when (membership.status) {
@@ -152,6 +153,7 @@ private fun OrganisationList(list: List<Membership>, returnTo: String?, onOpen: 
             ) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             }
         }
     }
@@ -188,8 +190,9 @@ fun OrganisationHomeScreen(
         MenuButton(onMenu, focusMenu || itemGone)
         if (!waiting.isNullOrEmpty()) {
             SectionTitle(stringResource(R.string.inbox_heading))
-            waiting.forEach { item ->
+            waiting.forEach { item -> key(item.id) {
                 AdminEntry(title = item.title, detail = item.detail, focusHere = focusTool == item.id, onClick = item.onOpen)
+                }
             }
         }
         Section {

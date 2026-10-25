@@ -680,4 +680,6 @@
     <string name="my_details_answered_heading">ޖަވާބު ލިބިފައިވާ</string>
     <string name="my_details_approved">ފާސްވި: %1$s</string>
     <string name="my_details_not_approved">ފާސްނުވި: %1$s</string>
+    <string name="changed_elsewhere">މިހާރު އެހެން ބޭފުޅަކު މިއަށް ބަދަލެއް ގެނެސްފި. ތިޔަބޭފުޅާ ލިޔުއްވި އެއްޗެހި ހުރީ ރައްކާކޮށް. ރައްކާ ކުރައްވައިފިނަމަ ތިޔަބޭފުޅާގެ ނުސްޚާ އެ ބޭފުޅާގެ ނުސްޚާގެ ބަދަލުގައި ވާނެ. އެ ބޭފުޅާގެ ނުސްޚާ ބައްލަވަން ބޭނުންނަމަ ކެންސަލް ކުރައްވާ.</string>
+    <string name="removed_elsewhere">އެ ރެކޯޑު މިހާރު އެހެން ބޭފުޅަކު ފޮހެލައްވައިފި.</string>
 </resources>

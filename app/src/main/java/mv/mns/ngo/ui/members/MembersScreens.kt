@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -194,7 +195,7 @@ private fun PersonRows(form: MemberForm, list: List<Person>, returnTo: String?, 
     val returnFocus = remember { FocusRequester() }
     val openLabel = stringResource(R.string.org_open)
     Section {
-        list.forEachIndexed { index, person ->
+        list.forEachIndexed { index, person -> key(person.id) {
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // The fields the organisation shows in the list, in its order: "Island: Hithadhoo; Phone: 777".
             val shown = (listOfNotNull(person.leftReason?.takeIf { !person.current }?.let { reasonName(it) }) +
@@ -214,6 +215,7 @@ private fun PersonRows(form: MemberForm, list: List<Person>, returnTo: String?, 
                 if (shown.isNotEmpty()) {
                     Text(shown, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
             }
         }
     }

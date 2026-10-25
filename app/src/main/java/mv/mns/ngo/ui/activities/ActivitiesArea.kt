@@ -66,16 +66,19 @@ fun ActivitiesArea(
     var importResult by remember { mutableStateOf<mv.mns.ngo.data.ImportResult?>(null) }
     val scope = rememberCoroutineScope()
 
+    // Live (data/Live.kt): what anyone saves shows here at once; Try again ([reload]) watches afresh.
+    LaunchedEffect(reload) { source.watchSettings(orgId).collect { answer -> answer.getOrNull()?.let { settings = it } } }
+    LaunchedEffect(reload) { if (canListMembers) people.watchList(orgId).collect { answer -> answer.getOrNull()?.let { members = it } } }
     LaunchedEffect(reload) {
-        source.settings(orgId).getOrNull()?.let { settings = it }
-        if (canListMembers) members = people.list(orgId).getOrNull()
-        state = source.list(orgId).fold(
-            onSuccess = { ActivitiesList.Loaded(it) },
-            onFailure = { ActivitiesList.Problem(messageForDatabaseError(it)) }
-        )
-        // An activity open on screen shows what was just saved.
-        (place as? Place.Details)?.let { open ->
-            (state as? ActivitiesList.Loaded)?.list?.firstOrNull { it.id == open.activity.id }?.let { place = Place.Details(it) }
+        source.watchList(orgId).collect { answer ->
+            state = answer.fold(
+                onSuccess = { ActivitiesList.Loaded(it) },
+                onFailure = { ActivitiesList.Problem(messageForDatabaseError(it)) }
+            )
+            // An activity open on screen shows what was just saved, by anyone.
+            (place as? Place.Details)?.let { open ->
+                answer.getOrNull()?.firstOrNull { it.id == open.activity.id }?.let { place = Place.Details(it) }
+            }
         }
     }
 
@@ -86,7 +89,7 @@ fun ActivitiesArea(
         notice = null
         scope.launch {
             when (val result = action()) {
-                ActionResult.Done -> { notice = Notice(success, isError = false); then(); reload++ }
+                ActionResult.Done -> { notice = Notice(success, isError = false); then() }
                 is ActionResult.Problem -> notice = Notice(result.message)
             }
             busy = false
@@ -127,8 +130,14 @@ fun ActivitiesArea(
             val existing = shown.start?.takeIf { it.id.isNotEmpty() }
             val back = { if (existing != null) go(Place.Details(existing)) else go(Place.List) }
             BackHandler(enabled = !busy, onBack = back)
+            // Someone else saved this activity while it is being changed here: say so, and keep
+            // what was typed (saving puts this version in place of theirs).
+            val stored = existing?.let { e -> all.firstOrNull { it.id == e.id } }
+            val atStart = remember(shown) { stored }
+            val changedElsewhere = !busy && existing != null && stored != atStart
             ActivityEditScreen(
-                start = shown.start, all = all, settings = settings, members = members, busy = busy, notice = notice,
+                start = shown.start, all = all, settings = settings, members = members, busy = busy,
+                notice = notice ?: if (changedElsewhere) Notice(R.string.changed_elsewhere, isError = false) else null,
                 onSave = { activity ->
                     run(if (existing == null) R.string.activity_added else R.string.access_saved, { source.save(orgId, activity, settings, actor) }) {
                         settings = settings.remembering(activity)
@@ -151,7 +160,6 @@ fun ActivitiesArea(
                     scope.launch {
                         importResult = source.importActivities(orgId, rows, settings, actor)
                         busy = false
-                        reload++
                     }
                 },
                 onBack = { go(Place.List) })

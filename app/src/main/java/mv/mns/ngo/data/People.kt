@@ -9,6 +9,7 @@ import com.google.firebase.firestore.Source
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
 import java.security.MessageDigest
@@ -80,32 +81,40 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     private fun privatePart(orgId: String, id: String) = db.document("organizations/$orgId/people/$id/private/details")
     private fun formDoc(orgId: String) = db.document("organizations/$orgId/settings/memberForm")
 
-    suspend fun form(orgId: String): Result<MemberForm> = runCatching {
-        val doc = formDoc(orgId).get(Source.SERVER).await()
-        if (!doc.exists()) MemberForm.starter else readForm(doc)
-    }
+    /** The member form, live: a change made in Set up members reaches every open screen. */
+    fun watchForm(orgId: String): Flow<Result<MemberForm>> = formDoc(orgId).watch { doc -> if (!doc.exists()) MemberForm.starter else readForm(doc) }
 
-    suspend fun list(orgId: String): Result<List<Person>> = runCatching {
-        people(orgId).get(Source.SERVER).await().documents.map { doc ->
-            Person(
-                id = doc.id,
-                name = doc.getString("name").orEmpty(),
-                current = doc.getString("status") != "archived",
-                leftReason = doc.getString("leftReason"),
-                listValues = valuesOf(doc)
-            )
-        }
-    }
+    /** The register's list part, live. */
+    fun watchList(orgId: String): Flow<Result<List<Person>>> = people(orgId).watch { snapshot -> snapshot.documents.map { personOf(it) } }
 
-    /** The private part of one member, for readers allowed to see member details. */
+    private fun personOf(doc: DocumentSnapshot) = Person(
+        id = doc.id,
+        name = doc.getString("name").orEmpty(),
+        current = doc.getString("status") != "archived",
+        leftReason = doc.getString("leftReason"),
+        listValues = valuesOf(doc)
+    )
+
+    /**
+     * The private part of one member, live, for readers allowed to see member details. Its values
+     * are the private answers only: the screen adds the list part ([Person.listValues]), which is
+     * watched with the register, so both stay up to date.
+     */
+    fun watchDetails(orgId: String, memberId: String): Flow<Result<PersonDetails>> =
+        privatePart(orgId, memberId).watch { detailsOf(Person(memberId, "", true), it) }
+
+    /** The private part once, where a single reading is what is needed (approving a suggestion). */
     suspend fun details(orgId: String, person: Person): Result<PersonDetails> = runCatching {
-        val doc = privatePart(orgId, person.id).get(Source.SERVER).await()
+        detailsOf(person, privatePart(orgId, person.id).get(Source.SERVER).await())
+    }
+
+    private fun detailsOf(person: Person, doc: DocumentSnapshot): PersonDetails {
         @Suppress("UNCHECKED_CAST")
         val history = (doc.get("history") as? List<Map<String, Any?>>).orEmpty().map {
             MembershipEvent(it["change"] as? String ?: "changed", (it["at"] as? Timestamp)?.toDate(), it["by"] as? String ?: "",
                 it["reason"] as? String, it["requestedBy"] as? String)
         }.sortedByDescending { it.at }
-        PersonDetails(values = person.listValues + valuesOf(doc), history = history)
+        return PersonDetails(values = person.listValues + valuesOf(doc), history = history)
     }
 
     /**

@@ -3,6 +3,7 @@ package mv.mns.ngo.data
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
 
@@ -23,9 +24,10 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
 
     private fun doc(orgId: String) = db.document("organizations/$orgId/settings/positions")
 
-    suspend fun list(orgId: String): Result<List<Position>> = runCatching {
+    /** The positions, live. */
+    fun watchList(orgId: String): Flow<Result<List<Position>>> = doc(orgId).watch { snapshot ->
         @Suppress("UNCHECKED_CAST")
-        (doc(orgId).get(Source.SERVER).await().get("positions") as? List<Map<String, Any?>>).orEmpty().mapNotNull {
+        (snapshot.get("positions") as? List<Map<String, Any?>>).orEmpty().mapNotNull {
             val id = it["id"] as? String ?: return@mapNotNull null
             Position(id, it["name"] as? String ?: "", (it["permissions"] as? List<*>).orEmpty().filterIsInstance<String>())
         }

@@ -1,6 +1,10 @@
 package mv.mns.ngo.data
 
 import android.content.Context
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import java.util.Date
 
 /**
@@ -16,18 +20,28 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0) 
     }
 }
 
-/** Collects the waiting items for one organisation. */
+/**
+ * Collects the waiting items for one organisation, live: a member's new suggestion or an answer
+ * to one's own appears on Home at once. [seen] is when the person last looked at their answers.
+ */
 class InboxSource(private val self: SelfServiceSource = SelfServiceSource()) {
 
-    suspend fun load(context: Context, membership: Membership, email: String, linked: Boolean): List<WaitingItem> = buildList {
-        if (membership.can(Permission.EditPeople.id)) {
-            self.waiting(membership.orgId).getOrNull()?.size?.takeIf { it > 0 }?.let { add(WaitingItem(WaitingItem.REQUESTS, it)) }
-        }
-        if (linked) {
-            val seen = Seen.since(context, membership.orgId)
-            val news = self.decided(membership.orgId, email).filter { (it.at?.time ?: 0) > seen }
-            if (news.isNotEmpty()) add(WaitingItem(WaitingItem.DECIDED, news.size, news.count { it.status == ChangeRequest.APPROVED }))
-        }
+    fun watch(membership: Membership, email: String, linked: Boolean, seen: Long): Flow<List<WaitingItem>> {
+        val requests: Flow<List<WaitingItem>> =
+            if (!membership.can(Permission.EditPeople.id)) flowOf(emptyList())
+            else self.watchWaiting(membership.orgId).map { answer ->
+                listOfNotNull(answer.getOrNull()?.size?.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.REQUESTS, it) })
+            }
+        val decided: Flow<List<WaitingItem>> =
+            if (!linked) flowOf(emptyList())
+            else self.watchDecided(membership.orgId, email).map { answer ->
+                val news = answer.getOrNull().orEmpty().filter { (it.at?.time ?: 0) > seen }
+                listOfNotNull(news.takeIf { it.isNotEmpty() }?.let { list ->
+                    WaitingItem(WaitingItem.DECIDED, list.size, list.count { it.status == ChangeRequest.APPROVED })
+                })
+            }
+        // Shown once both parts are known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
+        return combine(requests, decided) { a, b -> a + b }
     }
 }
 

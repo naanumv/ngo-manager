@@ -48,8 +48,20 @@ Working name "NGO Manager"; the final visible name is still open.
 - Lines that belong together but are not a button (an email and what that person can do): use
   Modifier.readAsOne(...), never merged semantics; Jieshuo read a merged group and then each line
   again. ReadingOrderTest also checks every screen for this.
-- Choices: RadioChoices (real radio buttons); dates: DateChoice (Android's own date picker); yes/no:
-  CheckRow. Reordering is done with Move up / Move down buttons, never dragging.
+- Choices: one item from a list (kind of answer, position, language, sort by, when to ask) is a
+  DropDownChoice (Android's own list, owner's choice 2026-10-25: shorter screens, easier to see);
+  RadioChoices only for two or three short answers (Yes / No); dates: DateChoice (Android's own
+  date picker); yes/no settings: CheckRow. Reordering is done with Move up / Move down buttons,
+  never dragging.
+- Live by default (owner, 2026-10-25): every screen, now and in every future module (notice board,
+  policies, finance...), watches what it shows (data/Live.kt `watch`), so a change saved by anyone
+  shows at once without leaving the screen. Only the changed item updates: list items are keyed
+  (Compose `key`) so focus stays on the same item; nothing is re-announced. A record being edited
+  is never replaced: the screen says "Someone else just changed this" and keeps what was typed.
+  The app never polls: one connection per open screen, closed when the screen is left. Only the
+  server's answer is shown (offline is never mistaken for "nothing there"); after 10 seconds with
+  no answer the screen says there is no internet and fills in by itself once it is back. Changes
+  while the app is closed need push notifications (planned, helper server).
 - Open question: Jieshuo says "Admin" without "heading" (TalkBack says "heading"). To check: does
   Jieshuo announce headings in other apps?
 - Contrast at least 4.5:1 in light and dark (palette in ui/theme/Theme.kt).
@@ -250,6 +262,12 @@ Working name "NGO Manager"; the final visible name is still open.
    to one's own suggested changes (opens My details, which lists the latest answered suggestions,
    approved or not). "Seen" is kept on the phone (members cannot change requests). Back from an
    item that is now done puts focus on Menu. New kinds (expenses, tasks, meetings) join here.
+   Done 2026-10-25: live screens everywhere (see Hard rules, "Live by default"): Home and the
+   organisation list (access given, changed or turned off shows at once), Waiting for you, Members
+   (list, details, the member's activities, changes waiting), My details, Activities (list,
+   details, settings), People with access and positions, History, Platform. Saving no longer
+   reloads whole lists. Kind of answer, choices depending on another answer, When to ask this and
+   Sort members by are now drop-downs.
    Next: Fix problem rows inside the app (members and activities).
    Planned before (owner, 2026-10-25): permissions as levels, each including the ones below:
    Members: see the list < see details < add and change < delete records added by mistake (includes

@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -124,7 +125,7 @@ fun AccessListScreen(
 private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: String?, positions: List<Position>, onOpen: ((AccessEntry) -> Unit)?) {
     val returnFocus = remember { FocusRequester() }
     Section {
-        list.forEachIndexed { index, entry ->
+        list.forEachIndexed { index, entry -> key(entry.email) {
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val isMe = entry.email == myEmail
             val detail = buildList {
@@ -149,6 +150,7 @@ private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: Strin
             ) {
                 Text(entry.email, style = MaterialTheme.typography.titleMedium)
                 Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             }
         }
     }
