@@ -308,7 +308,10 @@ Working name "NGO Manager"; the final visible name is still open.
      phone; "Save as a quick export" keeps a named set (for example "Phone list") for one tap
      next time. Every export is written in the history (who, how many, which columns), as
      member data leaving the app should be traceable. Excel files are written by the app itself
-     (no new library). To agree: who may export (see below).
+     (no new library). Who may export (owner's decision, 2026-10-25): people who may add and
+     change members (people.edit), for now; today anyone who sees the list can export, so the
+     Export button moves behind people.edit in that build. A separate "Export members"
+     permission can come later if needed.
    - Offer for the same time (not yet agreed): Telegram-style offline - show the last copy kept on
      the phone with a quiet "Waiting for internet" line, instead of the one-time "no internet".
    Planned before (owner, 2026-10-25): permissions as levels, each including the ones below:
