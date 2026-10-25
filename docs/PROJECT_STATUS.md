@@ -310,6 +310,17 @@ Working name "NGO Manager"; the final visible name is still open.
      by default) and export page (ui/members/ExportScreens.kt, data/ExportStore.kt; Excel written
      by Xlsx.write, CSV, copy as text; save or share through FileProvider (cache/shared only);
      last choices and quick exports on the phone; history "members.exported").
+   History lazy list (74): owner tested 2026-10-25 with TalkBack and Jieshuo: no improvement,
+     scrolling still feels sticky and heavy. A helper suggested accessibility scroll actions move
+     the list too little; not confirmed (two-finger scrolling is usually passed through as a
+     finger drag, and Compose's scroll actions move a whole screen). Reference that scrolls well:
+     Bakurubeyge Tharujama 1.0.15 (com.ahsam.bakurubey_tharujama, Flutter).
+   NEXT BUILD (owner agreed 2026-10-25, "next build, not now"): a scrolling test page in
+     Settings -> Accessibility: the same 300-row list built three ways (Page/verticalScroll as now,
+     LazyPage, Android's classic RecyclerView or ListView), each reporting whether a two-finger
+     swipe arrived as a finger drag or an accessibility scroll action, the swipe's speed and how
+     many rows it moved. The owner compares with Jieshuo and TalkBack; real screens change only
+     after the cause is known, keeping headings, one focus per item and focus return.
    Known limits: answers outside the members list are read for every member while a filter or the
    export needs them (one read per member; fine for an NGO's size, cache later if needed).
    - Offer for the same time (not yet agreed): Telegram-style offline - show the last copy kept on
