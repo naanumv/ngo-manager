@@ -284,9 +284,9 @@ Working name "NGO Manager"; the final visible name is still open.
      way to open that member's record from there (owner agreed, 2026-10-25; for access managers
      who may also see members).
    - Member's page: app access at the top (owner agreed, 2026-10-25). Seen only by people who
-     can see member details AND see or manage access. Says "Has access" (opens their access
-     entry, to change it with Manage access) or "No access yet" with a Give access button (Manage
-     access only) that opens Add a person with the member's Email address answer filled in. No
+     can see member details AND see or manage access. "See who has access": the status only, as
+     text ("Has access. Can: ..." or "No access yet"). "Manage access": "Has access" is a button
+     to their access entry to change or turn it off, and "No access yet" has a Give access button that opens Add a person with the member's Email address answer filled in. No
      email in the record: says an email is needed first. Someone with Manage access but no
      member permissions does not see members, so gives access from People with access as today.
    - Offer for the same time (not yet agreed): Telegram-style offline - show the last copy kept on
