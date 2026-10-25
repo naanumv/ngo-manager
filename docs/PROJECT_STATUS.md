@@ -382,6 +382,21 @@ Working name "NGO Manager"; the final visible name is still open.
        instructions as help), changed whenever needed, started from pasted headings (a Word file
        later); each year's report keeps the format it was made with. BVISM's current ministry
        format (to be sent by the owner) is only the first one set up.
+     - Foundation proposed (owner raised it 2026-10-25; to agree before building):
+       1. Modules per organisation, turned on or off by the platform admin (Members, Activities,
+          Reports, Finance, Classes, Notices...), checked by the app and the database rules; an
+          organisation asks for a module from the app; the Platform area grows to manage this.
+       2. Groups instead of fixed committees: each organisation creates its own (Executive
+          committee, a classes committee, a report committee, a volunteers team...), with members
+          from People with access, positions inside a group (today's positions belong to the
+          Executive committee), and permissions given to a group like to a position. Nothing
+          about committees in the code; an NGO with no report committee gives the permission to
+          a person or a position instead.
+       3. Annual report as its own module (not inside Activities): it gathers sections from the
+          modules (activities by category from Activities; the finance statement made by the
+          finance officer in Finance; written parts such as the president's message given to a
+          person to write, with progress per section), in the organisation's own format; output
+          as a Word file and audio.
      Then (to agree): features for general members (notices, events and attendance, tasks from the
      executive committee, polls), the member-facing side of the app.
    Known limits: answers outside the members list are read for every member while a filter or the
