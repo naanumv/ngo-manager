@@ -88,7 +88,12 @@ class ReadingOrderTest {
                 val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
                 node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
                 layouts.forEach { layout ->
-                    check(!layout.hasVisualOverflow) { "Cut off at the largest text: " + layout.layoutInput.text }
+                    check(!layout.hasVisualOverflow) {
+                        "Cut off at the largest text: " + layout.layoutInput.text +
+                            " (wide ${layout.didOverflowWidth}, high ${layout.didOverflowHeight}, lines ${layout.lineCount}, " +
+                            "size ${layout.size}, limits ${layout.layoutInput.constraints}, softWrap ${layout.layoutInput.softWrap}, " +
+                            "maxLines ${layout.layoutInput.maxLines}, overflow ${layout.layoutInput.overflow})"
+                    }
                 }
             }
         val group = SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true)
