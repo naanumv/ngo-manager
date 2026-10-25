@@ -99,7 +99,9 @@ object MemberImport {
         nameColumns: Set<String>,
         activeColumns: Set<String>,
         extraYes: Set<String> = emptySet(),
-        extraNo: Set<String> = emptySet()
+        extraNo: Set<String> = emptySet(),
+        /** Rows the person said are a different person with the same name (Fix): imported anyway. */
+        allowSameName: Set<Int> = emptySet()
     ): ImportCheck {
         val header = table.firstOrNull().orEmpty().map { it.trim() }
         val nameAt = header.indexOfFirst { it.lowercase() in nameColumns }
@@ -126,7 +128,7 @@ object MemberImport {
             val name = cell(nameAt)
             when {
                 name.isEmpty() -> rowProblems += ImportProblem(line, R.string.import_problem_no_name)
-                !form.nameCheck -> Unit
+                !form.nameCheck || line in allowSameName -> Unit
                 name.lowercase() in registerNames -> rowProblems += ImportProblem(line, R.string.import_problem_same_name, listOf(name))
                 name.lowercase() in fileNames ->
                     rowProblems += ImportProblem(line, R.string.import_problem_same_name_in_file, listOf(name, fileNames.getValue(name.lowercase()).toString()))
@@ -357,7 +359,12 @@ object ActivityImport {
         members: List<Person>,
         columns: ActivityColumns,
         yes: Set<String> = MemberImport.YES,
-        no: Set<String> = MemberImport.NO
+        no: Set<String> = MemberImport.NO,
+        /**
+         * Who a name is, as chosen when fixing a row: row -> name (lower case) -> member id, or ""
+         * to leave that name out. Used for names that match no member or several.
+         */
+        chosenMembers: Map<Int, Map<String, String>> = emptyMap()
     ): ActivityImportCheck {
         val header = table.firstOrNull().orEmpty().map { it.trim() }
         fun at(names: Set<String>) = header.indexOfFirst { it.lowercase() in names }
@@ -386,6 +393,9 @@ object ActivityImport {
             val involvement = if (involvementText.isEmpty()) Activity.HELD else columns.involvementWords[involvementText.lowercase()]
             if (involvement == null) rowProblems += ImportProblem(line, R.string.import_problem_choice, listOf(header[involvementAt], involvementText))
             val people = split(cell(membersAt)).mapNotNull { name ->
+                chosenMembers[line]?.get(name.lowercase())?.let { id ->
+                    return@mapNotNull members.firstOrNull { it.id == id }?.let { ActivityMember(it.id, it.name) }
+                }
                 val found = members.filter { it.name.trim().equals(name, ignoreCase = true) }
                 when (found.size) {
                     1 -> ActivityMember(found[0].id, found[0].name)

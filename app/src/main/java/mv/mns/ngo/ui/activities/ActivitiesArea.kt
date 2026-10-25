@@ -170,7 +170,7 @@ fun ActivitiesArea(
                         busy = false
                     }
                 },
-                onBack = { go(Place.List) })
+                onBack = { go(Place.List) }, memberForm = memberForm)
         }
         Place.Setup -> {
             BackHandler(enabled = !busy) { go(Place.List) }

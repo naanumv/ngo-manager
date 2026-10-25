@@ -37,11 +37,15 @@ import mv.mns.ngo.data.Table
 import mv.mns.ngo.data.Xlsx
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.members.Paragraph
 import mv.mns.ngo.ui.members.ProblemRows
+import mv.mns.ngo.ui.members.ColumnMatches
+import mv.mns.ngo.ui.members.FixInput
+import mv.mns.ngo.ui.members.RowFixPage
 
 /** English names that are always understood, whatever language the app is in. */
 private val ENGLISH_KINDS = mapOf(
@@ -65,7 +69,9 @@ fun ActivityImportScreen(
     busy: Boolean,
     result: ImportResult?,
     onImport: (List<ActivityRow>) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** The member form, so a member offered when fixing shows what the members list shows. */
+    memberForm: mv.mns.ngo.data.MemberForm? = null
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -74,6 +80,11 @@ fun ActivityImportScreen(
     var pasted by remember { mutableStateOf("") }
     var check by remember { mutableStateOf<ActivityImportCheck?>(null) }
     var status by remember { mutableStateOf<Int?>(null) }
+    // The table being checked, with the person's fixes (rows fixed, columns matched, members chosen).
+    var table by remember { mutableStateOf<List<List<String>>?>(null) }
+    var chosenMembers by remember { mutableStateOf(emptyMap<Int, Map<String, String>>()) }
+    var fixing by remember { mutableStateOf<Int?>(null) }
+    var focusLine by remember { mutableStateOf<Int?>(null) }
 
     @Composable
     fun names(id: Int, vararg english: String) = (listOf(stringResource(id)) + english).map { it.lowercase() }.toSet()
@@ -94,6 +105,87 @@ fun ActivityImportScreen(
     val header = listOf(R.string.activity_date, R.string.activity_kind, R.string.activity_involvement, R.string.activity_partners,
         R.string.activity_place, R.string.activity_members, R.string.activity_guests, R.string.activity_series,
         R.string.activity_title, R.string.activity_notes).map { stringResource(it) } + settings.form.inUse.map { it.label }
+
+    /** Checks [t]; after a fix, focus goes to the next row with a problem after [fixed]. */
+    fun runCheck(t: List<List<String>>, fixed: Int? = null) {
+        table = t
+        status = null
+        val found = ActivityImport.check(settings, t, members, columns, chosenMembers = chosenMembers)
+        check = found
+        if (fixed != null) {
+            val lines = found.problems.map { it.line }.distinct().sorted()
+            focusLine = lines.firstOrNull { it > fixed } ?: lines.firstOrNull()
+        }
+    }
+
+    val shownTable = table
+    val fixLine = fixing
+    if (fixLine != null && shownTable != null) {
+        val rowHeader = shownTable.first()
+        val problems = check?.problems.orEmpty().filter { it.line == fixLine }
+        // Names in the members cell that need the person to say who they are.
+        val unclear = problems.filter { it.message == R.string.import_problem_unknown_member || it.message == R.string.import_problem_many_named }
+            .mapNotNull { it.args.firstOrNull() }
+        val chosen = remember(fixLine) { androidx.compose.runtime.mutableStateMapOf(*(chosenMembers[fixLine].orEmpty()).toList().toTypedArray()) }
+        val kindNames = settings.allKinds.map { kindName(it) }
+        val involvementNames = Activity.INVOLVEMENTS.map { involvementWords(it) }
+        RowFixPage(
+            line = fixLine,
+            header = rowHeader,
+            cells = shownTable.getOrNull(fixLine - 1).orEmpty(),
+            problems = problems,
+            inputFor = { index ->
+                val column = rowHeader[index].trim()
+                val field = settings.form.inUse.firstOrNull { it.label.trim().equals(column, ignoreCase = true) }
+                when {
+                    column.lowercase() in columns.kind -> FixInput.Choice(kindNames)
+                    column.lowercase() in columns.involvement -> FixInput.Choice(involvementNames)
+                    field?.type == mv.mns.ngo.data.FieldType.Choice -> FixInput.Choice((field.choices + field.choiceGroups.values.flatten()).distinct())
+                    else -> FixInput.Text
+                }
+            },
+            onSave = { cells ->
+                chosenMembers = chosenMembers + (fixLine to chosen.toMap())
+                fixing = null
+                runCheck(shownTable.mapIndexed { i, row -> if (i == fixLine - 1) cells else row }, fixed = fixLine)
+            },
+            onCancel = { fixing = null; focusLine = fixLine }
+        ) {
+            if (unclear.isNotEmpty()) {
+                SectionTitle(stringResource(R.string.import_fix_who))
+                Section {
+                    unclear.forEachIndexed { index, name ->
+                        if (index > 0) androidx.compose.material3.HorizontalDivider(color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)
+                        // Namesakes first (told apart by what the members list shows), then
+                        // members sharing a word of the name, then everyone else A to Z.
+                        val words = name.lowercase().split(' ').filter { it.length > 1 }
+                        val candidates = members.sortedWith(
+                            compareByDescending<Person> { it.name.equals(name, ignoreCase = true) }
+                                .thenByDescending { p -> words.count { p.name.lowercase().contains(it) } }
+                                .thenBy { it.name.lowercase() }
+                        )
+                        val leaveOut = stringResource(R.string.import_fix_leave_name_out)
+                        mv.mns.ngo.ui.DropDownChoice(
+                            label = stringResource(R.string.import_fix_who_is, name),
+                            options = listOf("" to leaveOut) + candidates.map { p ->
+                                p.id to (listOfNotNull(p.name, memberDetail(p, memberForm, null)).joinToString(", "))
+                            },
+                            selected = chosen[name.lowercase()]
+                        ) { chosen[name.lowercase()] = it }
+                    }
+                }
+            }
+        }
+        return
+    }
+    fun missingColumns(t: List<List<String>>?): List<String> {
+        val present = t?.firstOrNull().orEmpty().map { it.trim().lowercase() }.toSet()
+        return header.filter { it.lowercase() !in present }
+    }
+    fun matchColumn(column: String, target: String) {
+        val t = table ?: return
+        runCheck(listOf(t.first().map { if (it.trim() == column) target else it }) + t.drop(1))
+    }
 
     val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -132,7 +224,7 @@ fun ActivityImportScreen(
         }
         status?.let { StatusText(stringResource(it), isError = it == R.string.import_file_unreadable, Modifier.padding(horizontal = 4.dp)) }
         Button(
-            onClick = { status = null; check = ActivityImport.check(settings, fileTable ?: Table.parse(pasted), members, columns) },
+            onClick = { chosenMembers = emptyMap(); focusLine = null; runCheck(fileTable ?: Table.parse(pasted)) },
             enabled = !busy && (fileTable != null || pasted.isNotBlank()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) { Text(stringResource(R.string.import_check)) }
@@ -149,8 +241,8 @@ fun ActivityImportScreen(
                     isError = found.ready.isEmpty()
                 )
             }
-            if (found.unusedColumns.isNotEmpty()) Paragraph(stringResource(R.string.import_unused_columns, found.unusedColumns.joinToString(", ")))
-            ProblemRows(found.problems)
+            ColumnMatches(found.unusedColumns, missingColumns(table), !busy, ::matchColumn)
+            ProblemRows(found.problems, onFix = { fixing = it }, focusLine = focusLine)
             if (found.ready.isNotEmpty()) {
                 Button(onClick = { onImport(found.ready) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(pluralStringResource(R.plurals.activity_import_button, found.ready.size, found.ready.size))

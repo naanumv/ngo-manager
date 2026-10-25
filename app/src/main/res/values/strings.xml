@@ -654,8 +654,8 @@
     <string name="activity_import_heading">Import activities</string>
     <string name="activity_import_intro">Use an Excel or CSV file, or paste rows copied from a spreadsheet. The first row holds the column names. Date and kind are needed; put several partners, members or guests in one cell separated by ;. Members are found in the register by their full name.</string>
     <string name="activity_import_missing">The table needs these columns: %1$s. Check the first row.</string>
-    <string name="import_problem_unknown_member">No member is called %1$s. Check the spelling, or add them to the register first.</string>
-    <string name="import_problem_many_named">Several members are called %1$s. Choose the member after importing.</string>
+    <string name="import_problem_unknown_member">No member is called %1$s. Use Fix to correct the spelling or choose the member.</string>
+    <string name="import_problem_many_named">Several members are called %1$s. Use Fix to choose which one.</string>
     <string name="history_activity_setup_what">%1$s changed the activities set-up: %2$s.</string>
     <string name="history_detail_kinds">changed the kinds of activity</string>
     <string name="history_activities_imported">%1$s imported %2$s activities.</string>
@@ -697,4 +697,16 @@
     <string name="pick_often">Often take part</string>
     <string name="pick_everyone_else">Everyone else</string>
     <string name="pick_all">All members</string>
+    <string name="import_fix_row">Fix row %1$d</string>
+    <string name="import_fix_heading">Fix row %1$d</string>
+    <string name="import_fix_cells">This row</string>
+    <string name="import_fix_empty">Leave empty</string>
+    <string name="import_fix_save">Save and check again</string>
+    <string name="import_column_is_for">Column \"%1$s\" is for</string>
+    <string name="import_column_leave_out">Leave it out</string>
+    <string name="import_fix_different_person">A different person with the same name</string>
+    <string name="import_fix_different_person_help">Import this row as a new member anyway.</string>
+    <string name="import_fix_who">Who are they?</string>
+    <string name="import_fix_who_is">Who is %1$s?</string>
+    <string name="import_fix_leave_name_out">Leave this name out</string>
 </resources>

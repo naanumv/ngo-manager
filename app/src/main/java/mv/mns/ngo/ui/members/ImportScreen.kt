@@ -84,6 +84,11 @@ fun ImportScreen(
     var status by remember { mutableStateOf<Int?>(null) }
     var checking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // The table being checked, with the person's fixes in it (rows fixed in the app, columns matched).
+    var table by remember { mutableStateOf<List<List<String>>?>(null) }
+    var allowSameName by remember { mutableStateOf(emptySet<Int>()) }
+    var fixing by remember { mutableStateOf<Int?>(null) }
+    var focusLine by remember { mutableStateOf<Int?>(null) }
 
     val columns = listOf(stringResource(R.string.member_name)) + form.inUse.map { it.label } + stringResource(R.string.member_current_title)
     val nameColumns = setOf(stringResource(R.string.member_name).lowercase(), "full name", "name")
@@ -104,6 +109,79 @@ fun ImportScreen(
             check = null
             status = R.string.import_file_chosen
         }.onFailure { status = R.string.import_file_unreadable }
+    }
+
+    /** Checks [t]; after a fix, focus goes to the next row with a problem after [fixed]. */
+    fun runCheck(t: List<List<String>>, fixed: Int? = null) {
+        table = t
+        status = null
+        check = null
+        updateCheck = null
+        checking = true
+        scope.launch {
+            if (mode == "update") {
+                loadAnswers()
+                    .onSuccess { updateCheck = MemberImport.checkUpdate(form, t, it, nameColumns, replace, setOf(yesWord), setOf(noWord)) }
+                    .onFailure { status = R.string.import_check_failed }
+            } else {
+                onCheckRegister(MemberImport.check(form, t, everyone, nameColumns, activeColumns, setOf(yesWord), setOf(noWord), allowSameName))
+                    .onSuccess { check = it }
+                    .onFailure { status = R.string.import_check_failed }
+            }
+            checking = false
+            if (fixed != null) {
+                val lines = (check?.problems ?: updateCheck?.problems).orEmpty().map { it.line }.distinct().sorted()
+                focusLine = lines.firstOrNull { it > fixed } ?: lines.firstOrNull()
+            }
+        }
+    }
+
+    val shownTable = table
+    val fixLine = fixing
+    if (fixLine != null && shownTable != null) {
+        val header = shownTable.first()
+        val problems = (check?.problems ?: updateCheck?.problems).orEmpty().filter { it.line == fixLine }
+        val sameName = problems.any { it.message == R.string.import_problem_same_name || it.message == R.string.import_problem_same_name_in_file }
+        var differentPerson by remember(fixLine) { mutableStateOf(fixLine in allowSameName) }
+        RowFixPage(
+            line = fixLine,
+            header = header,
+            cells = shownTable.getOrNull(fixLine - 1).orEmpty(),
+            problems = problems,
+            inputFor = { index ->
+                val column = header[index].trim()
+                val field = form.inUse.firstOrNull { it.label.trim().equals(column, ignoreCase = true) }
+                when {
+                    column.lowercase() in activeColumns || field?.type == mv.mns.ngo.data.FieldType.YesNo -> FixInput.Choice(listOf(yesWord, noWord))
+                    field?.type == mv.mns.ngo.data.FieldType.Choice ->
+                        FixInput.Choice((field.choices + field.choiceGroups.values.flatten()).distinct())
+                    else -> FixInput.Text
+                }
+            },
+            onSave = { cells ->
+                allowSameName = if (differentPerson) allowSameName + fixLine else allowSameName - fixLine
+                fixing = null
+                runCheck(shownTable.mapIndexed { i, row -> if (i == fixLine - 1) cells else row }, fixed = fixLine)
+            },
+            onCancel = { fixing = null; focusLine = fixLine }
+        ) {
+            if (sameName) {
+                Section {
+                    CheckRow(stringResource(R.string.import_fix_different_person), stringResource(R.string.import_fix_different_person_help),
+                        differentPerson) { differentPerson = it }
+                }
+            }
+        }
+        return
+    }
+    // Columns the table lacks, offered for a column the app did not recognise.
+    fun missingColumns(t: List<List<String>>?): List<String> {
+        val present = t?.firstOrNull().orEmpty().map { it.trim().lowercase() }.toSet()
+        return columns.filter { it.lowercase() !in present }
+    }
+    fun matchColumn(column: String, target: String) {
+        val t = table ?: return
+        runCheck(listOf(t.first().map { if (it.trim() == column) target else it }) + t.drop(1))
     }
 
     // After an import, the checked rows are done: checking again starts from the updated register.
@@ -158,25 +236,7 @@ fun ImportScreen(
         }
         status?.let { StatusText(stringResource(it), isError = it == R.string.import_file_unreadable || it == R.string.import_check_failed, Modifier.padding(horizontal = 4.dp)) }
         Button(
-            onClick = {
-                val table = fileTable ?: Table.parse(pasted)
-                status = null
-                check = null
-                updateCheck = null
-                checking = true
-                scope.launch {
-                    if (mode == "update") {
-                        loadAnswers()
-                            .onSuccess { updateCheck = MemberImport.checkUpdate(form, table, it, nameColumns, replace, setOf(yesWord), setOf(noWord)) }
-                            .onFailure { status = R.string.import_check_failed }
-                    } else {
-                        onCheckRegister(MemberImport.check(form, table, everyone, nameColumns, activeColumns, setOf(yesWord), setOf(noWord)))
-                            .onSuccess { check = it }
-                            .onFailure { status = R.string.import_check_failed }
-                    }
-                    checking = false
-                }
-            },
+            onClick = { allowSameName = emptySet(); focusLine = null; runCheck(fileTable ?: Table.parse(pasted)) },
             enabled = !busy && !checking && (fileTable != null || pasted.isNotBlank()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) { Text(stringResource(R.string.import_check)) }
@@ -192,10 +252,8 @@ fun ImportScreen(
                     isError = found.ready.isEmpty()
                 )
             }
-            if (found.unusedColumns.isNotEmpty()) {
-                Paragraph(stringResource(R.string.import_unused_columns, found.unusedColumns.joinToString(", ")))
-            }
-            ProblemRows(found.problems)
+            ColumnMatches(found.unusedColumns, missingColumns(table), !busy && !checking, ::matchColumn)
+            ProblemRows(found.problems, onFix = { fixing = it }, focusLine = focusLine)
             if (found.ready.isNotEmpty()) {
                 Button(onClick = { onImport(found.ready) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.import_button, found.ready.size))
@@ -216,11 +274,9 @@ fun ImportScreen(
                 )
                 Paragraph(stringResource(R.string.import_found_by, found.keyColumn.orEmpty()))
             }
-            if (found.unusedColumns.isNotEmpty()) {
-                Paragraph(stringResource(R.string.import_unused_columns, found.unusedColumns.joinToString(", ")))
-            }
+            ColumnMatches(found.unusedColumns, missingColumns(table), !busy && !checking, ::matchColumn)
             UpdateRows(form, found.updates)
-            ProblemRows(found.problems)
+            ProblemRows(found.problems, onFix = { fixing = it }, focusLine = focusLine)
             if (found.updates.isNotEmpty()) {
                 Button(onClick = { onUpdate(found.updates) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(pluralStringResource(R.plurals.import_update_button, found.updates.size, found.updates.size))
@@ -268,24 +324,6 @@ private fun UpdateRows(form: MemberForm, updates: List<MemberUpdate>) {
                 }
                 Text(
                     stringResource(R.string.import_update_row, update.line, update.person.name, parts.joinToString("; ")),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp)
-                )
-            }
-        }
-    }
-}
-
-/** Each problem as one line: "Row 5: Island: Hithadu is not one of the choices." */
-@Composable
-internal fun ProblemRows(problems: List<ImportProblem>) {
-    if (problems.isEmpty()) return
-    Section {
-        Column {
-            problems.forEachIndexed { index, problem ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Text(
-                    stringResource(R.string.import_row, problem.line, stringResource(problem.message, *problem.args.toTypedArray())),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp)
                 )
