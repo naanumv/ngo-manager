@@ -315,6 +315,9 @@ Working name "NGO Manager"; the final visible name is still open.
      the list too little; not confirmed (two-finger scrolling is usually passed through as a
      finger drag, and Compose's scroll actions move a whole screen). Reference that scrolls well:
      Bakurubeyge Tharujama 1.0.15 (com.ahsam.bakurubey_tharujama, Flutter).
+   Built 2026-10-25 (build 81, ui/ScrollTest.kt): the scrolling test page below, four ways (1 as
+     now: Page + Section + readAsOne; 2 plain lines; 3 LazyColumn; 4 Android ListView). Waiting
+     for the owner's results. Was planned as:
    NEXT BUILD (owner agreed 2026-10-25, "next build, not now"): a scrolling test page in
      Settings -> Accessibility: the same 300-row list built three ways (Page/verticalScroll as now,
      LazyPage, Android's classic RecyclerView or ListView), each reporting whether a two-finger
