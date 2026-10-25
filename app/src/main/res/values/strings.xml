@@ -684,4 +684,12 @@
     <string name="changed_elsewhere">Someone else just changed this. What you have typed is kept; if you save, your version replaces theirs. To see theirs, cancel.</string>
     <string name="removed_elsewhere">Someone else just removed that record.</string>
     <string name="field_required_activity">An activity can\'t be saved without this answer.</string>
+    <string name="member_access_has">App access. %1$s.</string>
+    <string name="member_access_none">App access: none yet.</string>
+    <string name="member_access_needs_email">App access: none yet. Add an email address to the record first.</string>
+    <string name="member_access_give">Give app access</string>
+    <string name="member_access_change">Change app access</string>
+    <string name="back_to_member">Back to %1$s</string>
+    <string name="access_member_named">Member: %1$s</string>
+    <string name="access_open_member">Open member record: %1$s</string>
 </resources>

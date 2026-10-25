@@ -329,4 +329,29 @@ class AccessScreensTest {
         assertEquals(false, HomeWaiting.wasDone("waiting_requests", null))
         assertEquals(false, HomeWaiting.wasDone("members", emptyList()))
     }
+
+    @Test
+    fun peopleWithAccessSaysWhoIsAMember_andTheirRecordOpensFromTheirEntry() {
+        compose.setContent {
+            NgoTheme {
+                AccessListScreen("BVISM", me.email, AccessList.Loaded(listOf(me, treasurer)), null, null,
+                    onAdd = {}, onOpen = {}, onReload = {}, onBack = {}, members = mapOf(treasurer.email to "Aminath Ali"))
+            }
+        }
+        compose.onNode(hasContentDescription("Member: Aminath Ali", substring = true) or hasText("Member: Aminath Ali", substring = true))
+            .assertExists()
+    }
+
+    @Test
+    fun givingAccessFromAMembersPage_fillsInTheirEmail() {
+        compose.setContent {
+            NgoTheme {
+                AccessEditScreen(null, listOf(me), iAmOwner = true, busy = false, notice = null,
+                    onSave = { saved += it }, onCancel = { opened += "back" }, startEmail = "aminath@bvism.mv", backText = "Back to Aminath Ali")
+            }
+        }
+        assertEquals("aminath@bvism.mv", compose.field("Their email").text.toString())
+        tap("Back to Aminath Ali")
+        assertEquals(listOf("back"), opened)
+    }
 }

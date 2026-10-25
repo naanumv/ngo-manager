@@ -194,6 +194,8 @@ describe("members and permissions", () => {
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/people/p1`)));
     await assertFails(getDoc(doc(as(member), `organizations/${ORG}/people/p2`)));
     await assertFails(getDoc(doc(as(member), `organizations/${ORG}/selfLinks/${treasurer.email}`)));
+    // People who may see member details see which record an email belongs to.
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/selfLinks/${member.email}`)));
     const suggestion = (memberId, email) => ({ member: memberId, memberName: "Aminath", email, changes: { phone: "7779999" }, status: "waiting", ...stamp(member) });
     await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r1`), suggestion("p1", member.email)));
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r2`), suggestion("p2", member.email)));

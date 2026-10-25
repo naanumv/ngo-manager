@@ -683,4 +683,12 @@
     <string name="changed_elsewhere">މިހާރު އެހެން ބޭފުޅަކު މިއަށް ބަދަލެއް ގެނެސްފި. ތިޔަބޭފުޅާ ލިޔުއްވި އެއްޗެހި ހުރީ ރައްކާކޮށް. ރައްކާ ކުރައްވައިފިނަމަ ތިޔަބޭފުޅާގެ ނުސްޚާ އެ ބޭފުޅާގެ ނުސްޚާގެ ބަދަލުގައި ވާނެ. އެ ބޭފުޅާގެ ނުސްޚާ ބައްލަވަން ބޭނުންނަމަ ކެންސަލް ކުރައްވާ.</string>
     <string name="removed_elsewhere">އެ ރެކޯޑު މިހާރު އެހެން ބޭފުޅަކު ފޮހެލައްވައިފި.</string>
     <string name="field_required_activity">މި ޖަވާބު ނެތި ހަރަކާތެއް ސޭވެއް ނުކުރެވޭނެ.</string>
+    <string name="member_access_has">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ. %1$s.</string>
+    <string name="member_access_none">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ: އަދި ދީފައެއް ނުވޭ.</string>
+    <string name="member_access_needs_email">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ: އަދި ދީފައެއް ނުވޭ. ފުރަތަމަ ރެކޯޑަށް އީމެއިލް އެޑްރެހެއް ލިޔުއްވާ.</string>
+    <string name="member_access_give">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ދެއްވާ</string>
+    <string name="member_access_change">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ބަދަލުކުރައްވާ</string>
+    <string name="back_to_member">%1$s އަށް އެނބުރި</string>
+    <string name="access_member_named">މެމްބަރު: %1$s</string>
+    <string name="access_open_member">މެމްބަރުގެ ރެކޯޑު ހުޅުއްވާ: %1$s</string>
 </resources>

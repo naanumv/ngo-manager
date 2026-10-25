@@ -73,7 +73,9 @@ fun AccessListScreen(
     /** Opens "Who can do what". */
     onWhoCan: (() -> Unit)? = null,
     /** Opens the organisation's positions; only for people who may manage the organisation. */
-    onPositions: (() -> Unit)? = null
+    onPositions: (() -> Unit)? = null,
+    /** Who is also a member (email -> member's name); empty for people who may not see members. */
+    members: Map<String, String> = emptyMap()
 ) {
     Page(top = {
         Heading(stringResource(R.string.access_heading))
@@ -113,7 +115,7 @@ fun AccessListScreen(
                     }
                 }
             }
-            is AccessList.Loaded -> PeopleRows(state.list, myEmail, returnTo, positions, if (onAdd != null) onOpen else null)
+            is AccessList.Loaded -> PeopleRows(state.list, myEmail, returnTo, positions, if (onAdd != null) onOpen else null, members)
         }
 
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -123,7 +125,10 @@ fun AccessListScreen(
 }
 
 @Composable
-private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: String?, positions: List<Position>, onOpen: ((AccessEntry) -> Unit)?) {
+private fun PeopleRows(
+    list: List<AccessEntry>, myEmail: String, returnTo: String?, positions: List<Position>, onOpen: ((AccessEntry) -> Unit)?,
+    members: Map<String, String>
+) {
     val returnFocus = remember { FocusRequester() }
     Section {
         list.forEachIndexed { index, entry -> key(entry.email) {
@@ -131,7 +136,8 @@ private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: Strin
             val isMe = entry.email == myEmail
             val detail = buildList {
                 positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
-                add(summary(entry))
+                add(accessSummary(entry))
+                members[entry.email]?.let { add(stringResource(R.string.access_member_named, it)) }
                 if (isMe) add(stringResource(R.string.access_this_is_you))
             }.joinToString(". ")
             val changeLabel = stringResource(R.string.access_change)
@@ -164,7 +170,7 @@ private fun PeopleRows(list: List<AccessEntry>, myEmail: String, returnTo: Strin
 
 /** "Owner", "Access off", "Can: …" or "Can sign in, no extra permissions". */
 @Composable
-private fun summary(entry: AccessEntry): String {
+internal fun accessSummary(entry: AccessEntry): String {
     if (!entry.active) return stringResource(R.string.access_off)
     if (entry.owner) return stringResource(R.string.role_owner)
     val names = entry.permissions.mapNotNull { Permission.byId(it) }.map { stringResource(it.title) }
@@ -185,12 +191,19 @@ fun AccessEditScreen(
     notice: Notice?,
     onSave: (AccessEntry) -> Unit,
     onCancel: () -> Unit,
-    positions: List<Position> = emptyList()
+    positions: List<Position> = emptyList(),
+    /** A new entry's email already filled in (Give app access, from a member's page). */
+    startEmail: String = "",
+    /** The member this email belongs to, if any, and a way to open their record. */
+    memberName: String? = null,
+    onOpenMember: (() -> Unit)? = null,
+    /** What Back says when this was opened from a member's page. */
+    backText: String? = null
 ) {
     var position by rememberSaveable { mutableStateOf(existing?.position.orEmpty()) }
     // Said once a position has ticked its permissions, so nobody is surprised by the change.
     var positionApplied by remember { mutableStateOf<String?>(null) }
-    var email by rememberSaveable { mutableStateOf(existing?.email.orEmpty()) }
+    var email by rememberSaveable { mutableStateOf(existing?.email ?: startEmail) }
     var emailError by remember { mutableStateOf<Int?>(null) }
     var owner by rememberSaveable { mutableStateOf(existing?.owner ?: false) }
     var active by rememberSaveable { mutableStateOf(existing?.active ?: true) }
@@ -216,6 +229,16 @@ fun AccessEditScreen(
             if (existing == null) stringResource(R.string.access_add)
             else stringResource(R.string.access_change_for, existing.email)
         )
+        if (memberName != null) {
+            if (onOpenMember != null) {
+                OutlinedButton(onClick = onOpenMember, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.access_open_member, memberName))
+                }
+            } else {
+                Text(stringResource(R.string.access_member_named, memberName), style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = 4.dp))
+            }
+        }
         if (existing == null) {
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -297,7 +320,7 @@ fun AccessEditScreen(
             notice != null -> StatusText(notice.spoken(), notice.isError)
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_people))
+            Text(backText ?: stringResource(R.string.back_to_people))
         }
     }
 }

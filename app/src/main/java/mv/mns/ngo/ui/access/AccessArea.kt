@@ -16,7 +16,9 @@ import mv.mns.ngo.data.AccessSource
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Permission
+import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.data.PositionsSource
 import mv.mns.ngo.data.messageForDatabaseError
@@ -30,6 +32,8 @@ private sealed interface Place {
     data class PositionEdit(val position: Position?) : Place
     data object WhoCan : Place
     data class WhoHas(val permission: Permission) : Place
+    /** A member's record, opened from their access entry. */
+    data class Member(val person: Person, val entry: AccessEntry) : Place
 }
 
 /**
@@ -42,12 +46,25 @@ fun AccessArea(
     membership: Membership,
     actor: Actor,
     onBack: () -> Unit,
-    positionsSource: PositionsSource = PositionsSource()
+    positionsSource: PositionsSource = PositionsSource(),
+    people: PeopleSource = PeopleSource(),
+    /**
+     * Opened from a member's page (their app access): straight at their entry, or at adding them
+     * with [startEmail] filled in; leaving it goes back to the member, as [backText] says.
+     */
+    startEmail: String? = null,
+    backText: String? = null
 ) {
     var state by remember { mutableStateOf<AccessList>(AccessList.Loading) }
     var positions by remember { mutableStateOf<List<Position>>(emptyList()) }
     var reload by remember { mutableIntStateOf(0) }
     var place by remember { mutableStateOf<Place>(Place.List) }
+    var started by remember { mutableStateOf(startEmail == null) }
+    // Who is also a member: for people who may see members, and not when this was opened from a
+    // member's page (that member is where they came from).
+    val canSeeMembers = startEmail == null && (membership.can(Permission.ViewPeople.id) || membership.can(Permission.EditPeople.id))
+    var registered by remember { mutableStateOf<List<Person>>(emptyList()) }
+    var links by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
@@ -69,7 +86,18 @@ fun AccessArea(
         }
     }
 
+    LaunchedEffect(reload) { if (canSeeMembers) people.watchList(membership.orgId).collect { answer -> answer.getOrNull()?.let { registered = it } } }
+    LaunchedEffect(reload) { if (canSeeMembers) people.watchLinks(membership.orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
+    fun memberOf(email: String): Person? = links[email]?.let { id -> registered.firstOrNull { it.id == id } }
+
     val everyone = (state as? AccessList.Loaded)?.list.orEmpty()
+    // From a member's page: open their entry, or adding them, once the list is known.
+    LaunchedEffect(state is AccessList.Loaded) {
+        if (!started && state is AccessList.Loaded) {
+            place = Place.Edit(everyone.firstOrNull { it.email == startEmail })
+            started = true
+        }
+    }
 
     fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit) {
         busy = true
@@ -100,7 +128,8 @@ fun AccessArea(
                 onBack = onBack,
                 positions = positions,
                 onPositions = if (canManagePositions && canManage) ({ returnToPosition = null; go(Place.Positions) }) else null,
-                onWhoCan = { returnToPermission = null; go(Place.WhoCan) }
+                onWhoCan = { returnToPermission = null; go(Place.WhoCan) },
+                members = everyone.mapNotNull { e -> memberOf(e.email)?.let { e.email to it.name } }.toMap()
             )
         }
         Place.WhoCan -> {
@@ -123,7 +152,7 @@ fun AccessArea(
             )
         }
         is Place.Edit -> {
-            val close = { returnTo = shown.entry?.email; go(Place.List) }
+            val close = { if (startEmail != null) onBack() else { returnTo = shown.entry?.email; go(Place.List) } }
             BackHandler(enabled = !busy, onBack = close)
             // Someone else changed this person's access meanwhile: said, and what was chosen here is kept.
             val stored = shown.entry?.let { e -> everyone.firstOrNull { it.email == e.email } }
@@ -140,12 +169,20 @@ fun AccessArea(
                         { source.save(membership.orgId, entry, isNew = shown.entry == null, actor) }) {
                         // Back to the list, which says what happened and puts focus on that person.
                         returnTo = entry.email
-                        place = Place.List
+                        if (startEmail != null) onBack() else place = Place.List
                     }
                 },
                 onCancel = close,
-                positions = positions
+                positions = positions,
+                startEmail = startEmail.orEmpty(),
+                memberName = shown.entry?.let { memberOf(it.email) }?.name,
+                onOpenMember = shown.entry?.let { entry -> memberOf(entry.email)?.let { person -> { go(Place.Member(person, entry)) } } },
+                backText = backText
             )
+        }
+        is Place.Member -> {
+            mv.mns.ngo.ui.members.MembersArea(people, membership, actor, startAt = shown.person, fromAccess = true,
+                onBack = { go(Place.Edit(everyone.firstOrNull { it.email == shown.entry.email } ?: shown.entry)) })
         }
         Place.Positions -> {
             BackHandler(enabled = !busy) { go(Place.List) }

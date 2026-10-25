@@ -26,6 +26,11 @@ import mv.mns.ngo.ui.history.HistoryScreen
 import mv.mns.ngo.ui.members.DetailsState
 import mv.mns.ngo.ui.members.FieldEditScreen
 import mv.mns.ngo.ui.members.MemberDetailsScreen
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.ui.members.AppAccess
 import mv.mns.ngo.ui.members.MemberEditScreen
 import mv.mns.ngo.ui.members.MembersList
 import mv.mns.ngo.ui.members.MembersListScreen
@@ -380,5 +385,23 @@ class MembersAndHistoryTest {
         compose.onAllNodesWithText("Import members").assertCountEquals(0)
         compose.onNode(hasText("Members") and isHeading).assertExists()
         compose.onNodeWithText("Aminath Ali").assertExists()
+    }
+
+    @Test
+    fun aMembersPageSaysTheirAppAccess_andOffersToGiveIt() {
+        var state by mutableStateOf(AppAccess("aminath@bvism.mv", null) { opened += "give" })
+        compose.setContent {
+            NgoTheme { MemberDetailsScreen(form, aminath, DetailsState.NotAllowed, canEdit = false, notice = null, {}, {}, {}, appAccess = state) }
+        }
+        compose.onNodeWithText("App access: none yet.").assertExists()
+        compose.onNode(hasText("Give app access") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(listOf("give"), opened)
+        // Someone who may only see access hears the same, without a button.
+        state = AppAccess("aminath@bvism.mv", AccessEntry("aminath@bvism.mv", active = true, owner = false,
+            permissions = listOf("people.list")), onOpen = null)
+        compose.onNodeWithText("App access. Can: See the members list.").assertExists()
+        compose.onAllNodesWithText("Change app access").assertCountEquals(0)
+        state = AppAccess(null, null) {}
+        compose.onNodeWithText("App access: none yet. Add an email address to the record first.").assertExists()
     }
 }

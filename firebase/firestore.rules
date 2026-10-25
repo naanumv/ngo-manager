@@ -168,7 +168,9 @@ service cloud.firestore {
       // -- Which member record belongs to which email, kept by those who change members, so a
       //    member can see their own record and suggest changes to it. --
       match /selfLinks/{email} {
-        allow read: if (confirmed() && email == myEmail()) || can(org, 'people.edit');
+        // Also for people.view: it shows who in People with access is a member, and a member's
+        // page shows their app access; it holds no more than their record's email already does.
+        allow read: if (confirmed() && email == myEmail()) || can(org, 'people.view') || can(org, 'people.edit');
         allow create, update: if can(org, 'people.edit') && request.resource.data.member is string && stamped();
         allow delete: if can(org, 'people.edit') || can(org, 'people.delete');
       }

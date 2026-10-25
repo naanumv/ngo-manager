@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
+import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.data.AccessSource
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.FormField
@@ -31,6 +33,8 @@ import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.access.AccessArea
+import androidx.compose.ui.res.stringResource
 
 /** Where the person is inside Members. */
 private sealed interface Place {
@@ -41,6 +45,8 @@ private sealed interface Place {
     data class Field(val field: FormField?) : Place
     data object Import : Place
     data object Requests : Place
+    /** Giving or changing a member's app access (People with access, opened from their page). */
+    data class Access(val person: Person, val email: String) : Place
 }
 
 /**
@@ -57,7 +63,12 @@ fun MembersArea(
     activitiesSource: ActivitiesSource = ActivitiesSource(),
     self: SelfServiceSource = SelfServiceSource(),
     /** Opened from "Waiting for you" on Home: straight at the changes to approve; Back returns Home. */
-    startAtRequests: Boolean = false
+    startAtRequests: Boolean = false,
+    /** Opened at one member's page (from their access entry); Back returns there. */
+    startAt: Person? = null,
+    /** Opened from People with access: the member's app access is said, but not opened again from here. */
+    fromAccess: Boolean = false,
+    access: AccessSource = AccessSource()
 ) {
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
     val waitingCount = waiting.size
@@ -74,7 +85,18 @@ fun MembersArea(
     var form by remember { mutableStateOf(MemberForm.starter) }
     var state by remember { mutableStateOf<MembersList>(MembersList.Loading) }
     var reload by remember { mutableIntStateOf(0) }
-    var place by remember { mutableStateOf<Place>(if (startAtRequests && membership.can(Permission.EditPeople.id)) Place.Requests else Place.List) }
+    var place by remember {
+        mutableStateOf<Place>(when {
+            startAt != null -> Place.Details(startAt)
+            startAtRequests && membership.can(Permission.EditPeople.id) -> Place.Requests
+            else -> Place.List
+        })
+    }
+    // App access on a member's page: for people who may see member details and see or manage access.
+    val canSeeAccess = canSeeDetails && (membership.can(Permission.ViewAccess.id) || membership.can(Permission.ManageAccess.id))
+    val canManageAccess = canSeeAccess && membership.can(Permission.ManageAccess.id) && !fromAccess
+    var accessList by remember { mutableStateOf<List<AccessEntry>?>(null) }
+    var links by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var details by remember { mutableStateOf<DetailsState>(DetailsState.Loading) }
     var detailsReload by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
@@ -126,6 +148,8 @@ fun MembersArea(
             }
         }
     }
+    LaunchedEffect(reload) { if (canSeeAccess) access.watchList(orgId).collect { answer -> answer.getOrNull()?.let { accessList = it } } }
+    LaunchedEffect(reload) { if (canSeeAccess) source.watchLinks(orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
     LaunchedEffect(reload) { if (canEdit) self.watchWaiting(orgId).collect { answer -> answer.getOrNull()?.let { waiting = it } } }
     val loaded = state is MembersList.Loaded
     // Members saved before members could see their own details get linked once.
@@ -185,7 +209,8 @@ fun MembersArea(
                 form = form, state = state, canEdit = canEdit, canSetUp = canSetUp, notice = notice, returnTo = returnTo,
                 onAdd = { go(Place.Edit(null)) },
                 onImport = if (canEdit && form.importOn) ({ importResult = null; go(Place.Import) }) else null,
-                onExport = { exportFile.launch(exportName) },
+                // Member data leaving the app: for people who may add and change members (owner, 2026-10-25).
+                onExport = if (canEdit) ({ exportFile.launch(exportName) }) else null,
                 onRequests = if (canEdit && waitingCount > 0) ({ requests = null; go(Place.Requests) }) else null,
                 waitingCount = waitingCount,
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
@@ -195,21 +220,35 @@ fun MembersArea(
             )
         }
         is Place.Details -> {
-            BackHandler { go(Place.List) }
+            val leave = { if (startAt != null) onBack() else go(Place.List) }
+            BackHandler(onBack = leave)
+            val emails = links.filterValues { it == shown.person.id }.keys.sorted()
+            val entry = accessList?.firstOrNull { it.email in emails }
+            val appAccess = if (!canSeeAccess || accessList == null) null else AppAccess(
+                email = entry?.email ?: emails.firstOrNull(),
+                entry = entry,
+                onOpen = if (canManageAccess) (entry?.email ?: emails.firstOrNull())?.let { email -> { go(Place.Access(shown.person, email)) } } else null
+            )
             MemberDetailsScreen(
                 form = form, person = shown.person, details = withListPart(shown.person, details), canEdit = canEdit, notice = notice,
                 onEdit = { go(Place.Edit(shown.person)) },
                 onReload = { detailsReload++ },
-                onBack = { go(Place.List) },
+                onBack = leave,
                 onDelete = if (canDelete) ({
                     run(R.string.member_deleted, { source.delete(orgId, shown.person, actor) }) {
                         returnTo = null
-                        place = Place.List
+                        if (startAt != null) onBack() else place = Place.List
                     }
                 }) else null,
                 busy = busy,
-                activities = memberActivities
+                activities = memberActivities,
+                appAccess = appAccess,
+                backText = if (fromAccess) stringResource(R.string.back_to_people) else null
             )
+        }
+        is Place.Access -> {
+            AccessArea(access, membership, actor, onBack = { go(Place.Details(shown.person)) }, people = source,
+                startEmail = shown.email, backText = stringResource(R.string.back_to_member, shown.person.name))
         }
         is Place.Edit -> {
             val back = { if (shown.person == null) go(Place.List) else go(Place.Details(shown.person)) }

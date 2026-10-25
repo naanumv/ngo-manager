@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.ui.access.accessSummary
 import mv.mns.ngo.data.FieldInput
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
@@ -243,7 +245,11 @@ fun MemberDetailsScreen(
     onDelete: (() -> Unit)? = null,
     busy: Boolean = false,
     /** The activities this member took part in; null when this person may not see activities. */
-    activities: List<mv.mns.ngo.data.Activity>? = null
+    activities: List<mv.mns.ngo.data.Activity>? = null,
+    /** Whether the member can use the app; null when this person may not see access. */
+    appAccess: AppAccess? = null,
+    /** What Back says when the page was opened from somewhere else (People with access). */
+    backText: String? = null
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     Page {
@@ -256,6 +262,7 @@ fun MemberDetailsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
+        if (appAccess != null) AppAccessRow(appAccess, busy)
         if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         if (canEdit) {
             Button(onClick = onEdit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -303,7 +310,34 @@ fun MemberDetailsScreen(
         }
         if (busy) StatusText(stringResource(R.string.working), isError = false)
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_members))
+            Text(backText ?: stringResource(R.string.back_to_members))
+        }
+    }
+}
+
+/**
+ * A member's app access, worked out from People with access by the emails in their record.
+ * [email]: the email it is (or would be) given to, null when the record has none; [onOpen]: to
+ * give or change it, only for people who may manage access.
+ */
+class AppAccess(val email: String?, val entry: AccessEntry?, val onOpen: (() -> Unit)?)
+
+/** "App access: Can: ..." (or none yet), and Give / Change app access for access managers. */
+@Composable
+private fun AppAccessRow(access: AppAccess, busy: Boolean) {
+    val entry = access.entry
+    Text(
+        when {
+            entry != null -> stringResource(R.string.member_access_has, accessSummary(entry))
+            access.email == null -> stringResource(R.string.member_access_needs_email)
+            else -> stringResource(R.string.member_access_none)
+        },
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+    )
+    if (access.onOpen != null) {
+        OutlinedButton(onClick = access.onOpen, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(if (entry != null) R.string.member_access_change else R.string.member_access_give))
         }
     }
 }

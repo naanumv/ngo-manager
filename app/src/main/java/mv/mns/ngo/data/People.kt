@@ -84,6 +84,16 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     /** The member form, live: a change made in Set up members reaches every open screen. */
     fun watchForm(orgId: String): Flow<Result<MemberForm>> = formDoc(orgId).watch { doc -> if (!doc.exists()) MemberForm.starter else readForm(doc) }
 
+    /**
+     * Which member record each email belongs to (organizations/{org}/selfLinks, kept from the
+     * records' Email address answers), live: email -> member id. It joins the register with
+     * People with access. Readable with people.view.
+     */
+    fun watchLinks(orgId: String): Flow<Result<Map<String, String>>> =
+        db.collection("organizations/$orgId/selfLinks").watch { snapshot ->
+            snapshot.documents.mapNotNull { doc -> doc.getString("member")?.let { doc.id to it } }.toMap()
+        }
+
     /** The register's list part, live. */
     fun watchList(orgId: String): Flow<Result<List<Person>>> = people(orgId).watch { snapshot -> snapshot.documents.map { personOf(it) } }
 
