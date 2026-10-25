@@ -60,7 +60,7 @@ internal fun ProblemRows(problems: List<ImportProblem>, onFix: ((Int) -> Unit)? 
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val focus = remember { FocusRequester() }
                 Text(
-                    stringResource(R.string.import_row, line, rowProblems.joinToString(" ") { problemText(it) }),
+                    stringResource(R.string.import_row, line, rowProblems.map { problemText(it) }.joinToString(" ")),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp)
                 )
