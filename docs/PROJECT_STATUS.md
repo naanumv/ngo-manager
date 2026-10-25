@@ -233,6 +233,11 @@ Working name "NGO Manager"; the final visible name is still open.
    names remembered while recording moved to settings/activityNames (activities.edit).
    Next: the activity form's own fields (field builder, activities.setup); "Waiting for you" inbox;
    member categories and guest profiles; then finance.
+   For the next build (owner, 2026-10-25): permissions as levels, each including the ones below:
+   Members: see the list < see details < add and change < delete records added by mistake (includes
+   add and change); likewise See activities < Record activities, See who has access < Manage access.
+   Ticking a level shows the lower ones ticked and fixed ("Included in: ..."). Short, clear labels
+   that say the level and what it includes, so nobody needs to ask; no long paragraphs.
    Owner's ideas to plan (2026-10-25):
    - Member categories (general member, volunteer, ...) defined by the organisation, each with its
      rights (for example attending and voting at the general assembly); guests become light
