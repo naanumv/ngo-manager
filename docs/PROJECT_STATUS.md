@@ -245,7 +245,8 @@ Working name "NGO Manager"; the final visible name is still open.
    Also for the activities (owner, 2026-10-25): import activities (turned on in the activities
    set-up, like members; checked before saving; columns Date, Kind, How involved, Partners, Place,
    Members, Guests, Series, Title, Notes and the form's own fields; members matched to the register
-   by name or a unique field, unclear names listed); the activities list shows this year by
+   by name or a unique field, unclear names listed; problem rows fixed in the app, as for
+   members, without editing the file again); the activities list shows this year by
    default, with a Year drop-down (each year that has activities, and All years).
    Owner's ideas to plan (2026-10-25):
    - Member categories (general member, volunteer, ...) defined by the organisation, each with its
