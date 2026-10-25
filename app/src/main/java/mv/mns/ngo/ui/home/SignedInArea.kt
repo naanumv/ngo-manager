@@ -11,6 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import mv.mns.ngo.data.InboxSource
+import mv.mns.ngo.data.WaitingItem
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.MyOrganisations
@@ -46,8 +50,10 @@ fun SignedInArea(
     history: HistorySource,
     onSignOut: () -> Unit,
     activities: ActivitiesSource = ActivitiesSource(),
-    self: SelfServiceSource = SelfServiceSource()
+    self: SelfServiceSource = SelfServiceSource(),
+    inbox: InboxSource = InboxSource(self)
 ) {
+    val context = LocalContext.current
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     var state by remember { mutableStateOf<MyOrganisations>(MyOrganisations.Loading) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
@@ -67,6 +73,11 @@ fun SignedInArea(
     var myMember by remember { mutableStateOf<String?>(null) }
     var myDetails by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    // "Waiting for you" on Home; null while it is being worked out.
+    var waiting by remember { mutableStateOf<List<WaitingItem>?>(null) }
+    // Members opened straight at the changes to approve, or My details opened, from "Waiting for you".
+    var atRequests by rememberSaveable { mutableStateOf(false) }
+    var detailsFromHome by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(person.email, attempt) {
         state = MyOrganisations.Loading
@@ -86,11 +97,22 @@ fun SignedInArea(
     val leaveTool = { backFromTool = tool; tool = null }
     LaunchedEffect(current?.orgId) { myMember = current?.let { self.myMember(it.orgId, actor.email) } }
     val mine = myMember
+    val onHome = current != null && tool == null && !menu && !myDetails && !settings
+    // Worked out again each time the person comes back to Home, so it is never out of date.
+    LaunchedEffect(current?.orgId, mine, onHome) {
+        if (current != null && onHome) {
+            waiting = null
+            waiting = inbox.load(context, current, actor.email, linked = mine != null)
+        }
+    }
     if (settings) {
         BackHandler { settings = false }
         SettingsScreen(onBack = { settings = false })
     } else if (myDetails && current != null && mine != null) {
-        MyDetailsArea(self, people, current, actor, mine, onBack = { myDetails = false })
+        MyDetailsArea(self, people, current, actor, mine, onBack = {
+            myDetails = false
+            if (detailsFromHome) { detailsFromHome = false; backFromTool = WAITING_DECIDED }
+        })
     } else if (menu) {
         BackHandler { menu = false; backFromMenu = true }
         MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true }, membership = current,
@@ -99,7 +121,9 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_ACCESS && canSeeAccess(current)) {
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {
-        MembersArea(people, current, actor, onBack = leaveTool)
+        MembersArea(people, current, actor, startAtRequests = atRequests, onBack = {
+            if (atRequests) { atRequests = false; backFromTool = WAITING_REQUESTS; tool = null } else leaveTool()
+        })
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
@@ -123,7 +147,21 @@ fun SignedInArea(
             onMenu = { backFromMenu = false; menu = true },
             focusMenu = backFromMenu,
             tools = toolsFor(current) { backFromTool = null; tool = it },
-            focusTool = backFromTool
+            focusTool = backFromTool,
+            waiting = waiting?.map { item ->
+                when (item.kind) {
+                    WaitingItem.REQUESTS -> HomeWaiting(WAITING_REQUESTS,
+                        pluralStringResource(R.plurals.requests_waiting, item.count, item.count),
+                        stringResource(R.string.inbox_requests_detail)) {
+                        backFromTool = null; atRequests = true; tool = TOOL_MEMBERS
+                    }
+                    else -> HomeWaiting(WAITING_DECIDED,
+                        pluralStringResource(R.plurals.inbox_decided, item.count, item.count),
+                        stringResource(R.string.inbox_decided_detail, item.approved, item.count - item.approved)) {
+                        backFromTool = null; detailsFromHome = true; myDetails = true
+                    }
+                }
+            }
         )
     } else {
         MyOrganisationsScreen(
@@ -143,6 +181,8 @@ private const val TOOL_MEMBERS = "members"
 private const val TOOL_ACCESS = "access"
 private const val TOOL_ACTIVITIES = "activities"
 private const val TOOL_HISTORY = "history"
+private const val WAITING_REQUESTS = HomeWaiting.PREFIX + WaitingItem.REQUESTS
+private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 
 private fun canSeeActivities(m: Membership) = m.can(Permission.ViewActivities.id) || m.can(Permission.EditActivities.id)
 

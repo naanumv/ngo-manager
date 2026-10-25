@@ -54,7 +54,9 @@ fun MembersArea(
     actor: Actor,
     onBack: () -> Unit,
     activitiesSource: ActivitiesSource = ActivitiesSource(),
-    self: SelfServiceSource = SelfServiceSource()
+    self: SelfServiceSource = SelfServiceSource(),
+    /** Opened from "Waiting for you" on Home: straight at the changes to approve; Back returns Home. */
+    startAtRequests: Boolean = false
 ) {
     var waitingCount by remember { mutableIntStateOf(0) }
     var requests by remember { mutableStateOf<List<Triple<ChangeRequest, Person, Map<String, Any>>>?>(null) }
@@ -69,7 +71,7 @@ fun MembersArea(
     var form by remember { mutableStateOf(MemberForm.starter) }
     var state by remember { mutableStateOf<MembersList>(MembersList.Loading) }
     var reload by remember { mutableIntStateOf(0) }
-    var place by remember { mutableStateOf<Place>(Place.List) }
+    var place by remember { mutableStateOf<Place>(if (startAtRequests && membership.can(Permission.EditPeople.id)) Place.Requests else Place.List) }
     var details by remember { mutableStateOf<DetailsState>(DetailsState.Loading) }
     var detailsReload by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
@@ -278,14 +280,16 @@ fun MembersArea(
             )
         }
         Place.Requests -> {
-            BackHandler(enabled = !busy) { go(Place.List) }
+            val back = { if (startAtRequests) onBack() else go(Place.List) }
+            BackHandler(enabled = !busy, onBack = back)
             RequestsScreen(form, requests, busy, notice,
                 onDecide = { (request, person, before), approve ->
                     run(if (approve) R.string.requests_approved else R.string.requests_rejected, {
                         self.decide(orgId, request, approve, source, form, person, before, (state as? MembersList.Loaded)?.list.orEmpty(), actor)
                     }) {}
                 },
-                onBack = { go(Place.List) })
+                fromHome = startAtRequests,
+                onBack = back)
         }
         is Place.Field -> {
             val back = { focusField = shown.field?.id; go(Place.SetUp) }

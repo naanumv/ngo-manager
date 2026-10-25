@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -30,6 +31,7 @@ import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Person
+import mv.mns.ngo.data.Seen
 import mv.mns.ngo.data.SelfChanges
 import mv.mns.ngo.data.SelfServiceSource
 import mv.mns.ngo.data.messageForDatabaseError
@@ -65,6 +67,8 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
     var form by remember { mutableStateOf<MemberForm?>(null) }
     var record by remember { mutableStateOf<Pair<Person, Map<String, Any>>?>(null) }
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
+    var answered by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
+    val context = LocalContext.current
     var problem by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -78,6 +82,9 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
         form = people.form(orgId).getOrNull()
         self.myRecord(orgId, memberId).fold({ record = it }, { problem = messageForDatabaseError(it) })
         waiting = self.mine(orgId, actor.email)
+        answered = self.decided(orgId, actor.email).take(ANSWERED_SHOWN)
+        // Seen now, so "Waiting for you" on Home stops mentioning these answers.
+        Seen.now(context, orgId)
     }
 
     val shownForm = form
@@ -135,6 +142,17 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                         StatusText(changeSummary(shownForm, person.name, values, request.changes), isError = false, Modifier.padding(horizontal = 4.dp))
                     }
                 }
+                if (answered.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.my_details_answered_heading))
+                    answered.forEach { request ->
+                        val what = changedNames(shownForm, request.changes)
+                        Text(
+                            stringResource(if (request.status == ChangeRequest.APPROVED) R.string.my_details_approved else R.string.my_details_not_approved, what),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                        )
+                    }
+                }
                 Button(onClick = { notice = null; editing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.my_details_suggest))
                 }
@@ -157,6 +175,8 @@ fun RequestsScreen(
     busy: Boolean,
     notice: Notice?,
     onDecide: (Triple<ChangeRequest, Person, Map<String, Any>>, Boolean) -> Unit,
+    /** Opened from Home, so Back says where it really goes. */
+    fromHome: Boolean = false,
     onBack: () -> Unit
 ) {
     Page(top = { Heading(stringResource(R.string.requests_heading)) }) {
@@ -186,7 +206,17 @@ fun RequestsScreen(
             }
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_members))
+            Text(stringResource(if (fromHome) R.string.back_to_home else R.string.back_to_members))
         }
     }
+}
+
+/** How many answered suggestions My details lists: the latest are what a member wants to know. */
+private const val ANSWERED_SHOWN = 5
+
+/** The names of what a suggestion changed, for example "Phone, Island". */
+@Composable
+private fun changedNames(form: MemberForm, changes: Map<String, Any>): String {
+    val name = stringResource(R.string.member_name)
+    return changes.keys.mapNotNull { id -> if (id == ChangeRequest.NAME) name else form.field(id)?.label }.joinToString(", ")
 }

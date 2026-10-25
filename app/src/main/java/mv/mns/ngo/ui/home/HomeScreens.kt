@@ -172,12 +172,26 @@ fun OrganisationHomeScreen(
     onMenu: () -> Unit,
     focusMenu: Boolean = false,
     tools: List<HomeTool> = emptyList(),
-    focusTool: String? = null
+    focusTool: String? = null,
+    /**
+     * "Waiting for you": what needs this person now; the section is left out when nothing waits.
+     * Null while it is being worked out.
+     */
+    waiting: List<HomeWaiting>? = emptyList()
 ) {
+    // Back from something opened here that is now done (the item has gone): focus goes to the
+    // Menu just above, instead of being lost.
+    val itemGone = waiting != null && focusTool?.startsWith(HomeWaiting.PREFIX) == true && waiting.none { it.id == focusTool }
     Page {
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
         SignedInAs(person)
-        MenuButton(onMenu, focusMenu)
+        MenuButton(onMenu, focusMenu || itemGone)
+        if (!waiting.isNullOrEmpty()) {
+            SectionTitle(stringResource(R.string.inbox_heading))
+            waiting.forEach { item ->
+                AdminEntry(title = item.title, detail = item.detail, focusHere = focusTool == item.id, onClick = item.onOpen)
+            }
+        }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.org_role, roleText(membership.owner)), style = MaterialTheme.typography.bodyLarge)
@@ -212,6 +226,14 @@ fun OrganisationHomeScreen(
  * return to it after leaving the tool.
  */
 class HomeTool(val id: String, val title: Int, val detail: Int, val onOpen: () -> Unit)
+
+/** One thing waiting for the person on Home, already in words, and where it leads. */
+class HomeWaiting(val id: String, val title: String, val detail: String, val onOpen: () -> Unit) {
+    companion object {
+        /** Ids of waiting items start with this, so they never clash with tool ids. */
+        const val PREFIX = "waiting_"
+    }
+}
 
 /** A way into a tool: one button with a title and what it is for. */
 @Composable

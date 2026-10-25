@@ -244,7 +244,13 @@ Working name "NGO Manager"; the final visible name is still open.
    ActivityImport, ui/activities/ActivityImportScreen.kt): Excel/CSV/pasted, column names in the
    app's language or English, members found by full name (unknown or several listed), checked
    before saving; one history entry.
-   Next: Fix problem rows inside the app (members and activities); "Waiting for you" inbox.
+   Done 2026-10-25 (build 67): "Waiting for you" on Home (data/Inbox.kt), worked out from each
+   person's permissions every time they come back to Home; left out when nothing waits. Items now:
+   changes to approve (people.edit; opens Members straight at them, Back returns Home) and answers
+   to one's own suggested changes (opens My details, which lists the latest answered suggestions,
+   approved or not). "Seen" is kept on the phone (members cannot change requests). Back from an
+   item that is now done puts focus on Menu. New kinds (expenses, tasks, meetings) join here.
+   Next: Fix problem rows inside the app (members and activities).
    Planned before (owner, 2026-10-25): permissions as levels, each including the ones below:
    Members: see the list < see details < add and change < delete records added by mistake (includes
    add and change); likewise See activities < Record activities, See who has access < Manage access.

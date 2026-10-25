@@ -75,6 +75,12 @@ class SelfServiceSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             .documents.map { requestOf(it) }
     }.getOrDefault(emptyList())
 
+    /** One's own suggestions decided (approved or rejected), newest first. */
+    suspend fun decided(orgId: String, email: String): List<ChangeRequest> = runCatching {
+        requests(orgId).whereEqualTo("email", email).whereIn("status", listOf(ChangeRequest.APPROVED, ChangeRequest.REJECTED))
+            .get(Source.SERVER).await().documents.map { requestOf(it) }.sortedByDescending { it.at }
+    }.getOrDefault(emptyList())
+
     /** Every suggestion waiting for approval (people.edit). */
     suspend fun waiting(orgId: String): Result<List<ChangeRequest>> = runCatching {
         requests(orgId).whereEqualTo("status", ChangeRequest.WAITING).get(Source.SERVER).await()

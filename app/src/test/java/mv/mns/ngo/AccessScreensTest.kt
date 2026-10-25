@@ -29,6 +29,8 @@ import mv.mns.ngo.data.Position
 import mv.mns.ngo.ui.access.AccessList
 import mv.mns.ngo.ui.access.AccessListScreen
 import mv.mns.ngo.ui.home.HomeTool
+import mv.mns.ngo.ui.home.HomeWaiting
+import androidx.compose.ui.test.assertIsFocused
 import mv.mns.ngo.ui.home.MenuScreen
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
 import mv.mns.ngo.ui.theme.NgoTheme
@@ -298,5 +300,33 @@ class AccessScreensTest {
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, tools = emptyList()) } }
         compose.onAllNodesWithText("Manage").assertCountEquals(0)
+    }
+
+    @Test
+    fun waitingForYou_showsWhatNeedsThePerson_andOpensIt() {
+        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
+        val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {},
+            waiting = listOf(HomeWaiting("waiting_requests", "2 changes waiting for approval", "Open to approve or reject them.") { opened += "requests" })) } }
+        compose.onNode(hasText("Waiting for you") and isHeading).assertExists()
+        tap("2 changes waiting for approval")
+        assertEquals(listOf("requests"), opened)
+    }
+
+    @Test
+    fun waitingForYou_isLeftOutWhenNothingWaits() {
+        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
+        val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, waiting = emptyList()) } }
+        compose.onAllNodesWithText("Waiting for you").assertCountEquals(0)
+    }
+
+    @Test
+    fun backFromAWaitingItemThatIsDone_focusGoesToTheMenu() {
+        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
+        val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, focusTool = "waiting_requests", waiting = emptyList()) } }
+        compose.waitForIdle()
+        compose.onNode(hasText("Menu") and hasClickAction()).assertIsFocused()
     }
 }

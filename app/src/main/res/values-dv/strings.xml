@@ -670,4 +670,14 @@
         <item quantity="one">%d ހަރަކާތް އިމްޕޯޓް ކުރެވިއްޖެ.</item>
         <item quantity="other">%d ހަރަކާތް އިމްޕޯޓް ކުރެވިއްޖެ.</item>
     </plurals>
+<string name="inbox_heading">ތިޔަބޭފުޅާގެ ސަމާލުކަމަށް</string>
+    <string name="inbox_requests_detail">ހުޅުއްވައިގެން ފާސް ނުވަތަ ރަދްދު ކުރައްވާ.</string>
+    <plurals name="inbox_decided">
+        <item quantity="one">ތިޔަބޭފުޅާ ހުށަހެޅުއްވި ބަދަލަށް ޖަވާބު ލިބިއްޖެ</item>
+        <item quantity="other">ތިޔަބޭފުޅާ ހުށަހެޅުއްވި %d ބަދަލަށް ޖަވާބު ލިބިއްޖެ</item>
+    </plurals>
+    <string name="inbox_decided_detail">ފާސްވި: %1$d. ފާސްނުވި: %2$d. "އަހަރެންގެ މަޢުލޫމާތު" ހުޅުއްވައިގެން ބައްލަވާ.</string>
+    <string name="my_details_answered_heading">ޖަވާބު ލިބިފައިވާ</string>
+    <string name="my_details_approved">ފާސްވި: %1$s</string>
+    <string name="my_details_not_approved">ފާސްނުވި: %1$s</string>
 </resources>
