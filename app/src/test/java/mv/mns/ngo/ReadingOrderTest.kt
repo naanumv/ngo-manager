@@ -259,7 +259,7 @@ class ReadingOrderTest {
     fun changesWaitingForApproval() = assertNoReadingGroups {
         mv.mns.ngo.ui.members.RequestsScreen(form,
             listOf(Triple(mv.mns.ngo.data.ChangeRequest("r", "p1", "Aminath", "a@b.mv", mapOf("born" to "2000-01-02"), "waiting", null),
-                Person("p1", "Aminath"), emptyMap())), false, null, { _, _ -> }, {})
+                Person("p1", "Aminath"), emptyMap())), false, null, { _, _ -> }, onBack = {})
     }
 
     @Test
