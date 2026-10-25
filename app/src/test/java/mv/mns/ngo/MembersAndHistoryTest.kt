@@ -26,6 +26,8 @@ import mv.mns.ngo.ui.history.HistoryScreen
 import mv.mns.ngo.ui.members.DetailsState
 import mv.mns.ngo.ui.members.FieldEditScreen
 import mv.mns.ngo.ui.members.MemberDetailsScreen
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -403,5 +405,14 @@ class MembersAndHistoryTest {
         compose.onAllNodesWithText("Change app access").assertCountEquals(0)
         state = AppAccess(null, null) {}
         compose.onNodeWithText("App access: none yet. Add an email address to the record first.").assertExists()
+    }
+
+    @Test
+    fun aLongHistoryScrollsToItsLastEntry_andEachEntryReadsAsOne() {
+        val entries = (1..150).map { HistoryEntry(null, "bvism2010@gmail.com", "member", "member.added", "Member $it", id = "e$it") }
+        compose.setContent { NgoTheme { HistoryScreen(HistoryList.Loaded(entries), onReload = {}, onBack = {}) } }
+        // Only the entries near the screen are built; scrolling brings the last one.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Member 150", substring = true))
+        compose.onNode(hasContentDescription("Member 150", substring = true)).assertExists()
     }
 }

@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,7 +27,9 @@ import mv.mns.ngo.ui.members.reasonName
 import mv.mns.ngo.data.HistoryEntry
 import mv.mns.ngo.data.HistorySource
 import mv.mns.ngo.data.messageForDatabaseError
-import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.LazyPage
+import mv.mns.ngo.ui.block
+import mv.mns.ngo.ui.rowsInSection
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.readAsOne
@@ -65,35 +65,41 @@ fun HistoryArea(source: HistorySource, orgId: String, onBack: () -> Unit) {
  */
 @Composable
 fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) {
-    Page {
-        Text(
-            stringResource(R.string.history_heading),
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
-        )
-        Text(
-            stringResource(R.string.history_intro),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
+    val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+    // A long list: only the entries near the screen are built (LazyPage), so scrolling stays quick.
+    LazyPage {
+        block {
+            Text(
+                stringResource(R.string.history_heading),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
+            )
+        }
+        block {
+            Text(
+                stringResource(R.string.history_intro),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
         when (state) {
-            HistoryList.Loading -> StatusText(stringResource(R.string.working), isError = false)
-            is HistoryList.Problem -> Section {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatusText(stringResource(state.message), isError = true)
-                    Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(R.string.check_again))
+            HistoryList.Loading -> block { StatusText(stringResource(R.string.working), isError = false) }
+            is HistoryList.Problem -> block {
+                Section {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatusText(stringResource(state.message), isError = true)
+                        Button(onClick = onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.check_again))
+                        }
                     }
                 }
             }
             is HistoryList.Loaded ->
                 if (state.list.isEmpty()) {
-                    StatusText(stringResource(R.string.history_none), isError = false)
-                } else Section {
-                    val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
-                    state.list.forEachIndexed { index, entry -> key(entry) {
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    block { StatusText(stringResource(R.string.history_none), isError = false) }
+                } else {
+                    rowsInSection(state.list, key = { index, entry -> entry.id.ifEmpty { "row$index" } }) { entry ->
                         val sentence = historySentence(entry)
                         val time = entry.at?.let { format.format(it) }.orEmpty()
                         Column(
@@ -108,12 +114,13 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
                             Text(sentence, style = MaterialTheme.typography.bodyLarge)
                             Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        }
                     }
                 }
         }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_home))
+        block {
+            OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.back_to_home))
+            }
         }
     }
 }
