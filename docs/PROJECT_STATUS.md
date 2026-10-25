@@ -397,6 +397,28 @@ Working name "NGO Manager"; the final visible name is still open.
           finance officer in Finance; written parts such as the president's message given to a
           person to write, with progress per section), in the organisation's own format; output
           as a Word file and audio.
+       The ministry's sample format (owner sent it 2026-10-25, Dhivehi; it can change any time)
+       has 12 sections, most of which other modules can fill by themselves:
+        1 the association (name, period, registration number and date) -> organisation profile;
+        2 changes to name or office -> written; 3 a statement by a leader -> written;
+        4 executive committee meetings (how many; each: date, how many attended, decisions) and
+        8 general meetings (same, and the annual general meeting) -> a Meetings module;
+        5 changes to the constitution -> written; 6 changes to the executive committee and its
+        current members -> Groups and positions (with their history);
+        7 work towards the objectives, by area (the ministry suggests: social development,
+        education, economic self-reliance, infrastructure, awareness, women, environment,
+        occasions and other) -> Activities by category (these as suggested categories);
+        9 members who joined and who left -> Members (membership history, already recorded);
+        10 money received by source and spent by item, totals and balance -> Finance;
+        11 next year's plans with their budget -> a Plans part (with Finance);
+        12 approval at the general meeting (which meeting, how many members) and signatures of the
+        president, vice president, secretary and treasurer, prepared by / checked by -> positions.
+       So a format is a list of sections, each of a kind (written, activities by category,
+       meetings, members joined and left, committee and changes, finance statement, plans,
+       approval and signatures), with its title and the ministry's help text. Order of work
+       (owner agreed 2026-10-25): modules and groups, then the modules the report needs (meetings,
+       finance with the owner's last-year finance report as the example, plans), then the report
+       module. Until then the activity report stays as it is, improved only by the notes above.
      Then (to agree): features for general members (notices, events and attendance, tasks from the
      executive committee, polls), the member-facing side of the app.
    Known limits: answers outside the members list are read for every member while a filter or the
