@@ -193,7 +193,7 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             partners = list("partners"), places = list("places"), guests = list("guests"),
             form = MemberForm(FormFields.fromStored(doc.get("fields"))),
             importOn = doc.getBoolean("importOn") == true,
-            listParts = (doc.get("listParts") as? List<*>)?.filterIsInstance<String>()?.takeIf { it.isNotEmpty() } ?: DEFAULT_LIST_PARTS
+            listParts = (doc.get("listParts") as? List<*>)?.filterIsInstance<String>()?.takeIf { it.isNotEmpty() } ?: ActivitySettings.DEFAULT_LIST_PARTS
         )
     }
 
