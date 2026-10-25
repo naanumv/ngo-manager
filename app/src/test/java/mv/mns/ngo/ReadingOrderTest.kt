@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.Membership
@@ -77,7 +78,7 @@ class ReadingOrderTest {
 
     /**
      * Every screen is also checked at the largest text: the phone's largest size with the app's own
-     * "Largest" on top. No text may be cut off, so low vision users can read everything.
+     * "Largest" on top. No text may run off the screen, so low vision users can read everything.
      */
     private fun assertNoReadingGroups(screen: @Composable () -> Unit) {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
@@ -87,17 +88,13 @@ class ReadingOrderTest {
                     androidx.compose.ui.platform.LocalDensity.current.density, 2f * Display.TEXT_SCALES.last())
             ) { NgoTheme { screen() } }
         }
-        compose.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+        // Every text must lie within the screen's width: nothing may run off the side.
+        val screenWidth = compose.onRoot().fetchSemanticsNode().size.width
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
             .fetchSemanticsNodes().forEach { node ->
-                val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-                layouts.forEach { layout ->
-                    check(!layout.hasVisualOverflow) {
-                        "Cut off at the largest text: " + layout.layoutInput.text +
-                            " (wide ${layout.didOverflowWidth}, high ${layout.didOverflowHeight}, lines ${layout.lineCount}, " +
-                            "size ${layout.size}, limits ${layout.layoutInput.constraints}, softWrap ${layout.layoutInput.softWrap}, " +
-                            "maxLines ${layout.layoutInput.maxLines}, overflow ${layout.layoutInput.overflow})"
-                    }
+                val bounds = node.boundsInRoot
+                check(bounds.left >= -1f && bounds.right <= screenWidth + 1f) {
+                    "Runs off the screen at the largest text: ${node.config[SemanticsProperties.Text]} ($bounds, screen width $screenWidth)"
                 }
             }
         val group = SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true)

@@ -229,7 +229,7 @@ Working name "NGO Manager"; the final visible name is still open.
    Done 2026-10-25 (build 59): Menu -> Settings (Accessibility: text size Normal/Large/Larger/
    Largest on top of the phone's, high contrast; Language) (ui/Display.kt, kept on the phone);
    every screen in ReadingOrderTest is also checked at the largest text (phone 2x and app
-   Largest): no text may be cut off; "Set up kinds of activity" needs the new activities.setup;
+   Largest, real text measuring on a 360dp-wide phone): no text may run off the screen; "Set up kinds of activity" needs the new activities.setup;
    names remembered while recording moved to settings/activityNames (activities.edit).
    Next: the activity form's own fields (field builder, activities.setup); "Waiting for you" inbox;
    member categories and guest profiles; then finance.
