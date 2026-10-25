@@ -338,7 +338,9 @@ Working name "NGO Manager"; the final visible name is still open.
    - Set up members: owner finds it fine with TalkBack and Jieshuo (Jieshuo scrolls a little less
      smoothly, as in other apps). Keep the move up/down buttons; improve only without losing speed.
    Next: positions with
-   default permissions; member <-> access link by email; "also add to members" on the access form;
+   default permissions; People with access shows who is also a member, with a way to open
+   their record (the link by email itself is built); no "also add to members" on the access form
+   (owner, 2026-10-25: members are added through the member form);
    Google name on first sign-in; owner recovery; import with matching map; website connection and
    notifications; file attachments (storage to be agreed); welcome message to added people.
 4. Update system and Report a problem (from MNS TTS).
