@@ -288,46 +288,30 @@ Working name "NGO Manager"; the final visible name is still open.
      Activity <-> finance link (owner liked it, 2026-10-25): money spent or given for an activity
      (for example charity: an Iftar for Gaza, a water well) is linked to the activity, so the
      annual report shows what was done and what it cost. Build with finance.
-   Noted for the next build after the owner's next suggestions (owner, 2026-10-25):
-   - Faster scrolling (REMIND the owner when he next sends feedback): build only the rows near
-     what is on screen (Compose lazy list) instead of every row at once, as WhatsApp and Telegram
-     do. Try it FIRST on the History screen (activity history: already has the most entries, so
-     the difference is easiest to feel), then the members list. The owner compares each on his
-     phone; kept only if TalkBack and Jieshuo read it as well as now (one focus per row, focus
-     returns to the item opened, headings stay, nothing re-read on live updates). If kept, the
-     other long lists follow.
-   - People with access shows who is also a member (linked by the Email address answer), with a
-     way to open that member's record from there (owner agreed, 2026-10-25; for access managers
-     who may also see members).
-   - Member's page: app access at the top (owner agreed, 2026-10-25). Seen only by people who
-     can see member details AND see or manage access. "See who has access": the status only, as
-     text ("Has access. Can: ..." or "No access yet"). "Manage access": "Has access" is a button
-     to their access entry to change or turn it off, and "No access yet" has a Give access button that opens Add a person with the member's Email address answer filled in. No
-     email in the record: says an email is needed first. Someone with Manage access but no
-     member permissions does not see members, so gives access from People with access as today.
-   - Smart filter and export for members (owner's ideas, 2026-10-25; design below, few steps):
-     Filter on the members list: one "Showing: Current members (23)" button at the top opens a
-     Filter page: Who (Current / Former / Everyone, drop-down) and "Add a condition": choose a
-     question (drop-down), then by its kind: choices -> tick one or more (Android's list with
-     check boxes, like the drop-downs); text -> contains; yes/no -> yes or no; number -> from / to;
-     date -> before / after / between, and for a date of birth "Age from / to" (for example 18 to
-     35). Conditions add up (all must match); each shows as one line ("Island: Hithadhoo,
-     Maradhoo") with Remove; the count is said as it changes ("23 members match").
-     Export page (separate from the list's filter, starts from it): four lines, each a button
-     showing the current choice, defaults ready so Export works in one tap:
-     1. Members: as the list shows now (23), or its own filter (same Filter page);
-     2. Columns: "All columns (12)" - list with check boxes, untick what is not wanted;
-     3. People: "All 23" or "Choose people" (search + check boxes, to skip some);
-     4. Format: Excel (.xlsx), CSV, or Copy as text (for pasting into a message), and Share
-        (WhatsApp, Telegram, email) besides Save.
-     Then one button: "Export 23 members, 3 columns". The last choices are remembered on the
-     phone; "Save as a quick export" keeps a named set (for example "Phone list") for one tap
-     next time. Every export is written in the history (who, how many, which columns), as
-     member data leaving the app should be traceable. Excel files are written by the app itself
-     (no new library). Who may export (owner's decision, 2026-10-25): people who may add and
-     change members (people.edit), for now; today anyone who sees the list can export, so the
-     Export button moves behind people.edit in that build. A separate "Export members"
-     permission can come later if needed.
+   Done 2026-10-25 (builds 73-79), from the owner's notes:
+   - 73: a member's page says their app access (see / manage access; Give app access fills in
+     their email; Back returns to the member); People with access says "Member: <name>" and an
+     entry opens that member's record; selfLinks readable with people.view; Export only with
+     people.edit (owner's decision).
+   - 74: History builds only the entries near the screen (ui/LazyPage.kt: LazyPage, block,
+     rowsInSection). TO CHECK with the owner (TalkBack and Jieshuo): quicker? each entry still one
+     item? anything new heard ("in list")? If kept, the members list and other long lists follow;
+     if not, History goes back to Page.
+   - 75: Who took part: Chosen, Office holders (with position), Often take part (up to 3, like
+     this activity), Everyone else; rows show the members list answers (namesakes told apart);
+     groups fixed when the page opens. settings/officeHolders (member -> position) kept by access
+     managers' phones (data/OfficeHolders.kt), readable by everyone in the organisation.
+   - 77: import Fix (ui/members/ImportFix.kt): Fix row N opens the row as a small form (choices as
+     drop-downs, focus on the problem cell), saving checks again and moves focus to the next
+     problem row; unknown columns matched to a question by drop-down; members: "a different
+     person with the same name"; activities: "Who is <name>?" (namesakes first, with their list
+     answers) or leave the name out. Never guesses.
+   - 79: members filter (data/MemberFilter.kt, ui/members/MemberFilterScreens.kt; Current members
+     by default) and export page (ui/members/ExportScreens.kt, data/ExportStore.kt; Excel written
+     by Xlsx.write, CSV, copy as text; save or share through FileProvider (cache/shared only);
+     last choices and quick exports on the phone; history "members.exported").
+   Known limits: answers outside the members list are read for every member while a filter or the
+   export needs them (one read per member; fine for an NGO's size, cache later if needed).
    - Offer for the same time (not yet agreed): Telegram-style offline - show the last copy kept on
      the phone with a quiet "Waiting for internet" line, instead of the one-time "no internet".
    Planned before (owner, 2026-10-25): permissions as levels, each including the ones below:
