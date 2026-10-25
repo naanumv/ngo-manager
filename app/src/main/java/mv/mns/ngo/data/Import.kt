@@ -84,8 +84,8 @@ object MemberImport {
         Regex("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$") to listOf(1, 2, 3),
         Regex("^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})$") to listOf(3, 2, 1)
     )
-    private val YES = setOf("yes", "y", "true", "1")
-    private val NO = setOf("no", "n", "false", "0")
+    internal val YES = setOf("yes", "y", "true", "1")
+    internal val NO = setOf("no", "n", "false", "0")
 
     /**
      * [nameColumns] and [activeColumns]: the accepted names of the full name and "active member"
@@ -253,7 +253,7 @@ object MemberImport {
     }
 
     /** The answer as stored, or the problem with it (its line is filled in by the caller). */
-    private fun convert(form: MemberForm, field: FormField, raw: String, answers: Map<String, Any>, yes: Set<String>, no: Set<String>): Any? =
+    internal fun convert(form: MemberForm, field: FormField, raw: String, answers: Map<String, Any>, yes: Set<String>, no: Set<String>): Any? =
         when (field.type) {
             FieldType.YesNo -> when (raw.lowercase()) {
                 in yes -> true
@@ -269,7 +269,7 @@ object MemberImport {
         }
 
     /** Fields ordered so that every field comes after the fields it depends on. */
-    private fun byDependency(form: MemberForm): List<FormField> {
+    internal fun byDependency(form: MemberForm): List<FormField> {
         fun depth(field: FormField, seen: Set<String> = emptySet()): Int =
             if (field.id in seen) 0
             else listOfNotNull(field.showWhenField, field.choicesFrom).mapNotNull { form.field(it) }
@@ -323,5 +323,94 @@ object MemberExport {
         }
         // The mark at the start tells Excel the file is UTF-8, so Dhivehi names show correctly.
         return "\uFEFF" + lines.joinToString("\r\n") + "\r\n"
+    }
+}
+
+/**
+ * Column names an activities table may use, in every language the app speaks (lower case), and
+ * the words for kinds and involvement as the person's language says them (lower case -> stored).
+ */
+data class ActivityColumns(
+    val date: Set<String>, val kind: Set<String>, val involvement: Set<String>, val partners: Set<String>,
+    val place: Set<String>, val members: Set<String>, val guests: Set<String>, val series: Set<String>,
+    val title: Set<String>, val notes: Set<String>,
+    val kindWords: Map<String, String>, val involvementWords: Map<String, String>
+)
+
+/** One activity ready to import, from row [line]. */
+data class ActivityRow(val line: Int, val activity: Activity)
+
+data class ActivityImportCheck(val ready: List<ActivityRow>, val problems: List<ImportProblem>, val unusedColumns: List<String>, val missingColumns: List<String>)
+
+/**
+ * Checks a table of activities before anything is saved, as member import does: dates, kinds and
+ * involvement must be understood; members who took part must be found in the register by name (a
+ * name that matches no member, or several, is listed); several partners, members or guests in one
+ * cell are separated by ";" (or ","); the organisation's own questions are checked like the form.
+ */
+object ActivityImport {
+    private fun split(cell: String): List<String> = cell.split(';', ',').map { it.trim() }.filter { it.isNotEmpty() }
+
+    fun check(
+        settings: ActivitySettings,
+        table: List<List<String>>,
+        members: List<Person>,
+        columns: ActivityColumns,
+        yes: Set<String> = MemberImport.YES,
+        no: Set<String> = MemberImport.NO
+    ): ActivityImportCheck {
+        val header = table.firstOrNull().orEmpty().map { it.trim() }
+        fun at(names: Set<String>) = header.indexOfFirst { it.lowercase() in names }
+        val dateAt = at(columns.date); val kindAt = at(columns.kind); val involvementAt = at(columns.involvement)
+        val partnersAt = at(columns.partners); val placeAt = at(columns.place); val membersAt = at(columns.members)
+        val guestsAt = at(columns.guests); val seriesAt = at(columns.series); val titleAt = at(columns.title); val notesAt = at(columns.notes)
+        val form = settings.form
+        val fieldAt = form.inUse.associateWith { f -> header.indexOfFirst { it.equals(f.label.trim(), ignoreCase = true) } }.filterValues { it >= 0 }
+        val used = setOf(dateAt, kindAt, involvementAt, partnersAt, placeAt, membersAt, guestsAt, seriesAt, titleAt, notesAt) + fieldAt.values
+        val unused = header.filterIndexed { i, h -> i !in used && h.isNotEmpty() }
+        val missing = listOfNotNull(columns.date.firstOrNull().takeIf { dateAt < 0 }, columns.kind.firstOrNull().takeIf { kindAt < 0 })
+        if (missing.isNotEmpty()) return ActivityImportCheck(emptyList(), emptyList(), unused, missing)
+
+        val ready = mutableListOf<ActivityRow>()
+        val problems = mutableListOf<ImportProblem>()
+        table.drop(1).forEachIndexed { index, cells ->
+            val line = index + 2
+            fun cell(i: Int) = if (i < 0) "" else cells.getOrNull(i)?.trim().orEmpty()
+            val rowProblems = mutableListOf<ImportProblem>()
+            val date = MemberImport.date(cell(dateAt))
+            if (date == null) rowProblems += ImportProblem(line, R.string.import_problem_date, listOf(header[dateAt], cell(dateAt)))
+            val kindText = cell(kindAt)
+            val kind = columns.kindWords[kindText.lowercase()] ?: settings.allKinds.firstOrNull { it.equals(kindText, ignoreCase = true) }
+            if (kind == null) rowProblems += ImportProblem(line, R.string.import_problem_choice, listOf(header[kindAt], kindText))
+            val involvementText = cell(involvementAt)
+            val involvement = if (involvementText.isEmpty()) Activity.HELD else columns.involvementWords[involvementText.lowercase()]
+            if (involvement == null) rowProblems += ImportProblem(line, R.string.import_problem_choice, listOf(header[involvementAt], involvementText))
+            val people = split(cell(membersAt)).mapNotNull { name ->
+                val found = members.filter { it.name.trim().equals(name, ignoreCase = true) }
+                when (found.size) {
+                    1 -> ActivityMember(found[0].id, found[0].name)
+                    0 -> { rowProblems += ImportProblem(line, R.string.import_problem_unknown_member, listOf(name)); null }
+                    else -> { rowProblems += ImportProblem(line, R.string.import_problem_many_named, listOf(name)); null }
+                }
+            }
+            val answers = mutableMapOf<String, Any>()
+            for (field in MemberImport.byDependency(form)) {
+                if (!form.shows(field, answers)) continue
+                val raw = fieldAt[field]?.let { cell(it) }.orEmpty()
+                if (raw.isEmpty()) {
+                    if (field.required && field.type != FieldType.YesNo) rowProblems += ImportProblem(line, R.string.import_problem_required, listOf(field.label))
+                    continue
+                }
+                val value = MemberImport.convert(form, field, raw, answers, yes, no)
+                if (value is ImportProblem) rowProblems += value.copy(line = line) else if (value != null) answers[field.id] = value
+            }
+            if (rowProblems.isNotEmpty()) { problems += rowProblems; return@forEachIndexed }
+            ready += ActivityRow(line, Activity(
+                id = "", date = date!!, kind = kind!!, involvement = involvement!!, title = cell(titleAt),
+                partners = split(cell(partnersAt)), place = cell(placeAt), members = people.distinctBy { it.id },
+                guests = split(cell(guestsAt)), series = cell(seriesAt), notes = cell(notesAt), values = answers
+            ))
+        }
+        return ActivityImportCheck(ready, problems, unused, emptyList())
     }
 }

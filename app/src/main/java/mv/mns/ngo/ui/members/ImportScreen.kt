@@ -278,7 +278,7 @@ private fun UpdateRows(form: MemberForm, updates: List<MemberUpdate>) {
 
 /** Each problem as one line: "Row 5: Island: Hithadu is not one of the choices." */
 @Composable
-private fun ProblemRows(problems: List<ImportProblem>) {
+internal fun ProblemRows(problems: List<ImportProblem>) {
     if (problems.isEmpty()) return
     Section {
         Column {
@@ -295,6 +295,6 @@ private fun ProblemRows(problems: List<ImportProblem>) {
 }
 
 @Composable
-private fun Paragraph(text: String) {
+internal fun Paragraph(text: String) {
     Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
 }

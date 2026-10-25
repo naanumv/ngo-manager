@@ -525,7 +525,7 @@
     <string name="history_activity_added">%1$s recorded the activity %2$s.</string>
     <string name="history_activity_changed">%1$s changed the activity %2$s.</string>
     <string name="history_activity_deleted">%1$s removed the activity %2$s.</string>
-    <string name="history_activity_kinds">%1$s changed the kinds of activity.</string>
+    <string name="history_activity_kinds">%1$s changed the activities set-up.</string>
     <plurals name="activity_people">
         <item quantity="one">%d person</item>
         <item quantity="other">%d people</item>
@@ -627,7 +627,6 @@
     </plurals>
     <string name="perm_activities_setup_title">Set up activities</string>
     <string name="perm_activities_setup_description">Kinds of activity, and the activity form. Includes seeing activities.</string>
-    <string name="activity_kinds_setup">Set up kinds of activity</string>
     <string name="settings_heading">Settings</string>
     <string name="settings_accessibility">Accessibility</string>
     <string name="settings_text_size">Text size</string>
@@ -644,4 +643,32 @@
     <string name="activities_year">Year</string>
     <string name="activities_all_years">All years</string>
     <string name="activities_none_in_year">No activities recorded in %1$s.</string>
+    <string name="activity_more_heading">More details</string>
+    <string name="activity_setup_heading">Set up activities</string>
+    <string name="activity_kinds_save">Save the kinds</string>
+    <string name="activity_questions_heading">Your own questions</string>
+    <string name="activity_questions_intro">Asked after the usual parts, with every kind of answer, like the member form. Date, kind, partners, place, people and series are always asked, because reports rely on them.</string>
+    <string name="activity_add_question">Add a question</string>
+    <string name="activity_import_title">Allow importing activities</string>
+    <string name="activity_import_description">Shows Import activities on the activities list, for people who may record them. Turn it off when you\'re done.</string>
+    <string name="activity_import_heading">Import activities</string>
+    <string name="activity_import_intro">Use an Excel or CSV file, or paste rows copied from a spreadsheet. The first row holds the column names. Date and kind are needed; put several partners, members or guests in one cell separated by ;. Members are found in the register by their full name.</string>
+    <string name="activity_import_missing">The table needs these columns: %1$s. Check the first row.</string>
+    <string name="import_problem_unknown_member">No member is called %1$s. Check the spelling, or add them to the register first.</string>
+    <string name="import_problem_many_named">Several members are called %1$s. Choose the member after importing.</string>
+    <string name="history_activity_setup_what">%1$s changed the activities set-up: %2$s.</string>
+    <string name="history_detail_kinds">changed the kinds of activity</string>
+    <string name="history_activities_imported">%1$s imported %2$s activities.</string>
+    <plurals name="activity_import_ready">
+        <item quantity="one">%d activity is ready to import.</item>
+        <item quantity="other">%d activities are ready to import.</item>
+    </plurals>
+    <plurals name="activity_import_button">
+        <item quantity="one">Import %d activity</item>
+        <item quantity="other">Import %d activities</item>
+    </plurals>
+    <plurals name="activity_imported">
+        <item quantity="one">Imported %d activity.</item>
+        <item quantity="other">Imported %d activities.</item>
+    </plurals>
 </resources>

@@ -233,10 +233,18 @@ Working name "NGO Manager"; the final visible name is still open.
    names remembered while recording moved to settings/activityNames (activities.edit).
    Next: the activity form's own fields (field builder, activities.setup); "Waiting for you" inbox;
    member categories and guest profiles; then finance.
-   Done 2026-10-25 (build 63): permissions as levels (Permission.includes / withIncluded; saved lists
+   Done 2026-10-25 (build 65): permissions as levels (Permission.includes / withIncluded; saved lists
    hold the included ones, which the rules check; ticked and fixed with "Included in: ..."; same on
    Who can do what); clearer labels; "Make activity reports" (activities.report) for the report
    button, now at the fixed top; the activities list shows this year, with a Year drop-down.
+   Done 2026-10-25 (build 66): Set up activities (activities.setup): kinds, the organisation's own
+   questions on the activity form (the same field builder and storage as members: FormFields; no
+   members list or unique answers there), and "Allow importing activities"; answers kept in
+   activities/{id}.values and shown on the activity's page; import activities (data/Import.kt
+   ActivityImport, ui/activities/ActivityImportScreen.kt): Excel/CSV/pasted, column names in the
+   app's language or English, members found by full name (unknown or several listed), checked
+   before saving; one history entry.
+   Next: Fix problem rows inside the app (members and activities); "Waiting for you" inbox.
    Planned before (owner, 2026-10-25): permissions as levels, each including the ones below:
    Members: see the list < see details < add and change < delete records added by mistake (includes
    add and change); likewise See activities < Record activities, See who has access < Manage access.

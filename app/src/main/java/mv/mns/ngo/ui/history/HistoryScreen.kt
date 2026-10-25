@@ -119,6 +119,7 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
 private fun detailName(detail: String): String = when {
     detail == "@name" -> stringResource(R.string.member_name)
     detail == "@reasons" -> stringResource(R.string.history_detail_reasons)
+    detail == "@kinds" -> stringResource(R.string.history_detail_kinds)
     detail.startsWith("@request:") -> stringResource(R.string.history_detail_request, detail.removePrefix("@request:"))
     detail.startsWith("@reason:") -> stringResource(R.string.history_detail_reason, reasonName(detail.removePrefix("@reason:")))
     detail == "@order" -> stringResource(R.string.history_detail_order)
@@ -160,7 +161,10 @@ fun historySentence(entry: HistoryEntry): String {
         "activity.added" -> stringResource(R.string.history_activity_added, who, about)
         "activity.changed" -> stringResource(R.string.history_activity_changed, who, about)
         "activity.deleted" -> stringResource(R.string.history_activity_deleted, who, about)
-        "activity.kinds" -> stringResource(R.string.history_activity_kinds, who)
+        "activity.kinds" ->
+            if (entry.details.isEmpty()) stringResource(R.string.history_activity_kinds, who)
+            else stringResource(R.string.history_activity_setup_what, who, entry.details.map { detailName(it) }.joinToString("; "))
+        "activities.imported" -> stringResource(R.string.history_activities_imported, who, about)
         "member.rejoined" -> stringResource(R.string.history_member_rejoined, who, about)
         "form.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_form_changed, who)

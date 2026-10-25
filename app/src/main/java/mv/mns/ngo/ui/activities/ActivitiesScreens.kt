@@ -36,6 +36,19 @@ import mv.mns.ngo.data.ActivityMember
 import mv.mns.ngo.data.ActivityRules
 import mv.mns.ngo.data.ActivitySettings
 import mv.mns.ngo.data.Person
+import mv.mns.ngo.data.FieldInput
+import mv.mns.ngo.data.FieldType
+import mv.mns.ngo.data.FormField
+import mv.mns.ngo.ui.ChoicePage
+import mv.mns.ngo.ui.Countries
+import mv.mns.ngo.ui.InputFocus
+import mv.mns.ngo.ui.members.FieldAnswer
+import mv.mns.ngo.ui.members.FieldRows
+import mv.mns.ngo.ui.members.DetailsList
+import mv.mns.ngo.data.MemberForm
+import mv.mns.ngo.ui.members.answersSaver
+import mv.mns.ngo.ui.members.asAnswer
+import androidx.compose.runtime.mutableStateMapOf
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.Dates
@@ -118,7 +131,9 @@ fun ActivitiesListScreen(
     onKinds: () -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit,
-    onReport: (() -> Unit)? = null
+    onReport: (() -> Unit)? = null,
+    /** Shown only while the organisation allows importing, to people who may record activities. */
+    onImport: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which year is shown: this year unless the person chooses another, or all years.
@@ -195,9 +210,14 @@ fun ActivitiesListScreen(
                 }
             }
         }
+        if (onImport != null) {
+            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.activity_import_heading))
+            }
+        }
         if (canSetUp) {
             OutlinedButton(onClick = onKinds, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.activity_kinds_setup))
+                Text(stringResource(R.string.activity_setup_heading))
             }
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -224,7 +244,9 @@ fun ActivityDetailsScreen(
     onEdit: () -> Unit,
     onRepeat: () -> Unit,
     onDelete: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** The organisation's own questions, to show their answers. */
+    form: MemberForm = MemberForm(emptyList())
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Page(top = { Heading(activity.title.ifBlank { kindName(activity.kind) }) }) {
@@ -252,6 +274,10 @@ fun ActivityDetailsScreen(
                     Text(value, style = MaterialTheme.typography.bodyLarge)
                 }
             }
+        }
+        if (activity.values.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.activity_more_heading))
+            DetailsList(form, activity.values)
         }
         if (canEdit) {
             Button(onClick = onEdit, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.activity_change)) }
@@ -322,6 +348,28 @@ fun ActivityEditScreen(
     var kindError by remember { mutableStateOf(false) }
     var suggested by remember { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    // The organisation's own questions, answered like the member form's.
+    val form = settings.form
+    val answers = rememberSaveable(saver = answersSaver) {
+        mutableStateMapOf<String, Any?>().apply { start?.values?.forEach { (id, value) -> put(id, asAnswer(value)) } }
+    }
+    val fieldErrors = remember { mutableStateMapOf<String, Int>() }
+    val fieldFocus = remember { mutableMapOf<String, InputFocus>() }
+    var pickingField by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickedField by remember { mutableStateOf<String?>(null) }
+    val fieldPickFocus = remember { FocusRequester() }
+
+    fun answer(field: FormField, value: Any?) {
+        answers[field.id] = value
+        fieldErrors.remove(field.id)
+        // A choice the new answer no longer offers (an island of another atoll) is cleared.
+        repeat(form.inUse.size) {
+            form.inUse.filter { it.choicesFrom != null }.forEach { other ->
+                val chosen = answers[other.id] as? String
+                if (!chosen.isNullOrEmpty() && chosen !in form.options(other, answers)) answers.remove(other.id)
+            }
+        }
+    }
     var backFromPicking by remember { mutableStateOf(false) }
     val pickFocus = remember { FocusRequester() }
 
@@ -347,6 +395,15 @@ fun ActivityEditScreen(
         }
     }
 
+    pickingField?.let { id -> form.field(id) }?.let { field ->
+        val options = if (field.type == FieldType.Country) Countries.all() else form.options(field, answers).map { it to it }
+        BackHandler { pickedField = field.id; pickingField = null }
+        ChoicePage(field.label, options, answers[field.id] as? String, if (field.required) null else stringResource(R.string.field_not_chosen),
+            onPick = { answer(field, it.ifEmpty { null }); pickedField = field.id; pickingField = null },
+            onCancel = { pickedField = field.id; pickingField = null })
+        return
+    }
+
     if (picking && members != null) {
         BackHandler { picking = false; backFromPicking = true }
         MemberPickPage(members, chosenIds, onDone = { chosenIds = it; picking = false; backFromPicking = true })
@@ -355,7 +412,14 @@ fun ActivityEditScreen(
 
     fun save() {
         kindError = kind.isEmpty()
+        fieldErrors.clear()
+        val asked = form.inUse.filter { form.shows(it, answers) }
+        asked.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { fieldErrors[field.id] = it } }
         if (kindError) return
+        if (fieldErrors.isNotEmpty()) {
+            asked.firstOrNull { it.id in fieldErrors && it.id in fieldFocus }?.let { fieldFocus[it.id]?.request() }
+            return
+        }
         val byId = (members.orEmpty().map { ActivityMember(it.id, it.name) } + start?.members.orEmpty()).associateBy { it.id }
         onSave(Activity(
             id = start?.id.orEmpty(),
@@ -368,7 +432,8 @@ fun ActivityEditScreen(
             members = chosenIds.mapNotNull { byId[it] },
             guests = guests,
             series = series.trim(),
-            notes = notes.trim()
+            notes = notes.trim(),
+            values = asked.associate { it.id to FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! }
         ))
     }
 
@@ -482,6 +547,28 @@ fun ActivityEditScreen(
             }
         }
 
+        // The organisation's own questions (Set up activities), with every kind of answer and condition.
+        val ownFields = form.inUse.filter { form.shows(it, answers) }
+        if (ownFields.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.activity_more_heading))
+            ownFields.forEach { field ->
+                Section {
+                    Column(Modifier.padding(vertical = 8.dp)) {
+                        FieldAnswer(
+                            field = field,
+                            options = form.options(field, answers),
+                            value = answers[field.id],
+                            error = fieldErrors[field.id]?.let { stringResource(it) },
+                            enabled = !busy,
+                            focus = fieldFocus.getOrPut(field.id) { InputFocus() },
+                            pickModifier = if (field.id == pickedField) Modifier.focusRequester(fieldPickFocus) else Modifier,
+                            onPick = { pickingField = field.id }
+                        ) { answer(field, it) }
+                    }
+                }
+            }
+        }
+
         Section {
             DropDownChoice(
                 stringResource(R.string.activity_series),
@@ -516,7 +603,7 @@ fun ActivityEditScreen(
             }
         }
 
-        if (kindError) StatusText(stringResource(R.string.member_check_answers), isError = true)
+        if (kindError || fieldErrors.isNotEmpty()) StatusText(stringResource(R.string.member_check_answers), isError = true)
         Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (isNew) R.string.access_add_button else R.string.access_save_button))
         }
@@ -529,6 +616,7 @@ fun ActivityEditScreen(
         }
     }
     LaunchedEffect(backFromPicking) { if (backFromPicking) runCatching { pickFocus.requestFocus() } }
+    LaunchedEffect(pickedField) { if (pickedField != null) runCatching { fieldPickFocus.requestFocus() } }
 }
 
 /** Choosing who took part: active members as checkboxes, with a search; former members after them. */
@@ -562,20 +650,51 @@ private fun MemberPickPage(members: List<Person>, chosen: List<String>, onDone: 
     }
 }
 
-/** The organisation's kinds of activity: the ready-made ones, and its own, one per line. */
+/**
+ * Setting up activities (activities.setup): the organisation's own kinds of activity, its own
+ * questions on the activity form (the same field builder as the member form, asked after the core
+ * parts the reports rely on), and whether importing activities is offered.
+ */
 @Composable
-fun ActivityKindsScreen(settings: ActivitySettings, busy: Boolean, notice: Notice?, onSave: (List<String>) -> Unit, onBack: () -> Unit) {
-    var own by rememberSaveable { mutableStateOf(settings.kinds.joinToString("\n")) }
-    Page(top = { Heading(stringResource(R.string.activity_kinds_heading)) }) {
+fun ActivitySetupScreen(
+    settings: ActivitySettings,
+    busy: Boolean,
+    notice: Notice?,
+    focusField: String?,
+    onKinds: (List<String>) -> Unit,
+    onField: (FormField?) -> Unit,
+    onMove: (FormField, Int) -> Unit,
+    onImportOn: (Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    var own by rememberSaveable(settings.kinds) { mutableStateOf(settings.kinds.joinToString("\n")) }
+    Page(top = { Heading(stringResource(R.string.activity_setup_heading)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
+            notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
+        }
+        SectionTitle(stringResource(R.string.activity_kinds_heading))
         Text(stringResource(R.string.activity_kinds_ready, ActivitySettings.READY_KINDS.map { kindName(it) }.joinToString(", ")),
             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         TextInput(own, { own = it }, stringResource(R.string.activity_kinds_own), kind = InputKind.Lines,
             help = stringResource(R.string.activity_kinds_own_help), enabled = !busy)
-        Button(onClick = { onSave(own.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()) }, enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.access_save_button)) }
-        when {
-            busy -> StatusText(stringResource(R.string.working), isError = false)
-            notice != null -> StatusText(notice.spoken(), notice.isError)
+        OutlinedButton(onClick = { onKinds(own.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()) }, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.activity_kinds_save)) }
+
+        SectionTitle(stringResource(R.string.activity_questions_heading))
+        Text(stringResource(R.string.activity_questions_intro), style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 4.dp))
+        if (settings.form.inUse.isNotEmpty()) {
+            FieldRows(settings.form, busy, focusField, onField, onMove, forMembers = false)
+        }
+        Button(onClick = { onField(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.activity_add_question))
+        }
+
+        SectionTitle(stringResource(R.string.import_heading))
+        Section {
+            CheckRow(stringResource(R.string.activity_import_title), stringResource(R.string.activity_import_description),
+                settings.importOn, !busy, onImportOn)
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_activities))

@@ -31,7 +31,9 @@ private sealed interface Place {
     data object List : Place
     data class Details(val activity: Activity) : Place
     data class Edit(val start: Activity?) : Place
-    data object Kinds : Place
+    data object Setup : Place
+    data object Import : Place
+    data class Field(val field: mv.mns.ngo.data.FormField?) : Place
     data object Report : Place
 }
 
@@ -60,6 +62,8 @@ fun ActivitiesArea(
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
+    var focusField by remember { mutableStateOf<String?>(null) }
+    var importResult by remember { mutableStateOf<mv.mns.ngo.data.ImportResult?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(reload) {
@@ -98,10 +102,11 @@ fun ActivitiesArea(
                 state = state, canEdit = canEdit, canSetUp = canSetUp, notice = notice, returnTo = returnTo,
                 onAdd = { go(Place.Edit(null)) },
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
-                onKinds = { go(Place.Kinds) },
+                onKinds = { focusField = null; go(Place.Setup) },
                 onReload = { state = ActivitiesList.Loading; reload++ },
                 onBack = onBack,
-                onReport = if (membership.can(Permission.ReportActivities.id)) ({ go(Place.Report) }) else null
+                onReport = if (membership.can(Permission.ReportActivities.id)) ({ go(Place.Report) }) else null,
+                onImport = if (canEdit && settings.importOn) ({ importResult = null; go(Place.Import) }) else null
             )
         }
         is Place.Details -> {
@@ -114,7 +119,8 @@ fun ActivitiesArea(
                     go(Place.Edit(ActivityRules.repeat(shown.activity, Dates.toStored(now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)))))
                 },
                 onDelete = { run(R.string.activity_deleted, { source.delete(orgId, shown.activity, actor) }) { returnTo = null; place = Place.List } },
-                onBack = { go(Place.List) }
+                onBack = { go(Place.List) },
+                form = settings.form
             )
         }
         is Place.Edit -> {
@@ -136,11 +142,49 @@ fun ActivitiesArea(
             BackHandler { go(Place.List) }
             ReportScreen(all, settings.allKinds, membership.name.orEmpty(), onBack = { go(Place.List) })
         }
-        Place.Kinds -> {
+        Place.Import -> {
             BackHandler(enabled = !busy) { go(Place.List) }
-            ActivityKindsScreen(settings, busy, notice,
-                onSave = { kinds -> run(R.string.access_saved, { source.saveKinds(orgId, settings, kinds, actor) }) { settings = settings.copy(kinds = kinds) } },
+            ActivityImportScreen(settings, members.orEmpty(), busy, importResult,
+                onImport = { rows ->
+                    busy = true
+                    importResult = null
+                    scope.launch {
+                        importResult = source.importActivities(orgId, rows, settings, actor)
+                        busy = false
+                        reload++
+                    }
+                },
                 onBack = { go(Place.List) })
+        }
+        Place.Setup -> {
+            BackHandler(enabled = !busy) { go(Place.List) }
+            fun saveSetup(after: ActivitySettings, success: Int = R.string.access_saved, then: () -> Unit = {}) =
+                run(success, { source.saveSetup(orgId, settings, after, actor) }) { settings = after; then() }
+            ActivitySetupScreen(
+                settings = settings, busy = busy, notice = notice, focusField = focusField,
+                onKinds = { kinds -> saveSetup(settings.copy(kinds = kinds)) },
+                onField = { go(Place.Field(it)) },
+                onMove = { field, by -> focusField = field.id; saveSetup(settings.copy(form = settings.form.move(field.id, by)), R.string.setup_moved) },
+                onImportOn = { on -> saveSetup(settings.copy(importOn = on)) },
+                onBack = { go(Place.List) }
+            )
+        }
+        is Place.Field -> {
+            val back = { focusField = shown.field?.id; go(Place.Setup) }
+            BackHandler(enabled = !busy, onBack = back)
+            mv.mns.ngo.ui.members.FieldEditScreen(
+                form = settings.form, existing = shown.field, canMoveAnswers = false, busy = busy, notice = notice,
+                onSave = { field ->
+                    val after = settings.copy(form = settings.form.withField(field))
+                    run(R.string.access_saved, { source.saveSetup(orgId, settings, after, actor) }) {
+                        settings = after
+                        focusField = field.id.takeIf { !field.retired }
+                        place = Place.Setup
+                    }
+                },
+                onCancel = back,
+                forMembers = false
+            )
         }
     }
 }

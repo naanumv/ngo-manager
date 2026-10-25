@@ -345,19 +345,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             if (toList.isNotEmpty() || toPrivate.isNotEmpty()) moveAnswers(orgId, toList, toPrivate, actor)
             db.batch()
                 .set(formDoc(orgId), mapOf(
-                    "fields" to after.fields.map { field ->
-                        mapOf(
-                            "id" to field.id, "label" to field.label, "type" to field.type.id,
-                            "required" to field.required, "inList" to field.inList,
-                            "choices" to field.choices, "retired" to field.retired,
-                            "unique" to field.unique,
-                            "showWhenField" to field.showWhenField, "showWhenValue" to field.showWhenValue,
-                            "choicesFrom" to field.choicesFrom,
-                            "linkText" to field.linkText,
-                            // A list, not a map, so the groups keep the order the admin entered.
-                            "choiceGroups" to field.choiceGroups.map { (group, choices) -> mapOf("group" to group, "choices" to choices) }
-                        )
-                    },
+                    "fields" to FormFields.toStored(after.fields),
                     "sortBy" to after.sortBy,
                     "importOn" to after.importOn,
                     "nameCheck" to after.nameCheck,
@@ -508,26 +496,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     }
 
     private fun readForm(doc: DocumentSnapshot): MemberForm {
-        @Suppress("UNCHECKED_CAST")
-        val fields = (doc.get("fields") as? List<Map<String, Any?>>).orEmpty().map {
-            FormField(
-                id = it["id"] as? String ?: FormField.newId(),
-                label = it["label"] as? String ?: "",
-                type = FieldType.byId(it["type"] as? String),
-                required = it["required"] == true,
-                inList = it["inList"] == true,
-                choices = (it["choices"] as? List<*>).orEmpty().filterIsInstance<String>(),
-                retired = it["retired"] == true,
-                unique = it["unique"] == true,
-                showWhenField = it["showWhenField"] as? String,
-                showWhenValue = it["showWhenValue"] as? String,
-                choicesFrom = it["choicesFrom"] as? String,
-                linkText = it["linkText"] as? String ?: "",
-                choiceGroups = (it["choiceGroups"] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
-                    .mapNotNull { g -> (g["group"] as? String)?.let { name -> name to (g["choices"] as? List<*>).orEmpty().filterIsInstance<String>() } }
-                    .toMap(LinkedHashMap())
-            )
-        }
+        val fields = FormFields.fromStored(doc.get("fields"))
         return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME, importOn = doc.getBoolean("importOn") == true,
             nameCheck = doc.getBoolean("nameCheck") != false,
             leaveReasons = (doc.get("leaveReasons") as? List<*>).orEmpty().filterIsInstance<String>())

@@ -25,7 +25,9 @@ data class Activity(
     val members: List<ActivityMember> = emptyList(),
     val guests: List<String> = emptyList(),
     val series: String = "",
-    val notes: String = ""
+    val notes: String = "",
+    /** Answers to the organisation's own questions on the activity form, by field id. */
+    val values: Map<String, Any> = emptyMap()
 ) {
     companion object {
         const val HELD = "held"
@@ -42,7 +44,11 @@ data class ActivitySettings(
     val kinds: List<String> = emptyList(),
     val partners: List<String> = emptyList(),
     val places: List<String> = emptyList(),
-    val guests: List<String> = emptyList()
+    val guests: List<String> = emptyList(),
+    /** The organisation's own questions, asked after the core ones (date, kind, partners...). */
+    val form: MemberForm = MemberForm(emptyList()),
+    /** Import activities is offered (to people who may record them) only while this is on. */
+    val importOn: Boolean = false
 ) {
     val allKinds: List<String> get() = READY_KINDS + kinds
 
@@ -128,7 +134,8 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             },
             guests = (doc.get("guests") as? List<*>).orEmpty().filterIsInstance<String>(),
             series = doc.getString("series").orEmpty(),
-            notes = doc.getString("notes").orEmpty()
+            notes = doc.getString("notes").orEmpty(),
+            values = (doc.get("values") as? Map<String, Any>).orEmpty()
         )
     }
 
@@ -142,7 +149,12 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
         val names = namesDoc(orgId).get(Source.SERVER).await()
         // Names recorded before they had their own place are still read from the settings.
         fun list(key: String) = ((names.get(key) ?: doc.get(key)) as? List<*>).orEmpty().filterIsInstance<String>()
-        ActivitySettings((doc.get("kinds") as? List<*>).orEmpty().filterIsInstance<String>(), list("partners"), list("places"), list("guests"))
+        ActivitySettings(
+            kinds = (doc.get("kinds") as? List<*>).orEmpty().filterIsInstance<String>(),
+            partners = list("partners"), places = list("places"), guests = list("guests"),
+            form = MemberForm(FormFields.fromStored(doc.get("fields"))),
+            importOn = doc.getBoolean("importOn") == true
+        )
     }
 
     /** Adds ([activity] id empty) or changes an activity, remembers its partner and place, and records it in the history. */
@@ -163,6 +175,7 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                 "guests" to activity.guests,
                 "series" to activity.series.trim(),
                 "notes" to activity.notes.trim(),
+                "values" to activity.values,
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
@@ -177,6 +190,38 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
         ActionResult.Done
     }
 
+    /**
+     * Adds checked activities ([ActivityImport]) in batches, remembers their partners, places and
+     * guests, and records one history entry with how many were imported.
+     */
+    suspend fun importActivities(orgId: String, rows: List<ActivityRow>, settings: ActivitySettings, actor: Actor): ImportResult = try {
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        var names = settings
+        rows.chunked(400).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { row ->
+                val a = row.activity
+                names = names.remembering(a)
+                batch.set(activities(orgId).document(), mapOf(
+                    "date" to a.date, "kind" to a.kind, "involvement" to a.involvement, "title" to a.title,
+                    "partners" to a.partners, "place" to a.place,
+                    "members" to a.members.map { mapOf("id" to it.id, "name" to it.name) }, "memberIds" to a.members.map { it.id },
+                    "guests" to a.guests, "series" to a.series, "notes" to a.notes, "values" to a.values,
+                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+                ))
+            }
+            batch.commit().await()
+        }
+        db.batch()
+            .set(namesDoc(orgId), mapOf("partners" to names.partners, "places" to names.places, "guests" to names.guests,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "activities.imported", rows.size.toString()))
+            .commit().await()
+        ImportResult(rows.size, emptyList(), null)
+    } catch (error: Exception) {
+        ImportResult(0, emptyList(), messageForDatabaseError(error))
+    }
+
     /** Removes an activity recorded by mistake, with a history entry. */
     suspend fun delete(orgId: String, activity: Activity, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch()
@@ -187,11 +232,16 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
         ActionResult.Done
     }
 
-    /** Saves the organisation's own kinds of activity. */
-    suspend fun saveKinds(orgId: String, settings: ActivitySettings, kinds: List<String>, actor: Actor): ActionResult = attempt(orgId, actor) {
+    /** Saves the activities set-up: the organisation's own kinds, its own questions, and whether import is offered. */
+    suspend fun saveSetup(orgId: String, before: ActivitySettings, after: ActivitySettings, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch()
-            .set(settingsDoc(orgId), mapOf("kinds" to kinds, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
-            .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "activity.kinds", null))
+            .set(settingsDoc(orgId), mapOf(
+                "kinds" to after.kinds, "fields" to FormFields.toStored(after.form.fields), "importOn" to after.importOn,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+            ))
+            .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "activity.kinds", null,
+                MemberForm.changes(before.form.copy(importOn = before.importOn), after.form.copy(importOn = after.importOn)) +
+                    listOfNotNull("@kinds".takeIf { before.kinds != after.kinds })))
             .commit().await()
         ActionResult.Done
     }

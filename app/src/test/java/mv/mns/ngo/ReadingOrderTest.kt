@@ -241,6 +241,16 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun activitiesSetUp() = assertNoReadingGroups {
+        mv.mns.ngo.ui.activities.ActivitySetupScreen(mv.mns.ngo.data.ActivitySettings(form = form), false, null, null, {}, {}, { _, _ -> }, {}, {})
+    }
+
+    @Test
+    fun activitiesImport() = assertNoReadingGroups {
+        mv.mns.ngo.ui.activities.ActivityImportScreen(mv.mns.ngo.data.ActivitySettings(), emptyList(), false, null, {}, {})
+    }
+
+    @Test
     fun activitiesReport() = assertNoReadingGroups {
         mv.mns.ngo.ui.activities.ReportScreen(listOf(activity), emptyList(), "BVISM", {})
     }

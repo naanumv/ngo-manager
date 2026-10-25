@@ -553,7 +553,7 @@ fun MemberEditScreen(
  * [FormField.SHORT_LIST] are radio buttons, longer lists and countries open their own page ([onPick]).
  */
 @Composable
-private fun FieldAnswer(
+internal fun FieldAnswer(
     field: FormField,
     options: List<String>,
     value: Any?,
@@ -596,7 +596,7 @@ private fun FieldAnswer(
 }
 
 /** A stored answer as the form edits it: numbers and text as text, yes/no as true or false. */
-private fun asAnswer(value: Any): Any? = when (value) {
+internal fun asAnswer(value: Any): Any? = when (value) {
     is Boolean -> value
     is Number -> numberText(value)
     else -> value.toString()
@@ -624,7 +624,7 @@ fun shownValue(field: FormField, value: Any?): String? = when (value) {
 }
 
 // Answers survive turning the phone: text and yes/no are stored as they are.
-private val answersSaver = mapSaver(
+internal val answersSaver = mapSaver(
     save = { map: SnapshotStateMap<String, Any?> -> map.filterValues { it != null }.mapValues { it.value!! } },
     restore = { saved -> mutableStateMapOf<String, Any?>().apply { putAll(saved) } }
 )

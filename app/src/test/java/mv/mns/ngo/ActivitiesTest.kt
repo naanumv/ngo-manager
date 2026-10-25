@@ -173,4 +173,56 @@ class ActivitiesTest {
         assertEquals("<html><head><meta charset=\"utf-8\"><title>R &amp; D</title></head><body><h1>R &amp; D</h1><ul><li>A &lt;b&gt;</li></ul></body></html>",
             wordDocument("R & D", listOf("A <b>")))
     }
+
+    private val columns = mv.mns.ngo.data.ActivityColumns(
+        date = setOf("date"), kind = setOf("kind"), involvement = setOf("how we were involved"), partners = setOf("partners"),
+        place = setOf("place"), members = setOf("members"), guests = setOf("guests"), series = setOf("series"),
+        title = setOf("title"), notes = setOf("notes"),
+        kindWords = mapOf("workshop" to "@workshop", "meeting" to "@meeting"), involvementWords = mapOf("we attended" to Activity.ATTENDED)
+    )
+
+    @Test
+    fun activitiesAreImportedWithTheirPeople_andProblemsAreListed() {
+        val people = listOf(Person("p1", "Aminath Ali"), Person("p2", "Ali"), Person("p3", "Ali"))
+        val table = mv.mns.ngo.data.Table.parse(
+            "Date,Kind,How we were involved,Partners,Members,Topic\n" +
+                "3/1/2026,Workshop,we attended,Police; Council,aminath ali,Roads\n" +
+                "2026-02-30,Picnic,,,Ali; Mariyam,\n"
+        )
+        val topic = mv.mns.ngo.data.FormField("topic", "Topic", mv.mns.ngo.data.FieldType.Text)
+        val result = mv.mns.ngo.data.ActivityImport.check(ActivitySettings(form = mv.mns.ngo.data.MemberForm(listOf(topic))), table, people, columns)
+        val first = result.ready.single().activity
+        assertEquals("2026-01-03", first.date)
+        assertEquals(Activity.ATTENDED, first.involvement)
+        assertEquals(listOf("Police", "Council"), first.partners)
+        assertEquals(listOf(ActivityMember("p1", "Aminath Ali")), first.members)
+        assertEquals(mapOf("topic" to "Roads"), first.values)
+        assertEquals(listOf(R.string.import_problem_date, R.string.import_problem_choice, R.string.import_problem_many_named,
+            R.string.import_problem_unknown_member), result.problems.map { it.message })
+    }
+
+    @Test
+    fun aTableWithoutDatesOrKindsIsRefusedAsAWhole() {
+        val result = mv.mns.ngo.data.ActivityImport.check(settings, mv.mns.ngo.data.Table.parse("Title\nSomething"), members, columns)
+        assertEquals(listOf("date", "kind"), result.missingColumns)
+    }
+
+    @Test
+    fun theOrganisationsOwnQuestionsAreAskedAndSaved() {
+        var saved: Activity? = null
+        val count = mv.mns.ngo.data.FormField("count", "Number of participants", mv.mns.ngo.data.FieldType.Number, required = true)
+        compose.setContent {
+            NgoTheme {
+                ActivityEditScreen(null, emptyList(), settings.copy(form = mv.mns.ngo.data.MemberForm(listOf(count))), members, busy = false,
+                    notice = null, onSave = { saved = it }, onCancel = {})
+            }
+        }
+        compose.chooseFromDropDown("Kind of activity", "Meeting")
+        tap("Add")
+        compose.onNodeWithText("Please answer this.").assertExists()
+        assertNull(saved)
+        compose.type("Number of participants (required)", "25")
+        tap("Add")
+        assertEquals(mapOf("count" to 25.0), saved?.values)
+    }
 }

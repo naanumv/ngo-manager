@@ -141,13 +141,15 @@ fun MembersSetupScreen(
     }
 }
 
+/** The form's fields with Move up and Move down; [forMembers] off for other forms (no members list there). */
 @Composable
-private fun FieldRows(
+internal fun FieldRows(
     form: MemberForm,
     busy: Boolean,
     focusField: String?,
     onField: (FormField) -> Unit,
-    onMove: (FormField, Int) -> Unit
+    onMove: (FormField, Int) -> Unit,
+    forMembers: Boolean = true
 ) {
     val fields = form.inUse
     val returnFocus = remember { FocusRequester() }
@@ -155,7 +157,7 @@ private fun FieldRows(
     Section {
         fields.forEachIndexed { index, field ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val about = fieldSummary(form, field)
+            val about = fieldSummary(form, field, forMembers)
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
@@ -195,7 +197,7 @@ private fun FieldRows(
 
 /** "Choice from a list, required, choices depend on Atoll, asked only when Country is Maldives, private" */
 @Composable
-private fun fieldSummary(form: MemberForm, field: FormField): String = buildList {
+private fun fieldSummary(form: MemberForm, field: FormField, forMembers: Boolean = true): String = buildList {
     add(stringResource(field.type.title))
     if (field.required) add(stringResource(R.string.setup_summary_required))
     if (field.unique) add(stringResource(R.string.setup_summary_unique))
@@ -209,7 +211,7 @@ private fun fieldSummary(form: MemberForm, field: FormField): String = buildList
         }
         add(stringResource(R.string.setup_summary_condition, parent.label, shown))
     }
-    add(stringResource(if (field.inList) R.string.setup_summary_in_list else R.string.setup_summary_private))
+    if (forMembers) add(stringResource(if (field.inList) R.string.setup_summary_in_list else R.string.setup_summary_private))
 }.joinToString(", ")
 
 /**
@@ -226,7 +228,12 @@ fun FieldEditScreen(
     busy: Boolean,
     notice: Notice?,
     onSave: (FormField) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /**
+     * Off for forms other than the members register (activities): no members list to show the
+     * field in, and no unique answers there.
+     */
+    forMembers: Boolean = true
 ) {
     var label by rememberSaveable { mutableStateOf(existing?.label.orEmpty()) }
     var type by rememberSaveable { mutableStateOf(existing?.type?.id ?: FieldType.Text.id) }
@@ -404,18 +411,20 @@ fun FieldEditScreen(
         Section {
             CheckRow(stringResource(R.string.field_required_title), stringResource(R.string.field_required_description),
                 required, !busy) { required = it }
-            if (fieldType in FormField.UNIQUE_TYPES) {
+            if (forMembers && fieldType in FormField.UNIQUE_TYPES) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 CheckRow(stringResource(R.string.field_unique_title), stringResource(R.string.field_unique_description),
                     unique, !busy) { unique = it }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CheckRow(
-                stringResource(R.string.field_in_list_title),
-                stringResource(if (canMoveAnswers) R.string.field_in_list_description else R.string.field_in_list_needs_edit),
-                inList,
-                enabled = !busy && canMoveAnswers
-            ) { inList = it }
+            if (forMembers) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(
+                    stringResource(R.string.field_in_list_title),
+                    stringResource(if (canMoveAnswers) R.string.field_in_list_description else R.string.field_in_list_needs_edit),
+                    inList,
+                    enabled = !busy && canMoveAnswers
+                ) { inList = it }
+            }
             if (existing != null) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 CheckRow(stringResource(R.string.field_retire_title), stringResource(R.string.field_retire_description),

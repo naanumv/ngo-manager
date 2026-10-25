@@ -524,7 +524,7 @@
     <string name="history_activity_added">%1$s، %2$s ހަރަކާތް ރެކޯޑު ކުރެއްވި.</string>
     <string name="history_activity_changed">%1$s، %2$s ހަރަކާތް ބަދަލު ކުރެއްވި.</string>
     <string name="history_activity_deleted">%1$s، %2$s ހަރަކާތް ނައްތާލެއްވި.</string>
-    <string name="history_activity_kinds">%1$s، ހަރަކާތުގެ ބާވަތްތައް ބަދަލު ކުރެއްވި.</string>
+    <string name="history_activity_kinds">%1$s ހަރަކާތްތަކުގެ ސެޓަޕް ބަދަލު ކުރެއްވި.</string>
     <plurals name="activity_people">
         <item quantity="one">%d ބޭފުޅުން</item>
         <item quantity="other">%d ބޭފުޅުން</item>
@@ -626,7 +626,6 @@
     </plurals>
     <string name="perm_activities_setup_title">ހަރަކާތްތައް ސެޓަޕް ކުރުން</string>
     <string name="perm_activities_setup_description">ހަރަކާތުގެ ބާވަތްތަކާއި ހަރަކާތުގެ ފޯމު. ހަރަކާތްތައް ބެލުން ހިމެނޭ.</string>
-    <string name="activity_kinds_setup">ހަރަކާތުގެ ބާވަތްތައް ސެޓަޕް ކުރައްވާ</string>
     <string name="settings_heading">ސެޓިންގްސް</string>
     <string name="settings_accessibility">އެކްސެސިބިލިޓީ</string>
     <string name="settings_text_size">އަކުރުގެ ބޮޑުމިން</string>
@@ -643,4 +642,32 @@
     <string name="activities_year">އަހަރު</string>
     <string name="activities_all_years">ހުރިހާ އަހަރެއް</string>
     <string name="activities_none_in_year">%1$s ގައި އެއްވެސް ހަރަކާތެއް ރެކޯޑު ނުކުރެވޭ.</string>
+    <string name="activity_more_heading">އިތުރު ތަފްސީލު</string>
+    <string name="activity_setup_heading">ހަރަކާތްތައް ސެޓަޕް ކުރައްވާ</string>
+    <string name="activity_kinds_save">ބާވަތްތައް ރައްކާ ކުރައްވާ</string>
+    <string name="activity_questions_heading">އަމިއްލަ ސުވާލުތައް</string>
+    <string name="activity_questions_intro">އާންމު ބައިތަކަށް ފަހު ކުރެވޭ ސުވާލުތައް، މެންބަރުންގެ ފޯމު ފަދައިން ހުރިހާ ބާވަތެއްގެ ޖަވާބާއެކު. ތާރީޚު، ބާވަތް، ބައިވެރި ފަރާތްތައް، ތަން، ބައިވެރިން އަދި ސިލްސިލާ އަބަދުވެސް ސުވާލުކުރެވޭނެ، ރިޕޯޓުތައް ބިނާވަނީ އެއަށް ކަމުން.</string>
+    <string name="activity_add_question">ސުވާލެއް އިތުރު ކުރައްވާ</string>
+    <string name="activity_import_title">ހަރަކާތްތައް އިމްޕޯޓް ކުރުމުގެ ހުއްދަ</string>
+    <string name="activity_import_description">ހަރަކާތްތައް ރެކޯޑު ކުރެވޭ ބޭފުޅުންނަށް، ހަރަކާތްތަކުގެ ލިސްޓުގައި ހަރަކާތްތައް އިމްޕޯޓް ކުރައްވާ ފެންނާނެ. ނިމުމުން ނިއްވާލައްވާ.</string>
+    <string name="activity_import_heading">ހަރަކާތްތައް އިމްޕޯޓް ކުރައްވާ</string>
+    <string name="activity_import_intro">އެކްސެލް ނުވަތަ CSV ފައިލެއް ބޭނުން ކުރައްވާ، ނުވަތަ ސްޕްރެޑްޝީޓަކުން ކޮޕީ ކުރި ރޯތައް ޕޭސްޓް ކުރައްވާ. ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް. ތާރީޚާއި ބާވަތް ބޭނުންވޭ؛ ގިނަ ބައިވެރި ފަރާތްތައް، މެންބަރުން ނުވަތަ ބޭރުގެ ބޭފުޅުން އެއް ސެލެއްގައި ; ޖަހާ ވަކިކޮށް ލިޔުއްވާ. މެންބަރުން ހޯދަނީ ރަޖިސްޓަރީގައިވާ ފުރިހަމަ ނަމުން.</string>
+    <string name="activity_import_missing">ޓޭބަލުގައި މި ކޮލަމްތައް ބޭނުންވޭ: %1$s. ފުރަތަމަ ރޯ ޗެކް ކުރައްވާ.</string>
+    <string name="import_problem_unknown_member">%1$s ކިޔާ މެންބަރެއް ނެތް. އިމްލާ ޗެކް ކުރައްވާ، ނުވަތަ ފުރަތަމަ ރަޖިސްޓަރީއަށް އިތުރު ކުރައްވާ.</string>
+    <string name="import_problem_many_named">%1$s ކިޔާ ގިނަ މެންބަރުން ތިބި. އިމްޕޯޓް ކުރުމަށް ފަހު މެންބަރު އިޚްތިޔާރު ކުރައްވާ.</string>
+    <string name="history_activity_setup_what">%1$s ހަރަކާތްތަކުގެ ސެޓަޕް ބަދަލު ކުރެއްވި: %2$s.</string>
+    <string name="history_detail_kinds">ހަރަކާތުގެ ބާވަތްތައް ބަދަލު ކުރެއްވި</string>
+    <string name="history_activities_imported">%1$s، %2$s ހަރަކާތް އިމްޕޯޓް ކުރެއްވި.</string>
+    <plurals name="activity_import_ready">
+        <item quantity="one">%d ހަރަކާތް އިމްޕޯޓް ކުރުމަށް ތައްޔާރު.</item>
+        <item quantity="other">%d ހަރަކާތް އިމްޕޯޓް ކުރުމަށް ތައްޔާރު.</item>
+    </plurals>
+    <plurals name="activity_import_button">
+        <item quantity="one">%d ހަރަކާތް އިމްޕޯޓް ކުރައްވާ</item>
+        <item quantity="other">%d ހަރަކާތް އިމްޕޯޓް ކުރައްވާ</item>
+    </plurals>
+    <plurals name="activity_imported">
+        <item quantity="one">%d ހަރަކާތް އިމްޕޯޓް ކުރެވިއްޖެ.</item>
+        <item quantity="other">%d ހަރަކާތް އިމްޕޯޓް ކުރެވިއްޖެ.</item>
+    </plurals>
 </resources>

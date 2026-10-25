@@ -299,3 +299,43 @@ object FieldInput {
         else -> a.toString().lowercase().compareTo(b.toString().lowercase())
     }
 }
+
+/**
+ * How form fields are kept in the database, the same for every form (members, activities...), so
+ * each form gets every kind of answer, condition and dependent choice the field builder offers.
+ */
+object FormFields {
+    fun toStored(fields: List<FormField>): List<Map<String, Any?>> = fields.map { field ->
+        mapOf(
+            "id" to field.id, "label" to field.label, "type" to field.type.id,
+            "required" to field.required, "inList" to field.inList,
+            "choices" to field.choices, "retired" to field.retired,
+            "unique" to field.unique,
+            "showWhenField" to field.showWhenField, "showWhenValue" to field.showWhenValue,
+            "choicesFrom" to field.choicesFrom,
+            "linkText" to field.linkText,
+            // A list, not a map, so the groups keep the order the admin entered.
+            "choiceGroups" to field.choiceGroups.map { (group, choices) -> mapOf("group" to group, "choices" to choices) }
+        )
+    }
+
+    fun fromStored(stored: Any?): List<FormField> = (stored as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>().map {
+        FormField(
+            id = it["id"] as? String ?: FormField.newId(),
+            label = it["label"] as? String ?: "",
+            type = FieldType.byId(it["type"] as? String),
+            required = it["required"] == true,
+            inList = it["inList"] == true,
+            choices = (it["choices"] as? List<*>).orEmpty().filterIsInstance<String>(),
+            retired = it["retired"] == true,
+            unique = it["unique"] == true,
+            showWhenField = it["showWhenField"] as? String,
+            showWhenValue = it["showWhenValue"] as? String,
+            choicesFrom = it["choicesFrom"] as? String,
+            linkText = it["linkText"] as? String ?: "",
+            choiceGroups = (it["choiceGroups"] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
+                .mapNotNull { g -> (g["group"] as? String)?.let { name -> name to (g["choices"] as? List<*>).orEmpty().filterIsInstance<String>() } }
+                .toMap(LinkedHashMap())
+        )
+    }
+}
