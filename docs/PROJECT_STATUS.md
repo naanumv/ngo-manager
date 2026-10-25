@@ -337,6 +337,19 @@ Working name "NGO Manager"; the final visible name is still open.
      swipe arrived as a finger drag or an accessibility scroll action, the swipe's speed and how
      many rows it moved. The owner compares with Jieshuo and TalkBack; real screens change only
      after the cause is known, keeping headings, one focus per item and focus return.
+   Noted for the next build (owner, 2026-10-25): People with access is a LONG screen, not a short
+     one: general members get access too (300-500 people), so the app serves members, not only
+     the administration. The foundation already allows it (accounts by email, members with no
+     permissions sign in and see My details and Waiting for you; rules and data scale to that
+     size); what to build:
+     - People with access as a ClassicPage with search by email or name, and groups: Office
+       holders, With permissions, Members (no extra permissions), Access turned off;
+     - give access to many members at once: from the members filter ("Give app access to these 120
+       members", those with an email; nobody gets permissions this way), with a check before saving
+       and one history entry;
+     - Who can do what and positions as ClassicPages too.
+     Then (to agree): features for general members (notices, events and attendance, tasks from the
+     executive committee, polls), the member-facing side of the app.
    Known limits: answers outside the members list are read for every member while a filter or the
    export needs them (one read per member; fine for an NGO's size, cache later if needed).
    - Offer for the same time (not yet agreed): Telegram-style offline - show the last copy kept on
