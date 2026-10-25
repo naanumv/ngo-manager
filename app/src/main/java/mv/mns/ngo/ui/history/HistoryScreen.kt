@@ -122,6 +122,7 @@ private fun detailName(detail: String): String = when {
     detail == "@reasons" -> stringResource(R.string.history_detail_reasons)
     detail == "@kinds" -> stringResource(R.string.history_detail_kinds)
     detail == "@list" -> stringResource(R.string.history_detail_list)
+    detail == "@category" -> stringResource(R.string.history_detail_category)
     detail.startsWith("@request:") -> stringResource(R.string.history_detail_request, detail.removePrefix("@request:"))
     detail.startsWith("@reason:") -> stringResource(R.string.history_detail_reason, reasonName(detail.removePrefix("@reason:")))
     detail == "@order" -> stringResource(R.string.history_detail_order)

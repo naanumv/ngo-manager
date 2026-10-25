@@ -380,6 +380,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     "importOn" to after.importOn,
                     "nameCheck" to after.nameCheck,
                     "leaveReasons" to after.leaveReasons,
+                    "categoryField" to after.categoryField,
                     "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp()
                 ))
@@ -529,7 +530,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         val fields = FormFields.fromStored(doc.get("fields"))
         return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME, importOn = doc.getBoolean("importOn") == true,
             nameCheck = doc.getBoolean("nameCheck") != false,
-            leaveReasons = (doc.get("leaveReasons") as? List<*>).orEmpty().filterIsInstance<String>())
+            leaveReasons = (doc.get("leaveReasons") as? List<*>).orEmpty().filterIsInstance<String>(),
+            categoryField = doc.getString("categoryField"))
     }
 
     /**

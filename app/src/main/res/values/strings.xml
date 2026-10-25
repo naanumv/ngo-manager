@@ -835,4 +835,32 @@
         <item quantity="one">Give access to %d member</item>
         <item quantity="other">Give access to %d members</item>
     </plurals>
+    <string name="categories_heading">Member categories</string>
+    <string name="categories_intro">If your members are of different kinds, for example General member and Volunteer member, write them here, one per line. Each member then has a category, chosen when adding them; set it for many existing members at once from the members list.</string>
+    <string name="categories_names">Categories, one per line</string>
+    <string name="categories_names_help">At least two, for example: General member, Volunteer member.</string>
+    <string name="categories_create">Use these categories</string>
+    <string name="categories_now">Members have a category, asked as %1$s: %2$s.</string>
+    <string name="categories_change">Change the categories</string>
+    <string name="categories_question">Question that says the category</string>
+    <string name="categories_none">No categories</string>
+    <string name="categories_field_label">Member category</string>
+    <string name="history_detail_category">member categories</string>
+    <string name="set_answer_heading">Set an answer</string>
+    <string name="set_answer_question">Question</string>
+    <string name="set_answer_value">%1$s: the answer</string>
+    <string name="set_answer_only_empty">Only members with no answer yet</string>
+    <string name="set_answer_only_empty_help">Answers already given are kept. Untick to replace them too.</string>
+    <plurals name="set_answer_intro">
+        <item quantity="one">For the %d member the members list shows.</item>
+        <item quantity="other">For the %d members the members list shows.</item>
+    </plurals>
+    <plurals name="set_answer_button">
+        <item quantity="one">Set it for %d member</item>
+        <item quantity="other">Set it for %d members</item>
+    </plurals>
+    <plurals name="set_answer_open">
+        <item quantity="one">Set an answer for this member</item>
+        <item quantity="other">Set an answer for these %d members</item>
+    </plurals>
 </resources>

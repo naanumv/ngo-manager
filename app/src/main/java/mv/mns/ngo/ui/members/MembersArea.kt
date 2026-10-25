@@ -56,6 +56,7 @@ private sealed interface Place {
     data object Filter : Place
     data object Export : Place
     data object GiveAccess : Place
+    data object SetAnswer : Place
 }
 
 /**
@@ -155,7 +156,7 @@ fun MembersArea(
         }
     }
     val listNow = (state as? MembersList.Loaded)?.list
-    val needAnswers = canSeeDetails && (place == Place.Export || place == Place.Filter || listFilter.needsDetails(form))
+    val needAnswers = canSeeDetails && (place == Place.Export || place == Place.Filter || place == Place.SetAnswer || listFilter.needsDetails(form))
     LaunchedEffect(needAnswers, listNow) {
         if (needAnswers && listNow != null) source.everyoneWithAnswers(orgId, listNow).getOrNull()?.let { answers = it }
     }
@@ -246,7 +247,26 @@ fun MembersArea(
                 },
                 onFilter = { go(Place.Filter) },
                 matches = { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false },
-                onGiveAccess = if (canManageAccess) ({ go(Place.GiveAccess) }) else null
+                onGiveAccess = if (canManageAccess) ({ go(Place.GiveAccess) }) else null,
+                onSetAnswer = if (canEdit) ({ importResult = null; go(Place.SetAnswer) }) else null
+            )
+        }
+        Place.SetAnswer -> {
+            val shownIds = listNow.orEmpty().filter { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false }.map { it.id }.toSet()
+            SetAnswerScreen(
+                form = form,
+                members = answers?.filter { it.first.id in shownIds },
+                busy = busy,
+                result = importResult,
+                onApply = { updates ->
+                    busy = true
+                    importResult = null
+                    scope.launch {
+                        importResult = source.applyUpdates(orgId, form, updates, listNow.orEmpty(), actor)
+                        busy = false
+                    }
+                },
+                onBack = { go(Place.List) }
             )
         }
         Place.GiveAccess -> {
@@ -412,7 +432,17 @@ fun MembersArea(
                     val after = form.copy(nameCheck = on)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
                 },
-                onBack = { go(Place.List) }
+                onBack = { go(Place.List) },
+                onCreateCategories = { names ->
+                    val field = FormField(FormField.newId(), context.getString(R.string.categories_field_label), FieldType.Choice,
+                        inList = true, choices = names)
+                    val after = form.withField(field).copy(categoryField = field.id)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onCategoryField = { id ->
+                    val after = form.copy(categoryField = id)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                }
             )
         }
         Place.Import -> {

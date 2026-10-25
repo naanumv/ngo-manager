@@ -834,4 +834,32 @@
         <item quantity="one">%d މެމްބަރަކަށް ހުއްދަ ދެއްވާ</item>
         <item quantity="other">%d މެމްބަރުންނަށް ހުއްދަ ދެއްވާ</item>
     </plurals>
+    <string name="categories_heading">މެމްބަރުންގެ ބާވަތްތައް</string>
+    <string name="categories_intro">މެމްބަރުން ތިބެނީ ތަފާތު ބާވަތްތަކަށްނަމަ، މިސާލަކަށް ޢާންމު މެމްބަރު އަދި ވޮލަންޓިއަރ މެމްބަރު، އެ ބާވަތްތައް މިތަނުގައި ކޮންމެ ސަތުރެއްގައި އެއްޗެއް ލިޔުއްވާ. ދެން ކޮންމެ މެމްބަރަކަށް ބާވަތެއް ލިބޭނެ، އެއީ މެމްބަރަކު އިތުރުކުރާއިރު ހޮވޭނެ އެއްޗެއް. މިހާރު ތިބި ގިނަ މެމްބަރުންނަށް އެއްފަހަރާ މެމްބަރުންގެ ލިސްޓުން ބާވަތް ކަނޑައަޅުއްވާ.</string>
+    <string name="categories_names">ބާވަތްތައް، ކޮންމެ ސަތުރެއްގައި އެއްޗެއް</string>
+    <string name="categories_names_help">މަދުވެގެން ދޭއް، މިސާލު: ޢާންމު މެމްބަރު، ވޮލަންޓިއަރ މެމްބަރު.</string>
+    <string name="categories_create">މި ބާވަތްތައް ބޭނުންކުރައްވާ</string>
+    <string name="categories_now">މެމްބަރުންގެ ބާވަތް ސުވާލުކުރެވެނީ %1$s ގެ ގޮތުގައި: %2$s.</string>
+    <string name="categories_change">ބާވަތްތައް ބަދަލުކުރައްވާ</string>
+    <string name="categories_question">ބާވަތް ބުނާ ސުވާލު</string>
+    <string name="categories_none">ބާވަތެއް ނެތް</string>
+    <string name="categories_field_label">މެމްބަރުގެ ބާވަތް</string>
+    <string name="history_detail_category">މެމްބަރުންގެ ބާވަތްތައް</string>
+    <string name="set_answer_heading">ޖަވާބެއް ކަނޑައެޅުން</string>
+    <string name="set_answer_question">ސުވާލު</string>
+    <string name="set_answer_value">%1$s: ޖަވާބު</string>
+    <string name="set_answer_only_empty">ހަމައެކަނި ޖަވާބެއް ނެތް މެމްބަރުންނަށް</string>
+    <string name="set_answer_only_empty_help">ކުރިން ދީފައިވާ ޖަވާބުތައް ބަދަލެއް ނުވާނެ. އެ ޖަވާބުތައްވެސް ބަދަލުކުރަން ބޭނުންނަމަ ޓިކް ނައްތާލައްވާ.</string>
+    <plurals name="set_answer_intro">
+        <item quantity="one">މެމްބަރުންގެ ލިސްޓުގައި ފެންނަ %d މެމްބަރަށް.</item>
+        <item quantity="other">މެމްބަރުންގެ ލިސްޓުގައި ފެންނަ %d މެމްބަރުންނަށް.</item>
+    </plurals>
+    <plurals name="set_answer_button">
+        <item quantity="one">%d މެމްބަރަށް ކަނޑައަޅުއްވާ</item>
+        <item quantity="other">%d މެމްބަރުންނަށް ކަނޑައަޅުއްވާ</item>
+    </plurals>
+    <plurals name="set_answer_open">
+        <item quantity="one">މި މެމްބަރަށް ޖަވާބެއް ކަނޑައަޅުއްވާ</item>
+        <item quantity="other">މި %d މެމްބަރުންނަށް ޖަވާބެއް ކަނޑައަޅުއްވާ</item>
+    </plurals>
 </resources>

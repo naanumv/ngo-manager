@@ -111,7 +111,9 @@ fun MembersListScreen(
     /** Which members the filter keeps. */
     matches: (Person) -> Boolean = { true },
     /** Giving app access to the members the filter shows, for access managers. */
-    onGiveAccess: (() -> Unit)? = null
+    onGiveAccess: (() -> Unit)? = null,
+    /** Setting one answer (a category, say) for the members the filter shows, for people who may change members. */
+    onSetAnswer: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
@@ -152,6 +154,8 @@ fun MembersListScreen(
             }
             is MembersList.Loaded -> {
                 if (onFilter != null && filterLine != null && state.list.isNotEmpty()) add(ClassicRow.Action("filter", filterLine, onClick = onFilter))
+                if (onSetAnswer != null && sorted.isNotEmpty()) add(ClassicRow.Action("set-answer",
+                    pluralStringResource(R.plurals.set_answer_open, sorted.size, sorted.size), onClick = onSetAnswer))
                 if (onGiveAccess != null && sorted.isNotEmpty()) add(ClassicRow.Action("give-access",
                     pluralStringResource(R.plurals.access_many_button, sorted.size, sorted.size), onClick = onGiveAccess))
                 if (sorted.isEmpty()) {

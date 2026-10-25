@@ -68,9 +68,14 @@ fun MembersSetupScreen(
     onBack: () -> Unit,
     onImportOn: (Boolean) -> Unit = {},
     onNameCheck: (Boolean) -> Unit = {},
-    onReasons: (List<String>) -> Unit = {}
+    onReasons: (List<String>) -> Unit = {},
+    /** Starts categories: a new choice question with these categories, used as the category. */
+    onCreateCategories: (List<String>) -> Unit = {},
+    /** Which choice question says the category (null: no categories). */
+    onCategoryField: (String?) -> Unit = {}
 ) {
     var reasons by rememberSaveable(form.leaveReasons) { mutableStateOf(form.leaveReasons.joinToString("\n")) }
+    var newCategories by rememberSaveable { mutableStateOf("") }
     Page {
         Heading(stringResource(R.string.setup_heading))
         Text(
@@ -98,6 +103,38 @@ fun MembersSetupScreen(
         FieldRows(form, busy, focusField, onField, onMove)
         Button(onClick = { onField(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.setup_add_field))
+        }
+
+        // Member categories (General member, Volunteer member...): an ordinary choice question that
+        // the organisation names as its category, so nothing about categories is fixed in the code.
+        SectionTitle(stringResource(R.string.categories_heading))
+        val categories = form.categories
+        val choiceFields = form.inUse.filter { it.type == FieldType.Choice }
+        if (categories == null) {
+            Text(stringResource(R.string.categories_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+            TextInput(newCategories, { newCategories = it }, stringResource(R.string.categories_names), kind = InputKind.Lines,
+                help = stringResource(R.string.categories_names_help), enabled = !busy)
+            Button(
+                onClick = { onCreateCategories(newCategories.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()); newCategories = "" },
+                enabled = !busy && newCategories.lines().count { it.isNotBlank() } >= 2,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            ) { Text(stringResource(R.string.categories_create)) }
+        } else {
+            Text(stringResource(R.string.categories_now, categories.label, (categories.choices + categories.choiceGroups.values.flatten()).distinct().joinToString(", ")),
+                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+            OutlinedButton(onClick = { onField(categories) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.categories_change))
+            }
+        }
+        if (choiceFields.isNotEmpty()) {
+            Section {
+                DropDownChoice(
+                    label = stringResource(R.string.categories_question),
+                    options = listOf("" to stringResource(R.string.categories_none)) + choiceFields.map { it.id to it.label },
+                    selected = categories?.id.orEmpty(),
+                    enabled = !busy
+                ) { onCategoryField(it.ifEmpty { null }) }
+            }
         }
 
         SectionTitle(stringResource(R.string.setup_list_heading))

@@ -80,4 +80,20 @@ class ExportScreensTest {
         tap("Export 2 members, 2 columns")
         assertEquals(listOf(listOf("Full name", "Phone"), listOf("Aminath Ali", "7771234"), listOf("Hassan Moosa", "7779999")), exported)
     }
+
+    @Test
+    fun oneAnswerIsSetForManyMembers_onlyWhereMissingByDefault() {
+        val category = FormField("cat", "Member category", FieldType.Choice, inList = true, choices = listOf("General member", "Volunteer member"))
+        val withCategory = MemberForm(listOf(island, category), categoryField = "cat")
+        val members = listOf(aminath to mapOf<String, Any>("cat" to "General member"), hassan to emptyMap())
+        var applied: List<mv.mns.ngo.data.MemberUpdate>? = null
+        compose.setContent {
+            NgoTheme { mv.mns.ngo.ui.members.SetAnswerScreen(withCategory, members, busy = false, result = null, onApply = { applied = it }, onBack = {}) }
+        }
+        // The category question is offered first.
+        compose.chooseFromDropDown("Member category: the answer", "Volunteer member")
+        tap("Set it for 1 member")
+        assertEquals(listOf("p2"), applied?.map { it.person.id })
+        assertEquals(mapOf("cat" to "Volunteer member"), applied?.single()?.changes)
+    }
 }

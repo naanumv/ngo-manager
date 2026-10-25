@@ -89,8 +89,18 @@ data class MemberForm(
      */
     val nameCheck: Boolean = true,
     /** Reasons for leaving the organisation added to the ready-made ones ([READY_REASONS]). */
-    val leaveReasons: List<String> = emptyList()
+    val leaveReasons: List<String> = emptyList(),
+    /**
+     * The choice question that says each member's category (General member, Volunteer member...),
+     * if the organisation uses categories. An ordinary question, so it is asked, shown in the list,
+     * filtered, imported and exported like any other; this says which one other features (rights
+     * at meetings, giving access by category) use.
+     */
+    val categoryField: String? = null
 ) {
+    /** The category question, while it is a choice question in use. */
+    val categories: FormField? get() = categoryField?.let { field(it) }?.takeIf { !it.retired && it.type == FieldType.Choice }
+
     /** Every reason a member can leave for: the ready-made ones first, then the organisation's own. */
     val allLeaveReasons: List<String> get() = READY_REASONS + leaveReasons
 
@@ -188,6 +198,7 @@ data class MemberForm(
             if (before.importOn != after.importOn) add(if (after.importOn) "@import:on" else "@import:off")
             if (before.nameCheck != after.nameCheck) add(if (after.nameCheck) "@name:on" else "@name:off")
             if (before.leaveReasons != after.leaveReasons) add("@reasons")
+            if (before.categoryField != after.categoryField) add("@category")
         }
 
         /** The answers that differ between two versions of a member, by field name; "@name" for the full name. */
