@@ -109,18 +109,19 @@ class AccessScreensTest {
         check("See member details").performScrollTo().performClick()
         check("See the activity history").performScrollTo().performClick()
         tap("Add")
-        assertEquals(listOf(AccessEntry("new@bvism.mv", true, false, listOf("people.view", "audit.view"),
+        // Seeing member details includes the members list, which is saved too (the database checks it).
+        assertEquals(listOf(AccessEntry("new@bvism.mv", true, false, listOf("people.list", "people.view", "audit.view"),
             extras = listOf("people.view", "audit.view"))), saved)
     }
 
     @Test
     fun permissionsAreRealCheckboxes() {
         showEdit(treasurer)
-        compose.onNodeWithText("1 of 5 chosen").assertExists()
+        compose.onNodeWithText("2 of 5 chosen").assertExists()
         open("Members")
         open("People with access")
         check("See member details").assertIsOn()
-        check("Manage who has access to the app").assertIsOff()
+        check("Manage who has access").assertIsOff()
         check("Can use the app").assertIsOn()
     }
 
@@ -192,9 +193,9 @@ class AccessScreensTest {
         // The position's permission is ticked and said to come from it; it is changed in Positions.
         check("See the activity history").assertIsOn().assertIsNotEnabled()
         open("Members")
-        check("Change the members register").performScrollTo().performClick()
+        check("Add and change members").performScrollTo().performClick()
         tap("Add")
-        assertEquals(listOf(AccessEntry("new@bvism.mv", true, false, listOf("people.view", "audit.view", "people.edit"),
+        assertEquals(listOf(AccessEntry("new@bvism.mv", true, false, listOf("people.list", "people.view", "people.edit", "audit.view"),
             position = "pos_t", extras = listOf("people.edit"))), saved)
     }
 
@@ -204,7 +205,7 @@ class AccessScreensTest {
             position = "pos_t", extras = listOf("people.delete"))
         val after = treasurerPosition.copy(permissions = listOf("people.view", "access.manage"))
         val now = ali.withPosition(listOf(after), ali.personal(listOf(treasurerPosition)))
-        assertEquals(listOf("people.view", "access.manage", "people.delete"), now.permissions)
+        assertEquals(listOf("people.list", "people.view", "people.edit", "people.delete", "access.view", "access.manage"), now.permissions)
         // An entry saved before extras were kept: whatever the position does not give is personal.
         val older = ali.copy(extras = null)
         assertEquals(listOf("people.delete"), older.personal(listOf(treasurerPosition)))
@@ -221,9 +222,9 @@ class AccessScreensTest {
         }
         compose.onNodeWithText("Saving changes what the 1 person in this position can do.").assertExists()
         open("People with access")
-        check("Manage who has access to the app").performScrollTo().performClick()
+        check("Manage who has access").performScrollTo().performClick()
         tap("Save")
-        assertEquals(listOf("people.view", "audit.view", "access.manage"), result?.permissions)
+        assertEquals(listOf("people.list", "people.view", "access.view", "access.manage", "audit.view"), result?.permissions)
     }
 
     @Test
@@ -270,8 +271,31 @@ class AccessScreensTest {
         // Ali has it from his position: said, not changeable here.
         check("ali@bvism.mv").assertIsOn().assertIsNotEnabled()
         check("treasurer@bvism.mv").assertIsOff().performScrollTo().performClick()
-        assertEquals(listOf("people.view", "audit.view"), changes.single().permissions)
+        assertEquals(listOf("people.list", "people.view", "audit.view"), changes.single().permissions)
         // Treasurer has no position, so all of their permissions are personal.
         assertEquals(listOf("people.view", "audit.view"), changes.single().extras)
+    }
+
+    @Test
+    fun aHigherPermissionTicksAndFixesTheOnesItIncludes() {
+        val chosen = androidx.compose.runtime.mutableStateOf(emptyList<String>())
+        compose.setContent {
+            NgoTheme { mv.mns.ngo.ui.access.PermissionChecks(chosen.value, enabled = true) { chosen.value = it } }
+        }
+        open("Members")
+        check("Delete member records added by mistake").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("people.list", "people.view", "people.edit", "people.delete"), Permission.withIncluded(chosen.value))
+        check("Add and change members").assertIsOn().assertIsNotEnabled()
+        compose.onNodeWithText("Included in: Delete member records added by mistake", substring = true).assertExists()
+        check("Set up the members register").assertIsOff()
+    }
+
+    @Test
+    fun homeShowsOnlyTheToolsAPersonMayUse_withNoEmptyHeading() {
+        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
+        val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
+        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, tools = emptyList()) } }
+        compose.onAllNodesWithText("Manage").assertCountEquals(0)
     }
 }

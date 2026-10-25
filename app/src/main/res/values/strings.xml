@@ -135,12 +135,12 @@
     <string name="back_to_people">Back to people with access</string>
     <string name="back_to_home">Back to home</string>
     <string name="error_access_exists">This email already has access. Choose it in the list to change it.</string>
-    <string name="perm_access_title">Manage who has access to the app</string>
-    <string name="perm_access_description">Add people who may sign in, turn their access off, and choose what they can do.</string>
+    <string name="perm_access_title">Manage who has access</string>
+    <string name="perm_access_description">Add people, change what they can do, turn access off. Includes seeing who has access.</string>
     <string name="perm_people_view_title">See member details</string>
-    <string name="perm_people_view_description">See everything recorded about a member, including private details and their membership history.</string>
-    <string name="perm_people_edit_title">Change the members register</string>
-    <string name="perm_people_edit_description">Add members and update everything about them. Includes seeing them.</string>
+    <string name="perm_people_view_description">Includes the members list. Also private details and membership history.</string>
+    <string name="perm_people_edit_title">Add and change members</string>
+    <string name="perm_people_edit_description">Includes seeing all member details.</string>
     <string name="perm_history_title">See the activity history</string>
     <string name="perm_history_description">See every change made in the app: who changed what, and when.</string>
     <string name="perm_org_title">Manage the organisation\'s settings</string>
@@ -181,7 +181,7 @@
 
     <!-- Members: list, details, form -->
     <string name="perm_people_list_title">See the members list</string>
-    <string name="perm_people_list_description">See members\' names and only the details your organisation shows in the list.</string>
+    <string name="perm_people_list_description">Names, and the details your organisation shows in the list.</string>
     <string name="members_active_count">Active members, %1$d</string>
     <string name="members_former_count">Former members, %1$d</string>
     <string name="member_edit">Edit details</string>
@@ -342,7 +342,7 @@
     <string name="menu_account_heading">Account</string>
     <string name="menu_close">Close the menu</string>
     <string name="perm_people_delete_title">Delete member records added by mistake</string>
-    <string name="perm_people_delete_description">Delete a record that should never have been added, such as a test entry or the same person added twice. Members who leave are kept as former members instead.</string>
+    <string name="perm_people_delete_description">Includes adding and changing members. Members who leave are kept, not deleted.</string>
     <string name="member_left_reason">Why did they leave?</string>
     <string name="member_left_reason_missing">Please choose why they left.</string>
     <string name="member_status_former_reason">Former member: %1$s</string>
@@ -392,9 +392,9 @@
     <string name="history_position_saved_applied">%1$s saved the position %2$s and updated the permissions of: %3$s.</string>
     <string name="history_position_removed">%1$s removed the position %2$s.</string>
     <string name="perm_people_setup_title">Set up the members register</string>
-    <string name="perm_people_setup_description">Change the member form: its fields, what the list shows, reasons for leaving, and importing.</string>
+    <string name="perm_people_setup_description">The member form, the list, reasons for leaving and importing. Includes the members list.</string>
     <string name="perm_access_view_title">See who has access</string>
-    <string name="perm_access_view_description">See who may sign in and what each person can do, without changing anything.</string>
+    <string name="perm_access_view_description">Who may sign in, and what each person can do.</string>
     <string name="perm_area_members">Members</string>
     <string name="perm_area_access">People with access</string>
     <string name="perm_area_organisation">Organisation</string>
@@ -461,9 +461,9 @@
     </plurals>
     <string name="perm_area_activities">Activities</string>
     <string name="perm_activities_view_title">See activities</string>
-    <string name="perm_activities_view_description">See everything the organisation has done and taken part in.</string>
+    <string name="perm_activities_view_description">The activity log and each activity.</string>
     <string name="perm_activities_edit_title">Record activities</string>
-    <string name="perm_activities_edit_description">Record, change and remove activities. Includes seeing them.</string>
+    <string name="perm_activities_edit_description">Add, change and remove activities. Includes seeing them.</string>
     <string name="activities_heading">Activities</string>
     <string name="activities_entry_detail">What we did and took part in, day by day</string>
     <string name="activities_add">Record an activity</string>
@@ -626,7 +626,7 @@
         <item quantity="other">%d changes waiting for approval</item>
     </plurals>
     <string name="perm_activities_setup_title">Set up activities</string>
-    <string name="perm_activities_setup_description">Set up the kinds of activity, and later the activity form\'s own fields.</string>
+    <string name="perm_activities_setup_description">Kinds of activity, and the activity form. Includes seeing activities.</string>
     <string name="activity_kinds_setup">Set up kinds of activity</string>
     <string name="settings_heading">Settings</string>
     <string name="settings_accessibility">Accessibility</string>
@@ -638,4 +638,10 @@
     <string name="settings_high_contrast">High contrast</string>
     <string name="settings_high_contrast_description">Pure black and white, full-strength text and thick outlines, for easier reading.</string>
     <string name="settings_close">Close the settings</string>
+    <string name="perm_activities_report_title">Make activity reports</string>
+    <string name="perm_activities_report_description">Choose, group and word reports. Includes seeing activities.</string>
+    <string name="perm_included_in">Included in: %1$s</string>
+    <string name="activities_year">Year</string>
+    <string name="activities_all_years">All years</string>
+    <string name="activities_none_in_year">No activities recorded in %1$s.</string>
 </resources>

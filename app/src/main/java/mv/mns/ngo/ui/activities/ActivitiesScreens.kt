@@ -97,6 +97,8 @@ private fun summaryLines(a: Activity): Pair<String, String> {
     return first to second
 }
 
+private const val ALL_YEARS = "all"
+
 private fun today(): String = Calendar.getInstance().let { Dates.toStored(it.get(Calendar.YEAR), it.get(Calendar.MONTH), it.get(Calendar.DAY_OF_MONTH)) }
 
 /**
@@ -119,12 +121,20 @@ fun ActivitiesListScreen(
     onReport: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    // Which year is shown: this year unless the person chooses another, or all years.
+    var year by rememberSaveable { mutableStateOf(today().take(4)) }
     val returnFocus = remember { FocusRequester() }
+    val hasActivities = (state as? ActivitiesList.Loaded)?.list?.isNotEmpty() == true
     Page(top = {
         Heading(stringResource(R.string.activities_heading))
         if (canEdit) {
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.activities_add))
+            }
+        }
+        if (onReport != null && hasActivities) {
+            OutlinedButton(onClick = onReport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.report_heading))
             }
         }
     }) {
@@ -144,8 +154,18 @@ fun ActivitiesListScreen(
                     val thisYear = state.list.count { it.date.take(4) == now.take(4) }
                     Text(stringResource(R.string.activities_counts, thisMonth, thisYear), style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(horizontal = 4.dp))
+                    val years = (state.list.map { it.date.take(4) } + now.take(4)).distinct().sortedDescending()
+                    DropDownChoice(
+                        stringResource(R.string.activities_year),
+                        years.map { it to it } + (ALL_YEARS to stringResource(R.string.activities_all_years)),
+                        year
+                    ) { year = it }
                     TextInput(query, { query = it }, stringResource(R.string.activities_search), kind = InputKind.Words)
-                    val shown = ActivityRules.sorted(ActivityRules.matching(state.list, query))
+                    val inYear = if (year == ALL_YEARS) state.list else state.list.filter { it.date.take(4) == year }
+                    val shown = ActivityRules.sorted(ActivityRules.matching(inYear, query))
+                    if (shown.isEmpty() && query.isBlank()) {
+                        StatusText(stringResource(R.string.activities_none_in_year, year), isError = false, Modifier.padding(horizontal = 4.dp))
+                    }
                     if (query.isNotBlank()) {
                         StatusText(
                             if (shown.isEmpty()) stringResource(R.string.members_no_match) else stringResource(R.string.members_found, shown.size),
@@ -173,11 +193,6 @@ fun ActivitiesListScreen(
                         }
                     }
                 }
-            }
-        }
-        if (onReport != null && (state as? ActivitiesList.Loaded)?.list?.isNotEmpty() == true) {
-            OutlinedButton(onClick = onReport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.report_heading))
             }
         }
         if (canSetUp) {

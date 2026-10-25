@@ -21,14 +21,42 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     SetUpMembers("people.setup", PermissionArea.Members, R.string.perm_people_setup_title, R.string.perm_people_setup_description),
     ViewActivities("activities.view", PermissionArea.Activities, R.string.perm_activities_view_title, R.string.perm_activities_view_description),
     EditActivities("activities.edit", PermissionArea.Activities, R.string.perm_activities_edit_title, R.string.perm_activities_edit_description),
+    ReportActivities("activities.report", PermissionArea.Activities, R.string.perm_activities_report_title, R.string.perm_activities_report_description),
     SetUpActivities("activities.setup", PermissionArea.Activities, R.string.perm_activities_setup_title, R.string.perm_activities_setup_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
     ViewHistory("audit.view", PermissionArea.Organisation, R.string.perm_history_title, R.string.perm_history_description),
     ManageOrganisation("org.manage", PermissionArea.Organisation, R.string.perm_org_title, R.string.perm_org_description);
 
+    /**
+     * Permissions are levels: a permission includes the ones listed here (and theirs), so giving
+     * "Add and change members" also gives seeing them. Saved lists always hold the included ones
+     * too ([withIncluded]), which is what the database rules check.
+     */
+    val includes: List<Permission> get() = when (this) {
+        ViewPeople -> listOf(ListPeople)
+        EditPeople -> listOf(ViewPeople)
+        DeletePeople -> listOf(EditPeople)
+        SetUpMembers -> listOf(ListPeople)
+        EditActivities, ReportActivities, SetUpActivities -> listOf(ViewActivities)
+        ManageAccess -> listOf(ViewAccess)
+        else -> emptyList()
+    }
+
     companion object {
         fun byId(id: String): Permission? = entries.firstOrNull { it.id == id }
+
+        /** [ids] with everything they include, in the app's order. */
+        fun withIncluded(ids: Collection<String>): List<String> {
+            val all = mutableSetOf<Permission>()
+            fun add(p: Permission) { if (all.add(p)) p.includes.forEach { add(it) } }
+            ids.mapNotNull { byId(it) }.forEach { add(it) }
+            return entries.filter { it in all }.map { it.id } + ids.filter { byId(it) == null }
+        }
+
+        /** The chosen permission that includes [id], when one does ("Included in: Add and change members"). */
+        fun includedIn(id: String, chosen: Collection<String>): Permission? =
+            chosen.mapNotNull { byId(it) }.filter { it.id != id }.firstOrNull { p -> id in withIncluded(listOf(p.id)) }
     }
 }
 
@@ -58,10 +86,10 @@ data class AccessEntry(
     fun personal(positions: List<Position>): List<String> =
         extras ?: (permissions - positions.firstOrNull { it.id == position }?.permissions.orEmpty().toSet())
 
-    /** What this person can do: their position's permissions and their own, each once. */
+    /** What this person can do: their position's permissions and their own, each once, with what they include. */
     fun withPosition(positions: List<Position>, extras: List<String> = personal(positions)): AccessEntry {
         val fromPosition = positions.firstOrNull { it.id == position }?.permissions.orEmpty()
-        return copy(extras = extras, permissions = (fromPosition + extras).distinct())
+        return copy(extras = extras, permissions = Permission.withIncluded(fromPosition + extras))
     }
 }
 

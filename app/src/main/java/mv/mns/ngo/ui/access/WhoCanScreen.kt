@@ -119,14 +119,17 @@ fun PermissionPeopleScreen(
                     val position = positions.firstOrNull { it.id == entry.position }
                     // What the database checks is the stored list; "from the position" only when they really have it.
                     val fromPosition = position != null && permission.id in position.permissions && permission.id in entry.permissions
+                    // A higher permission they have includes this one: changed through that one.
+                    val includedIn = Permission.includedIn(permission.id, entry.permissions)
                     val why = when {
                         entry.email == myEmail -> stringResource(R.string.access_this_is_you)
                         fromPosition -> stringResource(R.string.who_can_from_position, position!!.name)
+                        includedIn != null -> stringResource(R.string.perm_included_in, stringResource(includedIn.title))
                         permission.id in entry.permissions -> stringResource(R.string.who_can_personal)
                         else -> null
                     }
                     CheckRow(entry.email, why, permission.id in entry.permissions,
-                        enabled = canChange && !busy && !fromPosition && entry.email != myEmail) { on ->
+                        enabled = canChange && !busy && !fromPosition && includedIn == null && entry.email != myEmail) { on ->
                         val extras = entry.personal(positions)
                         onChange(entry.withPosition(positions, if (on) extras + permission.id else extras - permission.id))
                     }

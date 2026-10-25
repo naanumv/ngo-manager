@@ -45,7 +45,9 @@ fun PermissionChecks(
     PermissionArea.entries.forEach { area ->
         val inArea = Permission.entries.filter { it.area == area }
         var open by rememberSaveable(area.name) { mutableStateOf(false) }
-        val count = inArea.count { it.id in chosen }
+        // What is chosen, with what each choice includes: those show ticked and fixed.
+        val effective = Permission.withIncluded(chosen)
+        val count = inArea.count { it.id in effective }
         val title = stringResource(area.title)
         val state = stringResource(if (open) R.string.perm_area_open else R.string.perm_area_closed)
         Section {
@@ -69,8 +71,11 @@ fun PermissionChecks(
             if (open) {
                 inArea.forEach { permission ->
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    CheckRow(stringResource(permission.title), locked[permission.id] ?: stringResource(permission.description),
-                        permission.id in chosen, enabled && permission.id !in locked) { on ->
+                    val includedIn = Permission.includedIn(permission.id, chosen)
+                    val reason = locked[permission.id]
+                        ?: includedIn?.let { stringResource(R.string.perm_included_in, stringResource(it.title)) }
+                    CheckRow(stringResource(permission.title), reason ?: stringResource(permission.description),
+                        permission.id in effective, enabled && reason == null) { on ->
                         onChange(if (on) chosen + permission.id else chosen - permission.id)
                     }
                 }

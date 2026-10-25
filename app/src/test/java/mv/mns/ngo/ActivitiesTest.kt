@@ -114,6 +114,8 @@ class ActivitiesTest {
         }
         compose.onNode(hasText("Activities") and isHeading).assertExists()
         compose.onNode(hasText("Record an activity") and hasClickAction()).assertExists()
+        // The list opens on this year; the test's activities are from 2026, so all years are shown.
+        compose.chooseFromDropDown("Year", "All years")
         compose.onNode(hasText("We attended", substring = true) and hasClickAction()).performScrollTo().performClick()
         assertEquals(listOf("a2"), opened)
     }

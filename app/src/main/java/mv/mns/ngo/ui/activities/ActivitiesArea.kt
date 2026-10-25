@@ -101,7 +101,7 @@ fun ActivitiesArea(
                 onKinds = { go(Place.Kinds) },
                 onReload = { state = ActivitiesList.Loading; reload++ },
                 onBack = onBack,
-                onReport = { go(Place.Report) }
+                onReport = if (membership.can(Permission.ReportActivities.id)) ({ go(Place.Report) }) else null
             )
         }
         is Place.Details -> {

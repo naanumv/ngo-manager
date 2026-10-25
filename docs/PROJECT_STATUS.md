@@ -233,7 +233,11 @@ Working name "NGO Manager"; the final visible name is still open.
    names remembered while recording moved to settings/activityNames (activities.edit).
    Next: the activity form's own fields (field builder, activities.setup); "Waiting for you" inbox;
    member categories and guest profiles; then finance.
-   For the next build (owner, 2026-10-25): permissions as levels, each including the ones below:
+   Done 2026-10-25 (build 63): permissions as levels (Permission.includes / withIncluded; saved lists
+   hold the included ones, which the rules check; ticked and fixed with "Included in: ..."; same on
+   Who can do what); clearer labels; "Make activity reports" (activities.report) for the report
+   button, now at the fixed top; the activities list shows this year, with a Year drop-down.
+   Planned before (owner, 2026-10-25): permissions as levels, each including the ones below:
    Members: see the list < see details < add and change < delete records added by mistake (includes
    add and change); likewise See activities < Record activities, See who has access < Manage access.
    Ticking a level shows the lower ones ticked and fixed ("Included in: ..."). Short, clear labels

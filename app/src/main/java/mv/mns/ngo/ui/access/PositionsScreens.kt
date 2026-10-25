@@ -132,7 +132,7 @@ fun PositionEditScreen(
             else -> null
         }
         if (nameError != null) nameFocus.request()
-        else onSave(Position(existing?.id ?: Position.newId(), name.trim(), chosen))
+        else onSave(Position(existing?.id ?: Position.newId(), name.trim(), Permission.withIncluded(chosen)))
     }
 
     Page {

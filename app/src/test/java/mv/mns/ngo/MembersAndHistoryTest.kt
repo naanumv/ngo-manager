@@ -366,4 +366,19 @@ class MembersAndHistoryTest {
             substring = true
         )).assertExists()
     }
+
+    @Test
+    fun withFewPermissionsNothingIsLeftEmpty() {
+        compose.setContent {
+            NgoTheme {
+                MembersListScreen(form, MembersList.Loaded(listOf(aminath)), canEdit = false, canSetUp = false, notice = null, returnTo = null,
+                    onAdd = {}, onOpen = {}, onSetUp = {}, onReload = {}, onBack = {})
+            }
+        }
+        compose.onAllNodesWithText("Add a member").assertCountEquals(0)
+        compose.onAllNodesWithText("Set up members").assertCountEquals(0)
+        compose.onAllNodesWithText("Import members").assertCountEquals(0)
+        compose.onNode(hasText("Members") and isHeading).assertExists()
+        compose.onNodeWithText("Aminath Ali").assertExists()
+    }
 }

@@ -134,12 +134,12 @@
     <string name="back_to_people">އެކްސެސް ލިބިފައިވާ މީހުންނަށް އެނބުރި</string>
     <string name="back_to_home">ހޯމަށް އެނބުރި</string>
     <string name="error_access_exists">މި އީމެއިލަށް އެކްސެސް ލިބިފައި ވޭ. ބަދަލުކުރަން ލިސްޓުން އެ މީހާ އިޚްތިޔާރު ކުރައްވާ.</string>
-    <string name="perm_access_title">އެޕަށް އެކްސެސް ދިނުން ހިންގުން</string>
-    <string name="perm_access_description">ސައިން އިން ވެވޭނެ މީހުން އިތުރުކުރުން، އެކްސެސް ހުއްޓާލުން، އަދި ކުރެވޭނެ ކަންކަން ކަނޑައެޅުން.</string>
-    <string name="perm_people_view_title">މެމްބަރުންގެ ތަފްސީލު ބެލުން</string>
-    <string name="perm_people_view_description">މެމްބަރެއްގެ ހުރިހާ މަޢުލޫމާތު ބެލުން، ސިއްރު މަޢުލޫމާތާއި މެމްބަރުކަމުގެ ތާރީޚުވެސް ހިމެނޭ.</string>
-    <string name="perm_people_edit_title">މެމްބަރުންގެ ރަޖިސްޓަރީ ބަދަލުކުރުން</string>
-    <string name="perm_people_edit_description">މެމްބަރުން އިތުރުކުރުމާއި ހުރިހާ މަޢުލޫމާތެއް އަޕްޑޭޓްކުރުން. ބެލުންވެސް ހިމެނޭ.</string>
+    <string name="perm_access_title">އެޕް ބޭނުންކުރެވޭ ބޭފުޅުން ބެލެހެއްޓުން</string>
+    <string name="perm_access_description">ބޭފުޅުން އިތުރުކުރުން، ކުރެވޭނެ ކަންތައް ބަދަލުކުރުން، އެކްސެސް ނިއްވާލުން. އެޕް ބޭނުންކުރެވޭ ބޭފުޅުން ބެލުން ހިމެނޭ.</string>
+    <string name="perm_people_view_title">މެންބަރުންގެ ތަފްސީލު ބެލުން</string>
+    <string name="perm_people_view_description">މެންބަރުންގެ ލިސްޓު ހިމެނޭ. އަދި ޚާއްޞަ މަޢުލޫމާތާއި މެންބަރުކަމުގެ ތާރީޚް.</string>
+    <string name="perm_people_edit_title">މެންބަރުން އިތުރުކުރުމާއި ބަދަލުކުރުން</string>
+    <string name="perm_people_edit_description">މެންބަރުންގެ ހުރިހާ ތަފްސީލެއް ބެލުން ހިމެނޭ.</string>
     <string name="perm_history_title">ކަންކަމުގެ ތާރީޚު ބެލުން</string>
     <string name="perm_history_description">އެޕްގައި ގެނެވުނު ކޮންމެ ބަދަލެއް: ކާކު، ކޮން ބަދަލެއް، ކޮންއިރަކު.</string>
     <string name="perm_org_title">ޖަމްޢިއްޔާގެ ސެޓިންގްސް ބެލެހެއްޓުން</string>
@@ -179,8 +179,8 @@
     <string name="history_other">%1$s: %2$s.</string>
 
     <!-- Members: list, details, form -->
-    <string name="perm_people_list_title">މެމްބަރުންގެ ލިސްޓު ބެލުން</string>
-    <string name="perm_people_list_description">މެމްބަރުންގެ ނަމާއި، ލިސްޓުގައި ދައްކާ ގޮތަށް ޖަމްޢިއްޔާއިން ކަނޑައަޅާ މަޢުލޫމާތު އެކަނި ބެލުން.</string>
+    <string name="perm_people_list_title">މެންބަރުންގެ ލިސްޓު ބެލުން</string>
+    <string name="perm_people_list_description">ނަންތަކާއި، ތިޔަ ޖަމްޢިއްޔާއިން ލިސްޓުގައި ދައްކާ މަޢުލޫމާތު.</string>
     <string name="members_active_count">ހަރަކާތްތެރި މެމްބަރުން، %1$d</string>
     <string name="members_former_count">ކުރީގެ މެމްބަރުން، %1$d</string>
     <string name="member_edit">މަޢުލޫމާތު ބަދަލުކުރުން</string>
@@ -341,7 +341,7 @@
     <string name="menu_account_heading">އެކައުންޓް</string>
     <string name="menu_close">މެނޫ ބަންދު ކުރައްވާ</string>
     <string name="perm_people_delete_title">ގޯހުން އިތުރުކުރެވުނު މެންބަރުންގެ ރެކޯޑު ފުހެލުން</string>
-    <string name="perm_people_delete_description">ޓެސްޓަކަށް އިތުރުކުރި ރެކޯޑެއް ނުވަތަ އެއް ބޭފުޅަކު ދެފަހަރު އިތުރުކުރެވުނު ފަދަ، ހަމަ އިތުރު ނުކުރަންޖެހޭ ރެކޯޑެއް ފުހެލުން. ދޫކޮށްލާ މެންބަރުން ކުރީގެ މެންބަރުންގެ ގޮތުގައި ބެހެއްޓޭނެ.</string>
+    <string name="perm_people_delete_description">މެންބަރުން އިތުރުކުރުމާއި ބަދަލުކުރުން ހިމެނޭ. ދޫކޮށްލާ މެންބަރުން ފުހެނުލައި ބަހައްޓާނެ.</string>
     <string name="member_left_reason">ދޫކޮށްލީ ކީއްވެގެން؟</string>
     <string name="member_left_reason_missing">ދޫކޮށްލި ސަބަބު އިޚްތިޔާރު ކުރައްވާ.</string>
     <string name="member_status_former_reason">ކުރީގެ މެންބަރު: %1$s</string>
@@ -391,9 +391,9 @@
     <string name="history_position_saved_applied">%1$s، %2$s މަޤާމު ރައްކާކޮށް، މި ބޭފުޅުންގެ ހުއްދަތައް ބަދަލު ކުރެއްވި: %3$s.</string>
     <string name="history_position_removed">%1$s، %2$s މަޤާމު ނައްތާލެއްވި.</string>
     <string name="perm_people_setup_title">މެންބަރުންގެ ރަޖިސްޓަރީ ސެޓަޕް ކުރުން</string>
-    <string name="perm_people_setup_description">މެންބަރުންގެ ފޯމު ބަދަލު ކުރުން: ސުވާލުތައް، ލިސްޓުގައި ދައްކާ އެއްޗެހި، ދޫކޮށްލާ ސަބަބުތައް، އަދި އިމްޕޯޓް ކުރުން.</string>
+    <string name="perm_people_setup_description">މެންބަރުންގެ ފޯމު، ލިސްޓު، ދޫކޮށްލާ ސަބަބުތައް އަދި އިމްޕޯޓް. މެންބަރުންގެ ލިސްޓު ހިމެނޭ.</string>
     <string name="perm_access_view_title">އެޕް ބޭނުންކުރެވޭ ބޭފުޅުން ބެލުން</string>
-    <string name="perm_access_view_description">ސައިން އިން ވެވޭ ބޭފުޅުންނާއި ކޮންމެ ބޭފުޅަކަށް ކުރެވޭނެ ކަންތައް ބެލުން، އެއްވެސް އެއްޗެއް ބަދަލު ނުކޮށް.</string>
+    <string name="perm_access_view_description">ސައިން އިން ވެވޭ ބޭފުޅުންނާއި، ކޮންމެ ބޭފުޅަކަށް ކުރެވޭނެ ކަންތައް.</string>
     <string name="perm_area_members">މެންބަރުން</string>
     <string name="perm_area_access">އެޕް ބޭނުންކުރެވޭ ބޭފުޅުން</string>
     <string name="perm_area_organisation">ޖަމްޢިއްޔާ</string>
@@ -460,9 +460,9 @@
     </plurals>
     <string name="perm_area_activities">ހަރަކާތްތައް</string>
     <string name="perm_activities_view_title">ހަރަކާތްތައް ބެލުން</string>
-    <string name="perm_activities_view_description">ޖަމްޢިއްޔާއިން ކުރި އަދި ބައިވެރިވި ހުރިހާ ހަރަކާތެއް ބެލުން.</string>
+    <string name="perm_activities_view_description">ހަރަކާތްތަކުގެ ލޮގާއި ކޮންމެ ހަރަކާތެއް.</string>
     <string name="perm_activities_edit_title">ހަރަކާތްތައް ރެކޯޑު ކުރުން</string>
-    <string name="perm_activities_edit_description">ހަރަކާތްތައް ރެކޯޑު ކުރުން، ބަދަލު ކުރުން އަދި ނައްތާލުން. ބެލުން ވެސް ހިމެނޭ.</string>
+    <string name="perm_activities_edit_description">ހަރަކާތްތައް އިތުރުކުރުން، ބަދަލުކުރުން އަދި ނައްތާލުން. ބެލުން ހިމެނޭ.</string>
     <string name="activities_heading">ހަރަކާތްތައް</string>
     <string name="activities_entry_detail">ކޮންމެ ދުވަހަކު ކުރި އަދި ބައިވެރިވި ކަންތައްތައް</string>
     <string name="activities_add">ހަރަކާތެއް ރެކޯޑު ކުރައްވާ</string>
@@ -625,7 +625,7 @@
         <item quantity="other">ފާސްކުރުމަށް އިންތިޒާރުގައި %d ބަދަލު</item>
     </plurals>
     <string name="perm_activities_setup_title">ހަރަކާތްތައް ސެޓަޕް ކުރުން</string>
-    <string name="perm_activities_setup_description">ހަރަކާތުގެ ބާވަތްތައް، އަދި ފަހުން ހަރަކާތުގެ ފޯމުގެ އަމިއްލަ ސުވާލުތައް ސެޓަޕް ކުރުން.</string>
+    <string name="perm_activities_setup_description">ހަރަކާތުގެ ބާވަތްތަކާއި ހަރަކާތުގެ ފޯމު. ހަރަކާތްތައް ބެލުން ހިމެނޭ.</string>
     <string name="activity_kinds_setup">ހަރަކާތުގެ ބާވަތްތައް ސެޓަޕް ކުރައްވާ</string>
     <string name="settings_heading">ސެޓިންގްސް</string>
     <string name="settings_accessibility">އެކްސެސިބިލިޓީ</string>
@@ -637,4 +637,10 @@
     <string name="settings_high_contrast">ހައި ކޮންޓްރާސްޓް</string>
     <string name="settings_high_contrast_description">ކިޔުން ފަސޭހަ ކުރުމަށް، ސާފު ކަޅު އަދި ހުދު، ފުރިހަމަ ކުލައިގެ ލިޔުން، އަދި ފަލަ ބޯޑަރުތައް.</string>
     <string name="settings_close">ސެޓިންގްސް ބަންދު ކުރައްވާ</string>
+    <string name="perm_activities_report_title">ހަރަކާތްތަކުގެ ރިޕޯޓު ހެދުން</string>
+    <string name="perm_activities_report_description">ރިޕޯޓުތައް އިޚްތިޔާރުކޮށް، ގްރޫޕްކޮށް، ލިޔުން. ހަރަކާތްތައް ބެލުން ހިމެނޭ.</string>
+    <string name="perm_included_in">ހިމެނެނީ: %1$s ގައި</string>
+    <string name="activities_year">އަހަރު</string>
+    <string name="activities_all_years">ހުރިހާ އަހަރެއް</string>
+    <string name="activities_none_in_year">%1$s ގައި އެއްވެސް ހަރަކާތެއް ރެކޯޑު ނުކުރެވޭ.</string>
 </resources>
