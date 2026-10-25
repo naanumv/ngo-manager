@@ -37,6 +37,12 @@ object Xlsx {
         setInput(ByteArrayInputStream(bytes), "UTF-8")
     }
 
+    /**
+     * The tag's name without a prefix: Excel writes <row>, but files made by other programs (for
+     * example ones written with the .NET Open XML library) write <x:row>; both mean the same.
+     */
+    private val XmlPullParser.tag: String get() = name.substringAfter(':')
+
     /** Each shared text (<si>), joining its pieces (<t>), which formatted text splits into runs. */
     private fun sharedStrings(bytes: ByteArray): List<String> {
         val list = mutableListOf<String>()
@@ -45,14 +51,14 @@ object Xlsx {
         var inText = false
         while (p.next() != XmlPullParser.END_DOCUMENT) {
             when (p.eventType) {
-                XmlPullParser.START_TAG -> when (p.name) {
+                XmlPullParser.START_TAG -> when (p.tag) {
                     "si" -> current = StringBuilder()
                     "t" -> inText = true
                     // Phonetic hints (East Asian text) are not part of the cell's text.
                     "rPh" -> inText = false
                 }
                 XmlPullParser.TEXT -> if (inText) current?.append(p.text)
-                XmlPullParser.END_TAG -> when (p.name) {
+                XmlPullParser.END_TAG -> when (p.tag) {
                     "t" -> inText = false
                     "si" -> { list.add(current.toString()); current = null }
                 }
@@ -71,7 +77,7 @@ object Xlsx {
         var inValue = false
         while (p.next() != XmlPullParser.END_DOCUMENT) {
             when (p.eventType) {
-                XmlPullParser.START_TAG -> when (p.name) {
+                XmlPullParser.START_TAG -> when (p.tag) {
                     "row" -> rowNumber = p.getAttributeValue(null, "r")?.toIntOrNull() ?: (rowNumber + 1)
                     "c" -> {
                         column = columnIndex(p.getAttributeValue(null, "r")) ?: (column + 1)
@@ -81,7 +87,7 @@ object Xlsx {
                     "v", "t" -> inValue = true
                 }
                 XmlPullParser.TEXT -> if (inValue) value.append(p.text)
-                XmlPullParser.END_TAG -> when (p.name) {
+                XmlPullParser.END_TAG -> when (p.tag) {
                     "v", "t" -> inValue = false
                     "c" -> {
                         val raw = value.toString()

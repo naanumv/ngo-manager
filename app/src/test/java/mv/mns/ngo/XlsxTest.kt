@@ -34,4 +34,17 @@ class XlsxTest {
         assertEquals(listOf(listOf("Full name", "Phone", "", "Born"), listOf("Aminath Ali", "7771234", "yes", "45000")), Xlsx.read(bytes))
         assertEquals("2023-03-15", MemberImport.date("45000"))
     }
+
+    @Test
+    fun filesWithPrefixedTagsAndPlainTextCellsAreReadToo() {
+        // As written by the .NET Open XML library: <x:row>, text kept in the cell itself (t="str"),
+        // an empty shared text list, and empty cells.
+        val ns = "xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
+        val sheet = """<x:worksheet $ns><x:sheetData>
+            <x:row r="1"><x:c r="A1" t="str"><x:v>Full name</x:v></x:c><x:c r="B1" t="str"><x:v>Phone</x:v></x:c><x:c r="C1" t="str"><x:v>Born</x:v></x:c></x:row>
+            <x:row r="2"><x:c r="A2" t="str"><x:v>Aminath Ali</x:v></x:c><x:c r="B2" t="str" /><x:c r="C2" t="str"><x:v>1998-08-09</x:v></x:c></x:row>
+            </x:sheetData></x:worksheet>"""
+        val bytes = xlsx(mapOf("xl/sharedStrings.xml" to "<x:sst $ns />", "xl/worksheets/sheet1.xml" to sheet))
+        assertEquals(listOf(listOf("Full name", "Phone", "Born"), listOf("Aminath Ali", "", "1998-08-09")), Xlsx.read(bytes))
+    }
 }
