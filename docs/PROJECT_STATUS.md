@@ -280,6 +280,9 @@ Working name "NGO Manager"; the final visible name is still open.
      phone; kept only if TalkBack and Jieshuo read it as well as now (one focus per row, focus
      returns to the item opened, headings stay, nothing re-read on live updates). If kept, the
      other long lists follow.
+   - People with access shows who is also a member (linked by the Email address answer), with a
+     way to open that member's record from there (owner agreed, 2026-10-25; for access managers
+     who may also see members).
    - Offer for the same time (not yet agreed): Telegram-style offline - show the last copy kept on
      the phone with a quiet "Waiting for internet" line, instead of the one-time "no internet".
    Planned before (owner, 2026-10-25): permissions as levels, each including the ones below:
