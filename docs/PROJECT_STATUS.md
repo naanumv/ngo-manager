@@ -289,6 +289,26 @@ Working name "NGO Manager"; the final visible name is still open.
      to their access entry to change or turn it off, and "No access yet" has a Give access button that opens Add a person with the member's Email address answer filled in. No
      email in the record: says an email is needed first. Someone with Manage access but no
      member permissions does not see members, so gives access from People with access as today.
+   - Smart filter and export for members (owner's ideas, 2026-10-25; design below, few steps):
+     Filter on the members list: one "Showing: Current members (23)" button at the top opens a
+     Filter page: Who (Current / Former / Everyone, drop-down) and "Add a condition": choose a
+     question (drop-down), then by its kind: choices -> tick one or more (Android's list with
+     check boxes, like the drop-downs); text -> contains; yes/no -> yes or no; number -> from / to;
+     date -> before / after / between, and for a date of birth "Age from / to" (for example 18 to
+     35). Conditions add up (all must match); each shows as one line ("Island: Hithadhoo,
+     Maradhoo") with Remove; the count is said as it changes ("23 members match").
+     Export page (separate from the list's filter, starts from it): four lines, each a button
+     showing the current choice, defaults ready so Export works in one tap:
+     1. Members: as the list shows now (23), or its own filter (same Filter page);
+     2. Columns: "All columns (12)" - list with check boxes, untick what is not wanted;
+     3. People: "All 23" or "Choose people" (search + check boxes, to skip some);
+     4. Format: Excel (.xlsx), CSV, or Copy as text (for pasting into a message), and Share
+        (WhatsApp, Telegram, email) besides Save.
+     Then one button: "Export 23 members, 3 columns". The last choices are remembered on the
+     phone; "Save as a quick export" keeps a named set (for example "Phone list") for one tap
+     next time. Every export is written in the history (who, how many, which columns), as
+     member data leaving the app should be traceable. Excel files are written by the app itself
+     (no new library). To agree: who may export (see below).
    - Offer for the same time (not yet agreed): Telegram-style offline - show the last copy kept on
      the phone with a quiet "Waiting for internet" line, instead of the one-time "no internet".
    Planned before (owner, 2026-10-25): permissions as levels, each including the ones below:
