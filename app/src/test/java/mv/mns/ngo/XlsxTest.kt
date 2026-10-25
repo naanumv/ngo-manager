@@ -47,4 +47,11 @@ class XlsxTest {
         val bytes = xlsx(mapOf("xl/sharedStrings.xml" to "<x:sst $ns />", "xl/worksheets/sheet1.xml" to sheet))
         assertEquals(listOf(listOf("Full name", "Phone", "Born"), listOf("Aminath Ali", "", "1998-08-09")), Xlsx.read(bytes))
     }
+
+    @Test
+    fun anExportedExcelFileReadsBackTheSame_zerosAndDhivehiKept() {
+        val rows = listOf(listOf("Full name", "Membership number"), listOf("މަރިޔަމް & Ali <x>", "057"), listOf("Hassan", ""))
+        assertEquals(listOf(listOf("Full name", "Membership number"), listOf("މަރިޔަމް & Ali <x>", "057"), listOf("Hassan")),
+            Xlsx.read(Xlsx.write(rows, "BVISM members: 2026")))
+    }
 }

@@ -6,7 +6,7 @@ import mv.mns.ngo.data.ImportProblem
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.MemberImport
 import mv.mns.ngo.data.MemberUpdate
-import mv.mns.ngo.data.MemberExport
+import mv.mns.ngo.data.ExportTable
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Table
 import org.junit.Assert.assertEquals
@@ -150,7 +150,7 @@ class ImportTest {
 
     @Test
     fun theExportReadsBackAsAnUpdateTable() {
-        val text = MemberExport.csv(listOf(card, email), listOf(hassan, aminath), "Full name", "Active member")
+        val text = ExportTable.csv(ExportTable.rows(listOf(card, email), emptyList(), listOf(hassan, aminath), "Full name", "Active member"))
         assertTrue(text.startsWith("\uFEFFFull name,Active member,ID card,Email\r\n"))
         assertTrue(text.contains("Aminath Ali,yes,A1,\r\nHassan,yes,A2,old@b.mv"))
         assertEquals(listOf("Aminath Ali", "yes", "A1", ""), Table.parse(text)[1])

@@ -102,7 +102,12 @@ fun MembersListScreen(
     onExport: (() -> Unit)? = null,
     /** Members' own suggestions waiting for approval; null when there are none or this person cannot decide. */
     onRequests: (() -> Unit)? = null,
-    waitingCount: Int = 0
+    waitingCount: Int = 0,
+    /** "Showing: Current members (23)", opening the filter; null before the list is known. */
+    filterLine: String? = null,
+    onFilter: (() -> Unit)? = null,
+    /** Which members the filter keeps. */
+    matches: (Person) -> Boolean = { true }
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
@@ -141,9 +146,13 @@ fun MembersListScreen(
             MembersList.Loading -> StatusText(stringResource(R.string.working), isError = false)
             is MembersList.Problem -> ProblemWithRetry(state.message, onReload)
             is MembersList.Loaded -> {
-                val sorted = PersonInput.sorted(state.list, form.sortBy)
+                if (onFilter != null && filterLine != null && state.list.isNotEmpty()) {
+                    OutlinedButton(onClick = onFilter, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(filterLine) }
+                }
+                val sorted = PersonInput.sorted(state.list.filter(matches), form.sortBy)
                 if (sorted.isEmpty()) {
-                    StatusText(stringResource(R.string.members_none), isError = false, modifier = Modifier.padding(horizontal = 4.dp))
+                    StatusText(stringResource(if (state.list.isEmpty()) R.string.members_none else R.string.filter_none_match),
+                        isError = false, modifier = Modifier.padding(horizontal = 4.dp))
                 } else {
                     TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
                     val active = PersonInput.matching(sorted.filter { it.current }, query)

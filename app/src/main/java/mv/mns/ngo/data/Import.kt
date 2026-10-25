@@ -312,23 +312,6 @@ object MemberImport {
 }
 
 /**
- * The members register as a CSV file, in the same shape import reads: Full name, Active member, then
- * the fields. Answers are written as import expects them (dates 2026-10-20, yes or no, countries by
- * code), so a filled-in copy can be imported back with "Update existing members".
- */
-object MemberExport {
-    fun csv(fields: List<FormField>, members: List<Pair<Person, Map<String, Any>>>, nameColumn: String, activeColumn: String): String {
-        val lines = mutableListOf(Table.line(listOf(nameColumn, activeColumn) + fields.map { it.label }))
-        members.sortedBy { it.first.name.lowercase() }.forEach { (person, values) ->
-            lines += Table.line(listOf(person.name, if (person.current) "yes" else "no") +
-                fields.map { FormField.answerText(values[it.id]).orEmpty() })
-        }
-        // The mark at the start tells Excel the file is UTF-8, so Dhivehi names show correctly.
-        return "\uFEFF" + lines.joinToString("\r\n") + "\r\n"
-    }
-}
-
-/**
  * Column names an activities table may use, in every language the app speaks (lower case), and
  * the words for kinds and involvement as the person's language says them (lower case -> stored).
  */

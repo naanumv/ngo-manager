@@ -176,6 +176,7 @@ fun historySentence(entry: HistoryEntry): String {
             if (entry.details.isEmpty()) stringResource(R.string.history_activity_kinds, who)
             else stringResource(R.string.history_activity_setup_what, who, entry.details.map { detailName(it) }.joinToString("; "))
         "activities.imported" -> stringResource(R.string.history_activities_imported, who, about)
+        "members.exported" -> stringResource(R.string.history_members_exported, who, about, entry.details.joinToString(", "))
         "member.rejoined" -> stringResource(R.string.history_member_rejoined, who, about)
         "form.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_form_changed, who)

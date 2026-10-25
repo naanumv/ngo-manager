@@ -20,6 +20,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Shares an export (Excel or CSV) with another app, such as WhatsApp or email, without any
+             storage permission: the other app may read just that file. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+
         <!-- Remembers the language chosen in the app on Android versions older than 13. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

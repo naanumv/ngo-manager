@@ -113,6 +113,17 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     fun watchDetails(orgId: String, memberId: String): Flow<Result<PersonDetails>> =
         privatePart(orgId, memberId).watch { detailsOf(Person(memberId, "", true), it) }
 
+    /**
+     * Records an export in the history: who took member data out of the app, how many members and
+     * which columns. Best effort: the export itself has already happened.
+     */
+    suspend fun recordExport(orgId: String, actor: Actor, count: Int, columns: List<String>) {
+        runCatching {
+            db.collection("organizations/$orgId/auditLog").document()
+                .set(historyEntry(actor, "member", "members.exported", count.toString(), columns)).await()
+        }
+    }
+
     /** The private part once, where a single reading is what is needed (approving a suggestion). */
     suspend fun details(orgId: String, person: Person): Result<PersonDetails> = runCatching {
         detailsOf(person, privatePart(orgId, person.id).get(Source.SERVER).await())

@@ -3,7 +3,10 @@ package mv.mns.ngo.data
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 /**
  * Reads the first sheet of an Excel file (.xlsx) as a table of text, the same shape as
@@ -114,4 +117,55 @@ object Xlsx {
     /** Excel keeps whole numbers as "7771234" but sometimes as "7771234.0"; people mean the former. */
     private fun plainNumber(raw: String): String =
         if (Regex("^-?\\d+\\.0+$").matches(raw.trim())) raw.trim().substringBefore('.') else raw
+
+    /**
+     * Writes [rows] as an .xlsx file with one sheet named [sheet]: every cell as text (so ID card
+     * numbers like 057 keep their zeros), the first row as column names, kept in view while
+     * scrolling. Opens in Excel, Google Sheets and LibreOffice, and imports back into this app.
+     */
+    fun write(rows: List<List<String>>, sheet: String): ByteArray {
+        fun esc(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+            .filter { it == '\t' || it == '\n' || it == '\r' || it >= ' ' }
+        fun column(i: Int): String = if (i < 26) ('A' + i).toString() else column(i / 26 - 1) + ('A' + i % 26)
+        val data = StringBuilder()
+        rows.forEachIndexed { r, row ->
+            data.append("<row r=\"${r + 1}\">")
+            row.forEachIndexed { c, cell ->
+                if (cell.isNotEmpty()) {
+                    data.append("<c r=\"${column(c)}${r + 1}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">${esc(cell)}</t></is></c>")
+                }
+            }
+            data.append("</row>")
+        }
+        // Excel refuses sheet names longer than 31 letters or with [ ] : * ? / \
+        val sheetName = esc(sheet.replace(Regex("[\\[\\]:*?/\\\\]"), " ").take(31))
+        val ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        val rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        val files = linkedMapOf(
+            "[Content_Types].xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""" +
+                """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">""" +
+                """<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>""" +
+                """<Default Extension="xml" ContentType="application/xml"/>""" +
+                """<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>""" +
+                """<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>""" +
+                """</Types>""",
+            "_rels/.rels" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""" +
+                """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""" +
+                """<Relationship Id="rId1" Type="$rel/officeDocument" Target="xl/workbook.xml"/></Relationships>""",
+            "xl/workbook.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""" +
+                """<workbook xmlns="$ns" xmlns:r="$rel"><sheets><sheet name="$sheetName" sheetId="1" r:id="rId1"/></sheets></workbook>""",
+            "xl/_rels/workbook.xml.rels" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""" +
+                """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""" +
+                """<Relationship Id="rId1" Type="$rel/worksheet" Target="worksheets/sheet1.xml"/></Relationships>""",
+            "xl/worksheets/sheet1.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""" +
+                """<worksheet xmlns="$ns"><sheetViews><sheetView workbookViewId="0">""" +
+                """<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>""" +
+                """<sheetData>$data</sheetData></worksheet>"""
+        )
+        return ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { zip ->
+                files.forEach { (name, text) -> zip.putNextEntry(ZipEntry(name)); zip.write(text.toByteArray(Charsets.UTF_8)); zip.closeEntry() }
+            }
+        }.toByteArray()
+    }
 }
