@@ -145,6 +145,11 @@ fun historySentence(entry: HistoryEntry): String {
         "organisation.registered" -> stringResource(R.string.history_registered, who, about)
         "organisation.paused" -> stringResource(R.string.history_paused, who)
         "organisation.resumed" -> stringResource(R.string.history_resumed, who)
+        "organisation.asked_feature" -> stringResource(R.string.history_asked_feature, who,
+            mv.mns.ngo.data.Feature.byId(about)?.let { stringResource(it.title) } ?: about)
+        "organisation.features" -> stringResource(R.string.history_features, who,
+            entry.details.mapNotNull { mv.mns.ngo.data.Feature.byId(it) }.map { stringResource(it.title) }.joinToString(", ")
+                .ifEmpty { stringResource(R.string.platform_no_features) })
         "access.added" -> stringResource(R.string.history_access_added, who, about)
         "access.changed" -> stringResource(R.string.history_access_changed, who, about)
         "access.added_many" -> stringResource(R.string.history_access_added_many, who, about)

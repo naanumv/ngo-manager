@@ -61,7 +61,9 @@ fun PlatformScreen(
     onRegister: (name: String, owner: String, onDone: () -> Unit) -> Unit,
     onSetPaused: (RegisteredOrganisation, Boolean) -> Unit,
     onReload: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Opens which features an organisation has. */
+    onFeatures: (RegisteredOrganisation) -> Unit = {}
 ) {
     var confirmPause by remember { mutableStateOf<RegisteredOrganisation?>(null) }
     val existing = (organisations as? PlatformList.Loaded)?.list.orEmpty()
@@ -104,7 +106,8 @@ fun PlatformScreen(
                 } else {
                     OrganisationRows(organisations.list, busy,
                         onPause = { confirmPause = it },
-                        onResume = { onSetPaused(it, false) })
+                        onResume = { onSetPaused(it, false) },
+                        onFeatures = onFeatures)
                 }
         }
 
@@ -196,7 +199,8 @@ private fun OrganisationRows(
     list: List<RegisteredOrganisation>,
     busy: Boolean,
     onPause: (RegisteredOrganisation) -> Unit,
-    onResume: (RegisteredOrganisation) -> Unit
+    onResume: (RegisteredOrganisation) -> Unit,
+    onFeatures: (RegisteredOrganisation) -> Unit
 ) {
     Section {
         list.forEachIndexed { index, org -> key(org.id) {
@@ -223,7 +227,49 @@ private fun OrganisationRows(
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }
                 ) { Text(action) }
             }
+            // Which features it has; what it asked for is said first, so it is not missed.
+            val features = stringResource(R.string.platform_features_line, featureNames(org.features),
+                if (org.askedFor.isEmpty()) "" else stringResource(R.string.platform_asked_for,
+                    org.askedFor.mapNotNull { mv.mns.ngo.data.Feature.byId(it) }.map { stringResource(it.title) }.joinToString(", ")))
+            OutlinedButton(onClick = { onFeatures(org) }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                Text(features)
             }
+            }
+        }
+    }
+}
+
+/** "Members, Activities", or "every feature" when the organisation has them all. */
+@Composable
+internal fun featureNames(features: List<String>?): String =
+    if (features == null) stringResource(R.string.platform_all_features)
+    else features.mapNotNull { mv.mns.ngo.data.Feature.byId(it) }.map { stringResource(it.title) }.joinToString(", ")
+        .ifEmpty { stringResource(R.string.platform_no_features) }
+
+/** The features one organisation has, each a tick box; saving gives exactly those. */
+@Composable
+fun OrganisationFeaturesScreen(org: RegisteredOrganisation, busy: Boolean, notice: Notice?, onSave: (List<String>) -> Unit, onBack: () -> Unit) {
+    var chosen by remember(org.id) { mutableStateOf(org.features ?: mv.mns.ngo.data.Feature.entries.map { it.id }) }
+    Page(top = { Text(org.name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }) }) {
+        Text(stringResource(R.string.platform_features_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        Section {
+            mv.mns.ngo.data.Feature.entries.forEachIndexed { index, feature ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                val asked = if (feature.id in org.askedFor) stringResource(R.string.platform_feature_asked) + " " else ""
+                mv.mns.ngo.ui.CheckRow(stringResource(feature.title), asked + stringResource(feature.description), feature.id in chosen, !busy) { on ->
+                    chosen = if (on) chosen + feature.id else chosen - feature.id
+                }
+            }
+        }
+        Button(onClick = { onSave(mv.mns.ngo.data.Feature.entries.map { it.id }.filter { it in chosen }) }, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.access_save_button)) }
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false)
+            notice != null -> StatusText(notice.spoken(), notice.isError)
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.platform_back))
         }
     }
 }

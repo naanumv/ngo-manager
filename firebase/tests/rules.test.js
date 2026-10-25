@@ -414,4 +414,14 @@ describe("history and personal settings", () => {
   it("anything not described in the rules is denied", async () => {
     await assertFails(setDoc(doc(as(owner), "secrets/x"), { a: 1 }));
   });
+
+  it("a feature the platform has not given cannot be used, even by an owner; no list means every feature", async () => {
+    await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/activities/a1`)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people"] }));
+    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/activities/a1`)));
+    await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/people/p1`)));
+    // The organisation asks for a feature; only the platform admin gives it.
+    await assertSucceeds(updateDoc(doc(as(owner), `organizations/${ORG}`), { askedFor: ["activities"] }));
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}`), { features: ["people", "activities"] }));
+  });
 });

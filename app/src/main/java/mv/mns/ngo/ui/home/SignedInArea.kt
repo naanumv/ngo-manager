@@ -36,6 +36,7 @@ import mv.mns.ngo.ui.members.MembersArea
 import mv.mns.ngo.data.PlatformSource
 import mv.mns.ngo.ui.platform.PlatformArea
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * Everything after sign-in: finds the person's organisations, opens one straight away when the
@@ -76,6 +77,11 @@ fun SignedInArea(
     var settings by rememberSaveable { mutableStateOf(false) }
     // The scrolling test (Settings -> Accessibility), while the cause of heavy scrolling is found.
     var scrollTest by rememberSaveable { mutableStateOf(false) }
+    var features by rememberSaveable { mutableStateOf(false) }
+    var featureNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
+    var featureBusy by remember { mutableStateOf(false) }
+    var askedNow by remember { mutableStateOf(emptyList<String>()) }
+    val featureScope = androidx.compose.runtime.rememberCoroutineScope()
     // "Waiting for you" on Home; null while it is being worked out.
     var waiting by remember { mutableStateOf<List<WaitingItem>?>(null) }
     // Members opened straight at the changes to approve, or My details opened, from "Waiting for you".
@@ -110,11 +116,26 @@ fun SignedInArea(
     LaunchedEffect(current, mine, onHome) {
         if (current != null && onHome) {
             waiting = null
-            inbox.watch(current, actor.email, linked = mine != null, seen = Seen.since(context, current.orgId)).collect { waiting = it }
+            inbox.watch(current, actor.email, linked = mine != null && current.has(mv.mns.ngo.data.Feature.Members), seen = Seen.since(context, current.orgId)).collect { waiting = it }
         }
     }
     if (scrollTest) {
         mv.mns.ngo.ui.ScrollTestScreen(onBack = { scrollTest = false })
+    } else if (features && current != null) {
+        BackHandler(enabled = !featureBusy) { features = false }
+        FeaturesScreen(current, current.askedFor + askedNow, featureBusy, featureNotice,
+            onAsk = { feature ->
+                featureBusy = true
+                featureNotice = null
+                featureScope.launch {
+                    when (val result = source.askFor(current.orgId, feature, actor)) {
+                        mv.mns.ngo.data.ActionResult.Done -> { askedNow = askedNow + feature.id; featureNotice = mv.mns.ngo.ui.Notice(R.string.features_asked_done, isError = false) }
+                        is mv.mns.ngo.data.ActionResult.Problem -> featureNotice = mv.mns.ngo.ui.Notice(result.message)
+                    }
+                    featureBusy = false
+                }
+            },
+            onBack = { features = false })
     } else if (settings) {
         BackHandler { settings = false }
         SettingsScreen(onBack = { settings = false }, onScrollTest = { scrollTest = true })
@@ -126,8 +147,10 @@ fun SignedInArea(
     } else if (menu) {
         BackHandler { menu = false; backFromMenu = true }
         MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true }, membership = current,
-            onMyDetails = if (mine != null) ({ myDetails = true }) else null,
-            onSettings = { settings = true })
+            // My details belongs to Members: only while the organisation has it.
+            onMyDetails = if (mine != null && current?.has(mv.mns.ngo.data.Feature.Members) == true) ({ myDetails = true }) else null,
+            onSettings = { settings = true },
+            onFeatures = if (current?.can(Permission.ManageOrganisation.id) == true) ({ featureNotice = null; features = true }) else null)
     } else if (current != null && tool == TOOL_ACCESS && canSeeAccess(current)) {
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {

@@ -50,6 +50,16 @@ fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit) {
         }
     }
 
+    // The organisation whose features are being chosen, if any.
+    var featuresOf by remember { mutableStateOf<String?>(null) }
+    val featuresOrg = (organisations as? PlatformList.Loaded)?.list?.firstOrNull { it.id == featuresOf }
+    if (featuresOrg != null) {
+        BackHandler(enabled = !busy) { featuresOf = null }
+        OrganisationFeaturesScreen(featuresOrg, busy, listNotice,
+            onSave = { features -> run(R.string.platform_features_saved, { listNotice = it }, { source.setFeatures(featuresOrg, features, actor) }) },
+            onBack = { featuresOf = null; listNotice = null })
+        return
+    }
     BackHandler(onBack = onBack)
     PlatformScreen(
         organisations = organisations,
@@ -64,6 +74,7 @@ fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit) {
                 { source.setPaused(org.id, paused, actor) })
         },
         onReload = { organisations = PlatformList.Loading; reload++ },
-        onBack = onBack
+        onBack = onBack,
+        onFeatures = { listNotice = null; featuresOf = it.id }
     )
 }

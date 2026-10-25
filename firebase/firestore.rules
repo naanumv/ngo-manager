@@ -70,9 +70,20 @@ service cloud.firestore {
       return member(org) && get(accountPath(org)).data.owner == true;
     }
 
-    // Owners can do everything in their organisation; others only what their permissions list says.
+    // Whether the platform gave the organisation the feature a permission belongs to (Members
+    // "people", Activities "activities"). No list at all means every feature (organisations
+    // registered before features could be chosen keep everything).
+    function featureOn(org, permission) {
+      let area = permission.split('[.]')[0];
+      let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
+      return !(area in ['people', 'activities']) || features == null || area in features;
+    }
+
+    // Owners can do everything in their organisation; others only what their permissions list says;
+    // and nobody uses a feature the organisation does not have.
     function can(org, permission) {
       return member(org)
+        && featureOn(org, permission)
         && (get(accountPath(org)).data.owner == true
             || permission in get(accountPath(org)).data.permissions);
     }
@@ -97,12 +108,14 @@ service cloud.firestore {
 
       // The organisation manages its own profile; only the platform admin changes its status
       // (active or suspended) or which modules it has.
+      // The organisation may ask for features (askedFor); the platform admin gives them (features)
+      // and clears the request.
       allow update: if (can(org, 'org.manage')
                           && !request.resource.data.diff(resource.data).affectedKeys()
-                                .hasAny(['status', 'modules']))
+                                .hasAny(['status', 'modules', 'features']))
                     || (platformAdmin()
                           && request.resource.data.diff(resource.data).affectedKeys()
-                                .hasOnly(['status', 'modules', 'updatedAt', 'updatedBy']));
+                                .hasOnly(['status', 'modules', 'features', 'askedFor', 'updatedAt', 'updatedBy']));
 
       allow delete: if false;
 
@@ -161,6 +174,7 @@ service cloud.firestore {
       // The member record linked to the signed-in person's own email (see selfLinks below).
       function isSelf(org, person) {
         return confirmed()
+          && featureOn(org, 'people.list')
           && exists(/databases/$(database)/documents/organizations/$(org)/selfLinks/$(myEmail()))
           && get(/databases/$(database)/documents/organizations/$(org)/selfLinks/$(myEmail())).data.member == person;
       }

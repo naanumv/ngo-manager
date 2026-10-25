@@ -862,4 +862,25 @@
         <item quantity="one">މި މެމްބަރަށް ޖަވާބެއް ކަނޑައަޅުއްވާ</item>
         <item quantity="other">މި %d މެމްބަރުންނަށް ޖަވާބެއް ކަނޑައަޅުއްވާ</item>
     </plurals>
+    <string name="feature_members">މެމްބަރުން</string>
+    <string name="feature_members_description">މެމްބަރުންގެ ރަޖިސްޓަރީ: ފޯމުތައް، އިމްޕޯޓް އަދި އެކްސްޕޯޓް، މެމްބަރުންގެ އަމިއްލަ މަޢުލޫމާތު.</string>
+    <string name="feature_activities">ހަރަކާތްތައް</string>
+    <string name="feature_activities_description">ހަރަކާތްތަކުގެ ލޮގް، އިމްޕޯޓް އަދި ރިޕޯޓްތައް.</string>
+    <string name="platform_features_line">ފީޗަރުތައް: %1$s. %2$sބަދަލުކުރައްވާ</string>
+    <string name="platform_asked_for">އެދިފައިވަނީ: %1$s. </string>
+    <string name="platform_all_features">ހުރިހާ ފީޗަރެއް</string>
+    <string name="platform_no_features">އަދި އެއްވެސް ނެތް</string>
+    <string name="platform_features_intro">މި ޖަމްޢިއްޔާ ބޭނުންކުރާ ފީޗަރުތައް ޓިކް ކުރައްވާ. އެކްސެސް ލިބިފައިވާ މީހުން، ތާރީޚު އަދި އަމިއްލަ ސެޓިންގްސް އަބަދުވެސް ހުންނާނެ. ފީޗަރެއް ނަގައިފިނަމަ އެތަނުގައި ހުރިހާ މީހުންނަށް ފޮރުވިގެންދާނެ؛ ރެކޯޑު ކުރެވިފައިވާ އެއްވެސް އެއްޗެއް ނުފޮހެވޭނެ.</string>
+    <string name="platform_feature_asked">މިއަށް އެދިފައިވޭ.</string>
+    <string name="platform_features_saved">ރައްކާ ކުރެވިއްޖެ. ޖަމްޢިއްޔާއިން ދެން ހުޅުވާއިރު ބަދަލު ފެންނާނެ.</string>
+    <string name="platform_back">ޕްލެޓްފޯމަށް އެނބުރި</string>
+    <string name="features_heading">ފީޗަރުތައް</string>
+    <string name="features_intro">%1$s ގައި ހުރި ފީޗަރުތަކާއި، ޕްލެޓްފޯމުން އެދެވޭނެ ފީޗަރުތައް.</string>
+    <string name="features_have">ހުރި ފީޗަރުތައް</string>
+    <string name="features_can_ask">އެދެވޭނެ ފީޗަރުތައް</string>
+    <string name="features_ask">%1$s އަށް އެދިވަޑައިގަންނަވާ</string>
+    <string name="features_asked">%1$s އަށް އެދިފައިވޭ. ޕްލެޓްފޯމުން އަންގާނެ.</string>
+    <string name="features_asked_done">އެދިއްޖެ. ފެތޭނަމަ ޕްލެޓްފޯމުން ހުޅުވައިދޭނެ.</string>
+    <string name="history_asked_feature">%1$s، ޕްލެޓްފޯމުން %2$s އަށް އެދިއްޖެ.</string>
+    <string name="history_features">%1$s ފީޗަރުތައް ކަނޑައެޅި: %2$s.</string>
 </resources>

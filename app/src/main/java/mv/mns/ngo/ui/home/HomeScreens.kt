@@ -25,6 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.Languages
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.spoken
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.data.Feature
 import mv.mns.ngo.ui.LanguageChoice
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.DropDownChoice
@@ -305,7 +308,9 @@ fun MenuScreen(
     membership: Membership? = null,
     /** Opens the person's own member record, when one is linked to their email. */
     onMyDetails: (() -> Unit)? = null,
-    onSettings: (() -> Unit)? = null
+    onSettings: (() -> Unit)? = null,
+    /** The organisation's features and asking for more, for people who manage the organisation. */
+    onFeatures: (() -> Unit)? = null
 ) {
     Page {
         PageHeading(stringResource(R.string.menu_heading))
@@ -332,6 +337,11 @@ fun MenuScreen(
         if (onMyDetails != null) {
             OutlinedButton(onClick = onMyDetails, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.my_details_heading))
+            }
+        }
+        if (onFeatures != null) {
+            OutlinedButton(onClick = onFeatures, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.features_heading))
             }
         }
         SectionTitle(stringResource(R.string.menu_account_heading))
@@ -383,6 +393,56 @@ fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null) {
         LanguageChoice(Languages.current(), Languages::select)
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.settings_close))
+        }
+    }
+}
+
+/**
+ * The organisation's features (Menu -> Features, for people who manage the organisation): the
+ * ones it has, and each other one with "Ask for it", which the platform admin sees on the
+ * organisation. [asked]: asked for already, said instead of the button.
+ */
+@Composable
+fun FeaturesScreen(membership: Membership, asked: List<String>, busy: Boolean, notice: Notice?, onAsk: (Feature) -> Unit, onBack: () -> Unit) {
+    val have = Feature.entries.filter { membership.has(it) }
+    val other = Feature.entries.filter { !membership.has(it) }
+    Page {
+        PageHeading(stringResource(R.string.features_heading))
+        Text(stringResource(R.string.features_intro, membership.name ?: stringResource(R.string.org_unnamed)),
+            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false)
+            notice != null -> StatusText(notice.spoken(), notice.isError)
+        }
+        if (have.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.features_have))
+            Section {
+                have.forEachIndexed { index, feature ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Column(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                        .readAsOne(stringResource(feature.title), stringResource(feature.description)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Text(stringResource(feature.title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(feature.description), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        if (other.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.features_can_ask))
+            other.forEach { feature ->
+                Text(stringResource(feature.description), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+                if (feature.id in asked) {
+                    Text(stringResource(R.string.features_asked, stringResource(feature.title)), style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 4.dp))
+                } else {
+                    OutlinedButton(onClick = { onAsk(feature) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.features_ask, stringResource(feature.title)))
+                    }
+                }
+            }
+        }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.menu_close))
         }
     }
 }

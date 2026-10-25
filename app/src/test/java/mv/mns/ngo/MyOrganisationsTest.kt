@@ -136,4 +136,15 @@ class MyOrganisationsTest {
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {}) } }
         compose.onNodeWithText("Switch organisation").assertDoesNotExist()
     }
+
+    @Test
+    fun aFeatureThePlatformHasNotGivenTakesItsToolsAway_evenFromOwners() {
+        val owner = Membership("org", "BVISM", owner = true, status = Membership.Status.Open, features = listOf("people"))
+        assertEquals(true, owner.can("people.edit"))
+        assertEquals(false, owner.can("activities.view"))
+        // Always there: people with access, history, the organisation's settings.
+        assertEquals(true, owner.can("access.manage"))
+        // No list: every feature (organisations from before features could be chosen).
+        assertEquals(true, owner.copy(features = null).can("activities.view"))
+    }
 }

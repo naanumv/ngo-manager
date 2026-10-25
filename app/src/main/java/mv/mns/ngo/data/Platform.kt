@@ -10,7 +10,16 @@ import mv.mns.ngo.auth.SignInInput
 import java.util.Locale
 
 /** An organisation as the platform admin sees it: name and status, never its members or records. */
-data class RegisteredOrganisation(val id: String, val name: String, val active: Boolean, val firstOwner: String?)
+data class RegisteredOrganisation(
+    val id: String,
+    val name: String,
+    val active: Boolean,
+    val firstOwner: String?,
+    /** The features it has (see [Feature]); null: every feature. */
+    val features: List<String>? = null,
+    /** Features it asked for and does not have yet. */
+    val askedFor: List<String> = emptyList()
+)
 
 
 /** Checks for the "register an organisation" form. Returns a text resource, or null when fine. */
@@ -43,7 +52,9 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                     id = it.id,
                     name = it.getString("name").orEmpty(),
                     active = it.getString("status") == "active",
-                    firstOwner = it.getString("firstOwner")
+                    firstOwner = it.getString("firstOwner"),
+                    features = (it.get("features") as? List<*>)?.filterIsInstance<String>(),
+                    askedFor = (it.get("askedFor") as? List<*>).orEmpty().filterIsInstance<String>()
                 )
             }
             .sortedBy { it.name.lowercase() }
@@ -85,6 +96,23 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             ))
             .set(org.collection("auditLog").document(),
                 historyEntry(actor, "platform", if (paused) "organisation.paused" else "organisation.resumed", null))
+            .commit().await()
+    }
+
+    /**
+     * Gives the organisation exactly [features] (taking away the others), clears what it asked for
+     * that it now has, and says so in the organisation's own history.
+     */
+    suspend fun setFeatures(org: RegisteredOrganisation, features: List<String>, actor: Actor): ActionResult = attempt(actor) {
+        val doc = db.document("organizations/${org.id}")
+        db.batch()
+            .update(doc, mapOf(
+                "features" to features,
+                "askedFor" to org.askedFor.filter { it !in features },
+                "updatedBy" to actor.uid,
+                "updatedAt" to FieldValue.serverTimestamp()
+            ))
+            .set(doc.collection("auditLog").document(), historyEntry(actor, "platform", "organisation.features", null, features))
             .commit().await()
     }
 

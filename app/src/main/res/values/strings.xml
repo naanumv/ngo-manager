@@ -863,4 +863,25 @@
         <item quantity="one">Set an answer for this member</item>
         <item quantity="other">Set an answer for these %d members</item>
     </plurals>
+    <string name="feature_members">Members</string>
+    <string name="feature_members_description">The members register: forms, import and export, members\' own details.</string>
+    <string name="feature_activities">Activities</string>
+    <string name="feature_activities_description">The activity log, its import and reports.</string>
+    <string name="platform_features_line">Features: %1$s. %2$sChange</string>
+    <string name="platform_asked_for">Asked for: %1$s. </string>
+    <string name="platform_all_features">every feature</string>
+    <string name="platform_no_features">none yet</string>
+    <string name="platform_features_intro">Tick the features this organisation uses. People with access, history and its own settings are always there. A feature taken away hides it for everyone there; nothing recorded is deleted.</string>
+    <string name="platform_feature_asked">They asked for this.</string>
+    <string name="platform_features_saved">Saved. The organisation sees the change next time they open it.</string>
+    <string name="platform_back">Back to the platform</string>
+    <string name="features_heading">Features</string>
+    <string name="features_intro">The features %1$s has, and the ones you can ask the platform for.</string>
+    <string name="features_have">You have</string>
+    <string name="features_can_ask">You can ask for</string>
+    <string name="features_ask">Ask for %1$s</string>
+    <string name="features_asked">Asked for %1$s. The platform will let you know.</string>
+    <string name="features_asked_done">Asked. The platform will turn it on if it suits you.</string>
+    <string name="history_asked_feature">%1$s asked the platform for %2$s.</string>
+    <string name="history_features">%1$s set the features: %2$s.</string>
 </resources>

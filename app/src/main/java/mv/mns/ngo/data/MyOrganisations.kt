@@ -1,5 +1,6 @@
 package mv.mns.ngo.data
 
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.QuerySnapshot
@@ -19,10 +20,16 @@ data class Membership(
     val owner: Boolean,
     val status: Status,
     /** What this person may do there (see Permissions); owners may do everything. */
-    val permissions: List<String> = emptyList()
+    val permissions: List<String> = emptyList(),
+    /** The features the platform gave the organisation (ids, see [Feature]); null: every feature. */
+    val features: List<String>? = null,
+    /** Features the organisation asked the platform for and does not have yet. */
+    val askedFor: List<String> = emptyList()
 ) {
     /** Mirrors can() in the database rules, which make the real decision. */
-    fun can(permission: String): Boolean = owner || permission in permissions
+    fun can(permission: String): Boolean = (owner || permission in permissions) && Feature.allows(features, permission)
+
+    fun has(feature: Feature): Boolean = features == null || feature.id in features
 
     enum class Status {
         /** Access is on and the organisation is active: it can be opened. */
@@ -92,22 +99,46 @@ class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestor
             // The directory holds each organisation's public name, readable by anyone signed in, so
             // even a paused organisation or one that turned access off can be named.
             val name = db.document("directory/${org.id}").get(Source.SERVER).await().getString("name")
+            val info = orgInfo(org.id)
             val status = when {
                 account.getBoolean("active") != true -> Membership.Status.AccessOff
-                isActive(org.id) -> Membership.Status.Open
+                info.active -> Membership.Status.Open
                 else -> Membership.Status.Paused
             }
             @Suppress("UNCHECKED_CAST")
             val permissions = (account.get("permissions") as? List<String>).orEmpty()
-            Membership(org.id, name, owner = account.getBoolean("owner") == true, status = status, permissions = permissions)
+            Membership(org.id, name, owner = account.getBoolean("owner") == true, status = status, permissions = permissions,
+                features = info.features, askedFor = info.askedFor)
         }
         return MyOrganisations.Found(MyOrganisations.sorted(list), platformAdmin)
     }
 
+    private class OrgInfo(val active: Boolean, val features: List<String>?, val askedFor: List<String>)
+
     // With access on, the rules refuse to open the organisation only when it is paused.
-    private suspend fun isActive(orgId: String): Boolean = try {
-        db.document("organizations/$orgId").get(Source.SERVER).await().getString("status") == "active"
+    private suspend fun orgInfo(orgId: String): OrgInfo = try {
+        val doc = db.document("organizations/$orgId").get(Source.SERVER).await()
+        OrgInfo(
+            doc.getString("status") == "active",
+            (doc.get("features") as? List<*>)?.filterIsInstance<String>(),
+            (doc.get("askedFor") as? List<*>).orEmpty().filterIsInstance<String>()
+        )
     } catch (denied: FirebaseFirestoreException) {
-        if (denied.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) false else throw denied
+        if (denied.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) OrgInfo(false, null, emptyList()) else throw denied
+    }
+
+    /**
+     * Asks the platform for [feature] (owners and people who manage the organisation). The platform
+     * admin sees the request on the organisation and gives the feature or not.
+     */
+    suspend fun askFor(orgId: String, feature: Feature, actor: Actor): ActionResult = try {
+        db.batch()
+            .update(db.document("organizations/$orgId"), mapOf("askedFor" to FieldValue.arrayUnion(feature.id)))
+            .set(db.collection("organizations/$orgId/auditLog").document(),
+                historyEntry(actor, "member", "organisation.asked_feature", feature.id))
+            .commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
     }
 }
