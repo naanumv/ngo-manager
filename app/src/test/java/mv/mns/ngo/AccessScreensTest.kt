@@ -280,7 +280,7 @@ class AccessScreensTest {
     fun aHigherPermissionTicksAndFixesTheOnesItIncludes() {
         val chosen = androidx.compose.runtime.mutableStateOf(emptyList<String>())
         compose.setContent {
-            NgoTheme { mv.mns.ngo.ui.access.PermissionChecks(chosen.value, enabled = true) { chosen.value = it } }
+            NgoTheme { mv.mns.ngo.ui.Page { mv.mns.ngo.ui.access.PermissionChecks(chosen.value, enabled = true) { chosen.value = it } } }
         }
         open("Members")
         check("Delete member records added by mistake").performScrollTo().performClick()
