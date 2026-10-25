@@ -50,7 +50,13 @@ data class ActivitySettings(
     /** The organisation's own questions, asked after the core ones (date, kind, partners...). */
     val form: MemberForm = MemberForm(emptyList()),
     /** Import activities is offered (to people who may record them) only while this is on. */
-    val importOn: Boolean = false
+    val importOn: Boolean = false,
+    /**
+     * What each activity shows in the activities list, in this order (Set up activities): the
+     * first part leads the row, the others follow it. Core parts are in [LIST_PARTS]; the
+     * organisation's own questions by their field id.
+     */
+    val listParts: List<String> = DEFAULT_LIST_PARTS
 ) {
     val allKinds: List<String> get() = READY_KINDS + kinds
 
@@ -63,6 +69,17 @@ data class ActivitySettings(
 
     companion object {
         val READY_KINDS = listOf("@meeting", "@workshop", "@training", "@awareness", "@event", "@visit", "@other")
+        const val PART_TITLE = "@title"
+        const val PART_DATE = "@date"
+        const val PART_KIND = "@kind"
+        const val PART_INVOLVEMENT = "@involvement"
+        const val PART_PARTNERS = "@partners"
+        const val PART_PLACE = "@place"
+        const val PART_PEOPLE = "@people"
+        const val PART_SERIES = "@series"
+        val LIST_PARTS = listOf(PART_TITLE, PART_DATE, PART_KIND, PART_INVOLVEMENT, PART_PARTNERS, PART_PLACE, PART_PEOPLE, PART_SERIES)
+        /** As the list always showed it, so nothing changes until the organisation chooses. */
+        val DEFAULT_LIST_PARTS = listOf(PART_DATE, PART_TITLE, PART_KIND, PART_INVOLVEMENT, PART_PARTNERS, PART_PEOPLE)
         const val MAX_REMEMBERED = 200
     }
 }
@@ -175,7 +192,8 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             kinds = (doc.get("kinds") as? List<*>).orEmpty().filterIsInstance<String>(),
             partners = list("partners"), places = list("places"), guests = list("guests"),
             form = MemberForm(FormFields.fromStored(doc.get("fields"))),
-            importOn = doc.getBoolean("importOn") == true
+            importOn = doc.getBoolean("importOn") == true,
+            listParts = (doc.get("listParts") as? List<*>)?.filterIsInstance<String>()?.takeIf { it.isNotEmpty() } ?: DEFAULT_LIST_PARTS
         )
     }
 
@@ -259,11 +277,12 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
         db.batch()
             .set(settingsDoc(orgId), mapOf(
                 "kinds" to after.kinds, "fields" to FormFields.toStored(after.form.fields), "importOn" to after.importOn,
+                "listParts" to after.listParts,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
             ))
             .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "activity.kinds", null,
                 MemberForm.changes(before.form.copy(importOn = before.importOn), after.form.copy(importOn = after.importOn)) +
-                    listOfNotNull("@kinds".takeIf { before.kinds != after.kinds })))
+                    listOfNotNull("@kinds".takeIf { before.kinds != after.kinds }, "@list".takeIf { before.listParts != after.listParts })))
             .commit().await()
         ActionResult.Done
     }

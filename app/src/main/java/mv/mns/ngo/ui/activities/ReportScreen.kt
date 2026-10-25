@@ -49,6 +49,7 @@ private fun kindCount(kind: String, count: Int): String = when (kind) {
     "@awareness" -> pluralStringResource(R.plurals.report_awareness, count, count)
     "@event" -> pluralStringResource(R.plurals.report_events, count, count)
     "@visit" -> pluralStringResource(R.plurals.report_visits, count, count)
+    "@other" -> pluralStringResource(R.plurals.report_others, count, count)
     else -> if (count == 1) kindName(kind) else stringResource(R.string.report_kind_count, kindName(kind), count)
 }
 
@@ -71,10 +72,17 @@ fun draftFor(group: ReportGroup): String {
         group.activities.size == 1 -> group.first.title.ifBlank { kindName(group.first.kind).lowercase() }
         else -> kindCount(group.first.kind, group.activities.size)
     }
+    // Several different activities (not a series): each by its title and date, so the draft says
+    // what happened rather than listing places; places only when there are few.
+    val named = group.series.isBlank() && group.activities.size > 1 && group.activities.any { it.title.isNotBlank() }
     val parts = buildList {
         add("$did $what")
         if (group.partners.isNotEmpty()) add(stringResource(R.string.activity_with, joinNames(group.partners)))
-        if (group.places.isNotEmpty()) add(stringResource(R.string.report_in, joinNames(group.places)))
+        if (group.places.isNotEmpty() && group.places.size <= 3 && !named) add(stringResource(R.string.report_in, joinNames(group.places)))
+    }
+    if (named) {
+        val items = group.activities.map { a -> stringResource(R.string.report_named_item, a.title.ifBlank { kindName(a.kind) }, Dates.shown(a.date)) }
+        return stringResource(R.string.report_sentence_items, parts.joinToString(" "), joinNames(items))
     }
     val dates = group.dates.joinToString(", ") { Dates.shown(it) }
     return stringResource(R.string.report_sentence, parts.joinToString(" "), dates)
@@ -108,11 +116,15 @@ fun ReportScreen(all: List<Activity>, kinds: List<String>, orgName: String, onBa
     // Wording changed by the person, and items left out, by group key.
     val wording = remember { mutableStateMapOf<String, String>() }
     val leftOut = remember { mutableStateMapOf<String, Boolean>() }
+    // Groups the person chose to write as separate items, one per activity.
+    val separate = remember { mutableStateMapOf<String, Boolean>() }
     var status by remember { mutableStateOf<Int?>(null) }
 
     val groups = ReportBuilder.groups(ReportBuilder.select(all, from, to, chosenKinds.toSet(), involvements.toSet()))
     val title = stringResource(R.string.report_title, orgName, Dates.shown(from), Dates.shown(to))
-    val lines = groups.filter { leftOut[it.key] != true }.map { group -> wording[group.key] ?: draftFor(group) }
+    fun itemsOf(group: ReportGroup) =
+        if (separate[group.key] == true) group.activities.map { ReportGroup(group.key + "/" + it.id, listOf(it)) } else listOf(group)
+    val lines = groups.flatMap(::itemsOf).filter { leftOut[it.key] != true }.map { item -> wording[item.key] ?: draftFor(item) }
     val text = (listOf(title, "") + lines.map { "• $it" }).joinToString("\n")
 
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/msword")) { uri ->
@@ -154,15 +166,23 @@ fun ReportScreen(all: List<Activity>, kinds: List<String>, orgName: String, onBa
         groups.forEach { group ->
             Section {
                 Column(Modifier.padding(vertical = 4.dp)) {
-                    CheckRow(
-                        stringResource(R.string.report_include),
-                        pluralStringResource(R.plurals.report_item_from, group.activities.size, group.activities.size),
-                        leftOut[group.key] != true
-                    ) { on -> leftOut[group.key] = !on }
-                    if (leftOut[group.key] != true) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            TextInput(wording[group.key] ?: draftFor(group), { wording[group.key] = it },
-                                stringResource(R.string.report_wording), kind = InputKind.Lines)
+                    if (group.activities.size > 1) {
+                        CheckRow(stringResource(R.string.report_separately), stringResource(R.string.report_separately_help),
+                            separate[group.key] == true) { on -> separate[group.key] = on }
+                    }
+                    itemsOf(group).forEach { item ->
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        CheckRow(
+                            stringResource(R.string.report_include),
+                            if (item.activities.size > 1) pluralStringResource(R.plurals.report_item_from, item.activities.size, item.activities.size)
+                            else item.first.title.ifBlank { kindName(item.first.kind) } + ", " + Dates.shown(item.first.date),
+                            leftOut[item.key] != true
+                        ) { on -> leftOut[item.key] = !on }
+                        if (leftOut[item.key] != true) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                TextInput(wording[item.key] ?: draftFor(item), { wording[item.key] = it },
+                                    stringResource(R.string.report_wording), kind = InputKind.Lines)
+                            }
                         }
                     }
                 }

@@ -15,6 +15,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -100,18 +102,41 @@ private fun involvementName(involvement: String): String = stringResource(
     }
 )
 
-/** "12 Oct 2026 · Workshop" and "We held it · with Elections Commission · 8 members". */
+/**
+ * An activity's row in a list, from the parts the organisation chose (Set up activities), in its
+ * order: the first part that has something leads the row, the rest follow, joined with commas.
+ * Commas, not symbols: screen readers say a symbol such as "·" aloud ("middle dot").
+ */
 @Composable
-internal fun summaryLines(a: Activity): Pair<String, String> {
-    val first = listOf(Dates.shown(a.date), a.title.ifBlank { kindName(a.kind) }).joinToString(" · ")
-    val second = buildList {
-        if (a.title.isNotBlank()) add(kindName(a.kind))
-        add(involvementName(a.involvement))
-        if (a.partners.isNotEmpty()) add(stringResource(R.string.activity_with, a.partners.joinToString(", ")))
-        val people = a.members.size + a.guests.size
-        if (people > 0) add(pluralStringResource(R.plurals.activity_people, people, people))
-    }.joinToString(" · ")
-    return first to second
+internal fun summaryLines(a: Activity, settings: ActivitySettings): Pair<String, String> {
+    val parts = settings.listParts.mapNotNull { part ->
+        when (part) {
+            ActivitySettings.PART_TITLE -> a.title.takeIf { it.isNotBlank() }
+            ActivitySettings.PART_DATE -> Dates.shown(a.date)
+            ActivitySettings.PART_KIND -> kindName(a.kind)
+            ActivitySettings.PART_INVOLVEMENT -> involvementName(a.involvement)
+            ActivitySettings.PART_PARTNERS -> a.partners.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.activity_with, it.joinToString(", ")) }
+            ActivitySettings.PART_PLACE -> a.place.takeIf { it.isNotBlank() }?.let { stringResource(R.string.report_in, it) }
+            ActivitySettings.PART_PEOPLE -> (a.members.size + a.guests.size).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.activity_people, it, it) }
+            ActivitySettings.PART_SERIES -> a.series.takeIf { it.isNotBlank() }?.let { stringResource(R.string.activity_series_part, it) }
+            else -> settings.form.field(part)?.let { field -> shownValue(field, a.values[field.id])?.let { "${field.label}: $it" } }
+        }
+    }.ifEmpty { listOf(kindName(a.kind)) }
+    return parts.first() to parts.drop(1).joinToString(", ")
+}
+
+/** The name of a part an activity's row can show (Set up activities). */
+@Composable
+internal fun listPartName(part: String, settings: ActivitySettings): String = when (part) {
+    ActivitySettings.PART_TITLE -> stringResource(R.string.activity_title)
+    ActivitySettings.PART_DATE -> stringResource(R.string.activity_date)
+    ActivitySettings.PART_KIND -> stringResource(R.string.activity_kind)
+    ActivitySettings.PART_INVOLVEMENT -> stringResource(R.string.activity_involvement)
+    ActivitySettings.PART_PARTNERS -> stringResource(R.string.activity_partners)
+    ActivitySettings.PART_PLACE -> stringResource(R.string.activity_place)
+    ActivitySettings.PART_PEOPLE -> stringResource(R.string.activity_people_count)
+    ActivitySettings.PART_SERIES -> stringResource(R.string.activity_series)
+    else -> settings.form.field(part)?.label.orEmpty()
 }
 
 private const val ALL_YEARS = "all"
@@ -137,7 +162,9 @@ fun ActivitiesListScreen(
     onBack: () -> Unit,
     onReport: (() -> Unit)? = null,
     /** Shown only while the organisation allows importing, to people who may record activities. */
-    onImport: (() -> Unit)? = null
+    onImport: (() -> Unit)? = null,
+    /** What each row shows, as the organisation chose. */
+    settings: ActivitySettings = ActivitySettings()
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which year is shown: this year unless the person chooses another, or all years.
@@ -178,7 +205,7 @@ fun ActivitiesListScreen(
                     shown.groupBy { it.date.take(7) }.forEach { (month, inMonth) ->
                         add(ClassicRow.Heading("m-$month", stringResource(R.string.activities_month, monthName(month), inMonth.size)))
                         inMonth.forEach { activity ->
-                            val (first, second) = summaryLines(activity)
+                            val (first, second) = summaryLines(activity, settings)
                             add(ClassicRow.Item(activity.id, first, second, openLabel) { onOpen(activity) })
                         }
                     }
@@ -693,7 +720,9 @@ fun ActivitySetupScreen(
     onField: (FormField?) -> Unit,
     onMove: (FormField, Int) -> Unit,
     onImportOn: (Boolean) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** What each activity shows in the activities list, and in what order. */
+    onListParts: (List<String>) -> Unit = {}
 ) {
     var own by rememberSaveable(settings.kinds) { mutableStateOf(settings.kinds.joinToString("\n")) }
     Page(top = { Heading(stringResource(R.string.activity_setup_heading)) }) {
@@ -719,6 +748,11 @@ fun ActivitySetupScreen(
             Text(stringResource(R.string.activity_add_question))
         }
 
+        SectionTitle(stringResource(R.string.activity_list_heading))
+        Text(stringResource(R.string.activity_list_help), style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 4.dp))
+        ListPartRows(settings, busy, onListParts)
+
         SectionTitle(stringResource(R.string.import_heading))
         Section {
             CheckRow(stringResource(R.string.activity_import_title), stringResource(R.string.activity_import_description),
@@ -727,6 +761,45 @@ fun ActivitySetupScreen(
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_activities))
         }
+    }
+}
+
+/**
+ * The parts an activity's row can show: the ticked ones first, in their order (each with Move up
+ * and Move down, never dragging), then the others. At least one stays ticked.
+ */
+@Composable
+private fun ListPartRows(settings: ActivitySettings, busy: Boolean, onChange: (List<String>) -> Unit) {
+    val all = ActivitySettings.LIST_PARTS + settings.form.inUse.map { it.id }
+    val shown = settings.listParts.filter { it in all }
+    val order = shown + all.filter { it !in shown }
+    Section {
+        order.forEachIndexed { index, part -> key(part) {
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val name = listPartName(part, settings)
+            CheckRow(name, null, part in shown, enabled = !busy && !(part in shown && shown.size == 1)) { on ->
+                onChange(if (on) shown + part else shown - part)
+            }
+            val at = shown.indexOf(part)
+            if (at >= 0 && shown.size > 1) {
+                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    if (at > 0) {
+                        val spoken = stringResource(R.string.setup_move_up_named, name)
+                        TextButton(onClick = { onChange(shown.toMutableList().apply { add(at - 1, removeAt(at)) }) }, enabled = !busy,
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }) {
+                            Text(stringResource(R.string.setup_move_up))
+                        }
+                    }
+                    if (at < shown.lastIndex) {
+                        val spoken = stringResource(R.string.setup_move_down_named, name)
+                        TextButton(onClick = { onChange(shown.toMutableList().apply { add(at + 1, removeAt(at)) }) }, enabled = !busy,
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }) {
+                            Text(stringResource(R.string.setup_move_down))
+                        }
+                    }
+                }
+            }
+        } }
     }
 }
 
@@ -740,11 +813,11 @@ internal fun Heading(text: String) {
  * ("12 Oct 2026, Workshop: We held it, with Elections Commission"), as rows of the member's page.
  */
 @Composable
-internal fun memberActivityRows(activities: List<Activity>): List<ClassicRow> = buildList {
+internal fun memberActivityRows(activities: List<Activity>, settings: ActivitySettings): List<ClassicRow> = buildList {
     add(ClassicRow.Heading("h-activities", pluralStringResource(R.plurals.member_activities, activities.size, activities.size)))
     if (activities.isEmpty()) add(ClassicRow.Line("activities-none", stringResource(R.string.member_activities_none)))
     ActivityRules.sorted(activities).forEach { activity ->
-        val (first, second) = summaryLines(activity)
+        val (first, second) = summaryLines(activity, settings)
         add(ClassicRow.Item("a-" + activity.id, first, second))
     }
 }

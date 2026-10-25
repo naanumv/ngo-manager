@@ -115,7 +115,8 @@ fun ActivitiesArea(
                 onReload = { state = ActivitiesList.Loading; reload++ },
                 onBack = onBack,
                 onReport = if (membership.can(Permission.ReportActivities.id)) ({ go(Place.Report) }) else null,
-                onImport = if (canEdit && settings.importOn) ({ importResult = null; go(Place.Import) }) else null
+                onImport = if (canEdit && settings.importOn) ({ importResult = null; go(Place.Import) }) else null,
+                settings = settings
             )
         }
         is Place.Details -> {
@@ -182,6 +183,7 @@ fun ActivitiesArea(
                 onField = { go(Place.Field(it)) },
                 onMove = { field, by -> focusField = field.id; saveSetup(settings.copy(form = settings.form.move(field.id, by)), R.string.setup_moved) },
                 onImportOn = { on -> saveSetup(settings.copy(importOn = on)) },
+                onListParts = { parts -> saveSetup(settings.copy(listParts = parts)) },
                 onBack = { go(Place.List) }
             )
         }

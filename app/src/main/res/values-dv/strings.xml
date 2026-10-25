@@ -800,4 +800,17 @@
     <string name="filter_by_answer">އެ ބޭފުޅުންގެ ޖަވާބުން</string>
     <string name="filter_has_answer">ޖަވާބެއް ހުރި</string>
     <string name="filter_no_answer">ޖަވާބެއް ނެތް</string>
+    <string name="activity_series_part">ސިލްސިލާ: %1$s</string>
+    <string name="activity_people_count">ބައިވެރިންގެ ޢަދަދު</string>
+    <string name="activity_list_heading">ހަރަކާތްތަކުގެ ލިސްޓުގައި</string>
+    <string name="activity_list_help">ލިސްޓުގައި ކޮންމެ ހަރަކާތެއްގެ ދައްކާނެ ބައިތައް ޓިކް ކުރައްވާ. ފުރަތަމަ ޓިކްކުރާ ބައި ހުންނާނީ ކުރިއަށް. ތަރުތީބު ބަދަލުކުރަން މަތިއަށް ނުވަތަ ތިރިއަށް ގެންދަވާ.</string>
+    <string name="history_detail_list">ހަރަކާތްތަކުގެ ލިސްޓުގައި ދައްކާ ބައިތައް</string>
+    <string name="report_named_item">%1$s (%2$s)</string>
+    <string name="report_sentence_items">%1$s: %2$s.</string>
+    <string name="report_separately">ކޮންމެ ހަރަކާތެއް ވަކިވަކިން ލިޔުއްވާ</string>
+    <string name="report_separately_help">ކޮންމެ ހަރަކާތަކީ ވަކި އައިޓަމަކަށް ވެ، ވަކި ލަފުޒުތަކަކުން ލިޔެވޭނެ.</string>
+    <plurals name="report_others">
+        <item quantity="one">އެހެން %d ހަރަކާތެއް</item>
+        <item quantity="other">އެހެން %d ހަރަކާތެއް</item>
+    </plurals>
 </resources>

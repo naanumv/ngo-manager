@@ -210,6 +210,8 @@ fun MemberDetailsScreen(
     busy: Boolean = false,
     /** The activities this member took part in; null when this person may not see activities. */
     activities: List<mv.mns.ngo.data.Activity>? = null,
+    /** How activities are shown in lists (Set up activities). */
+    activitySettings: mv.mns.ngo.data.ActivitySettings = mv.mns.ngo.data.ActivitySettings(),
     /** Whether the member can use the app; null when this person may not see access. */
     appAccess: AppAccess? = null,
     /** What Back says when the page was opened from somewhere else (People with access). */
@@ -242,7 +244,7 @@ fun MemberDetailsScreen(
                 addAll(historyRows(details.details.history))
             }
         }
-        if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities))
+        if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities, activitySettings))
         if (onDelete != null) {
             if (!confirmingDelete) {
                 add(ClassicRow.Action("delete", stringResource(R.string.member_delete), enabled = !busy) { confirmingDelete = true })

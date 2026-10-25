@@ -20,6 +20,7 @@ import mv.mns.ngo.ui.activities.ActivitiesListScreen
 import mv.mns.ngo.ui.activities.ActivityDetailsScreen
 import mv.mns.ngo.ui.activities.ActivityEditScreen
 import mv.mns.ngo.ui.activities.draftFor
+import mv.mns.ngo.ui.activities.summaryLines
 import mv.mns.ngo.ui.activities.wordDocument
 import mv.mns.ngo.data.ReportBuilder
 import mv.mns.ngo.ui.theme.NgoTheme
@@ -160,6 +161,27 @@ class ActivitiesTest {
         assertTrue(camps.startsWith("Held 2 awareness programmes in Sh. Atoll and Addu City ("))
         assertTrue(series.startsWith("Took part in 2 sessions of Disability Act validation with Elections Commission ("))
         assertTrue(series.endsWith(")."))
+    }
+
+    @Test
+    fun differentMeetingsAreWrittenByTheirTitles_andRowsShowThePartsChosen() {
+        var meetings = ""
+        var row = "" to ""
+        val board = meeting.copy(id = "m2", title = "Planning meeting", date = "2026-10-20", place = "Malé")
+        compose.setContent {
+            NgoTheme {
+                meetings = draftFor(ReportBuilder.groups(listOf(meeting, board)).single())
+                // Title first, then how many people; no date (the owner's own choice, as an example).
+                row = summaryLines(session1, ActivitySettings(listParts = listOf(ActivitySettings.PART_TITLE, ActivitySettings.PART_KIND,
+                    ActivitySettings.PART_PEOPLE)))
+            }
+        }
+        compose.waitForIdle()
+        assertTrue(meetings.startsWith("Attended 2 meetings: Board meeting ("))
+        assertTrue(meetings.contains("Planning meeting ("))
+        assertTrue(!meetings.contains("Malé"))
+        assertEquals("Workshop", row.first)
+        assertEquals("1 person", row.second)
     }
 
     @Test

@@ -801,4 +801,17 @@
     <string name="filter_by_answer">Their answer</string>
     <string name="filter_has_answer">has an answer</string>
     <string name="filter_no_answer">has no answer</string>
+    <string name="activity_series_part">Series: %1$s</string>
+    <string name="activity_people_count">Number of people</string>
+    <string name="activity_list_heading">In the activities list</string>
+    <string name="activity_list_help">Tick what each activity shows in the list. The first one ticked leads each row; move them to change the order.</string>
+    <string name="history_detail_list">what the activities list shows</string>
+    <string name="report_named_item">%1$s (%2$s)</string>
+    <string name="report_sentence_items">%1$s: %2$s.</string>
+    <string name="report_separately">Write each one separately</string>
+    <string name="report_separately_help">Each activity becomes its own item, with its own wording.</string>
+    <plurals name="report_others">
+        <item quantity="one">%d other activity</item>
+        <item quantity="other">%d other activities</item>
+    </plurals>
 </resources>

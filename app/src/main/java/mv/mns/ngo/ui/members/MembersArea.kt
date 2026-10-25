@@ -167,6 +167,9 @@ fun MembersArea(
             .mapNotNull { it[field.id] as? String }.distinct().map { it to mv.mns.ngo.ui.Countries.name(it) }.sortedBy { it.second }
         else -> (field.choices + field.choiceGroups.values.flatten()).distinct().map { it to it }
     }
+    // How activities are shown in lists (Set up activities), for the member's activities.
+    var activitySettings by remember { mutableStateOf(mv.mns.ngo.data.ActivitySettings()) }
+    LaunchedEffect(reload) { if (canSeeActivities) activitiesSource.watchSettings(orgId).collect { a -> a.getOrNull()?.let { activitySettings = it } } }
     LaunchedEffect(reload) { if (canSeeAccess) access.watchList(orgId).collect { answer -> answer.getOrNull()?.let { accessList = it } } }
     LaunchedEffect(reload) { if (canSeeAccess) source.watchLinks(orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
     LaunchedEffect(reload) { if (canEdit) self.watchWaiting(orgId).collect { answer -> answer.getOrNull()?.let { waiting = it } } }
@@ -320,6 +323,7 @@ fun MembersArea(
                 }) else null,
                 busy = busy,
                 activities = memberActivities,
+                activitySettings = activitySettings,
                 appAccess = appAccess,
                 backText = if (fromAccess) stringResource(R.string.back_to_people) else null
             )
