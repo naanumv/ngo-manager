@@ -155,6 +155,17 @@ fun ActivitiesListScreen(
         }
     }) {
         if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
+        // Tools come before the list, so they are found without going through every row.
+        if (onImport != null) {
+            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.activity_import_heading))
+            }
+        }
+        if (canSetUp) {
+            OutlinedButton(onClick = onKinds, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.activity_setup_heading))
+            }
+        }
         when (state) {
             ActivitiesList.Loading -> StatusText(stringResource(R.string.working), isError = false)
             is ActivitiesList.Problem -> {
@@ -210,16 +221,6 @@ fun ActivitiesListScreen(
                         }
                     }
                 }
-            }
-        }
-        if (onImport != null) {
-            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.activity_import_heading))
-            }
-        }
-        if (canSetUp) {
-            OutlinedButton(onClick = onKinds, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.activity_setup_heading))
             }
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

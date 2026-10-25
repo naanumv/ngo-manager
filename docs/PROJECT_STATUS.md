@@ -53,6 +53,9 @@ Working name "NGO Manager"; the final visible name is still open.
   RadioChoices only for two or three short answers (Yes / No); dates: DateChoice (Android's own
   date picker); yes/no settings: CheckRow. Reordering is done with Move up / Move down buttons,
   never dragging.
+- Screens with a long list: the main action (Add) is fixed at the top; the other tools (Import,
+  Export, Set up, Positions, Who can do what) come right after the introduction, before the list,
+  never after it (owner, 2026-10-25). Only Back comes after the list.
 - Live by default (owner, 2026-10-25): every screen, now and in every future module (notice board,
   policies, finance...), watches what it shows (data/Live.kt `watch`), so a change saved by anyone
   shows at once without leaving the screen. Only the changed item updates: list items are keyed

@@ -91,6 +91,17 @@ fun AccessListScreen(
         )
         if (notice != null) StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
 
+        // Tools come before the list, so they are found without going through every row.
+        if (onWhoCan != null) {
+            OutlinedButton(onClick = onWhoCan, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.who_can_heading))
+            }
+        }
+        if (onPositions != null) {
+            OutlinedButton(onClick = onPositions, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.positions_heading))
+            }
+        }
         SectionTitle(stringResource(R.string.access_everyone))
         when (state) {
             AccessList.Loading -> StatusText(stringResource(R.string.working), isError = false)
@@ -103,16 +114,6 @@ fun AccessListScreen(
                 }
             }
             is AccessList.Loaded -> PeopleRows(state.list, myEmail, returnTo, positions, if (onAdd != null) onOpen else null)
-        }
-        if (onWhoCan != null) {
-            OutlinedButton(onClick = onWhoCan, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.who_can_heading))
-            }
-        }
-        if (onPositions != null) {
-            OutlinedButton(onClick = onPositions, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.positions_heading))
-            }
         }
 
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

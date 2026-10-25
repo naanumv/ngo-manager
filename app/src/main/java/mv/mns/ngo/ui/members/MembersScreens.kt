@@ -119,6 +119,22 @@ fun MembersListScreen(
                 Text(pluralStringResource(R.plurals.requests_waiting, waitingCount, waitingCount))
             }
         }
+        // Tools come before the list, so they are found without going through every row.
+        if (onExport != null && state is MembersList.Loaded && state.list.isNotEmpty()) {
+            OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.export_button))
+            }
+        }
+        if (onImport != null) {
+            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.import_heading))
+            }
+        }
+        if (canSetUp) {
+            OutlinedButton(onClick = onSetUp, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.setup_heading))
+            }
+        }
         when (state) {
             MembersList.Loading -> StatusText(stringResource(R.string.working), isError = false)
             is MembersList.Problem -> ProblemWithRetry(state.message, onReload)
@@ -167,21 +183,6 @@ fun MembersListScreen(
                         PersonRows(form, shownFormer, returnTo, onOpen)
                     }
                 }
-            }
-        }
-        if (onExport != null && state is MembersList.Loaded && state.list.isNotEmpty()) {
-            OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.export_button))
-            }
-        }
-        if (onImport != null) {
-            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.import_heading))
-            }
-        }
-        if (canSetUp) {
-            OutlinedButton(onClick = onSetUp, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.setup_heading))
             }
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

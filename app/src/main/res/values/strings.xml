@@ -683,4 +683,5 @@
     <string name="my_details_not_approved">Not approved: %1$s</string>
     <string name="changed_elsewhere">Someone else just changed this. What you have typed is kept; if you save, your version replaces theirs. To see theirs, cancel.</string>
     <string name="removed_elsewhere">Someone else just removed that record.</string>
+    <string name="field_required_activity">An activity can\'t be saved without this answer.</string>
 </resources>

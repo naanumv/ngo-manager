@@ -410,7 +410,8 @@ fun FieldEditScreen(
             }
         }
         Section {
-            CheckRow(stringResource(R.string.field_required_title), stringResource(R.string.field_required_description),
+            CheckRow(stringResource(R.string.field_required_title),
+                stringResource(if (forMembers) R.string.field_required_description else R.string.field_required_activity),
                 required, !busy) { required = it }
             if (forMembers && fieldType in FormField.UNIQUE_TYPES) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
