@@ -238,6 +238,10 @@ Working name "NGO Manager"; the final visible name is still open.
    add and change); likewise See activities < Record activities, See who has access < Manage access.
    Ticking a level shows the lower ones ticked and fixed ("Included in: ..."). Short, clear labels
    that say the level and what it includes, so nobody needs to ask; no long paragraphs.
+   Also (owner, 2026-10-25): a separate permission "Make activity reports" (includes See
+   activities, not Record), for example for an annual report committee; everything inside the
+   report builder (choosing, leaving out, merging, wording) needs it. Suggested with it: saved
+   report drafts the committee can open and continue together.
    Owner's ideas to plan (2026-10-25):
    - Member categories (general member, volunteer, ...) defined by the organisation, each with its
      rights (for example attending and voting at the general assembly); guests become light
