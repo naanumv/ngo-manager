@@ -181,7 +181,7 @@ fun OrganisationHomeScreen(
 ) {
     // Back from something opened here that is now done (the item has gone): focus goes to the
     // Menu just above, instead of being lost.
-    val itemGone = waiting != null && focusTool?.startsWith(HomeWaiting.PREFIX) == true && waiting.none { it.id == focusTool }
+    val itemGone = HomeWaiting.wasDone(focusTool, waiting)
     Page {
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
         SignedInAs(person)
@@ -232,6 +232,10 @@ class HomeWaiting(val id: String, val title: String, val detail: String, val onO
     companion object {
         /** Ids of waiting items start with this, so they never clash with tool ids. */
         const val PREFIX = "waiting_"
+
+        /** True when the person came back from a waiting item that has now gone (all done). */
+        fun wasDone(backFrom: String?, waiting: List<HomeWaiting>?): Boolean =
+            waiting != null && backFrom?.startsWith(PREFIX) == true && waiting.none { it.id == backFrom }
     }
 }
 

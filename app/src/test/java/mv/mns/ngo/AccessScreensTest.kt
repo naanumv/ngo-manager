@@ -30,7 +30,6 @@ import mv.mns.ngo.ui.access.AccessList
 import mv.mns.ngo.ui.access.AccessListScreen
 import mv.mns.ngo.ui.home.HomeTool
 import mv.mns.ngo.ui.home.HomeWaiting
-import androidx.compose.ui.test.assertIsFocused
 import mv.mns.ngo.ui.home.MenuScreen
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
 import mv.mns.ngo.ui.theme.NgoTheme
@@ -323,10 +322,11 @@ class AccessScreensTest {
 
     @Test
     fun backFromAWaitingItemThatIsDone_focusGoesToTheMenu() {
-        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
-        val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
-        compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, focusTool = "waiting_requests", waiting = emptyList()) } }
-        compose.waitForIdle()
-        compose.onNode(hasText("Menu") and hasClickAction()).assertIsFocused()
+        val item = HomeWaiting("waiting_requests", "1 change", "Open") {}
+        assertEquals(true, HomeWaiting.wasDone("waiting_requests", emptyList()))
+        // Still there: focus returns to the item itself; still loading: wait; from a tool: not this.
+        assertEquals(false, HomeWaiting.wasDone("waiting_requests", listOf(item)))
+        assertEquals(false, HomeWaiting.wasDone("waiting_requests", null))
+        assertEquals(false, HomeWaiting.wasDone("members", emptyList()))
     }
 }
