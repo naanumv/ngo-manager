@@ -124,8 +124,7 @@ fun MemberFilterPage(
         if (filter.conditions.isNotEmpty()) {
             SectionTitle(stringResource(R.string.filter_conditions))
             Section {
-                filter.conditions.forEachIndexed { index, c -> key(c.field) {
-                    val field = form.field(c.field) ?: return@key
+                filter.conditions.mapNotNull { c -> form.field(c.field)?.let { c to it } }.forEachIndexed { index, (c, field) -> key(c.field) {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         val text = conditionText(field, c)
