@@ -348,6 +348,16 @@ Working name "NGO Manager"; the final visible name is still open.
        members", those with an email; nobody gets permissions this way), with a check before saving
        and one history entry;
      - Who can do what and positions as ClassicPages too.
+     Also noted (owner, 2026-10-25):
+     - Member categories (General member, Volunteer member...; each with its own rights and
+       duties, not a position): chosen when adding a member, and set for existing members smartly
+       in one step (from the members filter: "Set the category of these 40 members"), like filling
+       missing answers by update import. Then give app access to many at once, by category too.
+     - Activities list, set up by the organisation (Set up activities), as the members list is:
+       which parts each activity shows in the list and in what order (date, title, kind, how we
+       were involved, partners, place, number of people, series, own questions). Nothing fixed in
+       the code; the owner, for one, would not put the date first, as it is read for every row.
+       And no "·" between parts: screen readers say "middle dot"; parts are joined with commas.
      Then (to agree): features for general members (notices, events and attendance, tasks from the
      executive committee, polls), the member-facing side of the app.
    Known limits: answers outside the members list are read for every member while a filter or the
