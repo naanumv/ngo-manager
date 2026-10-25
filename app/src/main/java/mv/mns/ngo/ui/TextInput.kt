@@ -138,6 +138,11 @@ fun TextInput(
                 field.isEnabled = enabled
                 field.alpha = if (enabled) 1f else 0.6f
                 field.setTextColor(look.text)
+                // Android's own field follows the phone's text size; the app's own size is added here.
+                val size = 16f * Display.textScale
+                if (field.textSize != TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, field.resources.displayMetrics)) {
+                    field.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+                }
                 field.background = look.background(field, error != null)
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -176,7 +181,8 @@ private class FieldLook(val text: Int, val fill: Int, val outline: Int, val focu
             when {
                 hasError -> setStroke((2 * dp).toInt(), error)
                 field.isFocused -> setStroke((2 * dp).toInt(), focused)
-                else -> setStroke((1 * dp).toInt(), outline)
+                // High contrast: a thicker outline, so the field is easy to find.
+                else -> setStroke(((if (Display.highContrast) 2 else 1) * dp).toInt(), outline)
             }
         }
     }

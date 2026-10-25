@@ -178,6 +178,11 @@ describe("members and permissions", () => {
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/activities/a3`), activity(member)));
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/activities`), { kinds: [], ...stamp(member) }));
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/activities`), { kinds: ["Sports day"], ...stamp(owner) }));
+    // Recording remembers names, but setting up the kinds needs activities.setup.
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      account(member.email, { permissions: ["activities.edit"] })));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/activityNames`), { partners: ["Council"], ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/activities`), { kinds: ["Mine"], ...stamp(member) }));
   });
 
   it("a member sees only their own record and suggests changes only to it; editors decide", async () => {

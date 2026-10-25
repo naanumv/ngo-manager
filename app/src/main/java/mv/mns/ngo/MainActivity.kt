@@ -24,6 +24,7 @@ import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.account.ConfirmEmailScreen
 import mv.mns.ngo.ui.home.SignedInArea
 import mv.mns.ngo.ui.theme.NgoTheme
+import mv.mns.ngo.ui.Display
 import mv.mns.ngo.ui.welcome.SignInSection
 import mv.mns.ngo.ui.welcome.WelcomeScreen
 
@@ -40,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        Display.load(this)
         setContent { NgoTheme { App() } }
     }
 

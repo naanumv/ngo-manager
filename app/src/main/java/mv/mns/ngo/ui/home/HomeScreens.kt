@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import mv.mns.ngo.Languages
 import mv.mns.ngo.R
 import mv.mns.ngo.ui.LanguageChoice
+import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.Display
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.Permission
@@ -272,7 +275,8 @@ fun MenuScreen(
     onBack: () -> Unit,
     membership: Membership? = null,
     /** Opens the person's own member record, when one is linked to their email. */
-    onMyDetails: (() -> Unit)? = null
+    onMyDetails: (() -> Unit)? = null,
+    onSettings: (() -> Unit)? = null
 ) {
     Page {
         PageHeading(stringResource(R.string.menu_heading))
@@ -291,7 +295,11 @@ fun MenuScreen(
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
-        LanguageChoice(Languages.current(), Languages::select)
+        if (onSettings != null) {
+            OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.settings_heading))
+            }
+        }
         if (onMyDetails != null) {
             OutlinedButton(onClick = onMyDetails, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.my_details_heading))
@@ -314,4 +322,33 @@ private fun PageHeading(text: String) {
         style = MaterialTheme.typography.headlineMedium,
         modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
     )
+}
+
+/**
+ * The person's own settings on this phone, in sections that grow with the app: Accessibility
+ * (text size on top of the phone's, high contrast) and Language. Each change applies at once.
+ */
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Page {
+        PageHeading(stringResource(R.string.settings_heading))
+        SectionTitle(stringResource(R.string.settings_accessibility))
+        Section {
+            DropDownChoice(
+                stringResource(R.string.settings_text_size),
+                Display.TEXT_SCALES.zip(listOf(R.string.text_size_normal, R.string.text_size_large, R.string.text_size_larger, R.string.text_size_largest))
+                    .map { (scale, name) -> scale.toString() to stringResource(name) },
+                Display.textScale.toString()
+            ) { Display.setTextScale(context, it.toFloat()) }
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            CheckRow(stringResource(R.string.settings_high_contrast), stringResource(R.string.settings_high_contrast_description),
+                Display.highContrast) { Display.setHighContrast(context, it) }
+        }
+        SectionTitle(stringResource(R.string.language_heading))
+        LanguageChoice(Languages.current(), Languages::select)
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.settings_close))
+        }
+    }
 }

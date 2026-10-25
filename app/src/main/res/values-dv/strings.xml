@@ -462,7 +462,7 @@
     <string name="perm_activities_view_title">ހަރަކާތްތައް ބެލުން</string>
     <string name="perm_activities_view_description">ޖަމްޢިއްޔާއިން ކުރި އަދި ބައިވެރިވި ހުރިހާ ހަރަކާތެއް ބެލުން.</string>
     <string name="perm_activities_edit_title">ހަރަކާތްތައް ރެކޯޑު ކުރުން</string>
-    <string name="perm_activities_edit_description">ހަރަކާތްތައް ރެކޯޑު ކުރުން، ބަދަލު ކުރުން، ނައްތާލުން، އަދި ހަރަކާތުގެ ބާވަތްތައް ސެޓަޕް ކުރުން. ބެލުން ވެސް ހިމެނޭ.</string>
+    <string name="perm_activities_edit_description">ހަރަކާތްތައް ރެކޯޑު ކުރުން، ބަދަލު ކުރުން އަދި ނައްތާލުން. ބެލުން ވެސް ހިމެނޭ.</string>
     <string name="activities_heading">ހަރަކާތްތައް</string>
     <string name="activities_entry_detail">ކޮންމެ ދުވަހަކު ކުރި އަދި ބައިވެރިވި ކަންތައްތައް</string>
     <string name="activities_add">ހަރަކާތެއް ރެކޯޑު ކުރައްވާ</string>
@@ -624,4 +624,17 @@
         <item quantity="one">ފާސްކުރުމަށް އިންތިޒާރުގައި %d ބަދަލު</item>
         <item quantity="other">ފާސްކުރުމަށް އިންތިޒާރުގައި %d ބަދަލު</item>
     </plurals>
+    <string name="perm_activities_setup_title">ހަރަކާތްތައް ސެޓަޕް ކުރުން</string>
+    <string name="perm_activities_setup_description">ހަރަކާތުގެ ބާވަތްތައް، އަދި ފަހުން ހަރަކާތުގެ ފޯމުގެ އަމިއްލަ ސުވާލުތައް ސެޓަޕް ކުރުން.</string>
+    <string name="activity_kinds_setup">ހަރަކާތުގެ ބާވަތްތައް ސެޓަޕް ކުރައްވާ</string>
+    <string name="settings_heading">ސެޓިންގްސް</string>
+    <string name="settings_accessibility">އެކްސެސިބިލިޓީ</string>
+    <string name="settings_text_size">އަކުރުގެ ބޮޑުމިން</string>
+    <string name="text_size_normal">އާންމު</string>
+    <string name="text_size_large">ބޮޑު</string>
+    <string name="text_size_larger">އިތުރަށް ބޮޑު</string>
+    <string name="text_size_largest">އެންމެ ބޮޑު</string>
+    <string name="settings_high_contrast">ހައި ކޮންޓްރާސްޓް</string>
+    <string name="settings_high_contrast_description">ކިޔުން ފަސޭހަ ކުރުމަށް، ސާފު ކަޅު އަދި ހުދު، ފުރިހަމަ ކުލައިގެ ލިޔުން، އަދި ފަލަ ބޯޑަރުތައް.</string>
+    <string name="settings_close">ސެޓިންގްސް ބަންދު ކުރައްވާ</string>
 </resources>

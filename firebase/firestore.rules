@@ -232,12 +232,14 @@ service cloud.firestore {
       //    needs them to show its screens; changing them needs org.manage. --
       match /settings/{name} {
         allow read: if member(org);
-        // The member form and the activities lists have their own permissions; every other
+        // The member form, the activities set-up and the names remembered while recording have
+        // their own permissions; every other
         // setting needs org.manage.
         allow create, update: if stamped()
           && ((name == 'memberForm' && can(org, 'people.setup'))
-              || (name == 'activities' && can(org, 'activities.edit'))
-              || (!(name in ['memberForm', 'activities']) && can(org, 'org.manage')));
+              || (name == 'activities' && can(org, 'activities.setup'))
+              || (name == 'activityNames' && can(org, 'activities.edit'))
+              || (!(name in ['memberForm', 'activities', 'activityNames']) && can(org, 'org.manage')));
         allow delete: if false;
       }
 

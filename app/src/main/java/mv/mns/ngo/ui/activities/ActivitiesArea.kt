@@ -50,6 +50,7 @@ fun ActivitiesArea(
 ) {
     val orgId = membership.orgId
     val canEdit = membership.can(Permission.EditActivities.id)
+    val canSetUp = membership.can(Permission.SetUpActivities.id)
     val canListMembers = listOf(Permission.ListPeople, Permission.ViewPeople, Permission.EditPeople).any { membership.can(it.id) }
     var state by remember { mutableStateOf<ActivitiesList>(ActivitiesList.Loading) }
     var settings by remember { mutableStateOf(ActivitySettings()) }
@@ -94,7 +95,7 @@ fun ActivitiesArea(
         Place.List -> {
             BackHandler(onBack = onBack)
             ActivitiesListScreen(
-                state = state, canEdit = canEdit, notice = notice, returnTo = returnTo,
+                state = state, canEdit = canEdit, canSetUp = canSetUp, notice = notice, returnTo = returnTo,
                 onAdd = { go(Place.Edit(null)) },
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
                 onKinds = { go(Place.Kinds) },

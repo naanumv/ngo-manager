@@ -226,6 +226,13 @@ Working name "NGO Manager"; the final visible name is still open.
    Reject). Approving saves through PeopleSource.save with requestedBy, so the member's history
    says "Changed on <date> by <approver>, as asked by <member>" and the activity history too.
    Next: finance (owner, 2026-10-24: after activities).
+   Done 2026-10-25 (build 59): Menu -> Settings (Accessibility: text size Normal/Large/Larger/
+   Largest on top of the phone's, high contrast; Language) (ui/Display.kt, kept on the phone);
+   every screen in ReadingOrderTest is also checked at the largest text (phone 2x and app
+   Largest): no text may be cut off; "Set up kinds of activity" needs the new activities.setup;
+   names remembered while recording moved to settings/activityNames (activities.edit).
+   Next: the activity form's own fields (field builder, activities.setup); "Waiting for you" inbox;
+   member categories and guest profiles; then finance.
    Owner's ideas to plan (2026-10-25):
    - Member categories (general member, volunteer, ...) defined by the organisation, each with its
      rights (for example attending and voting at the general assembly); guests become light
@@ -236,7 +243,6 @@ Working name "NGO Manager"; the final visible name is still open.
      later expenses, tasks, meetings), with counts; per kind "also send to my phone" once push
      notifications exist (FCM + helper server); follow-up: items waiting too long are shown to a
      supervisor (a permission), who can send a reminder.
-   - Rename "Kinds of activity" to "Set up kinds of activity" so its purpose is clear.
    Agreed 2026-10-24: each access entry keeps its position and its own
    "extras" (permissions given personally) separately; what a person can do = the position's
    permissions + their extras. Editing a position updates everyone in it automatically (the

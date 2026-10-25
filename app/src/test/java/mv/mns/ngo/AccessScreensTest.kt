@@ -164,13 +164,14 @@ class AccessScreensTest {
     }
 
     @Test
-    fun theMenuHoldsTheLanguageAndSigningOut() {
+    fun theMenuHoldsSettingsAndSigningOut() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         var out = 0
-        compose.setContent { NgoTheme { MenuScreen(person, onSignOut = { out++ }, onBack = {}) } }
+        compose.setContent { NgoTheme { MenuScreen(person, onSignOut = { out++ }, onBack = {}, onSettings = { opened += "settings" }) } }
         compose.onNode(hasText("Menu") and isHeading).assertExists()
-        compose.onNode(hasText("Language") and hasText("English") and hasClickAction()).assertExists()
+        tap("Settings")
         tap("Sign out")
+        assertEquals(listOf("settings"), opened)
         assertEquals(1, out)
     }
 

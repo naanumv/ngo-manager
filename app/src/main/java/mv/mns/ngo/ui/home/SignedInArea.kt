@@ -66,6 +66,7 @@ fun SignedInArea(
     // The member record linked to this person's email in the open organisation, for "My details".
     var myMember by remember { mutableStateOf<String?>(null) }
     var myDetails by rememberSaveable { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(person.email, attempt) {
         state = MyOrganisations.Loading
@@ -85,12 +86,16 @@ fun SignedInArea(
     val leaveTool = { backFromTool = tool; tool = null }
     LaunchedEffect(current?.orgId) { myMember = current?.let { self.myMember(it.orgId, actor.email) } }
     val mine = myMember
-    if (myDetails && current != null && mine != null) {
+    if (settings) {
+        BackHandler { settings = false }
+        SettingsScreen(onBack = { settings = false })
+    } else if (myDetails && current != null && mine != null) {
         MyDetailsArea(self, people, current, actor, mine, onBack = { myDetails = false })
     } else if (menu) {
         BackHandler { menu = false; backFromMenu = true }
         MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true }, membership = current,
-            onMyDetails = if (mine != null) ({ myDetails = true }) else null)
+            onMyDetails = if (mine != null) ({ myDetails = true }) else null,
+            onSettings = { settings = true })
     } else if (current != null && tool == TOOL_ACCESS && canSeeAccess(current)) {
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {

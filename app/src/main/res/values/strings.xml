@@ -463,7 +463,7 @@
     <string name="perm_activities_view_title">See activities</string>
     <string name="perm_activities_view_description">See everything the organisation has done and taken part in.</string>
     <string name="perm_activities_edit_title">Record activities</string>
-    <string name="perm_activities_edit_description">Record, change and remove activities, and set up the kinds of activity. Includes seeing them.</string>
+    <string name="perm_activities_edit_description">Record, change and remove activities. Includes seeing them.</string>
     <string name="activities_heading">Activities</string>
     <string name="activities_entry_detail">What we did and took part in, day by day</string>
     <string name="activities_add">Record an activity</string>
@@ -625,4 +625,17 @@
         <item quantity="one">%d change waiting for approval</item>
         <item quantity="other">%d changes waiting for approval</item>
     </plurals>
+    <string name="perm_activities_setup_title">Set up activities</string>
+    <string name="perm_activities_setup_description">Set up the kinds of activity, and later the activity form\'s own fields.</string>
+    <string name="activity_kinds_setup">Set up kinds of activity</string>
+    <string name="settings_heading">Settings</string>
+    <string name="settings_accessibility">Accessibility</string>
+    <string name="settings_text_size">Text size</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Large</string>
+    <string name="text_size_larger">Larger</string>
+    <string name="text_size_largest">Largest</string>
+    <string name="settings_high_contrast">High contrast</string>
+    <string name="settings_high_contrast_description">Pure black and white, full-strength text and thick outlines, for easier reading.</string>
+    <string name="settings_close">Close the settings</string>
 </resources>

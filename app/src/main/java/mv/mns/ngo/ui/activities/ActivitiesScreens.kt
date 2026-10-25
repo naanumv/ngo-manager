@@ -107,6 +107,8 @@ private fun today(): String = Calendar.getInstance().let { Dates.toStored(it.get
 fun ActivitiesListScreen(
     state: ActivitiesList,
     canEdit: Boolean,
+    /** "Set up kinds of activity", for people with activities.setup. */
+    canSetUp: Boolean = canEdit,
     notice: Notice?,
     returnTo: String?,
     onAdd: () -> Unit,
@@ -178,9 +180,9 @@ fun ActivitiesListScreen(
                 Text(stringResource(R.string.report_heading))
             }
         }
-        if (canEdit) {
+        if (canSetUp) {
             OutlinedButton(onClick = onKinds, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.activity_kinds_heading))
+                Text(stringResource(R.string.activity_kinds_setup))
             }
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

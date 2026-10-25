@@ -47,6 +47,7 @@ import mv.mns.ngo.ui.platform.PlatformScreen
 import mv.mns.ngo.ui.ChoicePage
 import mv.mns.ngo.ui.Countries
 import mv.mns.ngo.ui.theme.NgoTheme
+import mv.mns.ngo.ui.Display
 import mv.mns.ngo.ui.welcome.SignInSection
 import mv.mns.ngo.ui.welcome.WelcomeScreen
 import org.junit.Rule
@@ -70,8 +71,26 @@ class ReadingOrderTest {
     private val person = SignedInPerson("aminath@bvism.mv", "Aminath Ali", emailConfirmed = true)
     private val bvism = Membership("org_bvism", "BVISM", owner = true, status = Membership.Status.Open)
 
+    /**
+     * Every screen is also checked at the largest text: the phone's largest size with the app's own
+     * "Largest" on top. No text may be cut off, so low vision users can read everything.
+     */
     private fun assertNoReadingGroups(screen: @Composable () -> Unit) {
-        compose.setContent { NgoTheme { screen() } }
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+                    androidx.compose.ui.platform.LocalDensity.current.density, 2f * Display.TEXT_SCALES.last())
+            ) { NgoTheme { screen() } }
+        }
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+            .fetchSemanticsNodes().forEach { node ->
+                val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                layouts.forEach { layout ->
+                    check(!layout.hasVisualOverflow) { "Cut off at the largest text: " + layout.layoutInput.text }
+                }
+            }
         val group = SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true)
         val page = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         compose.onAllNodes(group and !hasClickAction() and !page, useUnmergedTree = true).assertCountEquals(0)
@@ -200,8 +219,8 @@ class ReadingOrderTest {
 
     @Test
     fun activities() = assertNoReadingGroups {
-        mv.mns.ngo.ui.activities.ActivitiesListScreen(mv.mns.ngo.ui.activities.ActivitiesList.Loaded(listOf(activity)), true, null, null,
-            {}, {}, {}, {}, {})
+        mv.mns.ngo.ui.activities.ActivitiesListScreen(mv.mns.ngo.ui.activities.ActivitiesList.Loaded(listOf(activity)), canEdit = true,
+            notice = null, returnTo = null, onAdd = {}, onOpen = {}, onKinds = {}, onReload = {}, onBack = {}, onReport = {})
     }
 
     @Test
@@ -226,6 +245,9 @@ class ReadingOrderTest {
             listOf(Triple(mv.mns.ngo.data.ChangeRequest("r", "p1", "Aminath", "a@b.mv", mapOf("born" to "2000-01-02"), "waiting", null),
                 Person("p1", "Aminath"), emptyMap())), false, null, { _, _ -> }, {})
     }
+
+    @Test
+    fun settings() = assertNoReadingGroups { mv.mns.ngo.ui.home.SettingsScreen(onBack = {}) }
 
     @Test
     fun menu() = assertNoReadingGroups { MenuScreen(person, onSignOut = {}, onBack = {}) }

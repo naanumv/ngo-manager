@@ -104,7 +104,10 @@ object ActivityRules {
 class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
     private fun activities(orgId: String) = db.collection("organizations/$orgId/activities")
+    // The kinds (set up with activities.setup) and the names remembered while recording
+    // (activities.edit) are kept apart, so recording never needs the right to set up.
     private fun settingsDoc(orgId: String) = db.document("organizations/$orgId/settings/activities")
+    private fun namesDoc(orgId: String) = db.document("organizations/$orgId/settings/activityNames")
 
     suspend fun list(orgId: String): Result<List<Activity>> = runCatching {
         activities(orgId).get(Source.SERVER).await().documents.map { activityOf(it) }
@@ -136,8 +139,10 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
 
     suspend fun settings(orgId: String): Result<ActivitySettings> = runCatching {
         val doc = settingsDoc(orgId).get(Source.SERVER).await()
-        fun list(key: String) = (doc.get(key) as? List<*>).orEmpty().filterIsInstance<String>()
-        ActivitySettings(list("kinds"), list("partners"), list("places"), list("guests"))
+        val names = namesDoc(orgId).get(Source.SERVER).await()
+        // Names recorded before they had their own place are still read from the settings.
+        fun list(key: String) = ((names.get(key) ?: doc.get(key)) as? List<*>).orEmpty().filterIsInstance<String>()
+        ActivitySettings((doc.get("kinds") as? List<*>).orEmpty().filterIsInstance<String>(), list("partners"), list("places"), list("guests"))
     }
 
     /** Adds ([activity] id empty) or changes an activity, remembers its partner and place, and records it in the history. */
@@ -161,7 +166,10 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
-            if (after != settings) set(settingsDoc(orgId), settingsMap(after, actor))
+            if (after != settings) set(namesDoc(orgId), mapOf(
+                "partners" to after.partners, "places" to after.places, "guests" to after.guests,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+            ))
             set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", if (activity.id.isEmpty()) "activity.added" else "activity.changed",
                     activity.title.ifBlank { activity.date }))
@@ -182,16 +190,11 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     /** Saves the organisation's own kinds of activity. */
     suspend fun saveKinds(orgId: String, settings: ActivitySettings, kinds: List<String>, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch()
-            .set(settingsDoc(orgId), settingsMap(settings.copy(kinds = kinds), actor))
+            .set(settingsDoc(orgId), mapOf("kinds" to kinds, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "activity.kinds", null))
             .commit().await()
         ActionResult.Done
     }
-
-    private fun settingsMap(s: ActivitySettings, actor: Actor) = mapOf(
-        "kinds" to s.kinds, "partners" to s.partners, "places" to s.places, "guests" to s.guests,
-        "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
-    )
 
     private suspend fun attempt(orgId: String, actor: Actor, write: suspend () -> ActionResult): ActionResult = try {
         // Ask the server first, so that offline a change is refused now instead of queued silently.
