@@ -38,8 +38,10 @@ private fun findFields(view: View): List<EditText> = when (view) {
  * (null: closes the list). Returns the words the list offered, to check them.
  */
 fun androidx.compose.ui.test.junit4.ComposeTestRule.chooseFromDropDown(label: String, item: String?): List<String> {
-    onNode(androidx.compose.ui.test.hasText(label) and androidx.compose.ui.test.hasClickAction())
-        .performScrollTo().performClick()
+    val node = onNode(androidx.compose.ui.test.hasText(label) and androidx.compose.ui.test.hasClickAction())
+    // Drop-downs in a page's fixed top part are not inside the scrolling part.
+    runCatching { node.performScrollTo() }
+    node.performClick()
     org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
     val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog
     val list = dialog.listView
