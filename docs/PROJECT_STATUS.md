@@ -376,6 +376,12 @@ Working name "NGO Manager"; the final visible name is still open.
        rephrasing later, helper server); the committee works on it together, live, with history;
        output in order of the format as a Word file, and read aloud into an audio file with the
        phone's voice (MNS TTS for Dhivehi) for the annual meeting. Generic for any NGO.
+       Format (owner, 2026-10-25): the ministry's format can change any time, so nothing about it
+       is in the code: a format is the organisation's own list of sections (name, order, what
+       goes in: written text, activities by category, finance, plans, with the ministry's
+       instructions as help), changed whenever needed, started from pasted headings (a Word file
+       later); each year's report keeps the format it was made with. BVISM's current ministry
+       format (to be sent by the owner) is only the first one set up.
      Then (to agree): features for general members (notices, events and attendance, tasks from the
      executive committee, polls), the member-facing side of the app.
    Known limits: answers outside the members list are read for every member while a filter or the
