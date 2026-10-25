@@ -276,6 +276,15 @@ Working name "NGO Manager"; the final visible name is still open.
      member with that name, each with their other answers (whatever questions the organisation
      has, nothing fixed in the code), and the person importing chooses who it is. Accepting a
      unique answer (an ID card number) in the cell instead of a name: offered, not agreed.
+     Choosing members who took part, smarter (owner's idea, 2026-10-25; next build):
+     - each row shows more than the name: the answers the organisation shows in its members list
+       (Set up members, "Show in members list"; nothing fixed in the code), so two people with the
+       same name are told apart; "Former member" as now;
+     - order: Chosen (at the top, to check and untick) -> Office holders (members linked by email
+       to someone in People with access who has a position; row says the position, for example
+       "Aminath Ali, President") -> Suggested: up to 3 others who often took part in this kind of
+       activity or with this partner (not office holders, who are already pinned) -> All members
+       A to Z. The live search (already there) searches all of them.
      Activity <-> finance link (owner liked it, 2026-10-25): money spent or given for an activity
      (for example charity: an Iftar for Gaza, a water well) is linked to the activity, so the
      annual report shows what was done and what it cost. Build with finance.
