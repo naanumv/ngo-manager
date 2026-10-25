@@ -226,6 +226,17 @@ Working name "NGO Manager"; the final visible name is still open.
    Reject). Approving saves through PeopleSource.save with requestedBy, so the member's history
    says "Changed on <date> by <approver>, as asked by <member>" and the activity history too.
    Next: finance (owner, 2026-10-24: after activities).
+   Owner's ideas to plan (2026-10-25):
+   - Member categories (general member, volunteer, ...) defined by the organisation, each with its
+     rights (for example attending and voting at the general assembly); guests become light
+     profiles in the same register (category Guest: name, phone, organisation), chosen next time,
+     with their own activities, so reference letters work for them too; pickers show a second
+     detail (category, island) so people with the same name are told apart.
+   - "Waiting for you" inbox on Home, built from each person's permissions (changes to approve,
+     later expenses, tasks, meetings), with counts; per kind "also send to my phone" once push
+     notifications exist (FCM + helper server); follow-up: items waiting too long are shown to a
+     supervisor (a permission), who can send a reminder.
+   - Rename "Kinds of activity" to "Set up kinds of activity" so its purpose is clear.
    Agreed 2026-10-24: each access entry keeps its position and its own
    "extras" (permissions given personally) separately; what a person can do = the position's
    permissions + their extras. Editing a position updates everyone in it automatically (the
