@@ -358,6 +358,24 @@ Working name "NGO Manager"; the final visible name is still open.
        were involved, partners, place, number of people, series, own questions). Nothing fixed in
        the code; the owner, for one, would not put the date first, as it is read for every row.
        And no "·" between parts: screen readers say "middle dot"; parts are joined with commas.
+     - Annual report, as the owner described BVISM's work (2026-10-25), PROPOSED, to agree before
+       building (and ask for the ministry's report format): activities are recorded all year
+       without knowing what the report will use; at the year's end the report committee goes
+       through every entry, decides what goes in, creates categories (themes such as Education,
+       Awareness, Rights, or a partner such as the Ministry of Environment, decided from what the
+       entries show), puts each entry under one, writes related entries (a series, or similar
+       ones) as one sentence or paragraph, and rewrites single entries in report language. The
+       report also has other sections (a message from the president, finance, next year's
+       plans), follows a format given by the ministry, and BVISM plays it as audio at the annual
+       meeting. Design proposed: a Report per year with sections from a saved template (the
+       ministry's format, reused every year); a "sort the entries" flow, one entry at a time with
+       a drop-down Put under (categories, Leave out, New category) and progress, the app
+       suggesting the category from earlier choices and offering to move all similar entries at
+       once; series kept together; several entries chosen and written as one; drafts written
+       from title, kind, partners, places, dates and people, edited by the committee (AI
+       rephrasing later, helper server); the committee works on it together, live, with history;
+       output in order of the format as a Word file, and read aloud into an audio file with the
+       phone's voice (MNS TTS for Dhivehi) for the annual meeting. Generic for any NGO.
      Then (to agree): features for general members (notices, events and attendance, tasks from the
      executive committee, polls), the member-facing side of the app.
    Known limits: answers outside the members list are read for every member while a filter or the
