@@ -358,7 +358,7 @@ private fun PageHeading(text: String) {
  * (text size on top of the phone's, high contrast) and Language. Each change applies at once.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Page {
         PageHeading(stringResource(R.string.settings_heading))
@@ -373,6 +373,11 @@ fun SettingsScreen(onBack: () -> Unit) {
             androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CheckRow(stringResource(R.string.settings_high_contrast), stringResource(R.string.settings_high_contrast_description),
                 Display.highContrast) { Display.setHighContrast(context, it) }
+        }
+        if (onScrollTest != null) {
+            OutlinedButton(onClick = onScrollTest, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.scroll_test_heading))
+            }
         }
         SectionTitle(stringResource(R.string.language_heading))
         LanguageChoice(Languages.current(), Languages::select)

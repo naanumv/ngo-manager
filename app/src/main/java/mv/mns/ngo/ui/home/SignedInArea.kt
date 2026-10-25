@@ -74,6 +74,8 @@ fun SignedInArea(
     var myMember by remember { mutableStateOf<String?>(null) }
     var myDetails by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    // The scrolling test (Settings -> Accessibility), while the cause of heavy scrolling is found.
+    var scrollTest by rememberSaveable { mutableStateOf(false) }
     // "Waiting for you" on Home; null while it is being worked out.
     var waiting by remember { mutableStateOf<List<WaitingItem>?>(null) }
     // Members opened straight at the changes to approve, or My details opened, from "Waiting for you".
@@ -111,9 +113,11 @@ fun SignedInArea(
             inbox.watch(current, actor.email, linked = mine != null, seen = Seen.since(context, current.orgId)).collect { waiting = it }
         }
     }
-    if (settings) {
+    if (scrollTest) {
+        mv.mns.ngo.ui.ScrollTestScreen(onBack = { scrollTest = false })
+    } else if (settings) {
         BackHandler { settings = false }
-        SettingsScreen(onBack = { settings = false })
+        SettingsScreen(onBack = { settings = false }, onScrollTest = { scrollTest = true })
     } else if (myDetails && current != null && mine != null) {
         MyDetailsArea(self, people, current, actor, mine, onBack = {
             myDetails = false
