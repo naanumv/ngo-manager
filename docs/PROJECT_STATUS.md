@@ -428,7 +428,11 @@ Working name "NGO Manager"; the final visible name is still open.
      quick lists, Give app access to the members the filter shows (AccessSource.addMany); 87
      member categories (MemberForm.categoryField: a choice question named as the category) and
      Set an answer for the members the filter shows (SetAnswerScreen, via applyUpdates).
-   Next (agreed order): modules per organisation (platform admin), groups, then Meetings,
+   88: features per organisation (data/Features.kt; organizations/{org}.features, no list =
+     every feature; askedFor): Platform -> organisation -> Features; Menu -> Features to ask;
+     Membership.can and rules featureOn take a missing feature's tools away. New modules add a
+     Feature entry, their permissions' prefix, and the prefix in featureOn's list.
+   Next (agreed order): groups, then Meetings,
      Finance, Plans, and the annual report module. Positions stays a Compose page (a few rows).
    Known limits: answers outside the members list are read for every member while a filter or the
    export needs them (one read per member; fine for an NGO's size, cache later if needed).
