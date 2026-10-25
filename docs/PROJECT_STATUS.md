@@ -244,7 +244,7 @@ Working name "NGO Manager"; the final visible name is still open.
    ActivityImport, ui/activities/ActivityImportScreen.kt): Excel/CSV/pasted, column names in the
    app's language or English, members found by full name (unknown or several listed), checked
    before saving; one history entry.
-   Done 2026-10-25 (build 67): "Waiting for you" on Home (data/Inbox.kt), worked out from each
+   Done 2026-10-25 (build 69): "Waiting for you" on Home (data/Inbox.kt), worked out from each
    person's permissions every time they come back to Home; left out when nothing waits. Items now:
    changes to approve (people.edit; opens Members straight at them, Back returns Home) and answers
    to one's own suggested changes (opens My details, which lists the latest answered suggestions,
