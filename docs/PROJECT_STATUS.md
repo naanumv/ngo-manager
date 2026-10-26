@@ -536,6 +536,8 @@ Working name "NGO Manager"; the final visible name is still open.
      NEXT BUILD (owner agreed 2026-10-26): when a position's holder changes in People with
        access, every group using that position notes it in "Served before" (who, which position,
        from when to when), so a group whose seats are positions keeps its full history too.
+     NEXT BUILD (owner, 2026-10-26): "Share our work with the group above" is shown only when the
+       group has a group above (hidden, not greyed out, for a top group), to avoid confusion.
      NOTED (owner, 2026-10-26), service record and reference letters, for every NGO:
        - Service history: who held which position (organisation and group positions) and served
          in which group, from when to when, kept by the app from now on, and earlier service
