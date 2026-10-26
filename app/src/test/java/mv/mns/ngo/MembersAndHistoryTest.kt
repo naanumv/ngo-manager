@@ -189,12 +189,12 @@ class MembersAndHistoryTest {
             NgoTheme { MemberEditScreen(MemberForm(listOf(many)), null, emptyMap(), busy = false, notice = null,
                 onSave = { n, c, a, _ -> saved = Triple(n, c, a) }, onCancel = {}) }
         }
-        tap("Island")
+        compose.onNode(dropDownNamed("Island")).performScrollTo().performClick()
         compose.onNode(hasText("Island") and isHeading).assertExists()
         compose.type("Search", "hitha")
         compose.onNodeWithText("Found: 1").assertExists()
         tap("Hithadhoo")
-        compose.onNodeWithText("Hithadhoo").assertExists()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Island: Hithadhoo")).assertExists()
         compose.type("Full name", "Ali")
         tap("Add")
         assertEquals("Hithadhoo", saved?.third?.get("isl"))

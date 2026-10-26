@@ -53,7 +53,7 @@ class WelcomeScreenTest {
     fun theLanguageIsADropDownAndChoosingOneSelectsIt() {
         val picked = mutableListOf<String>()
         show(onSelect = { picked += it })
-        compose.onNode(hasText("Language") and hasText("English")).assertExists()
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Language: English")).assertExists()
         assertEquals(listOf("English", "ދިވެހި"), compose.chooseFromDropDown("Language", "ދިވެހި"))
         assertEquals(listOf("dv"), picked)
     }
@@ -71,7 +71,7 @@ class WelcomeScreenTest {
         RuntimeEnvironment.setFontScale(2f)
         show()
         // The language is one drop-down button ("Language, English"), not a heading with a list.
-        compose.onNode(hasText("Language") and hasClickAction()).assertExists()
+        compose.onNode(dropDownNamed("Language")).assertExists()
         compose.onNodeWithText("Version 0.1.1").assertExists()
     }
 }
