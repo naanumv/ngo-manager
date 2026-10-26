@@ -30,7 +30,11 @@ object FlexDate {
     }
 
     /** Sorts like a date: "2019" before "2019-03" before "2019-03-01". */
-    fun sortKey(value: String): String = value.padEnd(10, '0')
+    fun sortKey(value: String): String = when (value.length) {
+        4 -> "$value-00-00"
+        7 -> "$value-00"
+        else -> value
+    }
 }
 
 /**
