@@ -24,6 +24,7 @@ import mv.mns.ngo.data.AccessSource
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.data.HistorySource
 import mv.mns.ngo.data.ActivitiesSource
 import mv.mns.ngo.data.SelfServiceSource
@@ -57,7 +58,8 @@ fun SignedInArea(
     self: SelfServiceSource = SelfServiceSource(),
     inbox: InboxSource = InboxSource(self),
     positionsSource: mv.mns.ngo.data.PositionsSource = mv.mns.ngo.data.PositionsSource(),
-    groupsSource: mv.mns.ngo.data.GroupsSource = mv.mns.ngo.data.GroupsSource()
+    groupsSource: mv.mns.ngo.data.GroupsSource = mv.mns.ngo.data.GroupsSource(),
+    meetingsSource: mv.mns.ngo.data.MeetingsSource = mv.mns.ngo.data.MeetingsSource()
 ) {
     val context = LocalContext.current
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -118,18 +120,31 @@ fun SignedInArea(
     val mine = myMember
     // This person's position and groups by name, for Home ("Your groups: Report committee").
     var myPosition by remember { mutableStateOf<String?>(null) }
-    var myGroups by remember { mutableStateOf<List<String>>(emptyList()) }
+    // The groups this person is in, and those of their meetings coming up (for Home).
+    var groupsOfMine by remember { mutableStateOf<List<mv.mns.ngo.data.Group>>(emptyList()) }
+    // "You serve on" names committees and teams; a group of all members is not one you serve on.
+    val myGroups = groupsOfMine.filter { !it.allMembers }.map { it.name }
+    var coming by remember { mutableStateOf<List<mv.mns.ngo.data.ComingMeeting>>(emptyList()) }
     LaunchedEffect(current?.orgId, current?.position) {
         myPosition = null
         val position = current?.position ?: return@LaunchedEffect
         positionsSource.watchList(current.orgId).collect { answer -> answer.getOrNull()?.let { all -> myPosition = all.firstOrNull { it.id == position }?.name } }
     }
     LaunchedEffect(current?.orgId, current?.position) {
-        myGroups = emptyList()
+        groupsOfMine = emptyList()
         current?.let { m ->
             val me = mv.mns.ngo.data.AccessEntry(actor.email, true, m.owner, emptyList(), position = m.position)
-            groupsSource.watchMine(m.orgId, me).collect { answer -> answer.getOrNull()?.let { names -> myGroups = names } }
+            groupsSource.watchMine(m.orgId, me).collect { answer -> answer.getOrNull()?.let { groupsOfMine = it } }
         }
+    }
+    LaunchedEffect(current?.orgId, groupsOfMine.map { it.id }) {
+        coming = emptyList()
+        val m = current ?: return@LaunchedEffect
+        if (!m.has(mv.mns.ngo.data.Feature.Meetings) || groupsOfMine.isEmpty()) return@LaunchedEffect
+        val today = mv.mns.ngo.data.Conditions.today()
+        kotlinx.coroutines.flow.combine(groupsOfMine.map { meetingsSource.watchComing(m.orgId, it, today) }) { answers ->
+            answers.flatMap { it.getOrNull().orEmpty() }
+        }.collect { all -> coming = all.sortedWith(compareBy({ it.meeting.date }, { it.meeting.time })).take(MAX_COMING) }
     }
     val onHome = current != null && tool == null && !menu && !myDetails && !settings
     // Live while Home is open: a new suggestion, or an answer to one's own, appears at once.
@@ -179,7 +194,7 @@ fun SignedInArea(
         })
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
-    } else if (current != null && tool == TOOL_GROUPS && (canSeeGroups(current) || myGroups.isNotEmpty())) {
+    } else if (current != null && tool == TOOL_GROUPS && (canSeeGroups(current) || groupsOfMine.isNotEmpty())) {
         mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
@@ -201,7 +216,12 @@ fun SignedInArea(
             onSwitch = if (canSwitch) backToList else null,
             onMenu = { backFromMenu = false; menu = true },
             focusMenu = backFromMenu,
-            tools = toolsFor(current, inGroups = myGroups.isNotEmpty()) { backFromTool = null; tool = it },
+            tools = toolsFor(current, inGroups = groupsOfMine.isNotEmpty()) { backFromTool = null; tool = it },
+            comingUp = coming.map { c ->
+                val m = c.meeting
+                c.groupName to listOf(Dates.shown(m.date), m.time, m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")
+            },
+            onComingUp = { backFromTool = null; tool = TOOL_GROUPS },
             focusTool = backFromTool,
             myPosition = myPosition,
             myGroups = myGroups,
@@ -239,6 +259,8 @@ private const val TOOL_ACCESS = "access"
 private const val TOOL_ACTIVITIES = "activities"
 private const val TOOL_HISTORY = "history"
 private const val TOOL_GROUPS = "groups"
+// Home lists the next few meetings; the rest are in each group's meetings.
+private const val MAX_COMING = 5
 private const val WAITING_REQUESTS = HomeWaiting.PREFIX + WaitingItem.REQUESTS
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 

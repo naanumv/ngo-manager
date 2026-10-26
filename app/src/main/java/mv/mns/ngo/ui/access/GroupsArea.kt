@@ -93,8 +93,11 @@ fun GroupsArea(
         mv.mns.ngo.ui.meetings.MeetingsArea(
             orgId = orgId,
             group = meetingsGroup,
-            people = meetingsGroup.people.map { it.key to it.name } +
-                byPosition(meetingsGroup).map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
+            // A group of all members takes attendance from the members register (for those who may list it).
+            people = if (meetingsGroup.allMembers) register.filter { it.current }.sortedBy { it.name.lowercase() }
+                    .map { GroupPerson.keyFor(it.id, null, it.name) to it.name }
+                else meetingsGroup.people.map { it.key to it.name } +
+                    byPosition(meetingsGroup).map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
             canRecord = membership.can(Permission.RecordMeetings.id) && meetingsGroup.includes(me),
             actor = actor,
             onBack = { meetingsOf = null }
@@ -164,7 +167,7 @@ fun GroupsArea(
         onAdd = { notice = null; open = NEW },
         onOpen = { notice = null; open = it.id },
         onBack = onBack,
-        countOf = { g -> g.people.size + byPosition(g).size },
+        countOf = { g -> if (g.allMembers) register.count { it.current } else g.people.size + byPosition(g).size },
         // The set-up words are for those who set groups up; members just find their groups.
         forManagers = canSeeGroupsSetup(membership),
         mine = groups.filter { it.includes(me) }.map { it.id }.toSet()

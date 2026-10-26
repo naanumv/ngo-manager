@@ -69,6 +69,7 @@
     <string name="org_role">Your role: %1$s</string>
     <string name="org_my_position">Your position: %1$s</string>
     <string name="org_my_groups">You serve on: %1$s</string>
+    <string name="home_coming_up">Coming up</string>
     <string name="role_owner">Owner</string>
     <string name="role_member">Member</string>
     <string name="org_access_off">Your access is turned off. Ask its admin if this is a mistake.</string>
@@ -567,6 +568,19 @@
     <string name="group_above_none">No group above (top level)</string>
     <string name="group_temporary_title">Temporary group</string>
     <string name="group_temporary_help">For a piece of work; it is closed when the work is done.</string>
+    <string name="group_all_members_title">All members are in this group</string>
+    <string name="group_all_members_help">For example a General Assembly: its meetings take attendance from the whole members register.</string>
+    <string name="group_quorum">Quorum</string>
+    <string name="group_quorum_none">No quorum</string>
+    <string name="group_quorum_percent">A share of the members (%)</string>
+    <string name="group_quorum_number">A number of people</string>
+    <string name="group_quorum_percent_value">Share needed (%)</string>
+    <string name="group_quorum_number_value">People needed</string>
+    <string name="group_quorum_is_percent">Quorum: %1$d%% of the members</string>
+    <plurals name="group_quorum_is_number">
+        <item quantity="one">Quorum: %d person</item>
+        <item quantity="other">Quorum: %d people</item>
+    </plurals>
     <string name="group_ends_on">Planned end</string>
     <plurals name="group_people_count">
         <item quantity="one">%d person in this group</item>
@@ -621,6 +635,38 @@
     </plurals>
     <string name="meetings_none">No meetings recorded yet.</string>
     <string name="meeting_add">Record a meeting</string>
+    <string name="meeting_plan">Plan a meeting (notice)</string>
+    <string name="meeting_plan_heading">Coming meeting of %1$s</string>
+    <string name="meeting_kind">Kind of meeting</string>
+    <string name="meeting_kind_ordinary">Ordinary meeting</string>
+    <string name="meeting_kind_special">Special meeting</string>
+    <string name="meeting_kind_annual">Annual general meeting</string>
+    <string name="meeting_kind_other">Other</string>
+    <string name="meeting_time">Time (optional)</string>
+    <string name="meeting_time_help">For example: 8:30 pm.</string>
+    <string name="meeting_held">This meeting has been held</string>
+    <string name="meeting_held_help">Unticked, it is a notice of a coming meeting, shown on the group\'s people\'s Home. Tick it once held, to record who came, the decisions and the minutes.</string>
+    <string name="meeting_quorum_met">Quorum met: %1$d present, %2$d needed.</string>
+    <string name="meeting_quorum_not_met">Quorum not met: %1$d present, %2$d needed.</string>
+    <plurals name="meetings_coming">
+        <item quantity="one">Coming up: %d</item>
+        <item quantity="other">Coming up: %d</item>
+    </plurals>
+    <plurals name="follow_ups_open">
+        <item quantity="one">To follow up: %d</item>
+        <item quantity="other">To follow up: %d</item>
+    </plurals>
+    <string name="follow_up_by">by %1$s</string>
+    <string name="follow_up_from">From the meeting of %1$s</string>
+    <string name="follow_ups_heading">To follow up</string>
+    <string name="follow_ups_none">Nothing to follow up yet.</string>
+    <string name="follow_up_done_help">Ticked when it is done.</string>
+    <string name="follow_up_remove">Remove</string>
+    <string name="follow_up_remove_named">Remove %1$s</string>
+    <string name="follow_up_what">What is to be done</string>
+    <string name="follow_up_who">Who does it (optional)</string>
+    <string name="follow_up_due">By when (optional)</string>
+    <string name="follow_up_add">Add to follow up</string>
     <string name="meeting_heading">Meeting of %1$s</string>
     <string name="meeting_date">Date</string>
     <string name="meeting_title">Title (optional)</string>

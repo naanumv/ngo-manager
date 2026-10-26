@@ -168,7 +168,10 @@ fun OrganisationHomeScreen(
     waiting: List<HomeWaiting>? = emptyList(),
     /** This person's position and groups by name, said under their role. */
     myPosition: String? = null,
-    myGroups: List<String> = emptyList()
+    myGroups: List<String> = emptyList(),
+    /** Meetings coming up in this person's groups: (group, "2 Nov 2026, 20:00, Monthly meeting"). */
+    comingUp: List<Pair<String, String>> = emptyList(),
+    onComingUp: () -> Unit = {}
 ) {
     // Back from something opened here that is now done (the item has gone): focus goes to the
     // Menu just above, instead of being lost.
@@ -183,6 +186,12 @@ fun OrganisationHomeScreen(
                 AdminEntry(title = item.title, detail = item.detail, focusHere = focusTool == item.id, onClick = item.onOpen)
                 }
             }
+        }
+        if (comingUp.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.home_coming_up))
+            comingUp.forEachIndexed { index, (group, words) -> key("coming$index") {
+                AdminEntry(title = group, detail = words, focusHere = false, onClick = onComingUp)
+            } }
         }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

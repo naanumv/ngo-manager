@@ -557,8 +557,13 @@ Working name "NGO Manager"; the final visible name is still open.
        issued with the next number ("2026/7", settings/letterCounter, rules: one more each time),
        kept as issued (letters/, never changed) and saved as a Word file with the organisation's
        heading, closing words and signing positions (How letters look, for org.manage).
-     Still to come for meetings: general meetings of all members (General Assembly, AGM, with
-     quorum), decisions followed up as tasks, sharing minutes as a document, notices of meetings.
+     Done 2026-10-26 (build 95), Meetings completed: notices (a meeting not yet held: date, time,
+       place, agenda; "Coming up" on the group's people's Home, up to five), kinds (ordinary,
+       special, annual general meeting, other), a group of all members (General Assembly: everyone
+       in the organisation is in it; attendance from the whole register), quorum per group (a share
+       or a number; a held meeting says whether it was met), and follow-ups (what, who, by when,
+       done), with the open ones listed at the top of the group's meetings.
+     Still to come for meetings: sharing minutes as a document; reminders as notifications.
    Proposed (owner raised 2026-10-26, to agree): (1) refuse an unregistered Google account before
      it is signed in, with a lookup by email that cannot be listed; (2) the Google sign-in screen's
      app name, logo, privacy policy and terms links are set in Google Cloud (OAuth branding) with a

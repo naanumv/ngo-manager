@@ -68,6 +68,7 @@
     <string name="org_role">ތިބާގެ ދައުރު: %1$s</string>
     <string name="org_my_position">ތިބާގެ މަޤާމު: %1$s</string>
     <string name="org_my_groups">ތިބާ ޚިދުމަތްކުރާ: %1$s</string>
+    <string name="home_coming_up">ކުރިއަށް އޮތް</string>
     <string name="role_owner">ވެރިފަރާތް</string>
     <string name="role_member">މެމްބަރު</string>
     <string name="org_access_off">ތިބާގެ އެކްސެސް ހުއްޓާލެވިފައި. މިއީ ގޯހެއް ނަމަ، އެ ޖަމްޢިއްޔާގެ އެޑްމިނާ ގުޅުއްވާ.</string>
@@ -566,6 +567,19 @@
     <string name="group_above_none">މަތީގައި ގްރޫޕެއް ނެތް (އެންމެ މަތީ)</string>
     <string name="group_temporary_title">ވަގުތީ ގްރޫޕެއް</string>
     <string name="group_temporary_help">މަސައްކަތެއްގެ ނިސްބަތުން؛ މަސައްކަތް ނިމުމުން ބަންދުކުރެވޭނެ.</string>
+    <string name="group_all_members_title">ހުރިހާ މެމްބަރުން މި ގްރޫޕުގައި</string>
+    <string name="group_all_members_help">މިސާލަކަށް ޢާންމު ޖަމްޢިއްޔާ: އޭގެ ބައްދަލުވުންތަކުގެ ހާޒިރީ ނަގާނީ މުޅި މެމްބަރުންގެ ރަޖިސްޓަރީއިން.</string>
+    <string name="group_quorum">ކޯރަމް</string>
+    <string name="group_quorum_none">ކޯރަމެއް ނެތް</string>
+    <string name="group_quorum_percent">މެމްބަރުންގެ ބައެއް (%)</string>
+    <string name="group_quorum_number">ބޭފުޅުންގެ އަދަދެއް</string>
+    <string name="group_quorum_percent_value">ބޭނުންވާ ބައި (%)</string>
+    <string name="group_quorum_number_value">ބޭނުންވާ ބޭފުޅުން</string>
+    <string name="group_quorum_is_percent">ކޯރަމް: މެމްބަރުންގެ %1$d%%</string>
+    <plurals name="group_quorum_is_number">
+        <item quantity="one">ކޯރަމް: %d ބޭފުޅަކު</item>
+        <item quantity="other">ކޯރަމް: %d ބޭފުޅުން</item>
+    </plurals>
     <string name="group_ends_on">ނިމޭނެ ކަމަށް ރާވާފައިވާ ތާރީޚު</string>
     <plurals name="group_people_count">
         <item quantity="one">މި ގްރޫޕުގައި %d ބޭފުޅަކު</item>
@@ -620,6 +634,38 @@
     </plurals>
     <string name="meetings_none">އަދި އެއްވެސް ބައްދަލުވުމެއް ރެކޯޑު ނުކުރޭ.</string>
     <string name="meeting_add">ބައްދަލުވުމެއް ރެކޯޑު ކުރައްވާ</string>
+    <string name="meeting_plan">ބައްދަލުވުމެއް ރާއްވަވާ (ނޯޓިސް)</string>
+    <string name="meeting_plan_heading">%1$s ގެ ކުރިއަށް އޮތް ބައްދަލުވުން</string>
+    <string name="meeting_kind">ބައްދަލުވުމުގެ ބާވަތް</string>
+    <string name="meeting_kind_ordinary">އާންމު ބައްދަލުވުން</string>
+    <string name="meeting_kind_special">ޚާއްޞަ ބައްދަލުވުން</string>
+    <string name="meeting_kind_annual">އަހަރީ ޢާންމު ޖަލްސާ</string>
+    <string name="meeting_kind_other">އެހެނިހެން</string>
+    <string name="meeting_time">ގަޑި (ބޭނުންނަމަ)</string>
+    <string name="meeting_time_help">މިސާލަކަށް: ރޭގަނޑު 8:30.</string>
+    <string name="meeting_held">މި ބައްދަލުވުން ބޭއްވިއްޖެ</string>
+    <string name="meeting_held_help">ޓިކް ނުޖަހައިފިނަމަ، މިއީ ކުރިއަށް އޮތް ބައްދަލުވުމެއްގެ ނޯޓިސް، ގްރޫޕުގެ ބޭފުޅުންގެ ހޯމުގައި ފެންނާނެ. ބޭއްވުމުން ޓިކް ޖައްސަވައި، ހާޒިރުވި ބޭފުޅުންނާއި ނިންމުންތަކާއި ޔައުމިއްޔާ ލިޔުއްވާ.</string>
+    <string name="meeting_quorum_met">ކޯރަމް ހަމަވެއްޖެ: %1$d ހާޒިރު، %2$d ބޭނުންވޭ.</string>
+    <string name="meeting_quorum_not_met">ކޯރަމް ހަމަނުވޭ: %1$d ހާޒިރު، %2$d ބޭނުންވޭ.</string>
+    <plurals name="meetings_coming">
+        <item quantity="one">ކުރިއަށް އޮތް: %d</item>
+        <item quantity="other">ކުރިއަށް އޮތް: %d</item>
+    </plurals>
+    <plurals name="follow_ups_open">
+        <item quantity="one">ފޮލޯއަޕް ކުރަންޖެހޭ: %d</item>
+        <item quantity="other">ފޮލޯއަޕް ކުރަންޖެހޭ: %d</item>
+    </plurals>
+    <string name="follow_up_by">%1$s އަށް</string>
+    <string name="follow_up_from">%1$s ގެ ބައްދަލުވުމުން</string>
+    <string name="follow_ups_heading">ފޮލޯއަޕް ކުރަންޖެހޭ ކަންތައް</string>
+    <string name="follow_ups_none">އަދި ފޮލޯއަޕް ކުރަންޖެހޭ ކަމެއް ނެތް.</string>
+    <string name="follow_up_done_help">ނިމުމުން ޓިކް ޖައްސަވާ.</string>
+    <string name="follow_up_remove">ފުހެލައްވާ</string>
+    <string name="follow_up_remove_named">%1$s ފުހެލައްވާ</string>
+    <string name="follow_up_what">ކުރަންޖެހޭ ކަން</string>
+    <string name="follow_up_who">ކުރާނީ ކާކު (ބޭނުންނަމަ)</string>
+    <string name="follow_up_due">ކޮން ދުވަހަކާ ހަމައަށް (ބޭނުންނަމަ)</string>
+    <string name="follow_up_add">ފޮލޯއަޕް ކުރަން އިތުރުކުރައްވާ</string>
     <string name="meeting_heading">%1$s ގެ ބައްދަލުވުން</string>
     <string name="meeting_date">ތާރީޚު</string>
     <string name="meeting_title">ސުރުޚީ (ބޭނުންނަމަ)</string>

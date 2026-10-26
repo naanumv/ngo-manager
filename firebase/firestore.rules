@@ -276,10 +276,12 @@ service cloud.firestore {
         function groupAt(id) {
           return get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
         }
-        // In a group: added to it, or holding one of its organisation positions.
+        // In a group: added to it, holding one of its organisation positions, or anyone in the
+        // organisation when the group is all members (a General Assembly).
         function inGroup(id) {
           return myEmail() in groupAt(id).emails
-            || get(accountPath(org)).data.get('position', '') in groupAt(id).get('orgPositions', []);
+            || get(accountPath(org)).data.get('position', '') in groupAt(id).get('orgPositions', [])
+            || (groupAt(id).get('allMembers', false) == true && member(org));
         }
         function managesUnder(parent) {
           return parent != null && can(org, 'groups.manage') && inGroup(parent);

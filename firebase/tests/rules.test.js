@@ -486,6 +486,17 @@ describe("groups", () => {
     await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m2`)));
   });
 
+  it("in a group of all members, everyone in the organisation sees its meetings; strangers do not", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/assembly`), group("General Assembly", { allMembers: true }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/assembly/meetings/agm`), { date: "2026-12-01", held: false, present: [], decisions: [] });
+    });
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/groups/assembly/meetings/agm`)));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/assembly/meetings/agm`)));
+    await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/groups/assembly/meetings/agm`)));
+  });
+
   it("holding a group's organisation position puts someone in it", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

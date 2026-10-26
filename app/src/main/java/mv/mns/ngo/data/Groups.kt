@@ -74,7 +74,14 @@ data class Group(
     /** When the current term began, "2026-01-01", or "". */
     val termStartedOn: String = "",
     /** Who was in it before, newest first. */
-    val past: List<PastPerson> = emptyList()
+    val past: List<PastPerson> = emptyList(),
+    /**
+     * Everyone in the organisation is in it (a General Assembly of all members): its meetings take
+     * attendance from the whole members register, and everyone who uses the app sees them.
+     */
+    val allMembers: Boolean = false,
+    /** How many must be present for its meetings' decisions to count. */
+    val quorum: Quorum = Quorum()
 ) {
     /** The emails of people added to the group who use the app (holders of its organisation positions are found by position). */
     val emails: List<String> get() = people.mapNotNull { it.email }.distinct()
@@ -84,7 +91,8 @@ data class Group(
         orgPositionsAll.filter { it.id in orgPositions }.flatMap { it.permissions })
 
     /** Whether [entry] is in the group: added to it, or holding one of its organisation positions. */
-    fun includes(entry: AccessEntry): Boolean = !closed && (entry.email in emails || (entry.position != null && entry.position in orgPositions))
+    fun includes(entry: AccessEntry): Boolean =
+        !closed && (allMembers || entry.email in emails || (entry.position != null && entry.position in orgPositions))
 
     /**
      * What [entry] can do in the app because of this group: what the group gives everyone in it and
@@ -195,10 +203,10 @@ object Roles {
 /** The organisation's groups (organizations/{org}/groups/{group}); see the database rules for who may change them. */
 class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
-    /** The open groups [me] is in (added, or by their organisation position), live, by name (for Home: "Your groups"). */
-    fun watchMine(orgId: String, me: AccessEntry): Flow<Result<List<String>>> =
+    /** The open groups [me] is in (added, by their organisation position, or all members), live, by name (for Home). */
+    fun watchMine(orgId: String, me: AccessEntry): Flow<Result<List<Group>>> =
         db.collection("organizations/$orgId/groups").watch { snapshot ->
-            snapshot.documents.map { read(it.id, it.data.orEmpty()) }.filter { it.includes(me) }.map { it.name }.sorted()
+            snapshot.documents.map { read(it.id, it.data.orEmpty()) }.filter { it.includes(me) }.sortedBy { it.name.lowercase() }
         }
 
     /** Every group, live, closed ones included. */
@@ -256,6 +264,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 mapOf("key" to it.key, "name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "since" to it.since)
             },
             "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn,
+            "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
             "past" to g.past.map {
                 mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
             },
@@ -288,6 +297,8 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 monitors = strings(d["monitors"]),
                 shareWithParent = d["shareWithParent"] == true,
                 orgPositions = strings(d["orgPositions"]),
+                allMembers = d["allMembers"] == true,
+                quorum = Quorum((d["quorum"] as? Number)?.toInt() ?: 0, d["quorumPercent"] as? Boolean ?: true),
                 termStartedOn = d["termStartedOn"] as? String ?: "",
                 past = maps(d["past"]).map { p ->
                     PastPerson(p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String ?: "",

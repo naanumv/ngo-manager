@@ -250,55 +250,89 @@ fun GroupPage(
             }
         }
 
-        // Who is in it, each with a drop-down for their position in the group (or taking them out).
-        SectionTitle(pluralStringResource(R.plurals.group_people_count, draft.people.size, draft.people.size))
+        // Everyone in the organisation (a General Assembly), and how many must be present.
         Section {
-            if (draft.people.isEmpty()) {
-                Text(stringResource(R.string.group_people_empty), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+            CheckRow(stringResource(R.string.group_all_members_title), stringResource(R.string.group_all_members_help), draft.allMembers, edit) {
+                draft = draft.copy(allMembers = it)
             }
-            draft.people.sortedBy { it.name.lowercase() }.forEachIndexed { index, person -> key(person.key) {
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                DropDownChoice(
-                    listOfNotNull(person.name, person.email?.takeIf { it != person.name }).joinToString(", "),
-                    listOf("" to stringResource(R.string.group_no_position)) + draft.positions.map { it.id to it.name } +
-                        listOf(REMOVE to stringResource(R.string.group_take_out)),
-                    person.position.orEmpty(),
-                    enabled = edit
-                ) { chosen ->
-                    // Taken out, they are kept among the past people, with their dates.
-                    draft = if (chosen == REMOVE) draft.without(person, today)
-                    else draft.copy(people = draft.people.map { if (it.key == person.key) it.copy(position = chosen.ifEmpty { null }) else it })
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // Kept apart from the number, so clearing the number while typing does not hide the box.
+            var quorumKind by rememberSaveable { mutableStateOf(when {
+                draft.quorum.value <= 0 -> ""
+                draft.quorum.percent -> "percent"
+                else -> "number"
+            }) }
+            DropDownChoice(stringResource(R.string.group_quorum), listOf("" to stringResource(R.string.group_quorum_none),
+                "percent" to stringResource(R.string.group_quorum_percent), "number" to stringResource(R.string.group_quorum_number)),
+                quorumKind, edit) { kind ->
+                quorumKind = kind
+                draft = draft.copy(quorum = when (kind) {
+                    "" -> mv.mns.ngo.data.Quorum()
+                    "percent" -> mv.mns.ngo.data.Quorum(draft.quorum.value.takeIf { it > 0 } ?: 50, percent = true)
+                    else -> mv.mns.ngo.data.Quorum(draft.quorum.value.takeIf { it > 0 } ?: 1, percent = false)
+                })
+            }
+            if (quorumKind.isNotEmpty()) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    TextInput(draft.quorum.value.takeIf { it > 0 }?.toString().orEmpty(), { typed ->
+                        draft = draft.copy(quorum = draft.quorum.copy(value = typed.filter { it.isDigit() }.take(4).toIntOrNull() ?: 0))
+                    }, stringResource(if (draft.quorum.percent) R.string.group_quorum_percent_value else R.string.group_quorum_number_value),
+                        kind = InputKind.Number, enabled = edit)
                 }
-            } }
+            }
         }
-        if (canChange) {
-            val notIn = people.filter { c -> draft.people.none { it.key == c.key } }
-            if (notIn.isNotEmpty()) {
+        if (!draft.allMembers) {
+            // Who is in it, each with a drop-down for their position in the group (or taking them out).
+            SectionTitle(pluralStringResource(R.plurals.group_people_count, draft.people.size, draft.people.size))
+            Section {
+                if (draft.people.isEmpty()) {
+                    Text(stringResource(R.string.group_people_empty), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+                }
+                draft.people.sortedBy { it.name.lowercase() }.forEachIndexed { index, person -> key(person.key) {
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DropDownChoice(
+                        listOfNotNull(person.name, person.email?.takeIf { it != person.name }).joinToString(", "),
+                        listOf("" to stringResource(R.string.group_no_position)) + draft.positions.map { it.id to it.name } +
+                            listOf(REMOVE to stringResource(R.string.group_take_out)),
+                        person.position.orEmpty(),
+                        enabled = edit
+                    ) { chosen ->
+                        // Taken out, they are kept among the past people, with their dates.
+                        draft = if (chosen == REMOVE) draft.without(person, today)
+                        else draft.copy(people = draft.people.map { if (it.key == person.key) it.copy(position = chosen.ifEmpty { null }) else it })
+                    }
+                } }
+            }
+            if (canChange) {
+                val notIn = people.filter { c -> draft.people.none { it.key == c.key } }
+                if (notIn.isNotEmpty()) {
+                    Section {
+                        MultiDropDownChoice(stringResource(R.string.group_add_people), notIn.map { it.key to it.words }, emptySet(), enabled = edit) { picked ->
+                            draft = draft.copy(people = draft.people + notIn.filter { it.key in picked }
+                                .map { GroupPerson(it.key, it.name, it.memberId, it.email, since = today) })
+                        }
+                    }
+                }
                 Section {
-                    MultiDropDownChoice(stringResource(R.string.group_add_people), notIn.map { it.key to it.words }, emptySet(), enabled = edit) { picked ->
-                        draft = draft.copy(people = draft.people + notIn.filter { it.key in picked }
-                            .map { GroupPerson(it.key, it.name, it.memberId, it.email, since = today) })
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextInput(outsideName, { outsideName = it }, stringResource(R.string.group_add_outside),
+                            kind = InputKind.Words, help = stringResource(R.string.group_add_outside_help), enabled = edit)
+                        OutlinedButton(
+                            onClick = {
+                                val name = outsideName.trim()
+                                if (name.isNotEmpty()) {
+                                    val key = GroupPerson.keyFor(null, null, name)
+                                    if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name, since = today))
+                                    outsideName = ""
+                                }
+                            },
+                            enabled = edit,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                        ) { Text(stringResource(R.string.group_add_outside_button)) }
                     }
                 }
             }
-            Section {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextInput(outsideName, { outsideName = it }, stringResource(R.string.group_add_outside),
-                        kind = InputKind.Words, help = stringResource(R.string.group_add_outside_help), enabled = edit)
-                    OutlinedButton(
-                        onClick = {
-                            val name = outsideName.trim()
-                            if (name.isNotEmpty()) {
-                                val key = GroupPerson.keyFor(null, null, name)
-                                if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name, since = today))
-                                outsideName = ""
-                            }
-                        },
-                        enabled = edit,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                    ) { Text(stringResource(R.string.group_add_outside_button)) }
-                }
-            }
+
         }
 
         // The organisation's own positions this group uses: whoever holds one is in the group by it.
@@ -465,22 +499,27 @@ private fun GroupView(
         Text(listOfNotNull(group.purpose.ifBlank { null },
             group.parent?.let { p -> all.firstOrNull { it.id == p } }?.let { stringResource(R.string.group_set_up_by, it.name) },
             stringResource(R.string.group_is_closed).takeIf { group.closed },
-            group.termStartedOn.ifEmpty { null }?.let { stringResource(R.string.group_term_since, Dates.shown(it)) }
+            group.termStartedOn.ifEmpty { null }?.let { stringResource(R.string.group_term_since, Dates.shown(it)) },
+            stringResource(R.string.group_all_members_title).takeIf { group.allMembers },
+            quorumWords(group.quorum)
         ).joinToString(". "), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         // Who is in it: those in it by an organisation position, then everyone added, each with their place.
         val byPosition = orgPositions.filter { it.id in group.orgPositions }.flatMap { p -> holdersOf(p.id).map { it to p.name } }
         val added = group.people.sortedBy { it.name.lowercase() }
             .map { person -> person.name to group.positions.firstOrNull { it.id == person.position }?.name }
-        val everyone = byPosition + added
-        SectionTitle(pluralStringResource(R.plurals.group_people_count, everyone.size, everyone.size))
-        Section {
-            if (everyone.isEmpty()) {
-                Text(stringResource(R.string.group_people_none_view), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
-            }
-            everyone.forEachIndexed { index, (name, position) ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Text(listOfNotNull(name, position).joinToString(", "), style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.fillMaxWidth().padding(16.dp))
+        // A group of all members lists nobody: everyone is in it.
+        if (!group.allMembers) {
+            val everyone = byPosition + added
+            SectionTitle(pluralStringResource(R.plurals.group_people_count, everyone.size, everyone.size))
+            Section {
+                if (everyone.isEmpty()) {
+                    Text(stringResource(R.string.group_people_none_view), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+                }
+                everyone.forEachIndexed { index, (name, position) ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(listOfNotNull(name, position).joinToString(", "), style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.fillMaxWidth().padding(16.dp))
+                }
             }
         }
         PastPeople(group.past + positionPast)
@@ -488,6 +527,14 @@ private fun GroupView(
             Text(stringResource(R.string.back_to_groups))
         }
     }
+}
+
+/** "Quorum: half of the members (50%)" or "Quorum: 7 people"; null when none is set. */
+@Composable
+internal fun quorumWords(quorum: mv.mns.ngo.data.Quorum): String? = when {
+    quorum.value <= 0 -> null
+    quorum.percent -> stringResource(R.string.group_quorum_is_percent, quorum.value)
+    else -> pluralStringResource(R.plurals.group_quorum_is_number, quorum.value, quorum.value)
 }
 
 /** "Can: See members, Make activity reports", or "Nothing extra in the app". */
