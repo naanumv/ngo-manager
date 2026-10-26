@@ -433,6 +433,13 @@ Working name "NGO Manager"; the final visible name is still open.
      Membership.can and rules featureOn take a missing feature's tools away. New modules add a
      Feature entry, their permissions' prefix, and the prefix in featureOn's list.
    Noted from the owner's tests (2026-10-26), for the next builds:
+   - People with access (owner, 2026-10-26, next build): an email added by mistake (a wrong or
+     non-existent address) can be fixed: "Correct the email" (the position, permissions and
+     groups move to the right address in one step) and "Remove, added by mistake" (the entry is
+     deleted, not just turned off; it leaves the office holders list without becoming past
+     service; the history keeps who added and removed it). Not for owners, nor for oneself. The
+     database rules today never delete accounts ("turned off, never deleted"); the rules and
+     their tests change with it.
    - Groups and meetings, agreed with the owner 2026-10-26 (from what NGOs and board apps do:
      minutes record present / apologies / absent, chair, secretary, quorum, each decision as a
      motion with proposer, seconder and votes; minutes are a draft until approved).
