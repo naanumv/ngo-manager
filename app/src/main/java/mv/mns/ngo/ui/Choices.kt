@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -131,6 +133,7 @@ fun DateChoice(label: String, value: String?, enabled: Boolean = true, error: St
                 .clickable(enabled = enabled, onClickLabel = changeLabel, role = Role.Button) {
                     Dates.pick(context, value) { onChange(it) }
                 }
+                .clearAndSetSemantics { contentDescription = "$label: $shown" }
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Text(label, style = MaterialTheme.typography.bodyMedium,
@@ -145,6 +148,51 @@ fun DateChoice(label: String, value: String?, enabled: Boolean = true, error: St
             ) { Text(stringResource(R.string.date_clear, label)) }
         }
         if (error != null) StatusText(error, isError = true, modifier = Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+/**
+ * A time of day ("18:30"), picked on Android's own clock (12 or 24 hours, as the phone is set);
+ * said as one, "Began at: 09:30". [onChange] gets null when it is cleared.
+ */
+@Composable
+fun TimeChoice(label: String, value: String?, enabled: Boolean = true, error: String? = null, onChange: (String?) -> Unit) {
+    val context = LocalContext.current
+    val shown = value?.ifBlank { null } ?: stringResource(R.string.member_not_given)
+    val changeLabel = stringResource(R.string.time_choose)
+    val clear = stringResource(R.string.time_clear)
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(enabled = enabled, onClickLabel = changeLabel, role = Role.Button) {
+                    val (h, m) = Times.parts(value)
+                    android.app.TimePickerDialog(context, { _, hour, minute -> onChange(Times.stored(hour, minute)) }, h, m,
+                        android.text.format.DateFormat.is24HourFormat(context)).apply {
+                        if (!value.isNullOrBlank()) setButton(android.content.DialogInterface.BUTTON_NEUTRAL, clear) { _, _ -> onChange(null) }
+                    }.show()
+                }
+                .clearAndSetSemantics { contentDescription = "$label: $shown" }
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyMedium,
+                color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(shown, style = MaterialTheme.typography.bodyLarge)
+        }
+        if (error != null) StatusText(error, isError = true, modifier = Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+/** Times of day are stored as "18:30" (24 hours), the same whatever the phone shows. */
+object Times {
+    fun stored(hour: Int, minute: Int): String = "%02d:%02d".format(Locale.ROOT, hour, minute)
+
+    /** The hour and minute of a stored time, or 9:00 when there is none (a usual start). */
+    fun parts(value: String?): Pair<Int, Int> {
+        val (h, m) = value?.split(':')?.mapNotNull { it.trim().toIntOrNull() }?.takeIf { it.size == 2 } ?: return 9 to 0
+        return if (h in 0..23 && m in 0..59) h to m else 9 to 0
     }
 }
 
@@ -186,6 +234,9 @@ fun ChoiceButton(
                     role = if (dropDown) Role.DropdownList else Role.Button,
                     onClick = onClick
                 )
+                // Said as one, "Field: choice", like the classic lists' drop-downs (the activity
+                // report), so the choice is always heard with the field (owner, 2026-10-27).
+                .clearAndSetSemantics { contentDescription = "$label: $shown" }
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

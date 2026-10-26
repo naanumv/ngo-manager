@@ -207,4 +207,26 @@ class MeetingsTest {
         assertEquals(2, latest.first().present)
         assertEquals(2, HomeMeetings.latest(mine, shared, 2).size)
     }
+
+    @Test
+    fun anInformalMeetingStaysInTheGroup_butADecisionCanBeSharedOnItsOwn() {
+        val m = Meeting("m", "2026-10-26", official = false, present = listOf("a"), total = 5, status = Meeting.APPROVED,
+            decisions = listOf(Decision("d1", "Clean the office"), Decision("d2", "Hold a sports day", sharedAlone = true)))
+        assertTrue(m.sharedWithEveryone)
+        assertFalse(m.copy(decisions = m.decisions.map { it.copy(sharedAlone = false) }).sharedWithEveryone)
+        val shared = MeetingsSource.sharedOf(m, Group("g", "Team"), listOf("Ali"), listOf("Minutes"))
+        assertEquals(listOf("Hold a sports day"), shared.decisions)
+        // Not who came, nor minutes.
+        assertTrue(shared.present.isEmpty())
+        assertTrue(shared.minutes.isEmpty())
+        assertEquals(0, shared.total)
+    }
+
+    @Test
+    fun whereAMeetingIsHeldIsWorkedOutForOlderOnes() {
+        assertEquals(Meeting.IN_PERSON, Meeting("m", "2026-10-26", place = "Office").whereKind)
+        assertEquals(Meeting.ONLINE, Meeting("m", "2026-10-26", link = "https://meet.google.com/x").whereKind)
+        assertEquals(Meeting.BOTH, Meeting("m", "2026-10-26", place = "Office", link = "https://meet.google.com/x").whereKind)
+        assertEquals(Meeting.ONLINE, Meeting("m", "2026-10-26", place = "Office", where = Meeting.ONLINE).whereKind)
+    }
 }

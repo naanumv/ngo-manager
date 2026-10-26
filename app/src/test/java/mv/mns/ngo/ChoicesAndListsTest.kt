@@ -69,7 +69,7 @@ class ChoicesAndListsTest {
                     pickModifier = Modifier, onPick = {}, onChange = { answer = it })
             }
         }
-        compose.onNode(hasText("Island") and isDropDown).assertExists()
+        compose.onNode(dropDownNamed("Island") and isDropDown).assertExists()
         val offered = compose.chooseFromDropDown("Island", "Maradhoo")
         assertEquals(listOf("Not chosen", "Hithadhoo", "Maradhoo"), offered)
         assertEquals("Maradhoo", answer)
@@ -91,10 +91,10 @@ class ChoicesAndListsTest {
                 MultiDropDownChoice("Kinds", listOf("work" to "Workshop", "talk" to "Talk", "walk" to "Walk"), chosen) { chosen = it }
             }
         }
-        compose.onNode(hasText("All") and isDropDown).assertExists()
+        compose.onNode(hasContentDescription("Kinds: All") and isDropDown).assertExists()
         compose.tickInDropDown("Kinds", "Talk", "Walk")
         assertEquals(setOf("work"), chosen)
-        compose.onNodeWithText("Workshop").assertExists()
+        compose.onNode(hasContentDescription("Kinds: Workshop")).assertExists()
     }
 
     @Test
@@ -181,5 +181,14 @@ class ChoicesAndListsTest {
         assertEquals("admin@mns.mv made helper@mns.mv a platform admin.", rows[0])
         assertEquals("admin@mns.mv registered BVISM, with bvism2010@gmail.com as its first owner.", rows[1])
         assertNull(rows.getOrNull(2))
+    }
+
+    @Test
+    fun timesAreStoredTheSameWhateverThePhoneShows() {
+        assertEquals("08:05", mv.mns.ngo.ui.Times.stored(8, 5))
+        assertEquals(20 to 30, mv.mns.ngo.ui.Times.parts("20:30"))
+        // Nothing (or something unreadable) starts the clock at 9:00.
+        assertEquals(9 to 0, mv.mns.ngo.ui.Times.parts(null))
+        assertEquals(9 to 0, mv.mns.ngo.ui.Times.parts("8:30 pm"))
     }
 }

@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -21,8 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,7 +68,9 @@ private fun groupDetail(group: Group, all: List<Group>, count: Int): String = li
 /**
  * The organisation's groups as a ladder: each after the group that set it up, said with it
  * ("Report committee. Set up by Executive committee"); closed groups last. [returnTo] is the group
- * just worked on, so focus goes back to it.
+ * just worked on, so focus goes back to it. A classic Android list (like Members), so a screen
+ * reader always hears the counts as they are, even when they arrive after the list (owner,
+ * 2026-10-27: "0 people" was heard while the screen showed 9).
  */
 @Composable
 fun GroupsScreen(
@@ -82,64 +81,38 @@ fun GroupsScreen(
     onAdd: () -> Unit,
     onOpen: (Group) -> Unit,
     onBack: () -> Unit,
-    /**
-     * How many people are in each group (by id): added, and holding its organisation positions.
-     * Worked out by the caller and passed as numbers, so the list is redrawn when they change
-     * (the position holders arrive a moment after the groups).
-     */
+    /** How many people are in each group (by id): added, and holding its organisation positions. */
     counts: Map<String, Int> = emptyMap(),
     /** Whether this person sets groups up: only then are the words about setting up shown. */
     forManagers: Boolean = true,
     /** The groups this person is in, said as theirs. */
     mine: Set<String> = emptySet()
 ) {
-    val returnFocus = remember { FocusRequester() }
-    Page(top = {
+    val openLabel = stringResource(R.string.org_open)
+    val youServe = stringResource(R.string.group_you_serve)
+    val rows = buildList {
+        if (forManagers) add(ClassicRow.Line("intro", stringResource(R.string.groups_intro)))
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (groups.isEmpty()) {
+            add(ClassicRow.Line("none", stringResource(R.string.groups_none)))
+        } else {
+            val open = groups.count { !it.closed }
+            add(ClassicRow.Heading("count", pluralStringResource(R.plurals.groups_count, open, open)))
+            Group.inLadderOrder(groups).forEach { (group, _) ->
+                add(ClassicRow.Item(group.id, group.name, listOfNotNull(youServe.takeIf { group.id in mine },
+                    groupDetail(group, groups, counts[group.id] ?: group.people.size)).joinToString(". "), openLabel) { onOpen(group) })
+            }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
+    }
+    ClassicPage(top = {
         Heading(stringResource(R.string.groups_heading))
         if (canAdd) {
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.groups_add))
             }
         }
-    }) {
-        if (forManagers) {
-            Text(stringResource(R.string.groups_intro), style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
-        }
-        notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
-        if (groups.isEmpty()) {
-            Text(stringResource(R.string.groups_none), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        } else {
-            SectionTitle(pluralStringResource(R.plurals.groups_count, groups.count { !it.closed }, groups.count { !it.closed }))
-            val openLabel = stringResource(R.string.org_open)
-            Section {
-                Group.inLadderOrder(groups).forEachIndexed { index, (group, depth) -> key(group.id) {
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .then(if (group.id == returnTo) Modifier.focusRequester(returnFocus) else Modifier)
-                            .clickable(onClickLabel = openLabel, role = Role.Button) { onOpen(group) }
-                            // Seen as a ladder; heard through "Set up by", so the indent is not needed to follow it.
-                            .padding(start = (16 + 20 * depth.coerceAtMost(4)).dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
-                    ) {
-                        Text(group.name, style = MaterialTheme.typography.titleMedium)
-                        Text(listOfNotNull(stringResource(R.string.group_you_serve).takeIf { group.id in mine },
-                            groupDetail(group, groups, counts[group.id] ?: group.people.size)).joinToString(". "), style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                } }
-            }
-        }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_home))
-        }
-    }
-    LaunchedEffect(returnTo, groups) {
-        if (returnTo != null && groups.any { it.id == returnTo }) runCatching { returnFocus.requestFocus() }
-    }
+    }, rows = rows, focusId = returnTo)
 }
 
 /** Someone who can be put in a group: from the register and/or with app access. */

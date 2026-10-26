@@ -49,6 +49,8 @@ data class Meeting(
     val official: Boolean = true,
     /** The link to join a meeting held online (any service), or "". */
     val link: String = "",
+    /** Where it is held: [IN_PERSON] (a [place]), [ONLINE] (a [link]) or [BOTH]; "" for those before this was asked. */
+    val where: String = "",
     /** Who outside the group reads it once held: [ONLY_GROUP] or [EVERYONE]; official meetings only. */
     val audience: String = ONLY_GROUP,
     /** How many were in the group when it was recorded (for "7 of 9 present"); 0 when not known. */
@@ -86,7 +88,7 @@ data class Meeting(
      * changing those needs no new approval.
      */
     val approvedContent: List<Any> get() = listOf(date, time, endTime, number, kind, title, place, agenda, present, late, apologies,
-        guests, chair, closingNote, decisions.map { it.copy(shared = true) })
+        guests, chair, closingNote, decisions.map { it.copy(shared = true, sharedAlone = false) })
 
     /**
      * This meeting as saved after changes made on [before]: if what approving covers changed, it
@@ -96,8 +98,20 @@ data class Meeting(
         if (before.status != DRAFT && approvedContent != before.approvedContent)
             copy(status = FOR_APPROVAL, approvers = approvers, approvalsNeeded = needed, approvals = emptyList())
         else this
-    /** Whether others outside the group read it now: held, official and shared with everyone. */
-    val sharedWithEveryone: Boolean get() = held && official && audience == EVERYONE
+    /**
+     * Whether something of it is shared outside the group: a held official meeting shared with
+     * everyone, or an informal one with a decision shared on its own (the meeting stays private).
+     */
+    val sharedWithEveryone: Boolean get() = held && ((official && audience == EVERYONE) || (!official && decisions.any { it.sharedAlone }))
+
+    /** Where it is held, worked out from the place and link for meetings recorded before this was asked. */
+    val whereKind: String get() = where.ifEmpty {
+        when {
+            joinLink != null && place.isNotBlank() -> BOTH
+            joinLink != null -> ONLINE
+            else -> IN_PERSON
+        }
+    }
 
     /** The [link] when it can be opened (starts with https:// or http://), else null. */
     val joinLink: String? get() = link.trim().takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
@@ -113,6 +127,9 @@ data class Meeting(
         const val DRAFT = "draft"
         const val FOR_APPROVAL = "approval"
         const val APPROVED = "approved"
+        const val IN_PERSON = "place"
+        const val ONLINE = "online"
+        const val BOTH = "both"
 
         /** The next number for an official meeting dated [date] among [existing]: "2026/03". */
         fun nextNumber(existing: List<Meeting>, date: String): String {
@@ -142,7 +159,9 @@ data class Decision(
     val inFavour: Int = 0,
     val against: Int = 0,
     val abstained: Int = 0,
-    val shared: Boolean = true
+    val shared: Boolean = true,
+    /** Of an informal meeting (never shared itself): this decision is shared with everyone on its own. */
+    val sharedAlone: Boolean = false
 ) {
     /** A vote passes with more for than against; agreement needs no count. */
     val passed: Boolean get() = how != BY_VOTE || inFavour > against
@@ -341,14 +360,14 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
 
         fun writeDecision(d: Decision): Map<String, Any?> = mapOf("id" to d.id, "text" to d.text, "agendaItem" to d.agendaItem, "how" to d.how,
             "proposedBy" to d.proposedBy, "secondedBy" to d.secondedBy, "inFavour" to d.inFavour, "against" to d.against,
-            "abstained" to d.abstained, "shared" to d.shared)
+            "abstained" to d.abstained, "shared" to d.shared, "sharedAlone" to d.sharedAlone)
 
         fun write(m: Meeting): Map<String, Any?> = mapOf(
             "date" to m.date, "time" to m.time, "kind" to m.kind, "held" to m.held,
             "title" to m.title, "place" to m.place, "agenda" to m.agenda,
             "present" to m.present, "guests" to m.guests, "decisions" to m.decisions.map { writeDecision(it) }, "minutes" to m.minutes,
             "followUps" to m.followUps.map { mapOf("id" to it.id, "what" to it.what, "who" to it.who, "due" to it.due, "done" to it.done) },
-            "official" to m.official, "link" to m.link, "audience" to m.audience, "total" to m.total,
+            "official" to m.official, "link" to m.link, "where" to m.where, "audience" to m.audience, "total" to m.total,
             "number" to m.number, "endTime" to m.endTime, "chair" to m.chair, "late" to m.late, "apologies" to m.apologies,
             "closingNote" to m.closingNote, "status" to m.status, "approvers" to m.approvers, "approvalsNeeded" to m.approvalsNeeded,
             "approvals" to m.approvals, "corrections" to m.corrections.map { writeCorrection(it) }
@@ -356,12 +375,16 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
 
         /**
          * What [m] shares with everyone: who came by name ([presentNames]) at once; the decisions
-         * it shares and its minutes for those outside ([minutes]) only once approved.
+         * it shares and its minutes for those outside ([minutes]) only once approved. Of an
+         * informal meeting, only the decisions shared on their own, once approved: not who came,
+         * nor minutes.
          */
-        fun sharedOf(m: Meeting, group: Group, presentNames: List<String>, minutes: List<String>) = SharedMeeting(m.id, group.id, group.name,
-            m.date, m.time, m.kind, m.title, m.place, presentNames, m.total,
-            if (m.approved) m.decisions.filter { it.shared }.map { it.text } else emptyList(), m.number, m.approved,
-            if (m.approved) minutes else emptyList())
+        fun sharedOf(m: Meeting, group: Group, presentNames: List<String>, minutes: List<String>) =
+            if (m.official) SharedMeeting(m.id, group.id, group.name, m.date, m.time, m.kind, m.title, m.place, presentNames, m.total,
+                if (m.approved) m.decisions.filter { it.shared }.map { it.text } else emptyList(), m.number, m.approved,
+                if (m.approved) minutes else emptyList())
+            else SharedMeeting(m.id, group.id, group.name, m.date, m.time, m.kind, m.title,
+                decisions = if (m.approved) m.decisions.filter { it.sharedAlone }.map { it.text } else emptyList(), approved = m.approved)
 
         fun writeShared(s: SharedMeeting): Map<String, Any?> = mapOf(
             "groupId" to s.groupId, "groupName" to s.groupName, "audience" to Meeting.EVERYONE,
@@ -404,7 +427,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                         is Map<*, *> -> (v["id"] as? String)?.let {
                             Decision(it, v["text"] as? String ?: "", (v["agendaItem"] as? Number)?.toInt() ?: -1,
                                 v["how"] as? String ?: Decision.BY_ALL, v["proposedBy"] as? String ?: "", v["secondedBy"] as? String ?: "",
-                                int(v["inFavour"]), int(v["against"]), int(v["abstained"]), v["shared"] as? Boolean ?: true)
+                                int(v["inFavour"]), int(v["against"]), int(v["abstained"]), v["shared"] as? Boolean ?: true,
+                                v["sharedAlone"] == true)
                         }
                         else -> null
                     }
@@ -417,6 +441,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 },
                 official = d["official"] as? Boolean ?: true,
                 link = d["link"] as? String ?: "",
+                where = d["where"] as? String ?: "",
                 audience = d["audience"] as? String ?: Meeting.ONLY_GROUP,
                 total = int(d["total"]),
                 number = d["number"] as? String ?: "",

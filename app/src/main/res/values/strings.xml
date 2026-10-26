@@ -324,6 +324,8 @@
     <string name="no">No</string>
     <string name="date_choose">Choose date</string>
     <string name="date_clear">Clear %1$s</string>
+    <string name="time_choose">Choose the time</string>
+    <string name="time_clear">Clear</string>
     <string name="error_field_required">Please answer this.</string>
     <string name="error_field_number">Please enter a number.</string>
     <string name="field_type_text">Text</string>
@@ -650,7 +652,7 @@
     <string name="group_approval_by_help">Once sent for approval, whoever holds this place approves it.</string>
     <string name="group_minutes_template_default">How the minutes are written: the default</string>
     <string name="group_minutes_template_own">How the minutes are written: the group\'s own</string>
-    <string name="meeting_audience_group">Only this group</string>
+    <string name="meeting_audience_group">Nobody outside this group</string>
     <string name="meeting_audience_everyone">Everyone in the organisation</string>
     <string name="group_monitors">Also seen by (monitors)</string>
     <string name="group_share_title">Share our work with the group above</string>
@@ -762,8 +764,12 @@
     <string name="meeting_kind_special">Special meeting</string>
     <string name="meeting_kind_annual">Annual general meeting</string>
     <string name="meeting_kind_other">Other</string>
-    <string name="meeting_time">Time (optional)</string>
-    <string name="meeting_time_help">For example: 8:30 pm.</string>
+    <string name="meeting_time">Time</string>
+    <string name="error_meeting_time">A meeting is called for a time: choose it.</string>
+    <string name="meeting_where">Where it is held</string>
+    <string name="meeting_where_place">In person</string>
+    <string name="meeting_where_online">Online</string>
+    <string name="meeting_where_both">In person and online</string>
     <string name="meeting_held">This meeting has been held</string>
     <string name="meeting_informal">Informal</string>
     <string name="meeting_join">Join the meeting</string>
@@ -772,7 +778,7 @@
     <string name="meeting_official_no">Informal meeting</string>
     <string name="meeting_official_yes_help">Counted in the annual report, and can be shared. Called with its agenda.</string>
     <string name="meeting_official_no_help">A working discussion: it stays inside the group and is never shared.</string>
-    <string name="meeting_audience">Who can read this meeting</string>
+    <string name="meeting_audience">Share this meeting with</string>
     <string name="meeting_audience_group_help">Only %1$s and those who watch it can read it.</string>
     <string name="meeting_audience_everyone_help">Once held, everyone in the organisation sees when it was, who came and the decisions. The minutes and follow-ups stay with %1$s.</string>
     <string name="meeting_held_help">Unticked, it is a notice of a coming meeting, shown on the group\'s people\'s Home. Tick it once held, to record who came, the decisions and the minutes.</string>
@@ -875,8 +881,11 @@
     <string name="decision_not_passed">Not passed.</string>
     <string name="decision_by_vote_words">By vote: %1$d for, %2$d against, %3$d abstained.</string>
     <string name="decision_kept">Kept within the group for now.</string>
+    <string name="decision_shared_alone">Shared with everyone on its own.</string>
     <string name="decision_share">Share with everyone</string>
     <string name="decision_share_help">Untick to keep it within the group for now; it can be shared later.</string>
+    <string name="decision_share_alone">Share this decision with everyone</string>
+    <string name="decision_share_alone_help">The meeting is informal and stays within the group; ticked, this decision alone is shared once approved.</string>
     <string name="decision_done">Done</string>
     <string name="decision_remove">Remove this decision</string>
     <string name="decision_back">Back to the meeting</string>

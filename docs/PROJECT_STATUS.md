@@ -528,6 +528,17 @@ Working name "NGO Manager"; the final visible name is still open.
      was approved sends it back; others see who came at once, and the shared decisions and the
      minutes for outside once approved. People with access: correct an email, or remove one
      added by mistake (rules allow deleting a non-owner entry, not one's own; history says it).
+     Fixed 2026-10-27 (owner's tests of build 101): Committees and teams said "0 people" while the
+     screen showed 9 (the owner's 14:20 screenshot): the screen reader kept an old copy of the
+     Compose line; the list is now a ClassicPage like Members. Every Compose drop-down, date and
+     time is said as one, "Field: choice" (clearAndSetSemantics), like the classic lists. A
+     planned meeting needs its time, picked on Android's clock (TimeChoice, stored "18:30").
+     "Where it is held": in person / online / both, showing only the place or link fields that
+     fit. An informal meeting stays in the group, but a decision can be shared on its own
+     (Decision.sharedAlone). "Share this meeting with: Nobody outside this group / Everyone".
+     Heaviness moving item to item (Home and others): nothing redraws screens repeatedly; to be
+     measured with the scrolling test page (swipe item by item, Way 1 Compose vs Way 4 classic)
+     before anything changes. Splitting the meeting page: not wanted.
      STILL TO BUILD (Build B, second half): running a meeting live: only a chair starts it and
      chairs it; live attendance seen by the group; handing over the chair; votes on phones
      (named or secret, the group's usual set in its set-up); the end-of-meeting check.

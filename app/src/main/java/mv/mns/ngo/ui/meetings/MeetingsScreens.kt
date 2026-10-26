@@ -60,6 +60,7 @@ import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.TimeChoice
 import mv.mns.ngo.ui.access.quorumWords
 import mv.mns.ngo.ui.spoken
 
@@ -293,7 +294,11 @@ private fun decisionWords(d: Decision): String = when (d.how) {
         stringResource(if (d.passed) R.string.decision_passed else R.string.decision_not_passed)
     Decision.BY_MOST -> stringResource(R.string.decision_how_most)
     else -> stringResource(R.string.decision_how_all)
-} + if (!d.shared) " " + stringResource(R.string.decision_kept) else ""
+} + when {
+    d.sharedAlone -> " " + stringResource(R.string.decision_shared_alone)
+    !d.shared -> " " + stringResource(R.string.decision_kept)
+    else -> ""
+}
 
 /**
  * One meeting: kind, when and where, the agenda; once held, who was there (late, apologies), who
@@ -346,6 +351,8 @@ private fun MeetingPage(
     var newDue by rememberSaveable { mutableStateOf("") }
     var official by rememberSaveable { mutableStateOf(meeting.official) }
     var link by rememberSaveable { mutableStateOf(meeting.link) }
+    var where by rememberSaveable { mutableStateOf(meeting.whereKind) }
+    var timeError by remember { mutableStateOf(false) }
     var audience by rememberSaveable { mutableStateOf(meeting.audience) }
     var correction by rememberSaveable { mutableStateOf("") }
     // Reading the minutes as they will be, without leaving this page (nothing typed is lost).
@@ -358,16 +365,22 @@ private fun MeetingPage(
 
     /** The meeting as it stands on this page. */
     fun current() = meeting.copy(kind = kind, held = held, date = date, time = time.trim(), endTime = if (held) endTime.trim() else "",
-        number = number.trim(), title = title.trim(), place = place.trim(), agenda = Meeting.lines(agenda),
+        number = number.trim(), title = title.trim(), agenda = Meeting.lines(agenda),
         present = if (held) present else emptyList(), late = if (held) late.filter { it in present } else emptyList(),
         apologies = if (held) apologies.filter { it !in present } else emptyList(), chair = if (held) chair else "",
         guests = Meeting.lines(guests), decisions = if (held) decisions else emptyList(), minutes = minutes.trim(),
         closingNote = closingNote.trim(), followUps = followUps, corrections = corrections,
-        official = official, link = link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
+        official = official, where = where, place = if (where == Meeting.ONLINE) "" else place.trim(),
+        link = if (where == Meeting.IN_PERSON) "" else link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
         total = if (held) people.size else 0)
-    /** Saves (or sends) what is on the page; an official meeting is called with its agenda. */
+    /** Saves (or sends) what is on the page: a meeting is called for a time, and an official one with its agenda. */
     fun checked(then: (Meeting) -> Unit) {
-        if (official && !held && Meeting.lines(agenda).isEmpty()) { agendaError = true; agendaFocus.request() } else then(current())
+        timeError = !held && time.isBlank()
+        agendaError = official && !held && Meeting.lines(agenda).isEmpty()
+        when {
+            agendaError -> agendaFocus.request()
+            !timeError -> then(current())
+        }
     }
 
     if (reading) {
@@ -380,6 +393,7 @@ private fun MeetingPage(
     editingDecision?.let { d ->
         BackHandler { editingDecision = null }
         DecisionPage(d, Meeting.lines(agenda), presentPeople.map { it.second }, shareable = official && audience == Meeting.EVERYONE,
+            informal = !official,
             isNew = decisions.none { it.id == d.id }, canChange = edit,
             onDone = { saved ->
                 decisions = if (decisions.any { it.id == saved.id }) decisions.map { if (it.id == saved.id) saved else it } else decisions + saved
@@ -410,7 +424,7 @@ private fun MeetingPage(
             }
         }
         // A meeting online: one button to join it, whatever service it is on.
-        meeting.copy(link = link).joinLink?.let { url ->
+        meeting.copy(link = link).joinLink?.takeIf { where != Meeting.IN_PERSON }?.let { url ->
             Button(onClick = { runCatching { uriHandler.openUri(url) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.meeting_join))
             }
@@ -428,21 +442,33 @@ private fun MeetingPage(
             DropDownChoice(stringResource(R.string.meeting_kind), Meeting.KINDS.map { it to kindName(it) }, kind, edit) { kind = it }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DateChoice(stringResource(R.string.meeting_date), date, enabled = edit) { if (it != null) date = it }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // Picked on the clock; a meeting is called for a time.
+            TimeChoice(stringResource(if (held) R.string.meeting_began else R.string.meeting_time), time.ifBlank { null }, edit,
+                error = if (timeError) stringResource(R.string.error_meeting_time) else null) { time = it.orEmpty(); timeError = false }
+            if (held) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                TimeChoice(stringResource(R.string.meeting_ended), endTime.ifBlank { null }, edit) { endTime = it.orEmpty() }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // In person, online or both: only the fields that fit are asked.
+            DropDownChoice(stringResource(R.string.meeting_where), listOf(Meeting.IN_PERSON to stringResource(R.string.meeting_where_place),
+                Meeting.ONLINE to stringResource(R.string.meeting_where_online), Meeting.BOTH to stringResource(R.string.meeting_where_both)),
+                where, edit) { where = it }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (where != Meeting.ONLINE) {
+                    TextInput(place, { place = it }, stringResource(R.string.meeting_place), kind = InputKind.Words, enabled = edit)
+                }
+                if (where != Meeting.IN_PERSON) {
+                    TextInput(link, { link = it }, stringResource(R.string.meeting_link), kind = InputKind.Link,
+                        help = stringResource(R.string.meeting_link_help), enabled = edit)
+                }
                 if (official) {
                     TextInput(number, { number = it }, stringResource(R.string.meeting_number),
                         help = stringResource(R.string.meeting_number_help), enabled = edit)
                 }
-                TextInput(time, { time = it }, stringResource(if (held) R.string.meeting_began else R.string.meeting_time),
-                    help = stringResource(R.string.meeting_time_help), enabled = edit)
-                if (held) {
-                    TextInput(endTime, { endTime = it }, stringResource(R.string.meeting_ended), help = stringResource(R.string.meeting_time_help), enabled = edit)
-                }
                 TextInput(title, { title = it }, stringResource(R.string.meeting_title), kind = InputKind.Words,
                     help = stringResource(R.string.meeting_title_help), enabled = edit)
-                TextInput(place, { place = it }, stringResource(R.string.meeting_place), kind = InputKind.Words, enabled = edit)
-                TextInput(link, { link = it }, stringResource(R.string.meeting_link), kind = InputKind.Link,
-                    help = stringResource(R.string.meeting_link_help), enabled = edit)
                 TextInput(agenda, { agenda = it; agendaError = false }, stringResource(R.string.meeting_agenda), kind = InputKind.Lines,
                     error = if (agendaError) stringResource(R.string.error_meeting_agenda) else null,
                     help = stringResource(R.string.meeting_lines_help), enabled = edit, focus = agendaFocus)
@@ -610,6 +636,8 @@ private fun DecisionPage(
     agenda: List<String>,
     present: List<String>,
     shareable: Boolean,
+    /** The meeting is informal: it is never shared, but this decision may be on its own. */
+    informal: Boolean,
     isNew: Boolean,
     canChange: Boolean,
     onDone: (Decision) -> Unit,
@@ -666,6 +694,13 @@ private fun DecisionPage(
             Section {
                 CheckRow(stringResource(R.string.decision_share), stringResource(R.string.decision_share_help), d.shared, canChange) {
                     d = d.copy(shared = it)
+                }
+            }
+        }
+        if (informal) {
+            Section {
+                CheckRow(stringResource(R.string.decision_share_alone), stringResource(R.string.decision_share_alone_help), d.sharedAlone, canChange) {
+                    d = d.copy(sharedAlone = it)
                 }
             }
         }
@@ -747,8 +782,11 @@ fun SharedMeetingsArea(
 private fun sharedDetail(m: SharedMeeting): String = listOfNotNull(
     kindName(m.kind).takeIf { m.kind != Meeting.ORDINARY },
     m.place.ifBlank { null },
-    if (m.total > 0) stringResource(R.string.meeting_present_count, m.present.size, m.total)
-    else pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size),
+    when {
+        m.total > 0 -> stringResource(R.string.meeting_present_count, m.present.size, m.total)
+        m.present.isNotEmpty() -> pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size)
+        else -> null
+    },
     if (m.approved) pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size)
     else stringResource(R.string.meeting_minutes_to_follow)
 ).joinToString(". ")
@@ -766,9 +804,12 @@ private fun SharedMeetingPage(m: SharedMeeting, onBack: () -> Unit) {
     val rows = buildList {
         add(ClassicRow.Line("when", listOfNotNull(m.number.ifBlank { null }, Dates.shown(m.date), m.time.ifBlank { null }, kindName(m.kind),
             m.title.ifBlank { null }, m.place.ifBlank { null }).joinToString(". ")))
-        add(ClassicRow.Heading("h-present", if (m.total > 0) stringResource(R.string.meeting_present_count, m.present.size, m.total)
-            else pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size)))
-        m.present.forEachIndexed { index, name -> add(ClassicRow.Line("p$index", name)) }
+        // An informal meeting shares a decision alone, not who came.
+        if (m.total > 0 || m.present.isNotEmpty()) {
+            add(ClassicRow.Heading("h-present", if (m.total > 0) stringResource(R.string.meeting_present_count, m.present.size, m.total)
+                else pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size)))
+            m.present.forEachIndexed { index, name -> add(ClassicRow.Line("p$index", name)) }
+        }
         if (m.approved) {
             add(ClassicRow.Heading("h-decisions", pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size)))
             m.decisions.forEachIndexed { index, d -> add(ClassicRow.Line("d$index", stringResource(R.string.meeting_decision_numbered, index + 1, d))) }

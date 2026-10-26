@@ -38,7 +38,7 @@ private fun findFields(view: View): List<EditText> = when (view) {
  * (null: closes the list). Returns the words the list offered, to check them.
  */
 fun androidx.compose.ui.test.junit4.ComposeTestRule.chooseFromDropDown(label: String, item: String?): List<String> {
-    val node = onNode(androidx.compose.ui.test.hasText(label) and androidx.compose.ui.test.hasClickAction())
+    val node = onNode(dropDownNamed(label))
     // Drop-downs in a page's fixed top part are not inside the scrolling part.
     runCatching { node.performScrollTo() }
     node.performClick()
@@ -61,7 +61,7 @@ fun androidx.compose.ui.test.junit4.ComposeTestRule.chooseFromDropDown(label: St
  * and presses Done. Returns the words the list offered.
  */
 fun androidx.compose.ui.test.junit4.ComposeTestRule.tickInDropDown(label: String, vararg items: String): List<String> {
-    val node = onNode(androidx.compose.ui.test.hasText(label) and androidx.compose.ui.test.hasClickAction())
+    val node = onNode(dropDownNamed(label))
     runCatching { node.performScrollTo() }
     node.performClick()
     org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -149,3 +149,8 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.classicItem(text: String): 
     return (0 until list.adapter.count).map { list.adapter.getView(it, null, list) }
         .firstOrNull { it !is ViewGroup && readRow(it).startsWith(text) } ?: error("No row \"$text\". Rows: " + classicRows())
 }
+
+/** A drop-down said as one, "Field: choice" (see ChoiceButton). */
+fun dropDownNamed(label: String) = androidx.compose.ui.test.SemanticsMatcher("drop-down \"$label\"") { node ->
+    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.any { it.startsWith("$label: ") } == true
+} and androidx.compose.ui.test.hasClickAction()

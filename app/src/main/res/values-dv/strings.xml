@@ -323,6 +323,8 @@
     <string name="no">ނޫން</string>
     <string name="date_choose">ތާރީޚު އިޚްތިޔާރުކުރޭ</string>
     <string name="date_clear">%1$s ފޮހެލާ</string>
+    <string name="time_choose">ގަޑި އިޚްތިޔާރުކުރޭ</string>
+    <string name="time_clear">ފޮހެލާ</string>
     <string name="error_field_required">މި ސުވާލަށް ޖަވާބު ދެއްވާ.</string>
     <string name="error_field_number">ނަންބަރެއް ލިޔުއްވާ.</string>
     <string name="field_type_text">ލިޔުން</string>
@@ -649,7 +651,7 @@
     <string name="group_approval_by_help">ފާސްކުރުމަށް ފޮނުވުމުން، މި މަޤާމު ފުރިހަމަކުރައްވާ ބޭފުޅާ ފާސްކުރައްވާނެ.</string>
     <string name="group_minutes_template_default">ޔައުމިއްޔާ ލިޔޭ ގޮތް: އާދައިގެ ގޮތް</string>
     <string name="group_minutes_template_own">ޔައުމިއްޔާ ލިޔޭ ގޮތް: ގްރޫޕުގެ އަމިއްލަ ގޮތް</string>
-    <string name="meeting_audience_group">މި ގްރޫޕަށް އެކަނި</string>
+    <string name="meeting_audience_group">ގްރޫޕުން ބޭރު އެއްވެސް ބޭފުޅަކާ ނޫން</string>
     <string name="meeting_audience_everyone">ޖަމްޢިއްޔާގެ ހުރިހާ ބޭފުޅުން</string>
     <string name="group_monitors">އިތުރަށް ފެންނާނީ (މޮނިޓަރުން)</string>
     <string name="group_share_title">މަތީ ގްރޫޕާ މަސައްކަތް ހިއްސާކުރުން</string>
@@ -761,8 +763,12 @@
     <string name="meeting_kind_special">ޚާއްޞަ ބައްދަލުވުން</string>
     <string name="meeting_kind_annual">އަހަރީ ޢާންމު ޖަލްސާ</string>
     <string name="meeting_kind_other">އެހެނިހެން</string>
-    <string name="meeting_time">ގަޑި (ބޭނުންނަމަ)</string>
-    <string name="meeting_time_help">މިސާލަކަށް: ރޭގަނޑު 8:30.</string>
+    <string name="meeting_time">ގަޑި</string>
+    <string name="error_meeting_time">ބައްދަލުވުމަށް ގޮވާލަނީ ގަޑިއަކަށް: ގަޑި އިޚްތިޔާރުކުރައްވާ.</string>
+    <string name="meeting_where">ބާއްވާ ގޮތް</string>
+    <string name="meeting_where_place">ތަނެއްގައި</string>
+    <string name="meeting_where_online">އޮންލައިންކޮށް</string>
+    <string name="meeting_where_both">ތަނެއްގައި އަދި އޮންލައިންކޮށް</string>
     <string name="meeting_held">މި ބައްދަލުވުން ބޭއްވިއްޖެ</string>
     <string name="meeting_informal">ރަސްމީ ނޫން</string>
     <string name="meeting_join">ބައްދަލުވުމަށް ވަދެވަޑައިގަތުމަށް</string>
@@ -771,7 +777,7 @@
     <string name="meeting_official_no">ރަސްމީ ނޫން ބައްދަލުވުން</string>
     <string name="meeting_official_yes_help">އަހަރީ ރިޕޯޓުގައި ހިމެނޭ، އަދި ހިއްސާކުރެވިދާނެ. ބައްދަލުވުމަށް ގޮވާލަނީ އެޖެންޑާއާއެކު.</string>
     <string name="meeting_official_no_help">މަސައްކަތާ ބެހޭ މަޝްވަރާއެއް: ފެންނާނީ ގްރޫޕަށް އެކަނި، ދުވަހަކުވެސް ހިއްސާއެއް ނުކުރެވޭނެ.</string>
-    <string name="meeting_audience">މި ބައްދަލުވުން ކިޔޭނީ ކާކަށް</string>
+    <string name="meeting_audience">މި ބައްދަލުވުން ހިއްސާކުރާނީ</string>
     <string name="meeting_audience_group_help">މި ބައްދަލުވުން ކިޔޭނީ %1$s އާއި އޭގެ މޮނިޓަރުންނަށް އެކަނި.</string>
     <string name="meeting_audience_everyone_help">ބޭއްވުމުން، ބޭއްވި ދުވަހާއި ހާޒިރުވި ބޭފުޅުންނާއި ނިންމުންތައް ޖަމްޢިއްޔާގެ ހުރިހާ ބޭފުޅުންނަށް ފެންނާނެ. ޔައުމިއްޔާއާއި ފޮލޯއަޕް ކުރަންޖެހޭ ކަންތައްތައް ފެންނާނީ %1$s އަށް.</string>
     <string name="meeting_held_help">ޓިކް ނުޖަހައިފިނަމަ، މިއީ ކުރިއަށް އޮތް ބައްދަލުވުމެއްގެ ނޯޓިސް، ގްރޫޕުގެ ބޭފުޅުންގެ ހޯމުގައި ފެންނާނެ. ބޭއްވުމުން ޓިކް ޖައްސަވައި، ހާޒިރުވި ބޭފުޅުންނާއި ނިންމުންތަކާއި ޔައުމިއްޔާ ލިޔުއްވާ.</string>
@@ -874,8 +880,11 @@
     <string name="decision_not_passed">ފާސްނުވި.</string>
     <string name="decision_by_vote_words">ވޯޓަށް އަހައިގެން: %1$d ތާއީދު، %2$d ދެކޮޅު، %3$d ވޯޓު ނުދެއްވި.</string>
     <string name="decision_kept">މިހާރަށް ގްރޫޕުގެ ތެރޭގައި.</string>
+    <string name="decision_shared_alone">އެކަނި ހުރިހާ ބޭފުޅުންނާ ހިއްސާކުރެވޭ.</string>
     <string name="decision_share">ހުރިހާ ބޭފުޅުންނާ ހިއްސާކުރުމަށް</string>
     <string name="decision_share_help">މިހާރަށް ގްރޫޕުގެ ތެރޭގައި ބެހެއްޓުމަށް ޓިކް ނަގާލައްވާ؛ ފަހުން ހިއްސާކުރެވިދާނެ.</string>
+    <string name="decision_share_alone">މި ނިންމުން ހުރިހާ ބޭފުޅުންނާ ހިއްސާކުރުމަށް</string>
+    <string name="decision_share_alone_help">މި ބައްދަލުވުމަކީ ރަސްމީ ނޫން ބައްދަލުވުމެއް، އެ ބައްދަލުވުން ފެންނާނީ ގްރޫޕަށް؛ ޓިކް ޖަހައިފިނަމަ، ފާސްވުމުން މި ނިންމުން އެކަނި ހިއްސާކުރެވޭނެ.</string>
     <string name="decision_done">ނިމިއްޖެ</string>
     <string name="decision_remove">މި ނިންމުން ފުހެލުމަށް</string>
     <string name="decision_back">ބައްދަލުވުމަށް އެނބުރި</string>
