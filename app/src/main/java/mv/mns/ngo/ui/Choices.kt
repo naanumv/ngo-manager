@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -170,8 +171,10 @@ fun ChoiceButton(
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                // A drop-down is announced as one ("drop-down list, double tap to change"), so a screen
-                // reader user knows it opens a list; a choice made on its own page stays a button.
+                // A drop-down is announced as one ("drop-down list, collapsed, double tap to change"),
+                // so a screen reader user knows it opens a list (the owner found "collapsed" clearest,
+                // 2026-10-26); a choice made on its own page stays a button.
+                .then(if (dropDown && enabled) Modifier.semantics { expand { onClick(); true } } else Modifier)
                 .clickable(
                     enabled = enabled,
                     onClickLabel = stringResource(if (dropDown) R.string.choice_change else R.string.choice_choose),

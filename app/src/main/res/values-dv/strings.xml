@@ -62,10 +62,12 @@
     <!-- Your organisations -->
     <string name="orgs_heading">ތިބާގެ ޖަމްޢިއްޔާތައް</string>
     <string name="orgs_looking">ތިބާގެ ޖަމްޢިއްޔާތައް ހޯދަނީ…</string>
-    <string name="signed_out_not_registered">%1$s އެއްވެސް ޖަމްޢިއްޔާއެއްގައި ރަޖިސްޓަރީ ކޮށްފައި ނުވާތީ ސައިން އައުޓް ކުރެވިއްޖެ. ތިބާގެ ޖަމްޢިއްޔާއިން އިތުރުކޮށްފައިވާ އީމެއިލުން ސައިން އިން ކުރައްވާ، ނުވަތަ މި އީމެއިލް އިތުރުކޮށްދިނުމަށް އެޖަމްޢިއްޔާގެ އެޑްމިނަށް އެދިވަޑައިގަންނަވާ.</string>
+    <string name="signed_out_not_registered">%1$s އެއްވެސް ޖަމްޢިއްޔާއެއްގައި ރަޖިސްޓަރީ ކޮށްފައި ނުވާތީ ސައިން އިން ނުކުރެވުނު. މިއީ ގޯހެއްނަމަ، މި އީމެއިލް އިތުރުކޮށްދިނުމަށް ތިބާގެ ޖަމްޢިއްޔާގެ އެޑްމިނަށް އެދިވަޑައިގަންނަވާ. އައު ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރުމަށް، ޕްލެޓްފޯމް އެޑްމިނާ ގުޅުއްވާ.</string>
     <string name="check_again">އަލުން ބަލާ</string>
     <string name="org_unnamed">ޖަމްޢިއްޔާއެއް</string>
     <string name="org_role">ތިބާގެ ދައުރު: %1$s</string>
+    <string name="org_my_position">ތިބާގެ މަޤާމު: %1$s</string>
+    <string name="org_my_groups">ތިބާ ހިމެނޭ ގްރޫޕުތައް: %1$s</string>
     <string name="role_owner">ވެރިފަރާތް</string>
     <string name="role_member">މެމްބަރު</string>
     <string name="org_access_off">ތިބާގެ އެކްސެސް ހުއްޓާލެވިފައި. މިއީ ގޯހެއް ނަމަ، އެ ޖަމްޢިއްޔާގެ އެޑްމިނާ ގުޅުއްވާ.</string>
@@ -423,6 +425,9 @@
     <string name="history_position_saved">%1$s، %2$s މަޤާމު ރައްކާ ކުރެއްވި.</string>
     <string name="history_position_saved_applied">%1$s، %2$s މަޤާމު ރައްކާކޮށް، މި ބޭފުޅުންގެ ހުއްދަތައް ބަދަލު ކުރެއްވި: %3$s.</string>
     <string name="history_position_removed">%1$s، %2$s މަޤާމު ނައްތާލެއްވި.</string>
+    <string name="history_group_saved">%1$s، %2$s ގްރޫޕް ރައްކާކުރެއްވި.</string>
+    <string name="history_group_saved_applied">%1$s، %2$s ގްރޫޕް ރައްކާކޮށް، މި ބޭފުޅުންގެ ހުއްދަތައް ބަދަލުކުރެއްވި: %3$s.</string>
+    <string name="history_group_removed">%1$s، %2$s ގްރޫޕް ފުހެލެއްވި.</string>
     <string name="perm_people_setup_title">މެންބަރުންގެ ރަޖިސްޓަރީ ސެޓަޕް ކުރުން</string>
     <string name="perm_people_setup_description">މެންބަރުންގެ ފޯމު، ލިސްޓު، ދޫކޮށްލާ ސަބަބުތައް އަދި އިމްޕޯޓް. މެންބަރުންގެ ލިސްޓު ހިމެނޭ.</string>
     <string name="perm_access_view_title">އެޕް ބޭނުންކުރެވޭ ބޭފުޅުން ބެލުން</string>
@@ -439,6 +444,39 @@
     <string name="who_can_no_owners">އެކްޓިވް އެކްސެސް ލިބިފައިވާ އޯނަރެއް ނެތް.</string>
     <string name="who_can_only_owners">އޯނަރުންނަށް ހަމައެކަނި</string>
     <string name="access_from_position">%1$s މަޤާމާއެކު ލިބޭ ހުއްދައެއް. މަޤާމުތަކުން ބަދަލު ކުރައްވާ.</string>
+    <string name="access_from_group">%1$s ގްރޫޕާއެކު ލިބޭ ހުއްދައެއް. ގްރޫޕުތަކުން ބަދަލު ކުރައްވާ.</string>
+    <string name="access_groups">ގްރޫޕުތައް</string>
+    <string name="access_in_groups">ހިމެނޭ ގްރޫޕު: %1$s</string>
+    <string name="groups_heading">ގްރޫޕުތައް</string>
+    <string name="groups_add">ގްރޫޕެއް އިތުރުކުރައްވާ</string>
+    <string name="groups_intro">ގްރޫޕުތަކަކީ ތިޔަ ޖަމްޢިއްޔާގެ އަމިއްލަ ކޮމިޓީތަކާއި ޓީމުތައް، މިސާލަކަށް އެގްޒެކެޓިވް ކޮމިޓީ، ރިޕޯޓް ކޮމިޓީ ނުވަތަ ވޮލަންޓިއަރުން. ގްރޫޕަކަށް ކުރެވޭ ކަންތައް އެ ގްރޫޕުގައި ތިބި ކޮންމެ ބޭފުޅަކަށް ކުރެވޭނެ.</string>
+    <string name="groups_none">އަދި އެއްވެސް ގްރޫޕެއް ނެތް.</string>
+    <plurals name="groups_count">
+        <item quantity="one">ގްރޫޕުތައް: %d</item>
+        <item quantity="other">ގްރޫޕުތައް: %d</item>
+    </plurals>
+    <plurals name="groups_people">
+        <item quantity="one">%d ބޭފުޅަކު</item>
+        <item quantity="other">%d ބޭފުޅުން</item>
+    </plurals>
+    <string name="groups_no_permissions">އެޕުގައި އިތުރަށް ކުރެވޭ ކަމެއް ނެތް</string>
+    <string name="group_name">ގްރޫޕުގެ ނަން</string>
+    <string name="group_name_help">މިސާލަކަށް: އެގްޒެކެޓިވް ކޮމިޓީ، ރިޕޯޓް ކޮމިޓީ، ވޮލަންޓިއަރުން.</string>
+    <string name="group_description">މީގެ މަޤްޞަދު (ބޭނުންނަމަ)</string>
+    <string name="group_description_help">ގްރޫޕުން ކުރާ ކަމެއް ބުނާ ޖުމްލައެއް، ގްރޫޕަށް ވަންނަ ބޭފުޅުންނަށް.</string>
+    <string name="group_people_heading">ގްރޫޕުގައި ތިބީ</string>
+    <string name="group_people">މި ގްރޫޕުގައި ތިބި ބޭފުޅުން</string>
+    <string name="group_people_none">ފުރަތަމަ ބޭފުޅުންނަށް އެކްސެސް ދެއްވާ؛ ދެން ގްރޫޕުތަކަށް ލެވޭނެ. އަމިއްލަ ގްރޫޕުތައް ބަދަލު ނުކުރެވޭނެ.</string>
+    <string name="group_permissions_heading">ގްރޫޕަށް ކުރެވޭ ކަންތައް</string>
+    <string name="group_remove">މި ގްރޫޕް ފުހެލައްވާ</string>
+    <string name="group_remove_confirm">%1$s ފުހެލައްވަންތޯ؟ ގްރޫޕުގެ ބޭފުޅުންނަށް މިހާރު ކުރެވޭ ކަންތައް، އެބޭފުޅުންގެ އަމިއްލަ ހުއްދައެއްގެ ގޮތުގައި ބާކީ ހުންނާނެ.</string>
+    <string name="group_remove_yes">އާދެ، ފުހެލާ</string>
+    <string name="back_to_groups">ގްރޫޕުތަކަށް އެނބުރި</string>
+    <string name="group_saved">ގްރޫޕް ރައްކާވެއްޖެ.</string>
+    <string name="group_removed">ގްރޫޕް ފުހެލެވިއްޖެ.</string>
+    <string name="error_group_name">ގްރޫޕުގެ ނަން ލިޔުއްވާ.</string>
+    <string name="error_group_exists">މި ނަމުގައި ގްރޫޕެއް މިހާރުވެސް އެބަހުރި.</string>
+    <string name="who_can_from_group">%1$s ގްރޫޕުން</string>
     <string name="who_can_from_position">%1$s މަޤާމުން ލިބޭ ހުއްދައެއް. މަޤާމުތަކުން ބަދަލު ކުރައްވާ.</string>
     <string name="who_can_personal">ވަކިން ދީފައިވާ ހުއްދައެއް</string>
     <string name="who_can_nobody_else">އޯނަރުންނަށް ފިޔަވައި އަދި އެއްވެސް ބޭފުޅަކަށް އެކްސެސް ނުދެވޭ.</string>

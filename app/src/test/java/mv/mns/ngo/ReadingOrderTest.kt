@@ -143,6 +143,19 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun groups() = assertNoReadingGroups {
+        val committee = mv.mns.ngo.data.Group("g1", "Report committee", "Writes the annual report", listOf("activities.report"))
+        mv.mns.ngo.ui.access.GroupsScreen(listOf(committee), { 3 }, canChange = true, busy = false, notice = null, returnTo = null,
+            onAdd = {}, onOpen = {}, onBack = {})
+    }
+
+    @Test
+    fun aGroup() = assertNoReadingGroups {
+        mv.mns.ngo.ui.access.GroupEditScreen(null, emptyList(), emptySet(), listOf("a@bvism.mv" to "a@bvism.mv"), canChange = true,
+            busy = false, notice = null, onSave = { _, _ -> }, onRemove = {}, onCancel = {})
+    }
+
+    @Test
     fun peopleWithAccess() = assertNoReadingGroups {
         AccessListScreen("BVISM", "owner@bvism.mv",
             AccessList.Loaded(listOf(AccessEntry("owner@bvism.mv", true, true, emptyList()))), null, null, {}, {}, {}, {})

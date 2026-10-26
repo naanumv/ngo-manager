@@ -24,7 +24,10 @@ data class Membership(
     /** The features the platform gave the organisation (ids, see [Feature]); null: every feature. */
     val features: List<String>? = null,
     /** Features the organisation asked the platform for and does not have yet. */
-    val askedFor: List<String> = emptyList()
+    val askedFor: List<String> = emptyList(),
+    /** This person's position ([Position.id]) and groups ([Group.id]) there, if any. */
+    val position: String? = null,
+    val groups: List<String> = emptyList()
 ) {
     /** Mirrors can() in the database rules, which make the real decision. */
     fun can(permission: String): Boolean = (owner || permission in permissions) && Feature.allows(features, permission)
@@ -115,7 +118,8 @@ class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestor
             @Suppress("UNCHECKED_CAST")
             val permissions = (account.get("permissions") as? List<String>).orEmpty()
             Membership(org.id, name, owner = account.getBoolean("owner") == true, status = status, permissions = permissions,
-                features = info.features, askedFor = info.askedFor)
+                features = info.features, askedFor = info.askedFor, position = account.getString("position"),
+                groups = (account.get("groups") as? List<*>).orEmpty().filterIsInstance<String>())
         }
         return MyOrganisations.Found(MyOrganisations.sorted(list), platformAdmin)
     }

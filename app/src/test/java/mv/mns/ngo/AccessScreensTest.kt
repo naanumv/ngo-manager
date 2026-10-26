@@ -207,7 +207,7 @@ class AccessScreensTest {
         val ali = AccessEntry("ali@bvism.mv", true, false, listOf("people.view", "audit.view", "people.delete"),
             position = "pos_t", extras = listOf("people.delete"))
         val after = treasurerPosition.copy(permissions = listOf("people.view", "access.manage"))
-        val now = ali.withPosition(listOf(after), ali.personal(listOf(treasurerPosition)))
+        val now = ali.withRoles(listOf(after), extras = ali.personal(listOf(treasurerPosition)))
         assertEquals(listOf("people.list", "people.view", "people.edit", "people.delete", "access.view", "access.manage"), now.permissions)
         // An entry saved before extras were kept: whatever the position does not give is personal.
         val older = ali.copy(extras = null)

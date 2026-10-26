@@ -165,7 +165,10 @@ fun OrganisationHomeScreen(
      * "Waiting for you": what needs this person now; the section is left out when nothing waits.
      * Null while it is being worked out.
      */
-    waiting: List<HomeWaiting>? = emptyList()
+    waiting: List<HomeWaiting>? = emptyList(),
+    /** This person's position and groups by name, said under their role. */
+    myPosition: String? = null,
+    myGroups: List<String> = emptyList()
 ) {
     // Back from something opened here that is now done (the item has gone): focus goes to the
     // Menu just above, instead of being lost.
@@ -184,6 +187,8 @@ fun OrganisationHomeScreen(
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.org_role, roleText(membership.owner)), style = MaterialTheme.typography.bodyLarge)
+                if (myPosition != null) Text(stringResource(R.string.org_my_position, myPosition), style = MaterialTheme.typography.bodyLarge)
+                if (myGroups.isNotEmpty()) Text(stringResource(R.string.org_my_groups, myGroups.joinToString(", ")), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     stringResource(R.string.org_home_coming),
                     style = MaterialTheme.typography.bodyLarge,

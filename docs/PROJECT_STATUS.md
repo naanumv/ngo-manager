@@ -486,6 +486,24 @@ Working name "NGO Manager"; the final visible name is still open.
      its own page (include it, which of its activities, each written separately, wording);
      leaving out belongs to the activity, so it stays when the grouping changes; Preview, Copy,
      Save as a document. The annual report in the ministry's format stays a separate module.
+   Done 2026-10-26 (build 91): Groups, the organisation's own committees and teams (data/Groups.kt,
+     settings/groups; people with access are put in groups and a group's permissions reach them,
+     like a position's: Roles.updates works out everyone's saved permissions; removing a group
+     keeps what its people could do as their own; nobody changes their own groups (rules)).
+     People with access -> Groups (see for access.view; change with org.manage and access.manage);
+     a person's page has a Groups drop-down; Who can do what says "From the group"; Home says
+     "Your position" and "Your groups". Drop-downs say "collapsed" (expand action) as the report's
+     do; the members filter line is a drop-down too. An account no organisation added is told to
+     ask its organisation's admin, or the platform admin to register a new organisation.
+     Still to come for groups: positions inside a group (today's positions are the executive
+     committee's), category-based groups (everyone in a member category, with its default
+     permissions; who may vote or attend which meetings, with Meetings).
+   Proposed (owner raised 2026-10-26, to agree): (1) refuse an unregistered Google account before
+     it is signed in, with a lookup by email that cannot be listed; (2) the Google sign-in screen's
+     app name, logo, privacy policy and terms links are set in Google Cloud (OAuth branding) with a
+     hosted privacy policy (also needed for Google Play); (3) an in-app translation review for
+     platform admins: Dhivehi texts changed in the app, stored in the database and used at once,
+     with their history, so no build is needed for a wording fix.
    Next (agreed order): groups, then Meetings,
      Finance, Plans, and the annual report module. Positions stays a Compose page (a few rows).
    Known limits: answers outside the members list are read for every member while a filter or the

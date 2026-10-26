@@ -278,6 +278,22 @@ describe("access management", () => {
       { permissions: ["people.view"], ...stamp(owner) }));
     await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${treasurer.email}`),
       { position: "pos_president", ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${treasurer.email}`),
+      { groups: ["grp_executive"], ...stamp(treasurer) }));
+  });
+
+  it("an access manager can put someone in a group; groups must be a list", async () => {
+    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`),
+      { groups: ["grp_report"], permissions: ["activities.view", "activities.report"], ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`),
+      { groups: "grp_report", ...stamp(treasurer) }));
+  });
+
+  it("the groups are kept in the settings by those who manage the organisation", async () => {
+    const groups = { groups: [{ id: "grp_report", name: "Report committee", description: "", permissions: ["activities.report"] }] };
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/groups`), { ...groups, ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/settings/groups`), { ...groups, ...stamp(treasurer) }));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/groups`)));
   });
 
   it("an access manager can give someone a position", async () => {

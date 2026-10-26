@@ -9,6 +9,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import mv.mns.ngo.R
 import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.PermissionArea
 import mv.mns.ngo.data.Position
@@ -68,7 +69,8 @@ fun PermissionPeopleScreen(
     onChange: (AccessEntry) -> Unit,
     onBack: () -> Unit,
     /** Email -> member's name, so people are found and said by name. */
-    members: Map<String, String> = emptyMap()
+    members: Map<String, String> = emptyMap(),
+    groups: List<Group> = emptyList()
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val people = everyone.filter { it.active && !it.owner }
@@ -90,11 +92,14 @@ fun PermissionPeopleScreen(
                 val position = positions.firstOrNull { it.id == entry.position }
                 // What the database checks is the stored list; "from the position" only when they really have it.
                 val fromPosition = position != null && permission.id in position.permissions && permission.id in entry.permissions
+                val fromGroup = groups.firstOrNull { it.id in entry.groups && permission.id in it.permissions }
+                    ?.takeIf { permission.id in entry.permissions }
                 // A higher permission they have includes this one: changed through that one.
                 val includedIn = Permission.includedIn(permission.id, entry.permissions)
                 val why = when {
                     entry.email == myEmail -> stringResource(R.string.access_this_is_you)
                     fromPosition -> stringResource(R.string.who_can_from_position, position!!.name)
+                    fromGroup != null -> stringResource(R.string.who_can_from_group, fromGroup.name)
                     includedIn != null -> stringResource(R.string.perm_included_in, stringResource(includedIn.title))
                     permission.id in entry.permissions -> stringResource(R.string.who_can_personal)
                     else -> null
@@ -102,9 +107,9 @@ fun PermissionPeopleScreen(
                 val name = members[entry.email]
                 add(ClassicRow.Toggle(entry.email, name ?: entry.email, listOfNotNull(entry.email.takeIf { name != null }, why).joinToString(". ").ifEmpty { null },
                     permission.id in entry.permissions,
-                    enabled = canChange && !busy && !fromPosition && includedIn == null && entry.email != myEmail) { on ->
-                    val extras = entry.personal(positions)
-                    onChange(entry.withPosition(positions, if (on) extras + permission.id else extras - permission.id))
+                    enabled = canChange && !busy && !fromPosition && fromGroup == null && includedIn == null && entry.email != myEmail) { on ->
+                    val extras = entry.personal(positions, groups)
+                    onChange(entry.withRoles(positions, groups, if (on) extras + permission.id else extras - permission.id))
                 })
             }
         }

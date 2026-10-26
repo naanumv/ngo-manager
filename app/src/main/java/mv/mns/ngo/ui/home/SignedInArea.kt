@@ -55,7 +55,9 @@ fun SignedInArea(
     onNotRegistered: (email: String) -> Unit,
     activities: ActivitiesSource = ActivitiesSource(),
     self: SelfServiceSource = SelfServiceSource(),
-    inbox: InboxSource = InboxSource(self)
+    inbox: InboxSource = InboxSource(self),
+    positionsSource: mv.mns.ngo.data.PositionsSource = mv.mns.ngo.data.PositionsSource(),
+    groupsSource: mv.mns.ngo.data.GroupsSource = mv.mns.ngo.data.GroupsSource()
 ) {
     val context = LocalContext.current
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -114,6 +116,19 @@ fun SignedInArea(
         current?.let { self.watchMyMember(it.orgId, actor.email).collect { answer -> myMember = answer.getOrNull() } }
     }
     val mine = myMember
+    // This person's position and groups by name, for Home ("Your groups: Report committee").
+    var myPosition by remember { mutableStateOf<String?>(null) }
+    var myGroups by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(current?.orgId, current?.position) {
+        myPosition = null
+        val position = current?.position ?: return@LaunchedEffect
+        positionsSource.watchList(current.orgId).collect { answer -> answer.getOrNull()?.let { all -> myPosition = all.firstOrNull { it.id == position }?.name } }
+    }
+    LaunchedEffect(current?.orgId, current?.groups) {
+        myGroups = emptyList()
+        val ids = current?.groups.orEmpty().ifEmpty { return@LaunchedEffect }
+        groupsSource.watchList(current!!.orgId).collect { answer -> answer.getOrNull()?.let { all -> myGroups = all.filter { it.id in ids }.map { it.name } } }
+    }
     val onHome = current != null && tool == null && !menu && !myDetails && !settings
     // Live while Home is open: a new suggestion, or an answer to one's own, appears at once.
     LaunchedEffect(current, mine, onHome) {
@@ -184,6 +199,8 @@ fun SignedInArea(
             focusMenu = backFromMenu,
             tools = toolsFor(current) { backFromTool = null; tool = it },
             focusTool = backFromTool,
+            myPosition = myPosition,
+            myGroups = myGroups,
             waiting = waiting?.map { item ->
                 when (item.kind) {
                     WaitingItem.REQUESTS -> HomeWaiting(WAITING_REQUESTS,

@@ -71,8 +71,19 @@ sealed interface ClassicRow {
         val onClick: (() -> Unit)? = null
     ) : ClassicRow
 
-    /** A button. [style]: OUTLINED (most), FILLED (the main one) or DANGER (deleting). */
-    data class Action(override val id: String, val text: String, val style: Int = OUTLINED, val enabled: Boolean = true, val onClick: () -> Unit) : ClassicRow
+    /**
+     * A button. [style]: OUTLINED (most), FILLED (the main one) or DANGER (deleting). [dropDown]:
+     * it opens a choice on its own page (the members filter), so it is shown and announced like a
+     * drop-down ("Filter: Current members. Drop-down list, collapsed").
+     */
+    data class Action(
+        override val id: String,
+        val text: String,
+        val style: Int = OUTLINED,
+        val enabled: Boolean = true,
+        val dropDown: Boolean = false,
+        val onClick: () -> Unit
+    ) : ClassicRow
 
     /** Something to tick (a real checkbox for screen readers), with an optional [detail] read with it. */
     data class Toggle(
@@ -199,7 +210,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Heading -> 0
         is ClassicRow.Line -> 1
         is ClassicRow.Item -> 2
-        is ClassicRow.Action -> 3
+        is ClassicRow.Action -> if ((rows[position] as ClassicRow.Action).dropDown) 4 else 3
         is ClassicRow.Choice, is ClassicRow.MultiChoice -> 4
         is ClassicRow.Toggle -> 5
     }
@@ -253,7 +264,10 @@ private class RowsAdapter : BaseAdapter() {
                     background = null
                 }
             }
-            is ClassicRow.Action -> holder(convertView, context).also { (it.getChildAt(0) as Button).apply {
+            is ClassicRow.Action -> if (row.dropDown) dropDown(convertView, context, look, row.text).apply {
+                isEnabled = row.enabled
+                setOnClickListener { row.onClick() }
+            }.parent as View else holder(convertView, context).also { (it.getChildAt(0) as Button).apply {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 text = row.text
                 isEnabled = row.enabled

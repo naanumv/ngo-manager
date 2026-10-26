@@ -63,10 +63,12 @@
     <!-- Your organisations -->
     <string name="orgs_heading">Your organisations</string>
     <string name="orgs_looking">Looking for your organisations…</string>
-    <string name="signed_out_not_registered">%1$s isn\'t registered with any organisation, so it was signed out. Sign in with the email your organisation added, or ask its admin to add this one.</string>
+    <string name="signed_out_not_registered">%1$s isn\'t registered with any organisation, so you weren\'t signed in. If this is a mistake, ask your organisation\'s admin to add this email. To register a new organisation, contact the platform admin.</string>
     <string name="check_again">Check again</string>
     <string name="org_unnamed">An organisation</string>
     <string name="org_role">Your role: %1$s</string>
+    <string name="org_my_position">Your position: %1$s</string>
+    <string name="org_my_groups">Your groups: %1$s</string>
     <string name="role_owner">Owner</string>
     <string name="role_member">Member</string>
     <string name="org_access_off">Your access is turned off. Ask its admin if this is a mistake.</string>
@@ -424,6 +426,9 @@
     <string name="history_position_saved">%1$s saved the position %2$s.</string>
     <string name="history_position_saved_applied">%1$s saved the position %2$s and updated the permissions of: %3$s.</string>
     <string name="history_position_removed">%1$s removed the position %2$s.</string>
+    <string name="history_group_saved">%1$s saved the group %2$s.</string>
+    <string name="history_group_saved_applied">%1$s saved the group %2$s and updated the access of: %3$s.</string>
+    <string name="history_group_removed">%1$s removed the group %2$s.</string>
     <string name="perm_people_setup_title">Set up the members register</string>
     <string name="perm_people_setup_description">The member form, the list, reasons for leaving and importing. Includes the members list.</string>
     <string name="perm_access_view_title">See who has access</string>
@@ -440,6 +445,39 @@
     <string name="who_can_no_owners">No owner has active access.</string>
     <string name="who_can_only_owners">Only owners</string>
     <string name="access_from_position">Comes with the position %1$s. Change it in Positions.</string>
+    <string name="access_from_group">Comes with the group %1$s. Change it in Groups.</string>
+    <string name="access_groups">Groups</string>
+    <string name="access_in_groups">In: %1$s</string>
+    <string name="groups_heading">Groups</string>
+    <string name="groups_add">Add a group</string>
+    <string name="groups_intro">Groups are your organisation\'s own committees and teams, for example an executive committee, a report committee or volunteers. What a group can do reaches everyone in it.</string>
+    <string name="groups_none">No groups yet.</string>
+    <plurals name="groups_count">
+        <item quantity="one">Groups: %d</item>
+        <item quantity="other">Groups: %d</item>
+    </plurals>
+    <plurals name="groups_people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <string name="groups_no_permissions">Nothing extra to do in the app</string>
+    <string name="group_name">Group name</string>
+    <string name="group_name_help">For example: Executive committee, Report committee, Volunteers.</string>
+    <string name="group_description">What it is for (optional)</string>
+    <string name="group_description_help">A sentence that says what the group does, for those who join it.</string>
+    <string name="group_people_heading">Who is in it</string>
+    <string name="group_people">People in this group</string>
+    <string name="group_people_none">Give people access first; then they can be put in groups. You can\'t change your own groups.</string>
+    <string name="group_permissions_heading">What the group can do</string>
+    <string name="group_remove">Remove this group</string>
+    <string name="group_remove_confirm">Remove %1$s? Its people keep what they can do now, as their own permissions.</string>
+    <string name="group_remove_yes">Yes, remove it</string>
+    <string name="back_to_groups">Back to groups</string>
+    <string name="group_saved">Group saved.</string>
+    <string name="group_removed">Group removed.</string>
+    <string name="error_group_name">Type the group\'s name.</string>
+    <string name="error_group_exists">There is already a group with this name.</string>
+    <string name="who_can_from_group">From the group %1$s</string>
     <string name="who_can_from_position">From the position %1$s. Change it in Positions.</string>
     <string name="who_can_personal">Given personally</string>
     <string name="who_can_nobody_else">Nobody except owners has access yet.</string>

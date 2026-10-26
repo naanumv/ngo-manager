@@ -31,10 +31,12 @@ import mv.mns.ngo.R
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.AccessInput
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.MultiDropDownChoice
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
@@ -77,7 +79,10 @@ fun AccessListScreen(
     /** Opens the organisation's positions; only for people who may manage the organisation. */
     onPositions: (() -> Unit)? = null,
     /** Who is also a member (email -> member's name); empty for people who may not see members. */
-    members: Map<String, String> = emptyMap()
+    members: Map<String, String> = emptyMap(),
+    /** Opens the organisation's groups (committees, teams). */
+    onGroups: (() -> Unit)? = null,
+    groups: List<Group> = emptyList()
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val changeLabel = stringResource(R.string.access_change)
@@ -102,6 +107,7 @@ fun AccessListScreen(
         val detail = buildList {
             if (name != null) add(entry.email)
             positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
+            groups.filter { it.id in entry.groups }.takeIf { it.isNotEmpty() }?.let { add(stringResource(R.string.access_in_groups, it.joinToString(", ") { g -> g.name })) }
             add(accessSummary(entry))
             if (isMe) add(stringResource(R.string.access_this_is_you))
         }.joinToString(". ")
@@ -115,6 +121,7 @@ fun AccessListScreen(
         // Tools come before the list, so they are found without going through every row.
         if (onWhoCan != null) add(ClassicRow.Action("whocan", stringResource(R.string.who_can_heading), onClick = onWhoCan))
         if (onPositions != null) add(ClassicRow.Action("positions", stringResource(R.string.positions_heading), onClick = onPositions))
+        if (onGroups != null) add(ClassicRow.Action("groups", stringResource(R.string.groups_heading), onClick = onGroups))
         when (state) {
             AccessList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
             is AccessList.Problem -> {
@@ -176,7 +183,8 @@ fun AccessEditScreen(
     memberName: String? = null,
     onOpenMember: (() -> Unit)? = null,
     /** What Back says when this was opened from a member's page. */
-    backText: String? = null
+    backText: String? = null,
+    groups: List<Group> = emptyList()
 ) {
     var position by rememberSaveable { mutableStateOf(existing?.position.orEmpty()) }
     // Said once a position has ticked its permissions, so nobody is surprised by the change.
@@ -186,9 +194,15 @@ fun AccessEditScreen(
     var owner by rememberSaveable { mutableStateOf(existing?.owner ?: false) }
     var active by rememberSaveable { mutableStateOf(existing?.active ?: true) }
     // Only the permissions given personally are chosen here; the position's come with it.
-    var extras by rememberSaveable { mutableStateOf(existing?.personal(positions).orEmpty()) }
+    var extras by rememberSaveable { mutableStateOf(existing?.personal(positions, groups).orEmpty()) }
+    var inGroups by rememberSaveable { mutableStateOf(existing?.groups.orEmpty()) }
     val fromPosition = positions.firstOrNull { it.id == position }
-    val chosen = (fromPosition?.permissions.orEmpty() + extras).distinct()
+    val fromGroups = groups.filter { it.id in inGroups }
+    // Each permission the position or a group gives, with where it comes from (said on its tick box).
+    val given = linkedMapOf<String, String>()
+    fromPosition?.let { p -> val why = stringResource(R.string.access_from_position, p.name); p.permissions.forEach { given.getOrPut(it) { why } } }
+    fromGroups.forEach { g -> val why = stringResource(R.string.access_from_group, g.name); g.permissions.forEach { given.getOrPut(it) { why } } }
+    val chosen = (given.keys + extras).distinct()
     val emailFocus = remember { InputFocus() }
     // Someone who is not an owner may look at an owner's entry but not change it (the rules agree).
     val locked = existing?.owner == true && !iAmOwner
@@ -199,7 +213,7 @@ fun AccessEditScreen(
             if (emailError != null) { emailFocus.request(); return }
         }
         onSave(AccessEntry(email = existing?.email ?: AccessInput.cleanEmail(email), active = active, owner = owner,
-            permissions = emptyList(), position = position.ifEmpty { null }).withPosition(positions, extras))
+            permissions = emptyList(), position = position.ifEmpty { null }, groups = inGroups).withRoles(positions, groups, extras))
     }
 
     Page {
@@ -281,12 +295,24 @@ fun AccessEditScreen(
                         Modifier.padding(horizontal = 4.dp))
                 }
             }
+            if (groups.isNotEmpty()) {
+                Section {
+                    MultiDropDownChoice(
+                        label = stringResource(R.string.access_groups),
+                        options = groups.map { it.id to it.name },
+                        selected = inGroups.toSet(),
+                        enabled = !busy
+                    ) { picked ->
+                        inGroups = groups.map { it.id }.filter { it in picked }
+                        // What the groups now give is no longer needed as a personal extra.
+                        extras = extras - groups.filter { it.id in picked }.flatMap { it.permissions }.toSet()
+                    }
+                }
+            }
             if (!owner) {
                 SectionTitle(stringResource(R.string.access_permissions_heading))
-                val reason = fromPosition?.let { stringResource(R.string.access_from_position, it.name) }
-                PermissionChecks(chosen, enabled = !busy,
-                    locked = fromPosition?.permissions.orEmpty().associateWith { reason.orEmpty() }) { now ->
-                    extras = now - fromPosition?.permissions.orEmpty().toSet()
+                PermissionChecks(chosen, enabled = !busy, locked = given) { now ->
+                    extras = now - given.keys
                 }
             }
             Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

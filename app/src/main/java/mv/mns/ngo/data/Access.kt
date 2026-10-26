@@ -78,20 +78,28 @@ data class AccessEntry(
     /** Their position in the organisation ([Position.id]), if any. */
     val position: String? = null,
     /**
-     * Permissions given to this person personally, on top of their position's. Null for entries
-     * saved before positions kept the two apart; see [personal].
+     * Permissions given to this person personally, on top of their position's and groups'. Null
+     * for entries saved before positions kept the two apart; see [personal].
      */
-    val extras: List<String>? = null
+    val extras: List<String>? = null,
+    /** The organisation's groups this person is in ([Group.id]): committees, teams... */
+    val groups: List<String> = emptyList()
 ) {
-    /** The permissions given personally: kept apart, or (older entries) whatever the position does not give. */
-    fun personal(positions: List<Position>): List<String> =
-        extras ?: (permissions - positions.firstOrNull { it.id == position }?.permissions.orEmpty().toSet())
+    /** What their position and groups give, each permission once. */
+    fun fromRoles(positions: List<Position>, groups: List<Group>): List<String> =
+        (positions.firstOrNull { it.id == position }?.permissions.orEmpty() +
+            groups.filter { it.id in this.groups }.flatMap { it.permissions }).distinct()
 
-    /** What this person can do: their position's permissions and their own, each once, with what they include. */
-    fun withPosition(positions: List<Position>, extras: List<String> = personal(positions)): AccessEntry {
-        val fromPosition = positions.firstOrNull { it.id == position }?.permissions.orEmpty()
-        return copy(extras = extras, permissions = Permission.withIncluded(fromPosition + extras))
-    }
+    /** The permissions given personally: kept apart, or (older entries) whatever the position and groups do not give. */
+    fun personal(positions: List<Position>, groups: List<Group> = emptyList()): List<String> =
+        extras ?: (permissions - fromRoles(positions, groups).toSet())
+
+    /**
+     * What this person can do: their position's and groups' permissions and their own, each once,
+     * with what they include. Saved as [permissions], which is what the database rules check.
+     */
+    fun withRoles(positions: List<Position>, groups: List<Group> = emptyList(), extras: List<String> = personal(positions, groups)): AccessEntry =
+        copy(extras = extras, permissions = Permission.withIncluded(fromRoles(positions, groups) + extras))
 }
 
 /** Checks for the "add a person" form. Returns a text resource, or null when fine. */
@@ -120,7 +128,8 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 owner = it.getBoolean("owner") == true,
                 permissions = (it.get("permissions") as? List<String>).orEmpty(),
                 position = it.getString("position"),
-                extras = (it.get("extras") as? List<*>)?.filterIsInstance<String>()
+                extras = (it.get("extras") as? List<*>)?.filterIsInstance<String>(),
+                groups = (it.get("groups") as? List<*>).orEmpty().filterIsInstance<String>()
             )
         }.sortedWith(compareByDescending<AccessEntry> { it.active }.thenByDescending { it.owner }.thenBy { it.email })
     }
@@ -141,6 +150,7 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 "permissions" to if (entry.owner) emptyList() else entry.permissions,
                 "position" to entry.position,
                 "extras" to if (entry.owner) emptyList() else entry.extras.orEmpty(),
+                "groups" to entry.groups,
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
@@ -166,7 +176,7 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             group.forEach { email ->
                 batch.set(org.collection("accounts").document(email), mapOf(
                     "email" to email, "active" to true, "owner" to false, "permissions" to emptyList<String>(),
-                    "position" to null, "extras" to emptyList<String>(),
+                    "position" to null, "extras" to emptyList<String>(), "groups" to emptyList<String>(),
                     "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
                 ))
             }

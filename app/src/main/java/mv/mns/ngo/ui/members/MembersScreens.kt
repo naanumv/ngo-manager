@@ -156,7 +156,7 @@ fun MembersListScreen(
                 add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
             }
             is MembersList.Loaded -> {
-                if (onFilter != null && filterLine != null && state.list.isNotEmpty()) add(ClassicRow.Action("filter", filterLine, onClick = onFilter))
+                if (onFilter != null && filterLine != null && state.list.isNotEmpty()) add(ClassicRow.Action("filter", filterLine, dropDown = true, onClick = onFilter))
                 if (onSetAnswer != null && sorted.isNotEmpty()) add(ClassicRow.Action("set-answer",
                     pluralStringResource(R.plurals.set_answer_open, sorted.size, sorted.size), onClick = onSetAnswer))
                 if (onGiveAccess != null && sorted.isNotEmpty()) add(ClassicRow.Action("give-access",

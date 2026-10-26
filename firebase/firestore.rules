@@ -133,6 +133,7 @@ service cloud.firestore {
             && request.resource.data.active is bool
             && request.resource.data.owner is bool
             && request.resource.data.permissions is list
+            && (!('groups' in request.resource.data) || request.resource.data.groups is list)
             && stamped();
         }
 
@@ -150,7 +151,7 @@ service cloud.firestore {
         // access manager or an owner must do it, so nobody can quietly give themselves more.
         function changesOwnAccess() {
           return email == myEmail()
-            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['permissions', 'active', 'position', 'extras']);
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['permissions', 'active', 'position', 'extras', 'groups']);
         }
 
         // Access managers handle ordinary accounts. Only owners may create, change or remove an

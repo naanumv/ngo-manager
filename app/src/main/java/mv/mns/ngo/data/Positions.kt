@@ -35,7 +35,7 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
 
     /**
      * Saves the positions and keeps everyone in them up to date: each person's permissions are
-     * their position's plus their own extras ([AccessEntry.withPosition]), so a change to a
+     * their position's and groups' plus their own extras ([Roles.updates]), so a change to a
      * position reaches its people without touching what was given to them personally. When a
      * position is removed, its permissions become personal for the people who had it, so nobody
      * silently loses access; "Who can do what" shows them. Owners have everything and are not
@@ -48,7 +48,8 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
         everyone: List<AccessEntry>,
         actor: Actor,
         about: String?,
-        removed: Boolean = false
+        removed: Boolean = false,
+        groups: List<Group> = emptyList()
     ): ActionResult = try {
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val batch = db.batch()
@@ -57,21 +58,11 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
             "updatedBy" to actor.uid,
             "updatedAt" to FieldValue.serverTimestamp()
         ))
-        val updated = mutableListOf<String>()
-        for (entry in everyone.filter { it.position != null && !it.owner && it.email != actor.email }) {
-            val extras = entry.personal(before)
-            val gone = after.none { it.id == entry.position }
-            val now = if (gone) entry.copy(position = null).withPosition(after, (entry.permissions).distinct())
-                else entry.withPosition(after, extras)
-            if (now.permissions.toSet() == entry.permissions.toSet() && now.position == entry.position && entry.extras != null) continue
-            batch.update(db.document("organizations/$orgId/accounts/${entry.email}"), mapOf(
-                "permissions" to now.permissions, "extras" to now.extras.orEmpty(), "position" to now.position,
-                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
-            ))
-            if (now.permissions.toSet() != entry.permissions.toSet()) updated += entry.email
-        }
+        val updates = Roles.updates(everyone, everyone, before, after, groups, groups, actor.email)
+        updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor)) }
+        val reached = updates.filter { now -> everyone.first { it.email == now.email }.permissions.toSet() != now.permissions.toSet() }
         batch.set(db.collection("organizations/$orgId/auditLog").document(),
-            historyEntry(actor, "member", if (removed) "position.removed" else "position.saved", about, updated))
+            historyEntry(actor, "member", if (removed) "position.removed" else "position.saved", about, reached.map { it.email }))
         batch.commit().await()
         ActionResult.Done
     } catch (error: Exception) {
