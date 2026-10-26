@@ -513,6 +513,10 @@ Working name "NGO Manager"; the final visible name is still open.
      their own or one above; changing app permissions still needs Manage access. Groups is its
      own tool on Home; People with access and Who can do what say what comes from a group; Home
      says "Your groups". Positions outside any group (organisation positions) stay as they are.
+   NEXT BUILD (owner agreed 2026-10-26): a group can use the organisation's own positions
+     (President, Treasurer...: chosen from the list, not typed again), and whoever holds such a
+     position is in that group by it, automatically; groups still name their own positions
+     (Chair of a sub-committee) as now.
    NEXT BUILD (owner agreed 2026-10-26): refuse an unregistered account before it is signed in
      (proposal 1 below): a lookup keyed by the email's fingerprint, readable one at a time and never
      listable, kept up to date whenever access is given, changed or removed, and for platform admins.
