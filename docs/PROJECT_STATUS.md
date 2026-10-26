@@ -459,6 +459,14 @@ Working name "NGO Manager"; the final visible name is still open.
      count through a function and was not redrawn when the position holders arrived a moment
      after the groups; now GroupsArea passes the numbers (and the form gets the holders as a
      value), and Group.byPosition is the one rule for who is in by position.
+     Noted from the owner (2026-10-26, for Build B): a decision need not be voted: each decision
+     says how it was reached: agreed by everyone (consensus), most agreed (no count), or by vote
+     (for / against / abstain); informal meetings often decide by talk alone. Ending a meeting
+     with no decisions (or other parts) recorded warns the chair ("No decisions recorded: add
+     them now, or end anyway"); they can be added later. Starting or recording a meeting asks
+     "Official or informal" first (informal is never shared, so the group set-up has no
+     sharing choice for it). Sharing with everyone shares when, who came and the decisions,
+     never the minutes; "the whole record, with the minutes" stays a later option.
      BUILD B (next): a "Meetings" part of the group set-up: who can chair, who takes the minutes,
      how minutes are approved (a chosen position, or most of the group), votes named or secret.
      Running a meeting in the app: only a chair can start it, and who starts it chairs it (other
