@@ -477,6 +477,10 @@ Working name "NGO Manager"; the final visible name is still open.
      can be held back from what is shared (they stay in the group's full minutes, seen by the
      group, its monitors and the group above when it shares its work), and released later. A
      group that usually shares nothing can still share one meeting, or one decision.
+     Minutes templates (owner, 2026-10-26): nothing hard-coded; a default template every
+     organisation starts with, changed at any time by those allowed, and a group may have its
+     own. The owner will share BVISM's current template and system files FOR REFERENCE ONLY:
+     never copy them; the new design must be smarter, more automatic and fit any organisation.
      BUILD B (next): a "Meetings" part of the group set-up: who can chair, who takes the minutes,
      how minutes are approved (a chosen position, or most of the group), votes named or secret.
      Running a meeting in the app: only a chair can start it, and who starts it chairs it (other
