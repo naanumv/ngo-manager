@@ -467,6 +467,16 @@ Working name "NGO Manager"; the final visible name is still open.
      "Official or informal" first (informal is never shared, so the group set-up has no
      sharing choice for it). Sharing with everyone shares when, who came and the decisions,
      never the minutes; "the whole record, with the minutes" stays a later option.
+     Also noted (owner, 2026-10-26): a vote is on a proposal (motion); when it passes, it becomes
+     the decision; the chair and those who record meetings write and edit decisions during the
+     meeting (from the vote result, an agenda item or a few words) and after it. What is
+     approved is the record (attendance, votes, decisions); the minutes are written from it, and
+     whoever approves can first see the minutes as they will read. Before approval, others see
+     only when, where and who came, with "decisions and minutes to follow"; after, the meeting
+     opens as its minutes. Publishing works like leaving activities out of a report: decisions
+     can be held back from what is shared (they stay in the group's full minutes, seen by the
+     group, its monitors and the group above when it shares its work), and released later. A
+     group that usually shares nothing can still share one meeting, or one decision.
      BUILD B (next): a "Meetings" part of the group set-up: who can chair, who takes the minutes,
      how minutes are approved (a chosen position, or most of the group), votes named or secret.
      Running a meeting in the app: only a chair can start it, and who starts it chairs it (other
