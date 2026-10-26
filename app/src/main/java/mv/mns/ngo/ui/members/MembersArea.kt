@@ -59,7 +59,7 @@ private sealed interface Place {
     data object GiveAccess : Place
     data object SetAnswer : Place
     /** A member's service record and reference letters, with what their page already loaded. */
-    data class Service(val person: Person, val registeredOn: String?, val activities: List<Activity>) : Place
+    data class Service(val person: Person, val registeredOn: String?, val activities: kotlin.collections.List<Activity>) : Place
 }
 
 /**

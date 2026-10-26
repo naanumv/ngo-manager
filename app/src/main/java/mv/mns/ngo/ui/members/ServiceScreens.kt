@@ -25,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
@@ -69,11 +67,6 @@ import mv.mns.ngo.ui.activities.kindName
 import mv.mns.ngo.ui.spoken
 import java.text.SimpleDateFormat
 import java.util.Locale
-
-@Composable
-private fun Heading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
-}
 
 /** A [FlexDate] as people read it: "2019", "March 2019" or "1 Mar 2019". */
 internal fun flexShown(value: String): String = when (FlexDate.precision(value)) {
@@ -460,7 +453,7 @@ private fun draftLetter(name: String, orgName: String, record: ServiceRecord, li
             add(stringResource(R.string.letter_took_part_one, name, lineWords(acts.single()), flexShown(acts.single().from)))
         } else if (acts.size > 1) {
             add(pluralStringResource(R.plurals.letter_took_part, acts.size, name, acts.size,
-                acts.takeLast(5).reversed().joinToString(", ") { lineWords(it) }))
+                acts.takeLast(5).reversed().map { lineWords(it) }.joinToString(", ")))
         }
         lines.filter { it.kind == ServiceLine.OTHER }.forEach { l ->
             add(listOf(lineWords(l), period(l.from, l.to)).filter { it.isNotBlank() }.joinToString(", ") + ".")
