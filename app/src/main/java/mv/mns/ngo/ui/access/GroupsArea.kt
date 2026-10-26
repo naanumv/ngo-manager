@@ -20,6 +20,7 @@ import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupsSource
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.OfficeHolder
 import mv.mns.ngo.data.OfficeHolders
 import mv.mns.ngo.data.OfficeHoldersSource
 import mv.mns.ngo.data.PastPerson
@@ -29,6 +30,7 @@ import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.data.PositionsSource
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.meetings.MeetingRights
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.StatusText
 import androidx.compose.foundation.layout.padding
@@ -120,6 +122,7 @@ fun GroupsArea(
     if (group != null && inside == INSIDE_MEETINGS) {
         val back = { inside = null; startMeeting = null; groupFocus = FOCUS_MEETINGS }
         if (group.seesWork(me, all)) {
+            val holding = byPosition(group)
             mv.mns.ngo.ui.meetings.MeetingsArea(
                 orgId = orgId,
                 group = group,
@@ -127,8 +130,8 @@ fun GroupsArea(
                 people = if (group.allMembers) register.filter { it.current }.sortedBy { it.name.lowercase() }
                         .map { GroupPerson.keyFor(it.id, null, it.name) to it.name }
                     else group.people.map { it.key to it.name } +
-                        byPosition(group).map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
-                canRecord = membership.can(Permission.RecordMeetings.id) && group.includes(me),
+                        holding.map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
+                rights = meetingRights(group, holding, membership, actor.email, me),
                 actor = actor,
                 startMeeting = startMeeting,
                 onBack = back
@@ -235,6 +238,40 @@ fun GroupsArea(
         // The set-up words are for those who set groups up; members just find their groups.
         forManagers = canSeeGroupsSetup(membership),
         mine = all.filter { it.includes(me) }.map { it.id }.toSet()
+    )
+}
+
+/**
+ * What [email] may do with [group]'s meetings: record them (in it with "Record meetings", or
+ * holding a place that chairs or takes the minutes), approve them (as the group's set-up says:
+ * most of its people with app access, or the holders of one place), ask for corrections (in it).
+ * [holding]: those in it by organisation position. Mirrors the database rules.
+ */
+internal fun meetingRights(group: Group, holding: List<OfficeHolder>, membership: Membership, email: String, me: AccessEntry): MeetingRights {
+    fun keysOf(places: List<String>) = (group.people.filter { it.position in places }.map { it.key } +
+        holding.filter { it.positionId in places }.map { GroupPerson.keyFor(it.memberId, it.email, it.name) }).toSet()
+    fun emailsOf(places: List<String>) = (group.placeEmails(places) + holding.filter { it.positionId in places }.map { it.email }).distinct()
+    val recordingPlaces = group.chairs + group.minuteTakers
+    val records = (membership.can(Permission.RecordMeetings.id) && group.includes(me)) ||
+        (membership.has(Feature.Meetings) && (email in emailsOf(recordingPlaces) || (membership.position != null && membership.position in recordingPlaces &&
+            membership.position in group.orgPositions)))
+    val everyone = (group.emails + holding.map { it.email }).distinct()
+    val approvers = when (group.approval) {
+        Group.NO_APPROVAL -> emptyList()
+        Group.MOST -> everyone
+        else -> emailsOf(listOf(group.approval))
+    }
+    val myName = group.people.firstOrNull { it.email == email }?.name ?: holding.firstOrNull { it.email == email }?.name ?: email
+    return MeetingRights(
+        canRecord = records,
+        inGroup = group.includes(me),
+        chairKeys = keysOf(group.chairs),
+        approvers = approvers,
+        // Most: more than half of those who can approve; a place: any one of its holders.
+        approvalsNeeded = if (group.approval == Group.MOST) approvers.size / 2 + 1 else 1,
+        noApproval = group.approval == Group.NO_APPROVAL,
+        myEmail = email,
+        myName = myName
     )
 }
 

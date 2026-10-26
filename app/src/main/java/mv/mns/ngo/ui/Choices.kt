@@ -96,6 +96,11 @@ object Dates {
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(stored().parse(value)!!)
     }.getOrDefault(value)
 
+    /** A stored date in full, for documents such as minutes: "Monday, 19 January 2026". */
+    fun full(value: String): String = runCatching {
+        DateFormat.getDateInstance(DateFormat.FULL).format(stored().parse(value)!!)
+    }.getOrDefault(value)
+
     fun calendarOf(value: String?): Calendar = Calendar.getInstance().apply {
         value?.let { runCatching { time = stored().parse(it)!! } }
     }

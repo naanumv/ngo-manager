@@ -172,8 +172,10 @@ service cloud.firestore {
           && !(email == myEmail() && ownerAccount(resource.data) && !ownerAccount(request.resource.data))
           && !changesOwnAccess();
 
-        // Accounts are turned off (active: false), never deleted, so history stays complete.
-        allow delete: if false;
+        // Accounts are turned off (active: false), so their record stays. Only an entry added by
+        // mistake (a wrong or made-up email) is removed or moved to the right email, by an access
+        // manager, never for an owner nor their own; the history says who did it.
+        allow delete: if can(org, 'access.manage') && !ownerAccount(resource.data) && email != myEmail();
       }
 
       // -- The members register (not the same as app access) --
@@ -312,13 +314,58 @@ service cloud.firestore {
                 || (g.get('shareWithParent', false) == true && g.parent != null && inGroup(g.parent)));
         }
 
-        // -- Meetings: recorded by people in the group who may record meetings. --
+        // Who records the group's meetings: its people with "Record meetings", and those holding a
+        // place it chose to chair or take the minutes (kept flat on the group: recorders by email,
+        // recorderPositions by organisation position).
+        function recordsMeetings() {
+          let g = groupAt(group);
+          return member(org) && featureOn(org, 'meetings.record')
+            && ((can(org, 'meetings.record') && inGroup(group))
+                || myEmail() in g.get('recorders', [])
+                || get(accountPath(org)).data.get('position', '') in g.get('recorderPositions', []));
+        }
+
+        // -- Meetings: recorded by those above; approved by those the group's set-up names; the
+        //    group's people ask for corrections before approval. --
         match /meetings/{meeting} {
+          function validMeeting() {
+            return request.resource.data.date is string && request.resource.data.present is list
+              && request.resource.data.decisions is list;
+          }
+          // Those who record cannot approve by recording: a meeting becomes approved only by its
+          // approvers (below), unless the group needs no approval. (Meetings recorded before
+          // approval existed have no status and count as approved.)
+          function notApprovingByRecording() {
+            return request.resource.data.get('status', '') != 'approved'
+              || (resource != null && resource.data.get('status', 'approved') == 'approved')
+              || groupAt(group).get('approval', '@most') == '@none';
+          }
+          // One of those asked adds their own approval; the one that makes enough approves it.
+          function approving() {
+            let before = resource.data.get('approvals', []);
+            let after = request.resource.data.get('approvals', []);
+            return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvals', 'status', 'updatedBy', 'updatedAt'])
+              && resource.data.get('status', '') == 'approval'
+              && myEmail() in resource.data.get('approvers', [])
+              && !(myEmail() in before)
+              && after.size() == before.size() + 1 && after.hasAll(before) && myEmail() in after
+              && (request.resource.data.status == 'approval'
+                  || (request.resource.data.status == 'approved' && after.size() >= resource.data.get('approvalsNeeded', 1)));
+          }
+          // Someone in the group adds a correction in their own name, before approval.
+          function askingCorrection() {
+            let before = resource.data.get('corrections', []);
+            let after = request.resource.data.get('corrections', []);
+            return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['corrections', 'updatedBy', 'updatedAt'])
+              && resource.data.get('status', 'approved') != 'approved'
+              && after.size() == before.size() + 1 && after.hasAll(before)
+              && after[after.size() - 1].byEmail == myEmail();
+          }
           allow read: if featureOn(org, 'meetings.record') && seesWork();
-          allow create, update: if can(org, 'meetings.record') && inGroup(group)
-            && request.resource.data.date is string && request.resource.data.present is list
-            && request.resource.data.decisions is list
-            && stamped();
+          allow create: if recordsMeetings() && validMeeting() && notApprovingByRecording() && stamped();
+          allow update: if stamped()
+            && ((recordsMeetings() && validMeeting() && notApprovingByRecording())
+                || (member(org) && featureOn(org, 'meetings.record') && inGroup(group) && (approving() || askingCorrection())));
           allow delete: if false;
         }
       }
@@ -335,15 +382,28 @@ service cloud.firestore {
             || get(accountPath(org)).data.get('position', '') in groupOf(id).get('orgPositions', [])
             || (groupOf(id).get('allMembers', false) == true && member(org));
         }
+        // Those who record the group's meetings (as for the meetings themselves).
+        function recordsFor(id) {
+          let g = groupOf(id);
+          return member(org) && featureOn(org, 'meetings.record')
+            && ((can(org, 'meetings.record') && inThatGroup(id))
+                || myEmail() in g.get('recorders', [])
+                || get(accountPath(org)).data.get('position', '') in g.get('recorderPositions', []));
+        }
+        // The approver whose approval, in this same step, made the meeting approved.
+        function approvedNowBy(id) {
+          let m = getAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(id)/meetings/$(meeting)).data;
+          return member(org) && m.get('status', '') == 'approved' && myEmail() in m.get('approvals', []);
+        }
         allow read: if featureOn(org, 'meetings.record') && member(org);
-        allow create, update: if can(org, 'meetings.record') && stamped()
+        allow create, update: if stamped()
           && request.resource.data.audience == '@all'
           && request.resource.data.groupId is string
-          && inThatGroup(request.resource.data.groupId)
+          && (recordsFor(request.resource.data.groupId) || approvedNowBy(request.resource.data.groupId))
           && (resource == null || resource.data.groupId == request.resource.data.groupId)
           && existsAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(request.resource.data.groupId)/meetings/$(meeting));
         // Taken back when the group stops sharing it (or never shared it: nothing to take back).
-        allow delete: if can(org, 'meetings.record') && (resource == null || inThatGroup(resource.data.groupId));
+        allow delete: if (resource == null && member(org)) || (resource != null && recordsFor(resource.data.groupId));
       }
 
       // -- The organisation's settings, such as the member form. Everyone in the organisation

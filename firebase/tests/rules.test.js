@@ -306,8 +306,13 @@ describe("access management", () => {
       { email: "New@BVISM.mv", active: true, owner: false, permissions: [], ...stamp(owner) }));
   });
 
-  it("accounts are turned off, never deleted", async () => {
-    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/accounts/${member.email}`)));
+  it("only an entry added by mistake is removed: by an access manager, never an owner's nor their own", async () => {
+    // A member without Manage access cannot.
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/accounts/${formerMember.email}`)));
+    // Not an owner's entry, nor one's own.
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${owner.email}`)));
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${treasurer.email}`)));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`)));
   });
 
   it("anyone signed in can read an organisation's public name; only the platform admin sets it", async () => {
@@ -523,6 +528,72 @@ describe("groups", () => {
     // Taken back only by the group.
     await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/sharedMeetings/m1`)));
     await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/sharedMeetings/m1`)));
+  });
+
+  it("those holding a place that chairs or takes the minutes record the group's meetings without the permission", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email], recorders: [member.email],
+        orgPositions: ["pos_secretary"], recorderPositions: ["pos_secretary"] }));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${formerMember.email}`), { active: true, position: "pos_secretary" });
+    });
+    const meeting = (person) => ({ date: "2026-10-27", present: [], decisions: [], status: "draft", ...stamp(person) });
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m1`), meeting(member)));
+    await assertSucceeds(setDoc(doc(as(formerMember), `organizations/${ORG}/groups/board/meetings/m2`), meeting(formerMember)));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/board/meetings/m3`), meeting(treasurer)));
+  });
+
+  it("a meeting is approved only by those asked, once enough have; recording cannot approve it", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [member.email, treasurer.email] }));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["meetings.record"] });
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu/meetings/m1`), { date: "2026-10-27", present: [], decisions: [],
+        status: "approval", approvers: [member.email, treasurer.email], approvalsNeeded: 2, approvals: [] });
+    });
+    const path = `organizations/${ORG}/groups/edu/meetings/m1`;
+    // The one who records it cannot mark it approved.
+    await assertFails(updateDoc(doc(as(member), path), { status: "approved", ...stamp(member) }));
+    // One approval of two: not yet approved.
+    await assertFails(updateDoc(doc(as(treasurer), path), { approvals: [treasurer.email], status: "approved", ...stamp(treasurer) }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { approvals: [treasurer.email], ...stamp(treasurer) }));
+    // Nobody approves twice, nor for someone else.
+    await assertFails(updateDoc(doc(as(treasurer), path), { approvals: [treasurer.email, treasurer.email], ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(owner), path), { approvals: [treasurer.email, owner.email], ...stamp(owner) }));
+    // The second makes it approved, and shares it with everyone in the same step.
+    const db = as(member);
+    const batch = writeBatch(db);
+    batch.update(doc(db, path), { approvals: [treasurer.email, member.email], status: "approved", ...stamp(member) });
+    batch.set(doc(db, `organizations/${ORG}/sharedMeetings/m1`), { groupId: "edu", groupName: "Education committee", audience: "@all",
+      date: "2026-10-27", present: [], total: 2, decisions: [], approved: true, minutes: [], ...stamp(member) });
+    await assertSucceeds(batch.commit());
+  });
+
+  it("the group's people ask for corrections in their own name, until the meeting is approved", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [member.email, treasurer.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu/meetings/m1`), { date: "2026-10-27", present: [], decisions: [],
+        status: "approval", approvers: [member.email], approvalsNeeded: 1, approvals: [], corrections: [] });
+    });
+    const path = `organizations/${ORG}/groups/edu/meetings/m1`;
+    const correction = (email) => ({ id: "c1", by: "Treasurer", byEmail: email, text: "I came late", done: false });
+    await assertFails(updateDoc(doc(as(treasurer), path), { corrections: [correction(member.email)], ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(owner), path), { corrections: [correction(owner.email)], ...stamp(owner) }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { corrections: [correction(treasurer.email)], ...stamp(treasurer) }));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { status: "approved" }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { corrections: [correction(treasurer.email), { ...correction(treasurer.email), id: "c2" }],
+      ...stamp(treasurer) }));
+  });
+
+  it("a group that needs no approval has its meetings approved as recorded", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/team`), group("Team", { emails: [member.email], approval: "@none" }));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["meetings.record"] });
+    });
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/team/meetings/m1`),
+      { date: "2026-10-27", present: [], decisions: [], status: "approved", ...stamp(member) }));
   });
 
   it("holding a group's organisation position puts someone in it", async () => {

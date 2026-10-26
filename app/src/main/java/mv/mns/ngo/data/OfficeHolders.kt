@@ -68,10 +68,7 @@ class OfficeHoldersSource(private val db: FirebaseFirestore = FirebaseFirestore.
                 OfficeHolder(entry.email, position.id, position.name, names[entry.email] ?: earlier?.name ?: entry.email, member,
                     earlier?.since ?: today)
             }
-            // Entries from before positions were kept by id (no positionId) are replaced, not ended.
-            val left = before.now.filter { old -> old.positionId.isNotEmpty() && holders.none { it.email == old.email && it.positionId == old.positionId } }
-                .map { PastHolder(it.email, it.positionId, it.position, it.name, it.memberId, it.since, today) }
-            val after = OfficeHolders(holders, left + before.past)
+            val after = next(before, holders, everyone.map { it.email }.toSet(), today)
             if (after != before) {
                 doc(orgId).set(write(after) + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
             }
@@ -79,6 +76,19 @@ class OfficeHoldersSource(private val db: FirebaseFirestore = FirebaseFirestore.
     }
 
     internal companion object {
+        /**
+         * The holders after a change: [holders] now; someone who no longer holds a position they
+         * held moves to the past, ending [today]. Not so for entries from before positions were
+         * kept by id (no positionId), nor for an email no longer among [known] at all (removed or
+         * corrected as added by mistake, so it never served): those are simply replaced.
+         */
+        fun next(before: OfficeHolders, holders: List<OfficeHolder>, known: Set<String>, today: String): OfficeHolders {
+            val left = before.now.filter { old -> old.positionId.isNotEmpty() && old.email in known &&
+                holders.none { it.email == old.email && it.positionId == old.positionId } }
+                .map { PastHolder(it.email, it.positionId, it.position, it.name, it.memberId, it.since, today) }
+            return OfficeHolders(holders, left + before.past)
+        }
+
         fun write(h: OfficeHolders): Map<String, Any?> = mapOf(
             "holders" to h.now.map {
                 mapOf("email" to it.email, "positionId" to it.positionId, "position" to it.position, "name" to it.name,

@@ -162,4 +162,37 @@ class GroupsTest {
             OfficeHolder("media@x.mv", "media", "Media coordinator", "Abdul Razzag", "m3"))
         assertEquals(listOf("Hussain Shareef", "Mohamed Sadhaam"), g.byPosition(holders).map { it.name })
     }
+
+    @Test
+    fun someoneWhoLeavesAPositionHeldIt_butAnEmailRemovedAsAMistakeNeverDid() {
+        val before = mv.mns.ngo.data.OfficeHolders(listOf(
+            OfficeHolder("old@x.mv", "secretary", "Secretary", "Ali", "m1", "2025-01-01"),
+            OfficeHolder("typo@gmial.com", "raees", "Raees", "typo@gmial.com", null, "2026-10-01")))
+        // Ali is still in the list (turned off, or given no position): his time as secretary ended today.
+        // The wrong email is gone from the list altogether: it simply goes.
+        val after = mv.mns.ngo.data.OfficeHoldersSource.next(before, emptyList(), setOf("old@x.mv"), "2026-10-26")
+        assertEquals(listOf("old@x.mv"), after.past.map { it.email })
+        assertEquals("2026-10-26", after.past.single().to)
+        assertTrue(after.now.isEmpty())
+    }
+
+    @Test
+    fun aPositionRemovedFromAGroupNoLongerChairsTakesMinutesOrApproves() {
+        val g = Group("g", "Board", chairs = listOf("p1", "p2"), minuteTakers = listOf("p1"), approval = "p1")
+        val after = g.withoutPlace("p1")
+        assertEquals(listOf("p2"), after.chairs)
+        assertTrue(after.minuteTakers.isEmpty())
+        assertEquals(Group.MOST, after.approval)
+    }
+
+    @Test
+    fun theGroupKeepsWhoRecordsItsMeetingsFlat_forTheDatabaseRules() {
+        val g = Group("g", "Board", positions = listOf(GroupPosition("gp1", "Secretary")),
+            people = listOf(GroupPerson("m:1", "Ali", "1", "ali@x.mv", "gp1"), GroupPerson("m:2", "Aminath", "2", "am@x.mv")),
+            orgPositions = listOf("raees"), chairs = listOf("raees"), minuteTakers = listOf("gp1"))
+        val written = mv.mns.ngo.data.GroupsSource.write(g, emptyList())
+        assertEquals(listOf("ali@x.mv"), written["recorders"])
+        assertEquals(listOf("raees"), written["recorderPositions"])
+        assertEquals(g.copy(ancestors = emptyList()), mv.mns.ngo.data.GroupsSource.read("g", written))
+    }
 }

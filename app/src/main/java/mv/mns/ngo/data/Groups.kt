@@ -86,8 +86,24 @@ data class Group(
      * Who its official meetings are usually shared with once held ([Meeting.ONLY_GROUP] or
      * [Meeting.EVERYONE]); each meeting starts with it and may choose otherwise.
      */
-    val meetingsAudience: String = Meeting.ONLY_GROUP
+    val meetingsAudience: String = Meeting.ONLY_GROUP,
+    /**
+     * The places (a group position's id, or one of its organisation positions' ids) whose holders
+     * chair its meetings, and those who take the minutes. Both record its meetings.
+     */
+    val chairs: List<String> = emptyList(),
+    val minuteTakers: List<String> = emptyList(),
+    /** How its meetings are approved: by [MOST] of its people, by [NO_APPROVAL], or by the holder of a place. */
+    val approval: String = MOST,
+    /** How its minutes are written; null: the default. */
+    val minutesTemplate: MinutesTemplate? = null
 ) {
+    /** This group with [place] (a position gone from it) no longer chairing, taking minutes or approving. */
+    fun withoutPlace(place: String): Group = copy(chairs = chairs - place, minuteTakers = minuteTakers - place,
+        approval = if (approval == place) MOST else approval)
+
+    /** Emails of those in the group holding one of [places] by a group position added by hand. */
+    fun placeEmails(places: List<String>): List<String> = people.filter { it.position in places }.mapNotNull { it.email }.distinct()
     /** The emails of people added to the group who use the app (holders of its organisation positions are found by position). */
     val emails: List<String> get() = people.mapNotNull { it.email }.distinct()
 
@@ -139,6 +155,8 @@ data class Group(
 
     companion object {
         fun newId(): String = "grp" + UUID.randomUUID().toString().replace("-", "").take(10)
+        const val MOST = "@most"
+        const val NO_APPROVAL = "@none"
 
         /** The groups above the group set up by [parent], nearest first. */
         fun ancestorsOf(parent: String?, all: List<Group>): List<String> {
@@ -274,6 +292,15 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn,
             "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
             "meetingsAudience" to g.meetingsAudience,
+            "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "approval" to g.approval,
+            "minutesTemplate" to g.minutesTemplate?.let { t -> mapOf(
+                "parts" to t.parts.map { mapOf("part" to it.part, "on" to it.on, "heading" to it.heading) },
+                "title" to t.title, "byVote" to t.byVote, "byAll" to t.byAll, "byMost" to t.byMost,
+                "passed" to t.passed, "notPassed" to t.notPassed, "kept" to t.kept) },
+            // Kept flat for the database rules: who records its meetings, by email (group
+            // positions) and by organisation position.
+            "recorders" to g.placeEmails(g.chairs + g.minuteTakers),
+            "recorderPositions" to (g.chairs + g.minuteTakers).filter { it in g.orgPositions }.distinct(),
             "past" to g.past.map {
                 mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
             },
@@ -310,6 +337,18 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 quorum = Quorum((d["quorum"] as? Number)?.toInt() ?: 0, d["quorumPercent"] as? Boolean ?: true),
                 termStartedOn = d["termStartedOn"] as? String ?: "",
                 meetingsAudience = d["meetingsAudience"] as? String ?: Meeting.ONLY_GROUP,
+                chairs = strings(d["chairs"]),
+                minuteTakers = strings(d["minuteTakers"]),
+                approval = d["approval"] as? String ?: Group.MOST,
+                minutesTemplate = (d["minutesTemplate"] as? Map<*, *>)?.let { t ->
+                    fun text(k: String) = t[k] as? String ?: ""
+                    MinutesTemplate(
+                        parts = (t["parts"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { p ->
+                            (p["part"] as? String)?.let { TemplatePart(it, p["on"] != false, p["heading"] as? String ?: "") }
+                        },
+                        title = text("title"), byVote = text("byVote"), byAll = text("byAll"), byMost = text("byMost"),
+                        passed = text("passed"), notPassed = text("notPassed"), kept = text("kept"))
+                },
                 past = maps(d["past"]).map { p ->
                     PastPerson(p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String ?: "",
                         p["from"] as? String ?: "", p["to"] as? String ?: "")

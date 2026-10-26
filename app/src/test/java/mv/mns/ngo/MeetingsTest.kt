@@ -1,12 +1,17 @@
 package mv.mns.ngo
 
 import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.data.Correction
+import mv.mns.ngo.data.Decision
 import mv.mns.ngo.data.FollowUp
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupMeeting
 import mv.mns.ngo.data.GroupsSource
 import mv.mns.ngo.data.HomeMeetings
 import mv.mns.ngo.data.Meeting
+import mv.mns.ngo.data.Minutes
+import mv.mns.ngo.data.MinutesTemplate
+import mv.mns.ngo.data.TemplatePart
 import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.Quorum
 import mv.mns.ngo.data.SharedMeeting
@@ -47,18 +52,122 @@ class MeetingsTest {
     }
 
     @Test
-    fun onlyAHeldOfficialMeetingSharedWithEveryoneIsShared_andNeverItsMinutes() {
-        val m = Meeting("m1", "2026-10-26", minutes = "Long minutes", decisions = listOf("Hold a camp"), present = listOf("m:1"),
-            audience = Meeting.EVERYONE, total = 9, followUps = listOf(FollowUp("f1", "Book the hall")))
+    fun othersGetWhoCameAtOnce_andTheSharedDecisionsAndMinutesOnlyOnceApproved() {
+        val m = Meeting("m1", "2026-10-26", minutes = "Long notes", present = listOf("m:1"), audience = Meeting.EVERYONE, total = 9,
+            decisions = listOf(Decision("d1", "Hold a camp"), Decision("d2", "Buy a laptop", shared = false)),
+            followUps = listOf(FollowUp("f1", "Book the hall")))
         assertTrue(m.sharedWithEveryone)
         assertFalse(m.copy(official = false).sharedWithEveryone)
         assertFalse(m.copy(held = false).sharedWithEveryone)
         assertFalse(m.copy(audience = Meeting.ONLY_GROUP).sharedWithEveryone)
-        val written = MeetingsSource.writeShared(MeetingsSource.sharedOf(m, Group("g", "Hingaa committee"), listOf("Aminath")))
-        assertFalse("minutes" in written)
+        val group = Group("g", "Hingaa committee")
+        // A draft: who came, and nothing decided yet.
+        val draft = MeetingsSource.readShared("m1", MeetingsSource.writeShared(MeetingsSource.sharedOf(m, group, listOf("Aminath"), listOf("Minutes"))))
+        assertEquals(listOf("Aminath"), draft.present)
+        assertTrue(draft.decisions.isEmpty())
+        assertTrue(draft.minutes.isEmpty())
+        assertFalse(draft.approved)
+        // Approved: the decisions it shares, never the one kept, and its minutes for outside.
+        val written = MeetingsSource.writeShared(MeetingsSource.sharedOf(m.copy(status = Meeting.APPROVED), group, listOf("Aminath"), listOf("Minutes")))
         assertFalse("followUps" in written)
         assertEquals(SharedMeeting("m1", "g", "Hingaa committee", "2026-10-26", present = listOf("Aminath"), total = 9,
-            decisions = listOf("Hold a camp")), MeetingsSource.readShared("m1", written))
+            decisions = listOf("Hold a camp"), approved = true, minutes = listOf("Minutes")), MeetingsSource.readShared("m1", written))
+    }
+
+    @Test
+    fun aMeetingKeepsItsDecisionsAttendanceAndApproval_andOlderDecisionsWereAgreed() {
+        val m = Meeting("m1", "2026-10-26", number = "2026/03", endTime = "10:22", chair = "Hussain Shareef", late = listOf("a"),
+            apologies = listOf("b"), closingNote = "It cost nothing.", status = Meeting.FOR_APPROVAL, approvers = listOf("x@y.mv"),
+            approvalsNeeded = 1, corrections = listOf(Correction("c1", "Ali", "ali@y.mv", "I came late")),
+            decisions = listOf(Decision("d1", "Hold the AGM", agendaItem = 0, how = Decision.BY_VOTE, proposedBy = "Sibghathulla",
+                secondedBy = "Aminath", inFavour = 5, against = 3, abstained = 1, shared = false)))
+        assertEquals(m, MeetingsSource.read("m1", MeetingsSource.write(m)))
+        val older = MeetingsSource.read("m0", mapOf("date" to "2026-01-10", "decisions" to listOf("Hold a camp")))
+        assertEquals(Decision.BY_ALL, older.decisions.single().how)
+        assertEquals("Hold a camp", older.decisions.single().text)
+        // Recorded before approval existed: counted as approved.
+        assertTrue(older.approved)
+    }
+
+    @Test
+    fun aVotePassesWithMoreForThanAgainst_andAgreementNeedsNoCount() {
+        assertTrue(Decision("d", "x", how = Decision.BY_VOTE, inFavour = 5, against = 4).passed)
+        assertFalse(Decision("d", "x", how = Decision.BY_VOTE, inFavour = 4, against = 4).passed)
+        assertTrue(Decision("d", "x", how = Decision.BY_MOST).passed)
+    }
+
+    @Test
+    fun officialMeetingsAreNumberedWithinTheYear() {
+        val list = listOf(Meeting("a", "2026-01-19", number = "2026/01"), Meeting("b", "2026-03-02", number = "2026/02"),
+            Meeting("c", "2025-12-01", number = "2025/09"))
+        assertEquals("2026/03", Meeting.nextNumber(list, "2026-10-26"))
+        assertEquals("2027/01", Meeting.nextNumber(list, "2027-01-05"))
+    }
+
+    @Test
+    fun changingWhatWasApprovedSendsItBackForApproval_butSharingOrFollowUpsDoNot() {
+        val approved = Meeting("m", "2026-10-26", decisions = listOf(Decision("d1", "Hold a camp")), status = Meeting.APPROVED,
+            approvals = listOf("a@x.mv"), followUps = listOf(FollowUp("f1", "Book the hall")))
+        val released = approved.copy(decisions = listOf(Decision("d1", "Hold a camp", shared = false)),
+            followUps = listOf(FollowUp("f1", "Book the hall", done = true)))
+        assertEquals(Meeting.APPROVED, released.afterEdit(approved, listOf("a@x.mv"), 1).status)
+        val reworded = approved.copy(decisions = listOf(Decision("d1", "Hold a camp in December")))
+        val again = reworded.afterEdit(approved, listOf("a@x.mv", "b@x.mv"), 2)
+        assertEquals(Meeting.FOR_APPROVAL, again.status)
+        assertTrue(again.approvals.isEmpty())
+        assertEquals(2, again.approvalsNeeded)
+        // A draft stays a draft.
+        assertEquals(Meeting.DRAFT, reworded.copy(status = Meeting.DRAFT).afterEdit(approved.copy(status = Meeting.DRAFT), emptyList(), 0).status)
+    }
+
+    private val template = MinutesTemplate(
+        parts = MinutesTemplate.PARTS.map { TemplatePart(it, heading = it.replaceFirstChar { c -> c.uppercase() }) },
+        title = "[group] meeting [number]",
+        byVote = "Proposed by [proposer], seconded by [seconder]: [for] of [present] for, [against] against. [result]",
+        byAll = "Agreed by everyone.", byMost = "Agreed by most.", passed = "Passed.", notPassed = "Not passed.", kept = "(Not shared yet)")
+
+    @Test
+    fun minutesAreWrittenFromTheRecord_andThoseForOutsideLeaveOutWhatIsKept() {
+        val m = Meeting("m", "2026-01-19", time = "09:30", endTime = "10:22", number = "2026/01", chair = "Hussain Shareef",
+            present = listOf("a", "b"), late = listOf("b"), apologies = listOf("c"), agenda = listOf("The AGM"),
+            minutes = "Talked about the hall.", link = "https://meet.google.com/abc",
+            decisions = listOf(Decision("d1", "Hold the AGM on 30 January", how = Decision.BY_VOTE, proposedBy = "Ali", secondedBy = "Aminath",
+                inFavour = 2), Decision("d2", "Buy a laptop", shared = false)))
+        val names = mapOf("a" to "Ali", "b" to "Aminath", "c" to "Fathimath", "d" to "Moosa")
+        val inside = Minutes.write(template, m, "Board", names, { "Monday, 19 January 2026" }, outside = false)
+        assertEquals("Board meeting 2026/01", inside.first())
+        assertTrue("Date: Monday, 19 January 2026" in inside)
+        assertTrue("Place: Google Meet" in inside)
+        assertEquals(listOf("Present", "1. Ali", "2. Aminath"), inside.subList(inside.indexOf("Present"), inside.indexOf("Present") + 3))
+        assertTrue("1. Aminath" in inside.subList(inside.indexOf("Late"), inside.indexOf("Late") + 2))
+        assertTrue("1. Fathimath" in inside.subList(inside.indexOf("Apologies"), inside.indexOf("Apologies") + 2))
+        assertTrue("Proposed by Ali, seconded by Aminath: 2 of 2 for, 0 against. Passed." in inside)
+        assertTrue("Agreed by everyone. (Not shared yet)" in inside)
+        assertTrue("Talked about the hall." in inside)
+        assertTrue("Chair: Hussain Shareef" in inside)
+        val outside = Minutes.write(template, m, "Board", names, { it }, outside = true)
+        assertFalse(outside.any { "laptop" in it })
+        assertFalse("Talked about the hall." in outside)
+        // Moosa sent no apologies and was not there: absent.
+        assertTrue("1. Moosa" in outside.subList(outside.indexOf("Absent"), outside.indexOf("Absent") + 2))
+        // A part turned off is not written.
+        val noAgenda = template.copy(parts = template.parts.map { if (it.part == MinutesTemplate.AGENDA) it.copy(on = false) else it })
+        assertFalse("Agenda" in Minutes.write(noAgenda, m, "Board", names, { it }, outside = false))
+    }
+
+    @Test
+    fun theServiceIsNamedFromTheLink() {
+        assertEquals("Google Meet", Minutes.serviceOf("https://meet.google.com/abc-defg"))
+        assertEquals("Zoom", Minutes.serviceOf("https://us02web.zoom.us/j/123"))
+        assertEquals("example.org", Minutes.serviceOf("https://www.example.org/room"))
+    }
+
+    @Test
+    fun aTemplateSavedBeforeAPartExistedGetsItTurnedOff() {
+        val old = template.copy(parts = template.parts.filter { it.part != MinutesTemplate.CLOSING })
+        val complete = old.withAllParts(template.parts)
+        assertEquals(MinutesTemplate.PARTS.size, complete.parts.size)
+        assertFalse(complete.parts.last().on)
     }
 
     @Test

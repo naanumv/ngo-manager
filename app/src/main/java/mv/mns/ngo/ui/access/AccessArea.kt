@@ -214,7 +214,23 @@ fun AccessArea(
                 memberName = shown.entry?.let { memberOf(it.email) }?.name,
                 onOpenMember = shown.entry?.let { entry -> memberOf(entry.email)?.let { person -> { go(Place.Member(person, entry)) } } },
                 backText = backText,
-                groups = groups
+                groups = groups,
+                onCorrect = shown.entry?.takeIf { canManage && !it.owner && it.email != actor.email }?.let { entry ->
+                    { correct: String ->
+                        run(R.string.access_corrected, { source.correct(membership.orgId, entry, correct, actor) }) {
+                            returnTo = correct
+                            if (startEmail != null) onBack() else place = Place.List
+                        }
+                    }
+                },
+                onRemove = shown.entry?.takeIf { canManage && !it.owner && it.email != actor.email }?.let { entry ->
+                    {
+                        run(R.string.access_removed, { source.remove(membership.orgId, entry.email, actor) }) {
+                            returnTo = null
+                            if (startEmail != null) onBack() else place = Place.List
+                        }
+                    }
+                }
             )
         }
         is Place.Member -> {

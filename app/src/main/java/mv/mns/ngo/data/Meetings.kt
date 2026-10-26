@@ -18,7 +18,7 @@ data class Meeting(
     val id: String,
     /** "2026-10-26". */
     val date: String,
-    /** "18:30" or "" when not said. */
+    /** When it begins (or began), "18:30", or "" when not said. */
     val time: String = "",
     /** [ORDINARY], [SPECIAL], [ANNUAL] (the annual general meeting) or [OTHER]. */
     val kind: String = ORDINARY,
@@ -35,9 +35,9 @@ data class Meeting(
     val present: List<String> = emptyList(),
     /** Others who came (guests, observers), by name. */
     val guests: List<String> = emptyList(),
-    /** Decisions taken, in order. */
-    val decisions: List<String> = emptyList(),
-    /** The minutes, as written. */
+    /** Decisions taken, in order: how each was reached, and whether it is shared. */
+    val decisions: List<Decision> = emptyList(),
+    /** Other notes from the discussion, written by hand; seen by the group only, never shared. */
     val minutes: String = "",
     /** What was agreed to be done, by whom and when, followed up until done. */
     val followUps: List<FollowUp> = emptyList(),
@@ -52,8 +52,50 @@ data class Meeting(
     /** Who outside the group reads it once held: [ONLY_GROUP] or [EVERYONE]; official meetings only. */
     val audience: String = ONLY_GROUP,
     /** How many were in the group when it was recorded (for "7 of 9 present"); 0 when not known. */
-    val total: Int = 0
+    val total: Int = 0,
+    /** Its number among the group's official meetings of the year, "2026/01". */
+    val number: String = "",
+    /** When it ended, "10:22", or "". */
+    val endTime: String = "",
+    /** Who chaired it, by name. */
+    val chair: String = "",
+    /** Of those [present], who came late (by key). */
+    val late: List<String> = emptyList(),
+    /** Who sent apologies: absent, with notice (by key). */
+    val apologies: List<String> = emptyList(),
+    /** Said at the end of the minutes ("The online meeting cost nothing."). */
+    val closingNote: String = "",
+    /**
+     * [DRAFT] while being recorded, [FOR_APPROVAL] once sent to those who approve ([approvers],
+     * [approvalsNeeded] of them), [APPROVED] after: only then are its decisions and minutes
+     * shared. Meetings recorded before approval existed count as approved.
+     */
+    val status: String = DRAFT,
+    val approvers: List<String> = emptyList(),
+    val approvalsNeeded: Int = 0,
+    /** Who has approved it (emails). */
+    val approvals: List<String> = emptyList(),
+    /** Corrections the group's people asked for before it was approved. */
+    val corrections: List<Correction> = emptyList()
 ) {
+    val approved: Boolean get() = status == APPROVED
+
+    /**
+     * What approving covers: when and where, who came, the agenda, the decisions and how they
+     * were reached. Whether a decision is shared, follow-ups being done and corrections are not:
+     * changing those needs no new approval.
+     */
+    val approvedContent: List<Any> get() = listOf(date, time, endTime, number, kind, title, place, agenda, present, late, apologies,
+        guests, chair, closingNote, decisions.map { it.copy(shared = true) })
+
+    /**
+     * This meeting as saved after changes made on [before]: if what approving covers changed, it
+     * goes (back) to those who approve, [approvers] needing [needed]; otherwise it keeps its state.
+     */
+    fun afterEdit(before: Meeting, approvers: List<String>, needed: Int): Meeting =
+        if (before.status != DRAFT && approvedContent != before.approvedContent)
+            copy(status = FOR_APPROVAL, approvers = approvers, approvalsNeeded = needed, approvals = emptyList())
+        else this
     /** Whether others outside the group read it now: held, official and shared with everyone. */
     val sharedWithEveryone: Boolean get() = held && official && audience == EVERYONE
 
@@ -68,9 +110,57 @@ data class Meeting(
         val KINDS = listOf(ORDINARY, SPECIAL, ANNUAL, OTHER)
         const val ONLY_GROUP = ""
         const val EVERYONE = "@all"
+        const val DRAFT = "draft"
+        const val FOR_APPROVAL = "approval"
+        const val APPROVED = "approved"
+
+        /** The next number for an official meeting dated [date] among [existing]: "2026/03". */
+        fun nextNumber(existing: List<Meeting>, date: String): String {
+            val year = date.take(4)
+            val last = existing.mapNotNull { m -> m.number.takeIf { it.startsWith("$year/") }?.substringAfter('/')?.toIntOrNull() }.maxOrNull() ?: 0
+            return "$year/" + (last + 1).toString().padStart(2, '0')
+        }
 
         /** Lines typed one per line, without empty ones: agenda items, decisions, guests. */
         fun lines(text: String): List<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    }
+}
+
+/**
+ * A decision of a meeting: what was decided, about which agenda item, and how it was reached:
+ * by vote (who proposed and seconded it, and the count), agreed by everyone, or by most without a
+ * count. [shared]: shared with those outside the group with the meeting, or kept within it for now.
+ */
+data class Decision(
+    val id: String,
+    val text: String,
+    /** The agenda item it is about (0 is the first), or -1. */
+    val agendaItem: Int = -1,
+    val how: String = BY_ALL,
+    val proposedBy: String = "",
+    val secondedBy: String = "",
+    val inFavour: Int = 0,
+    val against: Int = 0,
+    val abstained: Int = 0,
+    val shared: Boolean = true
+) {
+    /** A vote passes with more for than against; agreement needs no count. */
+    val passed: Boolean get() = how != BY_VOTE || inFavour > against
+
+    companion object {
+        const val BY_VOTE = "vote"
+        const val BY_ALL = "all"
+        const val BY_MOST = "most"
+        val HOWS = listOf(BY_VOTE, BY_ALL, BY_MOST)
+
+        fun newId(): String = "d" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
+    }
+}
+
+/** A correction asked for by someone in the group ([byEmail]), and whether it has been made. */
+data class Correction(val id: String, val by: String, val byEmail: String, val text: String, val done: Boolean = false) {
+    companion object {
+        fun newId(): String = "c" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
     }
 }
 
@@ -97,9 +187,12 @@ data class Quorum(val value: Int = 0, val percent: Boolean = true) {
 /** A group's meeting, with the group's name, for Home (coming up, and latest). */
 data class GroupMeeting(val groupId: String, val groupName: String, val meeting: Meeting)
 
-/** A meeting held lately, for Home: "Hingaa committee: met on 26 Oct 2026. 7 of 9 present. 3 decisions." */
+/**
+ * A meeting held lately, for Home: "Hingaa committee: met on 26 Oct 2026. 7 of 9 present. 3
+ * decisions", or "minutes to follow" before it is approved.
+ */
 data class LatestMeeting(val groupId: String, val groupName: String, val meetingId: String, val date: String, val time: String,
-    val present: Int, val total: Int, val decisions: Int)
+    val present: Int, val total: Int, val decisions: Int, val approved: Boolean)
 
 /** What Home shows of meetings: those coming up in this person's groups, and the latest held. */
 object HomeMeetings {
@@ -115,16 +208,17 @@ object HomeMeetings {
     fun latest(mine: List<GroupMeeting>, shared: List<SharedMeeting>, count: Int): List<LatestMeeting> =
         (mine.filter { it.meeting.held }.map { g ->
             val m = g.meeting
-            LatestMeeting(g.groupId, g.groupName, m.id, m.date, m.time, m.present.size, m.total, m.decisions.size)
+            LatestMeeting(g.groupId, g.groupName, m.id, m.date, m.time, m.present.size, m.total, m.decisions.size, m.approved)
         } + shared.filter { s -> mine.none { it.meeting.id == s.id } }.map { s ->
-            LatestMeeting(s.groupId, s.groupName, s.id, s.date, s.time, s.present.size, s.total, s.decisions.size)
+            LatestMeeting(s.groupId, s.groupName, s.id, s.date, s.time, s.present.size, s.total, s.decisions.size, s.approved)
         }).sortedWith(compareByDescending<LatestMeeting> { it.date }.thenByDescending { it.time }).take(count)
 }
 
 /**
  * What a group shares of a held official meeting with everyone in the organisation
- * (organizations/{org}/sharedMeetings/{meeting}): when and where, who came and the decisions, as
- * NGOs publish them. The minutes and follow-ups stay with the group.
+ * (organizations/{org}/sharedMeetings/{meeting}): when and where and who came, at once; once
+ * approved, the decisions it shares and its minutes as written for those outside the group (never
+ * the decisions it keeps, its notes or follow-ups).
  */
 data class SharedMeeting(
     val id: String,
@@ -138,10 +232,14 @@ data class SharedMeeting(
     /** The names of those present. */
     val present: List<String> = emptyList(),
     val total: Int = 0,
-    val decisions: List<String> = emptyList()
+    val decisions: List<String> = emptyList(),
+    val number: String = "",
+    val approved: Boolean = false,
+    /** The minutes, one line each; empty until approved. */
+    val minutes: List<String> = emptyList()
 )
 
-/** A group's meetings, newest first, and recording them; see [Meeting]. */
+/** A group's meetings, newest first, and recording, approving and correcting them; see [Meeting]. */
 class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
     private fun meetings(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/meetings")
@@ -174,20 +272,60 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
 
     /**
      * Records a meeting, or saves changes to one, with a history entry naming the group and the
-     * date. What is shared with everyone ([presentNames], the decisions) is written or taken back
-     * with it, in the same step, so the two never disagree.
+     * date. What is shared with everyone ([outside]: who came by name, and once approved the
+     * shared decisions and minutes) is written or taken back with it, in the same step.
      */
-    suspend fun save(orgId: String, group: Group, meeting: Meeting, isNew: Boolean, presentNames: List<String>, actor: Actor): ActionResult = try {
+    suspend fun save(orgId: String, group: Group, meeting: Meeting, isNew: Boolean, outside: SharedMeeting, actor: Actor): ActionResult = try {
         // Offline, a write would be queued silently and finish later; ask the server first.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
-        val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
         val batch = db.batch()
-            .set(meetings(orgId, group.id).document(meeting.id), write(meeting) + stamp)
-            .set(db.collection("organizations/$orgId/auditLog").document(),
-                historyEntry(actor, "member", if (isNew) "meeting.added" else "meeting.changed", group.name, listOf(meeting.date)))
-        if (meeting.sharedWithEveryone) batch.set(shared(orgId).document(meeting.id), writeShared(sharedOf(meeting, group, presentNames)) + stamp)
+            .set(meetings(orgId, group.id).document(meeting.id), write(meeting) + stamp(actor))
+            .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", when {
+                isNew -> "meeting.added"
+                meeting.status == Meeting.FOR_APPROVAL && meeting.approvals.isEmpty() -> "meeting.for_approval"
+                else -> "meeting.changed"
+            }, group.name, listOf(meeting.date)))
+        if (meeting.sharedWithEveryone) batch.set(shared(orgId).document(meeting.id), writeShared(outside) + stamp(actor))
         else if (!isNew) batch.delete(shared(orgId).document(meeting.id))
         batch.commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /**
+     * This person approves the meeting; if theirs makes enough approvals, it is approved, and what
+     * is shared with everyone ([outside], made for the approved meeting) is written with it.
+     * Read and written in one step, so two people approving at once are both counted.
+     */
+    suspend fun approve(orgId: String, group: Group, meetingId: String, outside: (Meeting) -> SharedMeeting, actor: Actor): ActionResult = try {
+        val ref = meetings(orgId, group.id).document(meetingId)
+        db.runTransaction { tx ->
+            val now = read(meetingId, tx.get(ref).data.orEmpty())
+            if (now.status != Meeting.FOR_APPROVAL || actor.email in now.approvals) return@runTransaction
+            val approvals = now.approvals + actor.email
+            val done = approvals.size >= now.approvalsNeeded
+            tx.update(ref, mapOf("approvals" to approvals, "status" to if (done) Meeting.APPROVED else Meeting.FOR_APPROVAL) + stamp(actor))
+            val approved = now.copy(approvals = approvals, status = Meeting.APPROVED)
+            if (done && approved.sharedWithEveryone) tx.set(shared(orgId).document(meetingId), writeShared(outside(approved)) + stamp(actor))
+            tx.set(db.collection("organizations/$orgId/auditLog").document(),
+                historyEntry(actor, "member", if (done) "meeting.approved" else "meeting.approval", group.name, listOf(now.date)))
+        }.await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** Someone in the group asks for a correction ([text]) before the meeting is approved. */
+    suspend fun askCorrection(orgId: String, group: Group, meetingId: String, by: String, text: String, actor: Actor): ActionResult = try {
+        val ref = meetings(orgId, group.id).document(meetingId)
+        db.runTransaction { tx ->
+            val now = read(meetingId, tx.get(ref).data.orEmpty())
+            val all = now.corrections + Correction(Correction.newId(), by, actor.email, text.trim())
+            tx.update(ref, mapOf("corrections" to all.map { writeCorrection(it) }) + stamp(actor))
+            tx.set(db.collection("organizations/$orgId/auditLog").document(),
+                historyEntry(actor, "member", "meeting.correction", group.name, listOf(now.date)))
+        }.await()
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
@@ -197,33 +335,56 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     fun newId(orgId: String, groupId: String): String = meetings(orgId, groupId).document().id
 
     internal companion object {
+        fun stamp(actor: Actor): Map<String, Any> = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+
+        fun writeCorrection(c: Correction): Map<String, Any?> = mapOf("id" to c.id, "by" to c.by, "byEmail" to c.byEmail, "text" to c.text, "done" to c.done)
+
+        fun writeDecision(d: Decision): Map<String, Any?> = mapOf("id" to d.id, "text" to d.text, "agendaItem" to d.agendaItem, "how" to d.how,
+            "proposedBy" to d.proposedBy, "secondedBy" to d.secondedBy, "inFavour" to d.inFavour, "against" to d.against,
+            "abstained" to d.abstained, "shared" to d.shared)
+
         fun write(m: Meeting): Map<String, Any?> = mapOf(
             "date" to m.date, "time" to m.time, "kind" to m.kind, "held" to m.held,
             "title" to m.title, "place" to m.place, "agenda" to m.agenda,
-            "present" to m.present, "guests" to m.guests, "decisions" to m.decisions, "minutes" to m.minutes,
+            "present" to m.present, "guests" to m.guests, "decisions" to m.decisions.map { writeDecision(it) }, "minutes" to m.minutes,
             "followUps" to m.followUps.map { mapOf("id" to it.id, "what" to it.what, "who" to it.who, "due" to it.due, "done" to it.done) },
-            "official" to m.official, "link" to m.link, "audience" to m.audience, "total" to m.total
+            "official" to m.official, "link" to m.link, "audience" to m.audience, "total" to m.total,
+            "number" to m.number, "endTime" to m.endTime, "chair" to m.chair, "late" to m.late, "apologies" to m.apologies,
+            "closingNote" to m.closingNote, "status" to m.status, "approvers" to m.approvers, "approvalsNeeded" to m.approvalsNeeded,
+            "approvals" to m.approvals, "corrections" to m.corrections.map { writeCorrection(it) }
         )
 
-        /** What [m] shares with everyone: never the minutes or the follow-ups. */
-        fun sharedOf(m: Meeting, group: Group, presentNames: List<String>) = SharedMeeting(m.id, group.id, group.name, m.date, m.time,
-            m.kind, m.title, m.place, presentNames, m.total, m.decisions)
+        /**
+         * What [m] shares with everyone: who came by name ([presentNames]) at once; the decisions
+         * it shares and its minutes for those outside ([minutes]) only once approved.
+         */
+        fun sharedOf(m: Meeting, group: Group, presentNames: List<String>, minutes: List<String>) = SharedMeeting(m.id, group.id, group.name,
+            m.date, m.time, m.kind, m.title, m.place, presentNames, m.total,
+            if (m.approved) m.decisions.filter { it.shared }.map { it.text } else emptyList(), m.number, m.approved,
+            if (m.approved) minutes else emptyList())
 
         fun writeShared(s: SharedMeeting): Map<String, Any?> = mapOf(
             "groupId" to s.groupId, "groupName" to s.groupName, "audience" to Meeting.EVERYONE,
             "date" to s.date, "time" to s.time, "kind" to s.kind, "title" to s.title, "place" to s.place,
-            "present" to s.present, "total" to s.total, "decisions" to s.decisions
+            "present" to s.present, "total" to s.total, "decisions" to s.decisions,
+            "number" to s.number, "approved" to s.approved, "minutes" to s.minutes
         )
 
         fun readShared(id: String, d: Map<String, Any?>): SharedMeeting {
             fun strings(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<String>()
             return SharedMeeting(id, d["groupId"] as? String ?: "", d["groupName"] as? String ?: "", d["date"] as? String ?: "",
                 d["time"] as? String ?: "", d["kind"] as? String ?: Meeting.ORDINARY, d["title"] as? String ?: "",
-                d["place"] as? String ?: "", strings(d["present"]), (d["total"] as? Number)?.toInt() ?: 0, strings(d["decisions"]))
+                d["place"] as? String ?: "", strings(d["present"]), (d["total"] as? Number)?.toInt() ?: 0, strings(d["decisions"]),
+                d["number"] as? String ?: "",
+                // Shared before approval existed: what was shared then had been decided.
+                d["approved"] as? Boolean ?: true,
+                strings(d["minutes"]))
         }
 
         fun read(id: String, d: Map<String, Any?>): Meeting {
             fun strings(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<String>()
+            fun maps(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
+            fun int(v: Any?) = (v as? Number)?.toInt() ?: 0
             return Meeting(
                 id = id,
                 date = d["date"] as? String ?: "",
@@ -236,9 +397,20 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 agenda = strings(d["agenda"]),
                 present = strings(d["present"]),
                 guests = strings(d["guests"]),
-                decisions = strings(d["decisions"]),
+                // Decisions written before they had parts were their words alone, agreed.
+                decisions = (d["decisions"] as? List<*>).orEmpty().mapIndexedNotNull { index, v ->
+                    when (v) {
+                        is String -> Decision("d$index", v)
+                        is Map<*, *> -> (v["id"] as? String)?.let {
+                            Decision(it, v["text"] as? String ?: "", (v["agendaItem"] as? Number)?.toInt() ?: -1,
+                                v["how"] as? String ?: Decision.BY_ALL, v["proposedBy"] as? String ?: "", v["secondedBy"] as? String ?: "",
+                                int(v["inFavour"]), int(v["against"]), int(v["abstained"]), v["shared"] as? Boolean ?: true)
+                        }
+                        else -> null
+                    }
+                },
                 minutes = d["minutes"] as? String ?: "",
-                followUps = (d["followUps"] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>().mapNotNull { f ->
+                followUps = maps(d["followUps"]).mapNotNull { f ->
                     (f["id"] as? String)?.let {
                         FollowUp(it, f["what"] as? String ?: "", f["who"] as? String ?: "", f["due"] as? String ?: "", f["done"] == true)
                     }
@@ -246,7 +418,23 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 official = d["official"] as? Boolean ?: true,
                 link = d["link"] as? String ?: "",
                 audience = d["audience"] as? String ?: Meeting.ONLY_GROUP,
-                total = (d["total"] as? Number)?.toInt() ?: 0
+                total = int(d["total"]),
+                number = d["number"] as? String ?: "",
+                endTime = d["endTime"] as? String ?: "",
+                chair = d["chair"] as? String ?: "",
+                late = strings(d["late"]),
+                apologies = strings(d["apologies"]),
+                closingNote = d["closingNote"] as? String ?: "",
+                // Recorded before approval existed: taken as approved.
+                status = d["status"] as? String ?: Meeting.APPROVED,
+                approvers = strings(d["approvers"]),
+                approvalsNeeded = int(d["approvalsNeeded"]),
+                approvals = strings(d["approvals"]),
+                corrections = maps(d["corrections"]).mapNotNull { c ->
+                    (c["id"] as? String)?.let {
+                        Correction(it, c["by"] as? String ?: "", c["byEmail"] as? String ?: "", c["text"] as? String ?: "", c["done"] == true)
+                    }
+                }
             )
         }
     }

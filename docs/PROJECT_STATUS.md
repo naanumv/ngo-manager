@@ -512,6 +512,25 @@ Working name "NGO Manager"; the final visible name is still open.
      with the kept ones marked; others see the shared minutes only. Releasing a kept decision
      later needs no new approval (only who sees it changes); changing its words after approval
      sends it for approval again.
+     BUILT 2026-10-26 (this build, first half of Build B): the group set-up's Meetings part (who
+     chairs and who takes the minutes, from the group's positions and organisation positions it
+     uses; both record its meetings: groups keep "recorders" and "recorderPositions" flat for the
+     rules; how meetings are approved: most of the group / a place / none; who official meetings
+     are usually shared with; the minutes template). Minutes (data/Minutes.kt, MinutesScreens):
+     parts on/off, in order, with headings, and sentences with [words] filled in; the default in
+     the app's language; a live preview on a sample meeting of the group's people; read in the
+     app, copied or shared. Meetings: number (2026/01), began and ended, who chaired (from those
+     present who may chair), late, apologies (absent worked out), decisions as their own page
+     (agenda item, words, by vote with proposer, seconder and counts / everyone agreed / most
+     agreed, share or keep), notes for the group only, closing note; draft -> sent for approval
+     -> approved (approvals counted in the rules; recording cannot approve; a group with no
+     approval is approved as recorded); corrections asked by the group's people; changing what
+     was approved sends it back; others see who came at once, and the shared decisions and the
+     minutes for outside once approved. People with access: correct an email, or remove one
+     added by mistake (rules allow deleting a non-owner entry, not one's own; history says it).
+     STILL TO BUILD (Build B, second half): running a meeting live: only a chair starts it and
+     chairs it; live attendance seen by the group; handing over the chair; votes on phones
+     (named or secret, the group's usual set in its set-up); the end-of-meeting check.
      BUILD B (next): a "Meetings" part of the group set-up: who can chair, who takes the minutes,
      how minutes are approved (a chosen position, or most of the group), votes named or secret.
      Running a meeting in the app: only a chair can start it, and who starts it chairs it (other

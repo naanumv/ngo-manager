@@ -165,6 +165,46 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     }
 
     /**
+     * Takes away an entry added by mistake (a wrong or made-up email) completely, not just turned
+     * off; the history says who removed it. (Someone who really used the app is turned off
+     * instead, so their record stays.)
+     */
+    suspend fun remove(orgId: String, email: String, actor: Actor): ActionResult = try {
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        val org = db.document("organizations/$orgId")
+        db.batch()
+            .delete(org.collection("accounts").document(email))
+            .set(org.collection("auditLog").document(), historyEntry(actor, "member", "access.removed", email))
+            .commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /**
+     * Moves [entry]'s access (position, permissions, owner or not) to the email it should have
+     * been, [correct], in one step: the wrong one is taken away and the right one added.
+     */
+    suspend fun correct(orgId: String, entry: AccessEntry, correct: String, actor: Actor): ActionResult = try {
+        val email = AccessInput.cleanEmail(correct)
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        val org = db.document("organizations/$orgId")
+        db.batch()
+            .set(org.collection("accounts").document(email), mapOf(
+                "email" to email, "active" to entry.active, "owner" to entry.owner,
+                "permissions" to entry.permissions, "position" to entry.position, "extras" to entry.extras.orEmpty(),
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+            ))
+            .delete(org.collection("accounts").document(entry.email))
+            .set(org.collection("auditLog").document(), historyEntry(actor, "member", "access.corrected", entry.email, listOf(email)))
+            .also { SignInList.add(it, orgId, email, db) }
+            .commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /**
      * Gives app access to many people at once (members chosen in Members), with no permissions:
      * they can sign in and see their own details. People who already have access are left as they
      * are. Saved in groups of up to [BATCH] (the database's limit is 500 writes at once), each

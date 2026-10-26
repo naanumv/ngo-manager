@@ -243,7 +243,8 @@ fun SignedInArea(
                     stringResource(R.string.home_latest_met, Dates.shown(l.date)),
                     if (l.total > 0) stringResource(R.string.meeting_present_count, l.present, l.total)
                     else pluralStringResource(R.plurals.meeting_present_only, l.present, l.present),
-                    pluralStringResource(R.plurals.meeting_decisions_count, l.decisions, l.decisions)
+                    if (l.approved) pluralStringResource(R.plurals.meeting_decisions_count, l.decisions, l.decisions)
+                    else stringResource(R.string.meeting_minutes_to_follow)
                 ).joinToString(". ")) { backFromTool = null; groupsStart = l.groupId to l.meetingId; tool = TOOL_GROUPS }
             },
             focusTool = backFromTool,

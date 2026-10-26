@@ -182,7 +182,13 @@ fun AccessEditScreen(
     onOpenMember: (() -> Unit)? = null,
     /** What Back says when this was opened from a member's page. */
     backText: String? = null,
-    groups: List<Group> = emptyList()
+    groups: List<Group> = emptyList(),
+    /**
+     * For an email added by mistake (a wrong or made-up address): move its access to the right
+     * email, or remove it completely. Null where not allowed (owners, oneself, without Manage access).
+     */
+    onCorrect: ((String) -> Unit)? = null,
+    onRemove: (() -> Unit)? = null
 ) {
     var position by rememberSaveable { mutableStateOf(existing?.position.orEmpty()) }
     // Said once a position has ticked its permissions, so nobody is surprised by the change.
@@ -310,6 +316,9 @@ fun AccessEditScreen(
             Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
             }
+            if (existing != null && onCorrect != null && onRemove != null) {
+                AddedByMistake(existing, everyone, groups.filter { g -> g.people.any { it.email == existing.email } }, busy, onCorrect, onRemove)
+            }
         }
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false)
@@ -317,6 +326,71 @@ fun AccessEditScreen(
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(backText ?: stringResource(R.string.back_to_people))
+        }
+    }
+}
+
+/**
+ * An email added by mistake: corrected (its access moves to the right email) or removed
+ * completely. Not while it is added by hand to a group ([inGroups]): it is taken out there first,
+ * so no group is left holding an email that has gone.
+ */
+@Composable
+private fun AddedByMistake(
+    entry: AccessEntry,
+    everyone: List<AccessEntry>,
+    inGroups: List<Group>,
+    busy: Boolean,
+    onCorrect: (String) -> Unit,
+    onRemove: () -> Unit
+) {
+    var correcting by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
+    var correct by rememberSaveable { mutableStateOf("") }
+    var correctError by remember { mutableStateOf<Int?>(null) }
+    val focus = remember { InputFocus() }
+    SectionTitle(stringResource(R.string.access_mistake_heading))
+    Section {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (inGroups.isNotEmpty()) {
+                Text(stringResource(R.string.access_mistake_in_groups, inGroups.joinToString(", ") { it.name }),
+                    style = MaterialTheme.typography.bodyLarge)
+                return@Column
+            }
+            Text(stringResource(R.string.access_mistake_help), style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            when {
+                correcting -> {
+                    TextInput(correct, { correct = it; correctError = null }, stringResource(R.string.access_correct_label),
+                        kind = InputKind.Email, error = correctError?.let { stringResource(it) }, enabled = !busy, focus = focus)
+                    Button(onClick = {
+                        correctError = AccessInput.emailProblem(correct, everyone)
+                        if (correctError != null) focus.request() else onCorrect(AccessInput.cleanEmail(correct))
+                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.access_correct_button))
+                    }
+                    OutlinedButton(onClick = { correcting = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+                removing -> {
+                    StatusText(stringResource(R.string.access_remove_confirm, entry.email), isError = true)
+                    Button(onClick = onRemove, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.access_remove_yes))
+                    }
+                    OutlinedButton(onClick = { removing = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.access_remove_no))
+                    }
+                }
+                else -> {
+                    OutlinedButton(onClick = { correcting = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.access_correct))
+                    }
+                    OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.access_remove))
+                    }
+                }
+            }
         }
     }
 }

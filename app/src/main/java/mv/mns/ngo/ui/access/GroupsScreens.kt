@@ -187,6 +187,21 @@ fun GroupPage(
     val nameFocus = remember { InputFocus() }
     val reach = limit(draft.parent)
     val limitReason = stringResource(R.string.group_limit_reason)
+    var editingTemplate by rememberSaveable { mutableStateOf(false) }
+
+    if (editingTemplate) {
+        BackHandler { editingTemplate = false }
+        // The preview uses the group's own people: those added and those in by position.
+        val sampleNames = draft.people.map { it.name } + draft.byPosition(holders).map { it.name }
+        // Left as the default, it stays the default (and follows the app's language).
+        val default = mv.mns.ngo.ui.meetings.defaultMinutesTemplate()
+        mv.mns.ngo.ui.meetings.MinutesTemplatePage(mv.mns.ngo.ui.meetings.minutesTemplateOf(draft.minutesTemplate),
+            draft.name.ifBlank { stringResource(R.string.groups_add) }, sampleNames,
+            onDone = { draft = draft.copy(minutesTemplate = it.takeIf { t -> t != default }); editingTemplate = false },
+            onDefault = { draft = draft.copy(minutesTemplate = null); editingTemplate = false },
+            onCancel = { editingTemplate = false })
+        return
+    }
 
     editingPosition?.let { position ->
         BackHandler { editingPosition = null }
@@ -198,7 +213,7 @@ fun GroupPage(
             },
             onRemove = {
                 draft = draft.copy(positions = draft.positions.filter { it.id != position.id },
-                    people = draft.people.map { if (it.position == position.id) it.copy(position = null) else it })
+                    people = draft.people.map { if (it.position == position.id) it.copy(position = null) else it }).withoutPlace(position.id)
                 editingPosition = null
             },
             onCancel = { editingPosition = null })
@@ -339,7 +354,8 @@ fun GroupPage(
             Section {
                 MultiDropDownChoice(stringResource(R.string.group_org_positions), orgPositions.map { it.id to it.name },
                     draft.orgPositions.toSet(), enabled = edit) { picked ->
-                    draft = draft.copy(orgPositions = orgPositions.map { it.id }.filter { it in picked })
+                    val kept = orgPositions.map { it.id }.filter { it in picked }
+                    draft = (draft.orgPositions - kept.toSet()).fold(draft.copy(orgPositions = kept)) { g, gone -> g.withoutPlace(gone) }
                 }
                 usedOrgPositions.forEach { position -> key(position.id) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -425,9 +441,41 @@ fun GroupPage(
                 CheckRow(stringResource(R.string.group_share_title), stringResource(R.string.group_share_help), draft.shareWithParent, edit) {
                     draft = draft.copy(shareWithParent = it)
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            if (meetingsOn) {
+        }
+
+        // How its meetings run: who chairs, who takes the minutes, how they are approved, who
+        // sees them, and how the minutes are written.
+        if (meetingsOn) {
+            // The places someone holds in the group: its own positions and the organisation's it uses.
+            val places = draft.positions.map { it.id to it.name } + orgPositions.filter { it.id in draft.orgPositions }.map { it.id to it.name }
+            SectionTitle(stringResource(R.string.group_meetings_heading))
+            Section {
+                if (places.isEmpty()) {
+                    Text(stringResource(R.string.group_meetings_no_places), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+                } else {
+                    MultiDropDownChoice(stringResource(R.string.group_chairs), places, draft.chairs.toSet(), enabled = edit) { picked ->
+                        draft = draft.copy(chairs = places.map { it.first }.filter { it in picked })
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    MultiDropDownChoice(stringResource(R.string.group_minute_takers), places, draft.minuteTakers.toSet(), enabled = edit) { picked ->
+                        draft = draft.copy(minuteTakers = places.map { it.first }.filter { it in picked })
+                    }
+                    Text(stringResource(R.string.group_recorders_help), style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DropDownChoice(stringResource(R.string.group_approval), listOf(Group.MOST to stringResource(R.string.group_approval_most),
+                    Group.NO_APPROVAL to stringResource(R.string.group_approval_none)) +
+                    places.map { (id, name) -> id to stringResource(R.string.group_approval_by, name) }, draft.approval, edit) {
+                    draft = draft.copy(approval = it)
+                }
+                Text(stringResource(when (draft.approval) {
+                    Group.MOST -> R.string.group_approval_most_help
+                    Group.NO_APPROVAL -> R.string.group_approval_none_help
+                    else -> R.string.group_approval_by_help
+                }), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 // Each official meeting starts with this and may choose otherwise; the line under
                 // it says what the choice does.
                 DropDownChoice(stringResource(R.string.group_meetings_audience), audienceChoices(), draft.meetingsAudience, edit) {
@@ -436,6 +484,9 @@ fun GroupPage(
                 Text(stringResource(if (draft.meetingsAudience == Meeting.EVERYONE) R.string.group_meetings_audience_everyone_help
                     else R.string.group_meetings_audience_group_help), style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+            }
+            OutlinedButton(onClick = { editingTemplate = true }, enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(if (draft.minutesTemplate == null) R.string.group_minutes_template_default else R.string.group_minutes_template_own))
             }
         }
 
