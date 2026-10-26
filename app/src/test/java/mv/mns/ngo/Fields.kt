@@ -152,5 +152,6 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.classicItem(text: String): 
 
 /** A drop-down said as one, "Field: choice" (see ChoiceButton). */
 fun dropDownNamed(label: String) = androidx.compose.ui.test.SemanticsMatcher("drop-down \"$label\"") { node ->
-    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.any { it.startsWith("$label: ") } == true
+    node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }
+        ?.any { it.startsWith("$label: ") } == true
 } and androidx.compose.ui.test.hasClickAction()
