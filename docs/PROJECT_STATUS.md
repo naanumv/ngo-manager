@@ -498,12 +498,20 @@ Working name "NGO Manager"; the final visible name is still open.
      Still to come for groups: positions inside a group (today's positions are the executive
      committee's), category-based groups (everyone in a member category, with its default
      permissions; who may vote or attend which meetings, with Meetings).
+   NEXT BUILD (owner agreed 2026-10-26): refuse an unregistered account before it is signed in
+     (proposal 1 below): a lookup keyed by the email's fingerprint, readable one at a time and never
+     listable, kept up to date whenever access is given, changed or removed, and for platform admins.
    Proposed (owner raised 2026-10-26, to agree): (1) refuse an unregistered Google account before
      it is signed in, with a lookup by email that cannot be listed; (2) the Google sign-in screen's
      app name, logo, privacy policy and terms links are set in Google Cloud (OAuth branding) with a
      hosted privacy policy (also needed for Google Play); (3) an in-app translation review for
      platform admins: Dhivehi texts changed in the app, stored in the database and used at once,
      with their history, so no build is needed for a wording fix.
+     Design discussed (owner, 2026-10-26: the app must not get slower or use up the free reads):
+     the changed texts are one small file with a version number; the app checks the number once
+     when it starts (piggybacking on what it already reads), downloads the file only when the
+     number changed, keeps it on the phone, and every screen reads texts from memory as now, so
+     screens are no slower and reads stay near zero. Not yet agreed.
    Next (agreed order): groups, then Meetings,
      Finance, Plans, and the annual report module. Positions stays a Compose page (a few rows).
    Known limits: answers outside the members list are read for every member while a filter or the
