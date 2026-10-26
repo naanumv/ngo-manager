@@ -497,6 +497,34 @@ describe("groups", () => {
     await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/groups/assembly/meetings/agm`)));
   });
 
+  it("what a group shares of a meeting is read by everyone in the organisation, and written only by the group with the meeting", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [member.email] }));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["meetings.record"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["people.view", "meetings.record"] });
+    });
+    const summary = (person) => ({ groupId: "edu", groupName: "Education committee", audience: "@all", date: "2026-10-27",
+      present: ["Aminath"], total: 5, decisions: ["Hold a camp"], ...stamp(person) });
+    // Shared in the same step as the meeting.
+    const db = as(member);
+    const batch = writeBatch(db);
+    batch.set(doc(db, `organizations/${ORG}/groups/edu/meetings/m1`), { date: "2026-10-27", present: [], decisions: ["Hold a camp"], ...stamp(member) });
+    batch.set(doc(db, `organizations/${ORG}/sharedMeetings/m1`), summary(member));
+    await assertSucceeds(batch.commit());
+    // Not for a meeting that does not exist, and not by someone outside the group.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/sharedMeetings/m9`), summary(member)));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/sharedMeetings/m1`), summary(treasurer)));
+    // Everyone in the organisation reads it (but not the meeting itself); strangers do not.
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/sharedMeetings/m1`)));
+    await assertSucceeds(getDocs(query(collection(as(owner), `organizations/${ORG}/sharedMeetings`), where("groupId", "==", "edu"))));
+    await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
+    await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/sharedMeetings/m1`)));
+    // Taken back only by the group.
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/sharedMeetings/m1`)));
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/sharedMeetings/m1`)));
+  });
+
   it("holding a group's organisation position puts someone in it", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

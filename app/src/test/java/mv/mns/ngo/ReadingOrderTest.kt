@@ -154,7 +154,7 @@ class ReadingOrderTest {
         val exec = mv.mns.ngo.data.Group("g1", "Executive committee", positions = listOf(mv.mns.ngo.data.GroupPosition("p1", "Chair")),
             people = listOf(mv.mns.ngo.data.GroupPerson("m:1", "Aminath", "1", "a@bvism.mv", "p1")))
         mv.mns.ngo.ui.access.GroupPage(exec, listOf(exec), emptyList(), topAllowed = true, limit = { null },
-            people = emptyList(), watchers = listOf("a@bvism.mv" to "a@bvism.mv"), canChange = true, busy = false, notice = null,
+            people = emptyList(), watchers = listOf("a@bvism.mv" to "a@bvism.mv"), busy = false, notice = null,
             onSave = {}, onCancel = {})
     }
 

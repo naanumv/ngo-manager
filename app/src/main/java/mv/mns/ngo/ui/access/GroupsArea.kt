@@ -29,6 +29,12 @@ import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.data.PositionsSource
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.StatusText
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 
 /**
  * Who may change [group] (null: a new group) set up by [parent], as the database rules decide:
@@ -43,15 +49,18 @@ internal fun canChangeGroup(membership: Membership, email: String, group: Group?
 }
 
 /**
- * Groups (Home -> Groups): the organisation's committees and teams as a ladder, and one group's
- * page. Loads what choosing people needs, as far as this person may see it: the members register,
- * people with access, and which member each email belongs to.
+ * Groups (Home -> Committees and teams): the organisation's committees and teams as a ladder, one
+ * group's page (the same for everyone), who is in it, its meetings, and, for those who may, its
+ * set-up form. Loads what choosing people needs, as far as this person may see it: the members
+ * register, people with access, and which member each email belongs to. [start]: a group and one
+ * of its meetings to open at once (from Home).
  */
 @Composable
 fun GroupsArea(
     membership: Membership,
     actor: Actor,
     onBack: () -> Unit,
+    start: Pair<String, String>? = null,
     source: GroupsSource = GroupsSource(),
     access: AccessSource = AccessSource(),
     people: PeopleSource = PeopleSource(),
@@ -61,7 +70,7 @@ fun GroupsArea(
     val orgId = membership.orgId
     val canSeeAccess = membership.can(Permission.ViewAccess.id) || membership.can(Permission.ManageAccess.id)
     val canListMembers = membership.can(Permission.ListPeople.id)
-    var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
+    var groups by remember { mutableStateOf<List<Group>?>(null) }
     var everyone by remember { mutableStateOf<List<AccessEntry>>(emptyList()) }
     var register by remember { mutableStateOf<List<Person>>(emptyList()) }
     var links by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -69,8 +78,14 @@ fun GroupsArea(
     // Who holds which position, now and before: readable by everyone in the organisation, so a
     // member sees who is in a committee by their position (People with access is not theirs to read).
     var holders by remember { mutableStateOf(OfficeHolders()) }
-    var open by remember { mutableStateOf<String?>(null) }
+    // The group open (or [NEW]), and what of it is shown: its page, or [INSIDE_MEETINGS],
+    // [INSIDE_PEOPLE] or [INSIDE_CHANGE] (the set-up form).
+    var open by remember { mutableStateOf(start?.first) }
+    var inside by remember { mutableStateOf(if (start != null) INSIDE_MEETINGS else null) }
+    var startMeeting by remember { mutableStateOf(start?.second) }
+    // Coming back, focus returns to what was used: a group on the list, or a button of the group's page.
     var returnTo by remember { mutableStateOf<String?>(null) }
+    var groupFocus by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     val scope = rememberCoroutineScope()
@@ -81,32 +96,63 @@ fun GroupsArea(
     LaunchedEffect(orgId) { if (canSeeAccess) people.watchLinks(orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
     LaunchedEffect(orgId) { positionsSource.watchList(orgId).collect { answer -> answer.getOrNull()?.let { positions = it } } }
     LaunchedEffect(orgId) { holdersSource.watchAll(orgId).collect { answer -> answer.getOrNull()?.let { holders = it } } }
-    /** Those in [g] by holding one of its organisation positions (and not also added by hand). */
-    fun byPosition(g: Group) = holders.now.filter { it.positionId in g.orgPositions && it.email !in g.emails }
 
-    val group = groups.firstOrNull { it.id == open }
-    // This person as the groups see them: by email, and by their organisation position.
-    val me = AccessEntry(actor.email, true, membership.owner, emptyList(), position = membership.position)
-    var meetingsOf by remember { mutableStateOf<String?>(null) }
-    val meetingsGroup = groups.firstOrNull { it.id == meetingsOf }
-    if (meetingsGroup != null) {
-        mv.mns.ngo.ui.meetings.MeetingsArea(
-            orgId = orgId,
-            group = meetingsGroup,
-            // A group of all members takes attendance from the members register (for those who may list it).
-            people = if (meetingsGroup.allMembers) register.filter { it.current }.sortedBy { it.name.lowercase() }
-                    .map { GroupPerson.keyFor(it.id, null, it.name) to it.name }
-                else meetingsGroup.people.map { it.key to it.name } +
-                    byPosition(meetingsGroup).map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
-            canRecord = membership.can(Permission.RecordMeetings.id) && meetingsGroup.includes(me),
-            actor = actor,
-            onBack = { meetingsOf = null }
-        )
+    val all = groups
+    if (all == null) {
+        BackHandler(onBack = onBack)
+        Page { StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp)) }
         return
     }
-    if (open != null) {
-        val close = { returnTo = open; open = null; notice = null }
-        BackHandler(enabled = !busy, onBack = close)
+    /** Those in [g] by holding one of its organisation positions (and not also added by hand). */
+    fun byPosition(g: Group) = holders.now.filter { it.positionId in g.orgPositions && it.email !in g.emails }
+    /** Everyone in [g] with their place in it: by organisation position first, then those added. */
+    fun whoIsIn(g: Group): List<Pair<String, String?>> =
+        byPosition(g).map { h -> h.name to (positions.firstOrNull { it.id == h.positionId }?.name ?: h.position) } +
+            g.people.sortedBy { it.name.lowercase() }.map { p -> p.name to g.positions.firstOrNull { it.id == p.position }?.name }
+    fun countOf(g: Group) = if (g.allMembers) register.count { it.current } else whoIsIn(g).size
+
+    val group = all.firstOrNull { it.id == open }
+    // A group not found (from Home, a meeting of a group since removed): the list is shown.
+    LaunchedEffect(open, group == null) { if (open != null && open != NEW && group == null) { open = null; inside = null } }
+    // This person as the groups see them: by email, and by their organisation position.
+    val me = AccessEntry(actor.email, true, membership.owner, emptyList(), position = membership.position)
+    val meetingsOn = membership.has(Feature.Meetings)
+
+    if (group != null && inside == INSIDE_MEETINGS) {
+        val back = { inside = null; startMeeting = null; groupFocus = FOCUS_MEETINGS }
+        if (group.seesWork(me, all)) {
+            mv.mns.ngo.ui.meetings.MeetingsArea(
+                orgId = orgId,
+                group = group,
+                // A group of all members takes attendance from the members register (for those who may list it).
+                people = if (group.allMembers) register.filter { it.current }.sortedBy { it.name.lowercase() }
+                        .map { GroupPerson.keyFor(it.id, null, it.name) to it.name }
+                    else group.people.map { it.key to it.name } +
+                        byPosition(group).map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
+                canRecord = membership.can(Permission.RecordMeetings.id) && group.includes(me),
+                actor = actor,
+                startMeeting = startMeeting,
+                onBack = back
+            )
+        } else {
+            // Outside the group: only what it has shared with everyone.
+            mv.mns.ngo.ui.meetings.SharedMeetingsArea(orgId, group, startMeeting, onBack = back)
+        }
+        return
+    }
+    if (group != null && inside == INSIDE_PEOPLE) {
+        val back = { inside = null; groupFocus = FOCUS_PEOPLE }
+        BackHandler(onBack = back)
+        GroupPeoplePage(group, whoIsIn(group), onBack = back)
+        return
+    }
+    val canChange = canChangeGroup(membership, actor.email, group, group?.parent, all)
+    if (open == NEW || (group != null && inside == INSIDE_CHANGE && canChange)) {
+        val cancel = {
+            notice = null
+            if (group == null) open = null else { inside = null; groupFocus = FOCUS_CHANGE }
+        }
+        BackHandler(enabled = !busy, onBack = cancel)
         val emailOf = links.entries.associate { (email, member) -> member to email }
         // Current members from the register (with their email when they use the app), then
         // people with access who are not in the register.
@@ -116,61 +162,80 @@ fun GroupsArea(
         val candidates = (fromRegister + fromAccess).sortedBy { it.name.lowercase() }
         val names = register.associate { it.id to it.name }
         val topAllowed = membership.can(Permission.ManageOrganisation.id)
-        val below = group?.let { Group.withBelow(it.id, groups) }.orEmpty()
-        val above = groups.filter { !it.closed && it.id !in below && (topAllowed || actor.email in it.emails) }
+        val below = group?.let { Group.withBelow(it.id, all) }.orEmpty()
+        val above = all.filter { !it.closed && it.id !in below && (topAllowed || actor.email in it.emails) }
         // Keyed by the group, so opening another group starts from that group's own record.
         key(open) { GroupPage(
             existing = group,
-            all = groups,
+            all = all,
             aboveOptions = above,
             topAllowed = topAllowed,
-            limit = { parent -> parent?.let { p -> groups.firstOrNull { it.id == p }?.reach(positions) } },
+            limit = { parent -> parent?.let { p -> all.firstOrNull { it.id == p }?.reach(positions) } },
             people = candidates,
             watchers = everyone.filter { it.active }.map { e -> e.email to (links[e.email]?.let { names[it] }?.let { n -> "$n, ${e.email}" } ?: e.email) },
-            canChange = canChangeGroup(membership, actor.email, group, group?.parent ?: above.firstOrNull()?.id, groups) ||
-                (group == null && topAllowed),
             busy = busy,
             notice = notice,
             onSave = { saved ->
                 busy = true
                 notice = null
                 scope.launch {
-                    when (val result = source.save(orgId, saved, groups, everyone, positions, actor, membership.can(Permission.ManageAccess.id))) {
+                    when (val result = source.save(orgId, saved, all, everyone, positions, actor, membership.can(Permission.ManageAccess.id))) {
                         ActionResult.Done -> {
                             notice = Notice(if (saved.closed && group?.closed != true) R.string.group_closed else R.string.group_saved, isError = false)
-                            returnTo = saved.id
-                            open = null
+                            // Back on the group's own page, where the notice is said.
+                            open = saved.id
+                            inside = null
+                            groupFocus = null
                         }
                         is ActionResult.Problem -> notice = Notice(result.message)
                     }
                     busy = false
                 }
             },
-            onCancel = close,
-            orgPositions = positions.filter { p -> groups.none { it.id != group?.id && p.id in it.orgPositions } },
+            onCancel = cancel,
+            orgPositions = positions.filter { p -> all.none { it.id != group?.id && p.id in it.orgPositions } },
             holdersOf = { id -> holders.now.filter { it.positionId == id }.map { it.name } },
+            countOf = ::countOf,
+            meetingsOn = meetingsOn,
             positionPast = group?.let { g ->
                 holders.past.filter { it.positionId in g.orgPositions }
                     .map { PastPerson(it.name, it.memberId, it.email, it.position, it.from, it.to) }
-            }.orEmpty(),
-            onMeetings = group?.takeIf { membership.has(Feature.Meetings) && it.seesWork(me, groups) }?.let { g -> { meetingsOf = g.id } }
+            }.orEmpty()
         ) }
+        return
+    }
+    if (group != null) {
+        val back = { returnTo = group.id; open = null; inside = null; notice = null; groupFocus = null }
+        BackHandler(onBack = back)
+        GroupView(
+            group = group,
+            all = all,
+            count = countOf(group),
+            mine = group.includes(me),
+            notice = notice,
+            meetingsOn = meetingsOn,
+            focusId = groupFocus,
+            onMeetings = if (meetingsOn) ({ notice = null; inside = INSIDE_MEETINGS }) else null,
+            onPeople = { notice = null; inside = INSIDE_PEOPLE },
+            onChange = if (canChange) ({ notice = null; inside = INSIDE_CHANGE }) else null,
+            onBack = back
+        )
         return
     }
     BackHandler(onBack = onBack)
     GroupsScreen(
-        groups = groups,
+        groups = all,
         canAdd = membership.can(Permission.ManageOrganisation.id) ||
-            (membership.can(Permission.ManageGroups.id) && groups.any { !it.closed && actor.email in it.emails }),
+            (membership.can(Permission.ManageGroups.id) && all.any { !it.closed && actor.email in it.emails }),
         notice = notice,
         returnTo = returnTo,
         onAdd = { notice = null; open = NEW },
-        onOpen = { notice = null; open = it.id },
+        onOpen = { notice = null; groupFocus = null; open = it.id },
         onBack = onBack,
-        countOf = { g -> if (g.allMembers) register.count { it.current } else g.people.size + byPosition(g).size },
+        countOf = ::countOf,
         // The set-up words are for those who set groups up; members just find their groups.
         forManagers = canSeeGroupsSetup(membership),
-        mine = groups.filter { it.includes(me) }.map { it.id }.toSet()
+        mine = all.filter { it.includes(me) }.map { it.id }.toSet()
     )
 }
 
@@ -179,3 +244,6 @@ internal fun canSeeGroupsSetup(m: Membership) = m.can(Permission.ManageOrganisat
 
 /** [GroupsArea]'s marker for a group being added. */
 private const val NEW = "@new"
+private const val INSIDE_MEETINGS = "meetings"
+private const val INSIDE_PEOPLE = "people"
+private const val INSIDE_CHANGE = "change"

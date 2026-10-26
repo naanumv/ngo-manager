@@ -85,7 +85,10 @@ object Conditions {
         return ty - by - if (tm < bm || (tm == bm && td < bd)) 1 else 0
     }
 
-    fun today(): String = Calendar.getInstance().let {
+    fun today(): String = daysAgo(0)
+
+    /** The date [days] days before today, "2026-09-26". */
+    fun daysAgo(days: Int): String = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -days) }.let {
         "%04d-%02d-%02d".format(java.util.Locale.ROOT, it.get(Calendar.YEAR), it.get(Calendar.MONTH) + 1, it.get(Calendar.DAY_OF_MONTH))
     }
 }

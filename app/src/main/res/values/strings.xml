@@ -70,6 +70,8 @@
     <string name="org_my_position">Your position: %1$s</string>
     <string name="org_my_groups">You serve on: %1$s</string>
     <string name="home_coming_up">Coming up</string>
+    <string name="home_latest">Latest meetings</string>
+    <string name="home_latest_met">Met on %1$s</string>
     <string name="role_owner">Owner</string>
     <string name="role_member">Member</string>
     <string name="org_access_off">Your access is turned off. Ask its admin if this is a mistake.</string>
@@ -587,7 +589,16 @@
         <item quantity="other">%d people in this group</item>
     </plurals>
     <string name="group_people_empty">Nobody yet. Add members, people with access, or someone from outside.</string>
+    <string name="group_people_by_position_only">Nobody added by hand. Those holding the organisation positions below are in it.</string>
     <string name="group_people_none_view">Nobody is listed yet.</string>
+    <string name="group_people_heading">Who is in %1$s</string>
+    <plurals name="group_who_is_in">
+        <item quantity="one">Who is in it: %d person</item>
+        <item quantity="other">Who is in it: %d people</item>
+    </plurals>
+    <string name="group_change">Change this group</string>
+    <string name="group_view_shared_everyone">Its official meetings are shared with everyone in the organisation.</string>
+    <string name="group_view_shared_group">Its meetings stay within the group.</string>
     <string name="group_no_position">In the group, no position</string>
     <string name="group_take_out">Take out of the group</string>
     <string name="group_add_people">Add people</string>
@@ -604,6 +615,11 @@
     <string name="group_back_to_group">Back to the group</string>
     <string name="group_permissions_help">Often nothing: a committee is its people. Whatever is ticked here, everyone in the group who uses the app can do. Positions can give more.</string>
     <string name="group_privacy_heading">Who sees the group\'s work</string>
+    <string name="group_meetings_audience">Official meetings are usually shared with</string>
+    <string name="group_meetings_audience_group_help">Its official meetings stay with the group and those who watch it. Each meeting can still choose otherwise.</string>
+    <string name="group_meetings_audience_everyone_help">Once an official meeting is held, everyone in the organisation sees when it was, who came and the decisions. The minutes stay with the group. Each meeting can still choose otherwise.</string>
+    <string name="meeting_audience_group">Only this group</string>
+    <string name="meeting_audience_everyone">Everyone in the organisation</string>
     <string name="group_monitors">Also seen by (monitors)</string>
     <string name="group_share_title">Share our work with the group above</string>
     <string name="group_share_help">The group\'s meetings, decisions and documents are its own; ticked, the group that set it up sees them too.</string>
@@ -634,6 +650,8 @@
         <item quantity="other">%d meetings</item>
     </plurals>
     <string name="meetings_none">No meetings recorded yet.</string>
+    <string name="meetings_shared_intro">What %1$s has shared with everyone.</string>
+    <string name="meetings_shared_none">Nothing shared yet.</string>
     <string name="meeting_add">Record a meeting</string>
     <string name="meeting_plan">Plan a meeting (notice)</string>
     <string name="meeting_plan_heading">Coming meeting of %1$s</string>
@@ -645,6 +663,16 @@
     <string name="meeting_time">Time (optional)</string>
     <string name="meeting_time_help">For example: 8:30 pm.</string>
     <string name="meeting_held">This meeting has been held</string>
+    <string name="meeting_informal">Informal</string>
+    <string name="meeting_join">Join the meeting</string>
+    <string name="meeting_official">Official or informal</string>
+    <string name="meeting_official_yes">Official meeting</string>
+    <string name="meeting_official_no">Informal meeting</string>
+    <string name="meeting_official_yes_help">Counted in the annual report, and can be shared. Called with its agenda.</string>
+    <string name="meeting_official_no_help">A working discussion: it stays inside the group and is never shared.</string>
+    <string name="meeting_audience">Who can read this meeting</string>
+    <string name="meeting_audience_group_help">Only %1$s and those who watch it can read it.</string>
+    <string name="meeting_audience_everyone_help">Once held, everyone in the organisation sees when it was, who came and the decisions. The minutes and follow-ups stay with %1$s.</string>
     <string name="meeting_held_help">Unticked, it is a notice of a coming meeting, shown on the group\'s people\'s Home. Tick it once held, to record who came, the decisions and the minutes.</string>
     <string name="meeting_quorum_met">Quorum met: %1$d present, %2$d needed.</string>
     <string name="meeting_quorum_not_met">Quorum not met: %1$d present, %2$d needed.</string>
@@ -671,7 +699,10 @@
     <string name="meeting_date">Date</string>
     <string name="meeting_title">Title (optional)</string>
     <string name="meeting_title_help">For example: Monthly meeting, Special meeting on the annual camp.</string>
-    <string name="meeting_place">Place, or online</string>
+    <string name="meeting_place">Place</string>
+    <string name="meeting_link">Online link (optional)</string>
+    <string name="meeting_link_help">For a meeting held online: the link to join it, from any service. Everyone sees a Join button.</string>
+    <string name="error_meeting_agenda">An official meeting needs its agenda. Write at least one item.</string>
     <string name="meeting_agenda">Agenda</string>
     <string name="meeting_lines_help">One per line.</string>
     <string name="meeting_attendance">Who was there</string>
@@ -685,6 +716,11 @@
     <string name="meeting_back">Back to the meetings</string>
     <string name="meeting_saved">Meeting saved.</string>
     <string name="meeting_present_count">Present: %1$d of %2$d</string>
+    <plurals name="meeting_present_only">
+        <item quantity="one">%d present</item>
+        <item quantity="other">%d present</item>
+    </plurals>
+    <string name="meeting_decision_numbered">%1$d. %2$s</string>
     <plurals name="meeting_decisions_count">
         <item quantity="one">%d decision</item>
         <item quantity="other">%d decisions</item>

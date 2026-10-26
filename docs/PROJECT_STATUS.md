@@ -433,14 +433,40 @@ Working name "NGO Manager"; the final visible name is still open.
      Membership.can and rules featureOn take a missing feature's tools away. New modules add a
      Feature entry, their permissions' prefix, and the prefix in featureOn's list.
    Noted from the owner's tests (2026-10-26), for the next builds:
-   - Groups (owner, 2026-10-26, next update): ONE group page for everyone, like Members and
-     Activities, short and smart: name, what it is for, then buttons: Meetings, "Who is in it"
-     (the people and their positions on their own page, not a long list on the group page),
-     who served before, and "Change this group" (the set-up form, with Save and Cancel) only for
-     those allowed; nothing on the group page itself is editable, so no change by a stray touch.
-     The set-up form's count says everyone (by hand and by position), not "0 people / Nobody yet".
-     Office holders refresh when positions change, not only when People with access is opened.
-     (Two holders of one position is fine: the owner's test account holds Hingaa secretary too.)
+   - Groups and meetings, agreed with the owner 2026-10-26 (from what NGOs and board apps do:
+     minutes record present / apologies / absent, chair, secretary, quorum, each decision as a
+     motion with proposer, seconder and votes; minutes are a draft until approved).
+     BUILD A (built 2026-10-26): one group page for everyone (GroupView: what it is for, where its
+     meetings go, buttons Meetings, "Who is in it: N people" (GroupPeoplePage), "Change this
+     group" only for those allowed); the set-up form (GroupPage) only behind that button, with
+     Cancel; "Who served before" only in the form (everyone's own history is in their service
+     record and letters); the form counts everyone (by hand and by position). Committees and
+     teams is on everyone's Home. Meetings: official or informal (informal is never shared; an
+     official notice needs its agenda); an online link with a "Join the meeting" button; "Who can
+     read this meeting" (only this group / everyone in the organisation), starting from the
+     group's "Official meetings are usually shared with". A held official meeting shared with
+     everyone writes organizations/{org}/sharedMeetings/{id} in the same step (when, who came by
+     name, decisions; never minutes or follow-ups); others open it from the group page or Home.
+     Home: "Coming up" and "Latest meetings" (own groups' last 60 days and the newest shared),
+     each opening the meeting itself.
+     The "0 people" seen earlier: settings/officeHolders started empty after that update and was
+     filled the first time People with access was opened; positions only change there, so it
+     stays up to date.
+     Later: a hidden group (only its people, monitors and those who set groups up see it; needs
+     the groups query split by rules); sharing with chosen groups; "the whole record" option.
+     BUILD B (next): a "Meetings" part of the group set-up: who can chair, who takes the minutes,
+     how minutes are approved (a chosen position, or most of the group), votes named or secret.
+     Running a meeting in the app: only a chair can start it, and who starts it chairs it (other
+     chairs get no controls); the chair calls names and marks present / apologies / absent, seen
+     live by everyone in the group (they ask for a correction if wrong); the chair hands the
+     chair to another allowed person present (like a president to the vice); votes opened by the
+     chair about an agenda item (or a few words), only those marked present vote on their phones,
+     named or secret, result into the record; each decision "share" or "keep within the group";
+     ending the meeting puts "met on .., from .. to .., 7 of 9 present, minutes to follow" on
+     Home of those allowed; minutes written by the app from the record (template; the owner will
+     send BVISM's real minutes), tidied by the secretary, read by the group as a draft (ask for a
+     correction), approved, then the shared parts published. Video calls in the app only later,
+     after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
      step (done in chat) and let the owner try it.

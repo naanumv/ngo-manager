@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -124,7 +125,11 @@ fun SignedInArea(
     var groupsOfMine by remember { mutableStateOf<List<mv.mns.ngo.data.Group>>(emptyList()) }
     // "You serve on" names committees and teams; a group of all members is not one you serve on.
     val myGroups = groupsOfMine.filter { !it.allMembers }.map { it.name }
-    var coming by remember { mutableStateOf<List<mv.mns.ngo.data.ComingMeeting>>(emptyList()) }
+    // Their groups' meetings of late and to come, and the newest shared with everyone (for Home).
+    var recent by remember { mutableStateOf<List<mv.mns.ngo.data.GroupMeeting>>(emptyList()) }
+    var sharedLatest by remember { mutableStateOf<List<mv.mns.ngo.data.SharedMeeting>>(emptyList()) }
+    // A group and one of its meetings to open in Committees and teams (from Home).
+    var groupsStart by remember { mutableStateOf<Pair<String, String>?>(null) }
     LaunchedEffect(current?.orgId, current?.position) {
         myPosition = null
         val position = current?.position ?: return@LaunchedEffect
@@ -138,14 +143,23 @@ fun SignedInArea(
         }
     }
     LaunchedEffect(current?.orgId, groupsOfMine.map { it.id }) {
-        coming = emptyList()
+        recent = emptyList()
         val m = current ?: return@LaunchedEffect
         if (!m.has(mv.mns.ngo.data.Feature.Meetings) || groupsOfMine.isEmpty()) return@LaunchedEffect
-        val today = mv.mns.ngo.data.Conditions.today()
-        kotlinx.coroutines.flow.combine(groupsOfMine.map { meetingsSource.watchComing(m.orgId, it, today) }) { answers ->
+        val since = mv.mns.ngo.data.Conditions.daysAgo(RECENT_DAYS)
+        kotlinx.coroutines.flow.combine(groupsOfMine.map { meetingsSource.watchRecent(m.orgId, it, since) }) { answers ->
             answers.flatMap { it.getOrNull().orEmpty() }
-        }.collect { all -> coming = all.sortedWith(compareBy({ it.meeting.date }, { it.meeting.time })).take(MAX_COMING) }
+        }.collect { recent = it }
     }
+    LaunchedEffect(current?.orgId) {
+        sharedLatest = emptyList()
+        val m = current ?: return@LaunchedEffect
+        if (!m.has(mv.mns.ngo.data.Feature.Meetings)) return@LaunchedEffect
+        meetingsSource.watchLatestShared(m.orgId, MAX_LATEST.toLong()).collect { answer -> answer.getOrNull()?.let { sharedLatest = it } }
+    }
+    val today = mv.mns.ngo.data.Conditions.today()
+    val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
+    val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST)
     val onHome = current != null && tool == null && !menu && !myDetails && !settings
     // Live while Home is open: a new suggestion, or an answer to one's own, appears at once.
     LaunchedEffect(current, mine, onHome) {
@@ -194,8 +208,9 @@ fun SignedInArea(
         })
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
-    } else if (current != null && tool == TOOL_GROUPS && (canSeeGroups(current) || groupsOfMine.isNotEmpty())) {
-        mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = leaveTool)
+    } else if (current != null && tool == TOOL_GROUPS) {
+        // Keyed by where it starts, so opening another meeting from Home starts afresh.
+        key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart) }
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
     } else if (inPlatform && found?.platformAdmin == true) {
@@ -216,12 +231,21 @@ fun SignedInArea(
             onSwitch = if (canSwitch) backToList else null,
             onMenu = { backFromMenu = false; menu = true },
             focusMenu = backFromMenu,
-            tools = toolsFor(current, inGroups = groupsOfMine.isNotEmpty()) { backFromTool = null; tool = it },
+            tools = toolsFor(current) { backFromTool = null; groupsStart = null; tool = it },
             comingUp = coming.map { c ->
                 val m = c.meeting
-                c.groupName to listOf(Dates.shown(m.date), m.time, m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")
+                HomeLink("coming_${m.id}", c.groupName, listOf(Dates.shown(m.date), m.time, m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")) {
+                    backFromTool = null; groupsStart = c.groupId to m.id; tool = TOOL_GROUPS
+                }
             },
-            onComingUp = { backFromTool = null; tool = TOOL_GROUPS },
+            latest = latest.map { l ->
+                HomeLink("latest_${l.meetingId}", l.groupName, listOf(
+                    stringResource(R.string.home_latest_met, Dates.shown(l.date)),
+                    if (l.total > 0) stringResource(R.string.meeting_present_count, l.present, l.total)
+                    else pluralStringResource(R.plurals.meeting_present_only, l.present, l.present),
+                    pluralStringResource(R.plurals.meeting_decisions_count, l.decisions, l.decisions)
+                ).joinToString(". ")) { backFromTool = null; groupsStart = l.groupId to l.meetingId; tool = TOOL_GROUPS }
+            },
             focusTool = backFromTool,
             myPosition = myPosition,
             myGroups = myGroups,
@@ -259,8 +283,11 @@ private const val TOOL_ACCESS = "access"
 private const val TOOL_ACTIVITIES = "activities"
 private const val TOOL_HISTORY = "history"
 private const val TOOL_GROUPS = "groups"
-// Home lists the next few meetings; the rest are in each group's meetings.
+// Home lists the next few meetings and the latest held; the rest are in each group's meetings.
 private const val MAX_COMING = 5
+private const val MAX_LATEST = 5
+// How far back Home looks in this person's own groups for meetings held.
+private const val RECENT_DAYS = 60
 private const val WAITING_REQUESTS = HomeWaiting.PREFIX + WaitingItem.REQUESTS
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 
@@ -268,18 +295,16 @@ private fun canSeeActivities(m: Membership) = m.can(Permission.ViewActivities.id
 
 private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m.can(Permission.ViewAccess.id)
 
-private fun canSeeGroups(m: Membership) = canSeeAccess(m) || m.can(Permission.ManageGroups.id) || m.can(Permission.ManageOrganisation.id)
-
 private fun canSeeMembers(m: Membership) =
     m.can(Permission.ListPeople.id) || m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
 
 /** The tools this person may use, in the order they appear on Home. */
-private fun toolsFor(m: Membership, inGroups: Boolean, open: (String) -> Unit): List<HomeTool> = buildList {
+private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = buildList {
     if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
     if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
     if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
-    // Everyone in a group reaches its page (and its meetings), even without other tools.
-    if (canSeeGroups(m) || inGroups) add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
+    // Everyone sees the organisation's committees and teams, who is in them, and what they share.
+    add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
     if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
 }
 

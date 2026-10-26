@@ -18,6 +18,7 @@ rules_version = '2';
 // - platformLog/{entry}                  what platform admins did; can only be added to
 // - signIn/{key}, platform/signIn        who may sign in at all, asked before signing in
 // - organizations/{org}/groups/{group}   the organisation's committees and teams
+// - organizations/{org}/sharedMeetings/{m} what groups share of their meetings with everyone
 //
 // Everything not matched below is denied.
 
@@ -320,6 +321,29 @@ service cloud.firestore {
             && stamped();
           allow delete: if false;
         }
+      }
+
+      // -- What a group shares of its held official meetings with everyone in the organisation:
+      //    when, who came and the decisions (never the minutes or follow-ups). Written in the same
+      //    step as the meeting itself, by those who may record the group's meetings. --
+      match /sharedMeetings/{meeting} {
+        function groupOf(id) {
+          return get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
+        }
+        function inThatGroup(id) {
+          return myEmail() in groupOf(id).emails
+            || get(accountPath(org)).data.get('position', '') in groupOf(id).get('orgPositions', [])
+            || (groupOf(id).get('allMembers', false) == true && member(org));
+        }
+        allow read: if featureOn(org, 'meetings.record') && member(org);
+        allow create, update: if can(org, 'meetings.record') && stamped()
+          && request.resource.data.audience == '@all'
+          && request.resource.data.groupId is string
+          && inThatGroup(request.resource.data.groupId)
+          && (resource == null || resource.data.groupId == request.resource.data.groupId)
+          && existsAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(request.resource.data.groupId)/meetings/$(meeting));
+        // Taken back when the group stops sharing it (or never shared it: nothing to take back).
+        allow delete: if can(org, 'meetings.record') && (resource == null || inThatGroup(resource.data.groupId));
       }
 
       // -- The organisation's settings, such as the member form. Everyone in the organisation

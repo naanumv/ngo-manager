@@ -69,6 +69,8 @@
     <string name="org_my_position">ތިބާގެ މަޤާމު: %1$s</string>
     <string name="org_my_groups">ތިބާ ޚިދުމަތްކުރާ: %1$s</string>
     <string name="home_coming_up">ކުރިއަށް އޮތް</string>
+    <string name="home_latest">އެންމެ ފަހުގެ ބައްދަލުވުންތައް</string>
+    <string name="home_latest_met">ބޭއްވީ %1$s</string>
     <string name="role_owner">ވެރިފަރާތް</string>
     <string name="role_member">މެމްބަރު</string>
     <string name="org_access_off">ތިބާގެ އެކްސެސް ހުއްޓާލެވިފައި. މިއީ ގޯހެއް ނަމަ، އެ ޖަމްޢިއްޔާގެ އެޑްމިނާ ގުޅުއްވާ.</string>
@@ -586,7 +588,16 @@
         <item quantity="other">މި ގްރޫޕުގައި %d ބޭފުޅުން</item>
     </plurals>
     <string name="group_people_empty">އަދި އެއްވެސް ބޭފުޅަކު ނެތް. މެމްބަރުން، އެކްސެސް ލިބިފައިވާ ބޭފުޅުން، ނުވަތަ ބޭރުގެ ބޭފުޅަކު އިތުރުކުރައްވާ.</string>
+    <string name="group_people_by_position_only">އަތުން އިތުރުކުރި އެއްވެސް ބޭފުޅަކު ނެތް. ތިރީގައިވާ ޖަމްޢިއްޔާގެ މަޤާމުތައް ފުރިހަމަކުރައްވާ ބޭފުޅުން މީގައި ހިމެނޭ.</string>
     <string name="group_people_none_view">އަދި އެއްވެސް ބޭފުޅެއްގެ ނަން ނެތް.</string>
+    <string name="group_people_heading">%1$s ގައި ތިއްބެވީ ކާކު</string>
+    <plurals name="group_who_is_in">
+        <item quantity="one">ހިމެނޭ ބޭފުޅުން: %d ބޭފުޅަކު</item>
+        <item quantity="other">ހިމެނޭ ބޭފުޅުން: %d ބޭފުޅުން</item>
+    </plurals>
+    <string name="group_change">މި ގްރޫޕަށް ބަދަލު ގެންނަން</string>
+    <string name="group_view_shared_everyone">މިއީ އޮފިޝަލް ބައްދަލުވުންތައް ޖަމްޢިއްޔާގެ ހުރިހާ ބޭފުޅުންނާ ހިއްސާކުރާ ގްރޫޕެއް.</string>
+    <string name="group_view_shared_group">މި ގްރޫޕުގެ ބައްދަލުވުންތައް ފެންނަނީ ގްރޫޕުގެ ބޭފުޅުންނަށް.</string>
     <string name="group_no_position">ގްރޫޕުގައި، މަޤާމެއް ނެތް</string>
     <string name="group_take_out">ގްރޫޕުން ވަކިކުރައްވާ</string>
     <string name="group_add_people">ބޭފުޅުން އިތުރުކުރައްވާ</string>
@@ -603,6 +614,11 @@
     <string name="group_back_to_group">ގްރޫޕަށް އެނބުރި</string>
     <string name="group_permissions_help">ގިނަ ފަހަރަށް އެއްވެސް އެއްޗެއް ނޫން: ކޮމިޓީއަކީ އޭގައި ތިބި ބޭފުޅުން. މިތާނގައި ޓިކް ޖަހާ ކަންތައް، އެޕް ބޭނުންކުރާ ގްރޫޕުގެ ކޮންމެ ބޭފުޅަކަށް ކުރެވޭނެ. މަޤާމުތަކުން އިތުރު ހުއްދަ ދެވޭނެ.</string>
     <string name="group_privacy_heading">ގްރޫޕުގެ މަސައްކަތް ފެންނަނީ ކާކަށް</string>
+    <string name="group_meetings_audience">އޮފިޝަލް ބައްދަލުވުންތައް އާދައިގެ ގޮތުން ހިއްސާކުރާނީ</string>
+    <string name="group_meetings_audience_group_help">އޮފިޝަލް ބައްދަލުވުންތައް ފެންނާނީ ގްރޫޕުގެ ބޭފުޅުންނާއި މޮނިޓަރުންނަށް. ކޮންމެ ބައްދަލުވުމަކަށްވެސް އެހެން ގޮތެއް ނިންމިދާނެ.</string>
+    <string name="group_meetings_audience_everyone_help">އޮފިޝަލް ބައްދަލުވުމެއް ބޭއްވުމުން، ބޭއްވި ދުވަހާއި ހާޒިރުވި ބޭފުޅުންނާއި ނިންމުންތައް ޖަމްޢިއްޔާގެ ހުރިހާ ބޭފުޅުންނަށް ފެންނާނެ. ޔައުމިއްޔާ ފެންނާނީ ގްރޫޕަށް. ކޮންމެ ބައްދަލުވުމަކަށްވެސް އެހެން ގޮތެއް ނިންމިދާނެ.</string>
+    <string name="meeting_audience_group">މި ގްރޫޕަށް އެކަނި</string>
+    <string name="meeting_audience_everyone">ޖަމްޢިއްޔާގެ ހުރިހާ ބޭފުޅުން</string>
     <string name="group_monitors">އިތުރަށް ފެންނާނީ (މޮނިޓަރުން)</string>
     <string name="group_share_title">މަތީ ގްރޫޕާ މަސައްކަތް ހިއްސާކުރުން</string>
     <string name="group_share_help">ގްރޫޕުގެ ބައްދަލުވުންތަކާއި ނިންމުންތަކާއި ލިޔުންތަކަކީ އެ ގްރޫޕުގެ އަމިއްލަ ކަންތައް؛ ޓިކް ޖަހައިފިނަމަ، މި ގްރޫޕު ހެދި ގްރޫޕަށްވެސް ފެންނާނެ.</string>
@@ -633,6 +649,8 @@
         <item quantity="other">%d ބައްދަލުވުން</item>
     </plurals>
     <string name="meetings_none">އަދި އެއްވެސް ބައްދަލުވުމެއް ރެކޯޑު ނުކުރޭ.</string>
+    <string name="meetings_shared_intro">%1$s އިން ހުރިހާ ބޭފުޅުންނާ ހިއްސާކުރި ބައްދަލުވުންތައް.</string>
+    <string name="meetings_shared_none">އަދި އެއްވެސް ބައްދަލުވުމެއް ހިއްސާއެއް ނުކުރޭ.</string>
     <string name="meeting_add">ބައްދަލުވުމެއް ރެކޯޑު ކުރައްވާ</string>
     <string name="meeting_plan">ބައްދަލުވުމެއް ރާއްވަވާ (ނޯޓިސް)</string>
     <string name="meeting_plan_heading">%1$s ގެ ކުރިއަށް އޮތް ބައްދަލުވުން</string>
@@ -644,6 +662,16 @@
     <string name="meeting_time">ގަޑި (ބޭނުންނަމަ)</string>
     <string name="meeting_time_help">މިސާލަކަށް: ރޭގަނޑު 8:30.</string>
     <string name="meeting_held">މި ބައްދަލުވުން ބޭއްވިއްޖެ</string>
+    <string name="meeting_informal">ރަސްމީ ނޫން</string>
+    <string name="meeting_join">ބައްދަލުވުމަށް ވަދެވަޑައިގަތުމަށް</string>
+    <string name="meeting_official">ރަސްމީ ނުވަތަ ރަސްމީ ނޫން</string>
+    <string name="meeting_official_yes">ރަސްމީ ބައްދަލުވުން</string>
+    <string name="meeting_official_no">ރަސްމީ ނޫން ބައްދަލުވުން</string>
+    <string name="meeting_official_yes_help">އަހަރީ ރިޕޯޓުގައި ހިމެނޭ، އަދި ހިއްސާކުރެވިދާނެ. ބައްދަލުވުމަށް ގޮވާލަނީ އެޖެންޑާއާއެކު.</string>
+    <string name="meeting_official_no_help">މަސައްކަތާ ބެހޭ މަޝްވަރާއެއް: ފެންނާނީ ގްރޫޕަށް އެކަނި، ދުވަހަކުވެސް ހިއްސާއެއް ނުކުރެވޭނެ.</string>
+    <string name="meeting_audience">މި ބައްދަލުވުން ކިޔޭނީ ކާކަށް</string>
+    <string name="meeting_audience_group_help">މި ބައްދަލުވުން ކިޔޭނީ %1$s އާއި އޭގެ މޮނިޓަރުންނަށް އެކަނި.</string>
+    <string name="meeting_audience_everyone_help">ބޭއްވުމުން، ބޭއްވި ދުވަހާއި ހާޒިރުވި ބޭފުޅުންނާއި ނިންމުންތައް ޖަމްޢިއްޔާގެ ހުރިހާ ބޭފުޅުންނަށް ފެންނާނެ. ޔައުމިއްޔާއާއި ފޮލޯއަޕް ކުރަންޖެހޭ ކަންތައްތައް ފެންނާނީ %1$s އަށް.</string>
     <string name="meeting_held_help">ޓިކް ނުޖަހައިފިނަމަ، މިއީ ކުރިއަށް އޮތް ބައްދަލުވުމެއްގެ ނޯޓިސް، ގްރޫޕުގެ ބޭފުޅުންގެ ހޯމުގައި ފެންނާނެ. ބޭއްވުމުން ޓިކް ޖައްސަވައި، ހާޒިރުވި ބޭފުޅުންނާއި ނިންމުންތަކާއި ޔައުމިއްޔާ ލިޔުއްވާ.</string>
     <string name="meeting_quorum_met">ކޯރަމް ހަމަވެއްޖެ: %1$d ހާޒިރު، %2$d ބޭނުންވޭ.</string>
     <string name="meeting_quorum_not_met">ކޯރަމް ހަމަނުވޭ: %1$d ހާޒިރު، %2$d ބޭނުންވޭ.</string>
@@ -670,7 +698,10 @@
     <string name="meeting_date">ތާރީޚު</string>
     <string name="meeting_title">ސުރުޚީ (ބޭނުންނަމަ)</string>
     <string name="meeting_title_help">މިސާލަކަށް: މަހުގެ ބައްދަލުވުން، އަހަރީ ކޭމްޕާ ބެހޭ ޚާއްޞަ ބައްދަލުވުން.</string>
-    <string name="meeting_place">ތަން، ނުވަތަ އޮންލައިން</string>
+    <string name="meeting_place">ތަން</string>
+    <string name="meeting_link">އޮންލައިން ލިންކް (ބޭނުންނަމަ)</string>
+    <string name="meeting_link_help">އޮންލައިންކޮށް ބާއްވާ ބައްދަލުވުމަކަށް: ވަދެވަޑައިގަންނަ ލިންކް، ކޮންމެ ޚިދުމަތަކުން ވިޔަސް. ހުރިހާ ބޭފުޅުންނަށް ވަދެވަޑައިގަތުމުގެ ބަޓަނެއް ފެންނާނެ.</string>
+    <string name="error_meeting_agenda">ރަސްމީ ބައްދަލުވުމަކަށް އެޖެންޑާ ބޭނުންވޭ. މަދުވެގެން އެއް ކަމެއް ލިޔުއްވާ.</string>
     <string name="meeting_agenda">އެޖެންޑާ</string>
     <string name="meeting_lines_help">ކޮންމެ އެއްޗެއް ވަކި ލައިނެއްގައި.</string>
     <string name="meeting_attendance">ހާޒިރުވީ</string>
@@ -684,6 +715,11 @@
     <string name="meeting_back">ބައްދަލުވުންތަކަށް އެނބުރި</string>
     <string name="meeting_saved">ބައްދަލުވުން ރައްކާވެއްޖެ.</string>
     <string name="meeting_present_count">ހާޒިރު: %2$d ގެ ތެރެއިން %1$d</string>
+    <plurals name="meeting_present_only">
+        <item quantity="one">%d ބޭފުޅަކު ހާޒިރު</item>
+        <item quantity="other">%d ބޭފުޅުން ހާޒިރު</item>
+    </plurals>
+    <string name="meeting_decision_numbered">%1$d. %2$s</string>
     <plurals name="meeting_decisions_count">
         <item quantity="one">%d ނިންމުން</item>
         <item quantity="other">%d ނިންމުން</item>

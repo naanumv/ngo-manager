@@ -38,6 +38,7 @@ import mv.mns.ngo.data.FollowUp
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Meeting
 import mv.mns.ngo.data.MeetingsSource
+import mv.mns.ngo.data.SharedMeeting
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
@@ -45,7 +46,9 @@ import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
+import androidx.compose.ui.platform.LocalUriHandler
 import mv.mns.ngo.ui.MultiDropDownChoice
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
@@ -95,9 +98,10 @@ private fun followUpWords(f: FollowUp): String = listOfNotNull(
 ).joinToString(", ")
 
 /**
- * A group's meetings: coming ones (notices) and held ones, the follow-ups still open, and one
- * meeting to plan, record or read. [people] are who can be marked present (key, name);
- * [canRecord]: in the group and allowed to record meetings.
+ * A group's meetings, for those who see its work: coming ones (notices) and held ones, the
+ * follow-ups still open, and one meeting to plan, record or read. [people] are who can be marked
+ * present (key, name); [canRecord]: in the group and allowed to record meetings; [startMeeting]:
+ * a meeting to open at once (from Home).
  */
 @Composable
 fun MeetingsArea(
@@ -107,6 +111,7 @@ fun MeetingsArea(
     canRecord: Boolean,
     actor: Actor,
     onBack: () -> Unit,
+    startMeeting: String? = null,
     source: MeetingsSource = MeetingsSource()
 ) {
     var state by remember { mutableStateOf<MeetingsList>(MeetingsList.Loading) }
@@ -124,6 +129,13 @@ fun MeetingsArea(
             state = answer.fold({ MeetingsList.Loaded(it) }, { MeetingsList.Problem(messageForDatabaseError(it)) })
         }
     }
+    // The meeting asked for from Home, opened once the list has come.
+    var pending by remember { mutableStateOf(startMeeting) }
+    LaunchedEffect(state, pending) {
+        val list = (state as? MeetingsList.Loaded)?.list ?: return@LaunchedEffect
+        pending?.let { id -> list.firstOrNull { it.id == id }?.let { isNew = false; open = it } }
+        pending = null
+    }
 
     open?.let { meeting ->
         val close = { returnTo = meeting.id; open = null }
@@ -133,8 +145,10 @@ fun MeetingsArea(
                 onSave = { saved ->
                     busy = true
                     notice = null
+                    // Names, not keys, are what is shared with everyone.
+                    val presentNames = saved.present.mapNotNull { key -> people.firstOrNull { it.first == key }?.second }
                     scope.launch {
-                        when (val result = source.save(orgId, group, saved, isNew, actor)) {
+                        when (val result = source.save(orgId, group, saved, isNew, presentNames, actor)) {
                             ActionResult.Done -> { notice = Notice(R.string.meeting_saved, isError = false); returnTo = saved.id; open = null }
                             is ActionResult.Problem -> notice = Notice(result.message)
                         }
@@ -156,6 +170,7 @@ fun MeetingsArea(
     fun row(m: Meeting): ClassicRow {
         val present = m.present.count { key -> people.any { it.first == key } }
         val detail = listOfNotNull(
+            stringResource(R.string.meeting_informal).takeIf { !m.official },
             kindName(m.kind).takeIf { m.kind != Meeting.ORDINARY },
             m.place.ifBlank { null },
             if (m.held) stringResource(R.string.meeting_present_count, present, people.size) else null,
@@ -169,11 +184,11 @@ fun MeetingsArea(
         if (canRecord) {
             add(ClassicRow.Action("plan", stringResource(R.string.meeting_plan), ClassicRow.FILLED) {
                 notice = null; isNew = true
-                open = Meeting(source.newId(orgId, group.id), today, held = false)
+                open = Meeting(source.newId(orgId, group.id), today, held = false, audience = group.meetingsAudience)
             })
             add(ClassicRow.Action("add", stringResource(R.string.meeting_add)) {
                 notice = null; isNew = true
-                open = Meeting(source.newId(orgId, group.id), today, present = people.map { it.first })
+                open = Meeting(source.newId(orgId, group.id), today, present = people.map { it.first }, audience = group.meetingsAudience)
             })
         }
         quorumWords(group.quorum)?.let { add(ClassicRow.Line("quorum", it)) }
@@ -238,13 +253,34 @@ private fun MeetingPage(
     var newWhat by rememberSaveable { mutableStateOf("") }
     var newWho by rememberSaveable { mutableStateOf("") }
     var newDue by rememberSaveable { mutableStateOf("") }
+    var official by rememberSaveable { mutableStateOf(meeting.official) }
+    var link by rememberSaveable { mutableStateOf(meeting.link) }
+    var audience by rememberSaveable { mutableStateOf(meeting.audience) }
+    var agendaError by remember { mutableStateOf(false) }
+    val agendaFocus = remember { InputFocus() }
+    val uriHandler = LocalUriHandler.current
     val edit = canRecord && !busy
     Page(top = { Heading(stringResource(if (held) R.string.meeting_heading else R.string.meeting_plan_heading, group.name)) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
+        // A meeting online: one button to join it, whatever service it is on.
+        meeting.copy(link = link).joinLink?.let { url ->
+            Button(onClick = { runCatching { uriHandler.openUri(url) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.meeting_join))
+            }
+        }
         Section {
+            DropDownChoice(stringResource(R.string.meeting_official), listOf("official" to stringResource(R.string.meeting_official_yes),
+                "informal" to stringResource(R.string.meeting_official_no)), if (official) "official" else "informal", edit) {
+                official = it == "official"
+                agendaError = false
+            }
+            Text(stringResource(if (official) R.string.meeting_official_yes_help else R.string.meeting_official_no_help),
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DropDownChoice(stringResource(R.string.meeting_kind), Meeting.KINDS.map { it to kindName(it) }, kind, edit) { kind = it }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DateChoice(stringResource(R.string.meeting_date), date, enabled = edit) { if (it != null) date = it }
@@ -253,11 +289,22 @@ private fun MeetingPage(
                 TextInput(title, { title = it }, stringResource(R.string.meeting_title), kind = InputKind.Words,
                     help = stringResource(R.string.meeting_title_help), enabled = edit)
                 TextInput(place, { place = it }, stringResource(R.string.meeting_place), kind = InputKind.Words, enabled = edit)
-                TextInput(agenda, { agenda = it }, stringResource(R.string.meeting_agenda), kind = InputKind.Lines,
-                    help = stringResource(R.string.meeting_lines_help), enabled = edit)
+                TextInput(link, { link = it }, stringResource(R.string.meeting_link), kind = InputKind.Link,
+                    help = stringResource(R.string.meeting_link_help), enabled = edit)
+                TextInput(agenda, { agenda = it; agendaError = false }, stringResource(R.string.meeting_agenda), kind = InputKind.Lines,
+                    error = if (agendaError) stringResource(R.string.error_meeting_agenda) else null,
+                    help = stringResource(R.string.meeting_lines_help), enabled = edit, focus = agendaFocus)
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CheckRow(stringResource(R.string.meeting_held), stringResource(R.string.meeting_held_help), held, edit) { held = it }
+            // Only an official meeting is shared; the line under the choice says what it does.
+            if (official) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DropDownChoice(stringResource(R.string.meeting_audience), mv.mns.ngo.ui.access.audienceChoices(), audience, edit) { audience = it }
+                Text(if (audience == Meeting.EVERYONE) stringResource(R.string.meeting_audience_everyone_help, group.name)
+                    else stringResource(R.string.meeting_audience_group_help, group.name), style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
         }
         if (held) {
             SectionTitle(stringResource(R.string.meeting_attendance))
@@ -324,9 +371,17 @@ private fun MeetingPage(
         }
         if (canRecord) {
             Button(onClick = {
-                onSave(meeting.copy(kind = kind, held = held, date = date, time = time.trim(), title = title.trim(), place = place.trim(),
-                    agenda = Meeting.lines(agenda), present = if (held) present else emptyList(), guests = Meeting.lines(guests),
-                    decisions = Meeting.lines(decisions), minutes = minutes.trim(), followUps = followUps))
+                // An official meeting is called with its agenda; a record of one held may come without it.
+                if (official && !held && Meeting.lines(agenda).isEmpty()) {
+                    agendaError = true
+                    agendaFocus.request()
+                } else {
+                    onSave(meeting.copy(kind = kind, held = held, date = date, time = time.trim(), title = title.trim(), place = place.trim(),
+                        agenda = Meeting.lines(agenda), present = if (held) present else emptyList(), guests = Meeting.lines(guests),
+                        decisions = Meeting.lines(decisions), minutes = minutes.trim(), followUps = followUps,
+                        official = official, link = link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
+                        total = if (held) people.size else 0))
+                }
             }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.access_save_button))
             }
@@ -335,4 +390,87 @@ private fun MeetingPage(
             Text(stringResource(R.string.meeting_back))
         }
     }
+}
+
+/**
+ * A group's meetings as those outside it see them: only what it has shared with everyone (when,
+ * who came, the decisions), newest first. [startMeeting]: one to open at once (from Home).
+ */
+@Composable
+fun SharedMeetingsArea(
+    orgId: String,
+    group: Group,
+    startMeeting: String?,
+    onBack: () -> Unit,
+    source: MeetingsSource = MeetingsSource()
+) {
+    var list by remember { mutableStateOf<List<SharedMeeting>?>(null) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    var open by remember { mutableStateOf<String?>(null) }
+    var returnTo by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(group.id, reload) {
+        source.watchShared(orgId, group.id).collect { answer ->
+            answer.fold({ list = it; problem = null }, { problem = messageForDatabaseError(it) })
+        }
+    }
+    var pending by remember { mutableStateOf(startMeeting) }
+    LaunchedEffect(list, pending) {
+        val loaded = list ?: return@LaunchedEffect
+        pending?.let { id -> if (loaded.any { it.id == id }) open = id }
+        pending = null
+    }
+    list?.firstOrNull { it.id == open }?.let { meeting ->
+        val close = { returnTo = meeting.id; open = null }
+        BackHandler(onBack = close)
+        SharedMeetingPage(meeting, onBack = close)
+        return
+    }
+    BackHandler(onBack = onBack)
+    val openLabel = stringResource(R.string.org_open)
+    val rows = buildList {
+        add(ClassicRow.Line("intro", stringResource(R.string.meetings_shared_intro, group.name)))
+        val p = problem
+        val loaded = list
+        when {
+            p != null -> {
+                add(ClassicRow.Line("problem", stringResource(p), error = true, live = true))
+                add(ClassicRow.Action("retry", stringResource(R.string.check_again)) { problem = null; reload++ })
+            }
+            loaded == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
+            loaded.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.meetings_shared_none)))
+            else -> loaded.forEach { m ->
+                add(ClassicRow.Item(m.id, listOf(Dates.shown(m.date), m.time, m.title).filter { it.isNotBlank() }.joinToString(", "),
+                    sharedDetail(m), openLabel) { open = m.id })
+            }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_group), onClick = onBack))
+    }
+    ClassicPage(top = { Heading(stringResource(R.string.meetings_heading, group.name)) }, rows = rows, focusId = returnTo)
+}
+
+/** "7 of 9 present. 3 decisions." */
+@Composable
+private fun sharedDetail(m: SharedMeeting): String = listOfNotNull(
+    kindName(m.kind).takeIf { m.kind != Meeting.ORDINARY },
+    m.place.ifBlank { null },
+    if (m.total > 0) stringResource(R.string.meeting_present_count, m.present.size, m.total)
+    else pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size),
+    pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size)
+).joinToString(". ")
+
+/** One shared meeting, read only: when and where, who came, and the decisions. */
+@Composable
+private fun SharedMeetingPage(m: SharedMeeting, onBack: () -> Unit) {
+    val rows = buildList {
+        add(ClassicRow.Line("when", listOfNotNull(Dates.shown(m.date), m.time.ifBlank { null }, kindName(m.kind),
+            m.title.ifBlank { null }, m.place.ifBlank { null }).joinToString(". ")))
+        add(ClassicRow.Heading("h-present", if (m.total > 0) stringResource(R.string.meeting_present_count, m.present.size, m.total)
+            else pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size)))
+        m.present.forEachIndexed { index, name -> add(ClassicRow.Line("p$index", name)) }
+        add(ClassicRow.Heading("h-decisions", pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size)))
+        m.decisions.forEachIndexed { index, d -> add(ClassicRow.Line("d$index", stringResource(R.string.meeting_decision_numbered, index + 1, d))) }
+        add(ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack))
+    }
+    ClassicPage(top = { Heading(stringResource(R.string.meeting_heading, m.groupName)) }, rows = rows)
 }

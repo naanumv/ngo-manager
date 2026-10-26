@@ -31,6 +31,9 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupPosition
+import mv.mns.ngo.data.Meeting
+import mv.mns.ngo.ui.ClassicPage
+import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.data.PastPerson
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Permission
@@ -140,9 +143,9 @@ data class GroupCandidate(val key: String, val name: String, val memberId: Strin
 }
 
 /**
- * One group: who is in it and in which position, what it is for, which group set it up, how
- * long it lasts, what it can do in the app (never more than the group above), and who else may
- * see its work. Without [canChange] the page only shows the group.
+ * A group's set-up form, for those who may change it (or add one): who is in it and in which
+ * position, what it is for, which group set it up, how long it lasts, what it can do in the app
+ * (never more than the group above), who served before, and who else may see its work.
  * [aboveOptions]: the groups that may set this one up; [topAllowed]: whether it may also be at the
  * top, set up by none (for those who manage the whole organisation); [limit]: what the group
  * above can reach (null at the top). [people]: who can be added; [watchers]: who may be made a monitor.
@@ -158,7 +161,6 @@ fun GroupPage(
     limit: (String?) -> List<String>?,
     people: List<GroupCandidate>,
     watchers: List<Pair<String, String>>,
-    canChange: Boolean,
     busy: Boolean,
     notice: Notice?,
     onSave: (Group) -> Unit,
@@ -166,15 +168,13 @@ fun GroupPage(
     orgPositions: List<Position> = emptyList(),
     holdersOf: (String) -> List<String> = { emptyList() },
     today: String = Conditions.today(),
-    /** Opens the group's meetings, for those who see its work. */
-    onMeetings: (() -> Unit)? = null,
+    /** How many are in a group as set here: added, and by its organisation positions. */
+    countOf: (Group) -> Int = { it.people.size },
+    /** Whether the organisation has Meetings (then how they are shared is set here). */
+    meetingsOn: Boolean = false,
     /** Those who held the group's organisation positions before, with dates. */
     positionPast: List<PastPerson> = emptyList()
 ) {
-    if (!canChange && existing != null) {
-        GroupView(existing, all, orgPositions, holdersOf, positionPast, onMeetings, onCancel)
-        return
-    }
     var draft by remember { mutableStateOf(existing ?: Group(Group.newId(), "", parent = if (topAllowed) null else aboveOptions.firstOrNull()?.id)) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     var outsideName by rememberSaveable { mutableStateOf("") }
@@ -187,7 +187,7 @@ fun GroupPage(
 
     editingPosition?.let { position ->
         BackHandler { editingPosition = null }
-        GroupPositionPage(position, draft.positions.filter { it.id != position.id }, reach, limitReason, canChange,
+        GroupPositionPage(position, draft.positions.filter { it.id != position.id }, reach, limitReason,
             onSave = { saved ->
                 draft = draft.copy(positions = if (draft.positions.any { it.id == saved.id }) draft.positions.map { if (it.id == saved.id) saved else it }
                     else draft.positions + saved)
@@ -210,7 +210,7 @@ fun GroupPage(
         }
         if (nameError != null) nameFocus.request() else onSave(draft.copy(name = draft.name.trim(), purpose = draft.purpose.trim()))
     }
-    val edit = !busy && canChange
+    val edit = !busy
 
     Page {
         Heading(existing?.name ?: stringResource(R.string.groups_add))
@@ -219,12 +219,6 @@ fun GroupPage(
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
         if (draft.closed) StatusText(stringResource(R.string.group_closed_note), isError = false, Modifier.padding(horizontal = 4.dp))
-        // The group's own work first, so it is found without going through the set-up.
-        if (onMeetings != null) {
-            Button(onClick = onMeetings, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.group_meetings))
-            }
-        }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(draft.name, { draft = draft.copy(name = it); nameError = null }, stringResource(R.string.group_name),
@@ -282,11 +276,14 @@ fun GroupPage(
             }
         }
         if (!draft.allMembers) {
-            // Who is in it, each with a drop-down for their position in the group (or taking them out).
-            SectionTitle(pluralStringResource(R.plurals.group_people_count, draft.people.size, draft.people.size))
+            // Who is in it (added and by position), then those added, each with a drop-down for their
+            // position in the group (or taking them out).
+            val count = countOf(draft)
+            SectionTitle(pluralStringResource(R.plurals.group_people_count, count, count))
             Section {
                 if (draft.people.isEmpty()) {
-                    Text(stringResource(R.string.group_people_empty), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+                    Text(stringResource(if (count > 0) R.string.group_people_by_position_only else R.string.group_people_empty),
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
                 }
                 draft.people.sortedBy { it.name.lowercase() }.forEachIndexed { index, person -> key(person.key) {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -303,36 +300,33 @@ fun GroupPage(
                     }
                 } }
             }
-            if (canChange) {
-                val notIn = people.filter { c -> draft.people.none { it.key == c.key } }
-                if (notIn.isNotEmpty()) {
-                    Section {
-                        MultiDropDownChoice(stringResource(R.string.group_add_people), notIn.map { it.key to it.words }, emptySet(), enabled = edit) { picked ->
-                            draft = draft.copy(people = draft.people + notIn.filter { it.key in picked }
-                                .map { GroupPerson(it.key, it.name, it.memberId, it.email, since = today) })
-                        }
-                    }
-                }
+            val notIn = people.filter { c -> draft.people.none { it.key == c.key } }
+            if (notIn.isNotEmpty()) {
                 Section {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextInput(outsideName, { outsideName = it }, stringResource(R.string.group_add_outside),
-                            kind = InputKind.Words, help = stringResource(R.string.group_add_outside_help), enabled = edit)
-                        OutlinedButton(
-                            onClick = {
-                                val name = outsideName.trim()
-                                if (name.isNotEmpty()) {
-                                    val key = GroupPerson.keyFor(null, null, name)
-                                    if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name, since = today))
-                                    outsideName = ""
-                                }
-                            },
-                            enabled = edit,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                        ) { Text(stringResource(R.string.group_add_outside_button)) }
+                    MultiDropDownChoice(stringResource(R.string.group_add_people), notIn.map { it.key to it.words }, emptySet(), enabled = edit) { picked ->
+                        draft = draft.copy(people = draft.people + notIn.filter { it.key in picked }
+                            .map { GroupPerson(it.key, it.name, it.memberId, it.email, since = today) })
                     }
                 }
             }
-
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextInput(outsideName, { outsideName = it }, stringResource(R.string.group_add_outside),
+                        kind = InputKind.Words, help = stringResource(R.string.group_add_outside_help), enabled = edit)
+                    OutlinedButton(
+                        onClick = {
+                            val name = outsideName.trim()
+                            if (name.isNotEmpty()) {
+                                val key = GroupPerson.keyFor(null, null, name)
+                                if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name, since = today))
+                                outsideName = ""
+                            }
+                        },
+                        enabled = edit,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    ) { Text(stringResource(R.string.group_add_outside_button)) }
+                }
+            }
         }
 
         // The organisation's own positions this group uses: whoever holds one is in the group by it.
@@ -377,10 +371,8 @@ fun GroupPage(
                 }
             } }
         }
-        if (canChange) {
-            OutlinedButton(onClick = { editingPosition = GroupPosition(GroupPosition.newId(), "") }, enabled = edit,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_position_add)) }
-        }
+        OutlinedButton(onClick = { editingPosition = GroupPosition(GroupPosition.newId(), "") }, enabled = edit,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_position_add)) }
 
         // In the app: often nothing, as a committee is people; positions may still give something.
         SectionTitle(stringResource(R.string.group_permissions_heading))
@@ -396,7 +388,7 @@ fun GroupPage(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (draft.termStartedOn.isEmpty()) stringResource(R.string.group_term_none)
                     else stringResource(R.string.group_term_since, Dates.shown(draft.termStartedOn)), style = MaterialTheme.typography.bodyLarge)
-                if (canChange && existing != null) {
+                if (existing != null) {
                     if (!confirmingTerm) {
                         OutlinedButton(onClick = { confirmingTerm = true }, enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                             Text(stringResource(R.string.group_term_new))
@@ -430,37 +422,53 @@ fun GroupPage(
                 CheckRow(stringResource(R.string.group_share_title), stringResource(R.string.group_share_help), draft.shareWithParent, edit) {
                     draft = draft.copy(shareWithParent = it)
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            if (meetingsOn) {
+                // Each official meeting starts with this and may choose otherwise; the line under
+                // it says what the choice does.
+                DropDownChoice(stringResource(R.string.group_meetings_audience), audienceChoices(), draft.meetingsAudience, edit) {
+                    draft = draft.copy(meetingsAudience = it)
+                }
+                Text(stringResource(if (draft.meetingsAudience == Meeting.EVERYONE) R.string.group_meetings_audience_everyone_help
+                    else R.string.group_meetings_audience_group_help), style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             }
         }
 
-        if (canChange) {
-            Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
+        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
+        }
+        if (existing != null && !existing.closed) {
+            if (!confirmingClose) {
+                OutlinedButton(onClick = { confirmingClose = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.group_close))
+                }
+            } else {
+                StatusText(stringResource(R.string.group_close_confirm, existing.name), isError = true, Modifier.padding(horizontal = 4.dp))
+                Button(onClick = { confirmingClose = false; onSave(draft.copy(closed = true)) }, enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_close_yes)) }
+                OutlinedButton(onClick = { confirmingClose = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.position_remove_no))
+                }
             }
-            if (existing != null && !existing.closed) {
-                if (!confirmingClose) {
-                    OutlinedButton(onClick = { confirmingClose = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(R.string.group_close))
-                    }
-                } else {
-                    StatusText(stringResource(R.string.group_close_confirm, existing.name), isError = true, Modifier.padding(horizontal = 4.dp))
-                    Button(onClick = { confirmingClose = false; onSave(draft.copy(closed = true)) }, enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_close_yes)) }
-                    OutlinedButton(onClick = { confirmingClose = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(R.string.position_remove_no))
-                    }
-                }
-            } else if (existing != null) {
-                OutlinedButton(onClick = { onSave(draft.copy(closed = false)) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.group_reopen))
-                }
+        } else if (existing != null) {
+            OutlinedButton(onClick = { onSave(draft.copy(closed = false)) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.group_reopen))
             }
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_groups))
+            Text(stringResource(R.string.cancel))
         }
     }
 }
+
+/** Who a group's official meetings are shared with: the group only, or everyone in the organisation. */
+@Composable
+internal fun audienceChoices(): List<Pair<String, String>> = listOf(
+    Meeting.ONLY_GROUP to stringResource(R.string.meeting_audience_group),
+    Meeting.EVERYONE to stringResource(R.string.meeting_audience_everyone)
+)
 
 /** Everyone who served in the group before, newest first, with their position and dates. */
 @Composable
@@ -479,55 +487,64 @@ private fun PastPeople(past: List<PastPerson>) {
 }
 
 /**
- * A group as its people and others who may not change it see it: what it is for, its meetings,
- * who is in it and in which position, its term, and who served before. No set-up controls.
+ * A group's page, the same for everyone: what it is for, where it stands, and buttons for its
+ * meetings, who is in it, and (for those who may) changing it. Nothing here is changed by a touch,
+ * so the set-up form is only reached on purpose. [focusId]: the button to return to.
  */
 @Composable
-private fun GroupView(
+internal fun GroupView(
     group: Group,
     all: List<Group>,
-    orgPositions: List<Position>,
-    holdersOf: (String) -> List<String>,
-    positionPast: List<PastPerson>,
+    count: Int,
+    mine: Boolean,
+    notice: Notice?,
+    meetingsOn: Boolean,
+    focusId: String?,
     onMeetings: (() -> Unit)?,
+    onPeople: () -> Unit,
+    onChange: (() -> Unit)?,
     onBack: () -> Unit
 ) {
-    Page(top = { Heading(group.name) }) {
-        if (onMeetings != null) {
-            Button(onClick = onMeetings, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_meetings)) }
-        }
-        Text(listOfNotNull(group.purpose.ifBlank { null },
-            group.parent?.let { p -> all.firstOrNull { it.id == p } }?.let { stringResource(R.string.group_set_up_by, it.name) },
-            stringResource(R.string.group_is_closed).takeIf { group.closed },
-            group.termStartedOn.ifEmpty { null }?.let { stringResource(R.string.group_term_since, Dates.shown(it)) },
-            stringResource(R.string.group_all_members_title).takeIf { group.allMembers },
-            quorumWords(group.quorum)
-        ).joinToString(". "), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        // Who is in it: those in it by an organisation position, then everyone added, each with their place.
-        val byPosition = orgPositions.filter { it.id in group.orgPositions }.flatMap { p -> holdersOf(p.id).map { it to p.name } }
-        val added = group.people.sortedBy { it.name.lowercase() }
-            .map { person -> person.name to group.positions.firstOrNull { it.id == person.position }?.name }
+    val about = listOfNotNull(
+        group.purpose.ifBlank { null },
+        stringResource(R.string.group_you_serve).takeIf { mine && !group.allMembers },
+        group.parent?.let { p -> all.firstOrNull { it.id == p } }?.let { stringResource(R.string.group_set_up_by, it.name) },
+        stringResource(R.string.group_is_closed).takeIf { group.closed },
+        group.termStartedOn.ifEmpty { null }?.let { stringResource(R.string.group_term_since, Dates.shown(it)) },
+        stringResource(R.string.group_all_members_title).takeIf { group.allMembers },
+        quorumWords(group.quorum),
+        // Where its meetings go, so everyone knows what they can see and why.
+        stringResource(if (group.meetingsAudience == Meeting.EVERYONE) R.string.group_view_shared_everyone
+            else R.string.group_view_shared_group).takeIf { meetingsOn }
+    )
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        about.forEachIndexed { index, line -> add(ClassicRow.Line("about$index", line)) }
+        onMeetings?.let { add(ClassicRow.Action(FOCUS_MEETINGS, stringResource(R.string.group_meetings), ClassicRow.FILLED, onClick = it)) }
         // A group of all members lists nobody: everyone is in it.
-        if (!group.allMembers) {
-            val everyone = byPosition + added
-            SectionTitle(pluralStringResource(R.plurals.group_people_count, everyone.size, everyone.size))
-            Section {
-                if (everyone.isEmpty()) {
-                    Text(stringResource(R.string.group_people_none_view), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
-                }
-                everyone.forEachIndexed { index, (name, position) ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(listOfNotNull(name, position).joinToString(", "), style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.fillMaxWidth().padding(16.dp))
-                }
-            }
-        }
-        PastPeople(group.past + positionPast)
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_groups))
-        }
+        if (!group.allMembers) add(ClassicRow.Action(FOCUS_PEOPLE, pluralStringResource(R.plurals.group_who_is_in, count, count), onClick = onPeople))
+        onChange?.let { add(ClassicRow.Action(FOCUS_CHANGE, stringResource(R.string.group_change), onClick = it)) }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_groups), onClick = onBack))
     }
+    ClassicPage(top = { Heading(group.name) }, rows = rows, focusId = focusId)
 }
+
+/** Who is in a group, each with their place in it ("Ali Sameem, Naibu raees"). */
+@Composable
+internal fun GroupPeoplePage(group: Group, people: List<Pair<String, String?>>, onBack: () -> Unit) {
+    val rows = buildList {
+        add(ClassicRow.Heading("count", pluralStringResource(R.plurals.group_people_count, people.size, people.size)))
+        if (people.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.group_people_none_view)))
+        people.forEachIndexed { index, (name, position) -> add(ClassicRow.Line("p$index", listOfNotNull(name, position).joinToString(", "))) }
+        add(ClassicRow.Action("back", stringResource(R.string.group_back_to_group), onClick = onBack))
+    }
+    ClassicPage(top = { Heading(stringResource(R.string.group_people_heading, group.name)) }, rows = rows)
+}
+
+/** The group page's buttons, so focus returns to the one used. */
+internal const val FOCUS_MEETINGS = "g-meetings"
+internal const val FOCUS_PEOPLE = "g-people"
+internal const val FOCUS_CHANGE = "g-change"
 
 /** "Quorum: half of the members (50%)" or "Quorum: 7 people"; null when none is set. */
 @Composable
@@ -551,7 +568,6 @@ private fun GroupPositionPage(
     others: List<GroupPosition>,
     limit: List<String>?,
     limitReason: String,
-    canChange: Boolean,
     onSave: (GroupPosition) -> Unit,
     onRemove: () -> Unit,
     onCancel: () -> Unit
@@ -566,24 +582,22 @@ private fun GroupPositionPage(
             Column(Modifier.padding(16.dp)) {
                 TextInput(name, { name = it; nameError = null }, stringResource(R.string.position_name),
                     error = nameError?.let { stringResource(it) }, help = stringResource(R.string.group_position_name_help),
-                    enabled = canChange, focus = focus)
+                    focus = focus)
             }
         }
         SectionTitle(stringResource(R.string.position_permissions_heading))
-        PermissionChecks(chosen, enabled = canChange, limit = limit, limitReason = limitReason) { chosen = it }
-        if (canChange) {
-            Button(onClick = {
-                nameError = when {
-                    name.isBlank() -> R.string.error_position_name
-                    others.any { it.name.trim().equals(name.trim(), ignoreCase = true) } -> R.string.error_position_exists
-                    else -> null
-                }
-                if (nameError != null) focus.request() else onSave(position.copy(name = name.trim(), permissions = Permission.withIncluded(chosen)))
-            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_position_done)) }
-            if (position.name.isNotBlank()) {
-                OutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.group_position_remove))
-                }
+        PermissionChecks(chosen, enabled = true, limit = limit, limitReason = limitReason) { chosen = it }
+        Button(onClick = {
+            nameError = when {
+                name.isBlank() -> R.string.error_position_name
+                others.any { it.name.trim().equals(name.trim(), ignoreCase = true) } -> R.string.error_position_exists
+                else -> null
+            }
+            if (nameError != null) focus.request() else onSave(position.copy(name = name.trim(), permissions = Permission.withIncluded(chosen)))
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_position_done)) }
+        if (position.name.isNotBlank()) {
+            OutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.group_position_remove))
             }
         }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

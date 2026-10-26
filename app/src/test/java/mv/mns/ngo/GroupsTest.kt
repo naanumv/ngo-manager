@@ -131,7 +131,7 @@ class GroupsTest {
             NgoTheme {
                 GroupPage(existing = null, all = listOf(exec), aboveOptions = listOf(exec), topAllowed = true, limit = { null },
                     people = listOf(GroupCandidate("m:1", "Ali Hassan", "1", "ali@bvism.mv")), watchers = emptyList(),
-                    canChange = true, busy = false, notice = null, onSave = { saved = it }, onCancel = {})
+                    busy = false, notice = null, onSave = { saved = it }, onCancel = {})
             }
         }
         fun add() = compose.onNode(hasText("Add") and hasClickAction()).performScrollTo().performClick()

@@ -169,9 +169,10 @@ fun OrganisationHomeScreen(
     /** This person's position and groups by name, said under their role. */
     myPosition: String? = null,
     myGroups: List<String> = emptyList(),
-    /** Meetings coming up in this person's groups: (group, "2 Nov 2026, 20:00, Monthly meeting"). */
-    comingUp: List<Pair<String, String>> = emptyList(),
-    onComingUp: () -> Unit = {}
+    /** Meetings coming up in this person's groups: group, "2 Nov 2026, 20:00, Monthly meeting". */
+    comingUp: List<HomeLink> = emptyList(),
+    /** The latest meetings held: of this person's groups, and those shared with everyone. */
+    latest: List<HomeLink> = emptyList()
 ) {
     // Back from something opened here that is now done (the item has gone): focus goes to the
     // Menu just above, instead of being lost.
@@ -189,9 +190,11 @@ fun OrganisationHomeScreen(
         }
         if (comingUp.isNotEmpty()) {
             SectionTitle(stringResource(R.string.home_coming_up))
-            comingUp.forEachIndexed { index, (group, words) -> key("coming$index") {
-                AdminEntry(title = group, detail = words, focusHere = false, onClick = onComingUp)
-            } }
+            comingUp.forEach { item -> key(item.id) { AdminEntry(title = item.title, detail = item.detail, focusHere = false, onClick = item.onOpen) } }
+        }
+        if (latest.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.home_latest))
+            latest.forEach { item -> key(item.id) { AdminEntry(title = item.title, detail = item.detail, focusHere = false, onClick = item.onOpen) } }
         }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -241,6 +244,9 @@ class HomeWaiting(val id: String, val title: String, val detail: String, val onO
             waiting != null && backFrom?.startsWith(PREFIX) == true && waiting.none { it.id == backFrom }
     }
 }
+
+/** Something on Home that opens where it is (a meeting coming up, one held lately). */
+class HomeLink(val id: String, val title: String, val detail: String, val onOpen: () -> Unit)
 
 /** A way into a tool: one button with a title and what it is for. */
 @Composable

@@ -81,7 +81,12 @@ data class Group(
      */
     val allMembers: Boolean = false,
     /** How many must be present for its meetings' decisions to count. */
-    val quorum: Quorum = Quorum()
+    val quorum: Quorum = Quorum(),
+    /**
+     * Who its official meetings are usually shared with once held ([Meeting.ONLY_GROUP] or
+     * [Meeting.EVERYONE]); each meeting starts with it and may choose otherwise.
+     */
+    val meetingsAudience: String = Meeting.ONLY_GROUP
 ) {
     /** The emails of people added to the group who use the app (holders of its organisation positions are found by position). */
     val emails: List<String> get() = people.mapNotNull { it.email }.distinct()
@@ -265,6 +270,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             },
             "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn,
             "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
+            "meetingsAudience" to g.meetingsAudience,
             "past" to g.past.map {
                 mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
             },
@@ -300,6 +306,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 allMembers = d["allMembers"] == true,
                 quorum = Quorum((d["quorum"] as? Number)?.toInt() ?: 0, d["quorumPercent"] as? Boolean ?: true),
                 termStartedOn = d["termStartedOn"] as? String ?: "",
+                meetingsAudience = d["meetingsAudience"] as? String ?: Meeting.ONLY_GROUP,
                 past = maps(d["past"]).map { p ->
                     PastPerson(p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String ?: "",
                         p["from"] as? String ?: "", p["to"] as? String ?: "")
