@@ -596,7 +596,7 @@ internal fun FieldAnswer(
         }
         field.type == FieldType.Country || (field.type == FieldType.Choice &&
             (field.showAs == FormField.SHOW_PAGE || options.size > FormField.SHORT_LIST)) ->
-            ChoiceButton(label, shownValue(field, value) ?: stringResource(R.string.member_not_given), enabled, error, pickModifier, onPick = onPick)
+            ChoiceButton(label, shownValue(field, value) ?: stringResource(R.string.member_not_given), enabled, error, pickModifier, onClick = onPick)
         field.type == FieldType.Choice -> {
             val notChosen = if (field.required) emptyList() else listOf("" to stringResource(R.string.field_not_chosen))
             RadioChoices(label, notChosen + options.map { it to it }, (value as? String).orEmpty(), enabled, error) { onChange(it) }
