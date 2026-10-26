@@ -536,6 +536,19 @@ Working name "NGO Manager"; the final visible name is still open.
      NEXT BUILD (owner agreed 2026-10-26): when a position's holder changes in People with
        access, every group using that position notes it in "Served before" (who, which position,
        from when to when), so a group whose seats are positions keeps its full history too.
+     NOTED (owner, 2026-10-26), service record and reference letters, for every NGO:
+       - Service history: who held which position (organisation and group positions) and served
+         in which group, from when to when, kept by the app from now on, and earlier service
+         entered by hand from old annual reports (exact dates, or only a month or year when that
+         is all that is known), each marked as entered later, with its source.
+       - Joining: each member's own "member since" date (today the register only knows when the
+         record was made), entered by hand for earlier members, exact or approximate.
+       - A member's service record on their page: joined, positions, groups, activities they took
+         part in (already recorded), in date order.
+       - Reference letters: made from the service record with the organisation's own template
+         (its letterhead text, wording, who signs: chosen positions), for a member's whole service
+         or for something specific (one event, one committee, one period); edited before saving
+         as a Word file or PDF; each letter given a number and kept in the history.
      Still to come for meetings: general meetings of all members (General Assembly, AGM, with
      quorum), decisions followed up as tasks, sharing minutes as a document, notices of meetings.
    Proposed (owner raised 2026-10-26, to agree): (1) refuse an unregistered Google account before
