@@ -93,7 +93,7 @@ fun AccessListScreen(
     }
     // Hundreds of members may have access: grouped so office holders and those who can do more
     // are found first, and people whose access is off last.
-    val groups = listOf(
+    val sections = listOf(
         R.string.access_group_owners to found.filter { it.active && it.owner },
         R.string.access_group_positions to found.filter { it.active && !it.owner && it.position != null },
         R.string.access_group_permissions to found.filter { it.active && !it.owner && it.position == null && it.permissions.isNotEmpty() },
@@ -131,7 +131,7 @@ fun AccessListScreen(
             is AccessList.Loaded -> {
                 if (query.isNotBlank()) add(ClassicRow.Line("found",
                     if (found.isEmpty()) stringResource(R.string.members_no_match) else stringResource(R.string.members_found, found.size), live = true))
-                groups.forEach { (title, people) ->
+                sections.forEach { (title, people) ->
                     if (people.isNotEmpty()) {
                         add(ClassicRow.Heading("h-$title", stringResource(R.string.access_group_count, stringResource(title), people.size)))
                         people.forEach { add(row(it)) }
