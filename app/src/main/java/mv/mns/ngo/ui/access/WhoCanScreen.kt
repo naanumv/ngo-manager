@@ -92,7 +92,7 @@ fun PermissionPeopleScreen(
                 val position = positions.firstOrNull { it.id == entry.position }
                 // What the database checks is the stored list; "from the position" only when they really have it.
                 val fromPosition = position != null && permission.id in position.permissions && permission.id in entry.permissions
-                val fromGroup = groups.firstOrNull { it.id in entry.groups && permission.id in it.permissions }
+                val fromGroup = groups.firstOrNull { permission.id in it.permissionsOf(entry.email) }
                     ?.takeIf { permission.id in entry.permissions }
                 // A higher permission they have includes this one: changed through that one.
                 val includedIn = Permission.includedIn(permission.id, entry.permissions)

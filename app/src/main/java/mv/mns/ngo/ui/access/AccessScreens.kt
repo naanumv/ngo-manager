@@ -36,7 +36,6 @@ import mv.mns.ngo.data.AccessInput
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.ui.DropDownChoice
-import mv.mns.ngo.ui.MultiDropDownChoice
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
@@ -80,8 +79,7 @@ fun AccessListScreen(
     onPositions: (() -> Unit)? = null,
     /** Who is also a member (email -> member's name); empty for people who may not see members. */
     members: Map<String, String> = emptyMap(),
-    /** Opens the organisation's groups (committees, teams). */
-    onGroups: (() -> Unit)? = null,
+    /** The organisation's groups, to say who is in which. */
     groups: List<Group> = emptyList()
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -107,7 +105,8 @@ fun AccessListScreen(
         val detail = buildList {
             if (name != null) add(entry.email)
             positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
-            groups.filter { it.id in entry.groups }.takeIf { it.isNotEmpty() }?.let { add(stringResource(R.string.access_in_groups, it.joinToString(", ") { g -> g.name })) }
+            groups.filter { !it.closed && entry.email in it.emails }.takeIf { it.isNotEmpty() }
+                ?.let { add(stringResource(R.string.access_in_groups, it.joinToString(", ") { g -> g.name })) }
             add(accessSummary(entry))
             if (isMe) add(stringResource(R.string.access_this_is_you))
         }.joinToString(". ")
@@ -121,7 +120,6 @@ fun AccessListScreen(
         // Tools come before the list, so they are found without going through every row.
         if (onWhoCan != null) add(ClassicRow.Action("whocan", stringResource(R.string.who_can_heading), onClick = onWhoCan))
         if (onPositions != null) add(ClassicRow.Action("positions", stringResource(R.string.positions_heading), onClick = onPositions))
-        if (onGroups != null) add(ClassicRow.Action("groups", stringResource(R.string.groups_heading), onClick = onGroups))
         when (state) {
             AccessList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
             is AccessList.Problem -> {
@@ -195,13 +193,14 @@ fun AccessEditScreen(
     var active by rememberSaveable { mutableStateOf(existing?.active ?: true) }
     // Only the permissions given personally are chosen here; the position's come with it.
     var extras by rememberSaveable { mutableStateOf(existing?.personal(positions, groups).orEmpty()) }
-    var inGroups by rememberSaveable { mutableStateOf(existing?.groups.orEmpty()) }
     val fromPosition = positions.firstOrNull { it.id == position }
-    val fromGroups = groups.filter { it.id in inGroups }
+    // Groups are changed in Groups; here they are said, with what they give.
+    val myEmail = existing?.email.orEmpty()
+    val fromGroups = groups.filter { it.permissionsOf(myEmail).isNotEmpty() }
     // Each permission the position or a group gives, with where it comes from (said on its tick box).
     val given = linkedMapOf<String, String>()
     fromPosition?.let { p -> val why = stringResource(R.string.access_from_position, p.name); p.permissions.forEach { given.getOrPut(it) { why } } }
-    fromGroups.forEach { g -> val why = stringResource(R.string.access_from_group, g.name); g.permissions.forEach { given.getOrPut(it) { why } } }
+    fromGroups.forEach { g -> val why = stringResource(R.string.access_from_group, g.name); g.permissionsOf(myEmail).forEach { given.getOrPut(it) { why } } }
     val chosen = (given.keys + extras).distinct()
     val emailFocus = remember { InputFocus() }
     // Someone who is not an owner may look at an owner's entry but not change it (the rules agree).
@@ -213,7 +212,7 @@ fun AccessEditScreen(
             if (emailError != null) { emailFocus.request(); return }
         }
         onSave(AccessEntry(email = existing?.email ?: AccessInput.cleanEmail(email), active = active, owner = owner,
-            permissions = emptyList(), position = position.ifEmpty { null }, groups = inGroups).withRoles(positions, groups, extras))
+            permissions = emptyList(), position = position.ifEmpty { null }).withRoles(positions, groups, extras))
     }
 
     Page {
@@ -295,19 +294,10 @@ fun AccessEditScreen(
                         Modifier.padding(horizontal = 4.dp))
                 }
             }
-            if (groups.isNotEmpty()) {
-                Section {
-                    MultiDropDownChoice(
-                        label = stringResource(R.string.access_groups),
-                        options = groups.map { it.id to it.name },
-                        selected = inGroups.toSet(),
-                        enabled = !busy
-                    ) { picked ->
-                        inGroups = groups.map { it.id }.filter { it in picked }
-                        // What the groups now give is no longer needed as a personal extra.
-                        extras = extras - groups.filter { it.id in picked }.flatMap { it.permissions }.toSet()
-                    }
-                }
+            val inGroups = groups.filter { !it.closed && myEmail.isNotEmpty() && myEmail in it.emails }
+            if (inGroups.isNotEmpty()) {
+                Text(stringResource(R.string.access_in_groups_change, inGroups.joinToString(", ") { it.name }),
+                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
             }
             if (!owner) {
                 SectionTitle(stringResource(R.string.access_permissions_heading))

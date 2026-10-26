@@ -124,10 +124,9 @@ fun SignedInArea(
         val position = current?.position ?: return@LaunchedEffect
         positionsSource.watchList(current.orgId).collect { answer -> answer.getOrNull()?.let { all -> myPosition = all.firstOrNull { it.id == position }?.name } }
     }
-    LaunchedEffect(current?.orgId, current?.groups) {
+    LaunchedEffect(current?.orgId) {
         myGroups = emptyList()
-        val ids = current?.groups.orEmpty().ifEmpty { return@LaunchedEffect }
-        groupsSource.watchList(current!!.orgId).collect { answer -> answer.getOrNull()?.let { all -> myGroups = all.filter { it.id in ids }.map { it.name } } }
+        current?.let { groupsSource.watchMine(it.orgId, actor.email).collect { answer -> answer.getOrNull()?.let { names -> myGroups = names } } }
     }
     val onHome = current != null && tool == null && !menu && !myDetails && !settings
     // Live while Home is open: a new suggestion, or an answer to one's own, appears at once.
@@ -177,6 +176,8 @@ fun SignedInArea(
         })
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
+    } else if (current != null && tool == TOOL_GROUPS && canSeeGroups(current)) {
+        mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
     } else if (inPlatform && found?.platformAdmin == true) {
@@ -234,12 +235,15 @@ private const val TOOL_MEMBERS = "members"
 private const val TOOL_ACCESS = "access"
 private const val TOOL_ACTIVITIES = "activities"
 private const val TOOL_HISTORY = "history"
+private const val TOOL_GROUPS = "groups"
 private const val WAITING_REQUESTS = HomeWaiting.PREFIX + WaitingItem.REQUESTS
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 
 private fun canSeeActivities(m: Membership) = m.can(Permission.ViewActivities.id) || m.can(Permission.EditActivities.id)
 
 private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m.can(Permission.ViewAccess.id)
+
+private fun canSeeGroups(m: Membership) = canSeeAccess(m) || m.can(Permission.ManageGroups.id) || m.can(Permission.ManageOrganisation.id)
 
 private fun canSeeMembers(m: Membership) =
     m.can(Permission.ListPeople.id) || m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
@@ -249,6 +253,7 @@ private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = bu
     if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
     if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
     if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
+    if (canSeeGroups(m)) add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
     if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
 }
 

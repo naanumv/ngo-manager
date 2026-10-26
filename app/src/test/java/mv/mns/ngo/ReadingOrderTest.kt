@@ -144,15 +144,18 @@ class ReadingOrderTest {
 
     @Test
     fun groups() = assertNoReadingGroups {
-        val committee = mv.mns.ngo.data.Group("g1", "Report committee", "Writes the annual report", listOf("activities.report"))
-        mv.mns.ngo.ui.access.GroupsScreen(listOf(committee), { 3 }, canChange = true, busy = false, notice = null, returnTo = null,
-            onAdd = {}, onOpen = {}, onBack = {})
+        val exec = mv.mns.ngo.data.Group("g1", "Executive committee")
+        val report = mv.mns.ngo.data.Group("g2", "Report committee", "Writes the annual report", parent = "g1")
+        mv.mns.ngo.ui.access.GroupsScreen(listOf(exec, report), canAdd = true, notice = null, returnTo = null, onAdd = {}, onOpen = {}, onBack = {})
     }
 
     @Test
     fun aGroup() = assertNoReadingGroups {
-        mv.mns.ngo.ui.access.GroupEditScreen(null, emptyList(), emptySet(), listOf("a@bvism.mv" to "a@bvism.mv"), canChange = true,
-            busy = false, notice = null, onSave = { _, _ -> }, onRemove = {}, onCancel = {})
+        val exec = mv.mns.ngo.data.Group("g1", "Executive committee", positions = listOf(mv.mns.ngo.data.GroupPosition("p1", "Chair")),
+            people = listOf(mv.mns.ngo.data.GroupPerson("m:1", "Aminath", "1", "a@bvism.mv", "p1")))
+        mv.mns.ngo.ui.access.GroupPage(exec, listOf(exec), emptyList(), topAllowed = true, limit = { null },
+            people = emptyList(), watchers = listOf("a@bvism.mv" to "a@bvism.mv"), canChange = true, busy = false, notice = null,
+            onSave = {}, onCancel = {})
     }
 
     @Test

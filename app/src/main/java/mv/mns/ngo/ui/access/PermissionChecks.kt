@@ -40,6 +40,9 @@ fun PermissionChecks(
     enabled: Boolean,
     /** Permissions that come from elsewhere (the person's position), with the reason said instead of the description. */
     locked: Map<String, String> = emptyMap(),
+    /** When not null, only these can be chosen (a sub-group never reaches more than the group above); the others say [limitReason]. */
+    limit: Collection<String>? = null,
+    limitReason: String = "",
     onChange: (List<String>) -> Unit
 ) {
     PermissionArea.entries.forEach { area ->
@@ -74,6 +77,7 @@ fun PermissionChecks(
                     val includedIn = Permission.includedIn(permission.id, chosen)
                     val reason = locked[permission.id]
                         ?: includedIn?.let { stringResource(R.string.perm_included_in, stringResource(it.title)) }
+                        ?: limitReason.takeIf { limit != null && permission.id !in limit && permission.id !in effective }
                     CheckRow(stringResource(permission.title), reason ?: stringResource(permission.description),
                         permission.id in effective, enabled && reason == null) { on ->
                         onChange(if (on) chosen + permission.id else chosen - permission.id)

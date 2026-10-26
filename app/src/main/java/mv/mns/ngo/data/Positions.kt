@@ -58,7 +58,7 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
             "updatedBy" to actor.uid,
             "updatedAt" to FieldValue.serverTimestamp()
         ))
-        val updates = Roles.updates(everyone, everyone, before, after, groups, groups, actor.email)
+        val updates = Roles.updates(everyone, before, after, groups, groups, actor.email)
         updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor)) }
         val reached = updates.filter { now -> everyone.first { it.email == now.email }.permissions.toSet() != now.permissions.toSet() }
         batch.set(db.collection("organizations/$orgId/auditLog").document(),

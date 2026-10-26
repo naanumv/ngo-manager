@@ -498,6 +498,21 @@ Working name "NGO Manager"; the final visible name is still open.
      Still to come for groups: positions inside a group (today's positions are the executive
      committee's), category-based groups (everyone in a member category, with its default
      permissions; who may vote or attend which meetings, with Meetings).
+   Done 2026-10-26 (build 92), groups rebuilt on the owner's description before anyone used them:
+     each group is its own record (organizations/{org}/groups/{group}), a ladder like rules made
+     under higher rules: "set up by" another group (parent, ancestors), and never reaching more in
+     the app than the group above (reach; the rules check it). Groups are made of people, not app
+     accounts: members from the register, people with access, and outside people by name (a
+     teacher, a student representative); app permissions reach only those with an email. A group
+     may give nothing in the app (most committees), and its positions (Chair, Secretary...) may
+     give something. Temporary groups have a planned end; groups are closed, never deleted, so
+     their record stays (closing takes away what they gave in the app). Each group's work is its
+     own: monitors (a president who is in no sub-committee) and "share with the group above" are
+     kept now, for Meetings and documents to use. Who changes groups: org.manage any group; the
+     new "Manage groups" (groups.manage) lets people in a group change the groups it set up, never
+     their own or one above; changing app permissions still needs Manage access. Groups is its
+     own tool on Home; People with access and Who can do what say what comes from a group; Home
+     says "Your groups". Positions outside any group (organisation positions) stay as they are.
    NEXT BUILD (owner agreed 2026-10-26): refuse an unregistered account before it is signed in
      (proposal 1 below): a lookup keyed by the email's fingerprint, readable one at a time and never
      listable, kept up to date whenever access is given, changed or removed, and for platform admins.

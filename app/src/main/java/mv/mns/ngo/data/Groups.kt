@@ -5,35 +5,124 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
+import mv.mns.ngo.R
 import java.util.UUID
 
-/**
- * A group the organisation makes for itself: a committee (Executive committee, Report committee),
- * a team (Volunteers), anything; nothing about groups is named in the code. People with access are
- * put in groups, and a group's [permissions] reach everyone in it, like a position's.
- */
-data class Group(val id: String, val name: String, val description: String = "", val permissions: List<String> = emptyList()) {
+/** A position inside a group (Chair, Secretary, Student representative), with what it can do in the app. */
+data class GroupPosition(val id: String, val name: String, val permissions: List<String> = emptyList()) {
     companion object {
-        fun newId(): String = "grp" + UUID.randomUUID().toString().replace("-", "").take(10)
+        fun newId(): String = "gp" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
 }
 
 /**
- * Working out everyone's permissions after positions, groups or who is in them change. What a
- * person can do is saved on their access entry (the database rules read only that), so each such
- * change rewrites the entries it reaches. Kept apart from the database so it can be tested.
+ * Someone in a group: a member from the register ([memberId]), someone with app access, or
+ * someone from outside known only by [name]. App permissions reach them only through an [email]
+ * they sign in with.
+ */
+data class GroupPerson(
+    val key: String,
+    val name: String,
+    val memberId: String? = null,
+    val email: String? = null,
+    /** Their position in the group ([GroupPosition.id]), if any. */
+    val position: String? = null
+) {
+    companion object {
+        fun keyFor(memberId: String?, email: String?, name: String): String =
+            memberId?.let { "m:$it" } ?: email?.let { "e:$it" } ?: ("n:" + name.trim().lowercase())
+    }
+}
+
+/**
+ * A group the organisation makes for itself: a committee, a sub-committee, a team; nothing about
+ * groups is named in the code. Groups form a ladder: each may be set up by another ([parent]),
+ * like rules made under higher rules, and can never reach more in the app than the group above it
+ * ([reach]). A group's work is its own: people outside see it only as [monitors], or when it is
+ * shared with the group above ([shareWithParent]). A temporary group ends; a group is closed, not
+ * deleted, so its record stays for the annual report.
+ */
+data class Group(
+    val id: String,
+    val name: String,
+    val purpose: String = "",
+    val parent: String? = null,
+    /** Every group above this one, nearest first (kept so the database rules can check rank). */
+    val ancestors: List<String> = emptyList(),
+    val temporary: Boolean = false,
+    /** A temporary group's planned end, "2026-12-31", or "". */
+    val endsOn: String = "",
+    val closed: Boolean = false,
+    /** What everyone in the group with app access can do; often nothing (a committee is people). */
+    val permissions: List<String> = emptyList(),
+    val positions: List<GroupPosition> = emptyList(),
+    val people: List<GroupPerson> = emptyList(),
+    /** Emails of people who may see the group's work without being in it (a president monitoring). */
+    val monitors: List<String> = emptyList(),
+    val shareWithParent: Boolean = false
+) {
+    /** The emails of people in the group who use the app. */
+    val emails: List<String> get() = people.mapNotNull { it.email }.distinct()
+
+    /** Everything this group can give in the app: to everyone in it, and through its positions. */
+    val reach: List<String> get() = Permission.withIncluded(permissions + positions.flatMap { it.permissions })
+
+    /** What [email] can do in the app because of this group: nothing once it is closed. */
+    fun permissionsOf(email: String): List<String> {
+        if (closed) return emptyList()
+        val person = people.firstOrNull { it.email == email } ?: return emptyList()
+        return permissions + positions.firstOrNull { it.id == person.position }?.permissions.orEmpty()
+    }
+
+    companion object {
+        fun newId(): String = "grp" + UUID.randomUUID().toString().replace("-", "").take(10)
+
+        /** The groups above the group set up by [parent], nearest first. */
+        fun ancestorsOf(parent: String?, all: List<Group>): List<String> {
+            val chain = mutableListOf<String>()
+            var at = parent
+            while (at != null && at !in chain) {
+                chain += at
+                at = all.firstOrNull { it.id == at }?.parent
+            }
+            return chain
+        }
+
+        /** The groups in ladder order, each after the group that set it up, with its depth; closed ones last. */
+        fun inLadderOrder(all: List<Group>): List<Pair<Group, Int>> {
+            val ids = all.map { it.id }.toSet()
+            val out = mutableListOf<Pair<Group, Int>>()
+            fun add(group: Group, depth: Int) {
+                if (out.any { it.first.id == group.id }) return
+                out += group to depth
+                all.filter { it.parent == group.id }.sortedBy { it.name.lowercase() }.forEach { add(it, depth + 1) }
+            }
+            all.filter { it.parent == null || it.parent !in ids }.sortedBy { it.name.lowercase() }.forEach { add(it, 0) }
+            all.filter { g -> out.none { it.first.id == g.id } }.forEach { add(it, 0) }
+            return out.filter { !it.first.closed } + out.filter { it.first.closed }
+        }
+
+        /** [group] and every group below it: none of them can be the group that sets [group] up. */
+        fun withBelow(group: String, all: List<Group>): Set<String> =
+            setOf(group) + all.filter { group in ancestorsOf(it.parent, all) }.map { it.id }
+    }
+}
+
+/**
+ * Working out everyone's permissions after positions or groups change. What a person can do is
+ * saved on their access entry (the database rules read only that), so each such change rewrites
+ * the entries it reaches. Kept apart from the database so it can be tested.
  */
 object Roles {
     /**
-     * The entries to save: each person in [everyoneAfter] (as they should be: their position and
-     * groups) whose saved access differs from [everyoneBefore]. Their personal extras stay. When a
-     * position or group is removed, what it gave becomes personal, so nobody silently loses access
-     * ("Who can do what" shows it). Owners can do everything: only their groups are kept. Nobody
-     * changes their own access ([actorEmail] is left as they are; the rules agree).
+     * The entries to save: everyone reached by a position or group whose permissions differ
+     * between before and after. Their personal extras stay. When a position is removed, what it
+     * gave becomes personal, so nobody silently loses access; leaving or closing a group takes
+     * away what the group gave (the screen says so first). Owners can do everything and are not
+     * changed. Nobody changes their own access ([actorEmail] is left as they are; the rules agree).
      */
     fun updates(
-        everyoneBefore: List<AccessEntry>,
-        everyoneAfter: List<AccessEntry>,
+        everyone: List<AccessEntry>,
         positionsBefore: List<Position>,
         positionsAfter: List<Position>,
         groupsBefore: List<Group>,
@@ -41,83 +130,119 @@ object Roles {
         actorEmail: String
     ): List<AccessEntry> {
         val positionIds = positionsAfter.map { it.id }.toSet()
-        val groupIds = groupsAfter.map { it.id }.toSet()
-        return everyoneAfter.mapNotNull { wanted ->
-            val before = everyoneBefore.firstOrNull { it.email == wanted.email } ?: return@mapNotNull null
-            if (wanted.email == actorEmail) return@mapNotNull null
-            // Only people with a position or in a group are reached (also keeps a save small).
-            if (before.position == null && wanted.position == null && before.groups.isEmpty() && wanted.groups.isEmpty()) return@mapNotNull null
-            val groups = wanted.groups.filter { it in groupIds }.distinct()
-            if (before.owner) return@mapNotNull if (groups != before.groups) before.copy(groups = groups) else null
-            var extras = before.personal(positionsBefore, groupsBefore)
-            val positionGone = wanted.position != null && wanted.position !in positionIds
-            if (positionGone) extras = extras + positionsBefore.firstOrNull { it.id == wanted.position }?.permissions.orEmpty()
-            groupsBefore.filter { it.id in before.groups && it.id !in groupIds }.forEach { extras = extras + it.permissions }
-            val now = wanted.copy(position = wanted.position.takeIf { !positionGone }, groups = groups)
-                .withRoles(positionsAfter, groupsAfter, extras.distinct())
-            val same = now.permissions.toSet() == before.permissions.toSet() && now.position == before.position &&
-                now.groups == before.groups && before.extras != null
+        val inGroups = (groupsBefore + groupsAfter).flatMap { it.emails }.toSet()
+        return everyone.mapNotNull { entry ->
+            if (entry.owner || entry.email == actorEmail) return@mapNotNull null
+            // Only people with a position or in a group are reached (this also keeps a save small).
+            if (entry.position == null && entry.email !in inGroups) return@mapNotNull null
+            var extras = entry.personal(positionsBefore, groupsBefore)
+            val positionGone = entry.position != null && entry.position !in positionIds
+            if (positionGone) extras = extras + positionsBefore.firstOrNull { it.id == entry.position }?.permissions.orEmpty()
+            val now = entry.copy(position = entry.position.takeIf { !positionGone }).withRoles(positionsAfter, groupsAfter, extras.distinct())
+            val same = now.permissions.toSet() == entry.permissions.toSet() && now.position == entry.position && entry.extras != null
             if (same) null else now
         }
     }
 }
 
-/** The organisation's groups (organizations/{org}/settings/groups), changed with org.manage and access.manage. */
+/** The organisation's groups (organizations/{org}/groups/{group}); see the database rules for who may change them. */
 class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
-    private fun doc(orgId: String) = db.document("organizations/$orgId/settings/groups")
-
-    /** The groups, live, in the organisation's order. */
-    fun watchList(orgId: String): Flow<Result<List<Group>>> = doc(orgId).watch { snapshot ->
-        @Suppress("UNCHECKED_CAST")
-        (snapshot.get("groups") as? List<Map<String, Any?>>).orEmpty().mapNotNull {
-            val id = it["id"] as? String ?: return@mapNotNull null
-            Group(id, it["name"] as? String ?: "", it["description"] as? String ?: "",
-                (it["permissions"] as? List<*>).orEmpty().filterIsInstance<String>())
+    /** The open groups [email] is in, live, by name (for Home: "Your groups"). */
+    fun watchMine(orgId: String, email: String): Flow<Result<List<String>>> =
+        db.collection("organizations/$orgId/groups").whereArrayContains("emails", email).watch { snapshot ->
+            snapshot.documents.map { read(it.id, it.data.orEmpty()) }.filter { !it.closed }.map { it.name }.sorted()
         }
+
+    /** Every group, live, closed ones included. */
+    fun watchList(orgId: String): Flow<Result<List<Group>>> = db.collection("organizations/$orgId/groups").watch { snapshot ->
+        snapshot.documents.map { read(it.id, it.data.orEmpty()) }.sortedBy { it.name.lowercase() }
     }
 
     /**
-     * Saves the groups ([after]) and who is in them ([everyoneAfter]), and everyone's permissions
-     * that this changes (see [Roles.updates]), all at once, with one history entry naming the
-     * group ([about]) and the people whose permissions changed.
+     * Saves [group] (new or changed, closing included) and everyone's permissions it changes, all
+     * at once, with a history entry. Changing what people can do in the app needs [canChangeAccess]
+     * (Manage access); without it the group is not saved and the reason is said.
      */
     suspend fun save(
         orgId: String,
+        group: Group,
         before: List<Group>,
-        after: List<Group>,
-        everyoneBefore: List<AccessEntry>,
-        everyoneAfter: List<AccessEntry>,
+        everyone: List<AccessEntry>,
         positions: List<Position>,
         actor: Actor,
-        about: String,
-        removed: Boolean = false
+        canChangeAccess: Boolean
     ): ActionResult = try {
-        // Offline, a write would be queued silently and finish later; ask the server first.
-        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
-        val batch = db.batch()
-        batch.set(doc(orgId), mapOf(
-            "groups" to after.map { mapOf("id" to it.id, "name" to it.name, "description" to it.description, "permissions" to it.permissions) },
-            "updatedBy" to actor.uid,
-            "updatedAt" to FieldValue.serverTimestamp()
-        ))
-        val updates = Roles.updates(everyoneBefore, everyoneAfter, positions, positions, before, after, actor.email)
-        updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor)) }
-        batch.set(db.collection("organizations/$orgId/auditLog").document(),
-            historyEntry(actor, "member", if (removed) "group.removed" else "group.saved", about, updates.map { it.email }))
-        batch.commit().await()
-        ActionResult.Done
+        val existing = before.firstOrNull { it.id == group.id }
+        val after = before.filter { it.id != group.id } + group
+        val updates = Roles.updates(everyone, positions, positions, before, after, actor.email)
+        if (updates.isNotEmpty() && !canChangeAccess) {
+            ActionResult.Problem(R.string.error_group_needs_access)
+        } else {
+            // Offline, a write would be queued silently and finish later; ask the server first.
+            db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+            val batch = db.batch()
+            batch.set(db.document("organizations/$orgId/groups/${group.id}"), write(group.copy(ancestors = Group.ancestorsOf(group.parent, after))) + mapOf(
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor)) }
+            val action = when {
+                existing == null -> "group.added"
+                group.closed && !existing.closed -> "group.closed"
+                else -> "group.saved"
+            }
+            batch.set(db.collection("organizations/$orgId/auditLog").document(),
+                historyEntry(actor, "member", action, group.name, updates.map { it.email }))
+            batch.commit().await()
+            ActionResult.Done
+        }
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    internal companion object {
+        fun write(g: Group): Map<String, Any?> = mapOf(
+            "name" to g.name, "purpose" to g.purpose, "parent" to g.parent, "ancestors" to g.ancestors,
+            "temporary" to g.temporary, "endsOn" to g.endsOn, "closed" to g.closed,
+            "permissions" to g.permissions,
+            "positions" to g.positions.map { mapOf("id" to it.id, "name" to it.name, "permissions" to it.permissions) },
+            "people" to g.people.map { mapOf("key" to it.key, "name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position) },
+            // Kept flat for the database rules: who is in it, who may see its work, and its reach.
+            "emails" to g.emails, "monitors" to g.monitors, "shareWithParent" to g.shareWithParent, "reach" to g.reach
+        )
+
+        fun read(id: String, d: Map<String, Any?>): Group {
+            fun strings(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<String>()
+            fun maps(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
+            return Group(
+                id = id,
+                name = d["name"] as? String ?: "",
+                purpose = d["purpose"] as? String ?: "",
+                parent = d["parent"] as? String,
+                ancestors = strings(d["ancestors"]),
+                temporary = d["temporary"] == true,
+                endsOn = d["endsOn"] as? String ?: "",
+                closed = d["closed"] == true,
+                permissions = strings(d["permissions"]),
+                positions = maps(d["positions"]).mapNotNull { p ->
+                    (p["id"] as? String)?.let { GroupPosition(it, p["name"] as? String ?: "", strings(p["permissions"])) }
+                },
+                people = maps(d["people"]).mapNotNull { p ->
+                    (p["key"] as? String)?.let {
+                        GroupPerson(it, p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String)
+                    }
+                },
+                monitors = strings(d["monitors"]),
+                shareWithParent = d["shareWithParent"] == true
+            )
+        }
     }
 }
 
 /** The fields of an access entry that positions and groups change. */
 internal fun roleFields(entry: AccessEntry, actor: Actor): Map<String, Any?> = mapOf(
-    "permissions" to if (entry.owner) emptyList() else entry.permissions,
-    "extras" to if (entry.owner) emptyList() else entry.extras.orEmpty(),
+    "permissions" to entry.permissions,
+    "extras" to entry.extras.orEmpty(),
     "position" to entry.position,
-    "groups" to entry.groups,
     "updatedBy" to actor.uid,
     "updatedAt" to FieldValue.serverTimestamp()
 )

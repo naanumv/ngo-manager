@@ -8,87 +8,112 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.Group
+import mv.mns.ngo.data.GroupPerson
+import mv.mns.ngo.data.GroupPosition
+import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.data.Roles
-import mv.mns.ngo.ui.access.GroupEditScreen
+import mv.mns.ngo.ui.access.GroupCandidate
+import mv.mns.ngo.ui.access.GroupPage
+import mv.mns.ngo.ui.access.canChangeGroup
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Groups (committees, teams): what they give reaches their people, and nobody loses access by surprise. */
+/** Groups as a ladder of committees: who is in them, what they reach, and who may change them. */
 @RunWith(RobolectricTestRunner::class)
 class GroupsTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val report = Group("grp_report", "Report committee", "Writes the annual report", listOf("activities.view", "activities.report"))
+    private val chair = GroupPosition("gp_chair", "Chair", listOf("activities.edit"))
+    private val exec = Group("exec", "Executive committee",
+        people = listOf(GroupPerson("m:1", "Ali", "1", "ali@bvism.mv"), GroupPerson("e:me", "me@bvism.mv", email = "me@bvism.mv")))
+    private val report = Group("report", "Report committee", parent = "exec", permissions = listOf("activities.report"),
+        positions = listOf(chair),
+        people = listOf(GroupPerson("m:2", "Sara", "2", "sara@bvism.mv", "gp_chair"), GroupPerson("n:teacher", "A teacher")))
     private val treasurer = Position("pos_t", "Treasurer", listOf("people.view"))
     private val ali = AccessEntry("ali@bvism.mv", true, false, listOf("people.list", "people.view"), position = "pos_t", extras = emptyList())
     private val sara = AccessEntry("sara@bvism.mv", true, false, listOf("audit.view"), extras = listOf("audit.view"))
-    private val me = AccessEntry("me@bvism.mv", true, false, listOf("access.view", "access.manage"), extras = listOf("access.view", "access.manage"))
+    private val me = AccessEntry("me@bvism.mv", true, false, listOf("access.manage"), extras = listOf("access.manage"))
     private val boss = AccessEntry("boss@bvism.mv", true, true, emptyList())
     private val everyone = listOf(ali, sara, me, boss)
 
-    private fun putIn(group: Group, vararg emails: String) = everyone.map { if (it.email in emails) it.copy(groups = it.groups + group.id) else it }
-
     @Test
-    fun aGroupGivesItsPeopleItsPermissions_andKeepsTheirOwn() {
-        val updates = Roles.updates(everyone, putIn(report, "ali@bvism.mv", "sara@bvism.mv", "me@bvism.mv", "boss@bvism.mv"),
-            listOf(treasurer), listOf(treasurer), emptyList(), listOf(report), actorEmail = "me@bvism.mv")
-        val byEmail = updates.associateBy { it.email }
-        // The position's, the group's and their own, each with what it includes.
-        assertEquals(listOf("people.list", "people.view", "activities.view", "activities.report"), byEmail.getValue("ali@bvism.mv").permissions)
-        assertEquals(listOf("activities.view", "activities.report", "audit.view"), byEmail.getValue("sara@bvism.mv").permissions)
-        assertEquals(listOf("audit.view"), byEmail.getValue("sara@bvism.mv").extras)
-        // Nobody changes their own access; an owner keeps everything and is only put in the group.
-        assertTrue("me@bvism.mv" !in byEmail)
-        assertEquals(listOf("grp_report"), byEmail.getValue("boss@bvism.mv").groups)
-        assertEquals(emptyList<String>(), byEmail.getValue("boss@bvism.mv").permissions)
+    fun whatAGroupAndItsPositionsGiveReachesOnlyItsPeopleWithAnEmail() {
+        assertEquals(listOf("activities.report", "activities.edit"), report.permissionsOf("sara@bvism.mv"))
+        assertEquals(emptyList<String>(), report.permissionsOf("ali@bvism.mv"))
+        // Everything the group can give: to everyone, and through its positions, with what they include.
+        assertEquals(listOf("activities.view", "activities.edit", "activities.report"), report.reach)
+        // A closed group gives nothing; its record stays.
+        assertEquals(emptyList<String>(), report.copy(closed = true).permissionsOf("sara@bvism.mv"))
     }
 
     @Test
-    fun removingAGroupKeepsWhatItsPeopleCouldDo_asTheirOwn() {
-        val before = putIn(report, "sara@bvism.mv").map { it.withRoles(listOf(treasurer), listOf(report)) }
-        val updates = Roles.updates(before, before, listOf(treasurer), listOf(treasurer), listOf(report), emptyList(), actorEmail = "me@bvism.mv")
-        val now = updates.single { it.email == "sara@bvism.mv" }
-        assertEquals(emptyList<String>(), now.groups)
-        assertEquals(setOf("activities.view", "activities.report", "audit.view"), now.permissions.toSet())
-        assertEquals(setOf("activities.view", "activities.report", "audit.view"), now.extras.orEmpty().toSet())
+    fun savingAGroupUpdatesItsPeople_andKeepsTheirOwn() {
+        val updates = Roles.updates(everyone, listOf(treasurer), listOf(treasurer), listOf(exec), listOf(exec, report), "me@bvism.mv")
+        val sara = updates.single()
+        assertEquals("sara@bvism.mv", sara.email)
+        assertEquals(listOf("activities.view", "activities.edit", "activities.report", "audit.view"), sara.permissions)
+        assertEquals(listOf("audit.view"), sara.extras)
+        // Leaving the group takes away only what it gave.
+        val before = everyone.map { if (it.email == "sara@bvism.mv") sara else it }
+        val left = report.copy(people = report.people.filter { it.email != "sara@bvism.mv" })
+        assertEquals(listOf("audit.view"), Roles.updates(before, listOf(treasurer), listOf(treasurer), listOf(exec, report), listOf(exec, left),
+            "me@bvism.mv").single().permissions)
     }
 
     @Test
-    fun takingSomeoneOutOfAGroupTakesAwayOnlyWhatTheGroupGave() {
-        val before = putIn(report, "sara@bvism.mv").map { it.withRoles(listOf(treasurer), listOf(report)) }
-        val after = before.map { if (it.email == "sara@bvism.mv") it.copy(groups = emptyList()) else it }
-        val now = Roles.updates(before, after, listOf(treasurer), listOf(treasurer), listOf(report), listOf(report), "me@bvism.mv")
-            .single { it.email == "sara@bvism.mv" }
-        assertEquals(listOf("audit.view"), now.permissions)
+    fun theLadderIsInOrder_andAGroupCannotBeSetUpByOneBelowIt() {
+        val events = Group("events", "Events team", parent = "report")
+        val volunteers = Group("vol", "Volunteers")
+        val ladder = Group.inLadderOrder(listOf(events, volunteers, report, exec)).map { (g, depth) -> g.id to depth }
+        assertEquals(listOf("exec" to 0, "report" to 1, "events" to 2, "vol" to 0), ladder)
+        assertEquals(setOf("report", "events"), Group.withBelow("report", listOf(exec, report, events)))
+        assertEquals(listOf("report", "exec"), Group.ancestorsOf("report", listOf(exec, report, events)))
     }
 
     @Test
-    fun aGroupIsMadeWithItsPeopleAndWhatItCanDo() {
-        var saved: Pair<Group, Set<String>>? = null
+    fun peopleInAGroupWithManageGroupsChangeOnlyTheGroupsItSetUp() {
+        val manager = Membership("org", "BVISM", owner = false, status = Membership.Status.Open, permissions = listOf("groups.manage"))
+        val all = listOf(exec, report)
+        assertTrue(canChangeGroup(manager, "me@bvism.mv", report, "exec", all))
+        assertTrue(canChangeGroup(manager, "me@bvism.mv", null, "exec", all))
+        // Not their own group, nor one at the top.
+        assertFalse(canChangeGroup(manager, "me@bvism.mv", exec, null, all))
+        assertFalse(canChangeGroup(manager.copy(permissions = emptyList()), "me@bvism.mv", report, "exec", all))
+        assertTrue(canChangeGroup(manager.copy(permissions = listOf("org.manage")), "x@bvism.mv", exec, null, all))
+    }
+
+    @Test
+    fun aGroupIsMadeWithItsPeople_includingSomeoneFromOutside() {
+        var saved: Group? = null
         compose.setContent {
             NgoTheme {
-                GroupEditScreen(existing = null, others = listOf(report), members = emptySet(),
-                    people = listOf("ali@bvism.mv" to "Ali Hassan, ali@bvism.mv", "sara@bvism.mv" to "sara@bvism.mv"),
-                    canChange = true, busy = false, notice = null, onSave = { g, p -> saved = g to p }, onRemove = {}, onCancel = {})
+                GroupPage(existing = null, all = listOf(exec), aboveOptions = listOf(exec), topAllowed = true, limit = { null },
+                    people = listOf(GroupCandidate("m:1", "Ali Hassan", "1", "ali@bvism.mv")), watchers = emptyList(),
+                    canChange = true, busy = false, notice = null, onSave = { saved = it }, onCancel = {})
             }
         }
         fun add() = compose.onNode(hasText("Add") and hasClickAction()).performScrollTo().performClick()
-        // A name already used is said where it is typed.
-        compose.type("Group name", "report committee")
+        compose.type("Group name", "executive committee")
         add()
         assertEquals("There is already a group with this name.", compose.field("Group name").forScreenReaders().error)
-        compose.type("Group name", "Volunteers")
-        compose.tickInDropDown("People in this group", "Ali Hassan, ali@bvism.mv")
+        compose.type("Group name", "Class committee")
+        compose.chooseFromDropDown("Set up by", "Executive committee")
+        compose.tickInDropDown("Add people", "Ali Hassan, ali@bvism.mv")
+        compose.type("Someone from outside (name)", "Mariyam, teacher")
+        compose.onNode(hasText("Add this person") and hasClickAction()).performScrollTo().performClick()
         add()
-        assertEquals("Volunteers", saved?.first?.name)
-        assertEquals(setOf("ali@bvism.mv"), saved?.second)
+        assertEquals("Class committee", saved?.name)
+        assertEquals("exec", saved?.parent)
+        assertEquals(listOf("Ali Hassan", "Mariyam, teacher"), saved?.people?.map { it.name })
+        assertEquals(listOf("ali@bvism.mv"), saved?.emails)
     }
 }

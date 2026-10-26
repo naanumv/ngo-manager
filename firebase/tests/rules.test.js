@@ -278,22 +278,6 @@ describe("access management", () => {
       { permissions: ["people.view"], ...stamp(owner) }));
     await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${treasurer.email}`),
       { position: "pos_president", ...stamp(treasurer) }));
-    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${treasurer.email}`),
-      { groups: ["grp_executive"], ...stamp(treasurer) }));
-  });
-
-  it("an access manager can put someone in a group; groups must be a list", async () => {
-    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`),
-      { groups: ["grp_report"], permissions: ["activities.view", "activities.report"], ...stamp(treasurer) }));
-    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`),
-      { groups: "grp_report", ...stamp(treasurer) }));
-  });
-
-  it("the groups are kept in the settings by those who manage the organisation", async () => {
-    const groups = { groups: [{ id: "grp_report", name: "Report committee", description: "", permissions: ["activities.report"] }] };
-    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/groups`), { ...groups, ...stamp(owner) }));
-    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/settings/groups`), { ...groups, ...stamp(treasurer) }));
-    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/groups`)));
   });
 
   it("an access manager can give someone a position", async () => {
@@ -438,6 +422,50 @@ describe("platform admin", () => {
 
   it("only the platform admin can register organisations", async () => {
     await assertFails(setDoc(doc(as(owner), "organizations/org_fake"), { name: "Fake", status: "active", modules: [] }));
+  });
+});
+
+describe("groups", () => {
+  const group = (name, extra = {}) => ({ name, purpose: "", parent: null, ancestors: [], temporary: false, endsOn: "", closed: false,
+    permissions: [], positions: [], people: [], emails: [], monitors: [], shareWithParent: false, reach: [], ...extra });
+  // The executive committee (with the treasurer in it) can reach seeing members and making reports.
+  const seedExecutive = () => env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), `organizations/${ORG}/groups/exec`),
+      group("Executive committee", { emails: [treasurer.email], reach: ["people.list", "activities.view", "activities.report"] }));
+    await updateDoc(doc(context.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`),
+      { permissions: ["people.view", "access.manage", "groups.manage"] });
+  });
+
+  it("everyone in the organisation sees the groups; strangers do not", async () => {
+    await seedExecutive();
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/groups/exec`)));
+    await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/groups/exec`)));
+  });
+
+  it("only those who manage the organisation make a group at the top", async () => {
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/groups/g1`), { ...group("Executive committee"), ...stamp(owner) }));
+    await seedExecutive();
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/g2`), { ...group("Top"), ...stamp(treasurer) }));
+  });
+
+  it("people in a group with groups.manage set up groups under it, never reaching more than it", async () => {
+    await seedExecutive();
+    const sub = group("Report committee", { parent: "exec", ancestors: ["exec"], permissions: ["activities.report"], reach: ["activities.report"] });
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/report`), { ...sub, ...stamp(treasurer) }));
+    // More than the group above can reach: refused.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/finance`),
+      { ...group("Finance", { parent: "exec", ancestors: ["exec"], permissions: ["access.manage"], reach: ["access.manage"] }), ...stamp(treasurer) }));
+    // Someone not in the group above cannot, even with groups.manage.
+    await env.withSecurityRulesDisabled(async (context) => updateDoc(doc(context.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      { permissions: ["groups.manage"] }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/x`), { ...sub, name: "X", ...stamp(member) }));
+  });
+
+  it("a group cannot change its own group or the one above, and groups are never deleted", async () => {
+    await seedExecutive();
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/groups/exec`), { purpose: "Ours now", ...stamp(treasurer) }));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/groups/exec`)));
+    await assertSucceeds(updateDoc(doc(as(owner), `organizations/${ORG}/groups/exec`), { closed: true, ...stamp(owner) }));
   });
 });
 

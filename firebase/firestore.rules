@@ -133,7 +133,6 @@ service cloud.firestore {
             && request.resource.data.active is bool
             && request.resource.data.owner is bool
             && request.resource.data.permissions is list
-            && (!('groups' in request.resource.data) || request.resource.data.groups is list)
             && stamped();
         }
 
@@ -151,7 +150,7 @@ service cloud.firestore {
         // access manager or an owner must do it, so nobody can quietly give themselves more.
         function changesOwnAccess() {
           return email == myEmail()
-            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['permissions', 'active', 'position', 'extras', 'groups']);
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['permissions', 'active', 'position', 'extras']);
         }
 
         // Access managers handle ordinary accounts. Only owners may create, change or remove an
@@ -247,6 +246,35 @@ service cloud.firestore {
           && stamped();
         allow update: if false;
         allow delete: if can(org, 'people.edit') || can(org, 'people.delete');
+      }
+
+      // -- Groups: the organisation's own committees and teams, as a ladder (parent, ancestors).
+      //    Everyone in the organisation can see which groups exist and who is in them; a group's
+      //    own work (meetings, decisions, documents, as they come) will be kept below it, for its
+      //    people, its monitors, and the group above when shared. Those who manage the
+      //    organisation change any group; with groups.manage, people in a group change the groups
+      //    it set up, never their own group or one above. A group never reaches more in the app
+      //    than the group above it. Groups are closed, never deleted, so their record stays. --
+      match /groups/{group} {
+        function groupAt(id) {
+          return get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
+        }
+        function managesUnder(parent) {
+          return parent != null && can(org, 'groups.manage') && myEmail() in groupAt(parent).emails;
+        }
+        function validGroup() {
+          let g = request.resource.data;
+          return g.name is string && g.name.size() > 0
+            && g.emails is list && g.monitors is list && g.permissions is list && g.reach is list
+            && g.permissions.hasOnly(g.reach)
+            && (g.parent == null || (g.parent != group && g.reach.hasOnly(groupAt(g.parent).reach)))
+            && stamped();
+        }
+        allow read: if member(org);
+        allow create: if validGroup() && (can(org, 'org.manage') || managesUnder(request.resource.data.parent));
+        allow update: if validGroup()
+          && (can(org, 'org.manage') || (managesUnder(resource.data.parent) && managesUnder(request.resource.data.parent)));
+        allow delete: if false;
       }
 
       // -- The organisation's settings, such as the member form. Everyone in the organisation

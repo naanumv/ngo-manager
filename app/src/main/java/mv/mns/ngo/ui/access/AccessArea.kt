@@ -33,8 +33,6 @@ private sealed interface Place {
     data class Edit(val entry: AccessEntry?) : Place
     data object Positions : Place
     data class PositionEdit(val position: Position?) : Place
-    data object Groups : Place
-    data class GroupEdit(val group: Group?) : Place
     data object WhoCan : Place
     data class WhoHas(val permission: Permission) : Place
     /** A member's record, opened from their access entry. */
@@ -77,12 +75,9 @@ fun AccessArea(
     var returnTo by remember { mutableStateOf<String?>(null) }
     var returnToPosition by remember { mutableStateOf<String?>(null) }
     var returnToPermission by remember { mutableStateOf<String?>(null) }
-    var returnToGroup by remember { mutableStateOf<String?>(null) }
     var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val canManagePositions = membership.can(Permission.ManageOrganisation.id)
-    // Groups change people's access (access.manage) and are kept in the settings (org.manage).
-    val canManageGroups = canManagePositions && membership.can(Permission.ManageAccess.id)
     // People with only "See who has access" get the list without anything to change.
     val canManage = membership.can(Permission.ManageAccess.id)
 
@@ -153,7 +148,6 @@ fun AccessArea(
                 onPositions = if (canManagePositions && canManage) ({ returnToPosition = null; go(Place.Positions) }) else null,
                 onWhoCan = { returnToPermission = null; go(Place.WhoCan) },
                 members = everyone.mapNotNull { e -> memberOf(e.email)?.let { e.email to it.name } }.toMap(),
-                onGroups = { returnToGroup = null; go(Place.Groups) },
                 groups = groups
             )
         }
@@ -254,59 +248,6 @@ fun AccessArea(
                         positions = after
                         returnToPosition = null
                         place = Place.Positions
-                    }
-                },
-                onCancel = close
-            )
-        }
-        Place.Groups -> {
-            BackHandler(enabled = !busy) { go(Place.List) }
-            GroupsScreen(
-                groups = groups,
-                peopleIn = { group -> everyone.count { group.id in it.groups } },
-                canChange = canManageGroups,
-                busy = busy,
-                notice = notice,
-                returnTo = returnToGroup,
-                onAdd = { go(Place.GroupEdit(null)) },
-                onOpen = { go(Place.GroupEdit(it)) },
-                onBack = { go(Place.List) }
-            )
-        }
-        is Place.GroupEdit -> {
-            val close = { returnToGroup = shown.group?.id; go(Place.Groups) }
-            BackHandler(enabled = !busy, onBack = close)
-            val names = everyone.mapNotNull { e -> memberOf(e.email)?.let { e.email to it.name } }.toMap()
-            GroupEditScreen(
-                existing = shown.group,
-                others = groups.filter { it.id != shown.group?.id },
-                members = everyone.filter { shown.group != null && shown.group.id in it.groups }.map { it.email }.toSet(),
-                // Nobody changes their own access, so the person saving is not offered.
-                people = everyone.filter { it.active && it.email != actor.email }.map { it.email to personWords(it, names) },
-                canChange = canManageGroups,
-                busy = busy,
-                notice = notice,
-                onSave = { group, inIt ->
-                    val after = if (groups.any { it.id == group.id }) groups.map { if (it.id == group.id) group else it } else groups + group
-                    val everyoneAfter = everyone.map { e ->
-                        if (e.email == actor.email) e
-                        else e.copy(groups = if (e.email in inIt) (e.groups + group.id).distinct() else e.groups - group.id)
-                    }
-                    run(R.string.group_saved, { groupsSource.save(membership.orgId, groups, after, everyone, everyoneAfter, positions, actor, group.name) }) {
-                        groups = after
-                        returnToGroup = group.id
-                        place = Place.Groups
-                    }
-                },
-                onRemove = {
-                    val group = shown.group ?: return@GroupEditScreen
-                    val after = groups.filter { it.id != group.id }
-                    run(R.string.group_removed, {
-                        groupsSource.save(membership.orgId, groups, after, everyone, everyone, positions, actor, group.name, removed = true)
-                    }) {
-                        groups = after
-                        returnToGroup = null
-                        place = Place.Groups
                     }
                 },
                 onCancel = close
