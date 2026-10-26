@@ -47,6 +47,7 @@ import mv.mns.ngo.data.PersonDetails
 import mv.mns.ngo.data.PersonInput
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ChoiceButton
+import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.ChoicePage
 import mv.mns.ngo.ui.Countries
 import mv.mns.ngo.ui.DateChoice
@@ -113,7 +114,9 @@ fun MembersListScreen(
     /** Giving app access to the members the filter shows, for access managers. */
     onGiveAccess: (() -> Unit)? = null,
     /** Setting one answer (a category, say) for the members the filter shows, for people who may change members. */
-    onSetAnswer: (() -> Unit)? = null
+    onSetAnswer: (() -> Unit)? = null,
+    /** Position by member id, for those who hold one. */
+    positions: Map<String, String> = emptyMap()
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
@@ -133,7 +136,7 @@ fun MembersListScreen(
         line = person.name,
         // The fields the organisation shows in the list, in its order: "Island: Hithadhoo; Phone: 777".
         detail = (listOfNotNull(person.leftReason?.takeIf { !person.current }?.let { reasonName(it) }) +
-            form.listFields.mapNotNull { field -> shownValue(field, person.listValues[field.id])?.let { "${field.label}: $it" } })
+            listParts(form, person, positions[person.id]?.takeIf { person.current && it.isNotBlank() }))
             .joinToString("; ").ifEmpty { null },
         clickLabel = openLabel,
         onClick = { onOpen(person) }
@@ -552,8 +555,24 @@ fun MemberEditScreen(
 }
 
 /**
+ * The answers a member's row shows, in the list's order ("Island: Hithadhoo"). A member who holds
+ * a [position] is said by it (owner, 2026-10-26: a president is "President", not "General
+ * member"): in place of the category when the list shows it, otherwise first.
+ */
+@Composable
+internal fun listParts(form: MemberForm, person: Person, position: String?): List<String> {
+    val category = form.categories?.id
+    val parts = form.listFields.mapNotNull { field ->
+        if (position != null && field.id == category) position
+        else shownValue(field, person.listValues[field.id])?.let { "${field.label}: $it" }
+    }
+    return if (position != null && form.listFields.none { it.id == category }) listOf(position) + parts else parts
+}
+
+/**
  * The right way to answer each kind of field. [options] are the choices offered now; up to
- * [FormField.SHORT_LIST] are radio buttons, longer lists and countries open their own page ([onPick]).
+ * [FormField.SHORT_LIST] are radio buttons, longer lists and countries open their own page ([onPick]),
+ * unless the question is set to show its choices as a drop-down or always on a page ([FormField.showAs]).
  */
 @Composable
 internal fun FieldAnswer(
@@ -571,8 +590,13 @@ internal fun FieldAnswer(
     when {
         field.type == FieldType.Date -> DateChoice(label, value as? String, enabled, error) { onChange(it) }
         field.type == FieldType.YesNo -> CheckRow(label, null, value == true, enabled) { onChange(it) }
-        field.type == FieldType.Country || (field.type == FieldType.Choice && options.size > FormField.SHORT_LIST) ->
-            ChoiceButton(label, shownValue(field, value) ?: stringResource(R.string.member_not_given), enabled, error, pickModifier, onPick)
+        field.type == FieldType.Choice && field.showAs == FormField.SHOW_DROPDOWN -> {
+            val notChosen = if (field.required) emptyList() else listOf("" to stringResource(R.string.field_not_chosen))
+            DropDownChoice(label, notChosen + options.map { it to it }, (value as? String).orEmpty(), enabled, error = error) { onChange(it) }
+        }
+        field.type == FieldType.Country || (field.type == FieldType.Choice &&
+            (field.showAs == FormField.SHOW_PAGE || options.size > FormField.SHORT_LIST)) ->
+            ChoiceButton(label, shownValue(field, value) ?: stringResource(R.string.member_not_given), enabled, error, pickModifier, onPick = onPick)
         field.type == FieldType.Choice -> {
             val notChosen = if (field.required) emptyList() else listOf("" to stringResource(R.string.field_not_chosen))
             RadioChoices(label, notChosen + options.map { it to it }, (value as? String).orEmpty(), enabled, error) { onChange(it) }

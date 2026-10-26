@@ -121,7 +121,7 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
 /** The colours and sizes a list's rows are drawn with, taken from the app's theme and settings. */
 private data class Look(
     val text: Int, val dim: Int, val error: Int, val primary: Int, val onPrimary: Int, val outline: Int,
-    val danger: Int, val onDanger: Int, val scale: Float, val choose: String, val notChosen: String, val cancel: String
+    val danger: Int, val onDanger: Int, val scale: Float, val change: String, val notChosen: String, val cancel: String
 )
 
 @Composable
@@ -130,7 +130,7 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
     val look = Look(
         c.onBackground.toArgb(), c.onSurfaceVariant.toArgb(), c.error.toArgb(), c.primary.toArgb(), c.onPrimary.toArgb(),
         c.outline.toArgb(), c.error.toArgb(), c.onError.toArgb(), Display.textScale,
-        stringResource(R.string.choice_choose), stringResource(R.string.field_not_chosen), stringResource(R.string.cancel)
+        stringResource(R.string.choice_change), stringResource(R.string.field_not_chosen), stringResource(R.string.cancel)
     )
     val background = c.background.toArgb()
     val divider = c.outlineVariant.toArgb()
@@ -279,6 +279,16 @@ private class RowsAdapter : BaseAdapter() {
                 text = "${row.label}: $shown"
                 isEnabled = true
                 style(this, ClassicRow.OUTLINED, look)
+                // Announced as a drop-down ("drop-down list, double tap to change"), like the
+                // Compose drop-downs, so it is clear that it opens a list.
+                ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.className = "android.widget.Spinner"
+                        info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                            AccessibilityNodeInfo.ACTION_CLICK, look.change))
+                    }
+                })
                 setOnClickListener {
                     val names = row.options.map { it.second }.toTypedArray()
                     android.app.AlertDialog.Builder(context)

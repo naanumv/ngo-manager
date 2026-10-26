@@ -21,6 +21,8 @@ import mv.mns.ngo.ui.home.MyOrganisationsScreen
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -80,13 +82,13 @@ class MyOrganisationsTest {
     }
 
     @Test
-    fun notRegisteredSaysWhichEmailAndWhatToDo() {
-        showList(MyOrganisations.Found(emptyList()))
-        compose.onNode(hasText("Your organisations") and isHeading).assertExists()
-        compose.onNode(hasText("Not registered yet") and isHeading).assertExists()
-        compose.onNodeWithText("No organisation has added aminath@bvism.mv yet", substring = true).assertExists()
-        compose.onNodeWithText("Check again").performScrollTo().performClick()
-        assertEquals(listOf("again"), calls)
+    fun anAccountNoOrganisationAddedIsSignedOut_butNotAPlatformAdmin() {
+        assertTrue(MyOrganisations.notRegistered(MyOrganisations.Found(emptyList())))
+        assertFalse(MyOrganisations.notRegistered(MyOrganisations.Found(emptyList(), platformAdmin = true)))
+        assertFalse(MyOrganisations.notRegistered(MyOrganisations.Found(listOf(off))))
+        // Not knowing yet (or being offline) is never taken as not registered.
+        assertFalse(MyOrganisations.notRegistered(MyOrganisations.Loading))
+        assertFalse(MyOrganisations.notRegistered(MyOrganisations.Problem(R.string.error_no_internet)))
     }
 
     @Test

@@ -74,9 +74,8 @@ fun MyOrganisationsScreen(
                     CheckAgain(onCheckAgain)
                 }
             }
-            is MyOrganisations.Found ->
-                if (state.list.isEmpty()) NotRegistered(person.email, onCheckAgain)
-                else OrganisationList(state.list, returnTo, onOpen)
+            // An empty list is only seen by a platform admin: others are signed out (MyOrganisations.notRegistered).
+            is MyOrganisations.Found -> if (state.list.isNotEmpty()) OrganisationList(state.list, returnTo, onOpen)
         }
     }
 }
@@ -107,22 +106,6 @@ private fun PlatformEntry(focusHere: Boolean, onClick: () -> Unit) {
         }
     }
     LaunchedEffect(focusHere) { if (focusHere) runCatching { focus.requestFocus() } }
-}
-
-@Composable
-private fun NotRegistered(email: String, onCheckAgain: () -> Unit) {
-    Section {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                stringResource(R.string.orgs_none_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() }
-            )
-            // Spoken when it appears, so a TalkBack user hears the result of the search at once.
-            StatusText(stringResource(R.string.orgs_none_body, email), isError = false)
-            CheckAgain(onCheckAgain)
-        }
-    }
 }
 
 @Composable

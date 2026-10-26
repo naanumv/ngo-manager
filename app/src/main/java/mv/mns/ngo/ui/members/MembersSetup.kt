@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,7 +73,9 @@ fun MembersSetupScreen(
     /** Starts categories: a new choice question with these categories, used as the category. */
     onCreateCategories: (List<String>) -> Unit = {},
     /** Which choice question says the category (null: no categories). */
-    onCategoryField: (String?) -> Unit = {}
+    onCategoryField: (String?) -> Unit = {},
+    /** The order of the answers on each row of the members list (field ids). */
+    onListOrder: (List<String>) -> Unit = {}
 ) {
     var reasons by rememberSaveable(form.leaveReasons) { mutableStateOf(form.leaveReasons.joinToString("\n")) }
     var newCategories by rememberSaveable { mutableStateOf("") }
@@ -144,6 +147,21 @@ fun MembersSetupScreen(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
+        val listFields = form.listFields
+        if (listFields.size > 1) {
+            // The order of the answers on each row, apart from the order of the questions on the form.
+            SectionTitle(stringResource(R.string.setup_list_order))
+            Section {
+                listFields.forEachIndexed { index, field -> key(field.id) {
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(field.label, style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp))
+                    MoveButtons(field.label, canUp = index > 0, canDown = index < listFields.lastIndex, enabled = !busy) { by ->
+                        onListOrder(listFields.map { it.id }.toMutableList().apply { add(index + by, removeAt(index)) })
+                    }
+                } }
+            }
+        }
         Section {
             DropDownChoice(
                 label = stringResource(R.string.setup_sort_by),
@@ -208,28 +226,37 @@ internal fun FieldRows(
                 Text(field.label, style = MaterialTheme.typography.titleMedium)
                 Text(about, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // Moving with buttons, not dragging, so it works the same with every screen reader.
-            Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                if (index > 0) {
-                    val spoken = stringResource(R.string.setup_move_up_named, field.label)
-                    TextButton(onClick = { onMove(field, -1) }, enabled = !busy,
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }) {
-                        Text(stringResource(R.string.setup_move_up))
-                    }
-                }
-                if (index < fields.lastIndex) {
-                    val spoken = stringResource(R.string.setup_move_down_named, field.label)
-                    TextButton(onClick = { onMove(field, 1) }, enabled = !busy,
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }) {
-                        Text(stringResource(R.string.setup_move_down))
-                    }
-                }
-            }
+            MoveButtons(field.label, canUp = index > 0, canDown = index < fields.lastIndex, enabled = !busy) { by -> onMove(field, by) }
         }
     }
     LaunchedEffect(focusField, fields) {
         if (focusField != null && fields.any { it.id == focusField }) runCatching { returnFocus.requestFocus() }
+    }
+}
+
+/**
+ * Move up and Move down for one item of an ordered list, each saying what it moves ("Move Phone
+ * up"). Moving with buttons, not dragging, so it works the same with every screen reader.
+ */
+@Composable
+internal fun MoveButtons(name: String, canUp: Boolean, canDown: Boolean, enabled: Boolean, onMove: (Int) -> Unit) {
+    if (!canUp && !canDown) return
+    Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        if (canUp) {
+            val spoken = stringResource(R.string.setup_move_up_named, name)
+            TextButton(onClick = { onMove(-1) }, enabled = enabled,
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }) {
+                Text(stringResource(R.string.setup_move_up))
+            }
+        }
+        if (canDown) {
+            val spoken = stringResource(R.string.setup_move_down_named, name)
+            TextButton(onClick = { onMove(1) }, enabled = enabled,
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }) {
+                Text(stringResource(R.string.setup_move_down))
+            }
+        }
     }
 }
 
@@ -282,6 +309,7 @@ fun FieldEditScreen(
     var retired by rememberSaveable { mutableStateOf(existing?.retired ?: false) }
     var unique by rememberSaveable { mutableStateOf(existing?.unique ?: false) }
     var linkText by rememberSaveable { mutableStateOf(existing?.linkText.orEmpty()) }
+    var showAs by rememberSaveable { mutableStateOf(existing?.showAs ?: FormField.SHOW_AUTO) }
     var showWhenField by rememberSaveable { mutableStateOf(existing?.showWhenField.orEmpty()) }
     var showWhenValue by rememberSaveable { mutableStateOf(existing?.showWhenValue.orEmpty()) }
     var pickingValue by rememberSaveable { mutableStateOf(false) }
@@ -331,7 +359,8 @@ fun FieldEditScreen(
                     showWhenValue = showWhenValue.takeIf { condition != null },
                     choicesFrom = source?.id,
                     choiceGroups = groups,
-                    linkText = if (fieldType == FieldType.Link) linkText.trim() else ""
+                    linkText = if (fieldType == FieldType.Link) linkText.trim() else "",
+                    showAs = if (isChoice) showAs else FormField.SHOW_AUTO
                 )
             )
         }
@@ -400,6 +429,18 @@ fun FieldEditScreen(
                         enabled = !busy, focus = choicesFocus
                     )
                 }
+            }
+            Section {
+                DropDownChoice(
+                    label = stringResource(R.string.field_show_as),
+                    options = listOf(
+                        FormField.SHOW_AUTO to stringResource(R.string.field_show_auto),
+                        FormField.SHOW_DROPDOWN to stringResource(R.string.field_show_dropdown),
+                        FormField.SHOW_PAGE to stringResource(R.string.field_show_page)
+                    ),
+                    selected = showAs,
+                    enabled = !busy
+                ) { showAs = it }
             }
         }
         if (fieldType == FieldType.Link) {

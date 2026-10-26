@@ -382,9 +382,37 @@ describe("platform admin", () => {
     await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}`), { modules: ["people", "finance"] }));
   });
 
-  it("nobody can add themselves to the platform admins from the app", async () => {
-    await assertFails(setDoc(doc(as(owner), `platformAdmins/${owner.email}`), { addedBy: "me" }));
-    await assertFails(setDoc(doc(as(platform), `platformAdmins/${stranger.email}`), { addedBy: "me" }));
+  it("only a platform admin adds platform admins, keyed by lower-case email and stamped", async () => {
+    const entry = (email, by) => ({ email, addedByEmail: by.email, ...stamp(by) });
+    // Someone who is not a platform admin cannot add anyone, themselves included.
+    await assertFails(setDoc(doc(as(owner), `platformAdmins/${owner.email}`), entry(owner.email, owner)));
+    // Not stamped, not lower case, a different email inside, or extra fields: refused.
+    await assertFails(setDoc(doc(as(platform), `platformAdmins/${stranger.email}`), { email: stranger.email }));
+    await assertFails(setDoc(doc(as(platform), "platformAdmins/Helper@MNS.mv"), entry("Helper@MNS.mv", platform)));
+    await assertFails(setDoc(doc(as(platform), "platformAdmins/helper@mns.mv"), entry("other@mns.mv", platform)));
+    await assertFails(setDoc(doc(as(platform), "platformAdmins/helper@mns.mv"), { ...entry("helper@mns.mv", platform), owner: true }));
+    await assertSucceeds(setDoc(doc(as(platform), "platformAdmins/helper@mns.mv"), entry("helper@mns.mv", platform)));
+    // The new admin has platform powers once signed in with that email, confirmed.
+    const helper = { uid: "u_helper", email: "helper@mns.mv", email_verified: true };
+    await assertSucceeds(getDocs(collection(as(helper), "platformAdmins")));
+    await assertFails(getDocs(collection(as(owner), "platformAdmins")));
+    // Nobody changes an entry; a platform admin removes others, never themselves.
+    await assertFails(updateDoc(doc(as(platform), "platformAdmins/helper@mns.mv"), stamp(platform)));
+    await assertFails(deleteDoc(doc(as(helper), "platformAdmins/helper@mns.mv")));
+    await assertFails(deleteDoc(doc(as(owner), "platformAdmins/helper@mns.mv")));
+    await assertSucceeds(deleteDoc(doc(as(platform), "platformAdmins/helper@mns.mv")));
+    await assertFails(getDocs(collection(as(helper), "platformAdmins")));
+  });
+
+  it("the platform history is read and added to by platform admins only, never changed", async () => {
+    const entry = (person) => ({ by: person.uid, byEmail: person.email, as: "platform", action: "admin.added", about: "x@mns.mv", at: serverTimestamp() });
+    await assertSucceeds(setDoc(doc(as(platform), "platformLog/l1"), entry(platform)));
+    await assertFails(setDoc(doc(as(platform), "platformLog/l2"), entry(owner)));
+    await assertFails(setDoc(doc(as(owner), "platformLog/l3"), entry(owner)));
+    await assertSucceeds(getDocs(collection(as(platform), "platformLog")));
+    await assertFails(getDocs(collection(as(owner), "platformLog")));
+    await assertFails(updateDoc(doc(as(platform), "platformLog/l1"), { about: "y@mns.mv" }));
+    await assertFails(deleteDoc(doc(as(platform), "platformLog/l1")));
   });
 
   it("an unconfirmed email matching a platform admin gets no platform powers", async () => {

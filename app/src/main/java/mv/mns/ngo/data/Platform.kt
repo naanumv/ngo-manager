@@ -38,9 +38,10 @@ object RegisterInput {
 
 /**
  * The platform admin's work: register organisations, invite their first owner, pause or resume
- * them. The database rules allow exactly this and nothing more (no access to any organisation's
- * members or records). Every action is also written to that organisation's own history, so the
- * organisation can see what the platform did.
+ * them, give them features, and add or remove other platform admins. The database rules allow
+ * exactly this and nothing more (no access to any organisation's members or records). Every action
+ * is written to the platform history (platformLog), and an action on an organisation also to that
+ * organisation's own history, so it can see what the platform did.
  */
 class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
@@ -83,19 +84,21 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
             .set(org.collection("auditLog").document(), historyEntry(actor, "platform", "organisation.registered", owner))
+            .set(log(), historyEntry(actor, "platform", "organisation.registered", name.trim(), listOf(owner)))
             .commit().await()
     }
 
-    suspend fun setPaused(orgId: String, paused: Boolean, actor: Actor): ActionResult = attempt(actor) {
-        val org = db.document("organizations/$orgId")
+    suspend fun setPaused(organisation: RegisteredOrganisation, paused: Boolean, actor: Actor): ActionResult = attempt(actor) {
+        val org = db.document("organizations/${organisation.id}")
+        val action = if (paused) "organisation.paused" else "organisation.resumed"
         db.batch()
             .update(org, mapOf(
                 "status" to if (paused) "paused" else "active",
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
-            .set(org.collection("auditLog").document(),
-                historyEntry(actor, "platform", if (paused) "organisation.paused" else "organisation.resumed", null))
+            .set(org.collection("auditLog").document(), historyEntry(actor, "platform", action, null))
+            .set(log(), historyEntry(actor, "platform", action, organisation.name))
             .commit().await()
     }
 
@@ -113,8 +116,42 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
             .set(doc.collection("auditLog").document(), historyEntry(actor, "platform", "organisation.features", null, features))
+            .set(log(), historyEntry(actor, "platform", "organisation.features", org.name, features))
             .commit().await()
     }
+
+    /** The platform admins' emails, live, in order. */
+    fun watchAdmins(): Flow<Result<List<String>>> = db.collection("platformAdmins").watch { snapshot ->
+        snapshot.documents.map { it.id }.sorted()
+    }
+
+    /**
+     * Makes [email] a platform admin. Their powers start when they sign in with that email,
+     * confirmed (the rules check this); they never see any organisation's records.
+     */
+    suspend fun addAdmin(email: String, actor: Actor): ActionResult = attempt(actor) {
+        val key = RegisterInput.cleanOwner(email)
+        db.batch()
+            .set(db.document("platformAdmins/$key"), mapOf(
+                "email" to key,
+                "addedByEmail" to actor.email,
+                "updatedBy" to actor.uid,
+                "updatedAt" to FieldValue.serverTimestamp()
+            ))
+            .set(log(), historyEntry(actor, "platform", "admin.added", key))
+            .commit().await()
+    }
+
+    /** Removes another platform admin. Nobody removes themselves, so there is always at least one. */
+    suspend fun removeAdmin(email: String, actor: Actor): ActionResult = attempt(actor) {
+        db.batch()
+            .delete(db.document("platformAdmins/$email"))
+            .set(log(), historyEntry(actor, "platform", "admin.removed", email))
+            .commit().await()
+    }
+
+    /** A new entry of the platform history. */
+    private fun log() = db.collection("platformLog").document()
 
     private suspend fun attempt(actor: Actor, write: suspend () -> Unit): ActionResult {
         return try {

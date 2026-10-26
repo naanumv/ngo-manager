@@ -56,7 +56,7 @@ class ExportScreensTest {
         }
         compose.onNodeWithText("2 members match").assertExists()
         compose.chooseFromDropDown("Add a condition", "Island")
-        compose.onNode(hasText("Maradhoo") and isToggleable()).performScrollTo().performClick()
+        compose.tickInDropDown("Their answer is one of", "Maradhoo")
         tap("Use this condition")
         compose.onNodeWithText("1 member matches").assertExists()
         compose.onNodeWithText("Island: Maradhoo").assertExists()

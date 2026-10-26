@@ -50,6 +50,13 @@ sealed interface MyOrganisations {
     data class Problem(val message: Int) : MyOrganisations
 
     companion object {
+        /**
+         * Signed in with an account no organisation has added, and not a platform admin: the app
+         * signs it out at once and says why on the sign-in screen (owner, 2026-10-26), so a public
+         * app never leaves a stranger on an empty page.
+         */
+        fun notRegistered(state: MyOrganisations): Boolean = state is Found && state.list.isEmpty() && !state.platformAdmin
+
         /** Openable ones first, then by name, so the likely choice is at the top. */
         fun sorted(list: List<Membership>): List<Membership> =
             list.sortedWith(compareBy<Membership> { it.status.ordinal }.thenBy { it.name?.lowercase() ?: "￿" })

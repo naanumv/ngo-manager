@@ -66,7 +66,13 @@ fun HistoryArea(source: HistorySource, orgId: String, onBack: () -> Unit) {
  * "20 Oct 2026, 10:05. bvism2010@gmail.com gave access to naanu@gmail.com."
  */
 @Composable
-fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) {
+fun HistoryScreen(
+    state: HistoryList,
+    onReload: () -> Unit,
+    onBack: () -> Unit,
+    /** The platform's own history (what platform admins did, across organisations) instead of an organisation's. */
+    platform: Boolean = false
+) {
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     // The entries are Android's own list (ClassicList), which scrolls quickly with screen readers;
     // the heading, introduction and Back stay above it, so they are reached at once.
@@ -77,7 +83,7 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Text(
-                stringResource(R.string.history_heading),
+                stringResource(if (platform) R.string.platform_history_heading else R.string.history_heading),
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }
             )
@@ -98,13 +104,13 @@ fun HistoryScreen(state: HistoryList, onReload: () -> Unit, onBack: () -> Unit) 
                 is HistoryList.Loaded -> if (state.list.isEmpty()) StatusText(stringResource(R.string.history_none), isError = false)
             }
             OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.back_to_home))
+                Text(stringResource(if (platform) R.string.back_to_platform else R.string.back_to_home))
             }
         }
         val entries = (state as? HistoryList.Loaded)?.list.orEmpty()
         if (entries.isNotEmpty()) {
             // Who did what first, then when: the date is the least important part to hear.
-            val sentences = entries.associateWith { historySentence(it) }
+            val sentences = entries.associateWith { if (platform) platformSentence(it) else historySentence(it) }
             ClassicList(
                 entries.mapIndexed { index, entry ->
                     ClassicRow.Item(entry.id.ifEmpty { "row$index" }, sentences.getValue(entry), entry.at?.let { format.format(it) })
@@ -123,6 +129,7 @@ private fun detailName(detail: String): String = when {
     detail == "@kinds" -> stringResource(R.string.history_detail_kinds)
     detail == "@list" -> stringResource(R.string.history_detail_list)
     detail == "@category" -> stringResource(R.string.history_detail_category)
+    detail == "@listorder" -> stringResource(R.string.history_detail_list_order)
     detail.startsWith("@request:") -> stringResource(R.string.history_detail_request, detail.removePrefix("@request:"))
     detail.startsWith("@reason:") -> stringResource(R.string.history_detail_reason, reasonName(detail.removePrefix("@reason:")))
     detail == "@order" -> stringResource(R.string.history_detail_order)
@@ -134,6 +141,24 @@ private fun detailName(detail: String): String = when {
     detail.startsWith("+") -> stringResource(R.string.history_detail_added, detail.drop(1))
     detail.startsWith("-") -> stringResource(R.string.history_detail_retired, detail.drop(1))
     else -> stringResource(R.string.history_detail_changed, detail)
+}
+
+/** One entry of the platform history, naming the organisation or person it was about. */
+@Composable
+internal fun platformSentence(entry: HistoryEntry): String {
+    val who = entry.byEmail
+    val about = entry.about.orEmpty()
+    return when (entry.action) {
+        "organisation.registered" -> stringResource(R.string.platform_log_registered, who, about, entry.details.firstOrNull().orEmpty())
+        "organisation.paused" -> stringResource(R.string.platform_log_paused, who, about)
+        "organisation.resumed" -> stringResource(R.string.platform_log_resumed, who, about)
+        "organisation.features" -> stringResource(R.string.platform_log_features, who, about,
+            entry.details.mapNotNull { mv.mns.ngo.data.Feature.byId(it) }.map { stringResource(it.title) }.joinToString(", ")
+                .ifEmpty { stringResource(R.string.platform_no_features) })
+        "admin.added" -> stringResource(R.string.platform_log_admin_added, who, about)
+        "admin.removed" -> stringResource(R.string.platform_log_admin_removed, who, about)
+        else -> stringResource(R.string.history_other, who, entry.action)
+    }
 }
 
 /** One history entry as a plain sentence. Unknown actions still say who did what. */

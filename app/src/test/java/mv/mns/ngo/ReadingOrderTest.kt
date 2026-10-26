@@ -138,6 +138,11 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun platformAdmins() = assertNoReadingGroups {
+        mv.mns.ngo.ui.platform.PlatformAdminsScreen(listOf("admin@mns.mv", "helper@mns.mv"), "admin@mns.mv", false, null, { _, _ -> }, {}, {})
+    }
+
+    @Test
     fun peopleWithAccess() = assertNoReadingGroups {
         AccessListScreen("BVISM", "owner@bvism.mv",
             AccessList.Loaded(listOf(AccessEntry("owner@bvism.mv", true, true, emptyList()))), null, null, {}, {}, {}, {})

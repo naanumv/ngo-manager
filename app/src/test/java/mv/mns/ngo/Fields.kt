@@ -56,6 +56,29 @@ fun androidx.compose.ui.test.junit4.ComposeTestRule.chooseFromDropDown(label: St
     return words
 }
 
+/**
+ * Opens the drop-down with tick boxes named [label], ticks or unticks [items] as a person would,
+ * and presses Done. Returns the words the list offered.
+ */
+fun androidx.compose.ui.test.junit4.ComposeTestRule.tickInDropDown(label: String, vararg items: String): List<String> {
+    val node = onNode(androidx.compose.ui.test.hasText(label) and androidx.compose.ui.test.hasClickAction())
+    runCatching { node.performScrollTo() }
+    node.performClick()
+    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+    val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog
+    val list = dialog.listView
+    val words = (0 until list.adapter.count).map { list.adapter.getItem(it).toString() }
+    items.forEach { item ->
+        val index = words.indexOf(item)
+        check(index >= 0) { "No \"$item\" in $words" }
+        list.performItemClick(list.adapter.getView(index, null, list), index, index.toLong())
+    }
+    dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+    waitForIdle()
+    return words
+}
+
 // Helpers for screens whose rows are Android's own list (ui/ClassicList.kt).
 
 /** The page's list of rows (Android's ListView). */

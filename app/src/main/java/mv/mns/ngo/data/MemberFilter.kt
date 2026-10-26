@@ -7,7 +7,8 @@ import java.util.Calendar
  * a choice or country: the answer is one of [values]; yes/no: [values] is ["yes"] or ["no"];
  * a number: from [from] to [to]; a date: between the dates [from] and [to] ("2026-10-25"), or,
  * with [age], an age in years from [from] to [to] (for a date of birth); anything else: the
- * answer contains [text]. An empty [from] or [to] means no limit on that side.
+ * answer contains [text] (or, with [notContains], does not; no answer counts as not containing it).
+ * An empty [from] or [to] means no limit on that side.
  */
 data class Condition(
     val field: String,
@@ -17,7 +18,8 @@ data class Condition(
     val to: String = "",
     val age: Boolean = false,
     /** [FILLED]: any answer at all; [EMPTY]: no answer (for example members with no email); "" by value. */
-    val presence: String = ""
+    val presence: String = "",
+    val notContains: Boolean = false
 ) {
     companion object {
         const val FILLED = "filled"
@@ -73,7 +75,7 @@ object Conditions {
                 (condition.from.isEmpty() || date >= condition.from) && (condition.to.isEmpty() || date <= condition.to)
             }
         } == true
-        else -> FormField.answerText(answer)?.contains(condition.text.trim(), ignoreCase = true) == true
+        else -> (FormField.answerText(answer)?.contains(condition.text.trim(), ignoreCase = true) == true) != condition.notContains
     }
 
     /** Full years from [born] to [today], both "2026-10-25". */

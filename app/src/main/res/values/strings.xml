@@ -63,8 +63,7 @@
     <!-- Your organisations -->
     <string name="orgs_heading">Your organisations</string>
     <string name="orgs_looking">Looking for your organisations…</string>
-    <string name="orgs_none_title">Not registered yet</string>
-    <string name="orgs_none_body">No organisation has added %1$s yet. Ask your organisation\'s admin to add this email, then choose \"Check again\".</string>
+    <string name="signed_out_not_registered">%1$s isn\'t registered with any organisation, so it was signed out. Sign in with the email your organisation added, or ask its admin to add this one.</string>
     <string name="check_again">Check again</string>
     <string name="org_unnamed">An organisation</string>
     <string name="org_role">Your role: %1$s</string>
@@ -79,7 +78,7 @@
     <!-- Platform (only for platform admins) -->
     <string name="platform_heading">Platform</string>
     <string name="platform_entry_detail">Register and manage organisations</string>
-    <string name="platform_intro">Register organisations and pause or resume them. The platform can\'t see any organisation\'s members or records, and everything done here is shown in that organisation\'s own history.</string>
+    <string name="platform_intro">Register organisations, pause or resume them, choose their features, and add other platform admins. The platform can\'t see any organisation\'s members or records. Everything done here is kept in the platform history, and what is done to an organisation also in its own history.</string>
     <string name="register_heading">Register an organisation</string>
     <string name="org_name_label">Organisation name</string>
     <string name="first_owner_label">First owner\'s email</string>
@@ -88,6 +87,28 @@
     <string name="org_registered">Registered. It opens for its first owner when they sign in with that email.</string>
     <string name="registered_heading">Registered organisations</string>
     <string name="registered_none">No organisations yet.</string>
+    <string name="platform_history_heading">Platform history</string>
+    <string name="back_to_platform">Back to the platform</string>
+    <string name="platform_log_registered">%1$s registered %2$s, with %3$s as its first owner.</string>
+    <string name="platform_log_paused">%1$s paused %2$s.</string>
+    <string name="platform_log_resumed">%1$s resumed %2$s.</string>
+    <string name="platform_log_features">%1$s gave %2$s these features: %3$s.</string>
+    <string name="platform_log_admin_added">%1$s made %2$s a platform admin.</string>
+    <string name="platform_log_admin_removed">%1$s removed %2$s from the platform admins.</string>
+    <string name="platform_admins_heading">Platform admins</string>
+    <string name="platform_admins_intro">Platform admins register and look after organisations. They can\'t see any organisation\'s members or records. Add someone to help; you can remove anyone except yourself.</string>
+    <string name="platform_admin_you">%1$s (you)</string>
+    <string name="platform_admin_remove">Remove</string>
+    <string name="platform_admin_remove_named">Remove %1$s</string>
+    <string name="platform_admin_remove_title">Remove %1$s from the platform admins?</string>
+    <string name="platform_admin_remove_body">They will no longer be able to register or change organisations. This is kept in the platform history.</string>
+    <string name="platform_admin_add_heading">Add a platform admin</string>
+    <string name="platform_admin_email">Their email</string>
+    <string name="platform_admin_email_help">They become a platform admin when they sign in with this email.</string>
+    <string name="platform_admin_add">Add as a platform admin</string>
+    <string name="platform_admin_added">Added. They become a platform admin when they sign in with that email.</string>
+    <string name="platform_admin_removed">Removed from the platform admins.</string>
+    <string name="platform_admin_already">This email is already a platform admin.</string>
     <string name="status_active">Active</string>
     <string name="status_paused">Paused</string>
     <string name="first_owner_is">First owner: %1$s</string>
@@ -111,7 +132,6 @@
     <string name="access_entry_detail">Add people and choose what they can do</string>
     <string name="access_intro">Add the email someone will sign in with, and choose what they can do in %1$s. They sign in with Google, or create a password with that email.</string>
     <string name="access_add">Add a person</string>
-    <string name="access_everyone">Everyone with access</string>
     <string name="access_change">Change</string>
     <string name="access_this_is_you">This is you; someone else must change your access</string>
     <string name="access_off">Access turned off</string>
@@ -219,6 +239,7 @@
     <string name="setup_list_heading">Members list</string>
     <string name="setup_list_only_names">The list shows only names. To show more, open a field and tick \"Show in the members list\".</string>
     <string name="setup_list_shows">The list shows names and: %1$s.</string>
+    <string name="setup_list_order">Order on each row</string>
     <string name="setup_sort_by">Sort members by</string>
     <string name="setup_move_up">Move up</string>
     <string name="setup_move_down">Move down</string>
@@ -233,6 +254,10 @@
     <string name="field_type_heading">Kind of answer</string>
     <string name="field_type_fixed">Kind of answer: %1$s. It can\'t be changed once the field exists, so recorded answers stay meaningful.</string>
     <string name="field_choices">Choices</string>
+    <string name="field_show_as">Show the choices as</string>
+    <string name="field_show_auto">Round buttons for a few, a page with search for many</string>
+    <string name="field_show_dropdown">A drop-down</string>
+    <string name="field_show_page">A page with a search box</string>
     <string name="field_choices_help">One choice per line. You can paste a list.</string>
     <string name="error_field_label_missing">Please enter the field name.</string>
     <string name="error_field_choices">Please enter at least two choices, one per line.</string>
@@ -253,6 +278,14 @@
     <string name="error_field_duplicate">%1$s already has this answer. Each member\'s answer must be different.</string>
     <string name="error_field_unique_existing">%1$s can\'t be made different for each member yet: %2$s and %3$s have the same answer. Change one of them first.</string>
     <string name="choice_choose">Choose</string>
+    <string name="choice_change">Change</string>
+    <string name="choice_done">Done</string>
+    <string name="choice_all">All</string>
+    <string name="choice_none">None</string>
+    <plurals name="choice_some">
+        <item quantity="one">%d chosen</item>
+        <item quantity="other">%d chosen</item>
+    </plurals>
     <string name="choice_search">Search</string>
     <string name="choice_no_match">Nothing found. Try fewer letters.</string>
     <string name="member_open_link">Open link</string>
@@ -719,6 +752,7 @@
     <string name="filter_is">%1$s: %2$s</string>
     <string name="filter_age">%1$s: age %2$s</string>
     <string name="filter_contains">%1$s contains “%2$s”</string>
+    <string name="filter_not_contains">%1$s does not contain “%2$s”</string>
     <string name="filter_show">Show</string>
     <string name="filter_who">Who</string>
     <string name="filter_conditions">Conditions</string>
@@ -726,7 +760,6 @@
     <string name="filter_remove">Remove %1$s</string>
     <string name="filter_add">Add a condition</string>
     <string name="filter_clear">Clear the filter</string>
-    <string name="filter_tick">Tick one or more.</string>
     <string name="filter_from_label">From</string>
     <string name="filter_to_label">To</string>
     <string name="filter_by_age">By age</string>
@@ -734,6 +767,10 @@
     <string name="filter_age_from">Age from</string>
     <string name="filter_age_to">Age up to</string>
     <string name="filter_contains_label">Contains</string>
+    <string name="filter_not_contains_label">Does not contain</string>
+    <string name="filter_words">Words</string>
+    <string name="filter_answer">Answer</string>
+    <string name="filter_is_one_of">Their answer is one of</string>
     <string name="filter_nothing_chosen">Please choose or type something to filter by.</string>
     <string name="filter_use">Use this condition</string>
     <string name="filter_showing">Showing: %1$s (%2$d)</string>
@@ -806,6 +843,7 @@
     <string name="activity_list_heading">In the activities list</string>
     <string name="activity_list_help">Tick what each activity shows in the list. The first one ticked leads each row; move them to change the order.</string>
     <string name="history_detail_list">what the activities list shows</string>
+    <string name="history_detail_list_order">the order of the answers in the members list</string>
     <string name="report_named_item">%1$s (%2$s)</string>
     <string name="report_sentence_items">%1$s: %2$s.</string>
     <string name="report_separately">Write each one separately</string>

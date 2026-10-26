@@ -108,7 +108,10 @@ class MainActivity : AppCompatActivity() {
                 access = access,
                 people = people,
                 history = history,
-                onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } }
+                onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } },
+                onNotRegistered = { email ->
+                    scope.launch { auth.signOut(this@MainActivity); notice = Notice(R.string.signed_out_not_registered, args = listOf(email)) }
+                }
             )
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -63,9 +66,15 @@ fun PlatformScreen(
     onReload: () -> Unit,
     onBack: () -> Unit,
     /** Opens which features an organisation has. */
-    onFeatures: (RegisteredOrganisation) -> Unit = {}
+    onFeatures: (RegisteredOrganisation) -> Unit = {},
+    onAdmins: () -> Unit = {},
+    onHistory: () -> Unit = {},
+    /** [ADMINS] or [HISTORY] when coming back from there, so focus returns to its button. */
+    backFrom: String? = null
 ) {
     var confirmPause by remember { mutableStateOf<RegisteredOrganisation?>(null) }
+    val adminsFocus = remember { FocusRequester() }
+    val historyFocus = remember { FocusRequester() }
     val existing = (organisations as? PlatformList.Loaded)?.list.orEmpty()
 
     Page {
@@ -80,6 +89,16 @@ fun PlatformScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
+
+        // The platform's own pages first, so they are found without going through every organisation.
+        OutlinedButton(onClick = onAdmins, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRequester(adminsFocus)) {
+            Text(stringResource(R.string.platform_admins_heading))
+        }
+        OutlinedButton(onClick = onHistory, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRequester(historyFocus)) {
+            Text(stringResource(R.string.platform_history_heading))
+        }
 
         SectionTitle(stringResource(R.string.register_heading))
         RegisterForm(existing, busy, registerNotice, onRegister)
@@ -113,6 +132,13 @@ fun PlatformScreen(
 
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_organisations))
+        }
+    }
+
+    LaunchedEffect(backFrom) {
+        when (backFrom) {
+            ADMINS -> runCatching { adminsFocus.requestFocus() }
+            HISTORY -> runCatching { historyFocus.requestFocus() }
         }
     }
 

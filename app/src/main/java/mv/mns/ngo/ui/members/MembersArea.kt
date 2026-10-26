@@ -28,6 +28,7 @@ import mv.mns.ngo.data.ExportStore
 import mv.mns.ngo.data.ExportTable
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.MemberFilter
+import mv.mns.ngo.data.OfficeHoldersSource
 import mv.mns.ngo.data.Xlsx
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -78,7 +79,8 @@ fun MembersArea(
     startAt: Person? = null,
     /** Opened from People with access: the member's app access is said, but not opened again from here. */
     fromAccess: Boolean = false,
-    access: AccessSource = AccessSource()
+    access: AccessSource = AccessSource(),
+    holdersSource: OfficeHoldersSource = OfficeHoldersSource()
 ) {
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
     val waitingCount = waiting.size
@@ -139,6 +141,9 @@ fun MembersArea(
     // Live (data/Live.kt): the form, the register and the changes waiting are watched, so what
     // anyone saves shows here at once. Try again ([reload]) watches afresh.
     LaunchedEffect(reload) { source.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { form = it; formReady = true } } }
+    // Who holds a position, so the list says a member by their position (President) before their category.
+    var officeHolders by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(reload) { holdersSource.watch(orgId).collect { answer -> answer.getOrNull()?.let { officeHolders = it } } }
     LaunchedEffect(reload) {
         source.watchList(orgId).collect { answer ->
             state = answer.fold(
@@ -248,7 +253,8 @@ fun MembersArea(
                 onFilter = { go(Place.Filter) },
                 matches = { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false },
                 onGiveAccess = if (canManageAccess) ({ go(Place.GiveAccess) }) else null,
-                onSetAnswer = if (canEdit) ({ importResult = null; go(Place.SetAnswer) }) else null
+                onSetAnswer = if (canEdit) ({ importResult = null; go(Place.SetAnswer) }) else null,
+                positions = officeHolders
             )
         }
         Place.SetAnswer -> {
@@ -442,6 +448,10 @@ fun MembersArea(
                 onCategoryField = { id ->
                     val after = form.copy(categoryField = id)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onListOrder = { order ->
+                    val after = form.copy(listOrder = order)
+                    run(R.string.setup_moved, { source.saveForm(orgId, form, after, actor) }) { form = after }
                 }
             )
         }

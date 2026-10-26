@@ -51,6 +51,8 @@ fun SignedInArea(
     people: PeopleSource,
     history: HistorySource,
     onSignOut: () -> Unit,
+    /** The account is not registered with any organisation: sign it out and say so. */
+    onNotRegistered: (email: String) -> Unit,
     activities: ActivitiesSource = ActivitiesSource(),
     self: SelfServiceSource = SelfServiceSource(),
     inbox: InboxSource = InboxSource(self)
@@ -92,6 +94,7 @@ fun SignedInArea(
     LaunchedEffect(person.email, attempt) {
         state = MyOrganisations.Loading
         source.watch(person.email).collect { result ->
+            if (MyOrganisations.notRegistered(result)) { onNotRegistered(person.email); return@collect }
             state = result
             if (!autoOpenDone && result is MyOrganisations.Found) {
                 opened = MyOrganisations.autoOpen(result.list, prefs.getString(LAST_OPENED, null))

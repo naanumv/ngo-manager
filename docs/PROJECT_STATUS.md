@@ -459,6 +459,24 @@ Working name "NGO Manager"; the final visible name is still open.
      plus the person's own extras; which categories may hold positions, vote or attend which
      meetings is set per organisation (with Groups and Meetings). Committees are the
      organisation's own groups, each given what it can do; nothing named in the code.
+   Done 2026-10-26 (build 89) from these notes: every drop-down is announced as one ("drop-down
+     list, double tap to change": Role.DropdownList in Compose, android.widget.Spinner in
+     ClassicRow.Choice); Make a report's kinds and involvement as drop-downs with tick boxes
+     (MultiDropDownChoice), also the filter's choices and countries; choice questions offer "Show
+     the choices as" (automatic, a drop-down, a page with search: FormField.showAs); the filter's
+     text answers Contains / Does not contain (Condition.notContains); the members list's order of
+     answers on each row (MemberForm.listOrder, Set up members -> Order on each row; history
+     "@listorder"); a member with a position is said by it on the list (President), in place of
+     the category (from settings/officeHolders, which access managers' phones keep up to date);
+     an account no organisation added (and not a platform admin) is signed out with the reason on
+     the sign-in screen (MyOrganisations.notRegistered); platform admins add and remove other
+     platform admins in the app (never themselves; rules and tests), and every platform action is
+     kept in the platform history (platformLog), shown from the Platform page.
+     Moved to Groups (to build with them, same idea): each category's default permissions and
+     which categories may hold positions, vote or attend which meetings.
+     Translation review: a spreadsheet of every text (key, where it shows, English, Dhivehi, a
+     column for corrections) is made from strings.xml for the owner; his corrections come back
+     the same way. An in-app translation review for platform admins: offered, not agreed.
    Next (agreed order): groups, then Meetings,
      Finance, Plans, and the annual report module. Positions stays a Compose page (a few rows).
    Known limits: answers outside the members list are read for every member while a filter or the

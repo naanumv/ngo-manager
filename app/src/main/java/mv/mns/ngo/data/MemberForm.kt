@@ -48,7 +48,12 @@ data class FormField(
     val choicesFrom: String? = null,
     val choiceGroups: Map<String, List<String>> = emptyMap(),
     /** For a link: the words people see instead of the address, for example "Open ID card". */
-    val linkText: String = ""
+    val linkText: String = "",
+    /**
+     * How a choice question is answered: [SHOW_AUTO] (round buttons for a few choices, a page with
+     * a search box for many), [SHOW_DROPDOWN] or [SHOW_PAGE], as the organisation prefers.
+     */
+    val showAs: String = SHOW_AUTO
 ) {
 
     /** Only these kinds of answer can be unique; choices and yes/no are shared by many members by nature. */
@@ -61,6 +66,9 @@ data class FormField(
     companion object {
         /** Up to this many choices are shown on the form; longer lists open as a page with a search box. */
         const val SHORT_LIST = 7
+        const val SHOW_AUTO = ""
+        const val SHOW_DROPDOWN = "dropdown"
+        const val SHOW_PAGE = "page"
         val UNIQUE_TYPES = setOf(FieldType.Text, FieldType.Number, FieldType.Phone, FieldType.Email, FieldType.Link)
         fun newId(): String = "f" + UUID.randomUUID().toString().replace("-", "").take(10)
 
@@ -96,7 +104,12 @@ data class MemberForm(
      * filtered, imported and exported like any other; this says which one other features (rights
      * at meetings, giving access by category) use.
      */
-    val categoryField: String? = null
+    val categoryField: String? = null,
+    /**
+     * The order of the answers each row of the members list shows (field ids), chosen apart from
+     * the order of the questions on the form; questions not in it follow in the form's order.
+     */
+    val listOrder: List<String> = emptyList()
 ) {
     /** The category question, while it is a choice question in use. */
     val categories: FormField? get() = categoryField?.let { field(it) }?.takeIf { !it.retired && it.type == FieldType.Choice }
@@ -107,7 +120,12 @@ data class MemberForm(
 
     /** The fields in use, in the order the organisation chose. */
     val inUse: List<FormField> get() = fields.filter { !it.retired }
-    val listFields: List<FormField> get() = inUse.filter { it.inList }
+    /** The answers the members list shows, in the order chosen for the list ([listOrder]). */
+    val listFields: List<FormField> get() {
+        val shown = inUse.filter { it.inList }
+        val ordered = listOrder.mapNotNull { id -> shown.firstOrNull { it.id == id } }
+        return ordered + shown.filter { it !in ordered }
+    }
 
     fun field(id: String): FormField? = fields.firstOrNull { it.id == id }
 
@@ -199,6 +217,8 @@ data class MemberForm(
             if (before.nameCheck != after.nameCheck) add(if (after.nameCheck) "@name:on" else "@name:off")
             if (before.leaveReasons != after.leaveReasons) add("@reasons")
             if (before.categoryField != after.categoryField) add("@category")
+            if (before.listFields.map { it.id } != after.listFields.map { it.id } &&
+                before.listFields.map { it.id }.toSet() == after.listFields.map { it.id }.toSet()) add("@listorder")
         }
 
         /** The answers that differ between two versions of a member, by field name; "@name" for the full name. */
@@ -325,6 +345,7 @@ object FormFields {
             "showWhenField" to field.showWhenField, "showWhenValue" to field.showWhenValue,
             "choicesFrom" to field.choicesFrom,
             "linkText" to field.linkText,
+            "showAs" to field.showAs,
             // A list, not a map, so the groups keep the order the admin entered.
             "choiceGroups" to field.choiceGroups.map { (group, choices) -> mapOf("group" to group, "choices" to choices) }
         )
@@ -344,6 +365,7 @@ object FormFields {
             showWhenValue = it["showWhenValue"] as? String,
             choicesFrom = it["choicesFrom"] as? String,
             linkText = it["linkText"] as? String ?: "",
+            showAs = it["showAs"] as? String ?: FormField.SHOW_AUTO,
             choiceGroups = (it["choiceGroups"] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
                 .mapNotNull { g -> (g["group"] as? String)?.let { name -> name to (g["choices"] as? List<*>).orEmpty().filterIsInstance<String>() } }
                 .toMap(LinkedHashMap())

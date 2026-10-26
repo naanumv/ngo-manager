@@ -27,11 +27,11 @@ import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberFilter
 import mv.mns.ngo.data.MemberForm
-import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.Countries
 import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.MultiDropDownChoice
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.RadioChoices
@@ -69,7 +69,7 @@ internal fun conditionText(field: FormField, c: Condition): String {
             if (c.age) stringResource(R.string.filter_age, field.label, rangeText(c.from, c.to))
             else stringResource(R.string.filter_is, field.label, rangeText(c.from.takeIf { it.isNotEmpty() }?.let { Dates.shown(it) }.orEmpty(),
                 c.to.takeIf { it.isNotEmpty() }?.let { Dates.shown(it) }.orEmpty()))
-        else -> stringResource(R.string.filter_contains, field.label, c.text)
+        else -> stringResource(if (c.notContains) R.string.filter_not_contains else R.string.filter_contains, field.label, c.text)
     }
 }
 
@@ -169,6 +169,7 @@ private fun ConditionPage(field: FormField, start: Condition?, choices: List<Pai
     BackHandler(onBack = onCancel)
     var values by rememberSaveable { mutableStateOf(start?.values.orEmpty()) }
     var text by rememberSaveable { mutableStateOf(start?.text.orEmpty()) }
+    var notContains by rememberSaveable { mutableStateOf(start?.notContains ?: false) }
     var from by rememberSaveable { mutableStateOf(start?.from.orEmpty()) }
     var to by rememberSaveable { mutableStateOf(start?.to.orEmpty()) }
     // Dates are filtered by age by default: that is what a date of birth is usually asked about.
@@ -186,13 +187,11 @@ private fun ConditionPage(field: FormField, start: Condition?, choices: List<Pai
             ) { presence = it; missing = false }
         }
         if (presence.isEmpty()) when (field.type) {
+            // A drop-down with tick boxes: Android's own list stays quick even for every country.
             FieldType.Choice, FieldType.Country -> Section {
-                Text(stringResource(R.string.filter_tick), style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-                choices.forEach { (value, label) -> key(value) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    CheckRow(label, null, value in values) { on -> values = if (on) values + value else values - value; missing = false }
-                } }
+                MultiDropDownChoice(stringResource(R.string.filter_is_one_of), choices, values.toSet()) { chosen ->
+                    values = choices.map { it.first }.filter { it in chosen }; missing = false
+                }
             }
             FieldType.YesNo -> Section {
                 RadioChoices(null, listOf("yes" to stringResource(R.string.yes), "no" to stringResource(R.string.no)), values.firstOrNull()) {
@@ -223,15 +222,21 @@ private fun ConditionPage(field: FormField, start: Condition?, choices: List<Pai
                 }
             }
             else -> Section {
+                DropDownChoice(
+                    stringResource(R.string.filter_answer),
+                    listOf("contains" to stringResource(R.string.filter_contains_label), "not" to stringResource(R.string.filter_not_contains_label)),
+                    if (notContains) "not" else "contains"
+                ) { notContains = it == "not" }
                 Column(Modifier.padding(16.dp)) {
-                    TextInput(text, { text = it; missing = false }, stringResource(R.string.filter_contains_label), kind = InputKind.Words)
+                    TextInput(text, { text = it; missing = false }, stringResource(R.string.filter_words), kind = InputKind.Words)
                 }
             }
         }
         if (missing) StatusText(stringResource(R.string.filter_nothing_chosen), isError = true, Modifier.padding(horizontal = 4.dp))
         Button(onClick = {
             val c = if (presence.isNotEmpty()) Condition(field.id, presence = presence)
-                else Condition(field.id, values = values, text = text.trim(), from = from.trim(), to = to.trim(), age = age && field.type == FieldType.Date)
+                else Condition(field.id, values = values, text = text.trim(), from = from.trim(), to = to.trim(), age = age && field.type == FieldType.Date,
+                    notContains = notContains)
             val empty = presence.isEmpty() && when (field.type) {
                 FieldType.Choice, FieldType.Country, FieldType.YesNo -> values.isEmpty()
                 FieldType.Number, FieldType.Date -> c.from.isEmpty() && c.to.isEmpty()

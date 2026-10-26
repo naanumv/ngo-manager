@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -146,14 +147,29 @@ object Countries {
  * current answer ("Island (required): Hithadhoo. Choose") and opens [ChoicePage].
  */
 @Composable
-fun ChoiceButton(label: String, shown: String, enabled: Boolean, error: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun ChoiceButton(
+    label: String,
+    shown: String,
+    enabled: Boolean,
+    error: String?,
+    modifier: Modifier = Modifier,
+    dropDown: Boolean = false,
+    onClick: () -> Unit
+) {
     Column(Modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .clickable(enabled = enabled, onClickLabel = stringResource(R.string.choice_choose), role = Role.Button, onClick = onClick)
+                // A drop-down is announced as one ("drop-down list, double tap to change"), so a screen
+                // reader user knows it opens a list; a choice made on its own page stays a button.
+                .clickable(
+                    enabled = enabled,
+                    onClickLabel = stringResource(if (dropDown) R.string.choice_change else R.string.choice_choose),
+                    role = if (dropDown) Role.DropdownList else Role.Button,
+                    onClick = onClick
+                )
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Text(label, style = MaterialTheme.typography.bodyMedium,
@@ -219,17 +235,56 @@ fun DropDownChoice(
     selected: String?,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    error: String? = null,
     onSelect: (String) -> Unit
 ) {
     val context = LocalContext.current
     val cancel = stringResource(R.string.cancel)
     val shown = options.firstOrNull { it.first == selected }?.second?.toString() ?: stringResource(R.string.field_not_chosen)
-    ChoiceButton(label, shown, enabled, error = null, modifier = modifier) {
+    ChoiceButton(label, shown, enabled, error = error, modifier = modifier, dropDown = true) {
         android.app.AlertDialog.Builder(context)
             .setTitle(label)
             .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == selected }) { dialog, which ->
                 dialog.dismiss()
                 if (options[which].first != selected) onSelect(options[which].first)
+            }
+            .setNegativeButton(cancel, null)
+            .show()
+    }
+}
+
+/**
+ * A drop-down with several choices: one button that says the field and what is chosen
+ * ("Kinds: All", "Kinds: Workshop, Meeting") and opens Android's own list with tick boxes, kept
+ * only when Done is pressed. Used instead of a long list of tick boxes on the page.
+ */
+@Composable
+fun MultiDropDownChoice(
+    label: String,
+    options: List<Pair<String, String>>,
+    selected: Set<String>,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    onChange: (Set<String>) -> Unit
+) {
+    val context = LocalContext.current
+    val cancel = stringResource(R.string.cancel)
+    val done = stringResource(R.string.choice_done)
+    val chosen = options.filter { it.first in selected }
+    val shown = when {
+        options.isNotEmpty() && chosen.size == options.size -> stringResource(R.string.choice_all)
+        chosen.isEmpty() -> stringResource(R.string.choice_none)
+        chosen.size <= 3 -> chosen.joinToString(", ") { it.second }
+        else -> pluralStringResource(R.plurals.choice_some, chosen.size, chosen.size)
+    }
+    ChoiceButton(label, shown, enabled, error = null, modifier = modifier, dropDown = true) {
+        val ticked = BooleanArray(options.size) { options[it].first in selected }
+        android.app.AlertDialog.Builder(context)
+            .setTitle(label)
+            .setMultiChoiceItems(options.map { it.second }.toTypedArray(), ticked) { _, which, on -> ticked[which] = on }
+            .setPositiveButton(done) { _, _ ->
+                val now = options.filterIndexed { i, _ -> ticked[i] }.map { it.first }.toSet()
+                if (now != selected) onChange(now)
             }
             .setNegativeButton(cancel, null)
             .show()

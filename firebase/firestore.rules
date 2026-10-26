@@ -13,7 +13,9 @@ rules_version = '2';
 // - organizations/{org}/auditLog/{entry} history of changes; can only be added to, never edited
 // - users/{uid}                          a person's own settings, private to them
 // - directory/{org}                      each organisation's public name, so the app can show it
-// - platformAdmins/{email}               who may register organisations (changed only in the console)
+// - platformAdmins/{email}               who may register organisations (the first in the console,
+//                                        then added and removed by platform admins in the app)
+// - platformLog/{entry}                  what platform admins did; can only be added to
 //
 // Everything not matched below is denied.
 
@@ -37,10 +39,10 @@ service cloud.firestore {
       return request.auth.token.email.lower();
     }
 
-    // The platform admins' confirmed emails are listed in platformAdmins/{email}. That list can only
-    // be changed in the Firebase console (see the match below), never from the app. Platform admins
-    // register organisations and invite their first owner, but get no access to any organisation's
-    // members, finance or other records.
+    // The platform admins' confirmed emails are listed in platformAdmins/{email}. The first is
+    // added in the Firebase console; after that platform admins add and remove each other in the
+    // app (see the match below). Platform admins register organisations and invite their first
+    // owner, but get no access to any organisation's members, finance or other records.
     function platformAdmin() {
       return confirmed()
         && exists(/databases/$(database)/documents/platformAdmins/$(myEmail()));
@@ -303,10 +305,29 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
-    // ---- Platform admins: each can see their own entry; nobody can change the list from the app.
+    // ---- Platform admins: each can see their own entry, and platform admins the whole list. A
+    //      platform admin adds others (keyed by lower-case email, stamped) and removes others, never
+    //      themselves, so there is always at least one. Nobody else can change the list.
     match /platformAdmins/{email} {
-      allow read: if confirmed() && email == myEmail();
-      allow write: if false;
+      allow read: if (confirmed() && email == myEmail()) || platformAdmin();
+      allow create: if platformAdmin()
+        && stamped()
+        && email == email.lower()
+        && request.resource.data.email == email
+        && request.resource.data.keys().hasOnly(['email', 'addedByEmail', 'updatedBy', 'updatedAt']);
+      allow update: if false;
+      allow delete: if platformAdmin() && email != myEmail();
+    }
+
+    // ---- Platform history: platform admins read it and add to it in their own name; nobody
+    //      changes or removes an entry.
+    match /platformLog/{entry} {
+      allow read: if platformAdmin();
+      allow create: if platformAdmin()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.as == 'platform'
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
     }
 
     // ---- Directory --------------------------------------------------------------------------

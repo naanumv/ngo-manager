@@ -8,18 +8,22 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.ActionResult
+import mv.mns.ngo.data.HistorySource
 import mv.mns.ngo.data.PlatformSource
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.history.HistoryList
+import mv.mns.ngo.ui.history.HistoryScreen
 
 /** Loads the organisations and runs the platform actions, each with a spoken result. */
 @Composable
-fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit) {
+fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit, history: HistorySource = HistorySource()) {
     var organisations by remember { mutableStateOf<PlatformList>(PlatformList.Loading) }
     var busy by remember { mutableStateOf(false) }
     // Each result is shown next to what it is about: registering, or the list of organisations.
@@ -50,6 +54,39 @@ fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit) {
         }
     }
 
+    // The platform admins page and the platform history, each opened from the platform page.
+    var adminsOpen by rememberSaveable { mutableStateOf(false) }
+    var historyOpen by rememberSaveable { mutableStateOf(false) }
+    var backFrom by remember { mutableStateOf<String?>(null) }
+    var admins by remember { mutableStateOf<List<String>?>(null) }
+    var adminsNotice by remember { mutableStateOf<Notice?>(null) }
+    LaunchedEffect(adminsOpen, reload) {
+        if (adminsOpen) source.watchAdmins().collect { answer ->
+            answer.fold({ admins = it }, { adminsNotice = Notice(messageForDatabaseError(it)) })
+        }
+    }
+    if (adminsOpen) {
+        val close = { adminsOpen = false; adminsNotice = null; backFrom = ADMINS }
+        BackHandler(enabled = !busy, onBack = close)
+        PlatformAdminsScreen(admins, actor.email, busy, adminsNotice,
+            onAdd = { email, onDone -> run(R.string.platform_admin_added, { adminsNotice = it }, { source.addAdmin(email, actor) }, onDone) },
+            onRemove = { email -> run(R.string.platform_admin_removed, { adminsNotice = it }, { source.removeAdmin(email, actor) }) },
+            onBack = close)
+        return
+    }
+    if (historyOpen) {
+        var state by remember { mutableStateOf<HistoryList>(HistoryList.Loading) }
+        LaunchedEffect(reload) {
+            history.watchPlatform().collect { answer ->
+                state = answer.fold({ HistoryList.Loaded(it) }, { HistoryList.Problem(messageForDatabaseError(it)) })
+            }
+        }
+        val close = { historyOpen = false; backFrom = HISTORY }
+        BackHandler(onBack = close)
+        HistoryScreen(state, onReload = { reload++ }, onBack = close, platform = true)
+        return
+    }
+
     // The organisation whose features are being chosen, if any.
     var featuresOf by remember { mutableStateOf<String?>(null) }
     val featuresOrg = (organisations as? PlatformList.Loaded)?.list?.firstOrNull { it.id == featuresOf }
@@ -71,10 +108,17 @@ fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit) {
         },
         onSetPaused = { org, paused ->
             run(if (paused) R.string.org_paused_done else R.string.org_resumed_done, { listNotice = it },
-                { source.setPaused(org.id, paused, actor) })
+                { source.setPaused(org, paused, actor) })
         },
         onReload = { organisations = PlatformList.Loading; reload++ },
         onBack = onBack,
-        onFeatures = { listNotice = null; featuresOf = it.id }
+        onFeatures = { listNotice = null; featuresOf = it.id },
+        onAdmins = { listNotice = null; adminsOpen = true },
+        onHistory = { historyOpen = true },
+        // Back from the admins page or the history: focus returns to the button that opened it.
+        backFrom = backFrom
     )
 }
+
+internal const val ADMINS = "admins"
+internal const val HISTORY = "history"

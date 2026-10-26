@@ -27,7 +27,12 @@ data class HistoryEntry(
 class HistorySource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
     /** The latest entries, live: something done while the history is open appears at the top. */
-    fun watchRecent(orgId: String, limit: Long = 200): Flow<Result<List<HistoryEntry>>> = db.collection("organizations/$orgId/auditLog")
+    fun watchRecent(orgId: String, limit: Long = 200): Flow<Result<List<HistoryEntry>>> = watch("organizations/$orgId/auditLog", limit)
+
+    /** The platform's own history (platformLog): what platform admins did, across organisations. */
+    fun watchPlatform(limit: Long = 200): Flow<Result<List<HistoryEntry>>> = watch("platformLog", limit)
+
+    private fun watch(path: String, limit: Long): Flow<Result<List<HistoryEntry>>> = db.collection(path)
         .orderBy("at", Query.Direction.DESCENDING)
         .limit(limit)
         .watch { snapshot ->

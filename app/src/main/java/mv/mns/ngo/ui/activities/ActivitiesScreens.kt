@@ -15,7 +15,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +49,7 @@ import mv.mns.ngo.ui.Countries
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.members.FieldAnswer
 import mv.mns.ngo.ui.members.FieldRows
+import mv.mns.ngo.ui.members.MoveButtons
 import mv.mns.ngo.ui.members.DetailsList
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.ui.members.answersSaver
@@ -781,22 +781,9 @@ private fun ListPartRows(settings: ActivitySettings, busy: Boolean, onChange: (L
                 onChange(if (on) shown + part else shown - part)
             }
             val at = shown.indexOf(part)
-            if (at >= 0 && shown.size > 1) {
-                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    if (at > 0) {
-                        val spoken = stringResource(R.string.setup_move_up_named, name)
-                        TextButton(onClick = { onChange(shown.toMutableList().apply { add(at - 1, removeAt(at)) }) }, enabled = !busy,
-                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }) {
-                            Text(stringResource(R.string.setup_move_up))
-                        }
-                    }
-                    if (at < shown.lastIndex) {
-                        val spoken = stringResource(R.string.setup_move_down_named, name)
-                        TextButton(onClick = { onChange(shown.toMutableList().apply { add(at + 1, removeAt(at)) }) }, enabled = !busy,
-                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken }) {
-                            Text(stringResource(R.string.setup_move_down))
-                        }
-                    }
+            if (at >= 0) {
+                MoveButtons(name, canUp = at > 0, canDown = at < shown.lastIndex, enabled = !busy) { by ->
+                    onChange(shown.toMutableList().apply { add(at + by, removeAt(at)) })
                 }
             }
         } }

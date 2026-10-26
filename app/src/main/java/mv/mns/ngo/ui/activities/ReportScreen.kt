@@ -30,6 +30,7 @@ import mv.mns.ngo.data.Activity
 import mv.mns.ngo.data.ReportBuilder
 import mv.mns.ngo.data.ReportGroup
 import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.MultiDropDownChoice
 import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.InputKind
@@ -140,23 +141,21 @@ fun ReportScreen(all: List<Activity>, kinds: List<String>, orgName: String, onBa
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DateChoice(stringResource(R.string.report_to), to) { if (it != null) to = it }
         }
-        SectionTitle(stringResource(R.string.activity_kind))
+        // Which activities: drop-downs with tick boxes, so the page stays short however many kinds there are.
         Section {
-            usedKinds.forEachIndexed { index, kind ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                CheckRow(kindName(kind), null, kind in chosenKinds) { on -> chosenKinds = if (on) chosenKinds + kind else chosenKinds - kind }
+            MultiDropDownChoice(stringResource(R.string.activity_kind), usedKinds.map { it to kindName(it) }, chosenKinds.toSet()) {
+                chosenKinds = usedKinds.filter { k -> k in it }
             }
-        }
-        SectionTitle(stringResource(R.string.activity_involvement))
-        Section {
-            Activity.INVOLVEMENTS.forEachIndexed { index, involvement ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                CheckRow(stringResource(when (involvement) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            MultiDropDownChoice(
+                stringResource(R.string.activity_involvement),
+                Activity.INVOLVEMENTS.map { it to stringResource(when (it) {
                     Activity.ATTENDED -> R.string.involvement_attended
                     Activity.TOOK_PART -> R.string.involvement_took_part
                     else -> R.string.involvement_held
-                }), null, involvement in involvements) { on -> involvements = if (on) involvements + involvement else involvements - involvement }
-            }
+                }) },
+                involvements.toSet()
+            ) { involvements = Activity.INVOLVEMENTS.filter { i -> i in it } }
         }
 
         SectionTitle(pluralStringResource(R.plurals.report_items, groups.size, groups.size))
