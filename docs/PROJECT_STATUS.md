@@ -533,6 +533,11 @@ Working name "NGO Manager"; the final visible name is still open.
        page. A group's work is its own: its people, its monitors, and the group above when shared
        (rules: seesWork); not even owners unless made monitors. Everyone in a group now has Groups
        on Home, to reach their group and its meetings.
+     Rule (2026-10-26, after three failed builds from name clashes): the workspace cannot build
+       Android (Google's servers are blocked), so before every push every new name is searched
+       for in its package, and names a package already uses (List, Heading, groups...) are not
+       reused. Allowing dl.google.com and maven.google.com would let builds and tests run before
+       pushing (offered to the owner).
      Done 2026-10-26 (build 94), from the owner's tests and notes:
      - Bug: a member (not an access manager) saw "Nobody in it" for a committee's organisation
        positions and 0 people, because holders were worked out from People with access, which
