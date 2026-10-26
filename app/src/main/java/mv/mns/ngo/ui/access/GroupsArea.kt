@@ -15,6 +15,7 @@ import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.AccessSource
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.Feature
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupsSource
@@ -74,6 +75,23 @@ fun GroupsArea(
     LaunchedEffect(orgId) { positionsSource.watchList(orgId).collect { answer -> answer.getOrNull()?.let { positions = it } } }
 
     val group = groups.firstOrNull { it.id == open }
+    // This person as the groups see them: by email, and by their organisation position.
+    val me = AccessEntry(actor.email, true, membership.owner, emptyList(), position = membership.position)
+    var meetingsOf by remember { mutableStateOf<String?>(null) }
+    val meetingsGroup = groups.firstOrNull { it.id == meetingsOf }
+    if (meetingsGroup != null) {
+        val holders = everyone.filter { it.active && it.position != null && it.position in meetingsGroup.orgPositions && it.email !in meetingsGroup.emails }
+            .map { e -> GroupPerson.keyFor(null, e.email, e.email) to (links[e.email]?.let { id -> register.firstOrNull { it.id == id }?.name } ?: e.email) }
+        mv.mns.ngo.ui.meetings.MeetingsArea(
+            orgId = orgId,
+            group = meetingsGroup,
+            people = meetingsGroup.people.map { it.key to it.name } + holders,
+            canRecord = membership.can(Permission.RecordMeetings.id) && meetingsGroup.includes(me),
+            actor = actor,
+            onBack = { meetingsOf = null }
+        )
+        return
+    }
     if (open != null) {
         val close = { returnTo = open; open = null; notice = null }
         BackHandler(enabled = !busy, onBack = close)
@@ -94,7 +112,7 @@ fun GroupsArea(
             all = groups,
             aboveOptions = above,
             topAllowed = topAllowed,
-            limit = { parent -> parent?.let { p -> groups.firstOrNull { it.id == p }?.reach } },
+            limit = { parent -> parent?.let { p -> groups.firstOrNull { it.id == p }?.reach(positions) } },
             people = candidates,
             watchers = everyone.filter { it.active }.map { e -> e.email to (links[e.email]?.let { names[it] }?.let { n -> "$n, ${e.email}" } ?: e.email) },
             canChange = canChangeGroup(membership, actor.email, group, group?.parent ?: above.firstOrNull()?.id, groups) ||
@@ -116,7 +134,10 @@ fun GroupsArea(
                     busy = false
                 }
             },
-            onCancel = close
+            onCancel = close,
+            orgPositions = positions.filter { p -> groups.none { it.id != group?.id && p.id in it.orgPositions } },
+            holdersOf = { id -> everyone.filter { it.active && it.position == id }.map { e -> links[e.email]?.let { names[it] } ?: e.email } },
+            onMeetings = group?.takeIf { membership.has(Feature.Meetings) && it.seesWork(me, groups) }?.let { g -> { meetingsOf = g.id } }
         ) }
         return
     }
@@ -129,7 +150,8 @@ fun GroupsArea(
         returnTo = returnTo,
         onAdd = { notice = null; open = NEW },
         onOpen = { notice = null; open = it.id },
-        onBack = onBack
+        onBack = onBack,
+        countOf = { g -> g.people.size + everyone.count { it.active && it.position != null && it.position in g.orgPositions && it.email !in g.emails } }
     )
 }
 

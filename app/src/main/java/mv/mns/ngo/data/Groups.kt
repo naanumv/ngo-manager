@@ -26,13 +26,18 @@ data class GroupPerson(
     val memberId: String? = null,
     val email: String? = null,
     /** Their position in the group ([GroupPosition.id]), if any. */
-    val position: String? = null
+    val position: String? = null,
+    /** When they joined the group, "2026-10-26" ("" for those added before this was kept). */
+    val since: String = ""
 ) {
     companion object {
         fun keyFor(memberId: String?, email: String?, name: String): String =
             memberId?.let { "m:$it" } ?: email?.let { "e:$it" } ?: ("n:" + name.trim().lowercase())
     }
 }
+
+/** Someone who was in a group, kept after they left or a term ended: who, in which position, from when to when. */
+data class PastPerson(val name: String, val memberId: String?, val email: String?, val position: String, val from: String, val to: String)
 
 /**
  * A group the organisation makes for itself: a committee, a sub-committee, a team; nothing about
@@ -59,20 +64,62 @@ data class Group(
     val people: List<GroupPerson> = emptyList(),
     /** Emails of people who may see the group's work without being in it (a president monitoring). */
     val monitors: List<String> = emptyList(),
-    val shareWithParent: Boolean = false
+    val shareWithParent: Boolean = false,
+    /**
+     * Organisation positions ([Position.id]) whose holders are in this group by holding them (a
+     * governing body whose seats are its membership). Optional: most groups choose their people
+     * one by one. Each organisation position belongs to at most one group.
+     */
+    val orgPositions: List<String> = emptyList(),
+    /** When the current term began, "2026-01-01", or "". */
+    val termStartedOn: String = "",
+    /** Who was in it before, newest first. */
+    val past: List<PastPerson> = emptyList()
 ) {
-    /** The emails of people in the group who use the app. */
+    /** The emails of people added to the group who use the app (holders of its organisation positions are found by position). */
     val emails: List<String> get() = people.mapNotNull { it.email }.distinct()
 
-    /** Everything this group can give in the app: to everyone in it, and through its positions. */
-    val reach: List<String> get() = Permission.withIncluded(permissions + positions.flatMap { it.permissions })
+    /** Everything this group can give in the app: to everyone in it, through its positions, and its organisation positions' own. */
+    fun reach(orgPositionsAll: List<Position>): List<String> = Permission.withIncluded(permissions + positions.flatMap { it.permissions } +
+        orgPositionsAll.filter { it.id in orgPositions }.flatMap { it.permissions })
 
-    /** What [email] can do in the app because of this group: nothing once it is closed. */
-    fun permissionsOf(email: String): List<String> {
-        if (closed) return emptyList()
-        val person = people.firstOrNull { it.email == email } ?: return emptyList()
-        return permissions + positions.firstOrNull { it.id == person.position }?.permissions.orEmpty()
+    /** Whether [entry] is in the group: added to it, or holding one of its organisation positions. */
+    fun includes(entry: AccessEntry): Boolean = !closed && (entry.email in emails || (entry.position != null && entry.position in orgPositions))
+
+    /**
+     * What [entry] can do in the app because of this group: what the group gives everyone in it and
+     * what their place in it gives; nothing once it is closed. (An organisation position's own
+     * permissions come with the position itself.)
+     */
+    fun permissionsOf(entry: AccessEntry): List<String> {
+        if (!includes(entry)) return emptyList()
+        val person = people.firstOrNull { it.email == entry.email }
+        return permissions + positions.firstOrNull { it.id == person?.position }?.permissions.orEmpty()
     }
+
+    /**
+     * Whether [me] sees this group's work (meetings, decisions): its people, its monitors, and the
+     * group above when this group shares its work with it. Mirrors the database rules.
+     */
+    fun seesWork(me: AccessEntry, all: List<Group>): Boolean =
+        includes(me) || me.email in monitors ||
+            (shareWithParent && all.firstOrNull { it.id == parent }?.includes(me) == true)
+
+    /** [person] taken out of the group today ([today] "2026-10-26"), kept among the past people. */
+    fun without(person: GroupPerson, today: String): Group = copy(
+        people = people.filter { it.key != person.key },
+        past = listOf(pastOf(person, today)) + past
+    )
+
+    /** A new term from [today]: everyone now in it becomes past; [keep] carries them into the new term. */
+    fun newTerm(today: String, keep: Boolean): Group = copy(
+        termStartedOn = today,
+        past = people.map { pastOf(it, today) } + past,
+        people = if (keep) people.map { it.copy(since = today) } else emptyList()
+    )
+
+    private fun pastOf(person: GroupPerson, today: String) = PastPerson(person.name, person.memberId, person.email,
+        positions.firstOrNull { it.id == person.position }?.name.orEmpty(), person.since.ifEmpty { termStartedOn }, today)
 
     companion object {
         fun newId(): String = "grp" + UUID.randomUUID().toString().replace("-", "").take(10)
@@ -148,10 +195,10 @@ object Roles {
 /** The organisation's groups (organizations/{org}/groups/{group}); see the database rules for who may change them. */
 class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
-    /** The open groups [email] is in, live, by name (for Home: "Your groups"). */
-    fun watchMine(orgId: String, email: String): Flow<Result<List<String>>> =
-        db.collection("organizations/$orgId/groups").whereArrayContains("emails", email).watch { snapshot ->
-            snapshot.documents.map { read(it.id, it.data.orEmpty()) }.filter { !it.closed }.map { it.name }.sorted()
+    /** The open groups [me] is in (added, or by their organisation position), live, by name (for Home: "Your groups"). */
+    fun watchMine(orgId: String, me: AccessEntry): Flow<Result<List<String>>> =
+        db.collection("organizations/$orgId/groups").watch { snapshot ->
+            snapshot.documents.map { read(it.id, it.data.orEmpty()) }.filter { it.includes(me) }.map { it.name }.sorted()
         }
 
     /** Every group, live, closed ones included. */
@@ -182,7 +229,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             // Offline, a write would be queued silently and finish later; ask the server first.
             db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
             val batch = db.batch()
-            batch.set(db.document("organizations/$orgId/groups/${group.id}"), write(group.copy(ancestors = Group.ancestorsOf(group.parent, after))) + mapOf(
+            batch.set(db.document("organizations/$orgId/groups/${group.id}"), write(group.copy(ancestors = Group.ancestorsOf(group.parent, after)), positions) + mapOf(
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor)) }
             val action = when {
@@ -200,14 +247,20 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     }
 
     internal companion object {
-        fun write(g: Group): Map<String, Any?> = mapOf(
+        fun write(g: Group, orgPositions: List<Position>): Map<String, Any?> = mapOf(
             "name" to g.name, "purpose" to g.purpose, "parent" to g.parent, "ancestors" to g.ancestors,
             "temporary" to g.temporary, "endsOn" to g.endsOn, "closed" to g.closed,
             "permissions" to g.permissions,
             "positions" to g.positions.map { mapOf("id" to it.id, "name" to it.name, "permissions" to it.permissions) },
-            "people" to g.people.map { mapOf("key" to it.key, "name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position) },
+            "people" to g.people.map {
+                mapOf("key" to it.key, "name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "since" to it.since)
+            },
+            "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn,
+            "past" to g.past.map {
+                mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
+            },
             // Kept flat for the database rules: who is in it, who may see its work, and its reach.
-            "emails" to g.emails, "monitors" to g.monitors, "shareWithParent" to g.shareWithParent, "reach" to g.reach
+            "emails" to g.emails, "monitors" to g.monitors, "shareWithParent" to g.shareWithParent, "reach" to g.reach(orgPositions)
         )
 
         fun read(id: String, d: Map<String, Any?>): Group {
@@ -228,11 +281,18 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 },
                 people = maps(d["people"]).mapNotNull { p ->
                     (p["key"] as? String)?.let {
-                        GroupPerson(it, p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String)
+                        GroupPerson(it, p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String,
+                            p["since"] as? String ?: "")
                     }
                 },
                 monitors = strings(d["monitors"]),
-                shareWithParent = d["shareWithParent"] == true
+                shareWithParent = d["shareWithParent"] == true,
+                orgPositions = strings(d["orgPositions"]),
+                termStartedOn = d["termStartedOn"] as? String ?: "",
+                past = maps(d["past"]).map { p ->
+                    PastPerson(p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String ?: "",
+                        p["from"] as? String ?: "", p["to"] as? String ?: "")
+                }
             )
         }
     }

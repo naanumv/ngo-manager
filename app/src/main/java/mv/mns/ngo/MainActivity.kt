@@ -65,7 +65,7 @@ class MainActivity : AppCompatActivity() {
                 notice = when (val result = action()) {
                     AuthResult.Done -> onDone
                     AuthResult.Cancelled -> null
-                    is AuthResult.Problem -> Notice(result.message)
+                    is AuthResult.Problem -> Notice(result.message, args = result.args)
                 }
                 busy = false
             }

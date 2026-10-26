@@ -105,7 +105,7 @@ fun AccessListScreen(
         val detail = buildList {
             if (name != null) add(entry.email)
             positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
-            groups.filter { !it.closed && entry.email in it.emails }.takeIf { it.isNotEmpty() }
+            groups.filter { it.includes(entry) }.takeIf { it.isNotEmpty() }
                 ?.let { add(stringResource(R.string.access_in_groups, it.joinToString(", ") { g -> g.name })) }
             add(accessSummary(entry))
             if (isMe) add(stringResource(R.string.access_this_is_you))
@@ -196,11 +196,13 @@ fun AccessEditScreen(
     val fromPosition = positions.firstOrNull { it.id == position }
     // Groups are changed in Groups; here they are said, with what they give.
     val myEmail = existing?.email.orEmpty()
-    val fromGroups = groups.filter { it.permissionsOf(myEmail).isNotEmpty() }
+    // As this person would be saved: their groups follow the position chosen here too.
+    val asChosen = AccessEntry(myEmail, active, owner, emptyList(), position = position.ifEmpty { null })
+    val fromGroups = groups.filter { it.permissionsOf(asChosen).isNotEmpty() }
     // Each permission the position or a group gives, with where it comes from (said on its tick box).
     val given = linkedMapOf<String, String>()
     fromPosition?.let { p -> val why = stringResource(R.string.access_from_position, p.name); p.permissions.forEach { given.getOrPut(it) { why } } }
-    fromGroups.forEach { g -> val why = stringResource(R.string.access_from_group, g.name); g.permissionsOf(myEmail).forEach { given.getOrPut(it) { why } } }
+    fromGroups.forEach { g -> val why = stringResource(R.string.access_from_group, g.name); g.permissionsOf(asChosen).forEach { given.getOrPut(it) { why } } }
     val chosen = (given.keys + extras).distinct()
     val emailFocus = remember { InputFocus() }
     // Someone who is not an owner may look at an owner's entry but not change it (the rules agree).
@@ -294,7 +296,7 @@ fun AccessEditScreen(
                         Modifier.padding(horizontal = 4.dp))
                 }
             }
-            val inGroups = groups.filter { !it.closed && myEmail.isNotEmpty() && myEmail in it.emails }
+            val inGroups = groups.filter { myEmail.isNotEmpty() && it.includes(asChosen) }
             if (inGroups.isNotEmpty()) {
                 Text(stringResource(R.string.access_in_groups_change, inGroups.joinToString(", ") { it.name }),
                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))

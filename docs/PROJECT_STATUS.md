@@ -513,13 +513,28 @@ Working name "NGO Manager"; the final visible name is still open.
      their own or one above; changing app permissions still needs Manage access. Groups is its
      own tool on Home; People with access and Who can do what say what comes from a group; Home
      says "Your groups". Positions outside any group (organisation positions) stay as they are.
-   NEXT BUILD (owner agreed 2026-10-26): a group can use the organisation's own positions
-     (President, Treasurer...: chosen from the list, not typed again), and whoever holds such a
-     position is in that group by it, automatically; groups still name their own positions
-     (Chair of a sub-committee) as now.
-   NEXT BUILD (owner agreed 2026-10-26): refuse an unregistered account before it is signed in
-     (proposal 1 below): a lookup keyed by the email's fingerprint, readable one at a time and never
-     listable, kept up to date whenever access is given, changed or removed, and for platform admins.
+   Done 2026-10-26 (build 93):
+     - Groups: a group may use the organisation's own positions (President...: chosen, not typed);
+       their holders are in it by holding them (Group.includes; the rules check the account's
+       position too). Optional: most groups choose their people one by one, by capacity, whatever
+       their executive position; one person can be in many groups. Each organisation position
+       belongs to one group at most. Terms: who joined when (since), "Start a new term" (keep the
+       people or start with nobody), and everyone who served before, with dates (past), kept for
+       the annual report's "changes to committees".
+     - Refusing unregistered accounts before signing in (data/SignInList.kt): signIn/{fingerprint}
+       says which organisations added an email (or that it is a platform admin); asked before
+       Google, email sign-in and making an account; never listable. Access managers' phones add
+       everyone once (People with access), and every new access adds itself; refusing is turned on
+       by a platform admin (Platform -> Signing in) only when every active organisation's list is
+       ready, so nobody already using the app is locked out. When the answer cannot be had
+       (offline), the check after signing in still applies.
+     - Meetings (feature "meetings", permission "Record meetings"): each group's meetings (date,
+       title, place, agenda, who was there, others who came, decisions, minutes), from the group's
+       page. A group's work is its own: its people, its monitors, and the group above when shared
+       (rules: seesWork); not even owners unless made monitors. Everyone in a group now has Groups
+       on Home, to reach their group and its meetings.
+     Still to come for meetings: general meetings of all members (General Assembly, AGM, with
+     quorum), decisions followed up as tasks, sharing minutes as a document, notices of meetings.
    Proposed (owner raised 2026-10-26, to agree): (1) refuse an unregistered Google account before
      it is signed in, with a lookup by email that cannot be listed; (2) the Google sign-in screen's
      app name, logo, privacy policy and terms links are set in Google Cloud (OAuth branding) with a

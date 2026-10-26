@@ -24,6 +24,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     EditActivities("activities.edit", PermissionArea.Activities, R.string.perm_activities_edit_title, R.string.perm_activities_edit_description),
     ReportActivities("activities.report", PermissionArea.Activities, R.string.perm_activities_report_title, R.string.perm_activities_report_description),
     SetUpActivities("activities.setup", PermissionArea.Activities, R.string.perm_activities_setup_title, R.string.perm_activities_setup_description),
+    RecordMeetings("meetings.record", PermissionArea.Meetings, R.string.perm_meetings_record_title, R.string.perm_meetings_record_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
     ManageGroups("groups.manage", PermissionArea.Access, R.string.perm_groups_title, R.string.perm_groups_description),
@@ -66,6 +67,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
 enum class PermissionArea(val title: Int) {
     Members(R.string.perm_area_members),
     Activities(R.string.perm_area_activities),
+    Meetings(R.string.perm_area_meetings),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)
 }
@@ -86,7 +88,7 @@ data class AccessEntry(
 ) {
     /** What their position and the groups they are in (and their places in them) give, each permission once. */
     fun fromRoles(positions: List<Position>, groups: List<Group>): List<String> =
-        (positions.firstOrNull { it.id == position }?.permissions.orEmpty() + groups.flatMap { it.permissionsOf(email) }).distinct()
+        (positions.firstOrNull { it.id == position }?.permissions.orEmpty() + groups.flatMap { it.permissionsOf(this) }).distinct()
 
     /** The permissions given personally: kept apart, or (older entries) whatever the position and groups do not give. */
     fun personal(positions: List<Position>, groups: List<Group> = emptyList()): List<String> =
@@ -152,6 +154,8 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             ))
             .set(org.collection("auditLog").document(),
                 historyEntry(actor, "member", if (isNew) "access.added" else "access.changed", email))
+            // This email may sign in (see SignInList).
+            .also { SignInList.add(it, orgId, email, db) }
             .commit().await()
         ActionResult.Done
     } catch (error: Exception) {
@@ -167,9 +171,11 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     suspend fun addMany(orgId: String, emails: List<String>, existing: Set<String>, actor: Actor): ActionResult = try {
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val org = db.document("organizations/$orgId")
-        emails.map { AccessInput.cleanEmail(it) }.distinct().filter { it !in existing }.chunked(BATCH).forEach { group ->
+        // Two writes per person (the access and the sign-in list): groups of half the usual size.
+        emails.map { AccessInput.cleanEmail(it) }.distinct().filter { it !in existing }.chunked(BATCH / 2).forEach { group ->
             val batch = db.batch()
             group.forEach { email ->
+                SignInList.add(batch, orgId, email, db)
                 batch.set(org.collection("accounts").document(email), mapOf(
                     "email" to email, "active" to true, "owner" to false, "permissions" to emptyList<String>(),
                     "position" to null, "extras" to emptyList<String>(),

@@ -16,6 +16,8 @@ rules_version = '2';
 // - platformAdmins/{email}               who may register organisations (the first in the console,
 //                                        then added and removed by platform admins in the app)
 // - platformLog/{entry}                  what platform admins did; can only be added to
+// - signIn/{key}, platform/signIn        who may sign in at all, asked before signing in
+// - organizations/{org}/groups/{group}   the organisation's committees and teams
 //
 // Everything not matched below is denied.
 
@@ -78,7 +80,7 @@ service cloud.firestore {
     function featureOn(org, permission) {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
-      return !(area in ['people', 'activities']) || features == null || area in features;
+      return !(area in ['people', 'activities', 'meetings']) || features == null || area in features;
     }
 
     // Owners can do everything in their organisation; others only what their permissions list says;
@@ -117,7 +119,11 @@ service cloud.firestore {
                                 .hasAny(['status', 'modules', 'features']))
                     || (platformAdmin()
                           && request.resource.data.diff(resource.data).affectedKeys()
-                                .hasOnly(['status', 'modules', 'features', 'askedFor', 'updatedAt', 'updatedBy']));
+                                .hasOnly(['status', 'modules', 'features', 'askedFor', 'updatedAt', 'updatedBy']))
+                    // An access manager's phone says its sign-in list is ready (see signIn below).
+                    || (can(org, 'access.manage')
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signInListReady'])
+                          && request.resource.data.signInListReady == true);
 
       allow delete: if false;
 
@@ -259,13 +265,19 @@ service cloud.firestore {
         function groupAt(id) {
           return get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
         }
+        // In a group: added to it, or holding one of its organisation positions.
+        function inGroup(id) {
+          return myEmail() in groupAt(id).emails
+            || get(accountPath(org)).data.get('position', '') in groupAt(id).get('orgPositions', []);
+        }
         function managesUnder(parent) {
-          return parent != null && can(org, 'groups.manage') && myEmail() in groupAt(parent).emails;
+          return parent != null && can(org, 'groups.manage') && inGroup(parent);
         }
         function validGroup() {
           let g = request.resource.data;
           return g.name is string && g.name.size() > 0
             && g.emails is list && g.monitors is list && g.permissions is list && g.reach is list
+            && g.get('orgPositions', []) is list
             && g.permissions.hasOnly(g.reach)
             && (g.parent == null || (g.parent != group && g.reach.hasOnly(groupAt(g.parent).reach)))
             && stamped();
@@ -275,6 +287,26 @@ service cloud.firestore {
         allow update: if validGroup()
           && (can(org, 'org.manage') || (managesUnder(resource.data.parent) && managesUnder(request.resource.data.parent)));
         allow delete: if false;
+
+        // The group's own work: its people see it, its monitors, and the group above when the
+        // group shares its work with it. Nobody else, not even those who run the organisation,
+        // unless they are made monitors.
+        function seesWork() {
+          let g = groupAt(group);
+          return member(org)
+            && (inGroup(group) || myEmail() in g.monitors
+                || (g.get('shareWithParent', false) == true && g.parent != null && inGroup(g.parent)));
+        }
+
+        // -- Meetings: recorded by people in the group who may record meetings. --
+        match /meetings/{meeting} {
+          allow read: if featureOn(org, 'meetings.record') && seesWork();
+          allow create, update: if can(org, 'meetings.record') && inGroup(group)
+            && request.resource.data.date is string && request.resource.data.present is list
+            && request.resource.data.decisions is list
+            && stamped();
+          allow delete: if false;
+        }
       }
 
       // -- The organisation's settings, such as the member form. Everyone in the organisation
@@ -357,6 +389,41 @@ service cloud.firestore {
         && request.resource.data.as == 'platform'
         && request.resource.data.at == request.time;
       allow update, delete: if false;
+    }
+
+    // ---- Who may sign in at all ---------------------------------------------------------------
+
+    // signIn/{key}: which organisations added an email, keyed by a fingerprint of the email, and
+    // whether it is a platform admin. Asked about before signing in, one email at a time; never
+    // listed, never deleted. Access managers only add their own organisation ([by]); only platform
+    // admins change "platform"; nobody removes an organisation from it.
+    match /signIn/{key} {
+      function orgsBefore() {
+        return resource == null ? [] : resource.data.get('orgs', []);
+      }
+      function platformBefore() {
+        return resource == null ? false : resource.data.get('platform', false);
+      }
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if request.resource.data.keys().hasOnly(['orgs', 'platform', 'by'])
+        && request.resource.data.by is string
+        && request.resource.data.get('orgs', []) is list
+        && request.resource.data.get('orgs', []).toSet().hasAll(orgsBefore().toSet())
+        && request.resource.data.get('orgs', []).toSet().difference(orgsBefore().toSet()).hasOnly([request.resource.data.by])
+        && (platformAdmin()
+            || (request.resource.data.get('platform', false) == platformBefore()
+                && can(request.resource.data.by, 'access.manage')));
+    }
+
+    // platform/signIn: whether accounts no organisation added are refused before signing in.
+    // Read before signing in; turned on or off by platform admins.
+    match /platform/{name} {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if name == 'signIn' && platformAdmin()
+        && request.resource.data.keys().hasOnly(['refuseUnregistered'])
+        && request.resource.data.refuseUnregistered is bool;
     }
 
     // ---- Directory --------------------------------------------------------------------------

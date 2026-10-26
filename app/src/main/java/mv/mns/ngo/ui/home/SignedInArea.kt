@@ -124,9 +124,12 @@ fun SignedInArea(
         val position = current?.position ?: return@LaunchedEffect
         positionsSource.watchList(current.orgId).collect { answer -> answer.getOrNull()?.let { all -> myPosition = all.firstOrNull { it.id == position }?.name } }
     }
-    LaunchedEffect(current?.orgId) {
+    LaunchedEffect(current?.orgId, current?.position) {
         myGroups = emptyList()
-        current?.let { groupsSource.watchMine(it.orgId, actor.email).collect { answer -> answer.getOrNull()?.let { names -> myGroups = names } } }
+        current?.let { m ->
+            val me = mv.mns.ngo.data.AccessEntry(actor.email, true, m.owner, emptyList(), position = m.position)
+            groupsSource.watchMine(m.orgId, me).collect { answer -> answer.getOrNull()?.let { names -> myGroups = names } }
+        }
     }
     val onHome = current != null && tool == null && !menu && !myDetails && !settings
     // Live while Home is open: a new suggestion, or an answer to one's own, appears at once.
@@ -176,7 +179,7 @@ fun SignedInArea(
         })
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
-    } else if (current != null && tool == TOOL_GROUPS && canSeeGroups(current)) {
+    } else if (current != null && tool == TOOL_GROUPS && (canSeeGroups(current) || myGroups.isNotEmpty())) {
         mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
@@ -198,7 +201,7 @@ fun SignedInArea(
             onSwitch = if (canSwitch) backToList else null,
             onMenu = { backFromMenu = false; menu = true },
             focusMenu = backFromMenu,
-            tools = toolsFor(current) { backFromTool = null; tool = it },
+            tools = toolsFor(current, inGroups = myGroups.isNotEmpty()) { backFromTool = null; tool = it },
             focusTool = backFromTool,
             myPosition = myPosition,
             myGroups = myGroups,
@@ -249,11 +252,12 @@ private fun canSeeMembers(m: Membership) =
     m.can(Permission.ListPeople.id) || m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
 
 /** The tools this person may use, in the order they appear on Home. */
-private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = buildList {
+private fun toolsFor(m: Membership, inGroups: Boolean, open: (String) -> Unit): List<HomeTool> = buildList {
     if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
     if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
     if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
-    if (canSeeGroups(m)) add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
+    // Everyone in a group reaches its page (and its meetings), even without other tools.
+    if (canSeeGroups(m) || inGroups) add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
     if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
 }
 

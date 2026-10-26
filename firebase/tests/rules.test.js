@@ -461,11 +461,84 @@ describe("groups", () => {
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/x`), { ...sub, name: "X", ...stamp(member) }));
   });
 
+  it("a group's meetings are seen by its people, its monitors and, when shared, the group above; not by others", async () => {
+    await seedExecutive();
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee",
+        { parent: "exec", ancestors: ["exec"], emails: [member.email], monitors: [] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu/meetings/m1`), { date: "2026-10-26", present: [], decisions: [] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["meetings.record"] });
+    });
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m1`)));
+    // Not even the owner, unless made a monitor.
+    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/groups/edu/meetings/m1`)));
+    await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { shareWithParent: true }));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`),
+      { shareWithParent: false, monitors: [owner.email] }));
+    await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/groups/edu/meetings/m1`)));
+    // Recording: people in the group who may record meetings.
+    const meeting = { date: "2026-10-27", present: [], decisions: ["Hold a camp"] };
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m2`), { ...meeting, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/groups/edu/meetings/m3`), { ...meeting, ...stamp(owner) }));
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m2`)));
+  });
+
+  it("holding a group's organisation position puts someone in it", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { orgPositions: ["pos_secretary"] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/m1`), { date: "2026-10-26", present: [], decisions: [] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { position: "pos_secretary" });
+    });
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m1`)));
+    await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/board/meetings/m1`)));
+  });
+
   it("a group cannot change its own group or the one above, and groups are never deleted", async () => {
     await seedExecutive();
     await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/groups/exec`), { purpose: "Ours now", ...stamp(treasurer) }));
     await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/groups/exec`)));
     await assertSucceeds(updateDoc(doc(as(owner), `organizations/${ORG}/groups/exec`), { closed: true, ...stamp(owner) }));
+  });
+});
+
+describe("who may sign in", () => {
+  const key = "abc123";
+  const arrayUnionOf = (org) => ({ orgs: [org], by: org });
+
+  it("anyone can ask about one email, even before signing in; nobody can list them", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `signIn/${key}`), { orgs: [ORG], by: ORG }));
+    await assertSucceeds(getDoc(doc(nobody(), `signIn/${key}`)));
+    await assertFails(getDocs(collection(nobody(), "signIn")));
+    await assertFails(getDocs(collection(as(owner), "signIn")));
+    await assertSucceeds(getDoc(doc(nobody(), "platform/signIn")));
+  });
+
+  it("an access manager adds only their own organisation, never removes one, never makes a platform admin", async () => {
+    await assertSucceeds(setDoc(doc(as(treasurer), `signIn/${key}`), arrayUnionOf(ORG)));
+    await assertFails(setDoc(doc(as(treasurer), "signIn/k2"), arrayUnionOf(OTHER)));
+    await assertFails(setDoc(doc(as(treasurer), "signIn/k3"), { ...arrayUnionOf(ORG), platform: true }));
+    await assertFails(setDoc(doc(as(member), "signIn/k4"), arrayUnionOf(ORG)));
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), "signIn/k5"), { orgs: [OTHER], by: OTHER }));
+    await assertFails(setDoc(doc(as(treasurer), "signIn/k5"), { orgs: [ORG], by: ORG }));
+    await assertSucceeds(setDoc(doc(as(treasurer), "signIn/k5"), { orgs: [OTHER, ORG], by: ORG }));
+    await assertFails(deleteDoc(doc(as(owner), "signIn/k5")));
+  });
+
+  it("only platform admins mark platform admins and turn refusing on", async () => {
+    await assertSucceeds(setDoc(doc(as(platform), "signIn/k6"), { platform: true, by: "platform" }));
+    await assertFails(setDoc(doc(as(owner), "platform/signIn"), { refuseUnregistered: true }));
+    await assertSucceeds(setDoc(doc(as(platform), "platform/signIn"), { refuseUnregistered: true }));
+    await assertFails(setDoc(doc(as(platform), "platform/other"), { refuseUnregistered: true }));
+  });
+
+  it("an access manager marks their organisation's list ready, and nothing else that way", async () => {
+    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}`), { signInListReady: true }));
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}`), { signInListReady: true, name: "Mine" }));
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}`), { signInListReady: true }));
   });
 });
 

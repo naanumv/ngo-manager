@@ -28,7 +28,8 @@ data class SignedInPerson(val email: String, val name: String?, val emailConfirm
 sealed interface AuthResult {
     data object Done : AuthResult
     data object Cancelled : AuthResult
-    data class Problem(val message: Int) : AuthResult
+    /** [args]: names or emails the message says ("… isn't registered"). */
+    data class Problem(val message: Int, val args: List<String> = emptyList()) : AuthResult
 }
 
 /**
@@ -36,7 +37,15 @@ sealed interface AuthResult {
  * Access to an organisation is decided later by the database rules (member record with access);
  * signing in alone opens nothing.
  */
-class Auth(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) {
+class Auth(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val signInList: mv.mns.ngo.data.SignInList = mv.mns.ngo.data.SignInList()
+) {
+
+    /** An account no organisation added is refused before it is signed in or made (see SignInList). */
+    private suspend fun refused(email: String): AuthResult? =
+        if (signInList.allowed(email)) null else AuthResult.Problem(R.string.signed_out_not_registered, listOf(email.trim().lowercase()))
+
 
     fun current(): SignedInPerson? = auth.currentUser?.toPerson()
 
@@ -61,18 +70,25 @@ class Auth(private val auth: FirebaseAuth = FirebaseAuth.getInstance()) {
         if (credential !is CustomCredential ||
             credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) return@attempt AuthResult.Problem(R.string.error_google_failed)
-        val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-        auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        val google = GoogleIdTokenCredential.createFrom(credential.data)
+        refused(google.id)?.let { problem ->
+            // Forgets the choice, so the next try asks which account to use.
+            runCatching { CredentialManager.create(activity).clearCredentialState(ClearCredentialStateRequest()) }
+            return@attempt problem
+        }
+        auth.signInWithCredential(GoogleAuthProvider.getCredential(google.idToken, null)).await()
         AuthResult.Done
     }
 
     suspend fun signInWithEmail(email: String, password: String): AuthResult = attempt {
+        refused(SignInInput.cleanEmail(email))?.let { return@attempt it }
         auth.signInWithEmailAndPassword(SignInInput.cleanEmail(email), password).await()
         AuthResult.Done
     }
 
     /** Creates the account and sends the confirmation email straight away. */
     suspend fun createAccount(email: String, password: String): AuthResult = attempt {
+        refused(SignInInput.cleanEmail(email))?.let { return@attempt it }
         val result = auth.createUserWithEmailAndPassword(SignInInput.cleanEmail(email), password).await()
         result.user?.sendEmailVerification()?.await()
         AuthResult.Done

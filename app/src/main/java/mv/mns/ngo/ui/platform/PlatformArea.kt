@@ -10,12 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.HistorySource
 import mv.mns.ngo.data.PlatformSource
+import mv.mns.ngo.data.SignInList
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.history.HistoryList
@@ -23,7 +25,13 @@ import mv.mns.ngo.ui.history.HistoryScreen
 
 /** Loads the organisations and runs the platform actions, each with a spoken result. */
 @Composable
-fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit, history: HistorySource = HistorySource()) {
+fun PlatformArea(
+    source: PlatformSource,
+    actor: Actor,
+    onBack: () -> Unit,
+    history: HistorySource = HistorySource(),
+    signInList: SignInList = SignInList()
+) {
     var organisations by remember { mutableStateOf<PlatformList>(PlatformList.Loading) }
     var busy by remember { mutableStateOf(false) }
     // Each result is shown next to what it is about: registering, or the list of organisations.
@@ -60,6 +68,17 @@ fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit, histo
     var backFrom by remember { mutableStateOf<String?>(null) }
     var admins by remember { mutableStateOf<List<String>?>(null) }
     var adminsNotice by remember { mutableStateOf<Notice?>(null) }
+    var refusing by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(reload) { refusing = runCatching { signInList.refusing() }.getOrNull() }
+    // Once per phone: the platform admins are in the sign-in list too (those added in the console first).
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("sign_in_list", android.content.Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("platform", false)) {
+            runCatching { source.listAdminsForSignIn(source.watchAdmins().first().getOrThrow()) }
+                .onSuccess { prefs.edit().putBoolean("platform", true).apply() }
+        }
+    }
     LaunchedEffect(adminsOpen, reload) {
         if (adminsOpen) source.watchAdmins().collect { answer ->
             answer.fold({ admins = it }, { adminsNotice = Notice(messageForDatabaseError(it)) })
@@ -116,7 +135,14 @@ fun PlatformArea(source: PlatformSource, actor: Actor, onBack: () -> Unit, histo
         onAdmins = { listNotice = null; adminsOpen = true },
         onHistory = { historyOpen = true },
         // Back from the admins page or the history: focus returns to the button that opened it.
-        backFrom = backFrom
+        backFrom = backFrom,
+        refusing = refusing,
+        onRefusing = { on ->
+            run(if (on) R.string.platform_sign_in_on else R.string.platform_sign_in_off, { listNotice = it },
+                { runCatching { signInList.setRefusing(on) }.fold({ ActionResult.Done }, { ActionResult.Problem(messageForDatabaseError(it)) }) }) {
+                refusing = on
+            }
+        }
     )
 }
 

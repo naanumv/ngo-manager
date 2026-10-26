@@ -110,6 +110,13 @@
     <string name="platform_admin_added">އިތުރުކުރެވިއްޖެ. އެ އީމެއިލުން ސައިން އިން ކުރެއްވުމުން ޕްލެޓްފޯމް އެޑްމިނަކަށް ވާނެ.</string>
     <string name="platform_admin_removed">ޕްލެޓްފޯމް އެޑްމިނުންގެ ތެރެއިން ވަކިކުރެވިއްޖެ.</string>
     <string name="platform_admin_already">މި އީމެއިލަކީ މިހާރުވެސް ޕްލެޓްފޯމް އެޑްމިނެއް.</string>
+    <string name="platform_sign_in_heading">ސައިން އިން ކުރުން</string>
+    <string name="platform_sign_in_ready">ސައިން އިން ލިސްޓު ތައްޔާރު: %2$d ޖަމްޢިއްޔާގެ ތެރެއިން %1$d.</string>
+    <string name="platform_sign_in_waiting">އަދި ތައްޔާރުނުވާ: %1$s. އެ ޖަމްޢިއްޔާގައި އެކްސެސް ބަލަހައްޓާ ބޭފުޅަކު އެއްފަހަރު އެކްސެސް ލިބިފައިވާ ބޭފުޅުން ހުޅުއްވަން ޖެހޭ.</string>
+    <string name="platform_sign_in_refuse">އެއްވެސް ޖަމްޢިއްޔާއަކުން އިތުރުނުކުރާ އެކައުންޓްތައް ނުބަލައިގަތުން</string>
+    <string name="platform_sign_in_refuse_help">އެފަދަ އެކައުންޓަކަށް ސައިން އިން ނުވެވި، އެ ޖަމްޢިއްޔާގެ އެޑްމިނަށް އެދުމަށް މެސެޖެއް ދައްކާނެ. ހުރިހާ ޖަމްޢިއްޔާއެއްގެ ލިސްޓު ތައްޔާރުވުމުން ހުޅުވިދާނެ.</string>
+    <string name="platform_sign_in_on">އެއްވެސް ޖަމްޢިއްޔާއަކުން އިތުރުނުކުރާ އެކައުންޓްތައް މިހާރު ސައިން އިން ކުރުމުގެ ކުރިން ރައްދުކުރެވޭނެ.</string>
+    <string name="platform_sign_in_off">ރައްދުކުރުން ބަންދު: ކޮންމެ އެކައުންޓަކަށް ސައިން އިން ވެވޭނެ، ދެން ޗެކް ކުރެވޭނެ.</string>
     <string name="status_active">ހިނގަމުންދޭ</string>
     <string name="status_paused">ހުއްޓާލެވިފައި</string>
     <string name="first_owner_is">ފުރަތަމަ ވެރިފަރާތް: %1$s</string>
@@ -160,6 +167,8 @@
     <string name="perm_access_description">ބޭފުޅުން އިތުރުކުރުން، ކުރެވޭނެ ކަންތައް ބަދަލުކުރުން، އެކްސެސް ނިއްވާލުން. އެޕް ބޭނުންކުރެވޭ ބޭފުޅުން ބެލުން ހިމެނޭ.</string>
     <string name="perm_groups_title">ގްރޫޕުތައް ބެލެހެއްޓުން</string>
     <string name="perm_groups_description">ތިބާ ހިމެނޭ ގްރޫޕެއްގެ ދަށުގައިވާ ގްރޫޕުތައް (ސަބް ކޮމިޓީތަކާއި ޓީމުތައް) ހެދުމާއި ބަދަލުކުރުން.</string>
+    <string name="perm_meetings_record_title">ބައްދަލުވުންތައް ރެކޯޑު ކުރުން</string>
+    <string name="perm_meetings_record_description">ތިބާ ހިމެނޭ ގްރޫޕުތަކުގެ ބައްދަލުވުންތައް ރެކޯޑު ކުރުން: އެޖެންޑާ، ހާޒިރުވި ބޭފުޅުން، ނިންމުންތަކާއި ޔައުމިއްޔާ.</string>
     <string name="perm_people_view_title">މެންބަރުންގެ ތަފްސީލު ބެލުން</string>
     <string name="perm_people_view_description">މެންބަރުންގެ ލިސްޓު ހިމެނޭ. އަދި ޚާއްޞަ މަޢުލޫމާތާއި މެންބަރުކަމުގެ ތާރީޚް.</string>
     <string name="perm_people_edit_title">މެންބަރުން އިތުރުކުރުމާއި ބަދަލުކުރުން</string>
@@ -431,6 +440,8 @@
     <string name="history_group_added">%1$s، %2$s ގްރޫޕް އިތުރުކުރެއްވި.</string>
     <string name="history_group_saved_applied">%1$s، %2$s ގްރޫޕް ރައްކާކޮށް، މި ބޭފުޅުންގެ ހުއްދަތައް ބަދަލުކުރެއްވި: %3$s.</string>
     <string name="history_group_closed">%1$s، %2$s ގްރޫޕް ބަންދުކުރެއްވި.</string>
+    <string name="history_meeting_added">%1$s، %3$s ގައި ބޭއްވި %2$s ގެ ބައްދަލުވުމެއް ރެކޯޑު ކުރެއްވި.</string>
+    <string name="history_meeting_changed">%1$s، %3$s ގައި ބޭއްވި %2$s ގެ ބައްދަލުވުމުގެ ރެކޯޑު ބަދަލުކުރެއްވި.</string>
     <string name="perm_people_setup_title">މެންބަރުންގެ ރަޖިސްޓަރީ ސެޓަޕް ކުރުން</string>
     <string name="perm_people_setup_description">މެންބަރުންގެ ފޯމު، ލިސްޓު، ދޫކޮށްލާ ސަބަބުތައް އަދި އިމްޕޯޓް. މެންބަރުންގެ ލިސްޓު ހިމެނޭ.</string>
     <string name="perm_access_view_title">އެޕް ބޭނުންކުރެވޭ ބޭފުޅުން ބެލުން</string>
@@ -505,7 +516,53 @@
     <string name="group_close_confirm">%1$s ބަންދުކުރައްވަންތޯ؟ އޭގެ ރެކޯޑު ބާކީ ހުންނާނެ، ނަމަވެސް ގްރޫޕުން އެޕުގައި ދިން ހުއްދަތައް ގްރޫޕުގެ ބޭފުޅުންނަށް ނުލިބޭނެ.</string>
     <string name="group_close_yes">އާދެ، ބަންދުކުރޭ</string>
     <string name="group_reopen">މި ގްރޫޕް އަލުން ހުޅުވާ</string>
+    <string name="group_org_positions_heading">މި ގްރޫޕުގައިވާ ޖަމްޢިއްޔާގެ މަޤާމުތައް</string>
+    <string name="group_org_positions">ޖަމްޢިއްޔާގެ މަޤާމުތައް ބޭނުންކުރުން</string>
+    <string name="group_by_position">%1$s: %2$s (މި މަޤާމުގެ ސަބަބުން ގްރޫޕުގައި)</string>
+    <string name="group_term_heading">ދައުރު</string>
+    <string name="group_term_none">ދައުރު ފެށުނު ތާރީޚެއް އަދި ރެކޯޑު ނުކުރޭ.</string>
+    <string name="group_term_since">މި ދައުރު ފެށުނީ %1$s.</string>
+    <string name="group_term_new">އައު ދައުރެއް ފައްޓަވާ</string>
+    <string name="group_term_new_help">މިހާރު ގްރޫޕުގައި ތިބި ކޮންމެ ބޭފުޅަކު މިއަދާ ހަމައަށް ޚިދުމަތްކުރި ކަމަށް ރައްކާވާނެ. ދެން:</string>
+    <string name="group_term_keep">އައު ދައުރަށްވެސް އެ ބޭފުޅުން ބަހައްޓާ</string>
+    <string name="group_term_empty">އައު ދައުރު އެއްވެސް ބޭފުޅަކު ނެތި ފައްޓަވާ</string>
+    <plurals name="group_past_count">
+        <item quantity="one">ކުރިން ޚިދުމަތްކުރި (%d)</item>
+        <item quantity="other">ކުރިން ޚިދުމަތްކުރި (%d)</item>
+    </plurals>
+    <string name="group_past_dates">%1$s އިން %2$s އަށް</string>
     <string name="group_closed">ގްރޫޕް ބަންދުކުރެވިއްޖެ. އޭގެ ރެކޯޑު ރައްކާވެފައި ހުރި.</string>
+    <string name="group_meetings">ބައްދަލުވުންތައް</string>
+    <string name="meetings_heading">ބައްދަލުވުންތައް: %1$s</string>
+    <plurals name="meetings_count">
+        <item quantity="one">%d ބައްދަލުވުން</item>
+        <item quantity="other">%d ބައްދަލުވުން</item>
+    </plurals>
+    <string name="meetings_none">އަދި އެއްވެސް ބައްދަލުވުމެއް ރެކޯޑު ނުކުރޭ.</string>
+    <string name="meeting_add">ބައްދަލުވުމެއް ރެކޯޑު ކުރައްވާ</string>
+    <string name="meeting_heading">%1$s ގެ ބައްދަލުވުން</string>
+    <string name="meeting_date">ތާރީޚު</string>
+    <string name="meeting_title">ސުރުޚީ (ބޭނުންނަމަ)</string>
+    <string name="meeting_title_help">މިސާލަކަށް: މަހުގެ ބައްދަލުވުން، އަހަރީ ކޭމްޕާ ބެހޭ ޚާއްޞަ ބައްދަލުވުން.</string>
+    <string name="meeting_place">ތަން، ނުވަތަ އޮންލައިން</string>
+    <string name="meeting_agenda">އެޖެންޑާ</string>
+    <string name="meeting_lines_help">ކޮންމެ އެއްޗެއް ވަކި ލައިނެއްގައި.</string>
+    <string name="meeting_attendance">ހާޒިރުވީ</string>
+    <string name="meeting_present">ހާޒިރު</string>
+    <string name="meeting_no_people">ގްރޫޕުގައި އަދި އެއްވެސް ބޭފުޅަކު ނެތް؛ ގްރޫޕުގެ ސަފްހާއިން އިތުރުކުރައްވާ.</string>
+    <string name="meeting_guests">އިތުރަށް ބައިވެރިވި ބޭފުޅުން (ނަންތައް)</string>
+    <string name="meeting_outcome">ނިންމުނު ކަންތައް</string>
+    <string name="meeting_decisions">ނިންމުންތައް</string>
+    <string name="meeting_decisions_help">ކޮންމެ ނިންމުމެއް ވަކި ލައިނެއްގައި، އަހަރީ ރިޕޯޓުގައި ލިސްޓުކުރާ ގޮތަށް.</string>
+    <string name="meeting_minutes">ޔައުމިއްޔާ</string>
+    <string name="meeting_back">ބައްދަލުވުންތަކަށް އެނބުރި</string>
+    <string name="meeting_saved">ބައްދަލުވުން ރައްކާވެއްޖެ.</string>
+    <string name="meeting_present_count">ހާޒިރު: %2$d ގެ ތެރެއިން %1$d</string>
+    <plurals name="meeting_decisions_count">
+        <item quantity="one">%d ނިންމުން</item>
+        <item quantity="other">%d ނިންމުން</item>
+    </plurals>
+    <string name="back_to_group">ގްރޫޕަށް އެނބުރި</string>
     <string name="group_description">މީގެ މަޤްޞަދު (ބޭނުންނަމަ)</string>
     <string name="group_description_help">ގްރޫޕުން ކުރާ ކަމެއް ބުނާ ޖުމްލައެއް، ގްރޫޕަށް ވަންނަ ބޭފުޅުންނަށް.</string>
     <string name="group_permissions_heading">އެޕުގައި، ގްރޫޕުގެ ކޮންމެ ބޭފުޅަކަށް ކުރެވޭނެ</string>
@@ -568,6 +625,7 @@
         <item quantity="other">%d މެންބަރުން އަޕްޑޭޓް ކުރެވިއްޖެ.</item>
     </plurals>
     <string name="perm_area_activities">ހަރަކާތްތައް</string>
+    <string name="perm_area_meetings">ބައްދަލުވުންތައް</string>
     <string name="perm_activities_view_title">ހަރަކާތްތައް ބެލުން</string>
     <string name="perm_activities_view_description">ހަރަކާތްތަކުގެ ލޮގާއި ކޮންމެ ހަރަކާތެއް.</string>
     <string name="perm_activities_edit_title">ހަރަކާތްތައް ރެކޯޑު ކުރުން</string>
@@ -1007,6 +1065,8 @@
     <string name="feature_members_description">މެމްބަރުންގެ ރަޖިސްޓަރީ: ފޯމުތައް، އިމްޕޯޓް އަދި އެކްސްޕޯޓް، މެމްބަރުންގެ އަމިއްލަ މަޢުލޫމާތު.</string>
     <string name="feature_activities">ހަރަކާތްތައް</string>
     <string name="feature_activities_description">ހަރަކާތްތަކުގެ ލޮގް، އިމްޕޯޓް އަދި ރިޕޯޓްތައް.</string>
+    <string name="feature_meetings">ބައްދަލުވުންތައް</string>
+    <string name="feature_meetings_description">ކޮންމެ ގްރޫޕެއްގެ ބައްދަލުވުންތައް: އެޖެންޑާ، ހާޒިރުވި ބޭފުޅުން، ނިންމުންތަކާއި ޔައުމިއްޔާ.</string>
     <string name="platform_features_line">ފީޗަރުތައް: %1$s. %2$sބަދަލުކުރައްވާ</string>
     <string name="platform_asked_for">އެދިފައިވަނީ: %1$s. </string>
     <string name="platform_all_features">ހުރިހާ ފީޗަރެއް</string>

@@ -11,7 +11,8 @@ import mv.mns.ngo.R
  */
 enum class Feature(val id: String, val title: Int, val description: Int) {
     Members("people", R.string.feature_members, R.string.feature_members_description),
-    Activities("activities", R.string.feature_activities, R.string.feature_activities_description);
+    Activities("activities", R.string.feature_activities, R.string.feature_activities_description),
+    Meetings("meetings", R.string.feature_meetings, R.string.feature_meetings_description);
 
     companion object {
         fun byId(id: String): Feature? = entries.firstOrNull { it.id == id }

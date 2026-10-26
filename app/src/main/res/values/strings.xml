@@ -111,6 +111,13 @@
     <string name="platform_admin_added">Added. They become a platform admin when they sign in with that email.</string>
     <string name="platform_admin_removed">Removed from the platform admins.</string>
     <string name="platform_admin_already">This email is already a platform admin.</string>
+    <string name="platform_sign_in_heading">Signing in</string>
+    <string name="platform_sign_in_ready">Sign-in lists ready: %1$d of %2$d organisations.</string>
+    <string name="platform_sign_in_waiting">Waiting for: %1$s. Someone who manages access there opens People with access once.</string>
+    <string name="platform_sign_in_refuse">Refuse accounts no organisation added</string>
+    <string name="platform_sign_in_refuse_help">Such an account is turned away before it is signed in, with a message to ask its organisation\'s admin. Can be turned on once every organisation\'s list is ready.</string>
+    <string name="platform_sign_in_on">Accounts no organisation added are now refused before signing in.</string>
+    <string name="platform_sign_in_off">Refusing is off: every account can sign in, and is then checked.</string>
     <string name="status_active">Active</string>
     <string name="status_paused">Paused</string>
     <string name="first_owner_is">First owner: %1$s</string>
@@ -161,6 +168,8 @@
     <string name="perm_access_description">Add people, change what they can do, turn access off. Includes seeing who has access.</string>
     <string name="perm_groups_title">Manage groups</string>
     <string name="perm_groups_description">Set up and change the groups under a group you are in (sub-committees, teams).</string>
+    <string name="perm_meetings_record_title">Record meetings</string>
+    <string name="perm_meetings_record_description">Record the meetings of the groups you are in: agenda, who was there, decisions, minutes.</string>
     <string name="perm_people_view_title">See member details</string>
     <string name="perm_people_view_description">Includes the members list. Also private details and membership history.</string>
     <string name="perm_people_edit_title">Add and change members</string>
@@ -432,6 +441,8 @@
     <string name="history_group_added">%1$s added the group %2$s.</string>
     <string name="history_group_saved_applied">%1$s saved the group %2$s and updated the access of: %3$s.</string>
     <string name="history_group_closed">%1$s closed the group %2$s.</string>
+    <string name="history_meeting_added">%1$s recorded a meeting of %2$s on %3$s.</string>
+    <string name="history_meeting_changed">%1$s changed the record of a meeting of %2$s on %3$s.</string>
     <string name="perm_people_setup_title">Set up the members register</string>
     <string name="perm_people_setup_description">The member form, the list, reasons for leaving and importing. Includes the members list.</string>
     <string name="perm_access_view_title">See who has access</string>
@@ -506,7 +517,53 @@
     <string name="group_close_confirm">Close %1$s? Its record stays, but its people lose what the group gave them in the app.</string>
     <string name="group_close_yes">Yes, close it</string>
     <string name="group_reopen">Open this group again</string>
+    <string name="group_org_positions_heading">Organisation positions in this group</string>
+    <string name="group_org_positions">Use positions from the organisation</string>
+    <string name="group_by_position">%1$s: %2$s (in the group by this position)</string>
+    <string name="group_term_heading">Term</string>
+    <string name="group_term_none">No term start recorded yet.</string>
+    <string name="group_term_since">This term began on %1$s.</string>
+    <string name="group_term_new">Start a new term</string>
+    <string name="group_term_new_help">Everyone in the group now is kept as having served until today. Then:</string>
+    <string name="group_term_keep">Keep the same people for the new term</string>
+    <string name="group_term_empty">Start the new term with nobody</string>
+    <plurals name="group_past_count">
+        <item quantity="one">Served before (%d)</item>
+        <item quantity="other">Served before (%d)</item>
+    </plurals>
+    <string name="group_past_dates">%1$s to %2$s</string>
     <string name="group_closed">Group closed. Its record is kept.</string>
+    <string name="group_meetings">Meetings</string>
+    <string name="meetings_heading">Meetings: %1$s</string>
+    <plurals name="meetings_count">
+        <item quantity="one">%d meeting</item>
+        <item quantity="other">%d meetings</item>
+    </plurals>
+    <string name="meetings_none">No meetings recorded yet.</string>
+    <string name="meeting_add">Record a meeting</string>
+    <string name="meeting_heading">Meeting of %1$s</string>
+    <string name="meeting_date">Date</string>
+    <string name="meeting_title">Title (optional)</string>
+    <string name="meeting_title_help">For example: Monthly meeting, Special meeting on the annual camp.</string>
+    <string name="meeting_place">Place, or online</string>
+    <string name="meeting_agenda">Agenda</string>
+    <string name="meeting_lines_help">One per line.</string>
+    <string name="meeting_attendance">Who was there</string>
+    <string name="meeting_present">Present</string>
+    <string name="meeting_no_people">The group has nobody in it yet; add its people in the group\'s page.</string>
+    <string name="meeting_guests">Others who came (names)</string>
+    <string name="meeting_outcome">What was decided</string>
+    <string name="meeting_decisions">Decisions</string>
+    <string name="meeting_decisions_help">One decision per line, as the annual report will list them.</string>
+    <string name="meeting_minutes">Minutes</string>
+    <string name="meeting_back">Back to the meetings</string>
+    <string name="meeting_saved">Meeting saved.</string>
+    <string name="meeting_present_count">Present: %1$d of %2$d</string>
+    <plurals name="meeting_decisions_count">
+        <item quantity="one">%d decision</item>
+        <item quantity="other">%d decisions</item>
+    </plurals>
+    <string name="back_to_group">Back to the group</string>
     <string name="group_description">What it is for (optional)</string>
     <string name="group_description_help">A sentence that says what the group does, for those who join it.</string>
     <string name="group_permissions_heading">In the app, everyone in the group can</string>
@@ -569,6 +626,7 @@
         <item quantity="other">Updated %d members.</item>
     </plurals>
     <string name="perm_area_activities">Activities</string>
+    <string name="perm_area_meetings">Meetings</string>
     <string name="perm_activities_view_title">See activities</string>
     <string name="perm_activities_view_description">The activity log and each activity.</string>
     <string name="perm_activities_edit_title">Record activities</string>
@@ -1008,6 +1066,8 @@
     <string name="feature_members_description">The members register: forms, import and export, members\' own details.</string>
     <string name="feature_activities">Activities</string>
     <string name="feature_activities_description">The activity log, its import and reports.</string>
+    <string name="feature_meetings">Meetings</string>
+    <string name="feature_meetings_description">Each group\'s meetings: agenda, who was there, decisions and minutes.</string>
     <string name="platform_features_line">Features: %1$s. %2$sChange</string>
     <string name="platform_asked_for">Asked for: %1$s. </string>
     <string name="platform_all_features">every feature</string>

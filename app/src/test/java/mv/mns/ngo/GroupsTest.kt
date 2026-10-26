@@ -11,6 +11,7 @@ import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupPosition
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.PastPerson
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.data.Roles
 import mv.mns.ngo.ui.access.GroupCandidate
@@ -47,12 +48,44 @@ class GroupsTest {
 
     @Test
     fun whatAGroupAndItsPositionsGiveReachesOnlyItsPeopleWithAnEmail() {
-        assertEquals(listOf("activities.report", "activities.edit"), report.permissionsOf("sara@bvism.mv"))
-        assertEquals(emptyList<String>(), report.permissionsOf("ali@bvism.mv"))
+        assertEquals(listOf("activities.report", "activities.edit"), report.permissionsOf(sara))
+        assertEquals(emptyList<String>(), report.permissionsOf(ali))
         // Everything the group can give: to everyone, and through its positions, with what they include.
-        assertEquals(listOf("activities.view", "activities.edit", "activities.report"), report.reach)
+        assertEquals(listOf("activities.view", "activities.edit", "activities.report"), report.reach(emptyList()))
         // A closed group gives nothing; its record stays.
-        assertEquals(emptyList<String>(), report.copy(closed = true).permissionsOf("sara@bvism.mv"))
+        assertEquals(emptyList<String>(), report.copy(closed = true).permissionsOf(sara))
+    }
+
+    @Test
+    fun holdersOfTheGroupsOrganisationPositionsAreInIt_andItReachesWhatThosePositionsDo() {
+        val board = exec.copy(people = emptyList(), orgPositions = listOf("pos_t"), permissions = listOf("audit.view"))
+        assertTrue(board.includes(ali))
+        assertEquals(listOf("audit.view"), board.permissionsOf(ali))
+        assertFalse(board.includes(sara))
+        assertEquals(listOf("people.list", "people.view", "audit.view"), board.reach(listOf(treasurer)))
+    }
+
+    @Test
+    fun whoServedWhenIsKept_whenSomeoneLeavesOrANewTermStarts() {
+        val g = report.copy(termStartedOn = "2026-01-01")
+        val left = g.without(g.people.first(), "2026-06-30")
+        assertEquals(listOf("A teacher"), left.people.map { it.name })
+        assertEquals(PastPerson("Sara", "2", "sara@bvism.mv", "Chair", "2026-01-01", "2026-06-30"), left.past.single())
+        val kept = g.newTerm("2027-01-01", keep = true)
+        assertEquals(2, kept.people.size)
+        assertEquals(listOf("2027-01-01", "2027-01-01"), kept.people.map { it.since })
+        assertEquals(2, kept.past.size)
+        assertTrue(g.newTerm("2027-01-01", keep = false).people.isEmpty())
+    }
+
+    @Test
+    fun aGroupsWorkIsSeenByItsPeopleItsMonitorsAndTheGroupAboveWhenShared() {
+        val all = listOf(exec, report)
+        assertTrue(report.seesWork(sara, all))
+        assertFalse(report.seesWork(ali, all))
+        assertTrue(report.copy(monitors = listOf("ali@bvism.mv")).seesWork(ali, all))
+        assertTrue(report.copy(shareWithParent = true).seesWork(ali, all))
+        assertFalse(report.seesWork(boss, all))
     }
 
     @Test

@@ -31,7 +31,9 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupPosition
+import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Permission
+import mv.mns.ngo.data.Position
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.Dates
@@ -49,9 +51,9 @@ import mv.mns.ngo.ui.spoken
 
 /** "Set up by Executive committee. 5 people. Temporary, until 31 Dec 2026." for the list of groups. */
 @Composable
-private fun groupDetail(group: Group, all: List<Group>): String = listOfNotNull(
+private fun groupDetail(group: Group, all: List<Group>, count: Int): String = listOfNotNull(
     group.parent?.let { p -> all.firstOrNull { it.id == p } }?.let { stringResource(R.string.group_set_up_by, it.name) },
-    pluralStringResource(R.plurals.groups_people, group.people.size, group.people.size),
+    pluralStringResource(R.plurals.groups_people, count, count),
     when {
         group.closed -> stringResource(R.string.group_is_closed)
         group.temporary && group.endsOn.isNotEmpty() -> stringResource(R.string.group_temporary_until, Dates.shown(group.endsOn))
@@ -74,7 +76,9 @@ fun GroupsScreen(
     returnTo: String?,
     onAdd: () -> Unit,
     onOpen: (Group) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** How many people are in a group: added, and holding its organisation positions. */
+    countOf: (Group) -> Int = { it.people.size }
 ) {
     val returnFocus = remember { FocusRequester() }
     Page(top = {
@@ -107,7 +111,7 @@ fun GroupsScreen(
                             .padding(start = (16 + 20 * depth.coerceAtMost(4)).dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
                     ) {
                         Text(group.name, style = MaterialTheme.typography.titleMedium)
-                        Text(groupDetail(group, groups), style = MaterialTheme.typography.bodyLarge,
+                        Text(groupDetail(group, groups, countOf(group)), style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } }
@@ -134,6 +138,8 @@ data class GroupCandidate(val key: String, val name: String, val memberId: Strin
  * [aboveOptions]: the groups that may set this one up; [topAllowed]: whether it may also be at the
  * top, set up by none (for those who manage the whole organisation); [limit]: what the group
  * above can reach (null at the top). [people]: who can be added; [watchers]: who may be made a monitor.
+ * [orgPositions]: the organisation's positions this group may use (not used by another group),
+ * and [holdersOf] who holds one: they are in the group by holding it.
  */
 @Composable
 fun GroupPage(
@@ -148,13 +154,19 @@ fun GroupPage(
     busy: Boolean,
     notice: Notice?,
     onSave: (Group) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    orgPositions: List<Position> = emptyList(),
+    holdersOf: (String) -> List<String> = { emptyList() },
+    today: String = Conditions.today(),
+    /** Opens the group's meetings, for those who see its work. */
+    onMeetings: (() -> Unit)? = null
 ) {
     var draft by remember { mutableStateOf(existing ?: Group(Group.newId(), "", parent = if (topAllowed) null else aboveOptions.firstOrNull()?.id)) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     var outsideName by rememberSaveable { mutableStateOf("") }
     var editingPosition by remember { mutableStateOf<GroupPosition?>(null) }
     var confirmingClose by rememberSaveable { mutableStateOf(false) }
+    var confirmingTerm by rememberSaveable { mutableStateOf(false) }
     val nameFocus = remember { InputFocus() }
     val reach = limit(draft.parent)
     val limitReason = stringResource(R.string.group_limit_reason)
@@ -193,6 +205,12 @@ fun GroupPage(
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
         if (draft.closed) StatusText(stringResource(R.string.group_closed_note), isError = false, Modifier.padding(horizontal = 4.dp))
+        // The group's own work first, so it is found without going through the set-up.
+        if (onMeetings != null) {
+            Button(onClick = onMeetings, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.group_meetings))
+            }
+        }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(draft.name, { draft = draft.copy(name = it); nameError = null }, stringResource(R.string.group_name),
@@ -233,7 +251,8 @@ fun GroupPage(
                     person.position.orEmpty(),
                     enabled = edit
                 ) { chosen ->
-                    draft = if (chosen == REMOVE) draft.copy(people = draft.people - person)
+                    // Taken out, they are kept among the past people, with their dates.
+                    draft = if (chosen == REMOVE) draft.without(person, today)
                     else draft.copy(people = draft.people.map { if (it.key == person.key) it.copy(position = chosen.ifEmpty { null }) else it })
                 }
             } }
@@ -244,7 +263,7 @@ fun GroupPage(
                 Section {
                     MultiDropDownChoice(stringResource(R.string.group_add_people), notIn.map { it.key to it.words }, emptySet(), enabled = edit) { picked ->
                         draft = draft.copy(people = draft.people + notIn.filter { it.key in picked }
-                            .map { GroupPerson(it.key, it.name, it.memberId, it.email) })
+                            .map { GroupPerson(it.key, it.name, it.memberId, it.email, since = today) })
                     }
                 }
             }
@@ -257,7 +276,7 @@ fun GroupPage(
                             val name = outsideName.trim()
                             if (name.isNotEmpty()) {
                                 val key = GroupPerson.keyFor(null, null, name)
-                                if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name))
+                                if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name, since = today))
                                 outsideName = ""
                             }
                         },
@@ -265,6 +284,25 @@ fun GroupPage(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                     ) { Text(stringResource(R.string.group_add_outside_button)) }
                 }
+            }
+        }
+
+        // The organisation's own positions this group uses: whoever holds one is in the group by it.
+        val usedOrgPositions = orgPositions.filter { it.id in draft.orgPositions }
+        if (orgPositions.isNotEmpty() || usedOrgPositions.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.group_org_positions_heading))
+            Section {
+                MultiDropDownChoice(stringResource(R.string.group_org_positions), orgPositions.map { it.id to it.name },
+                    draft.orgPositions.toSet(), enabled = edit) { picked ->
+                    draft = draft.copy(orgPositions = orgPositions.map { it.id }.filter { it in picked })
+                }
+                usedOrgPositions.forEach { position -> key(position.id) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    val holders = holdersOf(position.id)
+                    Text(stringResource(R.string.group_by_position, position.name,
+                        if (holders.isEmpty()) stringResource(R.string.group_position_empty) else holders.joinToString(", ")),
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                } }
             }
         }
 
@@ -302,6 +340,42 @@ fun GroupPage(
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         PermissionChecks(draft.permissions, enabled = edit, limit = reach, limitReason = limitReason) {
             draft = draft.copy(permissions = Permission.withIncluded(it))
+        }
+
+        // Terms: who served when stays on record (the annual report asks for changes to committees).
+        SectionTitle(stringResource(R.string.group_term_heading))
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (draft.termStartedOn.isEmpty()) stringResource(R.string.group_term_none)
+                    else stringResource(R.string.group_term_since, Dates.shown(draft.termStartedOn)), style = MaterialTheme.typography.bodyLarge)
+                if (canChange && existing != null) {
+                    if (!confirmingTerm) {
+                        OutlinedButton(onClick = { confirmingTerm = true }, enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.group_term_new))
+                        }
+                    } else {
+                        Text(stringResource(R.string.group_term_new_help), style = MaterialTheme.typography.bodyLarge)
+                        Button(onClick = { confirmingTerm = false; draft = draft.newTerm(today, keep = true) }, enabled = edit,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_keep)) }
+                        OutlinedButton(onClick = { confirmingTerm = false; draft = draft.newTerm(today, keep = false) }, enabled = edit,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_empty)) }
+                        OutlinedButton(onClick = { confirmingTerm = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
+                }
+            }
+        }
+        if (draft.past.isNotEmpty()) {
+            SectionTitle(pluralStringResource(R.plurals.group_past_count, draft.past.size, draft.past.size))
+            Section {
+                draft.past.forEachIndexed { index, person ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(listOfNotNull(person.name, person.position.ifBlank { null },
+                        stringResource(R.string.group_past_dates, person.from.ifEmpty { null }?.let { Dates.shown(it) } ?: "…", Dates.shown(person.to))
+                    ).joinToString(", "), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                }
+            }
         }
 
         // Who else sees the group's work (meetings, decisions, documents, as they come).

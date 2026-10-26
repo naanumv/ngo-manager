@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.data.RegisterInput
 import mv.mns.ngo.data.RegisteredOrganisation
+import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.Page
@@ -70,7 +71,10 @@ fun PlatformScreen(
     onAdmins: () -> Unit = {},
     onHistory: () -> Unit = {},
     /** [ADMINS] or [HISTORY] when coming back from there, so focus returns to its button. */
-    backFrom: String? = null
+    backFrom: String? = null,
+    /** Whether accounts no organisation added are refused before signing in; null while unknown. */
+    refusing: Boolean? = null,
+    onRefusing: (Boolean) -> Unit = {}
 ) {
     var confirmPause by remember { mutableStateOf<RegisteredOrganisation?>(null) }
     val adminsFocus = remember { FocusRequester() }
@@ -98,6 +102,26 @@ fun PlatformScreen(
         OutlinedButton(onClick = onHistory, enabled = !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRequester(historyFocus)) {
             Text(stringResource(R.string.platform_history_heading))
+        }
+
+        // Refusing unknown accounts: turned on only once every organisation's sign-in list is ready
+        // (its access managers opened People with access once), so nobody using the app is locked out.
+        val active = existing.filter { it.active }
+        val ready = active.count { it.signInReady }
+        SectionTitle(stringResource(R.string.platform_sign_in_heading))
+        Section {
+            Text(stringResource(R.string.platform_sign_in_ready, ready, active.size), style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.fillMaxWidth().padding(16.dp))
+            active.filter { !it.signInReady }.takeIf { it.isNotEmpty() }?.let { waiting ->
+                Text(stringResource(R.string.platform_sign_in_waiting, waiting.joinToString(", ") { it.name }),
+                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp))
+            }
+            if (refusing != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.platform_sign_in_refuse), stringResource(R.string.platform_sign_in_refuse_help),
+                    refusing, enabled = !busy && (refusing || ready == active.size)) { onRefusing(it) }
+            }
         }
 
         SectionTitle(stringResource(R.string.register_heading))

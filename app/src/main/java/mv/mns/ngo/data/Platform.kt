@@ -18,7 +18,9 @@ data class RegisteredOrganisation(
     /** The features it has (see [Feature]); null: every feature. */
     val features: List<String>? = null,
     /** Features it asked for and does not have yet. */
-    val askedFor: List<String> = emptyList()
+    val askedFor: List<String> = emptyList(),
+    /** Whether its access managers' phones have added everyone with access to the sign-in list. */
+    val signInReady: Boolean = false
 )
 
 
@@ -55,6 +57,7 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                     active = it.getString("status") == "active",
                     firstOwner = it.getString("firstOwner"),
                     features = (it.get("features") as? List<*>)?.filterIsInstance<String>(),
+                    signInReady = it.getBoolean("signInListReady") == true,
                     askedFor = (it.get("askedFor") as? List<*>).orEmpty().filterIsInstance<String>()
                 )
             }
@@ -84,6 +87,7 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
             .set(org.collection("auditLog").document(), historyEntry(actor, "platform", "organisation.registered", owner))
+            .also { SignInList.add(it, org.id, owner, db) }
             .set(log(), historyEntry(actor, "platform", "organisation.registered", name.trim(), listOf(owner)))
             .commit().await()
     }
@@ -139,6 +143,7 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
             .set(log(), historyEntry(actor, "platform", "admin.added", key))
+            .also { SignInList.platform(it, key, true, db) }
             .commit().await()
     }
 
@@ -147,7 +152,15 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         db.batch()
             .delete(db.document("platformAdmins/$email"))
             .set(log(), historyEntry(actor, "platform", "admin.removed", email))
+            .also { SignInList.platform(it, email, false, db) }
             .commit().await()
+    }
+
+    /** Puts every platform admin in the sign-in list (those added in the console before it existed). */
+    suspend fun listAdminsForSignIn(admins: List<String>) {
+        val batch = db.batch()
+        admins.forEach { SignInList.platform(batch, it, true, db) }
+        batch.commit().await()
     }
 
     /** A new entry of the platform history. */

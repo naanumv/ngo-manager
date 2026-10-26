@@ -24,6 +24,7 @@ import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.data.PositionsSource
+import mv.mns.ngo.data.SignInList
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.Notice
 
@@ -58,7 +59,8 @@ fun AccessArea(
     startEmail: String? = null,
     backText: String? = null,
     officeHolders: OfficeHoldersSource = OfficeHoldersSource(),
-    groupsSource: GroupsSource = GroupsSource()
+    groupsSource: GroupsSource = GroupsSource(),
+    signInList: SignInList = SignInList()
 ) {
     var state by remember { mutableStateOf<AccessList>(AccessList.Loading) }
     var positions by remember { mutableStateOf<List<Position>>(emptyList()) }
@@ -105,6 +107,16 @@ fun AccessArea(
     val listNow = (state as? AccessList.Loaded)?.list
     LaunchedEffect(listNow, positions, holdersKnown, positionsKnown) {
         if (canManage && holdersKnown && positionsKnown && listNow != null) officeHolders.keepUpToDate(membership.orgId, listNow, positions, holders, actor)
+    }
+    // Once per phone and organisation: everyone given access before the sign-in list existed is
+    // added to it, so turning refusing on never locks out someone already using the app.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(listNow != null) {
+        val prefs = context.getSharedPreferences("sign_in_list", android.content.Context.MODE_PRIVATE)
+        if (canManage && listNow != null && !prefs.getBoolean(membership.orgId, false)) {
+            runCatching { signInList.sync(membership.orgId, listNow.map { it.email }) }
+                .onSuccess { prefs.edit().putBoolean(membership.orgId, true).apply() }
+        }
     }
     fun memberOf(email: String): Person? = links[email]?.let { id -> registered.firstOrNull { it.id == id } }
 

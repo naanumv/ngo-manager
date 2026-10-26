@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.members.reasonName
 import mv.mns.ngo.data.HistoryEntry
 import mv.mns.ngo.data.HistorySource
@@ -196,6 +197,8 @@ fun historySentence(entry: HistoryEntry): String {
             if (entry.details.isEmpty()) stringResource(if (entry.action == "group.added") R.string.history_group_added else R.string.history_group_saved, who, about)
             else stringResource(R.string.history_group_saved_applied, who, about, entry.details.joinToString(", "))
         "group.closed" -> stringResource(R.string.history_group_closed, who, about)
+        "meeting.added" -> stringResource(R.string.history_meeting_added, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
+        "meeting.changed" -> stringResource(R.string.history_meeting_changed, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
         "activity.added" -> stringResource(R.string.history_activity_added, who, about)
         "activity.changed" -> stringResource(R.string.history_activity_changed, who, about)
         "activity.deleted" -> stringResource(R.string.history_activity_deleted, who, about)
