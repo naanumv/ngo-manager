@@ -432,6 +432,33 @@ Working name "NGO Manager"; the final visible name is still open.
      every feature; askedFor): Platform -> organisation -> Features; Menu -> Features to ask;
      Membership.can and rules featureOn take a missing feature's tools away. New modules add a
      Feature entry, their permissions' prefix, and the prefix in featureOn's list.
+   Noted from the owner's tests (2026-10-26), for the next builds:
+   - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
+     list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
+     step (done in chat) and let the owner try it.
+   - Every drop-down says it is one: spoken as "Label: value, drop-down, double tap to change"
+     (DropDownChoice, ChoiceButton, ClassicRow.Choice), so a screen reader user knows it opens a
+     list, not only that it is a button.
+   - Choice questions in Set up members / activities: offer "Show the choices as: a drop-down"
+     (today short lists are round buttons, long ones a page).
+   - Members filter, "Their answer" for text: Contains / Does not contain (drop-down).
+   - Members list: the order of the parts each row shows, chosen in Set up members (as for
+     activities), separate from the order of the questions on the form.
+   - Sign-in: an account not registered with any organisation (and not a platform admin) is
+     signed out at once and told so on the sign-in screen ("This account isn't registered with
+     any organisation. Sign in with the email your organisation added."), so a public app does
+     not leave strangers on an empty page.
+   - Feature requests: shown to the platform admin by a notification when notifications exist;
+     a platform history (what the platform did, across organisations).
+   - Categories and positions (owner, 2026-10-26): positions come from the members and rank above
+     categories: a member with a position is said by the position (President), not "General
+     member"; back to the category when the position ends. Badge on lists: position if any, else
+     the category (only when the organisation has more than one, or chooses to show it; one
+     category can be renamed, for example "General member"). Each category gets default
+     permissions like a position (for example General member: see the members list, not details),
+     plus the person's own extras; which categories may hold positions, vote or attend which
+     meetings is set per organisation (with Groups and Meetings). Committees are the
+     organisation's own groups, each given what it can do; nothing named in the code.
    Next (agreed order): groups, then Meetings,
      Finance, Plans, and the annual report module. Positions stays a Compose page (a few rows).
    Known limits: answers outside the members list are read for every member while a filter or the
