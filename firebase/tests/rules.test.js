@@ -542,6 +542,34 @@ describe("who may sign in", () => {
   });
 });
 
+describe("service records and reference letters", () => {
+  const giveLetters = () => env.withSecurityRulesDisabled(async (c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["people.list", "people.view", "letters.write"] }));
+
+  it("earlier service is kept with the member's private details: read with details, changed by editors", async () => {
+    const path = `organizations/${ORG}/people/p1/private/service`;
+    await assertSucceeds(setDoc(doc(as(owner), path), { memberSince: "2019", entries: [], ...stamp(owner) }));
+    await assertSucceeds(getDoc(doc(as(treasurer), path)));
+    await assertFails(setDoc(doc(as(treasurer), path), { memberSince: "2018", entries: [], ...stamp(treasurer) }));
+    await assertFails(getDoc(doc(as(member), path)));
+  });
+
+  it("letters are numbered one after another, kept as issued, never changed", async () => {
+    await giveLetters();
+    const letter = { number: "2026/1", memberId: "p1", memberName: "Aminath", about: "", text: "…", issuedOn: "2026-10-26", ...stamp(member) };
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/letterCounter`), { next: 2, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/letterCounter`), { next: 2, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/letterCounter`), { next: 1, ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/letterCounter`), { next: 3, ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/letters/l1`), letter));
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/letters/l1`), { text: "changed", ...stamp(member) }));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/letters/l1`)));
+    // Without the permission, no letters.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/letters/l2`), { ...letter, ...stamp(treasurer) }));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/letters/l1`)));
+  });
+});
+
 describe("history and personal settings", () => {
   it("members add history entries about themselves only, and nobody can edit them", async () => {
     const db = as(member);

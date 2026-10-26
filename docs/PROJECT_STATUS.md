@@ -533,24 +533,25 @@ Working name "NGO Manager"; the final visible name is still open.
        page. A group's work is its own: its people, its monitors, and the group above when shared
        (rules: seesWork); not even owners unless made monitors. Everyone in a group now has Groups
        on Home, to reach their group and its meetings.
-     NEXT BUILD (owner agreed 2026-10-26): when a position's holder changes in People with
-       access, every group using that position notes it in "Served before" (who, which position,
-       from when to when), so a group whose seats are positions keeps its full history too.
-     NEXT BUILD (owner, 2026-10-26): "Share our work with the group above" is shown only when the
-       group has a group above (hidden, not greyed out, for a top group), to avoid confusion.
-     NOTED (owner, 2026-10-26), service record and reference letters, for every NGO:
-       - Service history: who held which position (organisation and group positions) and served
-         in which group, from when to when, kept by the app from now on, and earlier service
-         entered by hand from old annual reports (exact dates, or only a month or year when that
-         is all that is known), each marked as entered later, with its source.
-       - Joining: each member's own "member since" date (today the register only knows when the
-         record was made), entered by hand for earlier members, exact or approximate.
-       - A member's service record on their page: joined, positions, groups, activities they took
-         part in (already recorded), in date order.
-       - Reference letters: made from the service record with the organisation's own template
-         (its letterhead text, wording, who signs: chosen positions), for a member's whole service
-         or for something specific (one event, one committee, one period); edited before saving
-         as a Word file or PDF; each letter given a number and kept in the history.
+     Done 2026-10-26 (build 94), from the owner's tests and notes:
+     - Bug: a member (not an access manager) saw "Nobody in it" for a committee's organisation
+       positions and 0 people, because holders were worked out from People with access, which
+       members may not read. Holders now come from settings/officeHolders (readable by everyone in
+       the organisation, kept by access managers' phones), which also keeps who held a position
+       before, with from and to ("Served before" on the group, and service records).
+     - Members see a clean group page (purpose, meetings, who is in it and in which position,
+       term, served before) without set-up controls; the set-up words show only to those who set
+       groups up; "Share our work with the group above" only for a group with one above; Home says
+       "You serve on: ..."; the tool is "Committees and teams".
+     - Service record (member's page -> Service record and letters): joined (an entered "member
+       since", or when the register first had them), positions held (now and before), committees
+       and teams, activities taken part in, and earlier service entered by hand (dates as far as
+       known: a day, a month or a year; with its source).
+     - Reference letters ("Write reference letters" permission): about the whole service, one
+       activity, one committee or a period; a first draft written from the record, edited, then
+       issued with the next number ("2026/7", settings/letterCounter, rules: one more each time),
+       kept as issued (letters/, never changed) and saved as a Word file with the organisation's
+       heading, closing words and signing positions (How letters look, for org.manage).
      Still to come for meetings: general meetings of all members (General Assembly, AGM, with
      quorum), decisions followed up as tasks, sharing minutes as a document, notices of meetings.
    Proposed (owner raised 2026-10-26, to agree): (1) refuse an unregistered Google account before

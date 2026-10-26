@@ -31,6 +31,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupPosition
+import mv.mns.ngo.data.PastPerson
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Position
@@ -78,7 +79,11 @@ fun GroupsScreen(
     onOpen: (Group) -> Unit,
     onBack: () -> Unit,
     /** How many people are in a group: added, and holding its organisation positions. */
-    countOf: (Group) -> Int = { it.people.size }
+    countOf: (Group) -> Int = { it.people.size },
+    /** Whether this person sets groups up: only then are the words about setting up shown. */
+    forManagers: Boolean = true,
+    /** The groups this person is in, said as theirs. */
+    mine: Set<String> = emptySet()
 ) {
     val returnFocus = remember { FocusRequester() }
     Page(top = {
@@ -89,8 +94,10 @@ fun GroupsScreen(
             }
         }
     }) {
-        Text(stringResource(R.string.groups_intro), style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+        if (forManagers) {
+            Text(stringResource(R.string.groups_intro), style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+        }
         notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
         if (groups.isEmpty()) {
             Text(stringResource(R.string.groups_none), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
@@ -111,7 +118,8 @@ fun GroupsScreen(
                             .padding(start = (16 + 20 * depth.coerceAtMost(4)).dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
                     ) {
                         Text(group.name, style = MaterialTheme.typography.titleMedium)
-                        Text(groupDetail(group, groups, countOf(group)), style = MaterialTheme.typography.bodyLarge,
+                        Text(listOfNotNull(stringResource(R.string.group_you_serve).takeIf { group.id in mine },
+                            groupDetail(group, groups, countOf(group))).joinToString(". "), style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } }
@@ -159,8 +167,14 @@ fun GroupPage(
     holdersOf: (String) -> List<String> = { emptyList() },
     today: String = Conditions.today(),
     /** Opens the group's meetings, for those who see its work. */
-    onMeetings: (() -> Unit)? = null
+    onMeetings: (() -> Unit)? = null,
+    /** Those who held the group's organisation positions before, with dates. */
+    positionPast: List<PastPerson> = emptyList()
 ) {
+    if (!canChange && existing != null) {
+        GroupView(existing, all, orgPositions, holdersOf, positionPast, onMeetings, onCancel)
+        return
+    }
     var draft by remember { mutableStateOf(existing ?: Group(Group.newId(), "", parent = if (topAllowed) null else aboveOptions.firstOrNull()?.id)) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     var outsideName by rememberSaveable { mutableStateOf("") }
@@ -366,17 +380,7 @@ fun GroupPage(
                 }
             }
         }
-        if (draft.past.isNotEmpty()) {
-            SectionTitle(pluralStringResource(R.plurals.group_past_count, draft.past.size, draft.past.size))
-            Section {
-                draft.past.forEachIndexed { index, person ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(listOfNotNull(person.name, person.position.ifBlank { null },
-                        stringResource(R.string.group_past_dates, person.from.ifEmpty { null }?.let { Dates.shown(it) } ?: "…", Dates.shown(person.to))
-                    ).joinToString(", "), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
-                }
-            }
-        }
+        PastPeople(draft.past + positionPast)
 
         // Who else sees the group's work (meetings, decisions, documents, as they come).
         SectionTitle(stringResource(R.string.group_privacy_heading))
@@ -387,8 +391,12 @@ fun GroupPage(
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            CheckRow(stringResource(R.string.group_share_title), stringResource(R.string.group_share_help), draft.shareWithParent,
-                edit && draft.parent != null) { draft = draft.copy(shareWithParent = it) }
+            // Only a group set up by another can share with it; a top group has nobody above.
+            if (draft.parent != null) {
+                CheckRow(stringResource(R.string.group_share_title), stringResource(R.string.group_share_help), draft.shareWithParent, edit) {
+                    draft = draft.copy(shareWithParent = it)
+                }
+            }
         }
 
         if (canChange) {
@@ -415,6 +423,68 @@ fun GroupPage(
             }
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.back_to_groups))
+        }
+    }
+}
+
+/** Everyone who served in the group before, newest first, with their position and dates. */
+@Composable
+private fun PastPeople(past: List<PastPerson>) {
+    if (past.isEmpty()) return
+    val sorted = past.sortedByDescending { it.to }
+    SectionTitle(pluralStringResource(R.plurals.group_past_count, sorted.size, sorted.size))
+    Section {
+        sorted.forEachIndexed { index, person ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(listOfNotNull(person.name, person.position.ifBlank { null },
+                stringResource(R.string.group_past_dates, person.from.ifEmpty { null }?.let { Dates.shown(it) } ?: "…", Dates.shown(person.to))
+            ).joinToString(", "), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
+        }
+    }
+}
+
+/**
+ * A group as its people and others who may not change it see it: what it is for, its meetings,
+ * who is in it and in which position, its term, and who served before. No set-up controls.
+ */
+@Composable
+private fun GroupView(
+    group: Group,
+    all: List<Group>,
+    orgPositions: List<Position>,
+    holdersOf: (String) -> List<String>,
+    positionPast: List<PastPerson>,
+    onMeetings: (() -> Unit)?,
+    onBack: () -> Unit
+) {
+    Page(top = { Heading(group.name) }) {
+        if (onMeetings != null) {
+            Button(onClick = onMeetings, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_meetings)) }
+        }
+        Text(listOfNotNull(group.purpose.ifBlank { null },
+            group.parent?.let { p -> all.firstOrNull { it.id == p } }?.let { stringResource(R.string.group_set_up_by, it.name) },
+            stringResource(R.string.group_is_closed).takeIf { group.closed },
+            group.termStartedOn.ifEmpty { null }?.let { stringResource(R.string.group_term_since, Dates.shown(it)) }
+        ).joinToString(". "), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        // Who is in it: those in it by an organisation position, then everyone added, each with their place.
+        val byPosition = orgPositions.filter { it.id in group.orgPositions }.flatMap { p -> holdersOf(p.id).map { it to p.name } }
+        val added = group.people.sortedBy { it.name.lowercase() }
+            .map { person -> person.name to group.positions.firstOrNull { it.id == person.position }?.name }
+        val everyone = byPosition + added
+        SectionTitle(pluralStringResource(R.plurals.group_people_count, everyone.size, everyone.size))
+        Section {
+            if (everyone.isEmpty()) {
+                Text(stringResource(R.string.group_people_none_view), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+            }
+            everyone.forEachIndexed { index, (name, position) ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(listOfNotNull(name, position).joinToString(", "), style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp))
+            }
+        }
+        PastPeople(group.past + positionPast)
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_groups))
         }
     }

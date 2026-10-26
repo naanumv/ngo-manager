@@ -20,6 +20,9 @@ import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupsSource
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.OfficeHolders
+import mv.mns.ngo.data.OfficeHoldersSource
+import mv.mns.ngo.data.PastPerson
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Person
@@ -52,7 +55,8 @@ fun GroupsArea(
     source: GroupsSource = GroupsSource(),
     access: AccessSource = AccessSource(),
     people: PeopleSource = PeopleSource(),
-    positionsSource: PositionsSource = PositionsSource()
+    positionsSource: PositionsSource = PositionsSource(),
+    holdersSource: OfficeHoldersSource = OfficeHoldersSource()
 ) {
     val orgId = membership.orgId
     val canSeeAccess = membership.can(Permission.ViewAccess.id) || membership.can(Permission.ManageAccess.id)
@@ -62,6 +66,9 @@ fun GroupsArea(
     var register by remember { mutableStateOf<List<Person>>(emptyList()) }
     var links by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var positions by remember { mutableStateOf<List<Position>>(emptyList()) }
+    // Who holds which position, now and before: readable by everyone in the organisation, so a
+    // member sees who is in a committee by their position (People with access is not theirs to read).
+    var holders by remember { mutableStateOf(OfficeHolders()) }
     var open by remember { mutableStateOf<String?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -73,6 +80,9 @@ fun GroupsArea(
     LaunchedEffect(orgId) { if (canListMembers) people.watchList(orgId).collect { answer -> answer.getOrNull()?.let { register = it } } }
     LaunchedEffect(orgId) { if (canSeeAccess) people.watchLinks(orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
     LaunchedEffect(orgId) { positionsSource.watchList(orgId).collect { answer -> answer.getOrNull()?.let { positions = it } } }
+    LaunchedEffect(orgId) { holdersSource.watchAll(orgId).collect { answer -> answer.getOrNull()?.let { holders = it } } }
+    /** Those in [g] by holding one of its organisation positions (and not also added by hand). */
+    fun byPosition(g: Group) = holders.now.filter { it.positionId in g.orgPositions && it.email !in g.emails }
 
     val group = groups.firstOrNull { it.id == open }
     // This person as the groups see them: by email, and by their organisation position.
@@ -80,12 +90,11 @@ fun GroupsArea(
     var meetingsOf by remember { mutableStateOf<String?>(null) }
     val meetingsGroup = groups.firstOrNull { it.id == meetingsOf }
     if (meetingsGroup != null) {
-        val holders = everyone.filter { it.active && it.position != null && it.position in meetingsGroup.orgPositions && it.email !in meetingsGroup.emails }
-            .map { e -> GroupPerson.keyFor(null, e.email, e.email) to (links[e.email]?.let { id -> register.firstOrNull { it.id == id }?.name } ?: e.email) }
         mv.mns.ngo.ui.meetings.MeetingsArea(
             orgId = orgId,
             group = meetingsGroup,
-            people = meetingsGroup.people.map { it.key to it.name } + holders,
+            people = meetingsGroup.people.map { it.key to it.name } +
+                byPosition(meetingsGroup).map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
             canRecord = membership.can(Permission.RecordMeetings.id) && meetingsGroup.includes(me),
             actor = actor,
             onBack = { meetingsOf = null }
@@ -136,7 +145,11 @@ fun GroupsArea(
             },
             onCancel = close,
             orgPositions = positions.filter { p -> groups.none { it.id != group?.id && p.id in it.orgPositions } },
-            holdersOf = { id -> everyone.filter { it.active && it.position == id }.map { e -> links[e.email]?.let { names[it] } ?: e.email } },
+            holdersOf = { id -> holders.now.filter { it.positionId == id }.map { it.name } },
+            positionPast = group?.let { g ->
+                holders.past.filter { it.positionId in g.orgPositions }
+                    .map { PastPerson(it.name, it.memberId, it.email, it.position, it.from, it.to) }
+            }.orEmpty(),
             onMeetings = group?.takeIf { membership.has(Feature.Meetings) && it.seesWork(me, groups) }?.let { g -> { meetingsOf = g.id } }
         ) }
         return
@@ -151,9 +164,15 @@ fun GroupsArea(
         onAdd = { notice = null; open = NEW },
         onOpen = { notice = null; open = it.id },
         onBack = onBack,
-        countOf = { g -> g.people.size + everyone.count { it.active && it.position != null && it.position in g.orgPositions && it.email !in g.emails } }
+        countOf = { g -> g.people.size + byPosition(g).size },
+        // The set-up words are for those who set groups up; members just find their groups.
+        forManagers = canSeeGroupsSetup(membership),
+        mine = groups.filter { it.includes(me) }.map { it.id }.toSet()
     )
 }
+
+/** Whether this person sets groups up (and so sees the words about doing it). */
+internal fun canSeeGroupsSetup(m: Membership) = m.can(Permission.ManageOrganisation.id) || m.can(Permission.ManageGroups.id)
 
 /** [GroupsArea]'s marker for a group being added. */
 private const val NEW = "@new"

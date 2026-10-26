@@ -197,6 +197,8 @@ fun historySentence(entry: HistoryEntry): String {
             if (entry.details.isEmpty()) stringResource(if (entry.action == "group.added") R.string.history_group_added else R.string.history_group_saved, who, about)
             else stringResource(R.string.history_group_saved_applied, who, about, entry.details.joinToString(", "))
         "group.closed" -> stringResource(R.string.history_group_closed, who, about)
+        "service.changed" -> stringResource(R.string.history_service_changed, who, about)
+        "letter.issued" -> stringResource(R.string.history_letter_issued, who, entry.details.firstOrNull().orEmpty(), about)
         "meeting.added" -> stringResource(R.string.history_meeting_added, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
         "meeting.changed" -> stringResource(R.string.history_meeting_changed, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
         "activity.added" -> stringResource(R.string.history_activity_added, who, about)

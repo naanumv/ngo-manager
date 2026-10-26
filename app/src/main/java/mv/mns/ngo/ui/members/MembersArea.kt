@@ -58,6 +58,8 @@ private sealed interface Place {
     data object Export : Place
     data object GiveAccess : Place
     data object SetAnswer : Place
+    /** A member's service record and reference letters, with what their page already loaded. */
+    data class Service(val person: Person, val registeredOn: String?, val activities: List<Activity>) : Place
 }
 
 /**
@@ -371,8 +373,18 @@ fun MembersArea(
                 activities = memberActivities,
                 activitySettings = activitySettings,
                 appAccess = appAccess,
-                backText = if (fromAccess) stringResource(R.string.back_to_people) else null
+                backText = if (fromAccess) stringResource(R.string.back_to_people) else null,
+                onService = if (canSeeDetails) ({
+                    // When the register first had them: the first "joined" or "imported" in their membership history.
+                    val first = (details as? DetailsState.Loaded)?.details?.history
+                        ?.filter { it.change == "joined" || it.change == "imported" }?.mapNotNull { it.at }?.minOrNull()
+                    val registeredOn = first?.let { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(it) }
+                    go(Place.Service(shown.person, registeredOn, memberActivities.orEmpty()))
+                }) else null
             )
+        }
+        is Place.Service -> {
+            ServiceArea(membership, actor, shown.person, shown.registeredOn, shown.activities, onBack = { go(Place.Details(shown.person)) })
         }
         is Place.Access -> {
             AccessArea(access, membership, actor, onBack = { go(Place.Details(shown.person)) }, people = source,

@@ -99,14 +99,17 @@ fun AccessArea(
     LaunchedEffect(reload) { if (canSeeMembers) people.watchList(membership.orgId).collect { answer -> answer.getOrNull()?.let { registered = it } } }
     LaunchedEffect(reload) { if (canSeeMembers) people.watchLinks(membership.orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
     // Office holders (which member holds which position) follow every change made here.
-    var holders by remember { mutableStateOf<Map<String, String>?>(null) }
+    var holders by remember { mutableStateOf<mv.mns.ngo.data.OfficeHolders?>(null) }
     var holdersKnown by remember { mutableStateOf(false) }
     LaunchedEffect(reload) {
-        if (canManage) officeHolders.watch(membership.orgId).collect { answer -> holders = answer.getOrNull(); holdersKnown = true }
+        if (canManage) officeHolders.watchAll(membership.orgId).collect { answer -> holders = answer.getOrNull(); holdersKnown = true }
     }
     val listNow = (state as? AccessList.Loaded)?.list
-    LaunchedEffect(listNow, positions, holdersKnown, positionsKnown) {
-        if (canManage && holdersKnown && positionsKnown && listNow != null) officeHolders.keepUpToDate(membership.orgId, listNow, positions, holders, actor)
+    LaunchedEffect(listNow, positions, holdersKnown, positionsKnown, registered, links) {
+        if (canManage && holdersKnown && positionsKnown && listNow != null) {
+            val names = listNow.mapNotNull { e -> links[e.email]?.let { id -> registered.firstOrNull { it.id == id }?.name }?.let { e.email to it } }.toMap()
+            officeHolders.keepUpToDate(membership.orgId, listNow, positions, names, holders, actor)
+        }
     }
     // Once per phone and organisation: everyone given access before the sign-in list existed is
     // added to it, so turning refusing on never locks out someone already using the app.

@@ -254,6 +254,17 @@ service cloud.firestore {
         allow delete: if can(org, 'people.edit') || can(org, 'people.delete');
       }
 
+      // -- Reference letters: kept as issued, numbered, never changed or deleted. --
+      match /letters/{letter} {
+        allow read: if can(org, 'letters.write') || can(org, 'people.view');
+        allow create: if can(org, 'letters.write')
+          && request.resource.data.number is string
+          && request.resource.data.memberId is string
+          && request.resource.data.text is string
+          && stamped();
+        allow update, delete: if false;
+      }
+
       // -- Groups: the organisation's own committees and teams, as a ladder (parent, ancestors).
       //    Everyone in the organisation can see which groups exist and who is in them; a group's
       //    own work (meetings, decisions, documents, as they come) will be kept below it, for its
@@ -322,7 +333,10 @@ service cloud.firestore {
               || (name == 'activityNames' && can(org, 'activities.edit'))
               // Who holds a position, by member: kept by access managers (see OfficeHoldersSource).
               || (name == 'officeHolders' && can(org, 'access.manage'))
-              || (!(name in ['memberForm', 'activities', 'activityNames', 'officeHolders']) && can(org, 'org.manage')));
+              // Letter numbers: one more each time a letter is issued, never back.
+              || (name == 'letterCounter' && can(org, 'letters.write')
+                  && request.resource.data.next == (resource == null ? 1 : resource.data.next) + 1)
+              || (!(name in ['memberForm', 'activities', 'activityNames', 'officeHolders', 'letterCounter']) && can(org, 'org.manage')));
         allow delete: if false;
       }
 

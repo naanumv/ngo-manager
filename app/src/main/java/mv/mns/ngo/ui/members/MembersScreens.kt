@@ -226,7 +226,9 @@ fun MemberDetailsScreen(
     /** Whether the member can use the app; null when this person may not see access. */
     appAccess: AppAccess? = null,
     /** What Back says when the page was opened from somewhere else (People with access). */
-    backText: String? = null
+    backText: String? = null,
+    /** Opens the member's service record and reference letters, for those who may see member details. */
+    onService: (() -> Unit)? = null
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
@@ -238,6 +240,7 @@ fun MemberDetailsScreen(
         if (appAccess != null) addAll(appAccessRows(appAccess, busy))
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (canEdit) add(ClassicRow.Action("edit", stringResource(R.string.member_edit), ClassicRow.FILLED, onClick = onEdit))
+        if (onService != null) add(ClassicRow.Action("service", stringResource(R.string.service_open), onClick = onService))
         add(ClassicRow.Heading("h-details", stringResource(R.string.member_details_heading)))
         when (details) {
             DetailsState.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))

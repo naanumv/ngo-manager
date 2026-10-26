@@ -19,6 +19,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     ViewPeople("people.view", PermissionArea.Members, R.string.perm_people_view_title, R.string.perm_people_view_description),
     EditPeople("people.edit", PermissionArea.Members, R.string.perm_people_edit_title, R.string.perm_people_edit_description),
     DeletePeople("people.delete", PermissionArea.Members, R.string.perm_people_delete_title, R.string.perm_people_delete_description),
+    WriteLetters("letters.write", PermissionArea.Members, R.string.perm_letters_title, R.string.perm_letters_description),
     SetUpMembers("people.setup", PermissionArea.Members, R.string.perm_people_setup_title, R.string.perm_people_setup_description),
     ViewActivities("activities.view", PermissionArea.Activities, R.string.perm_activities_view_title, R.string.perm_activities_view_description),
     EditActivities("activities.edit", PermissionArea.Activities, R.string.perm_activities_edit_title, R.string.perm_activities_edit_description),
@@ -41,6 +42,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         EditPeople -> listOf(ViewPeople)
         DeletePeople -> listOf(EditPeople)
         SetUpMembers -> listOf(ListPeople)
+        WriteLetters -> listOf(ViewPeople)
         EditActivities, ReportActivities, SetUpActivities -> listOf(ViewActivities)
         ManageAccess -> listOf(ViewAccess)
         else -> emptyList()

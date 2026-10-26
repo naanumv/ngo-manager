@@ -296,6 +296,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             claims.forEach { delete(it.reference) }
             links.forEach { delete(it.reference) }
             delete(privatePart(orgId, person.id))
+            delete(db.document("organizations/$orgId/people/${person.id}/private/service"))
             delete(people(orgId).document(person.id))
             set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "member.deleted", person.name))
         }.commit().await()
