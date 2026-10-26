@@ -533,6 +533,9 @@ Working name "NGO Manager"; the final visible name is still open.
        page. A group's work is its own: its people, its monitors, and the group above when shared
        (rules: seesWork); not even owners unless made monitors. Everyone in a group now has Groups
        on Home, to reach their group and its meetings.
+     NEXT BUILD (owner agreed 2026-10-26): when a position's holder changes in People with
+       access, every group using that position notes it in "Served before" (who, which position,
+       from when to when), so a group whose seats are positions keeps its full history too.
      Still to come for meetings: general meetings of all members (General Assembly, AGM, with
      quorum), decisions followed up as tasks, sharing minutes as a document, notices of meetings.
    Proposed (owner raised 2026-10-26, to agree): (1) refuse an unregistered Google account before
