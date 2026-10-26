@@ -481,6 +481,18 @@ Working name "NGO Manager"; the final visible name is still open.
      organisation starts with, changed at any time by those allowed, and a group may have its
      own. The owner will share BVISM's current template and system files FOR REFERENCE ONLY:
      never copy them; the new design must be smarter, more automatic and fit any organisation.
+     Learned from BVISM's current minutes (reference only, 2026-10-26): a minutes record needs a
+     numbered title per group and year (Board meeting 2026/01), date, start and end time, who
+     chaired, place or online service, attendance numbered (present, late, apologies, absent),
+     the agenda numbered, each decision with who proposed and seconded it and the vote out of
+     those present, and closing notes (for example "the online meeting cost nothing"); written
+     in the organisation's own language. New design (agreed direction, not a copy): minutes are
+     built from parts, not a text full of codes; the template is a list of parts to turn on,
+     order and word in the organisation's language, with a live preview on the last real
+     meeting; ready sentences for how a decision was reached (vote, everyone agreed, most
+     agreed), names and numbers filled in; decisions tied to their agenda item and vote by id;
+     numbering automatic; the service named from the link; people from the group itself, never
+     app accounts; read in the app and shared as a document.
      BUILD B (next): a "Meetings" part of the group set-up: who can chair, who takes the minutes,
      how minutes are approved (a chosen position, or most of the group), votes named or secret.
      Running a meeting in the app: only a chair can start it, and who starts it chairs it (other
