@@ -103,8 +103,7 @@ fun GroupsArea(
         Page { StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp)) }
         return
     }
-    /** Those in [g] by holding one of its organisation positions (and not also added by hand). */
-    fun byPosition(g: Group) = holders.now.filter { it.positionId in g.orgPositions && it.email !in g.emails }
+    fun byPosition(g: Group) = g.byPosition(holders.now)
     /** Everyone in [g] with their place in it: by organisation position first, then those added. */
     fun whoIsIn(g: Group): List<Pair<String, String?>> =
         byPosition(g).map { h -> h.name to (positions.firstOrNull { it.id == h.positionId }?.name ?: h.position) } +
@@ -194,8 +193,8 @@ fun GroupsArea(
             },
             onCancel = cancel,
             orgPositions = positions.filter { p -> all.none { it.id != group?.id && p.id in it.orgPositions } },
-            holdersOf = { id -> holders.now.filter { it.positionId == id }.map { it.name } },
-            countOf = ::countOf,
+            // As a value, not a function, so the form is redrawn when the holders arrive.
+            holders = holders.now,
             meetingsOn = meetingsOn,
             positionPast = group?.let { g ->
                 holders.past.filter { it.positionId in g.orgPositions }
@@ -232,7 +231,7 @@ fun GroupsArea(
         onAdd = { notice = null; open = NEW },
         onOpen = { notice = null; groupFocus = null; open = it.id },
         onBack = onBack,
-        countOf = ::countOf,
+        counts = all.associate { it.id to countOf(it) },
         // The set-up words are for those who set groups up; members just find their groups.
         forManagers = canSeeGroupsSetup(membership),
         mine = all.filter { it.includes(me) }.map { it.id }.toSet()

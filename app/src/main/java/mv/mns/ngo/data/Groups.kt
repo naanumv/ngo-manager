@@ -95,6 +95,9 @@ data class Group(
     fun reach(orgPositionsAll: List<Position>): List<String> = Permission.withIncluded(permissions + positions.flatMap { it.permissions } +
         orgPositionsAll.filter { it.id in orgPositions }.flatMap { it.permissions })
 
+    /** Those of [holders] in the group by holding one of its organisation positions (and not also added by hand). */
+    fun byPosition(holders: List<OfficeHolder>): List<OfficeHolder> = holders.filter { it.positionId in orgPositions && it.email !in emails }
+
     /** Whether [entry] is in the group: added to it, or holding one of its organisation positions. */
     fun includes(entry: AccessEntry): Boolean =
         !closed && (allMembers || entry.email in emails || (entry.position != null && entry.position in orgPositions))

@@ -32,6 +32,7 @@ import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupPosition
 import mv.mns.ngo.data.Meeting
+import mv.mns.ngo.data.OfficeHolder
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.data.PastPerson
@@ -81,8 +82,12 @@ fun GroupsScreen(
     onAdd: () -> Unit,
     onOpen: (Group) -> Unit,
     onBack: () -> Unit,
-    /** How many people are in a group: added, and holding its organisation positions. */
-    countOf: (Group) -> Int = { it.people.size },
+    /**
+     * How many people are in each group (by id): added, and holding its organisation positions.
+     * Worked out by the caller and passed as numbers, so the list is redrawn when they change
+     * (the position holders arrive a moment after the groups).
+     */
+    counts: Map<String, Int> = emptyMap(),
     /** Whether this person sets groups up: only then are the words about setting up shown. */
     forManagers: Boolean = true,
     /** The groups this person is in, said as theirs. */
@@ -122,7 +127,7 @@ fun GroupsScreen(
                     ) {
                         Text(group.name, style = MaterialTheme.typography.titleMedium)
                         Text(listOfNotNull(stringResource(R.string.group_you_serve).takeIf { group.id in mine },
-                            groupDetail(group, groups, countOf(group))).joinToString(". "), style = MaterialTheme.typography.bodyLarge,
+                            groupDetail(group, groups, counts[group.id] ?: group.people.size)).joinToString(". "), style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } }
@@ -150,7 +155,7 @@ data class GroupCandidate(val key: String, val name: String, val memberId: Strin
  * top, set up by none (for those who manage the whole organisation); [limit]: what the group
  * above can reach (null at the top). [people]: who can be added; [watchers]: who may be made a monitor.
  * [orgPositions]: the organisation's positions this group may use (not used by another group),
- * and [holdersOf] who holds one: they are in the group by holding it.
+ * and [holders] who holds which: they are in the group by holding it.
  */
 @Composable
 fun GroupPage(
@@ -166,10 +171,8 @@ fun GroupPage(
     onSave: (Group) -> Unit,
     onCancel: () -> Unit,
     orgPositions: List<Position> = emptyList(),
-    holdersOf: (String) -> List<String> = { emptyList() },
+    holders: List<OfficeHolder> = emptyList(),
     today: String = Conditions.today(),
-    /** How many are in a group as set here: added, and by its organisation positions. */
-    countOf: (Group) -> Int = { it.people.size },
     /** Whether the organisation has Meetings (then how they are shared is set here). */
     meetingsOn: Boolean = false,
     /** Those who held the group's organisation positions before, with dates. */
@@ -278,7 +281,7 @@ fun GroupPage(
         if (!draft.allMembers) {
             // Who is in it (added and by position), then those added, each with a drop-down for their
             // position in the group (or taking them out).
-            val count = countOf(draft)
+            val count = draft.people.size + draft.byPosition(holders).size
             SectionTitle(pluralStringResource(R.plurals.group_people_count, count, count))
             Section {
                 if (draft.people.isEmpty()) {
@@ -340,9 +343,9 @@ fun GroupPage(
                 }
                 usedOrgPositions.forEach { position -> key(position.id) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    val holders = holdersOf(position.id)
+                    val names = holders.filter { it.positionId == position.id }.map { it.name }
                     Text(stringResource(R.string.group_by_position, position.name,
-                        if (holders.isEmpty()) stringResource(R.string.group_position_empty) else holders.joinToString(", ")),
+                        if (names.isEmpty()) stringResource(R.string.group_position_empty) else names.joinToString(", ")),
                         style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
                 } }
             }
@@ -356,7 +359,7 @@ fun GroupPage(
             }
             draft.positions.forEachIndexed { index, position -> key(position.id) {
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                val holders = draft.people.filter { it.position == position.id }.map { it.name }
+                val holding = draft.people.filter { it.position == position.id }.map { it.name }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -365,7 +368,7 @@ fun GroupPage(
                 ) {
                     Text(position.name, style = MaterialTheme.typography.titleMedium)
                     Text(listOf(
-                        if (holders.isEmpty()) stringResource(R.string.group_position_empty) else holders.joinToString(", "),
+                        if (holding.isEmpty()) stringResource(R.string.group_position_empty) else holding.joinToString(", "),
                         permissionsWords(position.permissions)
                     ).joinToString(". "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

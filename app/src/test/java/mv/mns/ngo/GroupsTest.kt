@@ -11,6 +11,7 @@ import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupPosition
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.OfficeHolder
 import mv.mns.ngo.data.PastPerson
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.data.Roles
@@ -148,5 +149,17 @@ class GroupsTest {
         assertEquals("exec", saved?.parent)
         assertEquals(listOf("Ali Hassan", "Mariyam, teacher"), saved?.people?.map { it.name })
         assertEquals(listOf("ali@bvism.mv"), saved?.emails)
+    }
+
+    @Test
+    fun thoseHoldingAGroupsPositionsAreCountedOnce_evenWhenAlsoAddedByHand() {
+        val g = Group("g", "Hingaa committee", orgPositions = listOf("raees", "secretary"),
+            people = listOf(GroupPerson("e:ium@x.mv", "ium@x.mv", email = "ium@x.mv")))
+        val holders = listOf(
+            OfficeHolder("raees@x.mv", "raees", "Raees", "Hussain Shareef", "m1"),
+            OfficeHolder("ium@x.mv", "secretary", "Hingaa secretary", "ium@x.mv"),
+            OfficeHolder("sadhaam@x.mv", "secretary", "Hingaa secretary", "Mohamed Sadhaam", "m2"),
+            OfficeHolder("media@x.mv", "media", "Media coordinator", "Abdul Razzag", "m3"))
+        assertEquals(listOf("Hussain Shareef", "Mohamed Sadhaam"), g.byPosition(holders).map { it.name })
     }
 }

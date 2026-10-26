@@ -454,6 +454,11 @@ Working name "NGO Manager"; the final visible name is still open.
      stays up to date.
      Later: a hidden group (only its people, monitors and those who set groups up see it; needs
      the groups query split by rules); sharing with chosen groups; "the whole record" option.
+     Fixed for the next build (owner's test of build 100, 2026-10-26): Committees and teams said
+     "0 people" for Hingaa committee until a group was opened and closed. Cause: the list got the
+     count through a function and was not redrawn when the position holders arrived a moment
+     after the groups; now GroupsArea passes the numbers (and the form gets the holders as a
+     value), and Group.byPosition is the one rule for who is in by position.
      BUILD B (next): a "Meetings" part of the group set-up: who can chair, who takes the minutes,
      how minutes are approved (a chosen position, or most of the group), votes named or secret.
      Running a meeting in the app: only a chair can start it, and who starts it chairs it (other
