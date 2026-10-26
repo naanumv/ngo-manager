@@ -433,6 +433,14 @@ Working name "NGO Manager"; the final visible name is still open.
      Membership.can and rules featureOn take a missing feature's tools away. New modules add a
      Feature entry, their permissions' prefix, and the prefix in featureOn's list.
    Noted from the owner's tests (2026-10-26), for the next builds:
+   - Groups (owner, 2026-10-26, next update): ONE group page for everyone, like Members and
+     Activities, short and smart: name, what it is for, then buttons: Meetings, "Who is in it"
+     (the people and their positions on their own page, not a long list on the group page),
+     who served before, and "Change this group" (the set-up form, with Save and Cancel) only for
+     those allowed; nothing on the group page itself is editable, so no change by a stray touch.
+     The set-up form's count says everyone (by hand and by position), not "0 people / Nobody yet".
+     Office holders refresh when positions change, not only when People with access is opened.
+     (Two holders of one position is fine: the owner's test account holds Hingaa secretary too.)
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
      step (done in chat) and let the owner try it.
