@@ -493,6 +493,18 @@ Working name "NGO Manager"; the final visible name is still open.
      agreed), names and numbers filled in; decisions tied to their agenda item and vote by id;
      numbering automatic; the service named from the link; people from the group itself, never
      app accounts; read in the app and shared as a document.
+     Owner's corrections (2026-10-26): in the old system the minutes come with one button; what
+     confuses people is editing the template. So the minutes template is set by those who manage
+     the group, in the group's set-up (Meetings part); the recorder never edits it. Votes are
+     made from an agenda item or a few words, their wording can be tidied, and a decision is
+     attached to its vote (or stands alone when agreed without a vote). Approval covers the
+     whole record: attendance, the votes' wording and results, the decisions. After approval the
+     meeting opens as its minutes everywhere. Each decision has "share" or "keep within the
+     group" (like leaving activities out of a report), set when recording and changeable later:
+     the group, its monitors and the group above (when it shares its work) see every decision,
+     with the kept ones marked; others see the shared minutes only. Releasing a kept decision
+     later needs no new approval (only who sees it changes); changing its words after approval
+     sends it for approval again.
      BUILD B (next): a "Meetings" part of the group set-up: who can chair, who takes the minutes,
      how minutes are approved (a chosen position, or most of the group), votes named or secret.
      Running a meeting in the app: only a chair can start it, and who starts it chairs it (other
