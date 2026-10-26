@@ -577,8 +577,44 @@
     <string name="activity_add_this_guest">މި ބޭފުޅާ އިތުރު ކުރައްވާ</string>
     <string name="member_activities_none">މި މެންބަރަށް އަދި އެއްވެސް ހަރަކާތެއް ރެކޯޑު ނުކުރެވޭ.</string>
     <string name="report_heading">ރިޕޯޓެއް ހައްދަވާ</string>
-    <string name="report_from">ފެށޭ ތާރީޚު</string>
-    <string name="report_to">ނިމޭ ތާރީޚު</string>
+    <string name="report_from_date">މި ތާރީޚުން: %1$s</string>
+    <string name="report_to_date">މި ތާރީޚާ ހަމައަށް: %1$s</string>
+    <string name="report_partners">ބައިވެރިން</string>
+    <string name="report_no_partner">ބައިވެރިއެއް ނެތް</string>
+    <string name="report_group_by">ބައިބައިކުރާނީ</string>
+    <string name="report_by_kind_involvement">ހަރަކާތުގެ ބާވަތާއި ބައިވެރިވި ގޮތް</string>
+    <string name="report_by_kind">ހަރަކާތުގެ ބާވަތް</string>
+    <string name="report_by_involvement">ބައިވެރިވި ގޮތް</string>
+    <string name="report_by_partner">ބައިވެރިޔާ (ފުރަތަމަ ލިޔުނު ބައިވެރިޔާ)</string>
+    <string name="report_by_month">މަސް</string>
+    <string name="report_by_none">ބައިބައިނުކޮށް: ކޮންމެ ހަރަކާތެއް ވަކިން</string>
+    <plurals name="report_parts">
+        <item quantity="one">ރިޕޯޓުގައި %d ބައި</item>
+        <item quantity="other">ރިޕޯޓުގައި %d ބައި</item>
+    </plurals>
+    <string name="report_parts_help">ބައެއް ހުޅުއްވާ، އޭގެ ތެރެއިން ރިޕޯޓަށް ހިމަނާނެ ހަރަކާތްތައް ހޮވުމަށް، ވަކިވަކިން ލިޔުމަށް، ނުވަތަ ލިޔުން ބަދަލުކުރުމަށް.</string>
+    <string name="report_part">%1$s: %2$s</string>
+    <string name="report_part_series">ސިލްސިލާ: %1$s (%2$d)</string>
+    <plurals name="report_activity_count">
+        <item quantity="one">%d ހަރަކާތް</item>
+        <item quantity="other">%d ހަރަކާތް</item>
+    </plurals>
+    <plurals name="report_part_some">
+        <item quantity="one">%2$d ހަރަކާތުގެ ތެރެއިން %1$d ރިޕޯޓުގައި.</item>
+        <item quantity="other">%2$d ހަރަކާތުގެ ތެރެއިން %1$d ރިޕޯޓުގައި.</item>
+    </plurals>
+    <string name="report_left_out">ރިޕޯޓުން ދޫކޮށްލެވިފައި.</string>
+    <string name="report_include_part">މި ބައި ރިޕޯޓުގައި ހިމަނާ</string>
+    <string name="report_include_part_help">ޓިކް ނުޖަހައިފިނަމަ، މި ބައިގެ އެއްވެސް ހަރަކާތެއް ރިޕޯޓުގައި ނުހިމެނޭނެ.</string>
+    <string name="report_part_activities">ރިޕޯޓުގައި ހިމެނޭ ހަރަކާތްތައް</string>
+    <string name="report_wording_of">ލިޔުން: %1$s</string>
+    <string name="report_back">ރިޕޯޓަށް އެނބުރި</string>
+    <string name="report_preview">ރިޕޯޓު ކުރިން ބައްލަވާ</string>
+    <string name="report_preview_heading">ކުރިން ބެލުން</string>
+    <string name="report_with_partner">%1$s އާއެކު: %2$s.</string>
+    <string name="report_with_no_partner">ބައިވެރިއެއް ނެތި: %1$s.</string>
+    <string name="report_lead">%1$s: %2$s.</string>
+    <string name="report_plain">%1$s.</string>
     <string name="report_held">ބޭއްވި</string>
     <string name="report_attended">ހާޒިރުވި</string>
     <string name="report_took_part">ބައިވެރިވި</string>
@@ -588,7 +624,6 @@
     <string name="report_kind_count">%1$s (%2$d)</string>
     <string name="report_title">%1$s: %2$s އިން %3$s އަށް ހަރަކާތްތައް</string>
     <string name="report_nothing">އެއްވެސް ހަރަކާތެއް ނުފެނުނު. މަތީގައިވާ ތާރީޚުތައް ނުވަތަ އިޚްތިޔާރުތައް ބަދަލު ކުރައްވާ.</string>
-    <string name="report_include">ރިޕޯޓުގައި ހިމަނާ</string>
     <string name="report_wording">ލިޔުން</string>
     <string name="report_copy">ރިޕޯޓް ކޮޕީ ކުރައްވާ</string>
     <string name="report_save">ޑޮކިއުމެންޓެއްގެ ގޮތުގައި ރައްކާ ކުރައްވާ</string>
@@ -626,14 +661,6 @@
     <plurals name="report_sessions_of">
         <item quantity="one">%2$s ގެ %1$d ސެޝަން</item>
         <item quantity="other">%2$s ގެ %1$d ސެޝަން</item>
-    </plurals>
-    <plurals name="report_items">
-        <item quantity="one">ރިޕޯޓް: %d ބައި</item>
-        <item quantity="other">ރިޕޯޓް: %d ބައި</item>
-    </plurals>
-    <plurals name="report_item_from">
-        <item quantity="one">%d ހަރަކާތުން</item>
-        <item quantity="other">%d ހަރަކާތުން</item>
     </plurals>
     <string name="my_details_heading">އަހަރެންގެ މަޢުލޫމާތު</string>
     <string name="my_details_intro">އަޕްޑޭޓް ކުރަން ޖެހޭ އެއްޗެހި ބަދަލުކޮށް ފޮނުއްވާ. ޒިންމާދާރު ބޭފުޅަކު ފާސްކުރަންދެން އެއްވެސް އެއްޗެއް ބަދަލެއް ނުވާނެ.</string>

@@ -94,7 +94,7 @@ fun kindName(kind: String): String = when (kind) {
 }
 
 @Composable
-private fun involvementName(involvement: String): String = stringResource(
+internal fun involvementName(involvement: String): String = stringResource(
     when (involvement) {
         Activity.ATTENDED -> R.string.involvement_attended
         Activity.TOOK_PART -> R.string.involvement_took_part

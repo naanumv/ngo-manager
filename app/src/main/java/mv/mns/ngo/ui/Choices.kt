@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -95,6 +98,13 @@ object Dates {
     fun calendarOf(value: String?): Calendar = Calendar.getInstance().apply {
         value?.let { runCatching { time = stored().parse(it)!! } }
     }
+
+    /** Opens Android's own date picker at [value] (today when null); [onPicked] gets "2026-10-20". */
+    fun pick(context: android.content.Context, value: String?, onPicked: (String) -> Unit) {
+        val start = calendarOf(value)
+        DatePickerDialog(context, { _, y, m, d -> onPicked(toStored(y, m, d)) },
+            start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH)).show()
+    }
 }
 
 /**
@@ -113,9 +123,7 @@ fun DateChoice(label: String, value: String?, enabled: Boolean = true, error: St
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clickable(enabled = enabled, onClickLabel = changeLabel, role = Role.Button) {
-                    val start = Dates.calendarOf(value)
-                    DatePickerDialog(context, { _, y, m, d -> onChange(Dates.toStored(y, m, d)) },
-                        start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH)).show()
+                    Dates.pick(context, value) { onChange(it) }
                 }
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
@@ -157,8 +165,8 @@ fun ChoiceButton(
     onClick: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
@@ -172,9 +180,13 @@ fun ChoiceButton(
                 )
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
-            Text(label, style = MaterialTheme.typography.bodyMedium,
-                color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(shown, style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = MaterialTheme.typography.bodyMedium,
+                    color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(shown, style = MaterialTheme.typography.bodyLarge)
+            }
+            // The usual drop-down arrow, for people who see the screen; screen readers hear the role.
+            if (dropDown) Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
         if (error != null) StatusText(error, isError = true, modifier = Modifier.padding(horizontal = 16.dp))
     }

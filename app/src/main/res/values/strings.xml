@@ -578,8 +578,44 @@
     <string name="activity_add_this_guest">Add this guest</string>
     <string name="member_activities_none">No activities recorded for this member yet.</string>
     <string name="report_heading">Make a report</string>
-    <string name="report_from">From</string>
-    <string name="report_to">To</string>
+    <string name="report_from_date">From: %1$s</string>
+    <string name="report_to_date">To: %1$s</string>
+    <string name="report_partners">Partners</string>
+    <string name="report_no_partner">No partner</string>
+    <string name="report_group_by">Group by</string>
+    <string name="report_by_kind_involvement">Kind and how we were involved</string>
+    <string name="report_by_kind">Kind of activity</string>
+    <string name="report_by_involvement">How we were involved</string>
+    <string name="report_by_partner">Partner (the first one named)</string>
+    <string name="report_by_month">Month</string>
+    <string name="report_by_none">No grouping: each activity on its own</string>
+    <plurals name="report_parts">
+        <item quantity="one">The report has %d part</item>
+        <item quantity="other">The report has %d parts</item>
+    </plurals>
+    <string name="report_parts_help">Open a part to choose which of its activities are in the report, write them separately, or change the wording.</string>
+    <string name="report_part">%1$s: %2$s</string>
+    <string name="report_part_series">Series: %1$s (%2$d)</string>
+    <plurals name="report_activity_count">
+        <item quantity="one">%d activity</item>
+        <item quantity="other">%d activities</item>
+    </plurals>
+    <plurals name="report_part_some">
+        <item quantity="one">%1$d of %2$d activity in the report.</item>
+        <item quantity="other">%1$d of %2$d activities in the report.</item>
+    </plurals>
+    <string name="report_left_out">Left out of the report.</string>
+    <string name="report_include_part">Include this part in the report</string>
+    <string name="report_include_part_help">When unticked, none of its activities are in the report.</string>
+    <string name="report_part_activities">Activities in the report</string>
+    <string name="report_wording_of">Wording: %1$s</string>
+    <string name="report_back">Back to the report</string>
+    <string name="report_preview">Preview the report</string>
+    <string name="report_preview_heading">Preview</string>
+    <string name="report_with_partner">With %1$s: %2$s.</string>
+    <string name="report_with_no_partner">With no partner: %1$s.</string>
+    <string name="report_lead">%1$s: %2$s.</string>
+    <string name="report_plain">%1$s.</string>
     <string name="report_held">Held</string>
     <string name="report_attended">Attended</string>
     <string name="report_took_part">Took part in</string>
@@ -589,7 +625,6 @@
     <string name="report_kind_count">%1$s (%2$d)</string>
     <string name="report_title">%1$s: activities from %2$s to %3$s</string>
     <string name="report_nothing">No activities match. Change the dates or choices above.</string>
-    <string name="report_include">Include in the report</string>
     <string name="report_wording">Wording</string>
     <string name="report_copy">Copy the report</string>
     <string name="report_save">Save as a document</string>
@@ -627,14 +662,6 @@
     <plurals name="report_sessions_of">
         <item quantity="one">%1$d session of %2$s</item>
         <item quantity="other">%1$d sessions of %2$s</item>
-    </plurals>
-    <plurals name="report_items">
-        <item quantity="one">Report: %d item</item>
-        <item quantity="other">Report: %d items</item>
-    </plurals>
-    <plurals name="report_item_from">
-        <item quantity="one">From %d activity</item>
-        <item quantity="other">From %d activities</item>
     </plurals>
     <string name="my_details_heading">My details</string>
     <string name="my_details_intro">Change what needs updating and send it. Nothing changes until someone responsible approves it.</string>

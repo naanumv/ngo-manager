@@ -93,6 +93,18 @@ sealed interface ClassicRow {
         val onSelect: (String) -> Unit
     ) : ClassicRow
 
+    /**
+     * Several choices from a list, as Android's own list with tick boxes, kept when Done is
+     * pressed (like MultiDropDownChoice): "Kinds: All", "Kinds: Workshop, Meeting".
+     */
+    data class MultiChoice(
+        override val id: String,
+        val label: String,
+        val options: List<Pair<String, String>>,
+        val selected: Set<String>,
+        val onChange: (Set<String>) -> Unit
+    ) : ClassicRow
+
     companion object {
         const val OUTLINED = 0
         const val FILLED = 1
@@ -188,7 +200,7 @@ private class RowsAdapter : BaseAdapter() {
         is ClassicRow.Line -> 1
         is ClassicRow.Item -> 2
         is ClassicRow.Action -> 3
-        is ClassicRow.Choice -> 4
+        is ClassicRow.Choice, is ClassicRow.MultiChoice -> 4
         is ClassicRow.Toggle -> 5
     }
 
@@ -273,22 +285,8 @@ private class RowsAdapter : BaseAdapter() {
                 setPadding((12 * d).toInt(), (10 * d).toInt(), (20 * d).toInt(), (10 * d).toInt())
                 setOnCheckedChangeListener { _, on -> row.onChange(on) }
             }
-            is ClassicRow.Choice -> holder(convertView, context).also { (it.getChildAt(0) as Button).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
-                val shown = row.options.firstOrNull { it.first == row.selected }?.second ?: look.notChosen
-                text = "${row.label}: $shown"
-                isEnabled = true
-                style(this, ClassicRow.OUTLINED, look)
-                // Announced as a drop-down ("drop-down list, double tap to change"), like the
-                // Compose drop-downs, so it is clear that it opens a list.
-                ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
-                    override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
-                        super.onInitializeAccessibilityNodeInfo(host, info)
-                        info.className = "android.widget.Spinner"
-                        info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(
-                            AccessibilityNodeInfo.ACTION_CLICK, look.change))
-                    }
-                })
+            is ClassicRow.Choice -> dropDown(convertView, context, look,
+                "${row.label}: ${row.options.firstOrNull { it.first == row.selected }?.second ?: look.notChosen}").apply {
                 setOnClickListener {
                     val names = row.options.map { it.second }.toTypedArray()
                     android.app.AlertDialog.Builder(context)
@@ -300,9 +298,57 @@ private class RowsAdapter : BaseAdapter() {
                         .setNegativeButton(look.cancel, null)
                         .show()
                 }
-            } }
+            }.parent as View
+            is ClassicRow.MultiChoice -> dropDown(convertView, context, look, "${row.label}: ${chosenText(context, row)}").apply {
+                setOnClickListener {
+                    val ticked = BooleanArray(row.options.size) { row.options[it].first in row.selected }
+                    android.app.AlertDialog.Builder(context)
+                        .setTitle(row.label)
+                        .setMultiChoiceItems(row.options.map { it.second }.toTypedArray(), ticked) { _, which, on -> ticked[which] = on }
+                        .setPositiveButton(context.getString(R.string.choice_done)) { _, _ ->
+                            val now = row.options.filterIndexed { i, _ -> ticked[i] }.map { it.first }.toSet()
+                            if (now != row.selected) row.onChange(now)
+                        }
+                        .setNegativeButton(look.cancel, null)
+                        .show()
+                }
+            }.parent as View
         }
     }
+
+    /** What a choice of several says it has: All, None, up to three names, or how many. */
+    private fun chosenText(context: Context, row: ClassicRow.MultiChoice): String {
+        val chosen = row.options.filter { it.first in row.selected }
+        return when {
+            row.options.isNotEmpty() && chosen.size == row.options.size -> context.getString(R.string.choice_all)
+            chosen.isEmpty() -> context.getString(R.string.choice_none)
+            chosen.size <= 3 -> chosen.joinToString(", ") { it.second }
+            else -> context.resources.getQuantityString(R.plurals.choice_some, chosen.size, chosen.size)
+        }
+    }
+
+    /**
+     * The button of a drop-down row, saying the field and its choice ("Year: 2026"), with the usual
+     * arrow for people who see the screen, announced as a drop-down ("drop-down list, double tap to
+     * change") so it is clear that it opens a list.
+     */
+    private fun dropDown(convertView: View?, context: Context, look: Look, words: String): Button =
+        (holder(convertView, context).getChildAt(0) as Button).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
+            text = words
+            isEnabled = true
+            style(this, ClassicRow.OUTLINED, look)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, android.R.drawable.arrow_down_float, 0)
+            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(look.primary)
+            ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = "android.widget.Spinner"
+                    info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                        AccessibilityNodeInfo.ACTION_CLICK, look.change))
+                }
+            })
+        }
 
     private fun textView(context: Context) = TextView(context).apply {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES

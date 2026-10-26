@@ -477,6 +477,15 @@ Working name "NGO Manager"; the final visible name is still open.
      Translation review: a spreadsheet of every text (key, where it shows, English, Dhivehi, a
      column for corrections) is made from strings.xml for the owner; his corrections come back
      the same way. An in-app translation review for platform admins: offered, not agreed.
+   Done 2026-10-26 (build 90), from the owner's test of 89: drop-downs keep Android's own
+     drop-down role (TalkBack says it; Jieshuo does not, accepted by the owner) and show the usual
+     arrow; no written "drop-down" word, which would look wrong to sighted people. Make a report
+     rebuilt as a quick report for any period or purpose: From, To, kinds, involvement and partners
+     to choose activities; "Group by" (kind and involvement, kind, involvement, the first partner,
+     month, or none; each activity in exactly one part); the parts as a quick list, each opening
+     its own page (include it, which of its activities, each written separately, wording);
+     leaving out belongs to the activity, so it stays when the grouping changes; Preview, Copy,
+     Save as a document. The annual report in the ministry's format stays a separate module.
    Next (agreed order): groups, then Meetings,
      Finance, Plans, and the annual report module. Positions stays a Compose page (a few rows).
    Known limits: answers outside the members list are read for every member while a filter or the
