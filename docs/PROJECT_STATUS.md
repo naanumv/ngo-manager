@@ -674,6 +674,18 @@ Working name "NGO Manager"; the final visible name is still open.
        request; to test: sharing BML's transfer receipt into the app (attach it, maybe read
        amount, date and reference on the phone with ML Kit text recognition).
      - Smarter, easier and better looking than BVISM's old system.
+     - Reference (owner sent 2026-10-27): BVISM's 2025 cash books from its old app (main account
+       82 entries, second account 14) and the 2025 annual report made by hand with Claude.
+       Reports in English only (owner); translate outside the app if needed. Lessons from them:
+       refunds were entered as income (must reduce the spending instead); a transfer to the
+       organisation's own second account was counted as an administrative expense (must be a
+       transfer between accounts); some entries had no kind, and a few kinds and totals in the
+       hand-made report did not match the entries (the app must work every report out from the
+       entries). Say "surplus", not "profit", for an NGO's events.
+     - Notifications (clarified 2026-10-27): on each person's phone, in the notification panel,
+       from the app (Firebase Cloud Messaging); Render only runs the small sender. Not Telegram.
+     - Receipt photos: storage to agree (Firebase Storage now needs the Blaze plan; a compressed
+       photo kept in the database works on the free plan).
      Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
