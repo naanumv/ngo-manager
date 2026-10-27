@@ -203,8 +203,8 @@ fun LiveMeetingArea(
         if (openVote != null) {
             add(ClassicRow.Heading("h-vote", stringResource(R.string.live_vote_open, openVote.about)))
             add(ClassicRow.Line("vote-about", listOfNotNull(
-                if (openVote.betweenOptions) stringResource(R.string.live_vote_options, openVote.options.joinToString(", ") { o ->
-                    if (o.proposedBy.isBlank()) o.text else stringResource(R.string.live_option_by, o.text, o.proposedBy) }) else null,
+                if (openVote.betweenOptions) stringResource(R.string.live_vote_options, openVote.options.map { o ->
+                    if (o.proposedBy.isBlank()) o.text else stringResource(R.string.live_option_by, o.text, o.proposedBy) }.joinToString(", ")) else null,
                 openVote.proposedBy.ifBlank { null }?.let { stringResource(R.string.live_proposed_by, it) },
                 openVote.secondedBy.ifBlank { null }?.let { stringResource(R.string.live_seconded_by, it) },
                 stringResource(if (openVote.secret) R.string.live_vote_secret else R.string.live_vote_named),
