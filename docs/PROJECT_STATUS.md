@@ -589,6 +589,16 @@ Working name "NGO Manager"; the final visible name is still open.
        (the form filled from the plan) or "It was not held" (marked Not held, optional reason,
        kept on record). Unanswered ones stay there; with notifications, a reminder the day after.
        The annual report counts only meetings recorded as held.
+     - Live meeting roles (owner, 2026-10-27, agreed): during it the chair runs it (start, hand
+       over, end) and its votes (opens and closes them, by hand or a timer; a vote may be linked
+       to an agenda item; only those marked present vote, so attendance comes first); attendance
+       is marked by "the chair" or "the chair and the minute takers" (a group setting); decisions
+       and notes by the chair and the minute takers. After it, the minute takers and those with
+       Record meetings tidy the record (wording, the question of each vote, attendance; never vote
+       results) and it goes for approval. Line: "Those who chair and those who take the minutes
+       can fill in this group's meeting records, even without the Record meetings permission.
+       During a live meeting, the chair runs it and its votes." Must be smooth, smart, beautiful,
+       and work perfectly with screen readers and large text.
      STILL TO BUILD (Build B, second half): running a meeting live: only a chair starts it and
      chairs it; live attendance seen by the group; handing over the chair; votes on phones
      (named or secret, the group's usual set in its set-up); the end-of-meeting check.
