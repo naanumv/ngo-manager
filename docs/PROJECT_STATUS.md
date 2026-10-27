@@ -539,6 +539,23 @@ Working name "NGO Manager"; the final visible name is still open.
      Heaviness moving item to item (Home and others): nothing redraws screens repeatedly; to be
      measured with the scrolling test page (swipe item by item, Way 1 Compose vs Way 4 classic)
      before anything changes. Splitting the meeting page: not wanted.
+     Noted for the next build (owner, 2026-10-27):
+     - The minutes template as a short page of buttons (like the activity report): Parts and their
+       order (N of 16 in use); The title; Decisions by vote (with passed / not passed words);
+       Decisions without a vote; Decisions kept within the group; How the minutes will read; then
+       Use this / Back to the default / Cancel. Each small page lists only its own [words], each
+       with what it means ("[abstained]: how many did not vote"), and its own preview.
+     - Inserting a [word] without typing: an "Insert a word" drop-down under each box, put in at
+       the cursor; and typing "[" shows that box's words right under it, announced ("7 words to
+       insert") and reachable by swiping, like Telegram's command list (owner: it works for him
+       there). Test with TalkBack and Jieshuo.
+     - Clearer group set-up line: "Those who chair and those who take the minutes can record this
+       group's meetings, even without the 'Record meetings' permission."
+     - The meeting's sharing line said "everyone sees ... the decisions" as if at once: say it in
+       steps: "Once held, everyone in the organisation sees when it was and who came. Once
+       approved, also the decisions it shares and its minutes. Notes and follow-ups stay with
+       [group]." (The app already works so: attendance at once, "Decisions and minutes to
+       follow" until approved.) A notification when a meeting ends comes with notifications.
      STILL TO BUILD (Build B, second half): running a meeting live: only a chair starts it and
      chairs it; live attendance seen by the group; handing over the chair; votes on phones
      (named or secret, the group's usual set in its set-up); the end-of-meeting check.
