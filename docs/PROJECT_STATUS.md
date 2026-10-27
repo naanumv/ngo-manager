@@ -642,8 +642,36 @@ Working name "NGO Manager"; the final visible name is still open.
      Messaging; a few minutes' delay when it sleeps is fine; switch to Cloud Functions later for
      instant. Only notifications go through it: live meetings, votes and chair requests stay
      direct (Firestore, instant). Not built yet.
-     Finance (owner, 2026-10-27): requirements agreed so far; full design to agree before building,
-     after the owner sends last January's annual financial report.
+     Finance BUILT (2026-10-27, steps 1-2 of docs/FINANCE_DESIGN.md; owner agreed the design and
+     asked for the steps to be checked on the work branch and delivered in one or two versions):
+     - data/Finance.kt: Money (whole hundredths), FinanceAccount (opening on a date; held by the
+       bank: left out of the balance shown, never spending; cash; closed), FinanceSettings
+       (settings/finance: accounts, kinds ready-made and own, hidden kinds, approval rules per
+       type: on / from an amount / approvals needed; notOwn), FinanceEntry (organizations/{org}/
+       finance: in, out, transfer, refund; lines with kind, purpose, budget and budget line;
+       contact; reference; status approved / waiting / not approved; approvals), Contact
+       (contacts/{id}: name + detail + place, namesakes told apart), Budget (budgets/{id}: lines,
+       per person x days x each, moves between lines), FinanceMath (balances, income, spending
+       with refunds taken off, approval, spent per budget line, event report), FinanceSource.
+     - Permissions: finance.view, finance.record, finance.approve, finance.budget, finance.setup
+       (each includes view); feature "finance". Rules: entries that need approval can only be
+       saved waiting; approvals in one's own name, never on what one recorded when notOwn, as
+       many as the rule says; approved entries removed only by approvers; set-up needs
+       finance.setup; budgets need finance.budget. Rules tests added.
+     - ui/finance: Finance home (total in all accounts, this year's money in and out, waiting for
+       approval with "after what is waiting", accounts with balance and held), Money out / Money
+       in / Transfer forms (account, who from contacts with search and "someone new" with what
+       tells them apart, lines split by kind, event or project or budget and its line, reference,
+       note, "will wait for approval" said before saving), entry page (sentence, status,
+       approve / not approve with reason, change, record a refund, remove made by mistake),
+       entries with a filter (time, account, type, kind, who, approval), set-up (accounts, kinds,
+       approval rules, notOwn), budgets and event reports (planned / spent / left per line, moves
+       with reasons, report from entries: raised by whom, spent by kind with shares, surplus or
+       shortfall, budget vs spent; copy and share), Home tool and "Waiting for you" for approvers.
+     - Work-branch check: .github/workflows/check.yml tests and compiles next-build without
+       publishing; rules tests also run on next-build (deploy stays on main).
+     Next: step 3 requests, advances, claims; step 4 annual report and statements; step 5 import
+     of the old cash books; receipts (photo kept small in the database).
      - Universal and switchable: every way of paying is a setting each NGO turns on (one or
        several), like the meeting settings: requests approved before spending (rules: who
        approves, optional amount limits), advances (given, spent with receipts, settled, rest
