@@ -612,8 +612,9 @@ Working name "NGO Manager"; the final visible name is still open.
      - Named votes: who chose what is kept; a page showing it may come later if wanted.
      Noted for the next build (owner, 2026-10-27):
      - Minutes template, vote sentence: a new word [voted] for how many took part in the vote
-       (BVISM: "voted 5, of them 4 in favour"), next to [present]. Whether those who abstained
-       count as taking part: asked the owner.
+       (BVISM: "voted 5, of them 4 in favour"), next to [present]. [voted] = for + against;
+       abstentions are NOT counted in it (owner, 2026-10-27). Abstain stays as a choice
+       (present, took no side, recorded as abstained; [abstained] already exists).
      - Home "Coming up" lists meetings of groups one is IN, not groups one monitors: confirmed as
        wanted (owner, 2026-10-27).
      - Votes between options, not only for/against (owner, 2026-10-27): e.g. which of 2-3 teams
