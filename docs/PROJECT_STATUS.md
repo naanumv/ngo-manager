@@ -571,6 +571,17 @@ Working name "NGO Manager"; the final visible name is still open.
      a correction) with "Change this meeting" only for those allowed. Minutes template as a page
      of parts, each word with its meaning, "Insert a word" at the cursor, and typing "[" offers
      the fitting words under the box, announced. Clearer lines for recorders and sharing.
+     Noted for the next build (owner, 2026-10-27, agreed):
+     - Cancel a planned meeting (planner or chair, with a short reason): it stays, marked
+       Cancelled, so members know.
+     - "Remove, created by mistake" for a meeting: deletes it completely, only while it is a
+       notice not yet held or a held meeting still a draft (not sent for approval); the history
+       says who removed it. Approved minutes are never deleted (corrected and approved again).
+     - Going live (owner: no separate test organisation; BVISM's accounts, access, positions and
+       groups stay as set up): an owner-only "Clear test entries" before handing over, choosing
+       what to clear (meetings, activities, the members register...), with a confirmation;
+       details (history: cleared or kept with one line saying so; the rules' change for it) to
+       agree with the owner when it is built.
      STILL TO BUILD (Build B, second half): running a meeting live: only a chair starts it and
      chairs it; live attendance seen by the group; handing over the chair; votes on phones
      (named or secret, the group's usual set in its set-up); the end-of-meeting check.
