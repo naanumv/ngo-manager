@@ -625,6 +625,13 @@ Working name "NGO Manager"; the final visible name is still open.
        or "Choose between options" (options typed, each with who proposed it); those present
        pick one; result per option, most votes wins, a tie said as a tie. Easy to set up; its
        own sentence in the minutes template. Same for a recorded (not live) meeting.
+     - Bug (owner, 2026-10-27): inserting a word in a template sentence (from "Insert a word" or
+       the "[" suggestions) puts it in the right place, but the screen reader's cursor goes back
+       to the start, so in a long sentence one must move through it again. Likely cause: the
+       insert replaces the field's whole text (TextInput's update calls setText, and the cursor
+       is set afterwards with post), which the screen reader treats as a new text. Fix: insert
+       into the field's own text (Editable.replace at the cursor, as typing does), so the cursor
+       stays after the word; keep both ways of inserting working. Test on the phone.
      - Not voting is not a choice: those present who did not vote are known from who voted.
      Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
