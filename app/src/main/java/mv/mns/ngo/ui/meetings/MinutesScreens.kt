@@ -26,6 +26,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.InputFocus
+import mv.mns.ngo.ui.ChoiceButton
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Decision
 import mv.mns.ngo.data.Meeting
@@ -106,12 +112,13 @@ private fun partName(part: String): String = stringResource(when (part) {
 })
 
 /**
- * Setting up how a group's minutes are written: each part turned on or off, given its heading and
- * moved up or down; the title and how decisions are said; and a preview, written for a sample
- * meeting of the group's own people, under it as it changes.
+ * Setting up how a group's minutes are written, as a short page of its parts (owner, 2026-10-27,
+ * like the activity report): the parts and their order, the title, how decisions by vote and
+ * without a vote are said, and the words after a decision kept within the group; each part on its
+ * own page with only its own [words], what each means, and a preview; then the whole preview.
  */
 @Composable
-fun MinutesTemplatePage(
+fun MinutesTemplateArea(
     start: MinutesTemplate,
     groupName: String,
     /** A few of the group's people, for the preview. */
@@ -121,72 +128,190 @@ fun MinutesTemplatePage(
     onCancel: () -> Unit
 ) {
     var t by remember { mutableStateOf(start) }
-    fun move(index: Int, by: Int) {
-        val to = index + by
-        if (to !in t.parts.indices) return
-        t = t.copy(parts = t.parts.toMutableList().apply { add(to, removeAt(index)) })
-    }
+    var part by rememberSaveable { mutableStateOf<String?>(null) }
+    var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
     val sample = sampleMeeting(sampleNames)
-    Page(top = { Heading(stringResource(R.string.minutes_template_heading, groupName)) }) {
-        Text(stringResource(R.string.minutes_template_intro), style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
-        SectionTitle(stringResource(R.string.minutes_template_parts))
-        Section {
-            t.parts.forEachIndexed { index, part -> key(part.part) {
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                val name = partName(part.part)
-                CheckRow(name, null, part.on) { on -> t = t.copy(parts = t.parts.map { if (it.part == part.part) it.copy(on = on) else it }) }
-                if (part.on && part.part != MinutesTemplate.TITLE) {
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        TextInput(part.heading, { h -> t = t.copy(parts = t.parts.map { if (it.part == part.part) it.copy(heading = h) else it }) },
-                            stringResource(R.string.minutes_template_heading_for, name), kind = InputKind.Words)
+    val names = sample.present.associateWith { it } + sample.apologies.associateWith { it }
+    fun written(template: MinutesTemplate) = Minutes.write(template, sample, groupName, names, Dates::full, outside = false)
+    val titleWords = listOf("[group]" to stringResource(R.string.minutes_word_group), "[number]" to stringResource(R.string.minutes_word_number),
+        "[title]" to stringResource(R.string.minutes_word_title))
+    val voteWords = listOf("[proposer]" to stringResource(R.string.minutes_word_proposer), "[seconder]" to stringResource(R.string.minutes_word_seconder),
+        "[present]" to stringResource(R.string.minutes_word_present), "[for]" to stringResource(R.string.minutes_word_for),
+        "[against]" to stringResource(R.string.minutes_word_against), "[abstained]" to stringResource(R.string.minutes_word_abstained),
+        "[result]" to stringResource(R.string.minutes_word_result))
+    val byVote = sample.decisions.first()
+    val byAll = sample.decisions.last()
+
+    part?.let { open ->
+        val done = { backFrom = open; part = null }
+        BackHandler(onBack = done)
+        if (open == PART_PREVIEW) {
+            MinutesPage(stringResource(R.string.minutes_template_preview), written(t), null, onBack = done)
+            return
+        }
+        Page(top = { Heading(stringResource(templatePartTitle(open))) }) {
+            when (open) {
+                PART_PARTS -> {
+                    Text(stringResource(R.string.minutes_template_parts_help), style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    Section {
+                        t.parts.forEachIndexed { index, p -> key(p.part) {
+                            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            val name = partName(p.part)
+                            CheckRow(name, null, p.on) { on -> t = t.copy(parts = t.parts.map { if (it.part == p.part) it.copy(on = on) else it }) }
+                            if (p.on && p.part != MinutesTemplate.TITLE) {
+                                Column(Modifier.padding(horizontal = 16.dp)) {
+                                    TextInput(p.heading, { h -> t = t.copy(parts = t.parts.map { if (it.part == p.part) it.copy(heading = h) else it }) },
+                                        stringResource(R.string.minutes_template_heading_for, name), kind = InputKind.Words)
+                                }
+                            }
+                            val up = stringResource(R.string.minutes_template_up, name)
+                            val down = stringResource(R.string.minutes_template_down, name)
+                            fun move(by: Int) {
+                                val to = index + by
+                                if (to in t.parts.indices) t = t.copy(parts = t.parts.toMutableList().apply { add(to, removeAt(index)) })
+                            }
+                            Column(Modifier.padding(horizontal = 8.dp)) {
+                                if (index > 0) TextButton(onClick = { move(-1) }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = up }) {
+                                    Text(stringResource(R.string.minutes_template_up_short))
+                                }
+                                if (index < t.parts.size - 1) TextButton(onClick = { move(1) }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = down }) {
+                                    Text(stringResource(R.string.minutes_template_down_short))
+                                }
+                            }
+                        } }
                     }
                 }
-                val up = stringResource(R.string.minutes_template_up, name)
-                val down = stringResource(R.string.minutes_template_down, name)
-                Column(Modifier.padding(horizontal = 8.dp)) {
-                    if (index > 0) TextButton(onClick = { move(index, -1) }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = up }) {
-                        Text(stringResource(R.string.minutes_template_up_short))
+                PART_TITLE -> {
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            WordsInput(t.title, { t = t.copy(title = it) }, stringResource(R.string.minutes_template_title), titleWords)
+                        }
                     }
-                    if (index < t.parts.size - 1) TextButton(onClick = { move(index, 1) }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = down }) {
-                        Text(stringResource(R.string.minutes_template_down_short))
-                    }
+                    PartPreview(listOf(written(t).first()))
                 }
-            } }
-        }
-        SectionTitle(stringResource(R.string.minutes_template_sentences))
-        Text(stringResource(R.string.minutes_template_words, MinutesTemplate.WORDS.joinToString(", ")), style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
-        Section {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(t.title, { t = t.copy(title = it) }, stringResource(R.string.minutes_template_title))
-                TextInput(t.byVote, { t = t.copy(byVote = it) }, stringResource(R.string.minutes_template_by_vote), kind = InputKind.Lines)
-                TextInput(t.passed, { t = t.copy(passed = it) }, stringResource(R.string.minutes_template_passed))
-                TextInput(t.notPassed, { t = t.copy(notPassed = it) }, stringResource(R.string.minutes_template_not_passed))
-                TextInput(t.byAll, { t = t.copy(byAll = it) }, stringResource(R.string.minutes_template_by_all))
-                TextInput(t.byMost, { t = t.copy(byMost = it) }, stringResource(R.string.minutes_template_by_most))
-                TextInput(t.kept, { t = t.copy(kept = it) }, stringResource(R.string.minutes_template_kept))
+                PART_VOTE -> {
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            WordsInput(t.byVote, { t = t.copy(byVote = it) }, stringResource(R.string.minutes_template_by_vote), voteWords, lines = true)
+                            TextInput(t.passed, { t = t.copy(passed = it) }, stringResource(R.string.minutes_template_passed))
+                            TextInput(t.notPassed, { t = t.copy(notPassed = it) }, stringResource(R.string.minutes_template_not_passed))
+                        }
+                    }
+                    PartPreview(listOf("1. ${byVote.text}", Minutes.how(t, byVote, sample.present.size)))
+                }
+                PART_AGREED -> {
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TextInput(t.byAll, { t = t.copy(byAll = it) }, stringResource(R.string.minutes_template_by_all))
+                            TextInput(t.byMost, { t = t.copy(byMost = it) }, stringResource(R.string.minutes_template_by_most))
+                        }
+                    }
+                    PartPreview(listOf("2. ${byAll.text}", Minutes.how(t, byAll.copy(shared = true), sample.present.size),
+                        Minutes.how(t, byAll.copy(how = Decision.BY_MOST, shared = true), sample.present.size)))
+                }
+                else -> {
+                    Section {
+                        Column(Modifier.padding(16.dp)) {
+                            TextInput(t.kept, { t = t.copy(kept = it) }, stringResource(R.string.minutes_template_kept),
+                                help = stringResource(R.string.minutes_template_kept_help))
+                        }
+                    }
+                    PartPreview(listOf("2. ${byAll.text}", Minutes.how(t, byAll, sample.present.size) + " " + t.kept))
+                }
+            }
+            Button(onClick = done, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.group_part_done))
             }
         }
-        // What the minutes will look like, written for a sample meeting as the template changes.
-        SectionTitle(stringResource(R.string.minutes_template_preview))
-        Section {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Minutes.write(t, sample, groupName, sample.present.associateWith { it } + sample.apologies.associateWith { it },
-                    Dates::full, outside = false).forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            }
-        }
-        Button(onClick = { onDone(t) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.minutes_template_done))
-        }
-        OutlinedButton(onClick = onDefault, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.minutes_template_default))
-        }
-        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.cancel))
+        return
+    }
+
+    val openLabel = stringResource(R.string.org_open)
+    val rows = buildList {
+        add(ClassicRow.Line("intro", stringResource(R.string.minutes_template_intro)))
+        add(ClassicRow.Item(PART_PARTS, stringResource(R.string.minutes_template_parts), stringResource(R.string.minutes_template_parts_in_use,
+            t.parts.count { it.on }, t.parts.size), openLabel) { part = PART_PARTS })
+        add(ClassicRow.Item(PART_TITLE, stringResource(R.string.minutes_template_title), t.title, openLabel) { part = PART_TITLE })
+        add(ClassicRow.Item(PART_VOTE, stringResource(R.string.minutes_template_by_vote), t.byVote, openLabel) { part = PART_VOTE })
+        add(ClassicRow.Item(PART_AGREED, stringResource(R.string.minutes_template_agreed), "${t.byAll} ${t.byMost}", openLabel) { part = PART_AGREED })
+        add(ClassicRow.Item(PART_KEPT, stringResource(R.string.minutes_template_kept), t.kept, openLabel) { part = PART_KEPT })
+        add(ClassicRow.Item(PART_PREVIEW, stringResource(R.string.minutes_template_preview), null, openLabel) { part = PART_PREVIEW })
+        add(ClassicRow.Action("done", stringResource(R.string.minutes_template_done), ClassicRow.FILLED) { onDone(t) })
+        add(ClassicRow.Action("default", stringResource(R.string.minutes_template_default), onClick = onDefault))
+        add(ClassicRow.Action("cancel", stringResource(R.string.cancel), onClick = onCancel))
+    }
+    ClassicPage(top = { Heading(stringResource(R.string.minutes_template_heading, groupName)) }, rows = rows, focusId = backFrom)
+}
+
+/** How a part of the template reads, written for the sample meeting, under its boxes. */
+@Composable
+private fun PartPreview(lines: List<String>) {
+    SectionTitle(stringResource(R.string.minutes_template_preview))
+    Section {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
         }
     }
 }
+
+/**
+ * A sentence with [words] the app fills in. The words are never typed from memory: typing "["
+ * offers the words that fit right under the box (said as it appears, "3 words to insert", each
+ * reached by swiping, like Telegram's commands), and "Insert a word" lists them all with what
+ * each means; either puts the word where the cursor is.
+ */
+@Composable
+private fun WordsInput(value: String, onChange: (String) -> Unit, label: String, words: List<Pair<String, String>>, lines: Boolean = false) {
+    val context = LocalContext.current
+    val focus = remember { InputFocus() }
+    val cancel = stringResource(R.string.cancel)
+    val pick = stringResource(R.string.minutes_insert_word)
+    fun put(word: String, from: Int, to: Int) {
+        onChange(value.substring(0, from) + word + value.substring(to))
+        focus.putCursor(from + word.length)
+    }
+    TextInput(value, onChange, label, kind = if (lines) InputKind.Lines else InputKind.Text, focus = focus)
+    // A "[" not yet closed: the words starting with what is typed after it.
+    val open = value.lastIndexOf('[')
+    val typed = if (open >= 0 && value.indexOf(']', open) < 0) value.substring(open).takeWhile { !it.isWhitespace() } else null
+    val offered = typed?.let { t -> words.filter { it.first.startsWith(t, ignoreCase = true) } }.orEmpty()
+    if (typed != null && offered.isNotEmpty()) {
+        StatusText(pluralStringResource(R.plurals.minutes_words_offered, offered.size, offered.size), isError = false)
+        offered.forEach { (word, meaning) ->
+            TextButton(onClick = { put(word, open, open + typed.length) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .semantics { contentDescription = "$word: $meaning" }) {
+                Text("$word: $meaning")
+            }
+        }
+    }
+    ChoiceButton(pick, stringResource(R.string.minutes_insert_word_where), enabled = true, error = null, dropDown = true) {
+        android.app.AlertDialog.Builder(context)
+            .setTitle(pick)
+            .setItems(words.map { "${it.first}: ${it.second}" }.toTypedArray()) { _, which ->
+                val at = (focus.cursor() ?: value.length).coerceIn(0, value.length)
+                put(words[which].first, at, at)
+            }
+            .setNegativeButton(cancel, null)
+            .show()
+    }
+}
+
+/** The heading of a part of the template's set-up. */
+private fun templatePartTitle(part: String): Int = when (part) {
+    PART_PARTS -> R.string.minutes_template_parts
+    PART_TITLE -> R.string.minutes_template_title
+    PART_VOTE -> R.string.minutes_template_by_vote
+    PART_AGREED -> R.string.minutes_template_agreed
+    else -> R.string.minutes_template_kept
+}
+
+private const val PART_PARTS = "parts"
+private const val PART_TITLE = "title"
+private const val PART_VOTE = "vote"
+private const val PART_AGREED = "agreed"
+private const val PART_KEPT = "kept"
+private const val PART_PREVIEW = "preview"
 
 /** A sample meeting for the preview, with the group's own people where it has them. */
 @Composable

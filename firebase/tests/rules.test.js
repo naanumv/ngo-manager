@@ -586,6 +586,27 @@ describe("groups", () => {
       ...stamp(treasurer) }));
   });
 
+  it("a group's planners announce meetings not yet held; notices not yet out are seen only by planners and chairs", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email],
+        planners: ["gp_sec"], plannerEmails: [member.email], chairEmails: [treasurer.email], chairPositions: [] }));
+    });
+    const notice = (person, held) => ({ date: "2026-11-02", time: "20:30", held, present: [], decisions: [], status: "draft", ...stamp(person) });
+    // A planner announces a notice, without any permission; but cannot record a held meeting.
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m1`), notice(member, false)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m2`), notice(member, true)));
+    // Waiting for a chair: the planner writes it, the chair reads it; others in the organisation do not.
+    const waiting = { state: "waiting", date: "2026-11-02", meeting: { date: "2026-11-02", held: false } };
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/board/notices/n1`), { ...waiting, ...stamp(member) }));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/board/notices/n1`)));
+    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/groups/board/notices/n1`)));
+    await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/groups/board/notices/n1`)));
+    // A chair asks the planners for a meeting.
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/board/notices/n2`),
+      { state: "asked", date: "", meeting: { date: "", held: false }, ...stamp(treasurer) }));
+  });
+
   it("a group that needs no approval has its meetings approved as recorded", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

@@ -325,8 +325,32 @@ service cloud.firestore {
                 || get(accountPath(org)).data.get('position', '') in g.get('recorderPositions', []));
         }
 
-        // -- Meetings: recorded by those above; approved by those the group's set-up names; the
-        //    group's people ask for corrections before approval. --
+        // Who plans the group's meetings: those holding a place chosen for it; when none is chosen,
+        // those who record its meetings.
+        function plansMeetings() {
+          let g = groupAt(group);
+          return member(org) && featureOn(org, 'meetings.record')
+            && (myEmail() in g.get('plannerEmails', [])
+                || get(accountPath(org)).data.get('position', '') in g.get('plannerPositions', [])
+                || (g.get('planners', []).size() == 0 && recordsMeetings()));
+        }
+        // Who chairs its meetings (they approve notices and ask for meetings).
+        function chairsMeetings() {
+          let g = groupAt(group);
+          return member(org) && featureOn(org, 'meetings.record')
+            && (myEmail() in g.get('chairEmails', [])
+                || get(accountPath(org)).data.get('position', '') in g.get('chairPositions', []));
+        }
+
+        // -- Notices not yet out to the group: asked for by a chair, or waiting for a chair's
+        //    approval. Only its planners and chairs see them. --
+        match /notices/{notice} {
+          allow read, delete: if plansMeetings() || chairsMeetings();
+          allow create, update: if (plansMeetings() || chairsMeetings()) && stamped();
+        }
+
+        // -- Meetings: planned (notices) by its planners; recorded by those above; approved by
+        //    those the group's set-up names; the group's people ask for corrections before approval. --
         match /meetings/{meeting} {
           function validMeeting() {
             return request.resource.data.date is string && request.resource.data.present is list
@@ -362,9 +386,14 @@ service cloud.firestore {
               && after[after.size() - 1].byEmail == myEmail();
           }
           allow read: if featureOn(org, 'meetings.record') && seesWork();
-          allow create: if recordsMeetings() && validMeeting() && notApprovingByRecording() && stamped();
+          // A planner writes a notice of a meeting not yet held; recording it is for those who record.
+          function planning() {
+            return plansMeetings() && request.resource.data.held == false
+              && (resource == null || resource.data.get('held', true) == false);
+          }
+          allow create: if (recordsMeetings() || planning()) && validMeeting() && notApprovingByRecording() && stamped();
           allow update: if stamped()
-            && ((recordsMeetings() && validMeeting() && notApprovingByRecording())
+            && (((recordsMeetings() || planning()) && validMeeting() && notApprovingByRecording())
                 || (member(org) && featureOn(org, 'meetings.record') && inGroup(group) && (approving() || askingCorrection())));
           allow delete: if false;
         }

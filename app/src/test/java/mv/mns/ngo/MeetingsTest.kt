@@ -9,6 +9,7 @@ import mv.mns.ngo.data.GroupMeeting
 import mv.mns.ngo.data.GroupsSource
 import mv.mns.ngo.data.HomeMeetings
 import mv.mns.ngo.data.Meeting
+import mv.mns.ngo.data.MeetingNotice
 import mv.mns.ngo.data.Minutes
 import mv.mns.ngo.data.MinutesTemplate
 import mv.mns.ngo.data.TemplatePart
@@ -228,5 +229,25 @@ class MeetingsTest {
         assertEquals(Meeting.ONLINE, Meeting("m", "2026-10-26", link = "https://meet.google.com/x").whereKind)
         assertEquals(Meeting.BOTH, Meeting("m", "2026-10-26", place = "Office", link = "https://meet.google.com/x").whereKind)
         assertEquals(Meeting.ONLINE, Meeting("m", "2026-10-26", place = "Office", where = Meeting.ONLINE).whereKind)
+    }
+
+    @Test
+    fun aNoticeAnnouncedAsTheChairAskedNeedsNoApprovalAgain_butAChangeDoes() {
+        val asked = Meeting("m", "2026-11-02", time = "20:30", held = false, title = "Budget")
+        // What the chair left empty, the planner fills in freely.
+        assertTrue(MeetingNotice.keepsAsked(asked.copy(place = "Office", agenda = listOf("Budget 2027")), asked))
+        assertFalse(MeetingNotice.keepsAsked(asked.copy(time = "21:00"), asked))
+        assertFalse(MeetingNotice.keepsAsked(asked.copy(date = "2026-11-03"), asked))
+        // Nothing asked (a planner's own notice): it needs approval.
+        assertFalse(MeetingNotice.keepsAsked(asked, null))
+        // Only the date asked: any time will do.
+        assertTrue(MeetingNotice.keepsAsked(asked, Meeting("m", "2026-11-02", held = false)))
+    }
+
+    @Test
+    fun aNoticeKeepsWhatWasAskedAndWhoAskedAndPreparedIt() {
+        val n = MeetingNotice("m", MeetingNotice.WAITING, Meeting("m", "2026-11-02", time = "20:30", held = false, agenda = listOf("Budget")),
+            asked = Meeting("m", "2026-11-02", held = false), askedBy = "Hussain Shareef", preparedBy = "Ali Sameem")
+        assertEquals(n, MeetingsSource.readNotice("m", MeetingsSource.writeNotice(n)))
     }
 }

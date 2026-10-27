@@ -203,6 +203,40 @@ data class Quorum(val value: Int = 0, val percent: Boolean = true) {
     }
 }
 
+/**
+ * A meeting notice not yet out to the group (groups/{group}/notices/{id}): asked for by a chair
+ * ([ASKED]: what they asked is kept in [asked]) or prepared by a planner and waiting for a chair's
+ * approval ([WAITING]). Only the group's planners and chairs see it. Approved, or announced just as
+ * a chair asked, it becomes the meeting (same id), in the same step.
+ */
+data class MeetingNotice(
+    val id: String,
+    val state: String,
+    /** The notice as it stands (a meeting not yet held). */
+    val meeting: Meeting,
+    /** What the chair asked for, when a chair asked. */
+    val asked: Meeting? = null,
+    val askedBy: String = "",
+    val preparedBy: String = ""
+) {
+    companion object {
+        const val ASKED = "asked"
+        const val WAITING = "waiting"
+
+        /**
+         * Whether [planned] keeps everything a chair [asked] for: what they left empty the planner
+         * fills in freely; what they gave must stay as it was. Then it needs no approval again.
+         */
+        fun keepsAsked(planned: Meeting, asked: Meeting?): Boolean {
+            if (asked == null) return false
+            fun same(a: String, p: String) = a.isBlank() || a.trim() == p.trim()
+            return same(asked.date, planned.date) && same(asked.time, planned.time) && same(asked.title, planned.title) &&
+                same(asked.place, planned.place) && same(asked.link, planned.link) &&
+                (asked.agenda.isEmpty() || asked.agenda == planned.agenda)
+        }
+    }
+}
+
 /** A group's meeting, with the group's name, for Home (coming up, and latest). */
 data class GroupMeeting(val groupId: String, val groupName: String, val meeting: Meeting)
 
@@ -353,8 +387,69 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     /** A new meeting's id, made before saving so the page can keep it. */
     fun newId(orgId: String, groupId: String): String = meetings(orgId, groupId).document().id
 
+    private fun notices(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/notices")
+
+    /** Notices not yet out to the group, live: for its planners and chairs only. */
+    fun watchNotices(orgId: String, groupId: String): Flow<Result<List<MeetingNotice>>> = notices(orgId, groupId).watch { snapshot ->
+        snapshot.documents.map { readNotice(it.id, it.data.orEmpty()) }.sortedWith(compareBy({ it.meeting.date }, { it.meeting.time }))
+    }
+
+    /** Saves a notice not yet out (asked for by a chair, or waiting for a chair's approval), with a history entry. */
+    suspend fun saveNotice(orgId: String, group: Group, notice: MeetingNotice, actor: Actor): ActionResult = try {
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        db.batch()
+            .set(notices(orgId, group.id).document(notice.id), writeNotice(notice) + stamp(actor))
+            .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member",
+                if (notice.state == MeetingNotice.ASKED) "meeting.asked" else "meeting.notice_waiting", group.name, listOf(notice.meeting.date)))
+            .commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** Sends [meeting] out to the group as its notice; the notice it came from (if any) goes, in the same step. */
+    suspend fun announce(orgId: String, group: Group, meeting: Meeting, actor: Actor): ActionResult = try {
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        db.batch()
+            .set(meetings(orgId, group.id).document(meeting.id), write(meeting) + stamp(actor))
+            .delete(notices(orgId, group.id).document(meeting.id))
+            .set(db.collection("organizations/$orgId/auditLog").document(),
+                historyEntry(actor, "member", "meeting.announced", group.name, listOf(meeting.date)))
+            .commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** Drops a notice that will not go out (no longer needed). */
+    suspend fun dropNotice(orgId: String, group: Group, notice: MeetingNotice, actor: Actor): ActionResult = try {
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        db.batch()
+            .delete(notices(orgId, group.id).document(notice.id))
+            .set(db.collection("organizations/$orgId/auditLog").document(),
+                historyEntry(actor, "member", "meeting.notice_dropped", group.name, listOf(notice.meeting.date)))
+            .commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
     internal companion object {
         fun stamp(actor: Actor): Map<String, Any> = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+
+        fun writeNotice(n: MeetingNotice): Map<String, Any?> = mapOf(
+            "state" to n.state, "meeting" to write(n.meeting), "asked" to n.asked?.let { write(it) },
+            "askedBy" to n.askedBy, "preparedBy" to n.preparedBy,
+            // Kept flat for sorting and reading at a glance.
+            "date" to n.meeting.date)
+
+        fun readNotice(id: String, d: Map<String, Any?>): MeetingNotice {
+            @Suppress("UNCHECKED_CAST")
+            fun map(v: Any?) = (v as? Map<String, Any?>)
+            return MeetingNotice(id, d["state"] as? String ?: MeetingNotice.WAITING,
+                read(id, map(d["meeting"]).orEmpty()).copy(held = false), map(d["asked"])?.let { read(id, it).copy(held = false) },
+                d["askedBy"] as? String ?: "", d["preparedBy"] as? String ?: "")
+        }
 
         fun writeCorrection(c: Correction): Map<String, Any?> = mapOf("id" to c.id, "by" to c.by, "byEmail" to c.byEmail, "text" to c.text, "done" to c.done)
 

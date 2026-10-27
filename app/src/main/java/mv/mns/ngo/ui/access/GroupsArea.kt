@@ -251,10 +251,10 @@ internal fun meetingRights(group: Group, holding: List<OfficeHolder>, membership
     fun keysOf(places: List<String>) = (group.people.filter { it.position in places }.map { it.key } +
         holding.filter { it.positionId in places }.map { GroupPerson.keyFor(it.memberId, it.email, it.name) }).toSet()
     fun emailsOf(places: List<String>) = (group.placeEmails(places) + holding.filter { it.positionId in places }.map { it.email }).distinct()
-    val recordingPlaces = group.chairs + group.minuteTakers
-    val records = (membership.can(Permission.RecordMeetings.id) && group.includes(me)) ||
-        (membership.has(Feature.Meetings) && (email in emailsOf(recordingPlaces) || (membership.position != null && membership.position in recordingPlaces &&
-            membership.position in group.orgPositions)))
+    /** Whether this person holds one of [places] in the group (by a group position, or an organisation position it uses). */
+    fun holds(places: List<String>) = membership.has(Feature.Meetings) &&
+        (email in emailsOf(places) || (membership.position != null && membership.position in places && membership.position in group.orgPositions))
+    val records = (membership.can(Permission.RecordMeetings.id) && group.includes(me)) || holds(group.chairs + group.minuteTakers)
     val everyone = (group.emails + holding.map { it.email }).distinct()
     val approvers = when (group.approval) {
         Group.NO_APPROVAL -> emptyList()
@@ -264,6 +264,9 @@ internal fun meetingRights(group: Group, holding: List<OfficeHolder>, membership
     val myName = group.people.firstOrNull { it.email == email }?.name ?: holding.firstOrNull { it.email == email }?.name ?: email
     return MeetingRights(
         canRecord = records,
+        // Its planners plan; with none chosen, those who record plan too (as before planners existed).
+        canPlan = if (group.planners.isEmpty()) records else holds(group.planners),
+        isChair = holds(group.chairs),
         inGroup = group.includes(me),
         chairKeys = keysOf(group.chairs),
         approvers = approvers,

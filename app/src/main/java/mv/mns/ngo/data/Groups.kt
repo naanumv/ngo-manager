@@ -93,6 +93,16 @@ data class Group(
      */
     val chairs: List<String> = emptyList(),
     val minuteTakers: List<String> = emptyList(),
+    /**
+     * The places whose holders plan and announce its meetings (an organising secretary, a
+     * committee's leader). None chosen: those who record its meetings plan them too.
+     */
+    val planners: List<String> = emptyList(),
+    /**
+     * Whether a meeting notice needs a chair's approval before the group sees it. A chair may
+     * also ask the planners for a meeting; announced as asked, it needs no approval again.
+     */
+    val noticeApproval: Boolean = false,
     /** How its meetings are approved: by [MOST] of its people, by [NO_APPROVAL], or by the holder of a place. */
     val approval: String = MOST,
     /** How its minutes are written; null: the default. */
@@ -100,7 +110,7 @@ data class Group(
 ) {
     /** This group with [place] (a position gone from it) no longer chairing, taking minutes or approving. */
     fun withoutPlace(place: String): Group = copy(chairs = chairs - place, minuteTakers = minuteTakers - place,
-        approval = if (approval == place) MOST else approval)
+        planners = planners - place, approval = if (approval == place) MOST else approval)
 
     /** Emails of those in the group holding one of [places] by a group position added by hand. */
     fun placeEmails(places: List<String>): List<String> = people.filter { it.position in places }.mapNotNull { it.email }.distinct()
@@ -292,7 +302,8 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn,
             "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
             "meetingsAudience" to g.meetingsAudience,
-            "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "approval" to g.approval,
+            "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
+            "approval" to g.approval,
             "minutesTemplate" to g.minutesTemplate?.let { t -> mapOf(
                 "parts" to t.parts.map { mapOf("part" to it.part, "on" to it.on, "heading" to it.heading) },
                 "title" to t.title, "byVote" to t.byVote, "byAll" to t.byAll, "byMost" to t.byMost,
@@ -301,6 +312,9 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             // positions) and by organisation position.
             "recorders" to g.placeEmails(g.chairs + g.minuteTakers),
             "recorderPositions" to (g.chairs + g.minuteTakers).filter { it in g.orgPositions }.distinct(),
+            // Who plans its meetings, and who chairs them (they see notices waiting for approval).
+            "plannerEmails" to g.placeEmails(g.planners), "plannerPositions" to g.planners.filter { it in g.orgPositions },
+            "chairEmails" to g.placeEmails(g.chairs), "chairPositions" to g.chairs.filter { it in g.orgPositions },
             "past" to g.past.map {
                 mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
             },
@@ -339,6 +353,8 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 meetingsAudience = d["meetingsAudience"] as? String ?: Meeting.ONLY_GROUP,
                 chairs = strings(d["chairs"]),
                 minuteTakers = strings(d["minuteTakers"]),
+                planners = strings(d["planners"]),
+                noticeApproval = d["noticeApproval"] == true,
                 approval = d["approval"] as? String ?: Group.MOST,
                 minutesTemplate = (d["minutesTemplate"] as? Map<*, *>)?.let { t ->
                     fun text(k: String) = t[k] as? String ?: ""

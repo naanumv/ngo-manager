@@ -135,16 +135,22 @@ class GroupsTest {
                     busy = false, notice = null, onSave = { saved = it }, onCancel = {})
             }
         }
-        fun add() = compose.onNode(hasText("Add") and hasClickAction()).performScrollTo().performClick()
+        // A new group opens on its profile; Done goes back to the parts, where Add saves.
+        fun done() = compose.onNode(hasText("Done") and hasClickAction()).performScrollTo().performClick()
         compose.type("Group name", "executive committee")
-        add()
+        done()
+        compose.tapRow("Add")
+        // The name is wrong: its part opens again, with the reason on the field.
         assertEquals("There is already a group with this name.", compose.field("Group name").forScreenReaders().error)
         compose.type("Group name", "Class committee")
         compose.chooseFromDropDown("Set up by", "Executive committee")
+        done()
+        compose.tapRow("People and positions")
         compose.tickInDropDown("Add people", "Ali Hassan, ali@bvism.mv")
         compose.type("Someone from outside (name)", "Mariyam, teacher")
         compose.onNode(hasText("Add this person") and hasClickAction()).performScrollTo().performClick()
-        add()
+        done()
+        compose.tapRow("Add")
         assertEquals("Class committee", saved?.name)
         assertEquals("exec", saved?.parent)
         assertEquals(listOf("Ali Hassan", "Mariyam, teacher"), saved?.people?.map { it.name })
@@ -189,10 +195,13 @@ class GroupsTest {
     fun theGroupKeepsWhoRecordsItsMeetingsFlat_forTheDatabaseRules() {
         val g = Group("g", "Board", positions = listOf(GroupPosition("gp1", "Secretary")),
             people = listOf(GroupPerson("m:1", "Ali", "1", "ali@x.mv", "gp1"), GroupPerson("m:2", "Aminath", "2", "am@x.mv")),
-            orgPositions = listOf("raees"), chairs = listOf("raees"), minuteTakers = listOf("gp1"))
+            orgPositions = listOf("raees"), chairs = listOf("raees"), minuteTakers = listOf("gp1"), noticeApproval = true)
         val written = mv.mns.ngo.data.GroupsSource.write(g, emptyList())
         assertEquals(listOf("ali@x.mv"), written["recorders"])
         assertEquals(listOf("raees"), written["recorderPositions"])
+        // Nobody chosen to plan: none listed (those who record plan); chairs by position.
+        assertEquals(emptyList<String>(), written["plannerEmails"])
+        assertEquals(listOf("raees"), written["chairPositions"])
         assertEquals(g.copy(ancestors = emptyList()), mv.mns.ngo.data.GroupsSource.read("g", written))
     }
 }

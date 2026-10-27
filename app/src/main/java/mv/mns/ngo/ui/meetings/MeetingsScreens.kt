@@ -41,6 +41,7 @@ import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.FollowUp
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Meeting
+import mv.mns.ngo.data.MeetingNotice
 import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.SharedMeeting
 import mv.mns.ngo.data.messageForDatabaseError
@@ -108,6 +109,10 @@ data class MeetingRights(
     val canRecord: Boolean,
     /** In the group: reads its drafts and asks for corrections. */
     val inGroup: Boolean,
+    /** Plans and announces its meetings (its planners; none chosen: those who record). */
+    val canPlan: Boolean,
+    /** Chairs its meetings: approves notices and asks the planners for meetings. */
+    val isChair: Boolean,
     /** Keys of those who may chair; empty: anyone present. */
     val chairKeys: Set<String>,
     /** Who approves its meetings (emails), and how many must. */
@@ -120,9 +125,10 @@ data class MeetingRights(
 )
 
 /**
- * A group's meetings, for those who see its work: coming ones (notices) and held ones, the
- * follow-ups still open, and one meeting to plan, record, approve or read. [people] are who can be
- * marked present (key, name); [startMeeting]: a meeting to open at once (from Home).
+ * A group's meetings, for those who see its work: notices not yet out (for its planners and
+ * chairs), coming ones and held ones, the follow-ups still open, and one meeting to read, plan,
+ * record, approve or correct. [people] are who can be marked present (key, name); [startMeeting]:
+ * a meeting to open at once (from Home).
  */
 @Composable
 fun MeetingsArea(
@@ -137,8 +143,13 @@ fun MeetingsArea(
 ) {
     var state by remember { mutableStateOf<MeetingsList>(MeetingsList.Loading) }
     var reload by remember { mutableIntStateOf(0) }
+    var notices by remember { mutableStateOf<List<MeetingNotice>>(emptyList()) }
+    // What is open: a meeting (its page, or its form when [form] is set), or a notice not yet out.
     var open by remember { mutableStateOf<Meeting?>(null) }
+    var openNotice by remember { mutableStateOf<MeetingNotice?>(null) }
+    var form by remember { mutableStateOf<String?>(null) }
     var isNew by remember { mutableStateOf(false) }
+    var correcting by remember { mutableStateOf(false) }
     var returnTo by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -152,12 +163,16 @@ fun MeetingsArea(
             state = answer.fold({ MeetingsList.Loaded(it) }, { MeetingsList.Problem(messageForDatabaseError(it)) })
         }
     }
+    // Notices not yet out are for the planners and chairs only (the database rules agree).
+    LaunchedEffect(group.id, reload, rights.canPlan, rights.isChair) {
+        if (rights.canPlan || rights.isChair) source.watchNotices(orgId, group.id).collect { answer -> answer.getOrNull()?.let { notices = it } }
+    }
     val meetings = (state as? MeetingsList.Loaded)?.list.orEmpty()
     // The meeting asked for from Home, opened once the list has come.
     var pending by remember { mutableStateOf(startMeeting) }
     LaunchedEffect(state, pending) {
         val list = (state as? MeetingsList.Loaded)?.list ?: return@LaunchedEffect
-        pending?.let { id -> list.firstOrNull { it.id == id }?.let { isNew = false; open = it } }
+        pending?.let { id -> list.firstOrNull { it.id == id }?.let { isNew = false; form = null; open = it } }
         pending = null
     }
 
@@ -183,39 +198,100 @@ fun MeetingsArea(
         if (m.held && rights.noApproval) m = m.copy(status = Meeting.APPROVED)
         return m
     }
-    val close = { open?.let { returnTo = it.id }; open = null }
+    fun closeAll() { open?.let { returnTo = it.id }; openNotice?.let { returnTo = "n-${it.id}" }; open = null; openNotice = null; form = null; correcting = false }
 
-    open?.let { meeting ->
-        BackHandler(enabled = !busy, onBack = close)
-        // Once approved, those who do not record it read it as its minutes.
-        if (meeting.held && meeting.approved && !rights.canRecord) {
-            MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = close)
+    // A notice not yet out: its page (approve, change, drop) or its form.
+    openNotice?.let { n ->
+        if (form == null) {
+            BackHandler(enabled = !busy) { closeAll() }
+            NoticeView(n, group, rights, busy, notice,
+                onApprove = { act(R.string.meeting_announced, { source.announce(orgId, group, n.meeting, actor) }) { closeAll() } },
+                onChange = { notice = null; form = if (n.state == MeetingNotice.ASKED && rights.isChair && !rights.canPlan) FORM_ASK else FORM_PLAN },
+                onDrop = { act(R.string.meeting_notice_dropped, { source.dropNotice(orgId, group, n, actor) }) { closeAll() } },
+                onBack = { closeAll() })
             return
         }
-        key(meeting.id) {
-            MeetingPage(meeting, group, people, rights, !isNew, busy, notice,
+        BackHandler(enabled = !busy) { form = null }
+        key(n.id, form) {
+            val asking = form == FORM_ASK
+            // Announced as the chair asked, or by a chair, it needs no approval again.
+            MeetingPage(n.meeting, group, people, rights, form ?: FORM_PLAN,
+                stringResource(if (asking) R.string.meeting_ask_send else R.string.meeting_announce), busy, notice,
                 onSave = { edited ->
-                    val saved = prepared(edited, meeting)
-                    act(R.string.meeting_saved, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor) }) {
-                        returnTo = saved.id; open = null
+                    when {
+                        asking -> act(R.string.meeting_asked, { source.saveNotice(orgId, group, n.copy(meeting = edited, asked = edited), actor) }) { closeAll() }
+                        group.noticeApproval && !rights.isChair && !MeetingNotice.keepsAsked(edited, n.asked) ->
+                            act(R.string.meeting_notice_waiting, { source.saveNotice(orgId, group,
+                                n.copy(state = MeetingNotice.WAITING, meeting = edited, preparedBy = rights.myName), actor) }) { closeAll() }
+                        else -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor) }) { closeAll() }
                     }
                 },
-                onSend = { edited ->
+                onSend = null, minutesOf = { minutesOf(it, outside = false) }, onBack = { form = null })
+        }
+        return
+    }
+
+    open?.let { meeting ->
+        if (form == null) {
+            BackHandler(enabled = !busy) { closeAll() }
+            if (correcting) {
+                BackHandler { correcting = false }
+                CorrectionPage(group, busy, notice, onSend = { text ->
+                    act(R.string.meeting_correction_sent, { source.askCorrection(orgId, group, meeting.id, rights.myName, text, actor) }) { correcting = false }
+                }, onCancel = { correcting = false })
+                return
+            }
+            // Once approved, those who do not record it read it as its minutes.
+            if (meeting.held && meeting.approved && !rights.canRecord) {
+                MinutesPage(stringResource(R.string.meeting_heading, group.name), minutesOf(meeting, outside = false), null, onBack = { closeAll() })
+                return
+            }
+            MeetingView(meeting, group, people, rights, busy, notice,
+                minutes = { minutesOf(meeting, outside = false) },
+                onApprove = { act(R.string.meeting_approved_done, { source.approve(orgId, group, meeting.id, ::outsideOf, actor) }) { closeAll() } },
+                onCorrection = { notice = null; correcting = true },
+                onChange = if ((meeting.held && rights.canRecord) || (!meeting.held && (rights.canRecord || rights.canPlan))) ({
+                    notice = null; form = if (rights.canRecord) FORM_RECORD else FORM_PLAN
+                }) else null,
+                onBack = { closeAll() })
+            return
+        }
+        BackHandler(enabled = !busy) { if (isNew) closeAll() else form = null }
+        key(meeting.id, form) {
+            val planningNew = isNew && form == FORM_PLAN
+            // A new notice that needs a chair's approval waits for it; otherwise it goes out at once.
+            val needsApproval = planningNew && group.noticeApproval && !rights.isChair
+            MeetingPage(meeting, group, people, rights, form ?: FORM_RECORD,
+                stringResource(when {
+                    needsApproval -> R.string.meeting_send_to_chairs
+                    planningNew -> R.string.meeting_announce
+                    else -> R.string.access_save_button
+                }), busy, notice,
+                onSave = { edited ->
+                    when {
+                        needsApproval -> act(R.string.meeting_notice_waiting, { source.saveNotice(orgId, group,
+                            MeetingNotice(edited.id, MeetingNotice.WAITING, edited, preparedBy = rights.myName), actor) }) { closeAll() }
+                        planningNew -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor) }) { closeAll() }
+                        else -> {
+                            val saved = prepared(edited, meeting)
+                            act(R.string.meeting_saved, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor) }) {
+                                isNew = false; form = null; open = saved
+                            }
+                        }
+                    }
+                },
+                onSend = if (rights.noApproval) null else ({ edited ->
                     if (rights.approvers.isEmpty()) notice = Notice(R.string.meeting_no_approvers)
                     else {
                         val saved = prepared(edited, meeting).copy(status = Meeting.FOR_APPROVAL, approvers = rights.approvers,
                             approvalsNeeded = rights.approvalsNeeded, approvals = emptyList())
                         act(R.string.meeting_sent, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor) }) {
-                            isNew = false; open = saved
+                            isNew = false; form = null; open = saved
                         }
                     }
-                },
-                onApprove = { act(R.string.meeting_approved_done, { source.approve(orgId, group, meeting.id, ::outsideOf, actor) }) { returnTo = meeting.id; open = null } },
-                onCorrection = { text ->
-                    act(R.string.meeting_correction_sent, { source.askCorrection(orgId, group, meeting.id, rights.myName, text, actor) }) {}
-                },
+                }),
                 minutesOf = { minutesOf(it, outside = false) },
-                onBack = close)
+                onBack = { if (isNew) closeAll() else form = null })
         }
         return
     }
@@ -237,21 +313,45 @@ fun MeetingsArea(
             if (m.held && !m.approved) approvalWords(m) else null
         ).joinToString(". ")
         return ClassicRow.Item(m.id, listOf(m.number, Dates.shown(m.date), m.time, m.title).filter { it.isNotBlank() }.joinToString(", "),
-            detail.ifEmpty { null }, openLabel) { notice = null; isNew = false; open = m }
+            detail.ifEmpty { null }, openLabel) { notice = null; isNew = false; form = null; open = m }
     }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (rights.canRecord) {
+        if (rights.canPlan) {
             add(ClassicRow.Action("plan", stringResource(R.string.meeting_plan), ClassicRow.FILLED) {
-                notice = null; isNew = true
+                notice = null; isNew = true; form = FORM_PLAN
                 open = Meeting(source.newId(orgId, group.id), today, held = false, audience = group.meetingsAudience)
             })
+        }
+        // A chair who does not plan asks the planners for a meeting.
+        if (rights.isChair && !rights.canPlan) {
+            add(ClassicRow.Action("ask", stringResource(R.string.meeting_ask), ClassicRow.FILLED) {
+                notice = null
+                val id = source.newId(orgId, group.id)
+                openNotice = MeetingNotice(id, MeetingNotice.ASKED, Meeting(id, "", held = false, audience = group.meetingsAudience), askedBy = rights.myName)
+                form = FORM_ASK
+            })
+        }
+        if (rights.canRecord) {
             add(ClassicRow.Action("add", stringResource(R.string.meeting_add)) {
-                notice = null; isNew = true
+                notice = null; isNew = true; form = FORM_RECORD
                 open = Meeting(source.newId(orgId, group.id), today, present = people.map { it.first }, audience = group.meetingsAudience)
             })
         }
         quorumWords(group.quorum)?.let { add(ClassicRow.Line("quorum", it)) }
+        // Notices not yet out: asked for by a chair, or waiting for a chair's approval.
+        if (notices.isNotEmpty()) {
+            add(ClassicRow.Heading("h-notices", pluralStringResource(R.plurals.meeting_notices_count, notices.size, notices.size)))
+            notices.forEach { n ->
+                val m = n.meeting
+                add(ClassicRow.Item("n-${n.id}", listOfNotNull(m.date.ifBlank { null }?.let { Dates.shown(it) }, m.time.ifBlank { null },
+                    m.title.ifBlank { null }).joinToString(", ").ifEmpty { stringResource(R.string.meeting_untitled) },
+                    if (n.state == MeetingNotice.ASKED) stringResource(R.string.meeting_notice_asked_by, n.askedBy)
+                    else stringResource(R.string.meeting_notice_waiting_by, n.preparedBy), openLabel) {
+                    notice = null; form = null; openNotice = n
+                })
+            }
+        }
         when (val s = state) {
             MeetingsList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
             is MeetingsList.Problem -> {
@@ -273,7 +373,7 @@ fun MeetingsArea(
                     add(ClassicRow.Heading("h-follow", pluralStringResource(R.plurals.follow_ups_open, openFollowUps.size, openFollowUps.size)))
                     openFollowUps.forEach { (f, m) ->
                         add(ClassicRow.Item("f-${f.id}", followUpWords(f), stringResource(R.string.follow_up_from, Dates.shown(m.date)), openLabel) {
-                            notice = null; isNew = false; open = m
+                            notice = null; isNew = false; form = null; open = m
                         })
                     }
                 }
@@ -286,6 +386,172 @@ fun MeetingsArea(
     }
     ClassicPage(top = { Heading(stringResource(R.string.meetings_heading, group.name)) }, rows = rows, focusId = returnTo)
 }
+
+/**
+ * A meeting's page, the same for everyone who sees it: where it stands, when and where (with a
+ * button to join it online, named after the service), the agenda, and once held who came and the
+ * decisions; then what this person can do: read the minutes, approve them, ask for a correction,
+ * or change the meeting (only those allowed, so nothing changes by a touch).
+ */
+@Composable
+private fun MeetingView(
+    meeting: Meeting,
+    group: Group,
+    people: List<Pair<String, String>>,
+    rights: MeetingRights,
+    busy: Boolean,
+    notice: Notice?,
+    minutes: () -> List<String>,
+    onApprove: () -> Unit,
+    onCorrection: () -> Unit,
+    onChange: (() -> Unit)?,
+    onBack: () -> Unit
+) {
+    val uriHandler = LocalUriHandler.current
+    var reading by remember { mutableStateOf(false) }
+    if (reading) {
+        BackHandler { reading = false }
+        MinutesPage(stringResource(R.string.meeting_heading, group.name), minutes(),
+            if (meeting.approved) null else stringResource(R.string.minutes_draft_note), onBack = { reading = false })
+        return
+    }
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        if (meeting.held && !rights.noApproval) add(ClassicRow.Line("status", approvalWords(meeting)))
+        add(ClassicRow.Line("when", meetingWhen(meeting)))
+        meetingWhere(meeting)?.let { add(ClassicRow.Line("where", it)) }
+        // Join an online meeting from here, on whatever service it is.
+        meeting.joinLink?.takeIf { !meeting.held && meeting.whereKind != Meeting.IN_PERSON }?.let { url ->
+            add(ClassicRow.Action("join", stringResource(R.string.meeting_join_on, Minutes.serviceOf(url)), ClassicRow.FILLED) {
+                runCatching { uriHandler.openUri(url) }
+            })
+        }
+        if (meeting.agenda.isNotEmpty()) {
+            add(ClassicRow.Heading("h-agenda", stringResource(R.string.meeting_agenda)))
+            meeting.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("a$index", "${index + 1}. $item")) }
+        }
+        if (meeting.held) {
+            add(ClassicRow.Line("present", stringResource(R.string.meeting_present_count, meeting.present.count { k -> people.any { it.first == k } }, people.size)))
+            add(ClassicRow.Line("decisions", pluralStringResource(R.plurals.meeting_decisions_count, meeting.decisions.size, meeting.decisions.size)))
+            add(ClassicRow.Action("minutes", stringResource(R.string.meeting_read_minutes)) { reading = true })
+            if (meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals) {
+                add(ClassicRow.Action("approve", stringResource(R.string.meeting_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
+            }
+            if (meeting.corrections.isNotEmpty()) {
+                add(ClassicRow.Heading("h-corrections", pluralStringResource(R.plurals.meeting_corrections_count, meeting.corrections.size, meeting.corrections.size)))
+                meeting.corrections.forEach { c ->
+                    add(ClassicRow.Line("c-${c.id}", stringResource(R.string.meeting_correction_by, c.by, c.text) +
+                        if (c.done) " " + stringResource(R.string.meeting_correction_made) else ""))
+                }
+            }
+            if (rights.inGroup && !meeting.approved && !rights.noApproval) {
+                add(ClassicRow.Action("correct", stringResource(R.string.meeting_correction_ask), enabled = !busy, onClick = onCorrection))
+            }
+        }
+        onChange?.let { add(ClassicRow.Action("change", stringResource(R.string.meeting_change), enabled = !busy, onClick = it)) }
+        add(ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack))
+    }
+    ClassicPage(top = { Heading(stringResource(if (meeting.held) R.string.meeting_heading else R.string.meeting_plan_heading, group.name)) }, rows = rows)
+}
+
+/** "2026/03. 2 Nov 2026, 20:30 to 21:15. Special meeting. Official." */
+@Composable
+private fun meetingWhen(m: Meeting): String = listOfNotNull(
+    m.number.ifBlank { null },
+    listOfNotNull(m.date.ifBlank { null }?.let { Dates.shown(it) },
+        m.time.ifBlank { null }?.let { t -> m.endTime.ifBlank { null }?.let { stringResource(R.string.meeting_from_to, t, it) } ?: t }).joinToString(", ").ifEmpty { null },
+    m.title.ifBlank { null },
+    kindName(m.kind).takeIf { m.kind != Meeting.ORDINARY },
+    stringResource(if (m.official) R.string.meeting_official_yes else R.string.meeting_official_no)
+).joinToString(". ")
+
+/** "In person: The office", "Online: Google Meet", or both; null when not said. */
+@Composable
+private fun meetingWhere(m: Meeting): String? {
+    val online = m.joinLink?.let { Minutes.serviceOf(it) }
+    return listOfNotNull(
+        m.place.ifBlank { null }?.let { stringResource(R.string.meeting_where_place_is, it) },
+        online?.let { stringResource(R.string.meeting_where_online_is, it) }
+    ).joinToString(". ").ifEmpty { null }
+}
+
+/**
+ * A notice not yet out to the group, for its planners and chairs: asked for by a chair, or waiting
+ * for a chair's approval. A chair approves it (it goes out to the group), anyone here may change
+ * it, or drop it.
+ */
+@Composable
+private fun NoticeView(
+    n: MeetingNotice,
+    group: Group,
+    rights: MeetingRights,
+    busy: Boolean,
+    notice: Notice?,
+    onApprove: () -> Unit,
+    onChange: () -> Unit,
+    onDrop: () -> Unit,
+    onBack: () -> Unit
+) {
+    var dropping by remember { mutableStateOf(false) }
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        add(ClassicRow.Line("state", if (n.state == MeetingNotice.ASKED) stringResource(R.string.meeting_notice_asked_by, n.askedBy)
+            else stringResource(R.string.meeting_notice_waiting_by, n.preparedBy)))
+        add(ClassicRow.Line("when", meetingWhen(n.meeting)))
+        meetingWhere(n.meeting)?.let { add(ClassicRow.Line("where", it)) }
+        if (n.meeting.agenda.isNotEmpty()) {
+            add(ClassicRow.Heading("h-agenda", stringResource(R.string.meeting_agenda)))
+            n.meeting.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("a$index", "${index + 1}. $item")) }
+        }
+        // A chair approves what a planner prepared; it then goes out to the group.
+        if (n.state == MeetingNotice.WAITING && rights.isChair) {
+            add(ClassicRow.Action("approve", stringResource(R.string.meeting_notice_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
+        }
+        add(ClassicRow.Action("change", stringResource(if (n.state == MeetingNotice.ASKED && rights.canPlan) R.string.meeting_notice_plan
+            else R.string.meeting_change), enabled = !busy, onClick = onChange))
+        if (!dropping) {
+            add(ClassicRow.Action("drop", stringResource(R.string.meeting_notice_drop), enabled = !busy) { dropping = true })
+        } else {
+            add(ClassicRow.Line("drop-confirm", stringResource(R.string.meeting_notice_drop_confirm), error = true, live = true))
+            add(ClassicRow.Action("drop-yes", stringResource(R.string.meeting_notice_drop_yes), ClassicRow.DANGER, enabled = !busy, onClick = onDrop))
+            add(ClassicRow.Action("drop-no", stringResource(R.string.cancel)) { dropping = false })
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack))
+    }
+    ClassicPage(top = { Heading(stringResource(R.string.meeting_notice_heading, group.name)) }, rows = rows)
+}
+
+/** Asking for a correction to a meeting not yet approved, in one's own name. */
+@Composable
+private fun CorrectionPage(group: Group, busy: Boolean, notice: Notice?, onSend: (String) -> Unit, onCancel: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    Page(top = { Heading(stringResource(R.string.meeting_correction_ask)) }) {
+        notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
+        Section {
+            Column(Modifier.padding(16.dp)) {
+                TextInput(text, { text = it }, stringResource(R.string.meeting_correction), kind = InputKind.Lines,
+                    help = stringResource(R.string.meeting_correction_help), enabled = !busy)
+            }
+        }
+        Button(onClick = { if (text.isNotBlank()) onSend(text.trim()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.meeting_correction_send))
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
+    }
+}
+
+/** What a meeting's form is for: a notice, a chair asking for a meeting, or recording it. */
+private const val FORM_PLAN = "plan"
+private const val FORM_ASK = "ask"
+private const val FORM_RECORD = "record"
 
 /** "By vote: 7 for, 2 against, 1 abstained. Passed." and the like, for a decision on the meeting page. */
 @Composable
@@ -301,10 +567,11 @@ private fun decisionWords(d: Decision): String = when (d.how) {
 }
 
 /**
- * One meeting: kind, when and where, the agenda; once held, who was there (late, apologies), who
- * chaired, the decisions and how each was reached, notes and what is to be followed up; and where
- * it stands: a draft, waiting for approval (with corrections asked for), or approved. Read-only
- * for those who do not record meetings.
+ * A meeting's form ("Change this meeting"): kind, when and where, the agenda; once held, who was
+ * there (late, apologies), who chaired, the decisions and how each was reached, notes and what is
+ * to be followed up. [mode]: [FORM_PLAN] a notice (a meeting not yet held), [FORM_ASK] a chair
+ * asking the planners for a meeting (everything optional), or [FORM_RECORD] recording it.
+ * [saveLabel] says what saving does; [onSend], when given, sends the minutes for approval.
  */
 @Composable
 private fun MeetingPage(
@@ -312,19 +579,17 @@ private fun MeetingPage(
     group: Group,
     people: List<Pair<String, String>>,
     rights: MeetingRights,
-    /** Already saved (not a meeting being added): only then can it be approved or corrected. */
-    saved: Boolean,
+    mode: String,
+    saveLabel: String,
     busy: Boolean,
     notice: Notice?,
     onSave: (Meeting) -> Unit,
-    onSend: (Meeting) -> Unit,
-    onApprove: () -> Unit,
-    onCorrection: (String) -> Unit,
+    onSend: ((Meeting) -> Unit)?,
     /** The minutes of the meeting as it stands on the page, for the group. */
     minutesOf: (Meeting) -> List<String>,
     onBack: () -> Unit
 ) {
-    val canRecord = rights.canRecord
+    val recording = mode == FORM_RECORD
     var kind by rememberSaveable { mutableStateOf(meeting.kind) }
     var held by rememberSaveable { mutableStateOf(meeting.held) }
     var date by rememberSaveable { mutableStateOf(meeting.date) }
@@ -354,13 +619,11 @@ private fun MeetingPage(
     var where by rememberSaveable { mutableStateOf(meeting.whereKind) }
     var timeError by remember { mutableStateOf(false) }
     var audience by rememberSaveable { mutableStateOf(meeting.audience) }
-    var correction by rememberSaveable { mutableStateOf("") }
     // Reading the minutes as they will be, without leaving this page (nothing typed is lost).
     var reading by rememberSaveable { mutableStateOf(false) }
     var agendaError by remember { mutableStateOf(false) }
     val agendaFocus = remember { InputFocus() }
-    val uriHandler = LocalUriHandler.current
-    val edit = canRecord && !busy
+    val edit = !busy
     val presentPeople = people.filter { it.first in present }
 
     /** The meeting as it stands on this page. */
@@ -373,10 +636,13 @@ private fun MeetingPage(
         official = official, where = where, place = if (where == Meeting.ONLINE) "" else place.trim(),
         link = if (where == Meeting.IN_PERSON) "" else link.trim(), audience = if (official) audience else Meeting.ONLY_GROUP,
         total = if (held) people.size else 0)
-    /** Saves (or sends) what is on the page: a meeting is called for a time, and an official one with its agenda. */
+    /**
+     * Saves (or sends) what is on the page: a meeting is called for a time, and an official one with
+     * its agenda; a chair asking may leave everything to the planners.
+     */
     fun checked(then: (Meeting) -> Unit) {
-        timeError = !held && time.isBlank()
-        agendaError = official && !held && Meeting.lines(agenda).isEmpty()
+        timeError = mode != FORM_ASK && !held && time.isBlank()
+        agendaError = mode != FORM_ASK && official && !held && Meeting.lines(agenda).isEmpty()
         when {
             agendaError -> agendaFocus.request()
             !timeError -> then(current())
@@ -404,29 +670,22 @@ private fun MeetingPage(
         return
     }
 
-    Page(top = { Heading(stringResource(if (held) R.string.meeting_heading else R.string.meeting_plan_heading, group.name)) }) {
+    Page(top = { Heading(stringResource(when {
+        mode == FORM_ASK -> R.string.meeting_ask_heading
+        held -> R.string.meeting_heading
+        else -> R.string.meeting_plan_heading
+    }, group.name)) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
-        // Where a held meeting stands, and what this person can do about it now.
-        if (saved && meeting.held && !rights.noApproval) {
-            StatusText(approvalWords(meeting), isError = false, Modifier.padding(horizontal = 4.dp))
+        if (mode == FORM_ASK) {
+            Text(stringResource(R.string.meeting_ask_help), style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         }
         if (held) {
             OutlinedButton(onClick = { reading = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.meeting_read_minutes))
-            }
-        }
-        if (meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals) {
-            Button(onClick = onApprove, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.meeting_approve))
-            }
-        }
-        // A meeting online: one button to join it, whatever service it is on.
-        meeting.copy(link = link).joinLink?.takeIf { where != Meeting.IN_PERSON }?.let { url ->
-            Button(onClick = { runCatching { uriHandler.openUri(url) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.meeting_join))
             }
         }
         Section {
@@ -441,7 +700,7 @@ private fun MeetingPage(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DropDownChoice(stringResource(R.string.meeting_kind), Meeting.KINDS.map { it to kindName(it) }, kind, edit) { kind = it }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DateChoice(stringResource(R.string.meeting_date), date, enabled = edit) { if (it != null) date = it }
+            DateChoice(stringResource(R.string.meeting_date), date.ifEmpty { null }, enabled = edit) { if (it != null) date = it }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // Picked on the clock; a meeting is called for a time.
             TimeChoice(stringResource(if (held) R.string.meeting_began else R.string.meeting_time), time.ifBlank { null }, edit,
@@ -463,7 +722,7 @@ private fun MeetingPage(
                     TextInput(link, { link = it }, stringResource(R.string.meeting_link), kind = InputKind.Link,
                         help = stringResource(R.string.meeting_link_help), enabled = edit)
                 }
-                if (official) {
+                if (official && recording) {
                     TextInput(number, { number = it }, stringResource(R.string.meeting_number),
                         help = stringResource(R.string.meeting_number_help), enabled = edit)
                 }
@@ -473,8 +732,10 @@ private fun MeetingPage(
                     error = if (agendaError) stringResource(R.string.error_meeting_agenda) else null,
                     help = stringResource(R.string.meeting_lines_help), enabled = edit, focus = agendaFocus)
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CheckRow(stringResource(R.string.meeting_held), stringResource(R.string.meeting_held_help), held, edit) { held = it }
+            if (recording) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.meeting_held), stringResource(R.string.meeting_held_help), held, edit) { held = it }
+            }
             // Only an official meeting is shared; the line under the choice says what it does.
             if (official) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -539,7 +800,7 @@ private fun MeetingPage(
                     }
                 } }
             }
-            if (canRecord) {
+            if (recording) {
                 OutlinedButton(onClick = { editingDecision = Decision(Decision.newId(), "") }, enabled = edit,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.decision_add)) }
             }
@@ -598,29 +859,17 @@ private fun MeetingPage(
                     } }
                 }
             }
-            if (rights.inGroup && saved && meeting.held && !meeting.approved && !rights.noApproval) {
-                Section {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextInput(correction, { correction = it }, stringResource(R.string.meeting_correction), kind = InputKind.Lines,
-                            help = stringResource(R.string.meeting_correction_help), enabled = !busy)
-                        OutlinedButton(onClick = { if (correction.isNotBlank()) { onCorrection(correction); correction = "" } }, enabled = !busy,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.meeting_correction_send)) }
-                    }
-                }
-            }
         }
-        if (canRecord) {
-            Button(onClick = { checked(onSave) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.access_save_button))
-            }
-            if (held && meeting.status == Meeting.DRAFT && !rights.noApproval) {
-                OutlinedButton(onClick = { checked(onSend) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.meeting_send))
-                }
+        Button(onClick = { checked(onSave) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(saveLabel)
+        }
+        if (onSend != null && held && meeting.status == Meeting.DRAFT) {
+            OutlinedButton(onClick = { checked(onSend) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.meeting_send))
             }
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.meeting_back))
+            Text(stringResource(R.string.cancel))
         }
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -146,7 +147,7 @@ fun GroupPage(
     orgPositions: List<Position> = emptyList(),
     holders: List<OfficeHolder> = emptyList(),
     today: String = Conditions.today(),
-    /** Whether the organisation has Meetings (then how they are shared is set here). */
+    /** Whether the organisation has Meetings (then how they run is set here). */
     meetingsOn: Boolean = false,
     /** Those who held the group's organisation positions before, with dates. */
     positionPast: List<PastPerson> = emptyList()
@@ -161,6 +162,18 @@ fun GroupPage(
     val reach = limit(draft.parent)
     val limitReason = stringResource(R.string.group_limit_reason)
     var editingTemplate by rememberSaveable { mutableStateOf(false) }
+    // The part of the set-up open (null: the short page of parts). A new group starts with its profile.
+    var part by rememberSaveable { mutableStateOf(if (existing == null) PART_PROFILE else null) }
+    // Coming back from a part, focus returns to it.
+    var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    // Kept apart from the number, so clearing the number while typing does not hide the box.
+    var quorumKind by rememberSaveable { mutableStateOf(when {
+        draft.quorum.value <= 0 -> ""
+        draft.quorum.percent -> "percent"
+        else -> "number"
+    }) }
+    // The places someone holds in the group: its own positions and the organisation's it uses.
+    val places = draft.positions.map { it.id to it.name } + orgPositions.filter { it.id in draft.orgPositions }.map { it.id to it.name }
 
     if (editingTemplate) {
         BackHandler { editingTemplate = false }
@@ -168,7 +181,7 @@ fun GroupPage(
         val sampleNames = draft.people.map { it.name } + draft.byPosition(holders).map { it.name }
         // Left as the default, it stays the default (and follows the app's language).
         val default = mv.mns.ngo.ui.meetings.defaultMinutesTemplate()
-        mv.mns.ngo.ui.meetings.MinutesTemplatePage(mv.mns.ngo.ui.meetings.minutesTemplateOf(draft.minutesTemplate),
+        mv.mns.ngo.ui.meetings.MinutesTemplateArea(mv.mns.ngo.ui.meetings.minutesTemplateOf(draft.minutesTemplate),
             draft.name.ifBlank { stringResource(R.string.groups_add) }, sampleNames,
             onDone = { draft = draft.copy(minutesTemplate = it.takeIf { t -> t != default }); editingTemplate = false },
             onDefault = { draft = draft.copy(minutesTemplate = null); editingTemplate = false },
@@ -199,296 +212,355 @@ fun GroupPage(
             all.any { it.id != draft.id && it.name.trim().equals(draft.name.trim(), ignoreCase = true) } -> R.string.error_group_exists
             else -> null
         }
-        if (nameError != null) nameFocus.request() else onSave(draft.copy(name = draft.name.trim(), purpose = draft.purpose.trim()))
+        // A name to fix: its part opens, with the field said and focused.
+        if (nameError != null) part = PART_PROFILE else onSave(draft.copy(name = draft.name.trim(), purpose = draft.purpose.trim()))
     }
     val edit = !busy
 
-    Page {
-        Heading(existing?.name ?: stringResource(R.string.groups_add))
-        when {
-            busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
-            notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
-        }
-        if (draft.closed) StatusText(stringResource(R.string.group_closed_note), isError = false, Modifier.padding(horizontal = 4.dp))
-        Section {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(draft.name, { draft = draft.copy(name = it); nameError = null }, stringResource(R.string.group_name),
-                    error = nameError?.let { stringResource(it) }, help = stringResource(R.string.group_name_help), enabled = edit, focus = nameFocus)
-                TextInput(draft.purpose, { draft = draft.copy(purpose = it) }, stringResource(R.string.group_description),
-                    kind = InputKind.Lines, help = stringResource(R.string.group_description_help), enabled = edit)
-            }
-        }
-        Section {
-            DropDownChoice(
-                stringResource(R.string.group_above),
-                (if (topAllowed || draft.parent == null) listOf("" to stringResource(R.string.group_above_none)) else emptyList()) +
-                    aboveOptions.map { it.id to it.name },
-                draft.parent.orEmpty(),
-                enabled = edit
-            ) { draft = draft.copy(parent = it.ifEmpty { null }) }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CheckRow(stringResource(R.string.group_temporary_title), stringResource(R.string.group_temporary_help), draft.temporary, edit) {
-                draft = draft.copy(temporary = it, endsOn = if (it) draft.endsOn else "")
-            }
-            if (draft.temporary) {
-                DateChoice(stringResource(R.string.group_ends_on), draft.endsOn.ifEmpty { null }, enabled = edit) { draft = draft.copy(endsOn = it.orEmpty()) }
-            }
-        }
-
-        // Everyone in the organisation (a General Assembly), and how many must be present.
-        Section {
-            CheckRow(stringResource(R.string.group_all_members_title), stringResource(R.string.group_all_members_help), draft.allMembers, edit) {
-                draft = draft.copy(allMembers = it)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            // Kept apart from the number, so clearing the number while typing does not hide the box.
-            var quorumKind by rememberSaveable { mutableStateOf(when {
-                draft.quorum.value <= 0 -> ""
-                draft.quorum.percent -> "percent"
-                else -> "number"
-            }) }
-            DropDownChoice(stringResource(R.string.group_quorum), listOf("" to stringResource(R.string.group_quorum_none),
-                "percent" to stringResource(R.string.group_quorum_percent), "number" to stringResource(R.string.group_quorum_number)),
-                quorumKind, edit) { kind ->
-                quorumKind = kind
-                draft = draft.copy(quorum = when (kind) {
-                    "" -> mv.mns.ngo.data.Quorum()
-                    "percent" -> mv.mns.ngo.data.Quorum(draft.quorum.value.takeIf { it > 0 } ?: 50, percent = true)
-                    else -> mv.mns.ngo.data.Quorum(draft.quorum.value.takeIf { it > 0 } ?: 1, percent = false)
-                })
-            }
-            if (quorumKind.isNotEmpty()) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    TextInput(draft.quorum.value.takeIf { it > 0 }?.toString().orEmpty(), { typed ->
-                        draft = draft.copy(quorum = draft.quorum.copy(value = typed.filter { it.isDigit() }.take(4).toIntOrNull() ?: 0))
-                    }, stringResource(if (draft.quorum.percent) R.string.group_quorum_percent_value else R.string.group_quorum_number_value),
-                        kind = InputKind.Number, enabled = edit)
-                }
-            }
-        }
-        if (!draft.allMembers) {
-            // Who is in it (added and by position), then those added, each with a drop-down for their
-            // position in the group (or taking them out).
-            val count = draft.people.size + draft.byPosition(holders).size
-            SectionTitle(pluralStringResource(R.plurals.group_people_count, count, count))
-            Section {
-                if (draft.people.isEmpty()) {
-                    Text(stringResource(if (count > 0) R.string.group_people_by_position_only else R.string.group_people_empty),
-                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
-                }
-                draft.people.sortedBy { it.name.lowercase() }.forEachIndexed { index, person -> key(person.key) {
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    DropDownChoice(
-                        listOfNotNull(person.name, person.email?.takeIf { it != person.name }).joinToString(", "),
-                        listOf("" to stringResource(R.string.group_no_position)) + draft.positions.map { it.id to it.name } +
-                            listOf(REMOVE to stringResource(R.string.group_take_out)),
-                        person.position.orEmpty(),
-                        enabled = edit
-                    ) { chosen ->
-                        // Taken out, they are kept among the past people, with their dates.
-                        draft = if (chosen == REMOVE) draft.without(person, today)
-                        else draft.copy(people = draft.people.map { if (it.key == person.key) it.copy(position = chosen.ifEmpty { null }) else it })
+    part?.let { open ->
+        val done = { backFrom = open; part = null }
+        BackHandler(onBack = done)
+        Page(top = { Heading(stringResource(partTitle(open))) }) {
+            when (open) {
+                PART_PROFILE -> {
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TextInput(draft.name, { draft = draft.copy(name = it); nameError = null }, stringResource(R.string.group_name),
+                                error = nameError?.let { stringResource(it) }, help = stringResource(R.string.group_name_help), enabled = edit, focus = nameFocus)
+                            TextInput(draft.purpose, { draft = draft.copy(purpose = it) }, stringResource(R.string.group_description),
+                                kind = InputKind.Lines, help = stringResource(R.string.group_description_help), enabled = edit)
+                        }
                     }
-                } }
-            }
-            val notIn = people.filter { c -> draft.people.none { it.key == c.key } }
-            if (notIn.isNotEmpty()) {
-                Section {
-                    MultiDropDownChoice(stringResource(R.string.group_add_people), notIn.map { it.key to it.words }, emptySet(), enabled = edit) { picked ->
-                        draft = draft.copy(people = draft.people + notIn.filter { it.key in picked }
-                            .map { GroupPerson(it.key, it.name, it.memberId, it.email, since = today) })
+                    LaunchedEffect(nameError) { if (nameError != null) nameFocus.request() }
+                    Section {
+                        DropDownChoice(
+                            stringResource(R.string.group_above),
+                            (if (topAllowed || draft.parent == null) listOf("" to stringResource(R.string.group_above_none)) else emptyList()) +
+                                aboveOptions.map { it.id to it.name },
+                            draft.parent.orEmpty(),
+                            enabled = edit
+                        ) { draft = draft.copy(parent = it.ifEmpty { null }) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        CheckRow(stringResource(R.string.group_temporary_title), stringResource(R.string.group_temporary_help), draft.temporary, edit) {
+                            draft = draft.copy(temporary = it, endsOn = if (it) draft.endsOn else "")
+                        }
+                        if (draft.temporary) {
+                            DateChoice(stringResource(R.string.group_ends_on), draft.endsOn.ifEmpty { null }, enabled = edit) { draft = draft.copy(endsOn = it.orEmpty()) }
+                        }
                     }
-                }
-            }
-            Section {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextInput(outsideName, { outsideName = it }, stringResource(R.string.group_add_outside),
-                        kind = InputKind.Words, help = stringResource(R.string.group_add_outside_help), enabled = edit)
-                    OutlinedButton(
-                        onClick = {
-                            val name = outsideName.trim()
-                            if (name.isNotEmpty()) {
-                                val key = GroupPerson.keyFor(null, null, name)
-                                if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name, since = today))
-                                outsideName = ""
+                    // Everyone in the organisation (a General Assembly), and how many must be present.
+                    Section {
+                        CheckRow(stringResource(R.string.group_all_members_title), stringResource(R.string.group_all_members_help), draft.allMembers, edit) {
+                            draft = draft.copy(allMembers = it)
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropDownChoice(stringResource(R.string.group_quorum), listOf("" to stringResource(R.string.group_quorum_none),
+                            "percent" to stringResource(R.string.group_quorum_percent), "number" to stringResource(R.string.group_quorum_number)),
+                            quorumKind, edit) { kind ->
+                            quorumKind = kind
+                            draft = draft.copy(quorum = when (kind) {
+                                "" -> mv.mns.ngo.data.Quorum()
+                                "percent" -> mv.mns.ngo.data.Quorum(draft.quorum.value.takeIf { it > 0 } ?: 50, percent = true)
+                                else -> mv.mns.ngo.data.Quorum(draft.quorum.value.takeIf { it > 0 } ?: 1, percent = false)
+                            })
+                        }
+                        if (quorumKind.isNotEmpty()) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                TextInput(draft.quorum.value.takeIf { it > 0 }?.toString().orEmpty(), { typed ->
+                                    draft = draft.copy(quorum = draft.quorum.copy(value = typed.filter { it.isDigit() }.take(4).toIntOrNull() ?: 0))
+                                }, stringResource(if (draft.quorum.percent) R.string.group_quorum_percent_value else R.string.group_quorum_number_value),
+                                    kind = InputKind.Number, enabled = edit)
                             }
-                        },
-                        enabled = edit,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                    ) { Text(stringResource(R.string.group_add_outside_button)) }
-                }
-            }
-        }
-
-        // The organisation's own positions this group uses: whoever holds one is in the group by it.
-        val usedOrgPositions = orgPositions.filter { it.id in draft.orgPositions }
-        if (orgPositions.isNotEmpty() || usedOrgPositions.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.group_org_positions_heading))
-            Section {
-                MultiDropDownChoice(stringResource(R.string.group_org_positions), orgPositions.map { it.id to it.name },
-                    draft.orgPositions.toSet(), enabled = edit) { picked ->
-                    val kept = orgPositions.map { it.id }.filter { it in picked }
-                    draft = (draft.orgPositions - kept.toSet()).fold(draft.copy(orgPositions = kept)) { g, gone -> g.withoutPlace(gone) }
-                }
-                usedOrgPositions.forEach { position -> key(position.id) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    val names = holders.filter { it.positionId == position.id }.map { it.name }
-                    Text(stringResource(R.string.group_by_position, position.name,
-                        if (names.isEmpty()) stringResource(R.string.group_position_empty) else names.joinToString(", ")),
-                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
-                } }
-            }
-        }
-
-        // Positions in the group: each opens its own page (name and what it can do).
-        SectionTitle(stringResource(R.string.group_positions_heading))
-        Section {
-            if (draft.positions.isEmpty()) {
-                Text(stringResource(R.string.group_positions_none), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
-            }
-            draft.positions.forEachIndexed { index, position -> key(position.id) {
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                val holding = draft.people.filter { it.position == position.id }.map { it.name }
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                        .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button) { editingPosition = position }
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Text(position.name, style = MaterialTheme.typography.titleMedium)
-                    Text(listOf(
-                        if (holding.isEmpty()) stringResource(R.string.group_position_empty) else holding.joinToString(", "),
-                        permissionsWords(position.permissions)
-                    ).joinToString(". "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } }
-        }
-        OutlinedButton(onClick = { editingPosition = GroupPosition(GroupPosition.newId(), "") }, enabled = edit,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_position_add)) }
-
-        // In the app: often nothing, as a committee is people; positions may still give something.
-        SectionTitle(stringResource(R.string.group_permissions_heading))
-        Text(stringResource(R.string.group_permissions_help), style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
-        PermissionChecks(draft.permissions, enabled = edit, limit = reach, limitReason = limitReason) {
-            draft = draft.copy(permissions = Permission.withIncluded(it))
-        }
-
-        // Terms: who served when stays on record (the annual report asks for changes to committees).
-        SectionTitle(stringResource(R.string.group_term_heading))
-        Section {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (draft.termStartedOn.isEmpty()) stringResource(R.string.group_term_none)
-                    else stringResource(R.string.group_term_since, Dates.shown(draft.termStartedOn)), style = MaterialTheme.typography.bodyLarge)
-                if (existing != null) {
-                    if (!confirmingTerm) {
-                        OutlinedButton(onClick = { confirmingTerm = true }, enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            Text(stringResource(R.string.group_term_new))
                         }
+                    }
+                }
+                PART_PEOPLE -> {
+                    if (draft.allMembers) {
+                        Text(stringResource(R.string.group_all_members_title), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
                     } else {
-                        Text(stringResource(R.string.group_term_new_help), style = MaterialTheme.typography.bodyLarge)
-                        Button(onClick = { confirmingTerm = false; draft = draft.newTerm(today, keep = true) }, enabled = edit,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_keep)) }
-                        OutlinedButton(onClick = { confirmingTerm = false; draft = draft.newTerm(today, keep = false) }, enabled = edit,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_empty)) }
-                        OutlinedButton(onClick = { confirmingTerm = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            Text(stringResource(R.string.cancel))
+                        // Who is in it (added and by position), then those added, each with a drop-down for their
+                        // position in the group (or taking them out).
+                        val count = draft.people.size + draft.byPosition(holders).size
+                        SectionTitle(pluralStringResource(R.plurals.group_people_count, count, count))
+                        Section {
+                            if (draft.people.isEmpty()) {
+                                Text(stringResource(if (count > 0) R.string.group_people_by_position_only else R.string.group_people_empty),
+                                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+                            }
+                            draft.people.sortedBy { it.name.lowercase() }.forEachIndexed { index, person -> key(person.key) {
+                                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                DropDownChoice(
+                                    listOfNotNull(person.name, person.email?.takeIf { it != person.name }).joinToString(", "),
+                                    listOf("" to stringResource(R.string.group_no_position)) + draft.positions.map { it.id to it.name } +
+                                        listOf(REMOVE to stringResource(R.string.group_take_out)),
+                                    person.position.orEmpty(),
+                                    enabled = edit
+                                ) { chosen ->
+                                    // Taken out, they are kept among the past people, with their dates.
+                                    draft = if (chosen == REMOVE) draft.without(person, today)
+                                    else draft.copy(people = draft.people.map { if (it.key == person.key) it.copy(position = chosen.ifEmpty { null }) else it })
+                                }
+                            } }
+                        }
+                        val notIn = people.filter { c -> draft.people.none { it.key == c.key } }
+                        if (notIn.isNotEmpty()) {
+                            Section {
+                                MultiDropDownChoice(stringResource(R.string.group_add_people), notIn.map { it.key to it.words }, emptySet(), enabled = edit) { picked ->
+                                    draft = draft.copy(people = draft.people + notIn.filter { it.key in picked }
+                                        .map { GroupPerson(it.key, it.name, it.memberId, it.email, since = today) })
+                                }
+                            }
+                        }
+                        Section {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextInput(outsideName, { outsideName = it }, stringResource(R.string.group_add_outside),
+                                    kind = InputKind.Words, help = stringResource(R.string.group_add_outside_help), enabled = edit)
+                                OutlinedButton(
+                                    onClick = {
+                                        val name = outsideName.trim()
+                                        if (name.isNotEmpty()) {
+                                            val key = GroupPerson.keyFor(null, null, name)
+                                            if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name, since = today))
+                                            outsideName = ""
+                                        }
+                                    },
+                                    enabled = edit,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                ) { Text(stringResource(R.string.group_add_outside_button)) }
+                            }
+                        }
+                    }
+                    // The organisation's own positions this group uses: whoever holds one is in the group by it.
+                    val usedOrgPositions = orgPositions.filter { it.id in draft.orgPositions }
+                    if (orgPositions.isNotEmpty() || usedOrgPositions.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.group_org_positions_heading))
+                        Section {
+                            MultiDropDownChoice(stringResource(R.string.group_org_positions), orgPositions.map { it.id to it.name },
+                                draft.orgPositions.toSet(), enabled = edit) { picked ->
+                                val kept = orgPositions.map { it.id }.filter { it in picked }
+                                draft = (draft.orgPositions - kept.toSet()).fold(draft.copy(orgPositions = kept)) { g, gone -> g.withoutPlace(gone) }
+                            }
+                            usedOrgPositions.forEach { position -> key(position.id) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                val names = holders.filter { it.positionId == position.id }.map { it.name }
+                                Text(stringResource(R.string.group_by_position, position.name,
+                                    if (names.isEmpty()) stringResource(R.string.group_position_empty) else names.joinToString(", ")),
+                                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(16.dp))
+                            } }
+                        }
+                    }
+                    // Positions in the group: each opens its own page (name and what it can do).
+                    SectionTitle(stringResource(R.string.group_positions_heading))
+                    Section {
+                        if (draft.positions.isEmpty()) {
+                            Text(stringResource(R.string.group_positions_none), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+                        }
+                        draft.positions.forEachIndexed { index, position -> key(position.id) {
+                            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            val holding = draft.people.filter { it.position == position.id }.map { it.name }
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                    .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button) { editingPosition = position }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                            ) {
+                                Text(position.name, style = MaterialTheme.typography.titleMedium)
+                                Text(listOf(
+                                    if (holding.isEmpty()) stringResource(R.string.group_position_empty) else holding.joinToString(", "),
+                                    permissionsWords(position.permissions)
+                                ).joinToString(". "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        } }
+                    }
+                    OutlinedButton(onClick = { editingPosition = GroupPosition(GroupPosition.newId(), "") }, enabled = edit,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_position_add)) }
+                }
+                PART_APP -> {
+                    // In the app: often nothing, as a committee is people; positions may still give something.
+                    Text(stringResource(R.string.group_permissions_help), style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    PermissionChecks(draft.permissions, enabled = edit, limit = reach, limitReason = limitReason) {
+                        draft = draft.copy(permissions = Permission.withIncluded(it))
+                    }
+                }
+                PART_MEETINGS -> {
+                    Section {
+                        if (places.isEmpty()) {
+                            Text(stringResource(R.string.group_meetings_no_places), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+                        } else {
+                            MultiDropDownChoice(stringResource(R.string.group_planners), places, draft.planners.toSet(), enabled = edit) { picked ->
+                                draft = draft.copy(planners = places.map { it.first }.filter { it in picked })
+                            }
+                            Text(stringResource(R.string.group_planners_help), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            MultiDropDownChoice(stringResource(R.string.group_chairs), places, draft.chairs.toSet(), enabled = edit) { picked ->
+                                draft = draft.copy(chairs = places.map { it.first }.filter { it in picked })
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            MultiDropDownChoice(stringResource(R.string.group_minute_takers), places, draft.minuteTakers.toSet(), enabled = edit) { picked ->
+                                draft = draft.copy(minuteTakers = places.map { it.first }.filter { it in picked })
+                            }
+                            Text(stringResource(R.string.group_recorders_help), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            // Notices approved by whoever holds a chair place, so a new chair approves with nothing to update.
+                            DropDownChoice(stringResource(R.string.group_notice_approval), listOf("no" to stringResource(R.string.group_notice_approval_no),
+                                "chairs" to stringResource(R.string.group_notice_approval_chairs)), if (draft.noticeApproval) "chairs" else "no", edit) {
+                                draft = draft.copy(noticeApproval = it == "chairs")
+                            }
+                            Text(stringResource(if (draft.noticeApproval) R.string.group_notice_approval_chairs_help else R.string.group_notice_approval_no_help),
+                                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropDownChoice(stringResource(R.string.group_approval), listOf(Group.MOST to stringResource(R.string.group_approval_most),
+                            Group.NO_APPROVAL to stringResource(R.string.group_approval_none)) +
+                            places.map { (id, name) -> id to stringResource(R.string.group_approval_by, name) }, draft.approval, edit) {
+                            draft = draft.copy(approval = it)
+                        }
+                        Text(stringResource(when (draft.approval) {
+                            Group.MOST -> R.string.group_approval_most_help
+                            Group.NO_APPROVAL -> R.string.group_approval_none_help
+                            else -> R.string.group_approval_by_help
+                        }), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        // Each official meeting starts with this and may choose otherwise; the line under
+                        // it says what the choice does.
+                        DropDownChoice(stringResource(R.string.group_meetings_audience), audienceChoices(), draft.meetingsAudience, edit) {
+                            draft = draft.copy(meetingsAudience = it)
+                        }
+                        Text(stringResource(if (draft.meetingsAudience == Meeting.EVERYONE) R.string.group_meetings_audience_everyone_help
+                            else R.string.group_meetings_audience_group_help, draft.name.ifBlank { stringResource(R.string.group_this) }),
+                            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                    }
+                    OutlinedButton(onClick = { editingTemplate = true }, enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(if (draft.minutesTemplate == null) R.string.group_minutes_template_default else R.string.group_minutes_template_own))
+                    }
+                }
+                PART_PRIVACY -> {
+                    // Who else sees the group's work (meetings, decisions, documents, as they come).
+                    Section {
+                        if (watchers.isNotEmpty()) {
+                            MultiDropDownChoice(stringResource(R.string.group_monitors), watchers, draft.monitors.toSet(), enabled = edit) { picked ->
+                                draft = draft.copy(monitors = watchers.map { it.first }.filter { it in picked })
+                            }
+                        }
+                        // Only a group set up by another can share with it; a top group has nobody above.
+                        if (draft.parent != null) {
+                            if (watchers.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            CheckRow(stringResource(R.string.group_share_title), stringResource(R.string.group_share_help), draft.shareWithParent, edit) {
+                                draft = draft.copy(shareWithParent = it)
+                            }
+                        }
+                        if (watchers.isEmpty() && draft.parent == null) {
+                            Text(stringResource(R.string.group_privacy_nothing), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
                         }
                     }
                 }
+                PART_TERM -> {
+                    // Terms: who served when stays on record (the annual report asks for changes to committees).
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(if (draft.termStartedOn.isEmpty()) stringResource(R.string.group_term_none)
+                                else stringResource(R.string.group_term_since, Dates.shown(draft.termStartedOn)), style = MaterialTheme.typography.bodyLarge)
+                            if (existing != null) {
+                                if (!confirmingTerm) {
+                                    OutlinedButton(onClick = { confirmingTerm = true }, enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                        Text(stringResource(R.string.group_term_new))
+                                    }
+                                } else {
+                                    Text(stringResource(R.string.group_term_new_help), style = MaterialTheme.typography.bodyLarge)
+                                    Button(onClick = { confirmingTerm = false; draft = draft.newTerm(today, keep = true) }, enabled = edit,
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_keep)) }
+                                    OutlinedButton(onClick = { confirmingTerm = false; draft = draft.newTerm(today, keep = false) }, enabled = edit,
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_empty)) }
+                                    OutlinedButton(onClick = { confirmingTerm = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                        Text(stringResource(R.string.cancel))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    PastPeople(draft.past + positionPast)
+                }
+            }
+            // Back to the parts; nothing is saved until Save there.
+            Button(onClick = done, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.group_part_done))
             }
         }
-        PastPeople(draft.past + positionPast)
+        return
+    }
 
-        // Who else sees the group's work (meetings, decisions, documents, as they come).
-        SectionTitle(stringResource(R.string.group_privacy_heading))
-        Section {
-            if (watchers.isNotEmpty()) {
-                MultiDropDownChoice(stringResource(R.string.group_monitors), watchers, draft.monitors.toSet(), enabled = edit) { picked ->
-                    draft = draft.copy(monitors = watchers.map { it.first }.filter { it in picked })
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            // Only a group set up by another can share with it; a top group has nobody above.
-            if (draft.parent != null) {
-                CheckRow(stringResource(R.string.group_share_title), stringResource(R.string.group_share_help), draft.shareWithParent, edit) {
-                    draft = draft.copy(shareWithParent = it)
-                }
-            }
+    // The set-up as a short page of its parts, each saying what it holds, then Save.
+    val count = draft.people.size + draft.byPosition(holders).size
+    fun placeNames(ids: List<String>) = places.filter { it.first in ids }.joinToString(", ") { it.second }
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
-
-        // How its meetings run: who chairs, who takes the minutes, how they are approved, who
-        // sees them, and how the minutes are written.
+        if (draft.closed) add(ClassicRow.Line("closed", stringResource(R.string.group_closed_note)))
+        val openLabel = stringResource(R.string.org_open)
+        add(ClassicRow.Item(PART_PROFILE, stringResource(R.string.group_part_profile), listOfNotNull(draft.name.ifBlank { null },
+            draft.parent?.let { p -> all.firstOrNull { it.id == p } }?.let { stringResource(R.string.group_set_up_by, it.name) },
+            stringResource(R.string.group_all_members_title).takeIf { draft.allMembers }).joinToString(". ").ifEmpty { null }, openLabel) {
+            part = PART_PROFILE
+        })
+        add(ClassicRow.Item(PART_PEOPLE, stringResource(R.string.group_part_people),
+            if (draft.allMembers) stringResource(R.string.group_all_members_title)
+            else pluralStringResource(R.plurals.group_people_count, count, count) + ". " +
+                pluralStringResource(R.plurals.group_positions_count, draft.positions.size, draft.positions.size), openLabel) { part = PART_PEOPLE })
+        add(ClassicRow.Item(PART_APP, stringResource(R.string.group_part_app), permissionsWords(draft.permissions), openLabel) { part = PART_APP })
         if (meetingsOn) {
-            // The places someone holds in the group: its own positions and the organisation's it uses.
-            val places = draft.positions.map { it.id to it.name } + orgPositions.filter { it.id in draft.orgPositions }.map { it.id to it.name }
-            SectionTitle(stringResource(R.string.group_meetings_heading))
-            Section {
-                if (places.isEmpty()) {
-                    Text(stringResource(R.string.group_meetings_no_places), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
-                } else {
-                    MultiDropDownChoice(stringResource(R.string.group_chairs), places, draft.chairs.toSet(), enabled = edit) { picked ->
-                        draft = draft.copy(chairs = places.map { it.first }.filter { it in picked })
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    MultiDropDownChoice(stringResource(R.string.group_minute_takers), places, draft.minuteTakers.toSet(), enabled = edit) { picked ->
-                        draft = draft.copy(minuteTakers = places.map { it.first }.filter { it in picked })
-                    }
-                    Text(stringResource(R.string.group_recorders_help), style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                DropDownChoice(stringResource(R.string.group_approval), listOf(Group.MOST to stringResource(R.string.group_approval_most),
-                    Group.NO_APPROVAL to stringResource(R.string.group_approval_none)) +
-                    places.map { (id, name) -> id to stringResource(R.string.group_approval_by, name) }, draft.approval, edit) {
-                    draft = draft.copy(approval = it)
-                }
-                Text(stringResource(when (draft.approval) {
-                    Group.MOST -> R.string.group_approval_most_help
-                    Group.NO_APPROVAL -> R.string.group_approval_none_help
-                    else -> R.string.group_approval_by_help
-                }), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                // Each official meeting starts with this and may choose otherwise; the line under
-                // it says what the choice does.
-                DropDownChoice(stringResource(R.string.group_meetings_audience), audienceChoices(), draft.meetingsAudience, edit) {
-                    draft = draft.copy(meetingsAudience = it)
-                }
-                Text(stringResource(if (draft.meetingsAudience == Meeting.EVERYONE) R.string.group_meetings_audience_everyone_help
-                    else R.string.group_meetings_audience_group_help), style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-            }
-            OutlinedButton(onClick = { editingTemplate = true }, enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(if (draft.minutesTemplate == null) R.string.group_minutes_template_default else R.string.group_minutes_template_own))
-            }
+            add(ClassicRow.Item(PART_MEETINGS, stringResource(R.string.group_part_meetings), listOfNotNull(
+                placeNames(draft.planners).ifBlank { null }?.let { stringResource(R.string.group_part_meetings_planners, it) },
+                placeNames(draft.chairs).ifBlank { null }?.let { stringResource(R.string.group_part_meetings_chairs, it) }
+            ).joinToString(". ").ifEmpty { null }, openLabel) { part = PART_MEETINGS })
         }
-
-        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
+        add(ClassicRow.Item(PART_PRIVACY, stringResource(R.string.group_part_privacy),
+            pluralStringResource(R.plurals.group_monitors_count, draft.monitors.size, draft.monitors.size), openLabel) { part = PART_PRIVACY })
+        if (existing != null) {
+            add(ClassicRow.Item(PART_TERM, stringResource(R.string.group_part_term),
+                if (draft.termStartedOn.isEmpty()) stringResource(R.string.group_term_none) else stringResource(R.string.group_term_since, Dates.shown(draft.termStartedOn)),
+                openLabel) { part = PART_TERM })
         }
+        add(ClassicRow.Action("save", stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button), ClassicRow.FILLED,
+            enabled = !busy) { save() })
         if (existing != null && !existing.closed) {
             if (!confirmingClose) {
-                OutlinedButton(onClick = { confirmingClose = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.group_close))
-                }
+                add(ClassicRow.Action("close", stringResource(R.string.group_close), enabled = !busy) { confirmingClose = true })
             } else {
-                StatusText(stringResource(R.string.group_close_confirm, existing.name), isError = true, Modifier.padding(horizontal = 4.dp))
-                Button(onClick = { confirmingClose = false; onSave(draft.copy(closed = true)) }, enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_close_yes)) }
-                OutlinedButton(onClick = { confirmingClose = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.position_remove_no))
-                }
+                add(ClassicRow.Line("close-confirm", stringResource(R.string.group_close_confirm, existing.name), error = true, live = true))
+                add(ClassicRow.Action("close-yes", stringResource(R.string.group_close_yes), ClassicRow.DANGER, enabled = !busy) {
+                    confirmingClose = false; onSave(draft.copy(closed = true))
+                })
+                add(ClassicRow.Action("close-no", stringResource(R.string.position_remove_no), enabled = !busy) { confirmingClose = false })
             }
         } else if (existing != null) {
-            OutlinedButton(onClick = { onSave(draft.copy(closed = false)) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.group_reopen))
-            }
+            add(ClassicRow.Action("reopen", stringResource(R.string.group_reopen), enabled = !busy) { onSave(draft.copy(closed = false)) })
         }
-        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.cancel))
-        }
+        add(ClassicRow.Action("cancel", stringResource(R.string.cancel), enabled = !busy, onClick = onCancel))
     }
+    ClassicPage(top = { Heading(existing?.name ?: stringResource(R.string.groups_add)) }, rows = rows, focusId = backFrom)
 }
+
+/** The heading of a part of the group set-up. */
+private fun partTitle(part: String): Int = when (part) {
+    PART_PROFILE -> R.string.group_part_profile
+    PART_PEOPLE -> R.string.group_part_people
+    PART_APP -> R.string.group_part_app
+    PART_MEETINGS -> R.string.group_part_meetings
+    PART_PRIVACY -> R.string.group_part_privacy
+    else -> R.string.group_part_term
+}
+
+private const val PART_PROFILE = "profile"
+private const val PART_PEOPLE = "people"
+private const val PART_APP = "app"
+private const val PART_MEETINGS = "meetings"
+private const val PART_PRIVACY = "privacy"
+private const val PART_TERM = "term"
 
 /** Who a group's official meetings are shared with: the group only, or everyone in the organisation. */
 @Composable

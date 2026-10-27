@@ -39,6 +39,15 @@ enum class InputKind { Text, Words, Email, Phone, Number, Link, Password, Lines 
 class InputFocus {
     internal var view: EditText? = null
 
+    /** Where the cursor is in the field, or null when there is no field yet. */
+    fun cursor(): Int? = view?.selectionStart?.takeIf { it >= 0 }
+
+    /** Puts the cursor at [at] once the field shows its new text (it moves to the end when the text changes). */
+    fun putCursor(at: Int) {
+        val field = view ?: return
+        field.post { runCatching { field.setSelection(at.coerceIn(0, field.text.length)) } }
+    }
+
     fun request(showKeyboard: Boolean = false) {
         val field = view ?: return
         field.requestFocus()

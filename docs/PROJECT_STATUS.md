@@ -539,7 +539,7 @@ Working name "NGO Manager"; the final visible name is still open.
      Heaviness moving item to item (Home and others): nothing redraws screens repeatedly; to be
      measured with the scrolling test page (swipe item by item, Way 1 Compose vs Way 4 classic)
      before anything changes. Splitting the meeting page: not wanted.
-     Noted for the next build (owner, 2026-10-27):
+     Noted for the next build (owner, 2026-10-27) - built 2026-10-27, see BUILT below:
      - The minutes template as a short page of buttons (like the activity report): Parts and their
        order (N of 16 in use); The title; Decisions by vote (with passed / not passed words);
        Decisions without a vote; Decisions kept within the group; How the minutes will read; then
@@ -556,6 +556,21 @@ Working name "NGO Manager"; the final visible name is still open.
        approved, also the decisions it shares and its minutes. Notes and follow-ups stay with
        [group]." (The app already works so: attendance at once, "Decisions and minutes to
        follow" until approved.) A notification when a meeting ends comes with notifications.
+     BUILT 2026-10-27 (agreed with the owner): group set-up as a short page of parts (profile;
+     people and positions; what it can do in the app; meetings; who sees its work; term), each
+     its own page with Done, Save on the parts page. Meetings part: who plans (planners), who
+     chairs, who takes the minutes, "Meeting notices need approval: No / By the chairs", minutes
+     approval, sharing, minutes template. Planning flow: planners plan and announce; with
+     approval on, a planner's notice waits in groups/{g}/notices for a chair ("Approve and
+     announce"); a chair who does not plan asks for a meeting (everything optional); announced
+     just as asked (MeetingNotice.keepsAsked) it goes out at once; notices not yet out are seen
+     only by planners and chairs (rules: plannerEmails/plannerPositions, chairEmails/
+     chairPositions kept flat on the group; a planner writes only meetings not yet held). No
+     planners chosen: those who record plan, as before. A meeting opens as its page (when,
+     where, "Join on Google Meet", agenda, who came, decisions, Read the minutes, Approve, Ask for
+     a correction) with "Change this meeting" only for those allowed. Minutes template as a page
+     of parts, each word with its meaning, "Insert a word" at the cursor, and typing "[" offers
+     the fitting words under the box, announced. Clearer lines for recorders and sharing.
      STILL TO BUILD (Build B, second half): running a meeting live: only a chair starts it and
      chairs it; live attendance seen by the group; handing over the chair; votes on phones
      (named or secret, the group's usual set in its set-up); the end-of-meeting check.
