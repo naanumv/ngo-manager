@@ -638,8 +638,12 @@ Working name "NGO Manager"; the final visible name is still open.
        chairOfferTo(Name), chairAskedBy(Name).
      Decided (owner, 2026-10-27): Home "Coming up" shows meetings of groups one is in, not of
      groups one only monitors. Not voting needs no button (who voted is known).
-     Waiting for the owner: notifications service (A Render bot + FCM / B Cloud Functions on
-     Blaze / C in-app only; suggested A), and how BVISM keeps its money (for finance).
+     Notifications (owner, 2026-10-27): agreed A, the Render bot sends through Firebase Cloud
+     Messaging; a few minutes' delay when it sleeps is fine; switch to Cloud Functions later for
+     instant. Only notifications go through it: live meetings, votes and chair requests stay
+     direct (Firestore, instant). Not built yet.
+     Finance: owner described BVISM's way (2026-10-27, see chat); answered how organisations
+     usually do it; design to agree before building.
      Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
