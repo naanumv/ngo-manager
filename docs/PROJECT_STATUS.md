@@ -632,6 +632,19 @@ Working name "NGO Manager"; the final visible name is still open.
        is set afterwards with post), which the screen reader treats as a new text. Fix: insert
        into the field's own text (Editable.replace at the cursor, as typing does), so the cursor
        stays after the word; keep both ways of inserting working. Test on the phone.
+     - Meeting roles, one rule (owner, 2026-10-27, agreed): the group's set-up is the ONLY thing
+       that decides who chairs, plans and takes the minutes in that group. Positions may only
+       pre-fill it:
+       - In Positions, a position can be marked "usually chairs meetings" and "usually plans
+         meetings". When that position is added to a group, the group's set-up starts with it
+         chosen (copied once, visible, changeable). Nothing is inherited in the background: if the
+         group's set-up says someone else chairs, the position's mark gives no right there.
+         Groups without such positions are set up by hand, as now. "Record meetings" stays a
+         permission as it is.
+       - Choosing within a position: in the chairs / planners / minute takers drop-downs, a
+         position held by more than one person also lists each holder ("Additional board member
+         (all 3)", "Additional board member: Ali"). The whole position follows whoever holds it;
+         one person counts only while they still hold that position. Rules must agree.
      - Not voting is not a choice: those present who did not vote are known from who voted.
      Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
