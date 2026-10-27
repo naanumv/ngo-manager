@@ -1265,7 +1265,6 @@
     <string name="history_finance_setup_account">%1$s ފައިސާގެ ހިސާބުގެ ސެޓަޕަށް ބަދަލު ގެނެސްފި: %2$s އެކައުންޓް.</string>
     <string name="finance_heading">ފައިސާގެ ހިސާބު</string>
     <string name="finance_entry_detail">އެކައުންޓްތަކާއި، ލިބޭ އަދި ހޭދަކުރާ ފައިސާ، ތަސްދީޤު</string>
-    <string name="finance_and">\u0020އަދި\u0020</string>
     <string name="finance_cash">ނަގުދު</string>
     <string name="finance_no_accounts">އަދި އެއްވެސް އެކައުންޓެއް ނެތް.</string>
     <string name="finance_no_accounts_setup">އަދި އެއްވެސް އެކައުންޓެއް ނެތް. ފުރަތަމަ، ފައިސާގެ ހިސާބު ސެޓަޕުކުރުމުގައި އެކައުންޓްތައް އިތުރުކުރައްވާ: ކޮންމެ ބޭންކް އެކައުންޓަކާއި ނަގުދު، ފަށާ ދުވަހުގެ ބެލެންސާއެކު.</string>

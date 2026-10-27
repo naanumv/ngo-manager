@@ -104,8 +104,59 @@ data class FinanceSettings(
     }
 }
 
-/** A part of an entry: its amount, its kind, and the event or project it was for ("" none). */
-data class EntryLine(val amount: Long, val kind: String = "", val purpose: String = "")
+/**
+ * A part of an entry: its amount, its kind, and the event or project it was for ("" none). When
+ * it belongs to a budget, [budget] and its [budgetLine] (ids), and [purpose] is the budget's name.
+ */
+data class EntryLine(val amount: Long, val kind: String = "", val purpose: String = "", val budget: String = "", val budgetLine: String = "")
+
+/**
+ * A line of a budget: what it is for, its kind of spending, and how much is planned. It may be
+ * worked out per person and per day ([people] x [days] x [each], owner 2026-10-27: food 250 per
+ * person per day), or be one amount.
+ */
+data class BudgetLine(val id: String, val name: String, val kind: String = "", val amount: Long = 0, val people: Int = 0, val days: Int = 0, val each: Long = 0) {
+    val perPerson: Boolean get() = each > 0
+    /** The planned amount: worked out when it is per person, else as given. */
+    val planned: Long get() = if (perPerson) people.toLong() * days.coerceAtLeast(1) * each else amount
+
+    companion object {
+        fun newId(): String = "l" + java.util.UUID.randomUUID().toString().replace("-", "").take(8)
+    }
+}
+
+/** Money moved from one budget line to another (a sponsor paid the travel, so it goes to food), with why. */
+data class BudgetMove(val from: String, val to: String, val amount: Long, val reason: String, val by: String, val date: String)
+
+/**
+ * A budget: for the year (the organisation's running costs) or for an event or project. Planned
+ * line by line; spending is linked to its lines when recorded, so each line shows what is left.
+ * [decision]: the meeting decision that passed it, in words, when there is one.
+ */
+data class Budget(
+    val id: String,
+    val name: String,
+    val kind: String = EVENT,
+    val from: String = "",
+    val to: String = "",
+    val lines: List<BudgetLine> = emptyList(),
+    val moves: List<BudgetMove> = emptyList(),
+    val decision: String = "",
+    val note: String = "",
+    val closed: Boolean = false
+) {
+    /** A line's plan after the moves in and out of it. */
+    fun planned(lineId: String): Long = (lines.firstOrNull { it.id == lineId }?.planned ?: 0) +
+        moves.filter { it.to == lineId }.sumOf { it.amount } - moves.filter { it.from == lineId }.sumOf { it.amount }
+
+    val total: Long get() = lines.sumOf { it.planned }
+
+    companion object {
+        const val ANNUAL = "annual"
+        const val EVENT = "event"
+        fun newId(): String = "b" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
+    }
+}
 
 /**
  * Money in, money out, a transfer between the organisation's own accounts, or a refund (money
@@ -218,12 +269,47 @@ object FinanceMath {
     /** Newest first; the same day, the latest recorded first (ids are not ordered, so the list keeps its order). */
     fun sorted(entries: List<FinanceEntry>): List<FinanceEntry> = entries.sortedByDescending { it.date }
 
+    /** Spent on [lineId] of [budget]: approved payments, less money given back for them. */
+    fun spent(budget: Budget, lineId: String, entries: List<FinanceEntry>): Long = linesOf(entries) { it.budget == budget.id && it.budgetLine == lineId }
+
+    /** Spent on [budget] altogether, its lines and anything linked to it without a line. */
+    fun spent(budget: Budget, entries: List<FinanceEntry>): Long = linesOf(entries) { it.budget == budget.id }
+
+    private fun linesOf(entries: List<FinanceEntry>, belongs: (EntryLine) -> Boolean): Long =
+        entries.filter { it.status == FinanceEntry.APPROVED && (it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND) }
+            .sumOf { e -> e.lines.filter(belongs).sumOf { if (e.type == FinanceEntry.REFUND) -it.amount else it.amount } }
+
+    /**
+     * What an event or project raised and spent, for its report: the approved entries linked to
+     * [budget] (when it has one) or named [purpose]. Money in by who gave it, money out by kind.
+     */
+    fun eventReport(entries: List<FinanceEntry>, budget: Budget?, purpose: String): EventReport {
+        fun belongs(l: EntryLine) = (budget != null && l.budget == budget.id) || (purpose.isNotBlank() && l.purpose.equals(purpose, ignoreCase = true))
+        val approved = entries.filter { it.status == FinanceEntry.APPROVED }
+        val raised = approved.filter { it.type == FinanceEntry.IN }.flatMap { e -> e.lines.filter(::belongs).map { e.contactName to it.amount } }
+        val spent = approved.filter { it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND }
+            .flatMap { e -> e.lines.filter(::belongs).map { it.kind to if (e.type == FinanceEntry.REFUND) -it.amount else it.amount } }
+        val dates = approved.filter { e -> e.lines.any(::belongs) }.map { it.date }
+        return EventReport(
+            raisedBy = raised.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }.toList().sortedByDescending { it.second },
+            spentOn = spent.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }.toList().filter { it.second != 0L }.sortedByDescending { it.second },
+            first = dates.minOrNull().orEmpty(), last = dates.maxOrNull().orEmpty())
+    }
+
     /** Every event or project named so far, most recent first, for choosing again. */
     fun purposes(entries: List<FinanceEntry>): List<String> =
         sorted(entries).flatMap { e -> e.lines.map { it.purpose } }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
 }
 
-/** Reads and saves finance (organizations/{org}/finance, contacts, settings/finance). */
+/** What an event raised (by who gave it) and spent (by kind), and the first and last day money moved for it. */
+data class EventReport(val raisedBy: List<Pair<String, Long>>, val spentOn: List<Pair<String, Long>>, val first: String, val last: String) {
+    val raised: Long get() = raisedBy.sumOf { it.second }
+    val spent: Long get() = spentOn.sumOf { it.second }
+    /** More raised than spent (a surplus), or less (a shortfall, below zero). */
+    val surplus: Long get() = raised - spent
+}
+
+/** Reads and saves finance (organizations/{org}/finance, contacts, budgets, settings/finance). */
 class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
     private fun entries(orgId: String) = db.collection("organizations/$orgId/finance")
@@ -243,6 +329,19 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     fun watchSettings(orgId: String): Flow<Result<FinanceSettings>> = settingsDoc(orgId).watch { readSettings(it) }
+
+    private fun budgets(orgId: String) = db.collection("organizations/$orgId/budgets")
+
+    fun watchBudgets(orgId: String): Flow<Result<List<Budget>>> = budgets(orgId).watch { s -> s.documents.map { readBudget(it.id, it.data.orEmpty()) } }
+
+    /** Adds or changes a budget (its lines, or a move between lines), said in the history. */
+    suspend fun saveBudget(orgId: String, budget: Budget, actor: Actor, action: String): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .set(budgets(orgId).document(budget.id), writeBudget(budget) + stamp(actor))
+            .set(history(orgId), historyEntry(actor, "member", action, budget.name))
+            .commit().await()
+        ActionResult.Done
+    }
 
     /**
      * Records [entry] (new when its id is empty) and, when it is new, a new [contact] in the same
@@ -329,7 +428,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     companion object {
         fun write(e: FinanceEntry): Map<String, Any?> = mapOf(
             "type" to e.type, "date" to e.date, "account" to e.account,
-            "lines" to e.lines.map { mapOf("amount" to it.amount, "kind" to it.kind, "purpose" to it.purpose) },
+            "lines" to e.lines.map { mapOf("amount" to it.amount, "kind" to it.kind, "purpose" to it.purpose, "budget" to it.budget, "budgetLine" to it.budgetLine) },
             // Kept whole, so the rules can check the approval limits.
             "amount" to e.amount,
             "toAccount" to e.toAccount, "toAmount" to e.toAmount, "contact" to e.contact, "contactName" to e.contactName,
@@ -345,13 +444,35 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             return FinanceEntry(
                 id = id, type = text("type"), date = text("date"), account = text("account"),
                 lines = (d["lines"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map {
-                    EntryLine(long(it["amount"]), it["kind"] as? String ?: "", it["purpose"] as? String ?: "")
+                    EntryLine(long(it["amount"]), it["kind"] as? String ?: "", it["purpose"] as? String ?: "",
+                        it["budget"] as? String ?: "", it["budgetLine"] as? String ?: "")
                 },
                 toAccount = text("toAccount"), toAmount = long(d["toAmount"]), contact = text("contact"), contactName = text("contactName"),
                 reference = text("reference"), note = text("note"), status = text("status").ifEmpty { FinanceEntry.APPROVED },
                 approvals = strings("approvals"), approvedBy = strings("approvedBy"), notApprovedReason = text("notApprovedReason"),
                 recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf")
             )
+        }
+
+        fun writeBudget(b: Budget): Map<String, Any?> = mapOf(
+            "name" to b.name, "kind" to b.kind, "from" to b.from, "to" to b.to,
+            "lines" to b.lines.map { mapOf("id" to it.id, "name" to it.name, "kind" to it.kind, "amount" to it.amount,
+                "people" to it.people, "days" to it.days, "each" to it.each) },
+            "moves" to b.moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to it.reason, "by" to it.by, "date" to it.date) },
+            // The whole plan, kept flat for anyone reading the database directly.
+            "total" to b.total,
+            "decision" to b.decision, "note" to b.note, "closed" to b.closed
+        )
+
+        fun readBudget(id: String, d: Map<String, Any?>): Budget {
+            fun maps(k: String) = (d[k] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
+            fun long(v: Any?) = (v as? Number)?.toLong() ?: 0L
+            fun text(m: Map<*, *>, k: String) = m[k] as? String ?: ""
+            return Budget(id, d["name"] as? String ?: "", d["kind"] as? String ?: Budget.EVENT, d["from"] as? String ?: "", d["to"] as? String ?: "",
+                lines = maps("lines").map { BudgetLine(text(it, "id"), text(it, "name"), text(it, "kind"), long(it["amount"]),
+                    long(it["people"]).toInt(), long(it["days"]).toInt(), long(it["each"])) },
+                moves = maps("moves").map { BudgetMove(text(it, "from"), text(it, "to"), long(it["amount"]), text(it, "reason"), text(it, "by"), text(it, "date")) },
+                decision = d["decision"] as? String ?: "", note = d["note"] as? String ?: "", closed = d["closed"] == true)
         }
 
         private fun writeRule(r: ApprovalRule) = mapOf("on" to r.on, "from" to r.from, "needed" to r.needed)

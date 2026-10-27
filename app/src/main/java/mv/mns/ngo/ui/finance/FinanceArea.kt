@@ -222,10 +222,9 @@ internal fun FinanceHeading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
-/** "980,453.63 MVR"; several currencies: "980,453.63 MVR and 120.00 USD". */
-@Composable
+/** "980,453.63 MVR"; several currencies: "980,453.63 MVR, 120.00 USD". */
 internal fun amounts(byCurrency: Map<String, Long>): String =
-    byCurrency.filter { it.value != 0L }.ifEmpty { mapOf("" to 0L) }.entries.joinToString(stringResource(R.string.finance_and)) { (c, a) ->
+    byCurrency.filter { it.value != 0L }.ifEmpty { mapOf("" to 0L) }.entries.joinToString(", ") { (c, a) ->
         listOf(Money.shown(a), c).filter { it.isNotBlank() }.joinToString(" ")
     }
 

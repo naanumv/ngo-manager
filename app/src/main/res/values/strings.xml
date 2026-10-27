@@ -1266,7 +1266,6 @@
     <string name="history_finance_setup_account">%1$s changed the finance set-up: the account %2$s.</string>
     <string name="finance_heading">Finance</string>
     <string name="finance_entry_detail">Accounts, money in and out, approvals</string>
-    <string name="finance_and">\u0020and\u0020</string>
     <string name="finance_cash">Cash</string>
     <string name="finance_no_accounts">No accounts yet.</string>
     <string name="finance_no_accounts_setup">No accounts yet. Start by adding your accounts in Set up finance: each bank account and cash, with its balance on the day you start.</string>
