@@ -642,8 +642,38 @@ Working name "NGO Manager"; the final visible name is still open.
      Messaging; a few minutes' delay when it sleeps is fine; switch to Cloud Functions later for
      instant. Only notifications go through it: live meetings, votes and chair requests stay
      direct (Firestore, instant). Not built yet.
-     Finance: owner described BVISM's way (2026-10-27, see chat); answered how organisations
-     usually do it; design to agree before building.
+     Finance (owner, 2026-10-27): requirements agreed so far; full design to agree before building,
+     after the owner sends last January's annual financial report.
+     - Universal and switchable: every way of paying is a setting each NGO turns on (one or
+       several), like the meeting settings: requests approved before spending (rules: who
+       approves, optional amount limits), advances (given, spent with receipts, settled, rest
+       returned), expense claims (someone paid themselves; one repayment, split by line), paying
+       shops directly, cash.
+     - Accounts: several, any bank, any currency (BVISM: BML, 2 MVR + 1 USD; one mainly for
+       donations/fundraising, one operational; names are the NGO's own). Cash is an account;
+       an ATM withdrawal is a transfer bank -> cash, not spending.
+     - Entries: income and payments, each may be split across kinds and budget lines; payee;
+       bank reference; receipt photo; linked to a request / advance / claim. Remembers like
+       activities (payee, kind, budget). Kinds renameable (e.g. event supplies, equipment hire,
+       venue hire, refreshments and meals, travel and transport, accommodation).
+     - Payees identified by something unique (account number or phone), so namesakes differ.
+     - Entries can need approval (BVISM: the president approves each entry the financial
+       officer records; a wrong one is not approved). Balances shown as now and "after what is
+       waiting for approval", to check against the bank app.
+     - Finance home: every account with number and balance, totals across accounts, income and
+       spending this year; an account opens to its balance, income, spending and entries.
+     - Filter entries like the members filter: conditions with drop-downs (payee, budget, kind,
+       account, dates...).
+     - Budgets: annual and per event, split into lines (food per person, travel...); spent and
+       left per line; moving money between lines recorded with approval; budget changed later
+       by a decision.
+     - Reports: event report at the click of a button, budget vs spent, by kind, by sponsor,
+       annual statement; clean and understandable, as near as possible to the annual report
+       made with Claude in January (owner to send it).
+     - No statement download for NGO accounts at BML: entries filled mostly from the approved
+       request; to test: sharing BML's transfer receipt into the app (attach it, maybe read
+       amount, date and reference on the phone with ML Kit text recognition).
+     - Smarter, easier and better looking than BVISM's old system.
      Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
