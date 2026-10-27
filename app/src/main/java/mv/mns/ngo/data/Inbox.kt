@@ -17,6 +17,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0) 
     companion object {
         const val REQUESTS = "requests"
         const val DECIDED = "decided"
+        /** Money entries this person may approve now. */
+        const val FINANCE = "finance"
     }
 }
 
@@ -24,7 +26,7 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0) 
  * Collects the waiting items for one organisation, live: a member's new suggestion or an answer
  * to one's own appears on Home at once. [seen] is when the person last looked at their answers.
  */
-class InboxSource(private val self: SelfServiceSource = SelfServiceSource()) {
+class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), private val finance: FinanceSource = FinanceSource()) {
 
     fun watch(membership: Membership, email: String, linked: Boolean, seen: Long): Flow<List<WaitingItem>> {
         val requests: Flow<List<WaitingItem>> =
@@ -40,8 +42,15 @@ class InboxSource(private val self: SelfServiceSource = SelfServiceSource()) {
                     WaitingItem(WaitingItem.DECIDED, list.size, list.count { it.status == ChangeRequest.APPROVED })
                 })
             }
-        // Shown once both parts are known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
-        return combine(requests, decided) { a, b -> a + b }
+        val money: Flow<List<WaitingItem>> =
+            if (!membership.can(Permission.ApproveFinance.id)) flowOf(emptyList())
+            else combine(finance.watchWaiting(membership.orgId), finance.watchSettings(membership.orgId)) { entries, settings ->
+                val s = settings.getOrNull() ?: FinanceSettings()
+                val mine = entries.getOrNull().orEmpty().count { FinanceMath.mayApprove(s, it, email) }
+                listOfNotNull(mine.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.FINANCE, it) })
+            }
+        // Shown once every part is known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
+        return combine(requests, decided, money) { a, b, c -> a + b + c }
     }
 }
 

@@ -26,6 +26,10 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     ReportActivities("activities.report", PermissionArea.Activities, R.string.perm_activities_report_title, R.string.perm_activities_report_description),
     SetUpActivities("activities.setup", PermissionArea.Activities, R.string.perm_activities_setup_title, R.string.perm_activities_setup_description),
     RecordMeetings("meetings.record", PermissionArea.Meetings, R.string.perm_meetings_record_title, R.string.perm_meetings_record_description),
+    ViewFinance("finance.view", PermissionArea.Finance, R.string.perm_finance_view_title, R.string.perm_finance_view_description),
+    RecordFinance("finance.record", PermissionArea.Finance, R.string.perm_finance_record_title, R.string.perm_finance_record_description),
+    ApproveFinance("finance.approve", PermissionArea.Finance, R.string.perm_finance_approve_title, R.string.perm_finance_approve_description),
+    SetUpFinance("finance.setup", PermissionArea.Finance, R.string.perm_finance_setup_title, R.string.perm_finance_setup_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
     ManageGroups("groups.manage", PermissionArea.Access, R.string.perm_groups_title, R.string.perm_groups_description),
@@ -44,6 +48,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         SetUpMembers -> listOf(ListPeople)
         WriteLetters -> listOf(ViewPeople)
         EditActivities, ReportActivities, SetUpActivities -> listOf(ViewActivities)
+        RecordFinance, ApproveFinance, SetUpFinance -> listOf(ViewFinance)
         ManageAccess -> listOf(ViewAccess)
         else -> emptyList()
     }
@@ -65,11 +70,12 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     }
 }
 
-/** The parts of the app permissions belong to, so long lists stay grouped (finance will be one more). */
+/** The parts of the app permissions belong to, so long lists stay grouped. */
 enum class PermissionArea(val title: Int) {
     Members(R.string.perm_area_members),
     Activities(R.string.perm_area_activities),
     Meetings(R.string.perm_area_meetings),
+    Finance(R.string.perm_area_finance),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)
 }

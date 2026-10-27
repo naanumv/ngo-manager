@@ -730,6 +730,67 @@ describe("groups", () => {
   });
 });
 
+describe("finance", () => {
+  const entry = (person, extra = {}) => ({ type: "out", date: "2026-10-27", account: "main", lines: [{ amount: 15000, kind: "@travel", purpose: "" }],
+    amount: 15000, status: "approved", approvals: [], approvedBy: [], recordedBy: person.email, ...stamp(person), ...extra });
+  const setUp = (approve) => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.record"] });
+    await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["finance.view", "finance.approve"] });
+    if (approve) await setDoc(doc(db, `organizations/${ORG}/settings/finance`), { accounts: [], approve, notOwn: true });
+  });
+
+  it("only those who may see finance read it, and only those who record add entries, in their own name", async () => {
+    await setUp(null);
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/finance/e1`), entry(member)));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/finance/e1`)));
+    await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/finance/e1`)));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/e2`), entry(treasurer)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/finance/e3`), entry(member, { recordedBy: treasurer.email })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/finance/e4`), entry(member, { amount: 0 })));
+  });
+
+  it("an entry that needs approval can only be saved waiting, and is approved by others, by as many as the rule says", async () => {
+    await setUp({ out: { on: true, from: 10000, needed: 2 } });
+    const path = `organizations/${ORG}/finance/e1`;
+    // Under the amount it counts at once; from it, it must wait.
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/finance/small`), entry(member, { amount: 9999 })));
+    await assertFails(setDoc(doc(as(member), path), entry(member)));
+    await assertSucceeds(setDoc(doc(as(member), path), entry(member, { status: "waiting" })));
+    // Someone who records cannot approve; one approval of two keeps it waiting.
+    await assertFails(updateDoc(doc(as(member), path), { approvals: [member.email], status: "approved", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { approvals: [treasurer.email], status: "approved", ...stamp(treasurer) }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { approvals: [treasurer.email], approvedBy: ["Treasurer"], ...stamp(treasurer) }));
+    // Nobody approves twice.
+    await assertFails(updateDoc(doc(as(treasurer), path), { approvals: [treasurer.email, treasurer.email], status: "approved", ...stamp(treasurer) }));
+  });
+
+  it("nobody approves what they recorded, and an approved entry is removed only by someone who approves", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.record", "finance.approve"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["finance.view", "finance.record"] });
+      await setDoc(doc(db, `organizations/${ORG}/settings/finance`), { approve: { out: { on: true, needed: 1 } }, notOwn: true });
+    });
+    const path = `organizations/${ORG}/finance/e1`;
+    await assertSucceeds(setDoc(doc(as(member), path), entry(member, { status: "waiting" })));
+    await assertFails(updateDoc(doc(as(member), path), { approvals: [member.email], approvedBy: ["Member"], status: "approved", ...stamp(member) }));
+    // Not approved, with why: by an approver who did not record it.
+    await assertFails(updateDoc(doc(as(member), path), { status: "not_approved", notApprovedReason: "x", ...stamp(member) }));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { status: "approved" }));
+    await assertFails(deleteDoc(doc(as(treasurer), path)));
+    await assertSucceeds(deleteDoc(doc(as(member), path)));
+  });
+
+  it("the finance set-up needs finance.setup", async () => {
+    await setUp(null);
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/finance`), { accounts: [], ...stamp(member) }));
+    await env.withSecurityRulesDisabled(async (c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.setup"] }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/finance`), { accounts: [], ...stamp(member) }));
+  });
+});
+
 describe("who may sign in", () => {
   const key = "abc123";
   const arrayUnionOf = (org) => ({ orgs: [org], by: org });

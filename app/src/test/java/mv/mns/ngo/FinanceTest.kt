@@ -1,0 +1,145 @@
+package mv.mns.ngo
+
+import mv.mns.ngo.data.ApprovalRule
+import mv.mns.ngo.data.EntryLine
+import mv.mns.ngo.data.FinanceAccount
+import mv.mns.ngo.data.FinanceEntry
+import mv.mns.ngo.data.FinanceMath
+import mv.mns.ngo.data.FinanceSettings
+import mv.mns.ngo.data.FinanceSource
+import mv.mns.ngo.data.Money
+import mv.mns.ngo.data.Permission
+import mv.mns.ngo.ui.finance.EntryFilter
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Finance, step 1: amounts, balances as the bank shows them, approval, and the entries filter. */
+class FinanceTest {
+
+    private val main = FinanceAccount("main", "Main account", bank = "BML", number = "7730000", opening = Money.parse("854705.66")!!, openingDate = "2025-01-01")
+    private val second = FinanceAccount("second", "Donations", openingDate = "2025-10-20", held = 200000)
+    private fun entry(id: String, type: String, amount: String, date: String = "2025-06-01", account: String = "main", kind: String = "@travel",
+                      status: String = FinanceEntry.APPROVED, to: String = "") =
+        FinanceEntry(id, type, date, account, listOf(EntryLine(Money.parse(amount)!!, kind)), toAccount = to, status = status)
+
+    @Test
+    fun amountsAreKeptExactly_andReadAsTyped() {
+        assertEquals(123450L, Money.parse("1,234.5"))
+        assertEquals(15050L, Money.parse("150.50"))
+        assertEquals(15000L, Money.parse(" 150 "))
+        assertNull(Money.parse("150.555"))
+        assertNull(Money.parse("abc"))
+        assertNull(Money.parse("-5"))
+        assertEquals("1,234.50", Money.shown(123450))
+        assertEquals("-0.05", Money.shown(-5))
+        assertEquals("1234.50", Money.typed(123450))
+        assertEquals("", Money.typed(0))
+        // A hundred entries of 0.10 add up to exactly 10.00.
+        assertEquals("10.00", Money.shown((1..100).sumOf { Money.parse("0.10")!! }))
+    }
+
+    @Test
+    fun aBalanceStartsFromTheOpening_andCountsOnlyWhatIsApproved() {
+        val entries = listOf(
+            entry("1", FinanceEntry.OUT, "5042"),
+            entry("2", FinanceEntry.IN, "30000", kind = "@sponsorship"),
+            entry("3", FinanceEntry.OUT, "100", status = FinanceEntry.WAITING),
+            entry("4", FinanceEntry.OUT, "999", status = FinanceEntry.NOT_APPROVED),
+            // Before the account's start: already in its opening balance.
+            entry("5", FinanceEntry.OUT, "50", date = "2024-12-31"),
+            // Money back for a payment: it comes in and reduces the spending.
+            entry("6", FinanceEntry.REFUND, "432"))
+        assertEquals("880,095.66", Money.shown(FinanceMath.balance(main, entries)))
+        assertEquals("879,995.66", Money.shown(FinanceMath.balance(main, entries, withWaiting = true)))
+        val accounts = listOf(main)
+        assertEquals(mapOf("MVR" to 3_000_000L), FinanceMath.income(entries, accounts, "2025-01-01", "2025-12-31"))
+        assertEquals(mapOf("MVR" to 504_200L - 43_200L), FinanceMath.spending(entries, accounts, "2025-01-01", "2025-12-31"))
+    }
+
+    @Test
+    fun aTransferMovesMoney_andWhatTheBankHoldsIsLeftOutOfTheBalanceButNeverSpent() {
+        // BVISM's second account (owner, 2026-10-27): 2,000 moved in and held by the bank, then T-shirt sales.
+        val entries = listOf(
+            entry("t", FinanceEntry.TRANSFER, "2000", date = "2025-10-20", kind = "", to = "second"),
+            entry("s", FinanceEntry.IN, "3240", date = "2025-10-24", account = "second", kind = "@sales"))
+        assertEquals(524_000L, FinanceMath.balance(second, entries))
+        assertEquals(324_000L, FinanceMath.shown(second, entries))
+        assertEquals(main.opening - 200_000L, FinanceMath.balance(main, entries))
+        // A transfer is neither income nor spending.
+        val accounts = listOf(main, second)
+        assertEquals(mapOf("MVR" to 324_000L), FinanceMath.income(entries, accounts, "2025-01-01", "2025-12-31"))
+        assertTrue(FinanceMath.spending(entries, accounts, "2025-01-01", "2025-12-31").isEmpty())
+        // Between currencies, what arrived counts on the other side.
+        val usd = FinanceAccount("usd", "Dollars", currency = "USD")
+        val exchange = entry("x", FinanceEntry.TRANSFER, "1542", account = "main", kind = "", to = "usd").copy(toAmount = 10000)
+        assertEquals(10000L, FinanceMath.balance(usd, listOf(exchange)))
+    }
+
+    @Test
+    fun approvalFollowsTheOrganisationsRule() {
+        val s = FinanceSettings(approveOut = ApprovalRule(on = true, from = Money.parse("500")!!, needed = 2))
+        assertEquals(FinanceEntry.APPROVED, FinanceMath.statusFor(s, entry("a", FinanceEntry.OUT, "499.99")))
+        assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, entry("b", FinanceEntry.OUT, "500")))
+        // Money in needs no approval unless the organisation turns it on.
+        assertEquals(FinanceEntry.APPROVED, FinanceMath.statusFor(s, entry("c", FinanceEntry.IN, "80137.39")))
+        val waiting = entry("d", FinanceEntry.OUT, "1000", status = FinanceEntry.WAITING).copy(recordedBy = "naanu@x.mv")
+        // The one who recorded it may not approve it.
+        assertFalse(FinanceMath.mayApprove(s, waiting, "naanu@x.mv"))
+        assertTrue(FinanceMath.mayApprove(s.copy(notOwn = false), waiting, "naanu@x.mv"))
+        val once = FinanceMath.approvedBy(s, waiting, "president@x.mv", "President")
+        assertEquals(FinanceEntry.WAITING, once.status)
+        assertFalse(FinanceMath.mayApprove(s, once, "president@x.mv"))
+        val twice = FinanceMath.approvedBy(s, once, "vp@x.mv", "Vice president")
+        assertEquals(FinanceEntry.APPROVED, twice.status)
+        assertEquals(listOf("President", "Vice president"), twice.approvedBy)
+    }
+
+    @Test
+    fun entriesAndTheSetUpAreKept() {
+        val e = FinanceEntry("e1", FinanceEntry.OUT, "2025-12-12", "main",
+            listOf(EntryLine(15000, "@supplies", "B Atoll Awareness"), EntryLine(30000, "@travel", "B Atoll Awareness")),
+            contact = "c1", contactName = "Ever Fresh", reference = "BLAZ123", note = "Certificates", status = FinanceEntry.WAITING,
+            approvals = listOf("p@x.mv"), approvedBy = listOf("President"), recordedBy = "naanu@x.mv", recordedByName = "Naanu")
+        assertEquals(e, FinanceSource.read("e1", FinanceSource.write(e)))
+        assertEquals(45000L, FinanceSource.write(e)["amount"])
+        val s = FinanceSettings(accounts = listOf(main, second.copy(currency = "USD", closed = true)), incomeKinds = listOf("Zakat"),
+            spendingKinds = listOf("Ramadan iftar"), hiddenKinds = listOf("@grant"), approveOut = ApprovalRule(true, 50000, 2),
+            approveIn = ApprovalRule(true), notOwn = false)
+        assertEquals(s, FinanceSource.readSettings(FinanceSource.writeSettings(s)))
+        assertTrue("@grant" !in s.offeredIncomeKinds && "Zakat" in s.offeredIncomeKinds)
+        assertEquals(listOf(main), s.openAccounts)
+        // Never set up: nothing needs approval, and nobody approves what they recorded.
+        val empty = FinanceSource.readSettings(emptyMap<String, Any?>())
+        assertFalse(empty.approveOut.on)
+        assertTrue(empty.notOwn)
+    }
+
+    @Test
+    fun theFilterKeepsWhatMeetsEveryCondition() {
+        val entries = listOf(
+            entry("1", FinanceEntry.OUT, "10", date = "2026-10-05"),
+            entry("2", FinanceEntry.IN, "20", date = "2026-09-30", kind = "@donation"),
+            entry("3", FinanceEntry.OUT, "30", date = "2025-12-31", status = FinanceEntry.WAITING),
+            entry("4", FinanceEntry.OUT, "40", date = "2026-10-20", account = "second", kind = "@meals"))
+        val today = "2026-10-27"
+        assertEquals(listOf("4", "1", "2"), EntryFilter().apply(entries, today).map { it.id })
+        assertEquals(listOf("4", "1"), EntryFilter(period = EntryFilter.PERIOD_MONTH).apply(entries, today).map { it.id })
+        assertEquals(listOf("2"), EntryFilter(period = EntryFilter.PERIOD_LAST_MONTH).apply(entries, today).map { it.id })
+        assertEquals(listOf("3"), EntryFilter(period = EntryFilter.PERIOD_LAST_YEAR).apply(entries, today).map { it.id })
+        assertEquals(listOf("3"), EntryFilter(period = EntryFilter.PERIOD_ALL, status = FinanceEntry.WAITING).apply(entries, today).map { it.id })
+        assertEquals(listOf("4"), EntryFilter(kind = "@meals").apply(entries, today).map { it.id })
+        assertEquals(listOf("1"), EntryFilter(account = "main", type = FinanceEntry.OUT).apply(entries, today).map { it.id })
+        // January looks back to December of the year before.
+        assertEquals("2025-12-01" to "2025-12-31", EntryFilter(period = EntryFilter.PERIOD_LAST_MONTH).range("2026-01-15"))
+    }
+
+    @Test
+    fun recordingOrApprovingMoneyIncludesSeeingIt() {
+        listOf(Permission.RecordFinance, Permission.ApproveFinance, Permission.SetUpFinance).forEach {
+            assertTrue(Permission.ViewFinance.id in Permission.withIncluded(listOf(it.id)))
+        }
+    }
+}

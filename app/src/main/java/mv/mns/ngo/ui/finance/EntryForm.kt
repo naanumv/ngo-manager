@@ -1,0 +1,302 @@
+package mv.mns.ngo.ui.finance
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import mv.mns.ngo.R
+import mv.mns.ngo.data.Contact
+import mv.mns.ngo.data.EntryLine
+import mv.mns.ngo.data.FinanceEntry
+import mv.mns.ngo.data.FinanceSettings
+import mv.mns.ngo.data.Money
+import mv.mns.ngo.ui.ChoiceButton
+import mv.mns.ngo.ui.DateChoice
+import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.InputFocus
+import mv.mns.ngo.ui.InputKind
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.RadioChoices
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.spoken
+
+/** A line as typed: the amount stays text until saved, so half-typed amounts are kept. */
+private data class LineDraft(val amount: String, val kind: String, val purpose: String)
+
+/**
+ * Recording money in, money out, a transfer or a refund (or changing one). Only what that kind of
+ * entry needs is asked; most answers are chosen, not typed: the account, the kind, who (from the
+ * organisation's contacts, or someone new with what tells them apart), and the event or project
+ * (from those used before). A payment covering different things is split into lines.
+ */
+@Composable
+internal fun EntryForm(
+    start: FinanceEntry,
+    s: FinanceSettings,
+    contacts: List<Contact>,
+    /** Events and projects named before, most recent first. */
+    purposes: List<String>,
+    busy: Boolean,
+    notice: Notice?,
+    newContactId: () -> String,
+    onSave: (FinanceEntry, Contact?) -> Unit,
+    onCancel: () -> Unit
+) {
+    val type = start.type
+    var date by rememberSaveable { mutableStateOf(start.date) }
+    var account by rememberSaveable { mutableStateOf(start.account) }
+    var toAccount by rememberSaveable { mutableStateOf(start.toAccount) }
+    var toAmount by rememberSaveable { mutableStateOf(Money.typed(start.toAmount)) }
+    var contactId by rememberSaveable { mutableStateOf(start.contact) }
+    var newContact by remember { mutableStateOf<Contact?>(null) }
+    var reference by rememberSaveable { mutableStateOf(start.reference) }
+    var note by rememberSaveable { mutableStateOf(start.note) }
+    var lines by remember { mutableStateOf(start.lines.ifEmpty { listOf(EntryLine(0)) }.map { LineDraft(Money.typed(it.amount), it.kind, it.purpose) }) }
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    var checked by remember { mutableStateOf(false) }
+    val firstAmount = remember { InputFocus() }
+
+    val chosenContact = newContact ?: contacts.firstOrNull { it.id == contactId }
+    val contactShown = chosenContact?.described ?: start.contactName.ifBlank { null }
+
+    // Choosing who, or the event or project, on a page of its own.
+    when {
+        picking == PICK_CONTACT -> {
+            BackHandler { picking = null }
+            ContactPage(stringResource(contactLabel(type)), contacts, contactId,
+                onPick = { id -> contactId = id; newContact = null; picking = null },
+                onNew = { c -> newContact = c.copy(id = newContactId()); contactId = ""; picking = null },
+                onNone = { contactId = ""; newContact = null; picking = null },
+                onCancel = { picking = null })
+            return
+        }
+        picking?.startsWith(PICK_PURPOSE) == true -> {
+            val index = picking!!.removePrefix(PICK_PURPOSE).toInt()
+            BackHandler { picking = null }
+            PurposePage(purposes, lines.getOrNull(index)?.purpose.orEmpty(),
+                onPick = { p -> lines = lines.mapIndexed { i, l -> if (i == index) l.copy(purpose = p) else l }; picking = null },
+                onCancel = { picking = null })
+            return
+        }
+    }
+
+    val from = s.account(account)
+    val to = s.account(toAccount)
+    val accountOptions = s.accounts.filter { !it.closed || it.id == account || it.id == toAccount }.map { it.id to it.name }
+    val kinds = (if (type == FinanceEntry.IN) s.offeredIncomeKinds else s.offeredSpendingKinds).let { offered ->
+        offered + lines.map { it.kind }.filter { it.isNotEmpty() && it !in offered }
+    }
+    val parsed = lines.map { Money.parse(it.amount) }
+    val total = parsed.sumOf { it ?: 0L }
+    val differentCurrency = type == FinanceEntry.TRANSFER && from != null && to != null && from.currency != to.currency
+
+    fun problems(): List<Int> = buildList {
+        if (from == null) add(R.string.finance_error_account)
+        if (type == FinanceEntry.TRANSFER && (to == null || toAccount == account)) add(R.string.finance_error_to_account)
+        if (parsed.any { it == null || it <= 0 }) add(R.string.finance_error_amount)
+        if (type != FinanceEntry.TRANSFER && lines.any { it.kind.isEmpty() }) add(R.string.finance_error_kind)
+        if (differentCurrency && (Money.parse(toAmount) ?: 0) <= 0) add(R.string.finance_error_arrived)
+    }
+    val wouldWait = s.ruleFor(type).needs(total)
+
+    Page(top = {
+        FinanceHeading(stringResource(if (start.id.isEmpty()) formTitle(type) else R.string.finance_change_heading))
+    }) {
+        notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
+        Section {
+            DateChoice(stringResource(R.string.finance_date), date, enabled = !busy) { picked -> picked?.let { date = it } }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DropDownChoice(stringResource(accountLabel(type)), accountOptions, account, !busy,
+                error = if (checked && from == null) stringResource(R.string.finance_error_account) else null) { account = it }
+            if (type == FinanceEntry.TRANSFER) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DropDownChoice(stringResource(R.string.finance_to_account), accountOptions, toAccount, !busy,
+                    error = if (checked && (to == null || toAccount == account)) stringResource(R.string.finance_error_to_account) else null) { toAccount = it }
+            } else {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ChoiceButton(stringResource(contactLabel(type)), contactShown ?: stringResource(R.string.field_not_chosen), !busy, error = null) {
+                    picking = PICK_CONTACT
+                }
+            }
+        }
+
+        lines.forEachIndexed { index, line -> key(index) {
+            val several = lines.size > 1
+            if (several) SectionTitle(stringResource(R.string.finance_line_heading, index + 1))
+            Section {
+                Column(Modifier.padding(16.dp)) {
+                    TextInput(line.amount, { v -> lines = lines.mapIndexed { i, l -> if (i == index) l.copy(amount = v) else l } },
+                        stringResource(R.string.finance_amount, from?.currency.orEmpty()).trim(), kind = InputKind.Number, enabled = !busy,
+                        error = if (checked && (parsed[index] ?: 0) <= 0) stringResource(R.string.finance_error_amount) else null,
+                        focus = if (index == 0) firstAmount else null)
+                }
+                if (type != FinanceEntry.TRANSFER) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DropDownChoice(stringResource(R.string.finance_kind), kinds.map { it to kindName(it) }, line.kind.ifEmpty { null }, !busy,
+                        error = if (checked && line.kind.isEmpty()) stringResource(R.string.finance_error_kind) else null) { k ->
+                        lines = lines.mapIndexed { i, l -> if (i == index) l.copy(kind = k) else l }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ChoiceButton(stringResource(R.string.finance_purpose), line.purpose.ifBlank { stringResource(R.string.finance_purpose_none) },
+                        !busy, error = null) { picking = PICK_PURPOSE + index }
+                }
+                if (several && !busy) {
+                    TextButton(onClick = { lines = lines.filterIndexed { i, _ -> i != index } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.finance_line_remove, index + 1))
+                    }
+                }
+            }
+        } }
+        // One payment covering different things (a mixed bill, paying back someone's expenses).
+        if (type == FinanceEntry.OUT || type == FinanceEntry.REFUND) {
+            OutlinedButton(onClick = { lines = lines + LineDraft("", "", lines.lastOrNull()?.purpose.orEmpty()) }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_line_add)) }
+            if (lines.size > 1) StatusText(stringResource(R.string.finance_total_of_lines, "${Money.shown(total)} ${from?.currency.orEmpty()}".trim()),
+                isError = false, Modifier.padding(horizontal = 4.dp))
+        }
+        if (differentCurrency) {
+            Section {
+                Column(Modifier.padding(16.dp)) {
+                    TextInput(toAmount, { toAmount = it }, stringResource(R.string.finance_arrived, to?.currency.orEmpty()), kind = InputKind.Number,
+                        enabled = !busy, help = stringResource(R.string.finance_arrived_help),
+                        error = if (checked && (Money.parse(toAmount) ?: 0) <= 0) stringResource(R.string.finance_error_arrived) else null)
+                }
+            }
+        }
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextInput(reference, { reference = it }, stringResource(R.string.finance_reference), enabled = !busy,
+                    help = stringResource(R.string.finance_reference_help))
+                TextInput(note, { note = it }, stringResource(R.string.finance_note), kind = InputKind.Lines, enabled = !busy)
+            }
+        }
+        // Said before saving, so nobody is surprised that it does not count yet.
+        StatusText(stringResource(if (wouldWait) R.string.finance_will_wait else R.string.finance_will_count), isError = false,
+            Modifier.padding(horizontal = 4.dp))
+        if (checked && problems().isNotEmpty()) {
+            StatusText(pluralStringResource(R.plurals.finance_problems, problems().size, problems().size), isError = true, Modifier.padding(horizontal = 4.dp))
+        }
+        Button(onClick = {
+            checked = true
+            if (problems().isEmpty()) {
+                val c = newContact ?: chosenContact
+                onSave(start.copy(
+                    date = date, account = account,
+                    toAccount = if (type == FinanceEntry.TRANSFER) toAccount else "",
+                    toAmount = if (differentCurrency) Money.parse(toAmount) ?: 0 else 0,
+                    contact = if (type == FinanceEntry.TRANSFER) "" else c?.id.orEmpty(),
+                    contactName = if (type == FinanceEntry.TRANSFER) "" else c?.name ?: start.contactName.takeIf { contactId == start.contact }.orEmpty(),
+                    reference = reference.trim(), note = note.trim(),
+                    lines = lines.mapIndexed { i, l -> EntryLine(parsed[i] ?: 0, if (type == FinanceEntry.TRANSFER) "" else l.kind, l.purpose.trim()) }
+                ), newContact)
+            } else if (parsed.firstOrNull().let { it == null || it <= 0 }) firstAmount.request()
+        }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.finance_save))
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
+    }
+}
+
+private fun formTitle(type: String) = when (type) {
+    FinanceEntry.IN -> R.string.finance_money_in
+    FinanceEntry.TRANSFER -> R.string.finance_transfer
+    FinanceEntry.REFUND -> R.string.finance_refund
+    else -> R.string.finance_money_out
+}
+
+private fun accountLabel(type: String) = when (type) {
+    FinanceEntry.OUT -> R.string.finance_paid_from
+    FinanceEntry.TRANSFER -> R.string.finance_from_account
+    else -> R.string.finance_received_into
+}
+
+private fun contactLabel(type: String) = when (type) {
+    FinanceEntry.OUT -> R.string.finance_paid_to
+    FinanceEntry.REFUND -> R.string.finance_refunded_by
+    else -> R.string.finance_received_from
+}
+
+/**
+ * Choosing who was paid (or who paid) from the organisation's contacts, found by typing part of
+ * the name; namesakes are told apart by what was saved with them. Someone new is added here with
+ * what tells them apart (owner, 2026-10-27: two Mohamed Ahmeds on different islands).
+ */
+@Composable
+private fun ContactPage(title: String, contacts: List<Contact>, selected: String, onPick: (String) -> Unit, onNew: (Contact) -> Unit,
+                        onNone: () -> Unit, onCancel: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var detail by rememberSaveable { mutableStateOf("") }
+    var place by rememberSaveable { mutableStateOf("") }
+    val found = contacts.filter { query.isBlank() || it.described.contains(query.trim(), ignoreCase = true) }
+    val namesakes = contacts.filter { it.name.equals(query.trim(), ignoreCase = true) }
+    Page(top = { FinanceHeading(title) }) {
+        TextInput(query, { query = it }, stringResource(R.string.finance_contact_search), kind = InputKind.Words,
+            help = stringResource(R.string.finance_contact_search_help))
+        if (query.isNotBlank()) StatusText(pluralStringResource(R.plurals.finance_contacts_found, found.size, found.size), isError = false,
+            Modifier.padding(horizontal = 4.dp))
+        if (found.isNotEmpty()) Section { RadioChoices(label = null, options = found.map { it.id to it.described }, selected = selected, onSelect = onPick) }
+        if (query.isNotBlank()) {
+            SectionTitle(stringResource(R.string.finance_contact_new, query.trim()))
+            // Someone with the same name already there: what tells this one apart is asked for.
+            if (namesakes.isNotEmpty()) StatusText(stringResource(R.string.finance_contact_namesake), isError = true, Modifier.padding(horizontal = 4.dp))
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TextInput(detail, { detail = it }, stringResource(R.string.finance_contact_detail), help = stringResource(R.string.finance_contact_detail_help))
+                    TextInput(place, { place = it }, stringResource(R.string.finance_contact_place), kind = InputKind.Words)
+                }
+            }
+            Button(onClick = { onNew(Contact("", query.trim(), detail.trim(), place.trim())) },
+                enabled = namesakes.isEmpty() || detail.isNotBlank() || place.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_contact_add)) }
+        }
+        OutlinedButton(onClick = onNone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_contact_none)) }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+/** Choosing the event or project a line was for: one named before, a new one typed, or none. */
+@Composable
+private fun PurposePage(purposes: List<String>, selected: String, onPick: (String) -> Unit, onCancel: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val found = purposes.filter { query.isBlank() || it.contains(query.trim(), ignoreCase = true) }
+    Page(top = { FinanceHeading(stringResource(R.string.finance_purpose)) }) {
+        TextInput(query, { query = it }, stringResource(R.string.finance_purpose_search), kind = InputKind.Words,
+            help = stringResource(R.string.finance_purpose_search_help))
+        if (query.isNotBlank() && found.none { it.equals(query.trim(), ignoreCase = true) }) {
+            Button(onClick = { onPick(query.trim()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.finance_purpose_use, query.trim()))
+            }
+        }
+        if (found.isNotEmpty()) Section { RadioChoices(label = null, options = found.map { it to it }, selected = selected, onSelect = onPick) }
+        OutlinedButton(onClick = { onPick("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_purpose_none)) }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+private const val PICK_CONTACT = "contact"
+private const val PICK_PURPOSE = "purpose-"
