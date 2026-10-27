@@ -649,6 +649,48 @@ describe("groups", () => {
     await assertFails(cast(treasurer, "v1", { choice: "for" }, "b4"));
   });
 
+  it("a ballot takes only the choices the open vote offers: its options, and Abstain only when offered", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/m1`), { date: "2026-10-27", held: false, present: [], decisions: [],
+        live: true, openVote: "v1", openVoteSecret: true, openVoteEnds: 0, openVoteChoices: ["o0", "o1"],
+        presentEmails: [member.email, treasurer.email] });
+    });
+    const base = `organizations/${ORG}/groups/board/meetings/m1`;
+    const cast = (person, choice, ballotId) => {
+      const db = as(person);
+      const batch = writeBatch(db);
+      batch.set(doc(db, `${base}/voters/v1_${person.email}`), { vote: "v1" });
+      batch.set(doc(db, `${base}/ballots/${ballotId}`), { vote: "v1", choice });
+      return batch.commit();
+    };
+    await assertFails(cast(member, "for", "b1"));
+    await assertFails(cast(member, "abstain", "b1"));
+    await assertFails(cast(member, "o2", "b1"));
+    await assertSucceeds(cast(member, "o1", "b1"));
+    await assertSucceeds(cast(treasurer, "o0", "b2"));
+  });
+
+  it("one holder of a position chosen as chair counts, only while holding it; others in that position do not", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { orgPositions: ["pos_extra"],
+        chairHolders: [`pos_extra|${member.email}`], recorderHolders: [`pos_extra|${member.email}`] }));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { position: "pos_extra" });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { position: "pos_extra" });
+    });
+    const meeting = (person) => ({ date: "2026-10-27", present: [], decisions: [], status: "draft", ...stamp(person) });
+    // The chosen holder records and sees notices; another holder of the same position does not.
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m1`), meeting(member)));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/groups/board/notices/n1`)));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/board/meetings/m2`), meeting(treasurer)));
+    // Moved to another position: no longer.
+    await env.withSecurityRulesDisabled(async (c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { position: "pos_other" }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/board/meetings/m3`), meeting(member)));
+  });
+
   it("only a meeting created by mistake is removed: a notice not yet held, or a record still a draft", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

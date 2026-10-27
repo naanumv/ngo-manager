@@ -17,6 +17,8 @@ import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.Quorum
 import mv.mns.ngo.data.SharedMeeting
 import mv.mns.ngo.data.Vote
+import mv.mns.ngo.data.VoteOption
+import mv.mns.ngo.data.Places
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -311,5 +313,79 @@ class MeetingsTest {
         val g = Group("g", "Executive Committee", minuteTakersMarkAttendance = true)
         assertTrue(GroupsSource.read("g", GroupsSource.write(g, emptyList())).minuteTakersMarkAttendance)
         assertFalse(GroupsSource.read("g", GroupsSource.write(g.copy(minuteTakersMarkAttendance = false), emptyList())).minuteTakersMarkAttendance)
+    }
+
+    @Test
+    fun votedCountsEveryoneWhoVoted_thoseWhoAbstainedIncluded() {
+        val d = Decision("d1", "Approve the budget", how = Decision.BY_VOTE, proposedBy = "Ali", secondedBy = "Aminath",
+            inFavour = 6, against = 2, abstained = 1)
+        assertEquals(9, d.voted)
+        val sentence = template.copy(byVote = "Of [present] present, [voted] voted, [for] in favour. [result]")
+        assertEquals("Of 10 present, 9 voted, 6 in favour. Passed.", Minutes.how(sentence, d, 10))
+    }
+
+    @Test
+    fun aChoiceBetweenOptionsIsCountedAndWritten_andATieIsSaidAsOne() {
+        val vote = Vote("v1", "Which team goes to the camp", options = listOf(VoteOption("Team A", "Ali"), VoteOption("Team B")))
+        assertEquals(listOf("o0", "o1", Vote.ABSTAIN), vote.choices)
+        assertEquals(listOf("o0", "o1"), vote.copy(abstain = false).choices)
+        assertEquals(listOf(Vote.FOR, Vote.AGAINST), Vote("v2", "Buy a boat", abstain = false).choices)
+        val counted = Vote.counted(vote, listOf("o0", "o1", "o0", Vote.ABSTAIN))
+        assertEquals(listOf(2, 1), counted.options.map { it.votes })
+        assertEquals(1, counted.abstained)
+        val d = counted.toDecision("d1")
+        assertEquals(Decision.BY_CHOICE, d.how)
+        assertEquals("Team A", d.chosen?.text)
+        assertEquals(4, d.voted)
+        val sentence = template.copy(byChoice = "Between [options]: [results], [abstained] abstained. Chosen: [chosen]", tie = "a tie")
+        assertEquals("Between Team A (Ali), Team B: Team A 2, Team B 1, 1 abstained. Chosen: Team A", Minutes.how(sentence, d, 5))
+        val tied = d.copy(options = d.options.map { it.copy(votes = 1) })
+        assertNull(tied.chosen)
+        assertTrue(Minutes.how(sentence, tied, 5).endsWith("Chosen: a tie"))
+    }
+
+    @Test
+    fun optionsAbstainAndTheChairBeingHandedOverAreKept() {
+        val vote = Vote("v1", "Which team", options = listOf(VoteOption("Team A", "Ali", 3), VoteOption("Team B", votes = 1)), abstain = false)
+        val m = Meeting("m1", "2026-11-02", held = false, live = true, votes = listOf(vote), openVote = "v1", openVoteChoices = vote.choices,
+            decisions = listOf(vote.toDecision("d1")), chairOfferTo = "b@x.mv", chairOfferToName = "Aminath",
+            chairAskedBy = "c@x.mv", chairAskedByName = "Hussain")
+        assertEquals(m, MeetingsSource.read("m1", MeetingsSource.write(m)))
+        // Kept before options and the abstain setting: for or against, with Abstain.
+        val older = MeetingsSource.read("m0", mapOf("date" to "2026-01-10", "votes" to listOf(mapOf("id" to "v0", "about" to "Hold a camp"))))
+        assertTrue(older.votes.single().abstain)
+        assertFalse(older.votes.single().betweenOptions)
+    }
+
+    @Test
+    fun aTemplateSavedBeforeTheChoiceSentenceGetsTheDefaultOne() {
+        val default = template.copy(byChoice = "Between [options]", tie = "a tie")
+        val saved = template.copy(byChoice = "", tie = "")
+        assertEquals("Between [options]", saved.completed(default).byChoice)
+        assertEquals("a tie", saved.completed(default).tie)
+        assertEquals("Mine", saved.copy(byChoice = "Mine").completed(default).byChoice)
+        val g = Group("g", "Board", minutesTemplate = default, offerAbstain = false)
+        val read = GroupsSource.read("g", GroupsSource.write(g, emptyList()))
+        assertEquals("Between [options]", read.minutesTemplate?.byChoice)
+        assertFalse(read.offerAbstain)
+        assertTrue(GroupsSource.read("g", mapOf("name" to "Board")).offerAbstain)
+    }
+
+    @Test
+    fun aRoleCanGoToAWholePositionOrToOneOfItsHolders_whileTheyHoldIt() {
+        val ali = Places.holder("pos_extra", "ali@x.mv")
+        assertTrue(Places.fills(listOf("pos_extra"), "pos_extra", "anyone@x.mv"))
+        assertTrue(Places.fills(listOf(ali), "pos_extra", "ali@x.mv"))
+        assertFalse(Places.fills(listOf(ali), "pos_extra", "aisha@x.mv"))
+        // Ali no longer holds it: the choice no longer counts for him.
+        assertFalse(Places.fills(listOf(ali), "pos_president", "ali@x.mv"))
+        assertFalse(Places.fills(listOf(ali), null, "ali@x.mv"))
+        val g = Group("g", "Board", orgPositions = listOf("pos_extra"), chairs = listOf(ali), planners = listOf("pos_extra"))
+        val written = GroupsSource.write(g, emptyList())
+        assertEquals(listOf(ali), written["chairHolders"])
+        assertEquals(emptyList<String>(), written["chairPositions"])
+        assertEquals(listOf("pos_extra"), written["plannerPositions"])
+        // The position leaving the group takes its single holders with it.
+        assertTrue(g.withoutPlace("pos_extra").chairs.isEmpty())
     }
 }

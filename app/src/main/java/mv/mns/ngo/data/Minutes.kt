@@ -11,15 +11,26 @@ data class MinutesTemplate(
     val parts: List<TemplatePart>,
     /** "[group] meeting [number]"; also [title]. */
     val title: String,
-    /** How a decision by vote is said: [proposer], [seconder], [for], [against], [abstained], [present], [result]. */
+    /** How a decision by vote is said: [proposer], [seconder], [for], [against], [abstained], [voted], [present], [result]. */
     val byVote: String,
     val byAll: String,
     val byMost: String,
     val passed: String,
     val notPassed: String,
     /** Said after a decision kept within the group, in the group's own copy. */
-    val kept: String
+    val kept: String,
+    /**
+     * How a choice between options is said: [options], [results], [chosen], [voted], [abstained],
+     * [present]. "" (a template saved before these existed): the default's.
+     */
+    val byChoice: String = "",
+    /** Said as [chosen] when two or more options share the most votes. */
+    val tie: String = ""
 ) {
+    /** Complete: every part ([withAllParts]) and the sentences added since it was saved, from [default]. */
+    fun completed(default: MinutesTemplate): MinutesTemplate = withAllParts(default.parts)
+        .copy(byChoice = byChoice.ifBlank { default.byChoice }, tie = tie.ifBlank { default.tie })
+
     /** Every part, those this template does not know (added to the app later) at the end, turned off. */
     fun withAllParts(defaults: List<TemplatePart>): MinutesTemplate {
         val known = parts.filter { it.part in PARTS }.distinctBy { it.part }
@@ -52,7 +63,8 @@ data class MinutesTemplate(
         val GROUP_ONLY = setOf(FOLLOW_UPS, NOTES)
 
         /** The words that can be filled in, for those writing the sentences. */
-        val WORDS = listOf("[group]", "[number]", "[title]", "[proposer]", "[seconder]", "[for]", "[against]", "[abstained]", "[present]", "[result]")
+        val WORDS = listOf("[group]", "[number]", "[title]", "[proposer]", "[seconder]", "[for]", "[against]", "[abstained]", "[voted]",
+            "[present]", "[result]", "[options]", "[results]", "[chosen]")
     }
 }
 
@@ -123,7 +135,14 @@ object Minutes {
         Decision.BY_VOTE -> fill(template.byVote, mapOf(
             "[proposer]" to d.proposedBy.ifBlank { "—" }, "[seconder]" to d.secondedBy.ifBlank { "—" },
             "[for]" to d.inFavour.toString(), "[against]" to d.against.toString(), "[abstained]" to d.abstained.toString(),
-            "[present]" to present.toString(), "[result]" to if (d.passed) template.passed else template.notPassed))
+            "[voted]" to d.voted.toString(), "[present]" to present.toString(),
+            "[result]" to if (d.passed) template.passed else template.notPassed))
+        // "Team A (proposed by Ali), Team B"; "Team A 5, Team B 3".
+        Decision.BY_CHOICE -> fill(template.byChoice, mapOf(
+            "[options]" to d.options.joinToString(", ") { o -> if (o.proposedBy.isBlank()) o.text else "${o.text} (${o.proposedBy})" },
+            "[results]" to d.options.joinToString(", ") { "${it.text} ${it.votes}" },
+            "[chosen]" to (d.chosen?.text ?: template.tie), "[voted]" to d.voted.toString(),
+            "[abstained]" to d.abstained.toString(), "[present]" to present.toString()))
         Decision.BY_MOST -> template.byMost
         else -> template.byAll
     }

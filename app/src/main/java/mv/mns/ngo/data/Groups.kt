@@ -105,17 +105,27 @@ data class Group(
     val noticeApproval: Boolean = false,
     /** During a live meeting, attendance is marked by the chair and (when true) the minute takers too. */
     val minuteTakersMarkAttendance: Boolean = false,
+    /** Whether its votes offer Abstain (owner, 2026-10-27: on unless the group turns it off). */
+    val offerAbstain: Boolean = true,
     /** How its meetings are approved: by [MOST] of its people, by [NO_APPROVAL], or by the holder of a place. */
     val approval: String = MOST,
     /** How its minutes are written; null: the default. */
     val minutesTemplate: MinutesTemplate? = null
 ) {
-    /** This group with [place] (a position gone from it) no longer chairing, taking minutes or approving. */
-    fun withoutPlace(place: String): Group = copy(chairs = chairs - place, minuteTakers = minuteTakers - place,
-        planners = planners - place, approval = if (approval == place) MOST else approval)
+    /** This group with [place] (a position gone from it, and any one holder of it) no longer chairing, taking minutes or approving. */
+    fun withoutPlace(place: String): Group {
+        fun kept(places: List<String>) = places.filter { Places.positionOf(it) != place }
+        return copy(chairs = kept(chairs), minuteTakers = kept(minuteTakers), planners = kept(planners),
+            approval = if (approval == place) MOST else approval)
+    }
 
     /** Emails of those in the group holding one of [places] by a group position added by hand. */
-    fun placeEmails(places: List<String>): List<String> = people.filter { it.position in places }.mapNotNull { it.email }.distinct()
+    fun placeEmails(places: List<String>): List<String> =
+        people.filter { Places.fills(places, it.position, it.email) }.mapNotNull { it.email }.distinct()
+
+    /** Of [places], the single holders of its organisation positions ("position|email"). */
+    fun orgHolders(places: List<String>): List<String> =
+        places.filter { Places.emailOf(it) != null && Places.positionOf(it) in orgPositions }.distinct()
     /** The emails of people added to the group who use the app (holders of its organisation positions are found by position). */
     val emails: List<String> get() = people.mapNotNull { it.email }.distinct()
 
@@ -305,19 +315,25 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
             "meetingsAudience" to g.meetingsAudience,
             "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
-            "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance,
+            "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain,
             "approval" to g.approval,
             "minutesTemplate" to g.minutesTemplate?.let { t -> mapOf(
                 "parts" to t.parts.map { mapOf("part" to it.part, "on" to it.on, "heading" to it.heading) },
                 "title" to t.title, "byVote" to t.byVote, "byAll" to t.byAll, "byMost" to t.byMost,
-                "passed" to t.passed, "notPassed" to t.notPassed, "kept" to t.kept) },
+                "passed" to t.passed, "notPassed" to t.notPassed, "kept" to t.kept, "byChoice" to t.byChoice, "tie" to t.tie) },
             // Kept flat for the database rules: who records its meetings, by email (group
             // positions) and by organisation position.
+            // A whole organisation position goes in ...Positions; one holder of it in ...Holders as
+            // "position|email", which the rules match against the account's position and email,
+            // so it counts only while that person still holds the position.
             "recorders" to g.placeEmails(g.chairs + g.minuteTakers),
             "recorderPositions" to (g.chairs + g.minuteTakers).filter { it in g.orgPositions }.distinct(),
+            "recorderHolders" to g.orgHolders(g.chairs + g.minuteTakers),
             // Who plans its meetings, and who chairs them (they see notices waiting for approval).
             "plannerEmails" to g.placeEmails(g.planners), "plannerPositions" to g.planners.filter { it in g.orgPositions },
+            "plannerHolders" to g.orgHolders(g.planners),
             "chairEmails" to g.placeEmails(g.chairs), "chairPositions" to g.chairs.filter { it in g.orgPositions },
+            "chairHolders" to g.orgHolders(g.chairs),
             "past" to g.past.map {
                 mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
             },
@@ -359,6 +375,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 planners = strings(d["planners"]),
                 noticeApproval = d["noticeApproval"] == true,
                 minuteTakersMarkAttendance = d["minuteTakersMarkAttendance"] == true,
+                offerAbstain = d["offerAbstain"] != false,
                 approval = d["approval"] as? String ?: Group.MOST,
                 minutesTemplate = (d["minutesTemplate"] as? Map<*, *>)?.let { t ->
                     fun text(k: String) = t[k] as? String ?: ""
@@ -367,7 +384,8 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                             (p["part"] as? String)?.let { TemplatePart(it, p["on"] != false, p["heading"] as? String ?: "") }
                         },
                         title = text("title"), byVote = text("byVote"), byAll = text("byAll"), byMost = text("byMost"),
-                        passed = text("passed"), notPassed = text("notPassed"), kept = text("kept"))
+                        passed = text("passed"), notPassed = text("notPassed"), kept = text("kept"),
+                        byChoice = text("byChoice"), tie = text("tie"))
                 },
                 past = maps(d["past"]).map { p ->
                     PastPerson(p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String ?: "",
@@ -386,3 +404,21 @@ internal fun roleFields(entry: AccessEntry, actor: Actor): Map<String, Any?> = m
     "updatedBy" to actor.uid,
     "updatedAt" to FieldValue.serverTimestamp()
 )
+
+/**
+ * A place chosen for a meeting role (chair, minute taker, planner): a whole position, by its id
+ * (whoever holds it, now and after a handover), or one holder of a position held by several
+ * (owner, 2026-10-27: one of the additional board members), as "position|email", who counts only
+ * while they still hold that position.
+ */
+object Places {
+    private const val SEPARATOR = '|'
+
+    fun holder(position: String, email: String) = "$position$SEPARATOR$email"
+    fun positionOf(place: String) = place.substringBefore(SEPARATOR)
+    fun emailOf(place: String): String? = place.substringAfter(SEPARATOR, "").ifEmpty { null }
+
+    /** Whether someone holding [position], with [email], fills one of [places]. */
+    fun fills(places: List<String>, position: String?, email: String?): Boolean = position != null &&
+        places.any { positionOf(it) == position && (emailOf(it) == null || emailOf(it) == email) }
+}

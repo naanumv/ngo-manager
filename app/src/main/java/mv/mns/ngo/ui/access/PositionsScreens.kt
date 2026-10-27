@@ -123,6 +123,8 @@ fun PositionEditScreen(
 ) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var chosen by rememberSaveable { mutableStateOf(existing?.permissions.orEmpty()) }
+    var chairs by rememberSaveable { mutableStateOf(existing?.chairsMeetings ?: false) }
+    var plans by rememberSaveable { mutableStateOf(existing?.plansMeetings ?: false) }
     var confirmingRemove by rememberSaveable { mutableStateOf(false) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     val nameFocus = remember { InputFocus() }
@@ -134,7 +136,7 @@ fun PositionEditScreen(
             else -> null
         }
         if (nameError != null) nameFocus.request()
-        else onSave(Position(existing?.id ?: Position.newId(), name.trim(), Permission.withIncluded(chosen)))
+        else onSave(Position(existing?.id ?: Position.newId(), name.trim(), Permission.withIncluded(chosen), chairs, plans))
     }
 
     Page {
@@ -148,6 +150,15 @@ fun PositionEditScreen(
         }
         SectionTitle(stringResource(R.string.position_permissions_heading))
         PermissionChecks(chosen, enabled = !busy) { chosen = it }
+        // Meeting roles are decided by each group; these only fill in a group's set-up when the position is added to it.
+        SectionTitle(stringResource(R.string.position_meetings_heading))
+        Section {
+            CheckRow(stringResource(R.string.position_chairs), null, chairs, !busy) { chairs = it }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            CheckRow(stringResource(R.string.position_plans), null, plans, !busy) { plans = it }
+        }
+        Text(stringResource(R.string.position_meetings_help), style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         if (existing != null && peopleInIt > 0) {
             // Said plainly: saving changes what these people can do, straight away.
             Text(pluralStringResource(R.plurals.position_reaches, peopleInIt, peopleInIt), style = MaterialTheme.typography.bodyLarge,

@@ -42,10 +42,18 @@ class InputFocus {
     /** Where the cursor is in the field, or null when there is no field yet. */
     fun cursor(): Int? = view?.selectionStart?.takeIf { it >= 0 }
 
-    /** Puts the cursor at [at] once the field shows its new text (it moves to the end when the text changes). */
-    fun putCursor(at: Int) {
-        val field = view ?: return
-        field.post { runCatching { field.setSelection(at.coerceIn(0, field.text.length)) } }
+    /**
+     * Puts [text] in place of [from]..[to] in the field itself, as typing does, and the cursor right
+     * after it. Replacing the whole text instead made screen readers start reading from the
+     * beginning again (owner, 2026-10-27). False when there is no field yet.
+     */
+    fun insert(from: Int, to: Int, text: String): Boolean {
+        val field = view ?: return false
+        val editable = field.text ?: return false
+        val start = from.coerceIn(0, editable.length)
+        editable.replace(start, to.coerceIn(start, editable.length), text)
+        field.setSelection((start + text.length).coerceAtMost(editable.length))
+        return true
     }
 
     fun request(showKeyboard: Boolean = false) {

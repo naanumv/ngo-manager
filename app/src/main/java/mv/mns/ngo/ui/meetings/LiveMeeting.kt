@@ -10,7 +10,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,6 +39,7 @@ import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.Minutes
 import mv.mns.ngo.data.SharedMeeting
 import mv.mns.ngo.data.Vote
+import mv.mns.ngo.data.VoteOption
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -43,6 +48,7 @@ import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
@@ -83,6 +89,8 @@ fun LiveMeetingArea(
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Decision?>(null) }
     var ending by rememberSaveable { mutableStateOf(false) }
+    // The chair person chosen to hand over to, before it is confirmed (key, name).
+    var handingTo by remember { mutableStateOf<Pair<String, String>?>(null) }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
 
@@ -136,7 +144,7 @@ fun LiveMeetingArea(
     editing?.let { d ->
         BackHandler { editing = null }
         DecisionPage(d, m.agenda, presentPeople.map { it.second }, shareable = m.official && m.audience == Meeting.EVERYONE,
-            informal = !m.official, isNew = m.decisions.none { it.id == d.id }, canChange = !busy,
+            informal = !m.official, isNew = m.decisions.none { it.id == d.id }, canChange = !busy, abstain = group.offerAbstain,
             onDone = { saved ->
                 editing = null
                 change(R.string.live_decision_saved) { now ->
@@ -150,12 +158,13 @@ fun LiveMeetingArea(
     }
     if (page == PAGE_VOTE) {
         BackHandler { page = null }
-        VoteSetupPage(m.agenda, presentPeople.map { it.second }, busy,
+        VoteSetupPage(m.agenda, presentPeople.map { it.second }, group.offerAbstain, busy,
             onOpen = { vote, minutes ->
                 page = null
                 val ends = if (minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0L
                 change(R.string.live_vote_opened) { now ->
-                    now.copy(votes = now.votes + vote, openVote = vote.id, openVoteSecret = vote.secret, openVoteEnds = ends)
+                    now.copy(votes = now.votes + vote, openVote = vote.id, openVoteSecret = vote.secret, openVoteEnds = ends,
+                        openVoteChoices = vote.choices)
                 }
             },
             onCancel = { page = null })
@@ -163,6 +172,15 @@ fun LiveMeetingArea(
     }
 
     BackHandler(onBack = onBack)
+    ChairRequestDialog(m, rights.myEmail, runs, busy,
+        onAccept = { offer ->
+            val myName = people.firstOrNull { it.first == myKey }?.second ?: rights.myName
+            if (offer) change(R.string.live_you_chair) { now -> if (now.chairOfferTo == rights.myEmail) now.takenBy(rights.myEmail, myName) else now }
+            else change(R.string.live_handed_over) { now -> if (now.chairAskedBy.isNotEmpty()) now.takenBy(now.chairAskedBy, now.chairAskedByName) else now }
+        },
+        onDecline = { offer ->
+            change { now -> if (offer) now.copy(chairOfferTo = "", chairOfferToName = "") else now.copy(chairAskedBy = "", chairAskedByName = "") }
+        })
     val said = notice
     val rows = buildList {
         when {
@@ -185,6 +203,8 @@ fun LiveMeetingArea(
         if (openVote != null) {
             add(ClassicRow.Heading("h-vote", stringResource(R.string.live_vote_open, openVote.about)))
             add(ClassicRow.Line("vote-about", listOfNotNull(
+                if (openVote.betweenOptions) stringResource(R.string.live_vote_options, openVote.options.joinToString(", ") { o ->
+                    if (o.proposedBy.isBlank()) o.text else stringResource(R.string.live_option_by, o.text, o.proposedBy) }) else null,
                 openVote.proposedBy.ifBlank { null }?.let { stringResource(R.string.live_proposed_by, it) },
                 openVote.secondedBy.ifBlank { null }?.let { stringResource(R.string.live_seconded_by, it) },
                 stringResource(if (openVote.secret) R.string.live_vote_secret else R.string.live_vote_named),
@@ -194,13 +214,19 @@ fun LiveMeetingArea(
             when {
                 rights.myEmail in voters -> add(ClassicRow.Line("voted", stringResource(R.string.live_you_voted)))
                 rights.myEmail in m.presentEmails -> {
-                    // The three look alike, so none is suggested over the others.
+                    // The buttons look alike, so none is suggested over the others.
                     fun cast(choice: String) = act(R.string.live_vote_cast, {
                         source.castVote(orgId, group.id, meetingId, openVote, choice, people.firstOrNull { it.first == myKey }?.second ?: rights.myName, actor)
                     })
-                    add(ClassicRow.Action("for", stringResource(R.string.live_vote_for), enabled = !busy) { cast(Vote.FOR) })
-                    add(ClassicRow.Action("against", stringResource(R.string.live_vote_against), enabled = !busy) { cast(Vote.AGAINST) })
-                    add(ClassicRow.Action("abstain", stringResource(R.string.live_vote_abstain), enabled = !busy) { cast(Vote.ABSTAIN) })
+                    if (openVote.betweenOptions) {
+                        openVote.options.forEachIndexed { index, o ->
+                            add(ClassicRow.Action("o-$index", stringResource(R.string.live_vote_option, o.text), enabled = !busy) { cast(Vote.optionId(index)) })
+                        }
+                    } else {
+                        add(ClassicRow.Action("for", stringResource(R.string.live_vote_for), enabled = !busy) { cast(Vote.FOR) })
+                        add(ClassicRow.Action("against", stringResource(R.string.live_vote_against), enabled = !busy) { cast(Vote.AGAINST) })
+                    }
+                    if (openVote.abstain) add(ClassicRow.Action("abstain", stringResource(R.string.live_vote_abstain), enabled = !busy) { cast(Vote.ABSTAIN) })
                 }
                 else -> add(ClassicRow.Line("not-present", stringResource(R.string.live_vote_present_only)))
             }
@@ -220,8 +246,9 @@ fun LiveMeetingArea(
         if (closed.isNotEmpty()) {
             add(ClassicRow.Heading("h-votes", pluralStringResource(R.plurals.live_votes_count, closed.size, closed.size)))
             closed.forEach { v ->
-                add(ClassicRow.Line("v-${v.id}", stringResource(R.string.live_vote_result, v.about, v.inFavour, v.against, v.abstained,
-                    stringResource(if (v.passed) R.string.decision_passed else R.string.decision_not_passed))))
+                add(ClassicRow.Line("v-${v.id}", if (v.betweenOptions) "${v.about}: ${choiceWords(v.options, v.abstained)}"
+                    else stringResource(R.string.live_vote_result, v.about, v.inFavour, v.against, v.abstained,
+                        stringResource(if (v.passed) R.string.decision_passed else R.string.decision_not_passed))))
                 if (canDecide && v.decision.isEmpty()) {
                     add(ClassicRow.Action("vd-${v.id}", stringResource(R.string.live_vote_to_decision, v.about), enabled = !busy) {
                         val decision = v.toDecision()
@@ -257,14 +284,66 @@ fun LiveMeetingArea(
         }
         if (canDecide) add(ClassicRow.Action("add-decision", stringResource(R.string.decision_add), enabled = !busy) { editing = Decision(Decision.newId(), "") })
 
+        // Handing the chair over: it changes only when the one asked accepts (owner, 2026-10-27).
+        val myName = people.firstOrNull { it.first == myKey }?.second ?: rights.myName
+        when {
+            // Offered to me: accept or decline (a dialog says it too).
+            m.chairOfferTo == rights.myEmail -> {
+                add(ClassicRow.Line("offer", stringResource(R.string.live_offered_to_you, m.runnerName), live = true))
+                add(ClassicRow.Action("offer-yes", stringResource(R.string.live_accept_chair), ClassicRow.FILLED, enabled = !busy) {
+                    change(R.string.live_you_chair) { now -> if (now.chairOfferTo == rights.myEmail) now.takenBy(rights.myEmail, myName) else now }
+                })
+                add(ClassicRow.Action("offer-no", stringResource(R.string.live_decline), enabled = !busy) {
+                    change { now -> now.copy(chairOfferTo = "", chairOfferToName = "") }
+                })
+            }
+            runs && m.chairOfferTo.isNotEmpty() -> {
+                add(ClassicRow.Line("offer-waiting", stringResource(R.string.live_offer_waiting, m.chairOfferToName), live = true))
+                add(ClassicRow.Action("offer-back", stringResource(R.string.live_offer_withdraw), enabled = !busy) {
+                    change { now -> now.copy(chairOfferTo = "", chairOfferToName = "") }
+                })
+            }
+        }
+        when {
+            // Asked by a chair present: give it (the runner's answer is the confirmation) or decline.
+            runs && m.chairAskedBy.isNotEmpty() -> {
+                add(ClassicRow.Line("asked", stringResource(R.string.live_asked_you, m.chairAskedByName), live = true))
+                add(ClassicRow.Action("asked-yes", stringResource(R.string.live_give_chair, m.chairAskedByName), ClassicRow.FILLED, enabled = !busy) {
+                    change(R.string.live_handed_over) { now -> if (now.chairAskedBy.isNotEmpty()) now.takenBy(now.chairAskedBy, now.chairAskedByName) else now }
+                })
+                add(ClassicRow.Action("asked-no", stringResource(R.string.live_decline), enabled = !busy) {
+                    change { now -> now.copy(chairAskedBy = "", chairAskedByName = "") }
+                })
+            }
+            m.chairAskedBy == rights.myEmail -> {
+                add(ClassicRow.Line("ask-waiting", stringResource(R.string.live_ask_waiting, m.runnerName), live = true))
+                add(ClassicRow.Action("ask-back", stringResource(R.string.live_ask_withdraw), enabled = !busy) {
+                    change { now -> now.copy(chairAskedBy = "", chairAskedByName = "") }
+                })
+            }
+            // A chair present who is not running it may ask for the chair (a president back from a break).
+            !runs && rights.canStart && rights.myEmail in m.presentEmails && m.chairAskedBy.isEmpty() && m.chairOfferTo.isEmpty() ->
+                add(ClassicRow.Action("ask", stringResource(R.string.live_ask_chair), enabled = !busy) {
+                    change(R.string.live_asked) { now -> now.copy(chairAskedBy = rights.myEmail, chairAskedByName = myName) }
+                })
+        }
+
         // The chair's own: hand over, end.
         if (runs) {
             val others = presentPeople.filter { (rights.chairKeys.isEmpty() || it.first in rights.chairKeys) && emails[it.first] != null &&
                 emails[it.first] != rights.myEmail }
-            if (others.isNotEmpty()) {
+            val choosing = handingTo
+            if (choosing != null) {
+                // Said before it happens: the other person must accept; until then this person chairs.
+                add(ClassicRow.Line("hand-confirm", stringResource(R.string.live_hand_over_confirm, choosing.second), live = true))
+                add(ClassicRow.Action("hand-yes", stringResource(R.string.live_offer_yes), ClassicRow.FILLED, enabled = !busy) {
+                    handingTo = null
+                    change(R.string.live_offer_sent) { now -> now.copy(chairOfferTo = emails[choosing.first].orEmpty(), chairOfferToName = choosing.second) }
+                })
+                add(ClassicRow.Action("hand-no", stringResource(R.string.cancel)) { handingTo = null })
+            } else if (others.isNotEmpty() && m.chairOfferTo.isEmpty() && m.chairAskedBy.isEmpty()) {
                 add(ClassicRow.Choice("hand-over", stringResource(R.string.live_hand_over), others.map { it.first to it.second }, null) { key ->
-                    val name = others.firstOrNull { it.first == key }?.second.orEmpty()
-                    change(R.string.live_handed_over) { now -> now.copy(runner = emails[key].orEmpty(), runnerName = name) }
+                    handingTo = others.firstOrNull { it.first == key }
                 })
             }
             if (!ending) {
@@ -302,6 +381,38 @@ private fun markWords(mark: String): String = stringResource(when (mark) {
     else -> R.string.live_mark_not_marked
 })
 
+/** [m] chaired from now on by [email] ([name]), with any offer or request answered. */
+private fun Meeting.takenBy(email: String, name: String) =
+    copy(runner = email, runnerName = name, chairOfferTo = "", chairOfferToName = "", chairAskedBy = "", chairAskedByName = "")
+
+/**
+ * The chair offered to this person, or asked of them (they run it): a dialog, so it is heard at
+ * once wherever they are on the page; the same answers are on the page. It closes by itself when
+ * the request is answered or taken back.
+ */
+@Composable
+private fun ChairRequestDialog(m: Meeting, myEmail: String, runs: Boolean, busy: Boolean, onAccept: (Boolean) -> Unit, onDecline: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val offer = m.chairOfferTo == myEmail
+    val asked = runs && m.chairAskedBy.isNotEmpty()
+    val title = when {
+        offer -> stringResource(R.string.live_offered_to_you, m.runnerName)
+        asked -> stringResource(R.string.live_asked_you, m.chairAskedByName)
+        else -> null
+    }
+    val yes = if (offer) stringResource(R.string.live_accept_chair) else stringResource(R.string.live_give_chair, m.chairAskedByName)
+    val no = stringResource(R.string.live_decline)
+    val requestKey = if (offer) "offer-${m.runner}" else if (asked) "ask-${m.chairAskedBy}" else null
+    DisposableEffect(requestKey) {
+        val dialog = if (title != null && !busy) android.app.AlertDialog.Builder(context)
+            .setMessage(title)
+            .setPositiveButton(yes) { _, _ -> onAccept(offer) }
+            .setNegativeButton(no) { _, _ -> onDecline(offer) }
+            .show() else null
+        onDispose { dialog?.dismiss() }
+    }
+}
+
 /** The time now as stored, "20:31". */
 internal fun clockNow(): String = Calendar.getInstance().let { "%02d:%02d".format(Locale.ROOT, it.get(Calendar.HOUR_OF_DAY), it.get(Calendar.MINUTE)) }
 
@@ -314,10 +425,14 @@ private fun clock(millis: Long): String = Calendar.getInstance().apply { timeInM
  * who proposed and seconded it (from those present), named or secret, and a timer if wanted.
  */
 @Composable
-private fun VoteSetupPage(agenda: List<String>, present: List<String>, busy: Boolean, onOpen: (Vote, Int) -> Unit, onCancel: () -> Unit) {
-    var vote by remember { mutableStateOf(Vote(Vote.newId(), "")) }
+private fun VoteSetupPage(agenda: List<String>, present: List<String>, abstain: Boolean, busy: Boolean, onOpen: (Vote, Int) -> Unit, onCancel: () -> Unit) {
+    var vote by remember { mutableStateOf(Vote(Vote.newId(), "", abstain = abstain)) }
     var minutes by rememberSaveable { mutableStateOf(0) }
     var aboutError by remember { mutableStateOf(false) }
+    var optionsError by remember { mutableStateOf(false) }
+    // Typed as options while setting up; empty ones are left out when it opens.
+    var options by remember { mutableStateOf(listOf(VoteOption(""), VoteOption(""))) }
+    var betweenOptions by rememberSaveable { mutableStateOf(false) }
     val who = listOf("" to stringResource(R.string.decision_not_said)) + present.map { it to it }
     Page(top = { Heading(stringResource(R.string.live_vote_new)) }) {
         Section {
@@ -335,10 +450,40 @@ private fun VoteSetupPage(agenda: List<String>, present: List<String>, busy: Boo
                     error = if (aboutError) stringResource(R.string.error_vote_about) else null, help = stringResource(R.string.live_vote_about_help), enabled = !busy)
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DropDownChoice(stringResource(R.string.decision_proposed_by), who, vote.proposedBy, !busy) { vote = vote.copy(proposedBy = it) }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DropDownChoice(stringResource(R.string.decision_seconded_by), who, vote.secondedBy, !busy) { vote = vote.copy(secondedBy = it) }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DropDownChoice(stringResource(R.string.live_vote_kind), listOf("yes" to stringResource(R.string.live_vote_kind_for_against),
+                "options" to stringResource(R.string.live_vote_kind_options)), if (betweenOptions) "options" else "yes", !busy) {
+                betweenOptions = it == "options"; optionsError = false
+            }
+            if (!betweenOptions) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DropDownChoice(stringResource(R.string.decision_proposed_by), who, vote.proposedBy, !busy) { vote = vote.copy(proposedBy = it) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DropDownChoice(stringResource(R.string.decision_seconded_by), who, vote.secondedBy, !busy) { vote = vote.copy(secondedBy = it) }
+            }
+        }
+        if (betweenOptions) {
+            SectionTitle(stringResource(R.string.live_vote_options_heading))
+            options.forEachIndexed { index, option -> key(index) {
+                val n = index + 1
+                fun changed(o: VoteOption) { options = options.mapIndexed { i, old -> if (i == index) o else old }; optionsError = false }
+                Section {
+                    Column(Modifier.padding(16.dp)) {
+                        TextInput(option.text, { changed(option.copy(text = it)) }, stringResource(R.string.decision_option, n),
+                            error = if (optionsError && option.text.isBlank()) stringResource(R.string.error_option_text) else null, enabled = !busy)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DropDownChoice(stringResource(R.string.decision_option_proposed, n), who, option.proposedBy, !busy) { changed(option.copy(proposedBy = it)) }
+                    if (options.size > 2) {
+                        TextButton(onClick = { options = options.filterIndexed { i, _ -> i != index } },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.decision_option_remove, n)) }
+                    }
+                }
+            } }
+            OutlinedButton(onClick = { options = options + VoteOption("") }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.decision_option_add))
+            }
+        }
+        Section {
             DropDownChoice(stringResource(R.string.live_vote_how), listOf("named" to stringResource(R.string.live_vote_named),
                 "secret" to stringResource(R.string.live_vote_secret)), if (vote.secret) "secret" else "named", !busy) { vote = vote.copy(secret = it == "secret") }
             Text(stringResource(if (vote.secret) R.string.live_vote_secret_help else R.string.live_vote_named_help), style = MaterialTheme.typography.bodyLarge,
@@ -349,7 +494,15 @@ private fun VoteSetupPage(agenda: List<String>, present: List<String>, busy: Boo
             }, minutes.toString(), !busy) { minutes = it.toInt() }
         }
         StatusText(stringResource(R.string.live_vote_present_only), isError = false, Modifier.padding(horizontal = 4.dp))
-        Button(onClick = { if (vote.about.isBlank()) aboutError = true else onOpen(vote.copy(about = vote.about.trim()), minutes) }, enabled = !busy,
+        Button(onClick = {
+            val filled = options.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() }
+            when {
+                vote.about.isBlank() -> aboutError = true
+                betweenOptions && filled.size < 2 -> optionsError = true
+                else -> onOpen(vote.copy(about = vote.about.trim(), options = if (betweenOptions) filled else emptyList(),
+                    proposedBy = if (betweenOptions) "" else vote.proposedBy, secondedBy = if (betweenOptions) "" else vote.secondedBy), minutes)
+            }
+        }, enabled = !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.live_vote_open_button)) }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }

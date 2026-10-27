@@ -34,6 +34,7 @@ import mv.mns.ngo.data.OfficeHolder
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.data.PastPerson
+import mv.mns.ngo.data.Places
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Position
@@ -174,14 +175,26 @@ fun GroupPage(
     }) }
     // The places someone holds in the group: its own positions and the organisation's it uses.
     val places = draft.positions.map { it.id to it.name } + orgPositions.filter { it.id in draft.orgPositions }.map { it.id to it.name }
+    // For chairs, minute takers and planners: a position held by several is offered whole and by
+    // each holder ("Additional board member: Ali"), so one of them can be chosen.
+    val allWord = stringResource(R.string.group_place_all)
+    val rolePlaces = places.flatMap { (id, name) ->
+        val holding = (draft.people.filter { it.position == id }.mapNotNull { p -> p.email?.let { it to p.name } } +
+            holders.filter { it.positionId == id && id in draft.orgPositions }.map { it.email to it.name }).distinctBy { it.first }
+        if (holding.size < 2) listOf(id to name)
+        else listOf(id to "$name ($allWord ${holding.size})") + holding.map { (email, person) -> Places.holder(id, email) to "$name: $person" }
+    }
+    /** [picked] in the list's order; a whole position chosen makes its single holders unneeded. */
+    fun rolesOf(picked: Set<String>): List<String> = rolePlaces.map { it.first }.filter { it in picked }
+        .let { chosen -> chosen.filter { Places.emailOf(it) == null || Places.positionOf(it) !in chosen } }
 
     if (editingTemplate) {
         BackHandler { editingTemplate = false }
         // The preview uses the group's own people: those added and those in by position.
         val sampleNames = draft.people.map { it.name } + draft.byPosition(holders).map { it.name }
         // Left as the default, it stays the default (and follows the app's language).
-        val default = mv.mns.ngo.ui.meetings.defaultMinutesTemplate()
-        mv.mns.ngo.ui.meetings.MinutesTemplateArea(mv.mns.ngo.ui.meetings.minutesTemplateOf(draft.minutesTemplate),
+        val default = mv.mns.ngo.ui.meetings.defaultMinutesTemplate(draft.offerAbstain)
+        mv.mns.ngo.ui.meetings.MinutesTemplateArea(mv.mns.ngo.ui.meetings.minutesTemplateOf(draft.minutesTemplate, draft.offerAbstain),
             draft.name.ifBlank { stringResource(R.string.groups_add) }, sampleNames,
             onDone = { draft = draft.copy(minutesTemplate = it.takeIf { t -> t != default }); editingTemplate = false },
             onDefault = { draft = draft.copy(minutesTemplate = null); editingTemplate = false },
@@ -338,7 +351,11 @@ fun GroupPage(
                             MultiDropDownChoice(stringResource(R.string.group_org_positions), orgPositions.map { it.id to it.name },
                                 draft.orgPositions.toSet(), enabled = edit) { picked ->
                                 val kept = orgPositions.map { it.id }.filter { it in picked }
+                                // A position added that usually chairs or plans starts chosen for it (changeable below).
+                                val added = orgPositions.filter { it.id in kept && it.id !in draft.orgPositions }
                                 draft = (draft.orgPositions - kept.toSet()).fold(draft.copy(orgPositions = kept)) { g, gone -> g.withoutPlace(gone) }
+                                draft = draft.copy(chairs = draft.chairs + added.filter { it.chairsMeetings }.map { it.id },
+                                    planners = draft.planners + added.filter { it.plansMeetings }.map { it.id })
                             }
                             usedOrgPositions.forEach { position -> key(position.id) {
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -388,18 +405,18 @@ fun GroupPage(
                         if (places.isEmpty()) {
                             Text(stringResource(R.string.group_meetings_no_places), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
                         } else {
-                            MultiDropDownChoice(stringResource(R.string.group_planners), places, draft.planners.toSet(), enabled = edit) { picked ->
-                                draft = draft.copy(planners = places.map { it.first }.filter { it in picked })
+                            MultiDropDownChoice(stringResource(R.string.group_planners), rolePlaces, draft.planners.toSet(), enabled = edit) { picked ->
+                                draft = draft.copy(planners = rolesOf(picked))
                             }
                             Text(stringResource(R.string.group_planners_help), style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            MultiDropDownChoice(stringResource(R.string.group_chairs), places, draft.chairs.toSet(), enabled = edit) { picked ->
-                                draft = draft.copy(chairs = places.map { it.first }.filter { it in picked })
+                            MultiDropDownChoice(stringResource(R.string.group_chairs), rolePlaces, draft.chairs.toSet(), enabled = edit) { picked ->
+                                draft = draft.copy(chairs = rolesOf(picked))
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            MultiDropDownChoice(stringResource(R.string.group_minute_takers), places, draft.minuteTakers.toSet(), enabled = edit) { picked ->
-                                draft = draft.copy(minuteTakers = places.map { it.first }.filter { it in picked })
+                            MultiDropDownChoice(stringResource(R.string.group_minute_takers), rolePlaces, draft.minuteTakers.toSet(), enabled = edit) { picked ->
+                                draft = draft.copy(minuteTakers = rolesOf(picked))
                             }
                             Text(stringResource(R.string.group_recorders_help), style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
@@ -411,6 +428,10 @@ fun GroupPage(
                                 if (draft.minuteTakersMarkAttendance) "both" else "chair", edit) {
                                 draft = draft.copy(minuteTakersMarkAttendance = it == "both")
                             }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            // Abstain: present, voting, taking no side, said openly; on unless a group has no use for it.
+                            CheckRow(stringResource(R.string.group_offer_abstain), stringResource(R.string.group_offer_abstain_help),
+                                draft.offerAbstain, edit) { draft = draft.copy(offerAbstain = it) }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             // Notices approved by whoever holds a chair place, so a new chair approves with nothing to update.
                             DropDownChoice(stringResource(R.string.group_notice_approval), listOf("no" to stringResource(R.string.group_notice_approval_no),
@@ -502,7 +523,7 @@ fun GroupPage(
 
     // The set-up as a short page of its parts, each saying what it holds, then Save.
     val count = draft.people.size + draft.byPosition(holders).size
-    fun placeNames(ids: List<String>) = places.filter { it.first in ids }.joinToString(", ") { it.second }
+    fun placeNames(ids: List<String>) = rolePlaces.filter { it.first in ids }.joinToString(", ") { it.second }
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))

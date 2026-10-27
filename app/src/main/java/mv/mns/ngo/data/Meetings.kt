@@ -102,7 +102,18 @@ data class Meeting(
     val presentEmails: List<String> = emptyList(),
     /** Cancelled before it took place, or not held after its date ("Not held"), with why. */
     val notHeld: Boolean = false,
-    val notHeldReason: String = ""
+    val notHeldReason: String = "",
+    /** The ballot choices the open vote takes ([Vote.choices]); the database rules accept only these. */
+    val openVoteChoices: List<String> = emptyList(),
+    /**
+     * Handing the chair over in a live meeting (owner, 2026-10-27): it changes only when the one
+     * asked accepts. [chairOfferTo] (an email, with its name): the runner offers it to a chair
+     * present. [chairAskedBy]: a chair present asks the runner for it (back).
+     */
+    val chairOfferTo: String = "",
+    val chairOfferToName: String = "",
+    val chairAskedBy: String = "",
+    val chairAskedByName: String = ""
 ) {
     val approved: Boolean get() = status == APPROVED
 
@@ -220,16 +231,26 @@ data class Decision(
     val abstained: Int = 0,
     val shared: Boolean = true,
     /** Of an informal meeting (never shared itself): this decision is shared with everyone on its own. */
-    val sharedAlone: Boolean = false
+    val sharedAlone: Boolean = false,
+    /** Chosen between options ([BY_CHOICE]): each option with who proposed it and its votes. */
+    val options: List<VoteOption> = emptyList()
 ) {
     /** A vote passes with more for than against; agreement needs no count. */
     val passed: Boolean get() = how != BY_VOTE || inFavour > against
+
+    /** How many voted, those who abstained included (owner, 2026-10-27). */
+    val voted: Int get() = (if (how == BY_CHOICE) options.sumOf { it.votes } else inFavour + against) + abstained
+
+    /** The option chosen between options: the one with the most votes; null when none or a tie. */
+    val chosen: VoteOption? get() = VoteOption.winner(options)
 
     companion object {
         const val BY_VOTE = "vote"
         const val BY_ALL = "all"
         const val BY_MOST = "most"
-        val HOWS = listOf(BY_VOTE, BY_ALL, BY_MOST)
+        /** Chosen between options (which team goes), not for or against one proposal. */
+        const val BY_CHOICE = "choice"
+        val HOWS = listOf(BY_VOTE, BY_CHOICE, BY_ALL, BY_MOST)
 
         fun newId(): String = "d" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -251,13 +272,23 @@ data class Vote(
     val inFavour: Int = 0,
     val against: Int = 0,
     val abstained: Int = 0,
-    val decision: String = ""
+    val decision: String = "",
+    /** A vote between these options (owner, 2026-10-27); empty: for or against. */
+    val options: List<VoteOption> = emptyList(),
+    /** Whether Abstain is offered (the group's setting when it was opened). */
+    val abstain: Boolean = true
 ) {
     val passed: Boolean get() = inFavour > against
+    val betweenOptions: Boolean get() = options.isNotEmpty()
+
+    /** What a ballot may say: [FOR] and [AGAINST], or an option's id ([optionId]); and [ABSTAIN] when offered. */
+    val choices: List<String> get() =
+        (if (betweenOptions) options.indices.map { optionId(it) } else listOf(FOR, AGAINST)) + if (abstain) listOf(ABSTAIN) else emptyList()
 
     /** The decision this vote makes, said with its count. */
-    fun toDecision(id: String = Decision.newId()) = Decision(id, about, agendaItem, Decision.BY_VOTE, proposedBy, secondedBy,
-        inFavour, against, abstained)
+    fun toDecision(id: String = Decision.newId()) =
+        if (betweenOptions) Decision(id, about, agendaItem, Decision.BY_CHOICE, abstained = abstained, options = options)
+        else Decision(id, about, agendaItem, Decision.BY_VOTE, proposedBy, secondedBy, inFavour, against, abstained)
 
     companion object {
         const val FOR = "for"
@@ -266,9 +297,30 @@ data class Vote(
 
         fun newId(): String = "v" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
 
-        /** The count of [ballots] ([FOR], [AGAINST], [ABSTAIN] each). */
+        /** A ballot's word for the option at [index]: "o0", "o1"... */
+        fun optionId(index: Int) = "o$index"
+
+        /** The count of [ballots] ([FOR], [AGAINST], [ABSTAIN], or an option's id each). */
         fun counted(vote: Vote, ballots: List<String>) = vote.copy(inFavour = ballots.count { it == FOR },
-            against = ballots.count { it == AGAINST }, abstained = ballots.count { it == ABSTAIN })
+            against = ballots.count { it == AGAINST }, abstained = ballots.count { it == ABSTAIN },
+            options = vote.options.mapIndexed { index, o -> o.copy(votes = ballots.count { it == optionId(index) }) })
+    }
+}
+
+/** One option of a vote between options: its words, who proposed it (optional) and its votes. */
+data class VoteOption(val text: String, val proposedBy: String = "", val votes: Int = 0) {
+    companion object {
+        /** The option with the most votes; null when nobody voted for any, or two or more share the most (a tie). */
+        fun winner(options: List<VoteOption>): VoteOption? {
+            val most = options.maxOfOrNull { it.votes } ?: return null
+            return options.filter { it.votes == most }.singleOrNull()?.takeIf { most > 0 }
+        }
+
+        fun write(o: VoteOption): Map<String, Any?> = mapOf("text" to o.text, "proposedBy" to o.proposedBy, "votes" to o.votes)
+
+        fun read(v: Any?): List<VoteOption> = (v as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map {
+            VoteOption(it["text"] as? String ?: "", it["proposedBy"] as? String ?: "", (it["votes"] as? Number)?.toInt() ?: 0)
+        }
     }
 }
 
@@ -638,7 +690,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
 
         fun writeDecision(d: Decision): Map<String, Any?> = mapOf("id" to d.id, "text" to d.text, "agendaItem" to d.agendaItem, "how" to d.how,
             "proposedBy" to d.proposedBy, "secondedBy" to d.secondedBy, "inFavour" to d.inFavour, "against" to d.against,
-            "abstained" to d.abstained, "shared" to d.shared, "sharedAlone" to d.sharedAlone)
+            "abstained" to d.abstained, "shared" to d.shared, "sharedAlone" to d.sharedAlone, "options" to d.options.map { VoteOption.write(it) })
 
         fun write(m: Meeting): Map<String, Any?> = mapOf(
             "date" to m.date, "time" to m.time, "kind" to m.kind, "held" to m.held,
@@ -652,12 +704,15 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             "absent" to m.absent, "live" to m.live, "runner" to m.runner, "runnerName" to m.runnerName,
             "votes" to m.votes.map { writeVote(it) }, "openVote" to m.openVote, "openVoteSecret" to m.openVoteSecret,
             "openVoteEnds" to m.openVoteEnds, "presentEmails" to m.presentEmails,
-            "notHeld" to m.notHeld, "notHeldReason" to m.notHeldReason
+            "notHeld" to m.notHeld, "notHeldReason" to m.notHeldReason, "openVoteChoices" to m.openVoteChoices,
+            "chairOfferTo" to m.chairOfferTo, "chairOfferToName" to m.chairOfferToName,
+            "chairAskedBy" to m.chairAskedBy, "chairAskedByName" to m.chairAskedByName
         )
 
         fun writeVote(v: Vote): Map<String, Any?> = mapOf("id" to v.id, "about" to v.about, "agendaItem" to v.agendaItem,
             "proposedBy" to v.proposedBy, "secondedBy" to v.secondedBy, "secret" to v.secret, "open" to v.open,
-            "inFavour" to v.inFavour, "against" to v.against, "abstained" to v.abstained, "decision" to v.decision)
+            "inFavour" to v.inFavour, "against" to v.against, "abstained" to v.abstained, "decision" to v.decision,
+            "options" to v.options.map { VoteOption.write(it) }, "abstain" to v.abstain)
 
         /**
          * What [m] shares with everyone: who came by name ([presentNames]) at once; the decisions
@@ -714,7 +769,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                             Decision(it, v["text"] as? String ?: "", (v["agendaItem"] as? Number)?.toInt() ?: -1,
                                 v["how"] as? String ?: Decision.BY_ALL, v["proposedBy"] as? String ?: "", v["secondedBy"] as? String ?: "",
                                 int(v["inFavour"]), int(v["against"]), int(v["abstained"]), v["shared"] as? Boolean ?: true,
-                                v["sharedAlone"] == true)
+                                v["sharedAlone"] == true, VoteOption.read(v["options"]))
                         }
                         else -> null
                     }
@@ -754,7 +809,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                     (v["id"] as? String)?.let {
                         Vote(it, v["about"] as? String ?: "", (v["agendaItem"] as? Number)?.toInt() ?: -1, v["proposedBy"] as? String ?: "",
                             v["secondedBy"] as? String ?: "", v["secret"] == true, v["open"] == true, int(v["inFavour"]), int(v["against"]),
-                            int(v["abstained"]), v["decision"] as? String ?: "")
+                            int(v["abstained"]), v["decision"] as? String ?: "", VoteOption.read(v["options"]), v["abstain"] as? Boolean ?: true)
                     }
                 },
                 openVote = d["openVote"] as? String ?: "",
@@ -762,7 +817,12 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 openVoteEnds = (d["openVoteEnds"] as? Number)?.toLong() ?: 0,
                 presentEmails = strings(d["presentEmails"]),
                 notHeld = d["notHeld"] == true,
-                notHeldReason = d["notHeldReason"] as? String ?: ""
+                notHeldReason = d["notHeldReason"] as? String ?: "",
+                openVoteChoices = strings(d["openVoteChoices"]),
+                chairOfferTo = d["chairOfferTo"] as? String ?: "",
+                chairOfferToName = d["chairOfferToName"] as? String ?: "",
+                chairAskedBy = d["chairAskedBy"] as? String ?: "",
+                chairAskedByName = d["chairAskedByName"] as? String ?: ""
             )
         }
     }

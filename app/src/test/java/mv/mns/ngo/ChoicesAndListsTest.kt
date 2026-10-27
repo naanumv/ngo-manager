@@ -30,6 +30,7 @@ import mv.mns.ngo.ui.ClassicList
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.MultiDropDownChoice
+import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.history.HistoryList
 import mv.mns.ngo.ui.history.HistoryScreen
 import mv.mns.ngo.ui.members.FieldAnswer
@@ -73,6 +74,20 @@ class ChoicesAndListsTest {
         val offered = compose.chooseFromDropDown("Island", "Maradhoo")
         assertEquals(listOf("Not chosen", "Hithadhoo", "Maradhoo"), offered)
         assertEquals("Maradhoo", answer)
+    }
+
+    @Test
+    fun aWordPutIntoAFieldKeepsTheCursorRightAfterIt() {
+        // As typing does, so a screen reader goes on from there instead of from the start.
+        var text by mutableStateOf("Proposed by  and seconded")
+        val focus = InputFocus()
+        compose.setContent { NgoTheme { TextInput(text, { text = it }, "Sentence", focus = focus) } }
+        compose.field("Sentence")
+        compose.runOnUiThread { assertTrue(focus.insert(12, 12, "[proposer]")) }
+        val field = compose.field("Sentence")
+        assertEquals("Proposed by [proposer] and seconded", text)
+        assertEquals("Proposed by [proposer] and seconded", field.text.toString())
+        assertEquals(22, field.selectionStart)
     }
 
     @Test

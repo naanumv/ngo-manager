@@ -610,42 +610,36 @@ Working name "NGO Manager"; the final visible name is still open.
      - With notifications: a reminder the day after a meeting waiting to be recorded; the annual
        report counts only meetings recorded as held.
      - Named votes: who chose what is kept; a page showing it may come later if wanted.
-     Noted for the next build (owner, 2026-10-27):
-     - Minutes template, vote sentence: a new word [voted] for how many took part in the vote
-       (BVISM: "voted 5, of them 4 in favour"), next to [present]. [voted] = everyone who voted,
-       abstentions INCLUDED (owner, 2026-10-27, final; replaces "for + against only").
-     - Abstain (owner, 2026-10-27): a group setting in the Meetings part, "Offer Abstain in votes",
-       on by default. On: Abstain is offered in every vote, for/against AND between options. Off:
-       no Abstain button, and the group's default vote sentence leaves out [abstained] (so the
-       minutes never say "0 abstained").
-     - Home "Coming up" lists meetings of groups one is IN, not groups one monitors: confirmed as
-       wanted (owner, 2026-10-27).
-     - Votes between options, not only for/against (owner, 2026-10-27): e.g. which of 2-3 teams
-       (each proposed by someone) goes to an awareness camp. Setting up a vote: "For or against"
-       or "Choose between options" (options typed, each with who proposed it); those present
-       pick one; result per option, most votes wins, a tie said as a tie. Easy to set up; its
-       own sentence in the minutes template. Same for a recorded (not live) meeting.
-     - Bug (owner, 2026-10-27): inserting a word in a template sentence (from "Insert a word" or
-       the "[" suggestions) puts it in the right place, but the screen reader's cursor goes back
-       to the start, so in a long sentence one must move through it again. Likely cause: the
-       insert replaces the field's whole text (TextInput's update calls setText, and the cursor
-       is set afterwards with post), which the screen reader treats as a new text. Fix: insert
-       into the field's own text (Editable.replace at the cursor, as typing does), so the cursor
-       stays after the word; keep both ways of inserting working. Test on the phone.
-     - Meeting roles, one rule (owner, 2026-10-27, agreed): the group's set-up is the ONLY thing
-       that decides who chairs, plans and takes the minutes in that group. Positions may only
-       pre-fill it:
-       - In Positions, a position can be marked "usually chairs meetings" and "usually plans
-         meetings". When that position is added to a group, the group's set-up starts with it
-         chosen (copied once, visible, changeable). Nothing is inherited in the background: if the
-         group's set-up says someone else chairs, the position's mark gives no right there.
-         Groups without such positions are set up by hand, as now. "Record meetings" stays a
-         permission as it is.
-       - Choosing within a position: in the chairs / planners / minute takers drop-downs, a
-         position held by more than one person also lists each holder ("Additional board member
-         (all 3)", "Additional board member: Ali"). The whole position follows whoever holds it;
-         one person counts only while they still hold that position. Rules must agree.
-     - Not voting is not a choice: those present who did not vote are known from who voted.
+     BUILT (2026-10-27, after testing the live meeting):
+     - [voted] in the vote sentence: everyone who voted, abstentions included. The default
+       sentence says "of [present] present, [voted] voted: ...".
+     - "Offer Abstain in votes" (group, Meetings part; on by default; Group.offerAbstain). Off:
+       no Abstain button in any vote, the rules refuse it (the meeting keeps openVoteChoices, the
+       ballot rule accepts only those), and the group's DEFAULT sentences leave out [abstained]
+       (a group's own template is never changed for it). Dhivehi word for Abstain is now
+       "އެއްވެސް ފަރާތަކަށް ނުވުން" (was "ވޯޓު ނުދެއްވި", "did not vote"): owner to confirm.
+     - Votes between options (Vote.options, Decision.BY_CHOICE, VoteOption): live ("Kind of vote":
+       For or against / Choose between options; each option with who proposed it; "Vote for
+       Team A" buttons; Abstain when offered) and when recording ("Chosen between options": options
+       with votes, add/remove). Most votes wins; a tie is said as a tie. Minutes template: "A
+       choice between options" sentence ([options], [results], [chosen], [voted], [abstained],
+       [present]) and the words for a tie; older templates get the default ones (completed()).
+     - Inserting a word in a template sentence keeps the cursor after it (InputFocus.insert edits
+       the field's own text; test added). Owner to try with TalkBack and Jieshuo.
+     - Positions: "Usually chairs meetings" / "Usually plans meetings"; adding that position to a
+       group pre-fills its chairs / planners there (changeable; the group's set-up decides).
+     - Chairs, minute takers, planners: a position held by several is offered whole ("(all 3)")
+       and by each holder (Places: "position|email"), who counts only while holding it. Rules:
+       recorderHolders / plannerHolders / chairHolders matched to "account position|email".
+     - Handing over the chair: the runner chooses, confirms ("Offer the chair to X? They become
+       the chair when they accept"); X gets a dialog and a line on the page: Accept / Decline; the
+       runner can take the offer back. A chair present who is not running it can "Ask for the
+       chair"; the runner gets a dialog: "Give the chair to X" / Decline. Meeting fields
+       chairOfferTo(Name), chairAskedBy(Name).
+     Decided (owner, 2026-10-27): Home "Coming up" shows meetings of groups one is in, not of
+     groups one only monitors. Not voting needs no button (who voted is known).
+     Waiting for the owner: notifications service (A Render bot + FCM / B Cloud Functions on
+     Blaze / C in-app only; suggested A), and how BVISM keeps its money (for finance).
      Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by

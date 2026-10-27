@@ -24,6 +24,7 @@ import mv.mns.ngo.data.OfficeHolder
 import mv.mns.ngo.data.OfficeHolders
 import mv.mns.ngo.data.OfficeHoldersSource
 import mv.mns.ngo.data.PastPerson
+import mv.mns.ngo.data.Places
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Person
@@ -252,12 +253,13 @@ fun GroupsArea(
  * [holding]: those in it by organisation position. Mirrors the database rules.
  */
 internal fun meetingRights(group: Group, holding: List<OfficeHolder>, membership: Membership, email: String, me: AccessEntry): MeetingRights {
-    fun keysOf(places: List<String>) = (group.people.filter { it.position in places }.map { it.key } +
-        holding.filter { it.positionId in places }.map { GroupPerson.keyFor(it.memberId, it.email, it.name) }).toSet()
-    fun emailsOf(places: List<String>) = (group.placeEmails(places) + holding.filter { it.positionId in places }.map { it.email }).distinct()
+    fun keysOf(places: List<String>) = (group.people.filter { Places.fills(places, it.position, it.email) }.map { it.key } +
+        holding.filter { Places.fills(places, it.positionId, it.email) }.map { GroupPerson.keyFor(it.memberId, it.email, it.name) }).toSet()
+    fun emailsOf(places: List<String>) =
+        (group.placeEmails(places) + holding.filter { Places.fills(places, it.positionId, it.email) }.map { it.email }).distinct()
     /** Whether this person holds one of [places] in the group (by a group position, or an organisation position it uses). */
     fun holds(places: List<String>) = membership.has(Feature.Meetings) &&
-        (email in emailsOf(places) || (membership.position != null && membership.position in places && membership.position in group.orgPositions))
+        (email in emailsOf(places) || (membership.position in group.orgPositions && Places.fills(places, membership.position, email)))
     val records = (membership.can(Permission.RecordMeetings.id) && group.includes(me)) || holds(group.chairs + group.minuteTakers)
     val everyone = (group.emails + holding.map { it.email }).distinct()
     val approvers = when (group.approval) {

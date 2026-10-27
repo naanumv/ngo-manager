@@ -13,7 +13,18 @@ import java.util.UUID
  * permissions; they can still be changed for that person. [id] is permanent, so renaming a
  * position keeps everyone in it.
  */
-data class Position(val id: String, val name: String, val permissions: List<String>) {
+data class Position(
+    val id: String,
+    val name: String,
+    val permissions: List<String>,
+    /**
+     * Usually chairs / plans the meetings of a group it is part of (owner, 2026-10-27): when the
+     * position is added to a group, the group's set-up starts with it chosen. Only a start: the
+     * group's set-up alone decides, and may choose otherwise.
+     */
+    val chairsMeetings: Boolean = false,
+    val plansMeetings: Boolean = false
+) {
     companion object {
         fun newId(): String = "pos" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -29,7 +40,8 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
         @Suppress("UNCHECKED_CAST")
         (snapshot.get("positions") as? List<Map<String, Any?>>).orEmpty().mapNotNull {
             val id = it["id"] as? String ?: return@mapNotNull null
-            Position(id, it["name"] as? String ?: "", (it["permissions"] as? List<*>).orEmpty().filterIsInstance<String>())
+            Position(id, it["name"] as? String ?: "", (it["permissions"] as? List<*>).orEmpty().filterIsInstance<String>(),
+                it["chairsMeetings"] == true, it["plansMeetings"] == true)
         }
     }
 
@@ -54,7 +66,8 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val batch = db.batch()
         batch.set(doc(orgId), mapOf(
-            "positions" to after.map { mapOf("id" to it.id, "name" to it.name, "permissions" to it.permissions) },
+            "positions" to after.map { mapOf("id" to it.id, "name" to it.name, "permissions" to it.permissions,
+                "chairsMeetings" to it.chairsMeetings, "plansMeetings" to it.plansMeetings) },
             "updatedBy" to actor.uid,
             "updatedAt" to FieldValue.serverTimestamp()
         ))

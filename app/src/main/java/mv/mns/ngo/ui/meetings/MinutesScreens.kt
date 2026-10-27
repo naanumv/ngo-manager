@@ -38,6 +38,7 @@ import mv.mns.ngo.data.Meeting
 import mv.mns.ngo.data.Minutes
 import mv.mns.ngo.data.MinutesTemplate
 import mv.mns.ngo.data.TemplatePart
+import mv.mns.ngo.data.VoteOption
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -48,27 +49,33 @@ import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.TextInput
 
-/** The minutes template every group starts with, in the app's language; each group may change it. */
+/**
+ * The minutes template every group starts with, in the app's language; each group may change it.
+ * [abstain]: whether the group's votes offer Abstain; when not, the sentences leave it out, so the
+ * minutes never say "0 abstained".
+ */
 @Composable
-fun defaultMinutesTemplate(): MinutesTemplate = MinutesTemplate(
+fun defaultMinutesTemplate(abstain: Boolean = true): MinutesTemplate = MinutesTemplate(
     parts = MinutesTemplate.PARTS.map { part ->
         // Absent people and the group's own notes are left out until a group turns them on.
         TemplatePart(part, on = part != MinutesTemplate.ABSENT && part != MinutesTemplate.NOTES, heading = defaultHeading(part))
     },
     title = stringResource(R.string.minutes_default_title),
-    byVote = stringResource(R.string.minutes_default_by_vote),
+    byVote = stringResource(if (abstain) R.string.minutes_default_by_vote else R.string.minutes_default_by_vote_no_abstain),
     byAll = stringResource(R.string.minutes_default_by_all),
     byMost = stringResource(R.string.minutes_default_by_most),
     passed = stringResource(R.string.minutes_default_passed),
     notPassed = stringResource(R.string.minutes_default_not_passed),
-    kept = stringResource(R.string.minutes_default_kept)
+    kept = stringResource(R.string.minutes_default_kept),
+    byChoice = stringResource(if (abstain) R.string.minutes_default_by_choice else R.string.minutes_default_by_choice_no_abstain),
+    tie = stringResource(R.string.minutes_default_tie)
 )
 
-/** A group's own template, made complete, or the default. */
+/** A group's own template, made complete, or the default ([abstain] as for [defaultMinutesTemplate]). */
 @Composable
-fun minutesTemplateOf(own: MinutesTemplate?): MinutesTemplate {
-    val default = defaultMinutesTemplate()
-    return own?.withAllParts(default.parts) ?: default
+fun minutesTemplateOf(own: MinutesTemplate?, abstain: Boolean = true): MinutesTemplate {
+    val default = defaultMinutesTemplate(abstain)
+    return own?.completed(default) ?: default
 }
 
 @Composable
@@ -138,9 +145,13 @@ fun MinutesTemplateArea(
     val voteWords = listOf("[proposer]" to stringResource(R.string.minutes_word_proposer), "[seconder]" to stringResource(R.string.minutes_word_seconder),
         "[present]" to stringResource(R.string.minutes_word_present), "[for]" to stringResource(R.string.minutes_word_for),
         "[against]" to stringResource(R.string.minutes_word_against), "[abstained]" to stringResource(R.string.minutes_word_abstained),
-        "[result]" to stringResource(R.string.minutes_word_result))
-    val byVote = sample.decisions.first()
-    val byAll = sample.decisions.last()
+        "[voted]" to stringResource(R.string.minutes_word_voted), "[result]" to stringResource(R.string.minutes_word_result))
+    val choiceWords = listOf("[options]" to stringResource(R.string.minutes_word_options), "[results]" to stringResource(R.string.minutes_word_results),
+        "[chosen]" to stringResource(R.string.minutes_word_chosen), "[present]" to stringResource(R.string.minutes_word_present),
+        "[voted]" to stringResource(R.string.minutes_word_voted), "[abstained]" to stringResource(R.string.minutes_word_abstained))
+    val byVote = sample.decisions.first { it.how == Decision.BY_VOTE }
+    val byAll = sample.decisions.first { it.how == Decision.BY_ALL }
+    val byChoice = sample.decisions.first { it.how == Decision.BY_CHOICE }
 
     part?.let { open ->
         val done = { backFrom = open; part = null }
@@ -200,6 +211,16 @@ fun MinutesTemplateArea(
                     }
                     PartPreview(listOf("1. ${byVote.text}", Minutes.how(t, byVote, sample.present.size)))
                 }
+                PART_CHOICE -> {
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            WordsInput(t.byChoice, { t = t.copy(byChoice = it) }, stringResource(R.string.minutes_template_by_choice), choiceWords, lines = true)
+                            TextInput(t.tie, { t = t.copy(tie = it) }, stringResource(R.string.minutes_template_tie),
+                                help = stringResource(R.string.minutes_template_tie_help))
+                        }
+                    }
+                    PartPreview(listOf("3. ${byChoice.text}", Minutes.how(t, byChoice, sample.present.size)))
+                }
                 PART_AGREED -> {
                     Section {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -234,6 +255,7 @@ fun MinutesTemplateArea(
             t.parts.count { it.on }, t.parts.size), openLabel) { part = PART_PARTS })
         add(ClassicRow.Item(PART_TITLE, stringResource(R.string.minutes_template_title), t.title, openLabel) { part = PART_TITLE })
         add(ClassicRow.Item(PART_VOTE, stringResource(R.string.minutes_template_by_vote), t.byVote, openLabel) { part = PART_VOTE })
+        add(ClassicRow.Item(PART_CHOICE, stringResource(R.string.minutes_template_by_choice), t.byChoice, openLabel) { part = PART_CHOICE })
         add(ClassicRow.Item(PART_AGREED, stringResource(R.string.minutes_template_agreed), "${t.byAll} ${t.byMost}", openLabel) { part = PART_AGREED })
         add(ClassicRow.Item(PART_KEPT, stringResource(R.string.minutes_template_kept), t.kept, openLabel) { part = PART_KEPT })
         add(ClassicRow.Item(PART_PREVIEW, stringResource(R.string.minutes_template_preview), null, openLabel) { part = PART_PREVIEW })
@@ -268,8 +290,8 @@ private fun WordsInput(value: String, onChange: (String) -> Unit, label: String,
     val cancel = stringResource(R.string.cancel)
     val pick = stringResource(R.string.minutes_insert_word)
     fun put(word: String, from: Int, to: Int) {
-        onChange(value.substring(0, from) + word + value.substring(to))
-        focus.putCursor(from + word.length)
+        // In the field itself, so the cursor stays after the word; the field then reports the new text.
+        if (!focus.insert(from, to, word)) onChange(value.substring(0, from) + word + value.substring(to))
     }
     TextInput(value, onChange, label, kind = if (lines) InputKind.Lines else InputKind.Text, focus = focus)
     // A "[" not yet closed: the words starting with what is typed after it.
@@ -302,6 +324,7 @@ private fun templatePartTitle(part: String): Int = when (part) {
     PART_PARTS -> R.string.minutes_template_parts
     PART_TITLE -> R.string.minutes_template_title
     PART_VOTE -> R.string.minutes_template_by_vote
+    PART_CHOICE -> R.string.minutes_template_by_choice
     PART_AGREED -> R.string.minutes_template_agreed
     else -> R.string.minutes_template_kept
 }
@@ -310,6 +333,7 @@ private const val PART_PARTS = "parts"
 private const val PART_TITLE = "title"
 private const val PART_VOTE = "vote"
 private const val PART_AGREED = "agreed"
+private const val PART_CHOICE = "choice"
 private const val PART_KEPT = "kept"
 private const val PART_PREVIEW = "preview"
 
@@ -327,7 +351,11 @@ private fun sampleMeeting(names: List<String>): Meeting {
         decisions = listOf(
             Decision("s1", agenda[0], agendaItem = 0, how = Decision.BY_VOTE, proposedBy = people.first(),
                 secondedBy = people.getOrElse(1) { people.first() }, inFavour = (people.size - 1).coerceAtLeast(1)),
-            Decision("s2", agenda[1], agendaItem = 1, how = Decision.BY_ALL, shared = false)
+            Decision("s2", agenda[1], agendaItem = 1, how = Decision.BY_ALL, shared = false),
+            // A choice between options: which of two teams goes.
+            Decision("s3", stringResource(R.string.minutes_sample_choice), how = Decision.BY_CHOICE, options = listOf(
+                VoteOption(stringResource(R.string.minutes_sample_option, 1), people.first(), (people.size - 2).coerceAtLeast(1)),
+                VoteOption(stringResource(R.string.minutes_sample_option, 2), people.getOrElse(1) { people.first() }, 1)))
         )
     )
 }

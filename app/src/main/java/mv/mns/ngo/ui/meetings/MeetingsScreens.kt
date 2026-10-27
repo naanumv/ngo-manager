@@ -44,6 +44,7 @@ import mv.mns.ngo.data.Meeting
 import mv.mns.ngo.data.MeetingNotice
 import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.SharedMeeting
+import mv.mns.ngo.data.VoteOption
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
@@ -164,7 +165,7 @@ fun MeetingsArea(
     var notice by remember { mutableStateOf<Notice?>(null) }
     val scope = rememberCoroutineScope()
     val today = Conditions.today()
-    val template = minutesTemplateOf(group.minutesTemplate)
+    val template = minutesTemplateOf(group.minutesTemplate, group.offerAbstain)
     val names = people.toMap()
 
     LaunchedEffect(group.id, reload) {
@@ -679,11 +680,20 @@ private const val FORM_PLAN = "plan"
 private const val FORM_ASK = "ask"
 private const val FORM_RECORD = "record"
 
+/** "Chosen between options: Team A 5, Team B 3. 1 abstained. Chosen: Team A." (or a tie), in the app. */
+@Composable
+internal fun choiceWords(options: List<VoteOption>, abstained: Int): String = listOfNotNull(
+    stringResource(R.string.decision_by_choice_words, options.joinToString(", ") { "${it.text} ${it.votes}" }),
+    if (abstained > 0) pluralStringResource(R.plurals.decision_abstained_count, abstained, abstained) else null,
+    VoteOption.winner(options)?.let { stringResource(R.string.decision_chosen, it.text) } ?: stringResource(R.string.decision_tie)
+).joinToString(" ")
+
 /** "By vote: 7 for, 2 against, 1 abstained. Passed." and the like, for a decision on the meeting page. */
 @Composable
 private fun decisionWords(d: Decision): String = when (d.how) {
     Decision.BY_VOTE -> stringResource(R.string.decision_by_vote_words, d.inFavour, d.against, d.abstained) + " " +
         stringResource(if (d.passed) R.string.decision_passed else R.string.decision_not_passed)
+    Decision.BY_CHOICE -> choiceWords(d.options, d.abstained)
     Decision.BY_MOST -> stringResource(R.string.decision_how_most)
     else -> stringResource(R.string.decision_how_all)
 } + when {
@@ -786,7 +796,7 @@ private fun MeetingPage(
         BackHandler { editingDecision = null }
         DecisionPage(d, Meeting.lines(agenda), presentPeople.map { it.second }, shareable = official && audience == Meeting.EVERYONE,
             informal = !official,
-            isNew = decisions.none { it.id == d.id }, canChange = edit,
+            isNew = decisions.none { it.id == d.id }, canChange = edit, abstain = group.offerAbstain,
             onDone = { saved ->
                 decisions = if (decisions.any { it.id == saved.id }) decisions.map { if (it.id == saved.id) saved else it } else decisions + saved
                 editingDecision = null
@@ -1015,15 +1025,19 @@ internal fun DecisionPage(
     informal: Boolean,
     isNew: Boolean,
     canChange: Boolean,
+    /** Whether the group's votes offer Abstain (a count already kept is shown anyway). */
+    abstain: Boolean,
     onDone: (Decision) -> Unit,
     onRemove: () -> Unit,
     onCancel: () -> Unit
 ) {
     var d by remember { mutableStateOf(start) }
     var textError by remember { mutableStateOf(false) }
+    var optionsError by remember { mutableStateOf(false) }
+    val showAbstained = abstain || d.abstained > 0
     val focus = remember { InputFocus() }
     fun count(typed: String) = typed.filter { it.isDigit() }.take(4).toIntOrNull() ?: 0
-    val who = listOf("" to stringResource(R.string.decision_not_said)) + (present + listOf(d.proposedBy, d.secondedBy)).filter { it.isNotBlank() }
+    val who = listOf("" to stringResource(R.string.decision_not_said)) + (present + listOf(d.proposedBy, d.secondedBy) + d.options.map { it.proposedBy }).filter { it.isNotBlank() }
         .distinct().map { it to it }
     Page(top = { Heading(stringResource(if (isNew) R.string.decision_add else R.string.decision_heading)) }) {
         Section {
@@ -1044,8 +1058,13 @@ internal fun DecisionPage(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DropDownChoice(stringResource(R.string.decision_how), listOf(Decision.BY_VOTE to stringResource(R.string.decision_how_vote),
+                Decision.BY_CHOICE to stringResource(R.string.decision_how_choice),
                 Decision.BY_ALL to stringResource(R.string.decision_how_all), Decision.BY_MOST to stringResource(R.string.decision_how_most)),
-                d.how, canChange) { d = d.copy(how = it) }
+                d.how, canChange) { how ->
+                // Chosen between options: two empty options to fill in, more can be added.
+                d = d.copy(how = how, options = if (how == Decision.BY_CHOICE && d.options.isEmpty()) listOf(VoteOption(""), VoteOption("")) else d.options)
+                optionsError = false
+            }
         }
         if (d.how == Decision.BY_VOTE) {
             SectionTitle(stringResource(R.string.decision_vote_heading))
@@ -1058,12 +1077,48 @@ internal fun DecisionPage(
                         stringResource(R.string.decision_for), kind = InputKind.Number, enabled = canChange)
                     TextInput(d.against.takeIf { it > 0 }?.toString().orEmpty(), { d = d.copy(against = count(it)) },
                         stringResource(R.string.decision_against), kind = InputKind.Number, enabled = canChange)
-                    TextInput(d.abstained.takeIf { it > 0 }?.toString().orEmpty(), { d = d.copy(abstained = count(it)) },
+                    if (showAbstained) TextInput(d.abstained.takeIf { it > 0 }?.toString().orEmpty(), { d = d.copy(abstained = count(it)) },
                         stringResource(R.string.decision_abstained), kind = InputKind.Number, enabled = canChange)
                     StatusText(stringResource(R.string.decision_result, present.size,
                         stringResource(if (d.passed) R.string.decision_passed else R.string.decision_not_passed)), isError = !d.passed)
                 }
             }
+        }
+        if (d.how == Decision.BY_CHOICE) {
+            SectionTitle(stringResource(R.string.decision_choice_heading))
+            d.options.forEachIndexed { index, option -> key(index) {
+                val n = index + 1
+                fun changed(o: VoteOption) { d = d.copy(options = d.options.mapIndexed { i, old -> if (i == index) o else old }); optionsError = false }
+                Section {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TextInput(option.text, { changed(option.copy(text = it)) }, stringResource(R.string.decision_option, n),
+                            error = if (optionsError && option.text.isBlank()) stringResource(R.string.error_option_text) else null, enabled = canChange)
+                        TextInput(option.votes.takeIf { it > 0 }?.toString().orEmpty(), { changed(option.copy(votes = count(it))) },
+                            stringResource(R.string.decision_option_votes, n), kind = InputKind.Number, enabled = canChange)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DropDownChoice(stringResource(R.string.decision_option_proposed, n), who, option.proposedBy, canChange) { changed(option.copy(proposedBy = it)) }
+                    if (canChange && d.options.size > 2) {
+                        TextButton(onClick = { d = d.copy(options = d.options.filterIndexed { i, _ -> i != index }) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.decision_option_remove, n)) }
+                    }
+                }
+            } }
+            if (canChange) {
+                OutlinedButton(onClick = { d = d.copy(options = d.options + VoteOption("")) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.decision_option_add))
+                }
+            }
+            if (showAbstained) {
+                Section {
+                    Column(Modifier.padding(16.dp)) {
+                        TextInput(d.abstained.takeIf { it > 0 }?.toString().orEmpty(), { d = d.copy(abstained = count(it)) },
+                            stringResource(R.string.decision_abstained), kind = InputKind.Number, enabled = canChange)
+                    }
+                }
+            }
+            StatusText(d.chosen?.let { stringResource(R.string.decision_chosen, it.text) } ?: stringResource(R.string.decision_tie), isError = false,
+                Modifier.padding(horizontal = 4.dp))
         }
         if (shareable) {
             Section {
@@ -1081,7 +1136,13 @@ internal fun DecisionPage(
         }
         if (canChange) {
             Button(onClick = {
-                if (d.text.isBlank()) { textError = true; focus.request() } else onDone(d.copy(text = d.text.trim()))
+                // A choice needs at least two options; empty ones are left out.
+                val options = d.options.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() }
+                when {
+                    d.text.isBlank() -> { textError = true; focus.request() }
+                    d.how == Decision.BY_CHOICE && options.size < 2 -> optionsError = true
+                    else -> onDone(d.copy(text = d.text.trim(), options = if (d.how == Decision.BY_CHOICE) options else emptyList()))
+                }
             }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.decision_done)) }
             if (!isNew) {
                 OutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

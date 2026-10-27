@@ -323,13 +323,18 @@ service cloud.firestore {
         function meetingRoles() {
           let g = groupAt(group);
           let pos = get(accountPath(org)).data.get('position', '');
+          // One holder of a position chosen by name: "position|email" (no position: matches nothing).
+          let holder = (pos is string ? pos : '') + '|' + myEmail();
           let records = (can(org, 'meetings.record') && inGroup(group))
-            || myEmail() in g.get('recorders', []) || pos in g.get('recorderPositions', []);
+            || myEmail() in g.get('recorders', []) || pos in g.get('recorderPositions', [])
+            || holder in g.get('recorderHolders', []);
           return {
             'records': records,
             'plans': myEmail() in g.get('plannerEmails', []) || pos in g.get('plannerPositions', [])
+              || holder in g.get('plannerHolders', [])
               || (g.get('planners', []).size() == 0 && records),
             'chairs': myEmail() in g.get('chairEmails', []) || pos in g.get('chairPositions', [])
+              || holder in g.get('chairHolders', [])
           };
         }
         function plansOrChairs() {
@@ -421,7 +426,11 @@ service cloud.firestore {
           }
           match /ballots/{ballot} {
             allow read: if featureOn(org, 'meetings.record') && seesWork();
-            allow create: if request.resource.data.choice in ['for', 'against', 'abstain']
+            // Only the choices the open vote offers: for/against or its options, and Abstain when
+            // the group offers it (older meetings, opened before choices were kept: the first three).
+            allow create: if request.resource.data.choice is string
+              && request.resource.data.choice in get(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)).data
+                   .get('openVoteChoices', ['for', 'against', 'abstain'])
               && votingNow(request.resource.data.vote)
               && !exists(voterPath(request.resource.data.vote)) && existsAfter(voterPath(request.resource.data.vote))
               && (get(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)).data.get('openVoteSecret', false)
@@ -450,7 +459,11 @@ service cloud.firestore {
           return member(org) && featureOn(org, 'meetings.record')
             && ((can(org, 'meetings.record') && inThatGroup(id))
                 || myEmail() in g.get('recorders', [])
-                || get(accountPath(org)).data.get('position', '') in g.get('recorderPositions', []));
+                || get(accountPath(org)).data.get('position', '') in g.get('recorderPositions', [])
+                || recorderHolder(get(accountPath(org)).data.get('position', '')) in g.get('recorderHolders', []));
+        }
+        function recorderHolder(pos) {
+          return (pos is string ? pos : '') + '|' + myEmail();
         }
         // The approver whose approval, in this same step, made the meeting approved.
         function approvedNowBy(id) {
