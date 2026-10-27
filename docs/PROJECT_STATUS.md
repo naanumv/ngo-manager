@@ -579,9 +579,10 @@ Working name "NGO Manager"; the final visible name is still open.
        says who removed it. Approved minutes are never deleted (corrected and approved again).
      - Going live (owner: no separate test organisation; BVISM's accounts, access, positions and
        groups stay as set up): an owner-only "Clear test entries" before handing over, choosing
-       what to clear (meetings, activities, the members register...), with a confirmation;
-       details (history: cleared or kept with one line saying so; the rules' change for it) to
-       agree with the owner when it is built.
+       what to clear in every module that holds records (members register, activities,
+       meetings and notices, service records, letters; future modules add theirs), with a
+       confirmation. History is NOT cleared (owner, 2026-10-27): it stays, with one line saying
+       which test entries were cleared and when (no rules change for history).
      STILL TO BUILD (Build B, second half): running a meeting live: only a chair starts it and
      chairs it; live attendance seen by the group; handing over the chair; votes on phones
      (named or secret, the group's usual set in its set-up); the end-of-meeting check.
