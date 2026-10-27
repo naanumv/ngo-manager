@@ -1,6 +1,9 @@
 package mv.mns.ngo
 
 import mv.mns.ngo.data.ApprovalRule
+import mv.mns.ngo.data.Budget
+import mv.mns.ngo.data.BudgetLine
+import mv.mns.ngo.data.BudgetMove
 import mv.mns.ngo.data.EntryLine
 import mv.mns.ngo.data.FinanceAccount
 import mv.mns.ngo.data.FinanceEntry
@@ -141,5 +144,43 @@ class FinanceTest {
         listOf(Permission.RecordFinance, Permission.ApproveFinance, Permission.SetUpFinance).forEach {
             assertTrue(Permission.ViewFinance.id in Permission.withIncluded(listOf(it.id)))
         }
+    }
+
+    @Test
+    fun aBudgetLineShowsWhatIsLeft_afterMovesAndRefunds() {
+        // Food 250 per person per day for 20 people over 4 days; travel 1,000 a sponsor covered.
+        val food = BudgetLine("food", "Food", "@meals", people = 20, days = 4, each = 25000)
+        val travel = BudgetLine("travel", "Travel", "@travel", amount = 100000)
+        val camp = Budget("b1", "Awareness Camp 1", lines = listOf(food, travel),
+            moves = listOf(BudgetMove("travel", "food", 100000, "Sponsor paid the travel", "Naanu", "2026-10-27")))
+        assertEquals(2_000_000L, food.planned)
+        assertEquals(2_100_000L, camp.planned("food"))
+        assertEquals(0L, camp.planned("travel"))
+        val entries = listOf(
+            FinanceEntry("1", FinanceEntry.OUT, "2026-10-27", "main", listOf(EntryLine(50000, "@meals", "Awareness Camp 1", "b1", "food"),
+                EntryLine(3000, "@supplies", "Awareness Camp 1", "b1", ""))),
+            FinanceEntry("2", FinanceEntry.REFUND, "2026-10-28", "main", listOf(EntryLine(5000, "@meals", "Awareness Camp 1", "b1", "food"))),
+            FinanceEntry("3", FinanceEntry.OUT, "2026-10-28", "main", listOf(EntryLine(9999, "@meals", "", "b1", "food")), status = FinanceEntry.WAITING))
+        assertEquals(45000L, FinanceMath.spent(camp, "food", entries))
+        assertEquals(48000L, FinanceMath.spent(camp, entries))
+        val back = FinanceSource.readBudget("b1", FinanceSource.writeBudget(camp))
+        assertEquals(camp, back)
+    }
+
+    @Test
+    fun anEventReportAddsUpItsMoneyInAndOut() {
+        val entries = listOf(
+            FinanceEntry("1", FinanceEntry.IN, "2025-06-12", "main", listOf(EntryLine(3_000_000, "@sponsorship", "Sh Atoll Awareness Camp")), contactName = "STO"),
+            FinanceEntry("2", FinanceEntry.IN, "2025-11-06", "main", listOf(EntryLine(3_000_000, "@sponsorship", "sh atoll awareness camp")), contactName = "Dhiraagu"),
+            FinanceEntry("3", FinanceEntry.OUT, "2025-06-28", "main", listOf(EntryLine(101000, "@travel", "Sh Atoll Awareness Camp"))),
+            FinanceEntry("4", FinanceEntry.OUT, "2025-07-04", "main", listOf(EntryLine(68364, "@meals", "Sh Atoll Awareness Camp"))),
+            FinanceEntry("5", FinanceEntry.OUT, "2025-07-05", "main", listOf(EntryLine(500, "@meals", "Road Race"))))
+        val r = FinanceMath.eventReport(entries, null, "Sh Atoll Awareness Camp")
+        assertEquals(6_000_000L, r.raised)
+        assertEquals(169364L, r.spent)
+        assertEquals(6_000_000L - 169364L, r.surplus)
+        assertEquals(listOf("@travel" to 101000L, "@meals" to 68364L), r.spentOn)
+        assertEquals("2025-06-12", r.first)
+        assertEquals("2025-11-06", r.last)
     }
 }

@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.Budget
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Contact
 import mv.mns.ngo.data.FinanceAccount
@@ -50,6 +51,12 @@ private sealed interface Place {
     data class Form(val start: FinanceEntry) : Place
     data class NotApprove(val id: String) : Place
     data object Setup : Place
+    data object Budgets : Place
+    data class Budget(val id: String) : Place
+    data class BudgetEdit(val id: String?) : Place
+    data class Move(val id: String) : Place
+    /** An event's report: from its budget, or (no budget) from the entries named [purpose]. */
+    data class Report(val budget: String?, val purpose: String) : Place
 }
 
 /**
@@ -72,6 +79,8 @@ fun FinanceArea(
     val canRecord = membership.can(Permission.RecordFinance.id)
     val canApprove = membership.can(Permission.ApproveFinance.id)
     val canSetUp = membership.can(Permission.SetUpFinance.id)
+    val canBudget = membership.can(Permission.ManageBudgets.id)
+    var budgets by remember { mutableStateOf<List<Budget>>(emptyList()) }
     var settings by remember { mutableStateOf<FinanceSettings?>(null) }
     var entries by remember { mutableStateOf<List<FinanceEntry>?>(null) }
     var contacts by remember { mutableStateOf<List<Contact>>(emptyList()) }
@@ -90,6 +99,7 @@ fun FinanceArea(
         source.watchEntries(orgId).collect { answer -> answer.fold({ entries = it; problem = null }, { problem = messageForDatabaseError(it) }) }
     }
     LaunchedEffect(reload) { source.watchContacts(orgId).collect { answer -> answer.getOrNull()?.let { contacts = it } } }
+    LaunchedEffect(reload) { source.watchBudgets(orgId).collect { answer -> answer.getOrNull()?.let { budgets = it } } }
 
     fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit) {
         busy = true
@@ -121,6 +131,7 @@ fun FinanceArea(
         Place.Home -> {
             BackHandler(onBack = onBack)
             FinanceHome(s, all, canRecord, canSetUp, busy, notice, returnTo,
+                onBudgets = if (budgets.isNotEmpty() || canBudget) ({ returnTo = "budgets"; go(Place.Budgets) }) else null,
                 onAccount = { returnTo = it; go(Place.Account(it)) },
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
                 onEntries = { filter -> returnTo = if (filter.status.isNotEmpty()) "waiting" else "entries"; go(Place.Entries(filter)) },
@@ -186,7 +197,7 @@ fun FinanceArea(
             val existing = shown.start.id.takeIf { it.isNotEmpty() }
             val back = { if (existing != null) go(Place.Entry(existing)) else go(Place.Home) }
             BackHandler(enabled = !busy, onBack = back)
-            EntryForm(shown.start, s, contacts, FinanceMath.purposes(all), busy, notice,
+            EntryForm(shown.start, s, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
                 newContactId = { source.newContactId(orgId) },
                 onSave = { entry, newContact ->
                     // Saved waiting for approval when the organisation's rule says so; a change starts its approvals afresh.
@@ -200,6 +211,55 @@ fun FinanceArea(
                     }
                 },
                 onCancel = back)
+        }
+        Place.Budgets -> {
+            BackHandler { go(Place.Home) }
+            BudgetsPage(budgets, all, canBudget, returnTo,
+                others = FinanceMath.purposes(all).filter { p -> budgets.none { it.name.equals(p, ignoreCase = true) } },
+                onBudget = { returnTo = it; go(Place.Budget(it)) },
+                onOther = { p -> returnTo = "p-$p"; go(Place.Report(null, p)) },
+                onAdd = { go(Place.BudgetEdit(null)) },
+                onBack = { go(Place.Home) })
+        }
+        is Place.Budget -> {
+            BackHandler(enabled = !busy) { go(Place.Budgets) }
+            val b = budgets.firstOrNull { it.id == shown.id }
+            if (b == null) { LaunchedEffect(Unit) { go(Place.Budgets) }; return }
+            BudgetPage(b, all, canBudget, busy, notice,
+                onChange = { go(Place.BudgetEdit(b.id)) },
+                onMove = { go(Place.Move(b.id)) },
+                onReport = { go(Place.Report(b.id, b.name)) },
+                onBack = { go(Place.Budgets) })
+        }
+        is Place.BudgetEdit -> {
+            val existing = shown.id?.let { id -> budgets.firstOrNull { it.id == id } }
+            val back = { if (existing != null) go(Place.Budget(existing.id)) else go(Place.Budgets) }
+            BackHandler(enabled = !busy, onBack = back)
+            BudgetEditPage(existing, s, busy, notice,
+                onSave = { b -> run(R.string.finance_saved, { source.saveBudget(orgId, b, actor, if (existing == null) "budget.added" else "budget.changed") }) {
+                    returnTo = b.id; place = Place.Budget(b.id)
+                } },
+                onCancel = back)
+        }
+        is Place.Move -> {
+            BackHandler(enabled = !busy) { go(Place.Budget(shown.id)) }
+            val b = budgets.firstOrNull { it.id == shown.id }
+            if (b == null) { LaunchedEffect(Unit) { go(Place.Budgets) }; return }
+            MovePage(b, all, myName, busy, notice,
+                onSave = { move -> run(R.string.finance_moved, { source.saveBudget(orgId, b.copy(moves = b.moves + move), actor, "budget.moved") }) {
+                    place = Place.Budget(b.id)
+                } },
+                onCancel = { go(Place.Budget(shown.id)) })
+        }
+        is Place.Report -> {
+            val b = shown.budget?.let { id -> budgets.firstOrNull { it.id == id } }
+            val back = { if (b != null) go(Place.Budget(b.id)) else go(Place.Budgets) }
+            BackHandler(onBack = back)
+            // The currency of the accounts the event's money went through (the first one).
+            val currency = all.firstOrNull { e -> e.lines.any { (b != null && it.budget == b.id) || it.purpose.equals(shown.purpose, ignoreCase = true) } }
+                ?.let { s.account(it.account)?.currency }.orEmpty()
+            val title = stringResource(R.string.finance_report_title, b?.name ?: shown.purpose)
+            mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, all, currency), null, onBack = back)
         }
         Place.Setup -> {
             BackHandler(enabled = !busy) { go(Place.Home) }
@@ -324,7 +384,8 @@ private fun FinanceHome(
     onRecord: (String) -> Unit,
     onEntries: (EntryFilter) -> Unit,
     onSetup: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onBudgets: (() -> Unit)? = null
 ) {
     val year = Conditions.today().take(4)
     val waiting = all.filter { it.status == FinanceEntry.WAITING }
@@ -364,6 +425,7 @@ private fun FinanceHome(
                 ).joinToString(". "), openLabel) { onAccount(a.id) })
             }
             add(ClassicRow.Action("entries", stringResource(R.string.finance_all_entries)) { onEntries(EntryFilter()) })
+            onBudgets?.let { add(ClassicRow.Action("budgets", stringResource(R.string.finance_budgets_and_reports), onClick = it)) }
         }
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.finance_setup), if (s.accounts.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onSetup))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))

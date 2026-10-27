@@ -782,6 +782,17 @@ describe("finance", () => {
     await assertSucceeds(deleteDoc(doc(as(member), path)));
   });
 
+  it("budgets are seen by those who see finance and kept by those who manage budgets", async () => {
+    await setUp(null);
+    const budget = (person) => ({ name: "Awareness Camp 1", kind: "event", lines: [], moves: [], ...stamp(person) });
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/budgets/b1`), budget(member)));
+    await env.withSecurityRulesDisabled(async (c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.budget"] }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/budgets/b1`), budget(member)));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/budgets/b1`)));
+    await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/budgets/b1`)));
+  });
+
   it("the finance set-up needs finance.setup", async () => {
     await setUp(null);
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/finance`), { accounts: [], ...stamp(member) }));

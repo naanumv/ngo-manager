@@ -576,6 +576,12 @@ service cloud.firestore {
         // only by someone who approves money. The history says who removed it.
         allow delete: if (can(org, 'finance.record') && resource.data.status != 'approved') || can(org, 'finance.approve');
       }
+      // Budgets: planned line by line, moves between lines kept with them; by those who manage budgets.
+      match /budgets/{budget} {
+        allow read: if can(org, 'finance.view');
+        allow create, update: if stamped() && can(org, 'finance.budget') && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.lines is list;
+      }
       match /contacts/{contact} {
         allow read: if can(org, 'finance.view');
         allow create, update: if stamped() && can(org, 'finance.record') && request.resource.data.name is string

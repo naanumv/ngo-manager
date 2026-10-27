@@ -24,6 +24,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.data.Budget
 import mv.mns.ngo.data.Contact
 import mv.mns.ngo.data.EntryLine
 import mv.mns.ngo.data.FinanceEntry
@@ -44,7 +45,7 @@ import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
 
 /** A line as typed: the amount stays text until saved, so half-typed amounts are kept. */
-private data class LineDraft(val amount: String, val kind: String, val purpose: String)
+private data class LineDraft(val amount: String, val kind: String, val purpose: String, val budget: String = "", val budgetLine: String = "")
 
 /**
  * Recording money in, money out, a transfer or a refund (or changing one). Only what that kind of
@@ -59,6 +60,8 @@ internal fun EntryForm(
     contacts: List<Contact>,
     /** Events and projects named before, most recent first. */
     purposes: List<String>,
+    /** Open budgets: a line can be linked to one, and to one of its lines. */
+    budgets: List<Budget>,
     busy: Boolean,
     notice: Notice?,
     newContactId: () -> String,
@@ -74,7 +77,9 @@ internal fun EntryForm(
     var newContact by remember { mutableStateOf<Contact?>(null) }
     var reference by rememberSaveable { mutableStateOf(start.reference) }
     var note by rememberSaveable { mutableStateOf(start.note) }
-    var lines by remember { mutableStateOf(start.lines.ifEmpty { listOf(EntryLine(0)) }.map { LineDraft(Money.typed(it.amount), it.kind, it.purpose) }) }
+    var lines by remember { mutableStateOf(start.lines.ifEmpty { listOf(EntryLine(0)) }.map {
+        LineDraft(Money.typed(it.amount), it.kind, it.purpose, it.budget, it.budgetLine)
+    }) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var checked by remember { mutableStateOf(false) }
     val firstAmount = remember { InputFocus() }
@@ -96,8 +101,20 @@ internal fun EntryForm(
         picking?.startsWith(PICK_PURPOSE) == true -> {
             val index = picking!!.removePrefix(PICK_PURPOSE).toInt()
             BackHandler { picking = null }
-            PurposePage(purposes, lines.getOrNull(index)?.purpose.orEmpty(),
-                onPick = { p -> lines = lines.mapIndexed { i, l -> if (i == index) l.copy(purpose = p) else l }; picking = null },
+            val line = lines.getOrNull(index)
+            PurposePage(purposes.filter { p -> budgets.none { it.name.equals(p, ignoreCase = true) } }, budgets,
+                if (line?.budget?.isNotEmpty() == true) BUDGET + line.budget else line?.purpose.orEmpty(),
+                onPick = { p ->
+                    // A budget: its name, and the line of the same kind when there is one.
+                    val budget = budgets.firstOrNull { BUDGET + it.id == p }
+                    lines = lines.mapIndexed { i, l ->
+                        if (i != index) l
+                        else if (budget != null) l.copy(purpose = budget.name, budget = budget.id,
+                            budgetLine = budget.lines.firstOrNull { it.kind.isNotEmpty() && it.kind == l.kind }?.id.orEmpty())
+                        else l.copy(purpose = p, budget = "", budgetLine = "")
+                    }
+                    picking = null
+                },
                 onCancel = { picking = null })
             return
         }
@@ -157,11 +174,22 @@ internal fun EntryForm(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DropDownChoice(stringResource(R.string.finance_kind), kinds.map { it to kindName(it) }, line.kind.ifEmpty { null }, !busy,
                         error = if (checked && line.kind.isEmpty()) stringResource(R.string.finance_error_kind) else null) { k ->
-                        lines = lines.mapIndexed { i, l -> if (i == index) l.copy(kind = k) else l }
+                        // Linked to a budget with no line chosen yet: the line of this kind.
+                        val b = budgets.firstOrNull { it.id == line.budget }
+                        lines = lines.mapIndexed { i, l ->
+                            if (i != index) l else l.copy(kind = k, budgetLine = l.budgetLine.ifEmpty { b?.lines?.firstOrNull { it.kind == k }?.id.orEmpty() })
+                        }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     ChoiceButton(stringResource(R.string.finance_purpose), line.purpose.ifBlank { stringResource(R.string.finance_purpose_none) },
                         !busy, error = null) { picking = PICK_PURPOSE + index }
+                    budgets.firstOrNull { it.id == line.budget }?.let { b ->
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropDownChoice(stringResource(R.string.finance_budget_line), listOf("" to stringResource(R.string.finance_budget_line_none)) +
+                            b.lines.map { l -> l.id to l.name }, line.budgetLine, !busy) { chosen ->
+                            lines = lines.mapIndexed { i, l -> if (i == index) l.copy(budgetLine = chosen) else l }
+                        }
+                    }
                 }
                 if (several && !busy) {
                     TextButton(onClick = { lines = lines.filterIndexed { i, _ -> i != index } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -210,7 +238,10 @@ internal fun EntryForm(
                     contact = if (type == FinanceEntry.TRANSFER) "" else c?.id.orEmpty(),
                     contactName = if (type == FinanceEntry.TRANSFER) "" else c?.name ?: start.contactName.takeIf { contactId == start.contact }.orEmpty(),
                     reference = reference.trim(), note = note.trim(),
-                    lines = lines.mapIndexed { i, l -> EntryLine(parsed[i] ?: 0, if (type == FinanceEntry.TRANSFER) "" else l.kind, l.purpose.trim()) }
+                    lines = lines.mapIndexed { i, l ->
+                        if (type == FinanceEntry.TRANSFER) EntryLine(parsed[i] ?: 0)
+                        else EntryLine(parsed[i] ?: 0, l.kind, l.purpose.trim(), l.budget, l.budgetLine)
+                    }
                 ), newContact)
             } else if (parsed.firstOrNull().let { it == null || it <= 0 }) firstAmount.request()
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -279,20 +310,21 @@ private fun ContactPage(title: String, contacts: List<Contact>, selected: String
     }
 }
 
-/** Choosing the event or project a line was for: one named before, a new one typed, or none. */
+/** Choosing the event or project a line was for: a budget, one named before, a new one typed, or none. */
 @Composable
-private fun PurposePage(purposes: List<String>, selected: String, onPick: (String) -> Unit, onCancel: () -> Unit) {
+private fun PurposePage(purposes: List<String>, budgets: List<Budget>, selected: String, onPick: (String) -> Unit, onCancel: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val found = purposes.filter { query.isBlank() || it.contains(query.trim(), ignoreCase = true) }
+    val found = budgets.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }.map { BUDGET + it.id to it.name } +
+        purposes.filter { query.isBlank() || it.contains(query.trim(), ignoreCase = true) }.map { it to it }
     Page(top = { FinanceHeading(stringResource(R.string.finance_purpose)) }) {
         TextInput(query, { query = it }, stringResource(R.string.finance_purpose_search), kind = InputKind.Words,
             help = stringResource(R.string.finance_purpose_search_help))
-        if (query.isNotBlank() && found.none { it.equals(query.trim(), ignoreCase = true) }) {
+        if (query.isNotBlank() && found.none { it.second.equals(query.trim(), ignoreCase = true) }) {
             Button(onClick = { onPick(query.trim()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.finance_purpose_use, query.trim()))
             }
         }
-        if (found.isNotEmpty()) Section { RadioChoices(label = null, options = found.map { it to it }, selected = selected, onSelect = onPick) }
+        if (found.isNotEmpty()) Section { RadioChoices(label = null, options = found, selected = selected, onSelect = onPick) }
         OutlinedButton(onClick = { onPick("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_purpose_none)) }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
@@ -300,3 +332,5 @@ private fun PurposePage(purposes: List<String>, selected: String, onPick: (Strin
 
 private const val PICK_CONTACT = "contact"
 private const val PICK_PURPOSE = "purpose-"
+/** A budget among the choices of event or project. */
+private const val BUDGET = "@budget:"

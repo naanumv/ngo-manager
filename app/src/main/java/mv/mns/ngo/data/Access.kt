@@ -29,6 +29,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     ViewFinance("finance.view", PermissionArea.Finance, R.string.perm_finance_view_title, R.string.perm_finance_view_description),
     RecordFinance("finance.record", PermissionArea.Finance, R.string.perm_finance_record_title, R.string.perm_finance_record_description),
     ApproveFinance("finance.approve", PermissionArea.Finance, R.string.perm_finance_approve_title, R.string.perm_finance_approve_description),
+    ManageBudgets("finance.budget", PermissionArea.Finance, R.string.perm_finance_budget_title, R.string.perm_finance_budget_description),
     SetUpFinance("finance.setup", PermissionArea.Finance, R.string.perm_finance_setup_title, R.string.perm_finance_setup_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
@@ -48,7 +49,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         SetUpMembers -> listOf(ListPeople)
         WriteLetters -> listOf(ViewPeople)
         EditActivities, ReportActivities, SetUpActivities -> listOf(ViewActivities)
-        RecordFinance, ApproveFinance, SetUpFinance -> listOf(ViewFinance)
+        RecordFinance, ApproveFinance, ManageBudgets, SetUpFinance -> listOf(ViewFinance)
         ManageAccess -> listOf(ViewAccess)
         else -> emptyList()
     }
