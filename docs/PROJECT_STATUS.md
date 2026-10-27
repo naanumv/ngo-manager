@@ -684,8 +684,9 @@ Working name "NGO Manager"; the final visible name is still open.
        entries). Say "surplus", not "profit", for an NGO's events.
      - Notifications (clarified 2026-10-27): on each person's phone, in the notification panel,
        from the app (Firebase Cloud Messaging); Render only runs the small sender. Not Telegram.
-     - Receipt photos: storage to agree (Firebase Storage now needs the Blaze plan; a compressed
-       photo kept in the database works on the free plan).
+     - Receipt photos (owner, 2026-10-27: A): shrunk on the phone and kept in Firestore (each
+       record holds up to 1 MB, so a photo is made about 100-200 KB), on the free plan. Not for
+       videos or long PDFs. Can move to Firebase Storage (Blaze) later.
      Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
