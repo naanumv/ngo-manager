@@ -610,6 +610,13 @@ Working name "NGO Manager"; the final visible name is still open.
      - With notifications: a reminder the day after a meeting waiting to be recorded; the annual
        report counts only meetings recorded as held.
      - Named votes: who chose what is kept; a page showing it may come later if wanted.
+     Noted for the next build (owner, 2026-10-27):
+     - Minutes template, vote sentence: a new word [voted] for how many took part in the vote
+       (BVISM: "voted 5, of them 4 in favour"), next to [present]. Whether those who abstained
+       count as taking part: asked the owner.
+     - Home "Coming up" lists meetings of groups one is IN, not groups one monitors (the owner
+       monitoring the executive committee sees its meetings in Committees and teams, not on
+       Home). As designed so far; asked the owner whether monitors should get them on Home too.
      Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
