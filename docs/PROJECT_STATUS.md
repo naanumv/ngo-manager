@@ -614,9 +614,14 @@ Working name "NGO Manager"; the final visible name is still open.
      - Minutes template, vote sentence: a new word [voted] for how many took part in the vote
        (BVISM: "voted 5, of them 4 in favour"), next to [present]. Whether those who abstained
        count as taking part: asked the owner.
-     - Home "Coming up" lists meetings of groups one is IN, not groups one monitors (the owner
-       monitoring the executive committee sees its meetings in Committees and teams, not on
-       Home). As designed so far; asked the owner whether monitors should get them on Home too.
+     - Home "Coming up" lists meetings of groups one is IN, not groups one monitors: confirmed as
+       wanted (owner, 2026-10-27).
+     - Votes between options, not only for/against (owner, 2026-10-27): e.g. which of 2-3 teams
+       (each proposed by someone) goes to an awareness camp. Setting up a vote: "For or against"
+       or "Choose between options" (options typed, each with who proposed it); those present
+       pick one; result per option, most votes wins, a tie said as a tie. Easy to set up; its
+       own sentence in the minutes template. Same for a recorded (not live) meeting.
+     - Not voting is not a choice: those present who did not vote are known from who voted.
      Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
