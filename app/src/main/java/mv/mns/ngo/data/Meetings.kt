@@ -78,7 +78,31 @@ data class Meeting(
     /** Who has approved it (emails). */
     val approvals: List<String> = emptyList(),
     /** Corrections the group's people asked for before it was approved. */
-    val corrections: List<Correction> = emptyList()
+    val corrections: List<Correction> = emptyList(),
+    /** Marked absent (by key): known not to be there, unlike those not yet marked during a live meeting. */
+    val absent: List<String> = emptyList(),
+    /**
+     * Being held now in the app: started by a chair, who runs it ([runner], [runnerName]; the
+     * first one is [chair]) until they hand it over or end it.
+     */
+    val live: Boolean = false,
+    val runner: String = "",
+    val runnerName: String = "",
+    /** The votes taken in it, in order. */
+    val votes: List<Vote> = emptyList(),
+    /**
+     * The vote open now ("" when none), whether it is secret, and when it closes by itself
+     * (milliseconds since 1970, 0 for no timer): kept flat for the database rules, which let
+     * only those marked present vote, once, while it is open.
+     */
+    val openVote: String = "",
+    val openVoteSecret: Boolean = false,
+    val openVoteEnds: Long = 0,
+    /** The emails of those marked present who use the app (for the rules: they may vote). */
+    val presentEmails: List<String> = emptyList(),
+    /** Cancelled before it took place, or not held after its date ("Not held"), with why. */
+    val notHeld: Boolean = false,
+    val notHeldReason: String = ""
 ) {
     val approved: Boolean get() = status == APPROVED
 
@@ -88,7 +112,37 @@ data class Meeting(
      * changing those needs no new approval.
      */
     val approvedContent: List<Any> get() = listOf(date, time, endTime, number, kind, title, place, agenda, present, late, apologies,
-        guests, chair, closingNote, decisions.map { it.copy(shared = true, sharedAlone = false) })
+        absent, guests, chair, closingNote, decisions.map { it.copy(shared = true, sharedAlone = false) }, votes)
+
+    /** Waiting for its notice to be answered: its date has passed and it was neither held nor called off. */
+    fun waitingToBeRecorded(today: String): Boolean = !held && !live && !notHeld && date.isNotEmpty() && date < today
+
+    /** How [key] is marked: [PRESENT], [LATE] (present, came late), [APOLOGIES], [ABSENT], or [NOT_MARKED]. */
+    fun markOf(key: String): String = when (key) {
+        in late -> if (key in present) LATE else NOT_MARKED
+        in present -> PRESENT
+        in apologies -> APOLOGIES
+        in absent -> ABSENT
+        else -> NOT_MARKED
+    }
+
+    /**
+     * This meeting with [key] marked [mark]; those present who use the app ([emailOf]) are kept
+     * flat in [presentEmails], so the database lets them vote.
+     */
+    fun marked(key: String, mark: String, emailOf: Map<String, String>): Meeting {
+        val nowPresent = (present - key) + if (mark == PRESENT || mark == LATE) listOf(key) else emptyList()
+        return copy(
+            present = nowPresent,
+            late = (late - key) + if (mark == LATE) listOf(key) else emptyList(),
+            apologies = (apologies - key) + if (mark == APOLOGIES) listOf(key) else emptyList(),
+            absent = (absent - key) + if (mark == ABSENT) listOf(key) else emptyList(),
+            presentEmails = nowPresent.mapNotNull { emailOf[it] }.distinct()
+        )
+    }
+
+    /** Coming up: not held, not called off, not live, and its date is today or later. */
+    fun comingUp(today: String): Boolean = !held && !notHeld && (live || date >= today)
 
     /**
      * This meeting as saved after changes made on [before]: if what approving covers changed, it
@@ -127,6 +181,11 @@ data class Meeting(
         const val DRAFT = "draft"
         const val FOR_APPROVAL = "approval"
         const val APPROVED = "approved"
+        const val PRESENT = "present"
+        const val LATE = "late"
+        const val APOLOGIES = "apologies"
+        const val ABSENT = "absent"
+        const val NOT_MARKED = ""
         const val IN_PERSON = "place"
         const val ONLINE = "online"
         const val BOTH = "both"
@@ -173,6 +232,43 @@ data class Decision(
         val HOWS = listOf(BY_VOTE, BY_ALL, BY_MOST)
 
         fun newId(): String = "d" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
+    }
+}
+
+/**
+ * A vote in a meeting: what it is about (an agenda item or a few words), who proposed and seconded
+ * it, whether it is secret (nobody sees who voted how, only who has voted), whether it is open,
+ * and the count once closed. [decision]: the decision made from it, or "".
+ */
+data class Vote(
+    val id: String,
+    val about: String,
+    val agendaItem: Int = -1,
+    val proposedBy: String = "",
+    val secondedBy: String = "",
+    val secret: Boolean = false,
+    val open: Boolean = true,
+    val inFavour: Int = 0,
+    val against: Int = 0,
+    val abstained: Int = 0,
+    val decision: String = ""
+) {
+    val passed: Boolean get() = inFavour > against
+
+    /** The decision this vote makes, said with its count. */
+    fun toDecision(id: String = Decision.newId()) = Decision(id, about, agendaItem, Decision.BY_VOTE, proposedBy, secondedBy,
+        inFavour, against, abstained)
+
+    companion object {
+        const val FOR = "for"
+        const val AGAINST = "against"
+        const val ABSTAIN = "abstain"
+
+        fun newId(): String = "v" + java.util.UUID.randomUUID().toString().replace("-", "").take(10)
+
+        /** The count of [ballots] ([FOR], [AGAINST], [ABSTAIN] each). */
+        fun counted(vote: Vote, ballots: List<String>) = vote.copy(inFavour = ballots.count { it == FOR },
+            against = ballots.count { it == AGAINST }, abstained = ballots.count { it == ABSTAIN })
     }
 }
 
@@ -251,7 +347,7 @@ data class LatestMeeting(val groupId: String, val groupName: String, val meeting
 object HomeMeetings {
     /** Notices of meetings from [today] on in this person's groups, soonest first, at most [count]. */
     fun coming(mine: List<GroupMeeting>, today: String, count: Int): List<GroupMeeting> =
-        mine.filter { !it.meeting.held && it.meeting.date >= today }
+        mine.filter { it.meeting.comingUp(today) }
             .sortedWith(compareBy({ it.meeting.date }, { it.meeting.time })).take(count)
 
     /**
@@ -387,6 +483,93 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     /** A new meeting's id, made before saving so the page can keep it. */
     fun newId(orgId: String, groupId: String): String = meetings(orgId, groupId).document().id
 
+    /**
+     * A change during a live meeting (attendance, a vote, a decision, handing over): read and
+     * written in one step, so the chair and a minute taker changing things at once never undo
+     * each other. [action] goes into the history only for starting and ending.
+     */
+    suspend fun changeLive(orgId: String, group: Group, meetingId: String, actor: Actor, action: String? = null,
+                           outside: ((Meeting) -> SharedMeeting)? = null, change: (Meeting) -> Meeting): ActionResult = try {
+        val ref = meetings(orgId, group.id).document(meetingId)
+        db.runTransaction { tx ->
+            val now = read(meetingId, tx.get(ref).data.orEmpty())
+            val after = change(now)
+            tx.set(ref, write(after) + stamp(actor))
+            // Ended and shared with everyone: who came goes out at once, as for one recorded after.
+            if (outside != null && after.sharedWithEveryone) tx.set(shared(orgId).document(meetingId), writeShared(outside(after)) + stamp(actor))
+            if (action != null) tx.set(db.collection("organizations/$orgId/auditLog").document(),
+                historyEntry(actor, "member", action, group.name, listOf(after.date)))
+        }.await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** One meeting, live (for a meeting being held). */
+    fun watchMeeting(orgId: String, groupId: String, meetingId: String): Flow<Result<Meeting>> =
+        meetings(orgId, groupId).document(meetingId).watch { read(meetingId, it.data.orEmpty()) }
+
+    /** The choices cast in [voteId] so far ([Vote.FOR] and so on): the count, never who chose what in a secret vote. */
+    fun watchBallots(orgId: String, groupId: String, meetingId: String, voteId: String): Flow<Result<List<String>>> =
+        meetings(orgId, groupId).document(meetingId).collection("ballots").whereEqualTo("vote", voteId).watch { snapshot ->
+            snapshot.documents.mapNotNull { it.getString("choice") }
+        }
+
+    /**
+     * Closes the open vote: voting stops first, then the ballots are counted from the server and
+     * the count kept with the vote, so no ballot arriving at the last moment is missed.
+     */
+    suspend fun closeVote(orgId: String, group: Group, meetingId: String, voteId: String, actor: Actor): ActionResult {
+        val stopped = changeLive(orgId, group, meetingId, actor) { m -> if (m.openVote == voteId) m.copy(openVote = "", openVoteEnds = 0) else m }
+        if (stopped !is ActionResult.Done) return stopped
+        val ballots = try {
+            meetings(orgId, group.id).document(meetingId).collection("ballots").whereEqualTo("vote", voteId).get(Source.SERVER).await()
+                .documents.mapNotNull { it.getString("choice") }
+        } catch (error: Exception) {
+            return ActionResult.Problem(messageForDatabaseError(error))
+        }
+        return changeLive(orgId, group, meetingId, actor) { m ->
+            m.copy(votes = m.votes.map { if (it.id == voteId) Vote.counted(it, ballots).copy(open = false) else it })
+        }
+    }
+
+    /** Who has voted in [voteId] (emails), not how. */
+    fun watchVoters(orgId: String, groupId: String, meetingId: String, voteId: String): Flow<Result<Set<String>>> =
+        meetings(orgId, groupId).document(meetingId).collection("voters").whereEqualTo("vote", voteId).watch { snapshot ->
+            snapshot.documents.map { it.id.removePrefix(voteId + "_") }.toSet()
+        }
+
+    /**
+     * Casts this person's vote: who voted (for the count of who has) and their choice, written
+     * together so the rules can make sure it happens once; a secret ballot carries no name.
+     */
+    suspend fun castVote(orgId: String, groupId: String, meetingId: String, vote: Vote, choice: String, name: String, actor: Actor): ActionResult = try {
+        val meeting = meetings(orgId, groupId).document(meetingId)
+        db.batch()
+            .set(meeting.collection("voters").document(vote.id + "_" + actor.email), mapOf("vote" to vote.id))
+            .set(meeting.collection("ballots").document(), if (vote.secret) mapOf("vote" to vote.id, "choice" to choice)
+                else mapOf("vote" to vote.id, "choice" to choice, "name" to name))
+            .commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** Removes a meeting created by mistake (a notice not yet held, or a record still a draft), with a history entry. */
+    suspend fun remove(orgId: String, group: Group, meeting: Meeting, actor: Actor): ActionResult = try {
+        // Online only: removing offline would show it gone, then bring it back when refused.
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        db.batch()
+            .delete(meetings(orgId, group.id).document(meeting.id))
+            .delete(shared(orgId).document(meeting.id))
+            .set(db.collection("organizations/$orgId/auditLog").document(),
+                historyEntry(actor, "member", "meeting.removed", group.name, listOf(meeting.date)))
+            .commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
     private fun notices(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/notices")
 
     /** Notices not yet out to the group, live: for its planners and chairs only. */
@@ -465,8 +648,16 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             "official" to m.official, "link" to m.link, "where" to m.where, "audience" to m.audience, "total" to m.total,
             "number" to m.number, "endTime" to m.endTime, "chair" to m.chair, "late" to m.late, "apologies" to m.apologies,
             "closingNote" to m.closingNote, "status" to m.status, "approvers" to m.approvers, "approvalsNeeded" to m.approvalsNeeded,
-            "approvals" to m.approvals, "corrections" to m.corrections.map { writeCorrection(it) }
+            "approvals" to m.approvals, "corrections" to m.corrections.map { writeCorrection(it) },
+            "absent" to m.absent, "live" to m.live, "runner" to m.runner, "runnerName" to m.runnerName,
+            "votes" to m.votes.map { writeVote(it) }, "openVote" to m.openVote, "openVoteSecret" to m.openVoteSecret,
+            "openVoteEnds" to m.openVoteEnds, "presentEmails" to m.presentEmails,
+            "notHeld" to m.notHeld, "notHeldReason" to m.notHeldReason
         )
+
+        fun writeVote(v: Vote): Map<String, Any?> = mapOf("id" to v.id, "about" to v.about, "agendaItem" to v.agendaItem,
+            "proposedBy" to v.proposedBy, "secondedBy" to v.secondedBy, "secret" to v.secret, "open" to v.open,
+            "inFavour" to v.inFavour, "against" to v.against, "abstained" to v.abstained, "decision" to v.decision)
 
         /**
          * What [m] shares with everyone: who came by name ([presentNames]) at once; the decisions
@@ -554,7 +745,24 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                     (c["id"] as? String)?.let {
                         Correction(it, c["by"] as? String ?: "", c["byEmail"] as? String ?: "", c["text"] as? String ?: "", c["done"] == true)
                     }
-                }
+                },
+                absent = strings(d["absent"]),
+                live = d["live"] == true,
+                runner = d["runner"] as? String ?: "",
+                runnerName = d["runnerName"] as? String ?: "",
+                votes = maps(d["votes"]).mapNotNull { v ->
+                    (v["id"] as? String)?.let {
+                        Vote(it, v["about"] as? String ?: "", (v["agendaItem"] as? Number)?.toInt() ?: -1, v["proposedBy"] as? String ?: "",
+                            v["secondedBy"] as? String ?: "", v["secret"] == true, v["open"] == true, int(v["inFavour"]), int(v["against"]),
+                            int(v["abstained"]), v["decision"] as? String ?: "")
+                    }
+                },
+                openVote = d["openVote"] as? String ?: "",
+                openVoteSecret = d["openVoteSecret"] == true,
+                openVoteEnds = (d["openVoteEnds"] as? Number)?.toLong() ?: 0,
+                presentEmails = strings(d["presentEmails"]),
+                notHeld = d["notHeld"] == true,
+                notHeldReason = d["notHeldReason"] as? String ?: ""
             )
         }
     }

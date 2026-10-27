@@ -78,7 +78,7 @@ internal fun Heading(text: String) {
 }
 
 @Composable
-private fun kindName(kind: String): String = stringResource(
+internal fun kindName(kind: String): String = stringResource(
     when (kind) {
         Meeting.SPECIAL -> R.string.meeting_kind_special
         Meeting.ANNUAL -> R.string.meeting_kind_annual
@@ -113,6 +113,10 @@ data class MeetingRights(
     val canPlan: Boolean,
     /** Chairs its meetings: approves notices and asks the planners for meetings. */
     val isChair: Boolean,
+    /** Takes its minutes: adds decisions during a live meeting (and marks attendance, if the group says so). */
+    val isMinuteTaker: Boolean,
+    /** Starts a planned meeting live: its chairs; with none chosen, those who record its meetings. */
+    val canStart: Boolean,
     /** Keys of those who may chair; empty: anyone present. */
     val chairKeys: Set<String>,
     /** Who approves its meetings (emails), and how many must. */
@@ -139,9 +143,14 @@ fun MeetingsArea(
     actor: Actor,
     onBack: () -> Unit,
     startMeeting: String? = null,
+    /** key -> email of those who use the app (those present vote in a live meeting). */
+    emails: Map<String, String> = emptyMap(),
     source: MeetingsSource = MeetingsSource()
 ) {
     var state by remember { mutableStateOf<MeetingsList>(MeetingsList.Loading) }
+    // The meeting being held live, when this person is in it.
+    var liveOf by remember { mutableStateOf<String?>(null) }
+    var cancelling by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var notices by remember { mutableStateOf<List<MeetingNotice>>(emptyList()) }
     // What is open: a meeting (its page, or its form when [form] is set), or a notice not yet out.
@@ -198,7 +207,14 @@ fun MeetingsArea(
         if (m.held && rights.noApproval) m = m.copy(status = Meeting.APPROVED)
         return m
     }
-    fun closeAll() { open?.let { returnTo = it.id }; openNotice?.let { returnTo = "n-${it.id}" }; open = null; openNotice = null; form = null; correcting = false }
+    fun closeAll() { open?.let { returnTo = it.id }; openNotice?.let { returnTo = "n-${it.id}" }; open = null; openNotice = null; form = null; correcting = false; cancelling = false }
+
+    liveOf?.let { id ->
+        LiveMeetingArea(orgId, group, id, people, emails, rights, actor, ::outsideOf,
+            nextNumber = { m -> Meeting.nextNumber(meetings, m.date) },
+            onBack = { returnTo = id; liveOf = null }, source = source)
+        return
+    }
 
     // A notice not yet out: its page (approve, change, drop) or its form.
     openNotice?.let { n ->
@@ -231,9 +247,21 @@ fun MeetingsArea(
         return
     }
 
-    open?.let { meeting ->
+    open?.let { opened ->
+        // Viewed as it is now (it may have started, ended or been approved since it was opened);
+        // a form keeps what it was opened with ("Record it" opens it already marked as held).
+        val meeting = if (form == null) meetings.firstOrNull { it.id == opened.id } ?: opened else opened
         if (form == null) {
             BackHandler(enabled = !busy) { closeAll() }
+            if (cancelling) {
+                BackHandler { cancelling = false }
+                CancelPage(group, past = meeting.date < today, busy = busy, notice = notice, onCancelMeeting = { reason ->
+                    act(R.string.meeting_called_off, { source.changeLive(orgId, group, meeting.id, actor, "meeting.cancelled") { m ->
+                        m.copy(notHeld = true, notHeldReason = reason)
+                    } }) { cancelling = false }
+                }, onBack = { cancelling = false })
+                return
+            }
             if (correcting) {
                 BackHandler { correcting = false }
                 CorrectionPage(group, busy, notice, onSend = { text ->
@@ -250,8 +278,27 @@ fun MeetingsArea(
                 minutes = { minutesOf(meeting, outside = false) },
                 onApprove = { act(R.string.meeting_approved_done, { source.approve(orgId, group, meeting.id, ::outsideOf, actor) }) { closeAll() } },
                 onCorrection = { notice = null; correcting = true },
-                onChange = if ((meeting.held && rights.canRecord) || (!meeting.held && (rights.canRecord || rights.canPlan))) ({
+                onChange = if (!meeting.live && ((meeting.held && rights.canRecord) || (!meeting.held && (rights.canRecord || rights.canPlan)))) ({
                     notice = null; form = if (rights.canRecord) FORM_RECORD else FORM_PLAN
+                }) else null,
+                onStart = if (rights.canStart && !meeting.held && !meeting.live && !meeting.notHeld) ({
+                    act(R.string.live_started, { source.changeLive(orgId, group, meeting.id, actor, "meeting.started") { m ->
+                        m.copy(live = true, runner = rights.myEmail, runnerName = rights.myName, chair = rights.myName, date = today, time = clockNow())
+                    } }) { liveOf = meeting.id }
+                }) else null,
+                onJoinLive = if (meeting.live) ({ notice = null; liveOf = meeting.id }) else null,
+                onCancelMeeting = if (!meeting.held && !meeting.live && !meeting.notHeld && (rights.canPlan || rights.isChair)) ({
+                    notice = null; cancelling = true
+                }) else null,
+                // Its date has passed with no record: record it now, from what was planned.
+                onRecordIt = if (meeting.waitingToBeRecorded(today) && rights.canRecord) ({
+                    notice = null
+                    open = meeting.copy(held = true, present = people.map { it.first })
+                    form = FORM_RECORD
+                }) else null,
+                onRemove = if ((!meeting.held && !meeting.live && (rights.canPlan || rights.canRecord)) ||
+                    (meeting.held && meeting.status == Meeting.DRAFT && rights.canRecord)) ({
+                    act(R.string.meeting_removed, { source.remove(orgId, group, meeting, actor) }) { open = null; form = null }
                 }) else null,
                 onBack = { closeAll() })
             return
@@ -297,7 +344,11 @@ fun MeetingsArea(
     }
 
     BackHandler(onBack = onBack)
-    val coming = meetings.filter { !it.held }.sortedWith(compareBy({ it.date }, { it.time }))
+    val liveNow = meetings.filter { it.live }
+    val coming = meetings.filter { it.comingUp(today) && !it.live }.sortedWith(compareBy({ it.date }, { it.time }))
+    // Planned, its date passed, and neither recorded nor called off: for those responsible to answer.
+    val waiting = meetings.filter { it.waitingToBeRecorded(today) }.takeIf { rights.canPlan || rights.isChair || rights.canRecord }.orEmpty()
+    val calledOff = meetings.filter { it.notHeld }
     val held = meetings.filter { it.held }
     val openFollowUps = held.flatMap { m -> m.followUps.filter { !it.done }.map { it to m } }
     val openLabel = stringResource(R.string.org_open)
@@ -310,7 +361,9 @@ fun MeetingsArea(
             m.place.ifBlank { null },
             if (m.held) stringResource(R.string.meeting_present_count, present, people.size) else null,
             if (m.held) pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size) else null,
-            if (m.held && !m.approved) approvalWords(m) else null
+            if (m.held && !m.approved) approvalWords(m) else null,
+            stringResource(R.string.live_now).takeIf { m.live },
+            notHeldWords(m)
         ).joinToString(". ")
         return ClassicRow.Item(m.id, listOf(m.number, Dates.shown(m.date), m.time, m.title).filter { it.isNotBlank() }.joinToString(", "),
             detail.ifEmpty { null }, openLabel) { notice = null; isNew = false; form = null; open = m }
@@ -365,6 +418,14 @@ fun MeetingsArea(
                     add(ClassicRow.Heading("h-approve", pluralStringResource(R.plurals.meetings_to_approve, toApprove.size, toApprove.size)))
                     toApprove.forEach { add(row(it).let { r -> (r as ClassicRow.Item).copy(id = "a-${it.id}") }) }
                 }
+                if (liveNow.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-live", stringResource(R.string.live_now)))
+                    liveNow.forEach { add(row(it)) }
+                }
+                if (waiting.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-waiting", pluralStringResource(R.plurals.meetings_waiting, waiting.size, waiting.size)))
+                    waiting.forEach { add(row(it)) }
+                }
                 if (coming.isNotEmpty()) {
                     add(ClassicRow.Heading("h-coming", pluralStringResource(R.plurals.meetings_coming, coming.size, coming.size)))
                     coming.forEach { add(row(it)) }
@@ -380,6 +441,10 @@ fun MeetingsArea(
                 add(ClassicRow.Heading("count", pluralStringResource(R.plurals.meetings_count, held.size, held.size)))
                 if (held.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.meetings_none)))
                 held.forEach { add(row(it)) }
+                if (calledOff.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-off", pluralStringResource(R.plurals.meetings_called_off, calledOff.size, calledOff.size)))
+                    calledOff.forEach { add(row(it)) }
+                }
             }
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_group), onClick = onBack))
@@ -405,10 +470,17 @@ private fun MeetingView(
     onApprove: () -> Unit,
     onCorrection: () -> Unit,
     onChange: (() -> Unit)?,
+    onStart: (() -> Unit)?,
+    onJoinLive: (() -> Unit)?,
+    onCancelMeeting: (() -> Unit)?,
+    onRecordIt: (() -> Unit)?,
+    onRemove: (() -> Unit)?,
     onBack: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
     var reading by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
+    val today = Conditions.today()
     if (reading) {
         BackHandler { reading = false }
         MinutesPage(stringResource(R.string.meeting_heading, group.name), minutes(),
@@ -421,6 +493,14 @@ private fun MeetingView(
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         if (meeting.held && !rights.noApproval) add(ClassicRow.Line("status", approvalWords(meeting)))
+        notHeldWords(meeting)?.let { add(ClassicRow.Line("not-held", it)) }
+        if (meeting.live) add(ClassicRow.Line("live", stringResource(R.string.live_state, meeting.time, meeting.runnerName)))
+        onJoinLive?.let { add(ClassicRow.Action("join-live", stringResource(R.string.live_join), ClassicRow.FILLED, onClick = it)) }
+        // A chair starts a planned meeting here; on its day it is the main thing to do.
+        onStart?.let { add(ClassicRow.Action("start", stringResource(R.string.live_start), if (meeting.date == today) ClassicRow.FILLED else ClassicRow.OUTLINED,
+            enabled = !busy, onClick = it)) }
+        if (meeting.waitingToBeRecorded(today)) add(ClassicRow.Line("waiting", stringResource(R.string.meeting_was_it_held)))
+        onRecordIt?.let { add(ClassicRow.Action("record-it", stringResource(R.string.meeting_record_it), ClassicRow.FILLED, enabled = !busy, onClick = it)) }
         add(ClassicRow.Line("when", meetingWhen(meeting)))
         meetingWhere(meeting)?.let { add(ClassicRow.Line("where", it)) }
         // Join an online meeting from here, on whatever service it is.
@@ -452,6 +532,19 @@ private fun MeetingView(
             }
         }
         onChange?.let { add(ClassicRow.Action("change", stringResource(R.string.meeting_change), enabled = !busy, onClick = it)) }
+        onCancelMeeting?.let {
+            add(ClassicRow.Action("cancel-meeting", stringResource(if (meeting.date < today) R.string.meeting_not_held else R.string.meeting_cancel),
+                enabled = !busy, onClick = it))
+        }
+        // Created by mistake (a notice, or a record still a draft): removed, said in the history.
+        onRemove?.let { remove ->
+            if (!removing) add(ClassicRow.Action("remove", stringResource(R.string.meeting_remove), enabled = !busy) { removing = true })
+            else {
+                add(ClassicRow.Line("remove-confirm", stringResource(R.string.meeting_remove_confirm), error = true, live = true))
+                add(ClassicRow.Action("remove-yes", stringResource(R.string.meeting_remove_yes), ClassicRow.DANGER, enabled = !busy) { removing = false; remove() })
+                add(ClassicRow.Action("remove-no", stringResource(R.string.cancel)) { removing = false })
+            }
+        }
         add(ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack))
     }
     ClassicPage(top = { Heading(stringResource(if (meeting.held) R.string.meeting_heading else R.string.meeting_plan_heading, group.name)) }, rows = rows)
@@ -525,6 +618,39 @@ private fun NoticeView(
         add(ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack))
     }
     ClassicPage(top = { Heading(stringResource(R.string.meeting_notice_heading, group.name)) }, rows = rows)
+}
+
+/** "Cancelled: no quorum" before its date, "Not held: ..." after; null when it was not called off. */
+@Composable
+private fun notHeldWords(m: Meeting): String? = if (!m.notHeld) null else {
+    val words = stringResource(if (m.date < Conditions.today()) R.string.meeting_not_held_is else R.string.meeting_cancelled_is)
+    if (m.notHeldReason.isBlank()) words else "$words: ${m.notHeldReason}"
+}
+
+/**
+ * Calling off a planned meeting: cancelled before its date, or "not held" after it, with a short
+ * reason (optional). It stays on record, marked, so members know.
+ */
+@Composable
+private fun CancelPage(group: Group, past: Boolean, busy: Boolean, notice: Notice?, onCancelMeeting: (String) -> Unit, onBack: () -> Unit) {
+    var reason by rememberSaveable { mutableStateOf("") }
+    Page(top = { Heading(stringResource(if (past) R.string.meeting_not_held else R.string.meeting_cancel)) }) {
+        notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
+        Text(stringResource(if (past) R.string.meeting_not_held_help else R.string.meeting_cancel_help, group.name), style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+        Section {
+            Column(Modifier.padding(16.dp)) {
+                TextInput(reason, { reason = it }, stringResource(R.string.meeting_cancel_reason), kind = InputKind.Lines,
+                    help = stringResource(R.string.meeting_cancel_reason_help), enabled = !busy)
+            }
+        }
+        Button(onClick = { onCancelMeeting(reason.trim()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(if (past) R.string.meeting_not_held_yes else R.string.meeting_cancel_yes))
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
+    }
 }
 
 /** Asking for a correction to a meeting not yet approved, in one's own name. */
@@ -880,7 +1006,7 @@ private fun MeetingPage(
  * and, when the meeting is shared, whether this decision is shared or kept within the group for now.
  */
 @Composable
-private fun DecisionPage(
+internal fun DecisionPage(
     start: Decision,
     agenda: List<String>,
     present: List<String>,

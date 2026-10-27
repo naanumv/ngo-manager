@@ -16,6 +16,7 @@ import mv.mns.ngo.data.TemplatePart
 import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.Quorum
 import mv.mns.ngo.data.SharedMeeting
+import mv.mns.ngo.data.Vote
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -249,5 +250,66 @@ class MeetingsTest {
         val n = MeetingNotice("m", MeetingNotice.WAITING, Meeting("m", "2026-11-02", time = "20:30", held = false, agenda = listOf("Budget")),
             asked = Meeting("m", "2026-11-02", held = false), askedBy = "Hussain Shareef", preparedBy = "Ali Sameem")
         assertEquals(n, MeetingsSource.readNotice("m", MeetingsSource.writeNotice(n)))
+    }
+
+    @Test
+    fun markingSomeoneMovesThemBetweenTheLists_andThosePresentWithTheAppCanVote() {
+        val emails = mapOf("a" to "a@x.mv", "b" to "b@x.mv")
+        var m = Meeting("m1", "2026-11-02")
+        assertEquals(Meeting.NOT_MARKED, m.markOf("a"))
+        m = m.marked("a", Meeting.LATE, emails).marked("b", Meeting.PRESENT, emails).marked("c", Meeting.APOLOGIES, emails)
+        assertEquals(Meeting.LATE, m.markOf("a"))
+        assertEquals(listOf("a", "b"), m.present)
+        assertEquals(listOf("a@x.mv", "b@x.mv"), m.presentEmails)
+        // Marked again, a person is only in one list; no longer present, they can no longer vote.
+        m = m.marked("a", Meeting.ABSENT, emails)
+        assertEquals(Meeting.ABSENT, m.markOf("a"))
+        assertEquals(listOf("b"), m.present)
+        assertTrue(m.late.isEmpty())
+        assertEquals(listOf("b@x.mv"), m.presentEmails)
+        assertEquals(Meeting.NOT_MARKED, m.marked("c", Meeting.NOT_MARKED, emails).markOf("c"))
+    }
+
+    @Test
+    fun aVoteIsCountedFromItsBallots_andBecomesADecisionByVote() {
+        val v = Vote.counted(Vote("v1", "Approve the budget", proposedBy = "Aminath", secondedBy = "Ali"),
+            listOf(Vote.FOR, Vote.FOR, Vote.AGAINST, Vote.ABSTAIN, Vote.FOR))
+        assertEquals(3, v.inFavour); assertEquals(1, v.against); assertEquals(1, v.abstained)
+        assertTrue(v.passed)
+        val d = v.toDecision("d1")
+        assertEquals(Decision("d1", "Approve the budget", -1, Decision.BY_VOTE, "Aminath", "Ali", 3, 1, 1), d)
+        assertTrue(d.passed)
+    }
+
+    @Test
+    fun aPlannedMeetingPastItsDateWaitsToBeRecorded_unlessLiveOrCalledOff() {
+        val planned = Meeting("m1", "2026-11-02", held = false)
+        assertTrue(planned.comingUp("2026-11-02"))
+        assertFalse(planned.waitingToBeRecorded("2026-11-02"))
+        assertTrue(planned.waitingToBeRecorded("2026-11-03"))
+        assertFalse(planned.comingUp("2026-11-03"))
+        // Live goes on past midnight; called off, it is neither.
+        assertTrue(planned.copy(live = true).comingUp("2026-11-03"))
+        assertFalse(planned.copy(live = true).waitingToBeRecorded("2026-11-03"))
+        assertFalse(planned.copy(notHeld = true).waitingToBeRecorded("2026-11-03"))
+        assertFalse(planned.copy(notHeld = true).comingUp("2026-11-01"))
+    }
+
+    @Test
+    fun aLiveMeetingKeepsItsVotesRunnerAndAttendance_andACalledOffOneItsReason() {
+        val m = Meeting("m1", "2026-11-02", held = false, present = listOf("a"), absent = listOf("b"), live = true,
+            runner = "a@x.mv", runnerName = "Aminath", presentEmails = listOf("a@x.mv"), openVote = "v2", openVoteSecret = true,
+            openVoteEnds = 1_800_000_000_000L,
+            votes = listOf(Vote("v1", "Hold a camp", 0, "Aminath", "Ali", false, false, 4, 1, 0, "d1"), Vote("v2", "Buy a boat", secret = true, open = true)))
+        assertEquals(m, MeetingsSource.read("m1", MeetingsSource.write(m)))
+        val off = Meeting("m2", "2026-11-02", held = false, notHeld = true, notHeldReason = "Not enough members could come")
+        assertEquals(off, MeetingsSource.read("m2", MeetingsSource.write(off)))
+    }
+
+    @Test
+    fun aGroupKeepsWhetherItsMinuteTakersMarkAttendance() {
+        val g = Group("g", "Executive Committee", minuteTakersMarkAttendance = true)
+        assertTrue(GroupsSource.read("g", GroupsSource.write(g, emptyList())).minuteTakersMarkAttendance)
+        assertFalse(GroupsSource.read("g", GroupsSource.write(g.copy(minuteTakersMarkAttendance = false), emptyList())).minuteTakersMarkAttendance)
     }
 }

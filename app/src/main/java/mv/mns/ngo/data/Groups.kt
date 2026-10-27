@@ -103,6 +103,8 @@ data class Group(
      * also ask the planners for a meeting; announced as asked, it needs no approval again.
      */
     val noticeApproval: Boolean = false,
+    /** During a live meeting, attendance is marked by the chair and (when true) the minute takers too. */
+    val minuteTakersMarkAttendance: Boolean = false,
     /** How its meetings are approved: by [MOST] of its people, by [NO_APPROVAL], or by the holder of a place. */
     val approval: String = MOST,
     /** How its minutes are written; null: the default. */
@@ -303,6 +305,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
             "meetingsAudience" to g.meetingsAudience,
             "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
+            "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance,
             "approval" to g.approval,
             "minutesTemplate" to g.minutesTemplate?.let { t -> mapOf(
                 "parts" to t.parts.map { mapOf("part" to it.part, "on" to it.on, "heading" to it.heading) },
@@ -355,6 +358,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 minuteTakers = strings(d["minuteTakers"]),
                 planners = strings(d["planners"]),
                 noticeApproval = d["noticeApproval"] == true,
+                minuteTakersMarkAttendance = d["minuteTakersMarkAttendance"] == true,
                 approval = d["approval"] as? String ?: Group.MOST,
                 minutesTemplate = (d["minutesTemplate"] as? Map<*, *>)?.let { t ->
                     fun text(k: String) = t[k] as? String ?: ""

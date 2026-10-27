@@ -234,7 +234,7 @@ fun SignedInArea(
             tools = toolsFor(current) { backFromTool = null; groupsStart = null; tool = it },
             comingUp = coming.map { c ->
                 val m = c.meeting
-                HomeLink("coming_${m.id}", c.groupName, listOf(Dates.shown(m.date), m.time, m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")) {
+                HomeLink("coming_${m.id}", c.groupName, listOf(if (m.live) stringResource(R.string.live_now) else "", Dates.shown(m.date), m.time, m.title, m.place).filter { it.isNotBlank() }.joinToString(", ")) {
                     backFromTool = null; groupsStart = c.groupId to m.id; tool = TOOL_GROUPS
                 }
             },

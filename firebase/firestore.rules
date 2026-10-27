@@ -393,7 +393,41 @@ service cloud.firestore {
           allow update: if stamped()
             && (((approving() || askingCorrection()) && member(org) && featureOn(org, 'meetings.record') && inGroup(group))
                 || (validMeeting() && notApprovingByRecording() && writes()));
-          allow delete: if false;
+          // Only one created by mistake: a notice not yet held, or a record still a draft. Approved
+          // minutes are never deleted.
+          allow delete: if (resource.data.get('held', true) == false || resource.data.get('status', 'approved') == 'draft')
+            && removes();
+          function removes() {
+            let r = meetingRoles();
+            return member(org) && featureOn(org, 'meetings.record')
+              && (r.records || (r.plans && resource.data.get('held', true) == false));
+          }
+
+          // -- Voting in a live meeting: only those marked present, once each, while the vote is
+          //    open. Who voted is kept apart from what they chose, so a secret vote shows only
+          //    who has voted; a secret ballot carries no name and no account. --
+          function votingNow(vote) {
+            let m = get(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)).data;
+            return member(org) && m.get('openVote', '') == vote && myEmail() in m.get('presentEmails', [])
+              && (m.get('openVoteEnds', 0) == 0 || request.time.toMillis() < m.get('openVoteEnds', 0));
+          }
+          function voterPath(vote) {
+            return /databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)/voters/$(vote + '_' + myEmail());
+          }
+          match /voters/{voter} {
+            allow read: if featureOn(org, 'meetings.record') && seesWork();
+            allow create: if voter == request.resource.data.vote + '_' + myEmail()
+              && request.resource.data.keys().hasOnly(['vote']) && votingNow(request.resource.data.vote);
+          }
+          match /ballots/{ballot} {
+            allow read: if featureOn(org, 'meetings.record') && seesWork();
+            allow create: if request.resource.data.choice in ['for', 'against', 'abstain']
+              && votingNow(request.resource.data.vote)
+              && !exists(voterPath(request.resource.data.vote)) && existsAfter(voterPath(request.resource.data.vote))
+              && (get(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)).data.get('openVoteSecret', false)
+                    ? request.resource.data.keys().hasOnly(['vote', 'choice'])
+                    : (request.resource.data.keys().hasOnly(['vote', 'choice', 'name']) && request.resource.data.name is string));
+          }
         }
       }
 

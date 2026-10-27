@@ -571,50 +571,46 @@ Working name "NGO Manager"; the final visible name is still open.
      a correction) with "Change this meeting" only for those allowed. Minutes template as a page
      of parts, each word with its meaning, "Insert a word" at the cursor, and typing "[" offers
      the fitting words under the box, announced. Clearer lines for recorders and sharing.
-     Noted for the next build (owner, 2026-10-27, agreed):
-     - Cancel a planned meeting (planner or chair, with a short reason): it stays, marked
-       Cancelled, so members know.
-     - "Remove, created by mistake" for a meeting: deletes it completely, only while it is a
-       notice not yet held or a held meeting still a draft (not sent for approval); the history
-       says who removed it. Approved minutes are never deleted (corrected and approved again).
+     BUILT (2026-10-27, live meetings; owner's ask: smooth, smart, easy, beautiful, perfect with
+     screen readers and large text):
+     - Running a meeting live (ui/meetings/LiveMeeting.kt): a chair opens a planned meeting and
+       taps "Start this meeting" (the main button on its day); who starts it chairs it. One page
+       everyone in the group sees live: who chairs and since when, "You are marked: Present", the
+       vote open now, votes taken with counts, attendance with counts, decisions. Group's list and
+       Home say "Live now"; "Open the live meeting" joins it.
+     - Attendance: each person is one drop-down (Present, Came late, Sent apologies, Absent, Not
+       marked yet) for the chair, or the chair and the minute takers (group setting "In a live
+       meeting, attendance is marked by"); "Mark everyone not yet marked as present".
+     - Votes: the chair starts one (agenda item optional, a few words, proposed/seconded from those
+       present, named or secret, timer none/1/2/5/10 minutes). Only those marked present who use
+       the app vote, once each (Vote for / Vote against / Abstain, all alike); everyone hears
+       "3 of 7 who can vote have voted". Closing stops voting first, then counts from the server.
+       Votes kept apart from who voted (voters and ballots), so a secret ballot has no name; the
+       rules enforce present only, once only, open vote only, before the timer (tests added).
+       "Record as a decision" turns a closed vote into a decision by vote in one tap.
+     - Decisions added by the chair and minute takers during it. Hand the chair to another chair
+       present. End: confirmation; with no decisions a warning with "Add a decision" or "End it
+       anyway". Ended, it becomes a held draft (numbered if official, end time kept; approved at
+       once in a group with no approval), shared attendance goes out as before.
+     - Cancel this meeting / It was not held (planner or chair, optional reason): stays on record,
+       "Cancelled: reason" / "Not held: reason", under "Cancelled or not held".
+     - Planned meetings past their date leave "Coming up" and appear under "Waiting to be
+       recorded" for planners, chairs and recorders: "Was it held?" with "Yes, record it" (the
+       record form filled from the plan) or "It was not held".
+     - "Remove, created by mistake": a notice not yet held (planner or recorder) or a record still
+       a draft (recorder); confirmation; history says who removed it; rules agree (tests added).
+     - History sentences: started, ended, called off, removed. New recorders line as agreed.
+     Noted for later (owner, 2026-10-27):
      - Going live (owner: no separate test organisation; BVISM's accounts, access, positions and
        groups stay as set up): an owner-only "Clear test entries" before handing over, choosing
        what to clear in every module that holds records (members register, activities,
        meetings and notices, service records, letters; future modules add theirs), with a
        confirmation. History is NOT cleared (owner, 2026-10-27): it stays, with one line saying
        which test entries were cleared and when (no rules change for history).
-     - A planned meeting whose date has passed (owner, 2026-10-27): it leaves "Coming up" for
-       everyone (the group's own list too, not only Home); its planners, chairs and recorders see
-       it under "Waiting to be recorded": "Planned for 30 October. Was it held?" with "Record it"
-       (the form filled from the plan) or "It was not held" (marked Not held, optional reason,
-       kept on record). Unanswered ones stay there; with notifications, a reminder the day after.
-       The annual report counts only meetings recorded as held.
-     - Live meeting roles (owner, 2026-10-27, agreed): during it the chair runs it (start, hand
-       over, end) and its votes (opens and closes them, by hand or a timer; a vote may be linked
-       to an agenda item; only those marked present vote, so attendance comes first); attendance
-       is marked by "the chair" or "the chair and the minute takers" (a group setting); decisions
-       and notes by the chair and the minute takers. After it, the minute takers and those with
-       Record meetings tidy the record (wording, the question of each vote, attendance; never vote
-       results) and it goes for approval. Line: "Those who chair and those who take the minutes
-       can fill in this group's meeting records, even without the Record meetings permission.
-       During a live meeting, the chair runs it and its votes." Must be smooth, smart, beautiful,
-       and work perfectly with screen readers and large text.
-     STILL TO BUILD (Build B, second half): running a meeting live: only a chair starts it and
-     chairs it; live attendance seen by the group; handing over the chair; votes on phones
-     (named or secret, the group's usual set in its set-up); the end-of-meeting check.
-     BUILD B (next): a "Meetings" part of the group set-up: who can chair, who takes the minutes,
-     how minutes are approved (a chosen position, or most of the group), votes named or secret.
-     Running a meeting in the app: only a chair can start it, and who starts it chairs it (other
-     chairs get no controls); the chair calls names and marks present / apologies / absent, seen
-     live by everyone in the group (they ask for a correction if wrong); the chair hands the
-     chair to another allowed person present (like a president to the vice); votes opened by the
-     chair about an agenda item (or a few words), only those marked present vote on their phones,
-     named or secret, result into the record; each decision "share" or "keep within the group";
-     ending the meeting puts "met on .., from .. to .., 7 of 9 present, minutes to follow" on
-     Home of those allowed; minutes written by the app from the record (template; the owner will
-     send BVISM's real minutes), tidied by the secretary, read by the group as a draft (ask for a
-     correction), approved, then the shared parts published. Video calls in the app only later,
-     after comparing services with the owner.
+     - With notifications: a reminder the day after a meeting waiting to be recorded; the annual
+       report counts only meetings recorded as held.
+     - Named votes: who chose what is kept; a page showing it may come later if wanted.
+     Video calls in the app only later, after comparing services with the owner.
    - Make a report: kinds and "how we were involved" as drop-downs with several choices (Android's
      list with tick boxes) instead of long tick-box lists; first, explain the report screen step by
      step (done in chat) and let the owner try it.

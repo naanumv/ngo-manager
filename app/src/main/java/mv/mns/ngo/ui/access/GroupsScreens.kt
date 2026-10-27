@@ -404,6 +404,14 @@ fun GroupPage(
                             Text(stringResource(R.string.group_recorders_help), style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            // In a live meeting the chair calls the names; some groups share that with the minute takers.
+                            DropDownChoice(stringResource(R.string.group_live_attendance), listOf(
+                                "chair" to stringResource(R.string.group_live_attendance_chair),
+                                "both" to stringResource(R.string.group_live_attendance_both)),
+                                if (draft.minuteTakersMarkAttendance) "both" else "chair", edit) {
+                                draft = draft.copy(minuteTakersMarkAttendance = it == "both")
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             // Notices approved by whoever holds a chair place, so a new chair approves with nothing to update.
                             DropDownChoice(stringResource(R.string.group_notice_approval), listOf("no" to stringResource(R.string.group_notice_approval_no),
                                 "chairs" to stringResource(R.string.group_notice_approval_chairs)), if (draft.noticeApproval) "chairs" else "no", edit) {

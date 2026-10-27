@@ -617,6 +617,58 @@ describe("groups", () => {
       { date: "2026-10-27", present: [], decisions: [], status: "approved", ...stamp(member) }));
   });
 
+  it("in a live vote only those marked present vote, once each, while it is open; a secret ballot carries no name", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email, owner.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/m1`), { date: "2026-10-27", held: false, present: [], decisions: [],
+        live: true, openVote: "v1", openVoteSecret: true, openVoteEnds: 0, presentEmails: [member.email, treasurer.email] });
+    });
+    const base = `organizations/${ORG}/groups/board/meetings/m1`;
+    const cast = (person, vote, ballot, ballotId) => {
+      const db = as(person);
+      const batch = writeBatch(db);
+      batch.set(doc(db, `${base}/voters/${vote}_${person.email}`), { vote });
+      batch.set(doc(db, `${base}/ballots/${ballotId}`), { vote, ...ballot });
+      return batch.commit();
+    };
+    // Not marked present: no vote.
+    await assertFails(cast(owner, "v1", { choice: "for" }, "b0"));
+    // A secret ballot with a name is refused; without one it counts, once.
+    await assertFails(cast(member, "v1", { choice: "for", name: "Member" }, "b1"));
+    await assertSucceeds(cast(member, "v1", { choice: "for" }, "b1"));
+    await assertFails(cast(member, "v1", { choice: "against" }, "b2"));
+    await assertFails(setDoc(doc(as(member), `${base}/ballots/b3`), { vote: "v1", choice: "against" }));
+    // Only the vote open now, and only a real choice.
+    await assertFails(cast(treasurer, "v2", { choice: "for" }, "b4"));
+    await assertFails(cast(treasurer, "v1", { choice: "maybe" }, "b4"));
+    // Everyone in the group sees who has voted, never more than that in a secret vote.
+    await assertSucceeds(getDocs(collection(as(owner), `${base}/voters`)));
+    // Once its time is up, nobody votes.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), base), { openVoteEnds: Date.now() - 1000 }));
+    await assertFails(cast(treasurer, "v1", { choice: "for" }, "b4"));
+  });
+
+  it("only a meeting created by mistake is removed: a notice not yet held, or a record still a draft", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email],
+        recorders: [member.email], plannerEmails: [treasurer.email] }));
+      const m = (held, status) => ({ date: "2026-10-27", held, present: [], decisions: [], status });
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/notice`), m(false, "draft"));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/draft`), m(true, "draft"));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/approved`), m(true, "approved"));
+    });
+    const path = (id) => `organizations/${ORG}/groups/board/meetings/${id}`;
+    // A planner removes a notice, never a record.
+    await assertFails(deleteDoc(doc(as(treasurer), path("draft"))));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), path("notice"))));
+    // Those who record remove a draft, never approved minutes; others in the organisation nothing.
+    await assertFails(deleteDoc(doc(as(owner), path("draft"))));
+    await assertFails(deleteDoc(doc(as(member), path("approved"))));
+    await assertSucceeds(deleteDoc(doc(as(member), path("draft"))));
+  });
+
   it("holding a group's organisation position puts someone in it", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

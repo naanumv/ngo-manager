@@ -132,6 +132,10 @@ fun GroupsArea(
                     else group.people.map { it.key to it.name } +
                         holding.map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
                 rights = meetingRights(group, holding, membership, actor.email, me),
+                // Who uses the app among those who can be marked present, so those present can vote.
+                emails = (group.people.mapNotNull { p -> p.email?.let { p.key to it } } +
+                    holding.map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.email } +
+                    if (group.allMembers) links.entries.map { (email, member) -> GroupPerson.keyFor(member, null, "") to email } else emptyList()).toMap(),
                 actor = actor,
                 startMeeting = startMeeting,
                 onBack = back
@@ -267,6 +271,8 @@ internal fun meetingRights(group: Group, holding: List<OfficeHolder>, membership
         // Its planners plan; with none chosen, those who record plan too (as before planners existed).
         canPlan = if (group.planners.isEmpty()) records else holds(group.planners),
         isChair = holds(group.chairs),
+        isMinuteTaker = holds(group.minuteTakers),
+        canStart = if (group.chairs.isEmpty()) records else holds(group.chairs),
         inGroup = group.includes(me),
         chairKeys = keysOf(group.chairs),
         approvers = approvers,
