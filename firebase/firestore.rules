@@ -282,9 +282,10 @@ service cloud.firestore {
         // In a group: added to it, holding one of its organisation positions, or anyone in the
         // organisation when the group is all members (a General Assembly).
         function inGroup(id) {
-          return myEmail() in groupAt(id).emails
-            || get(accountPath(org)).data.get('position', '') in groupAt(id).get('orgPositions', [])
-            || (groupAt(id).get('allMembers', false) == true && member(org));
+          let g = groupAt(id);
+          return myEmail() in g.emails
+            || get(accountPath(org)).data.get('position', '') in g.get('orgPositions', [])
+            || (g.get('allMembers', false) == true && member(org));
         }
         function managesUnder(parent) {
           return parent != null && can(org, 'groups.manage') && inGroup(parent);
@@ -314,39 +315,33 @@ service cloud.firestore {
                 || (g.get('shareWithParent', false) == true && g.parent != null && inGroup(g.parent)));
         }
 
-        // Who records the group's meetings: its people with "Record meetings", and those holding a
-        // place it chose to chair or take the minutes (kept flat on the group: recorders by email,
-        // recorderPositions by organisation position).
-        function recordsMeetings() {
+        // What this person does with the group's meetings, worked out once (the rules may only
+        // evaluate so much per request): record them (its people with "Record meetings", or those
+        // holding a place that chairs or takes the minutes: kept flat on the group as recorders
+        // and recorderPositions), plan them (its planners; none chosen: those who record), and
+        // chair them (they approve notices and ask for meetings).
+        function meetingRoles() {
           let g = groupAt(group);
-          return member(org) && featureOn(org, 'meetings.record')
-            && ((can(org, 'meetings.record') && inGroup(group))
-                || myEmail() in g.get('recorders', [])
-                || get(accountPath(org)).data.get('position', '') in g.get('recorderPositions', []));
+          let pos = get(accountPath(org)).data.get('position', '');
+          let records = (can(org, 'meetings.record') && inGroup(group))
+            || myEmail() in g.get('recorders', []) || pos in g.get('recorderPositions', []);
+          return {
+            'records': records,
+            'plans': myEmail() in g.get('plannerEmails', []) || pos in g.get('plannerPositions', [])
+              || (g.get('planners', []).size() == 0 && records),
+            'chairs': myEmail() in g.get('chairEmails', []) || pos in g.get('chairPositions', [])
+          };
         }
-
-        // Who plans the group's meetings: those holding a place chosen for it; when none is chosen,
-        // those who record its meetings.
-        function plansMeetings() {
-          let g = groupAt(group);
-          return member(org) && featureOn(org, 'meetings.record')
-            && (myEmail() in g.get('plannerEmails', [])
-                || get(accountPath(org)).data.get('position', '') in g.get('plannerPositions', [])
-                || (g.get('planners', []).size() == 0 && recordsMeetings()));
-        }
-        // Who chairs its meetings (they approve notices and ask for meetings).
-        function chairsMeetings() {
-          let g = groupAt(group);
-          return member(org) && featureOn(org, 'meetings.record')
-            && (myEmail() in g.get('chairEmails', [])
-                || get(accountPath(org)).data.get('position', '') in g.get('chairPositions', []));
+        function plansOrChairs() {
+          let r = meetingRoles();
+          return member(org) && featureOn(org, 'meetings.record') && (r.plans || r.chairs);
         }
 
         // -- Notices not yet out to the group: asked for by a chair, or waiting for a chair's
         //    approval. Only its planners and chairs see them. --
         match /notices/{notice} {
-          allow read, delete: if plansMeetings() || chairsMeetings();
-          allow create, update: if (plansMeetings() || chairsMeetings()) && stamped();
+          allow read, delete: if plansOrChairs();
+          allow create, update: if stamped() && plansOrChairs();
         }
 
         // -- Meetings: planned (notices) by its planners; recorded by those above; approved by
@@ -386,15 +381,18 @@ service cloud.firestore {
               && after[after.size() - 1].byEmail == myEmail();
           }
           allow read: if featureOn(org, 'meetings.record') && seesWork();
-          // A planner writes a notice of a meeting not yet held; recording it is for those who record.
-          function planning() {
-            return plansMeetings() && request.resource.data.held == false
-              && (resource == null || resource.data.get('held', true) == false);
+          // Those who record write any meeting; a planner writes only a notice of one not yet held.
+          function writes() {
+            let r = meetingRoles();
+            return member(org) && featureOn(org, 'meetings.record')
+              && (r.records || (r.plans && request.resource.data.held == false
+                    && (resource == null || resource.data.get('held', true) == false)));
           }
-          allow create: if (recordsMeetings() || planning()) && validMeeting() && notApprovingByRecording() && stamped();
+          allow create: if stamped() && validMeeting() && notApprovingByRecording() && writes();
+          // Approving and asking for corrections first: they are cheap to rule out for a recording.
           allow update: if stamped()
-            && (((recordsMeetings() || planning()) && validMeeting() && notApprovingByRecording())
-                || (member(org) && featureOn(org, 'meetings.record') && inGroup(group) && (approving() || askingCorrection())));
+            && (((approving() || askingCorrection()) && member(org) && featureOn(org, 'meetings.record') && inGroup(group))
+                || (validMeeting() && notApprovingByRecording() && writes()));
           allow delete: if false;
         }
       }
@@ -407,9 +405,10 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
         }
         function inThatGroup(id) {
-          return myEmail() in groupOf(id).emails
-            || get(accountPath(org)).data.get('position', '') in groupOf(id).get('orgPositions', [])
-            || (groupOf(id).get('allMembers', false) == true && member(org));
+          let g = groupOf(id);
+          return myEmail() in g.emails
+            || get(accountPath(org)).data.get('position', '') in g.get('orgPositions', [])
+            || (g.get('allMembers', false) == true && member(org));
         }
         // Those who record the group's meetings (as for the meetings themselves).
         function recordsFor(id) {
