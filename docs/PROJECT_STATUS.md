@@ -583,6 +583,12 @@ Working name "NGO Manager"; the final visible name is still open.
        meetings and notices, service records, letters; future modules add theirs), with a
        confirmation. History is NOT cleared (owner, 2026-10-27): it stays, with one line saying
        which test entries were cleared and when (no rules change for history).
+     - A planned meeting whose date has passed (owner, 2026-10-27): it leaves "Coming up" for
+       everyone (the group's own list too, not only Home); its planners, chairs and recorders see
+       it under "Waiting to be recorded": "Planned for 30 October. Was it held?" with "Record it"
+       (the form filled from the plan) or "It was not held" (marked Not held, optional reason,
+       kept on record). Unanswered ones stay there; with notifications, a reminder the day after.
+       The annual report counts only meetings recorded as held.
      STILL TO BUILD (Build B, second half): running a meeting live: only a chair starts it and
      chairs it; live attendance seen by the group; handing over the chair; votes on phones
      (named or secret, the group's usual set in its set-up); the end-of-meeting check.
