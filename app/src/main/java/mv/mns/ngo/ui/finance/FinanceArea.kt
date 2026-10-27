@@ -185,9 +185,10 @@ fun FinanceArea(
             BackHandler(enabled = !busy) { go(Place.Entry(shown.id)) }
             val entry = all.firstOrNull { it.id == shown.id }
             if (entry == null) { LaunchedEffect(Unit) { go(Place.Home) }; return }
-            NotApprovePage(entrySummary(entry, s), busy, notice,
+            val about = entrySummary(entry, s)
+            NotApprovePage(about, busy, notice,
                 onSend = { reason ->
-                    run(R.string.finance_not_approved_done, { source.notApprove(orgId, entry.id, reason, actor, entrySummary(entry, s)) }) {
+                    run(R.string.finance_not_approved_done, { source.notApprove(orgId, entry.id, reason, actor, about) }) {
                         place = Place.Entry(entry.id)
                     }
                 },
