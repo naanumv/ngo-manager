@@ -106,7 +106,8 @@ class FinanceTest {
         val e = FinanceEntry("e1", FinanceEntry.OUT, "2025-12-12", "main",
             listOf(EntryLine(15000, "@supplies", "B Atoll Awareness"), EntryLine(30000, "@travel", "B Atoll Awareness")),
             contact = "c1", contactName = "Ever Fresh", reference = "BLAZ123", note = "Certificates", status = FinanceEntry.WAITING,
-            approvals = listOf("p@x.mv"), approvedBy = listOf("President"), recordedBy = "naanu@x.mv", recordedByName = "Naanu")
+            approvals = listOf("p@x.mv"), approvedBy = listOf("President"), recordedBy = "naanu@x.mv", recordedByName = "Naanu",
+            request = "r1", receipt = true)
         assertEquals(e, FinanceSource.read("e1", FinanceSource.write(e)))
         assertEquals(45000L, FinanceSource.write(e)["amount"])
         val s = FinanceSettings(accounts = listOf(main, second.copy(currency = "USD", closed = true)), incomeKinds = listOf("Zakat"),

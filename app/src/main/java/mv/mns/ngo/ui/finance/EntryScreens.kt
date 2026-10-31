@@ -159,7 +159,8 @@ internal fun EntryPage(
     onChange: () -> Unit,
     onRefund: (() -> Unit)?,
     onRemove: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onReceipt: (() -> Unit)? = null
 ) {
     var removing by remember { mutableStateOf(false) }
     val currency = s.account(e.account)?.currency.orEmpty()
@@ -195,6 +196,7 @@ internal fun EntryPage(
         all.filter { it.refundOf == e.id }.forEach { r -> add(ClassicRow.Line("refund-${r.id}", stringResource(R.string.finance_refunded, entrySentence(r, s)))) }
         if (e.reference.isNotBlank()) add(ClassicRow.Line("reference", stringResource(R.string.finance_reference_is, e.reference)))
         if (e.note.isNotBlank()) add(ClassicRow.Line("note", e.note))
+        onReceipt?.let { add(ClassicRow.Action("receipt", stringResource(R.string.finance_receipt_open), onClick = it)) }
         if (e.recordedByName.isNotBlank() || e.recordedBy.isNotBlank()) {
             add(ClassicRow.Line("by", stringResource(R.string.finance_recorded_by, e.recordedByName.ifBlank { e.recordedBy })))
         }

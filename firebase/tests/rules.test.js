@@ -11,7 +11,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
-  writeBatch,
+  writeBatch, Bytes,
 } from "firebase/firestore";
 
 let env;
@@ -816,6 +816,16 @@ describe("finance", () => {
     await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/p1`), pay(20000, "approved")));
     await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/p2`), pay(60000, "approved")));
     await assertSucceeds(updateDoc(doc(as(treasurer), path), { status: "closed", ...stamp(treasurer) }));
+  });
+
+  it("receipt photos are kept by those who record, small enough for the free plan, and seen by those who see finance", async () => {
+    await setUp(null);
+    const photo = (size) => ({ data: Bytes.fromUint8Array(new Uint8Array(size)), type: "image/jpeg", ...stamp(member) });
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/receipts/e1`), photo(1000)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/receipts/e2`), photo(950000)));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/receipts/e3`), { ...photo(10), ...stamp(treasurer) }));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/receipts/e1`)));
+    await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/receipts/e1`)));
   });
 
   it("the finance set-up needs finance.setup", async () => {

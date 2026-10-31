@@ -65,10 +65,11 @@ internal fun EntryForm(
     busy: Boolean,
     notice: Notice?,
     newContactId: () -> String,
-    onSave: (FinanceEntry, Contact?) -> Unit,
+    onSave: (FinanceEntry, Contact?, ReceiptChange?) -> Unit,
     onCancel: () -> Unit
 ) {
     val type = start.type
+    var receipt by remember { mutableStateOf<ReceiptChange?>(null) }
     var date by rememberSaveable { mutableStateOf(start.date) }
     var account by rememberSaveable { mutableStateOf(start.account) }
     var toAccount by rememberSaveable { mutableStateOf(start.toAccount) }
@@ -221,6 +222,11 @@ internal fun EntryForm(
                 TextInput(note, { note = it }, stringResource(R.string.finance_note), kind = InputKind.Lines, enabled = !busy)
             }
         }
+        // A transfer between the organisation's own accounts needs no receipt.
+        if (type != FinanceEntry.TRANSFER) {
+            SectionTitle(stringResource(R.string.finance_receipt))
+            ReceiptPicker(start.receipt, receipt, !busy) { receipt = it }
+        }
         // Said before saving, so nobody is surprised that it does not count yet.
         StatusText(stringResource(if (wouldWait) R.string.finance_will_wait else R.string.finance_will_count), isError = false,
             Modifier.padding(horizontal = 4.dp))
@@ -241,8 +247,13 @@ internal fun EntryForm(
                     lines = lines.mapIndexed { i, l ->
                         if (type == FinanceEntry.TRANSFER) EntryLine(parsed[i] ?: 0)
                         else EntryLine(parsed[i] ?: 0, l.kind, l.purpose.trim(), l.budget, l.budgetLine)
+                    },
+                    receipt = when (receipt) {
+                        is ReceiptChange.New -> true
+                        ReceiptChange.Removed -> false
+                        null -> start.receipt
                     }
-                ), newContact)
+                ), newContact, receipt)
             } else if (parsed.firstOrNull().let { it == null || it <= 0 }) firstAmount.request()
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.finance_save))

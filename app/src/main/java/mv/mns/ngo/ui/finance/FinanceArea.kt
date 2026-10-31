@@ -53,6 +53,7 @@ private sealed interface Place {
     /** Recording or changing an entry; [fromRequest]: opened from that request, and back to it after. */
     data class Form(val start: FinanceEntry, val fromRequest: String? = null) : Place
     data class NotApprove(val id: String) : Place
+    data class Receipt(val id: String) : Place
     data object Setup : Place
     data object Budgets : Place
     data class Budget(val id: String) : Place
@@ -210,12 +211,18 @@ fun FinanceArea(
                 onNotApprove = { go(Place.NotApprove(entry.id)) },
                 onChange = { go(Place.Form(entry)) },
                 onRefund = if (canRecord && entry.type == FinanceEntry.OUT && entry.status == FinanceEntry.APPROVED) ({
-                    go(Place.Form(entry.copy(id = "", type = FinanceEntry.REFUND, date = today, refundOf = entry.id, reference = "", note = "",
+                    go(Place.Form(entry.copy(id = "", type = FinanceEntry.REFUND, date = today, refundOf = entry.id, reference = "", note = "", receipt = false,
                         status = FinanceEntry.APPROVED, approvals = emptyList(), approvedBy = emptyList(), notApprovedReason = "",
                         recordedBy = actor.email, recordedByName = myName)))
                 }) else null,
                 onRemove = { run(R.string.finance_removed, { source.remove(orgId, entry.id, actor, about) }) { returnTo = null; place = Place.Home } },
+                onReceipt = if (entry.receipt) ({ go(Place.Receipt(entry.id)) }) else null,
                 onBack = back)
+        }
+        is Place.Receipt -> {
+            BackHandler { go(Place.Entry(shown.id)) }
+            val entry = all.firstOrNull { it.id == shown.id }
+            ReceiptPage(orgId, shown.id, entry?.let { entrySentence(it, sv) }.orEmpty(), source, onBack = { go(Place.Entry(shown.id)) })
         }
         is Place.NotApprove -> {
             BackHandler(enabled = !busy) { go(Place.Entry(shown.id)) }
@@ -242,14 +249,14 @@ fun FinanceArea(
             BackHandler(enabled = !busy, onBack = back)
             EntryForm(shown.start, sv, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
                 newContactId = { source.newContactId(orgId) },
-                onSave = { entry, newContact ->
+                onSave = { entry, newContact, receipt ->
                     // Saved waiting for approval when the organisation's rule says so; a change starts its approvals afresh.
                     // Paying an approved request counts at once: it was approved before the spending.
                     val saved = entry.copy(status = FinanceMath.statusFor(s, entry, requestOf(entry.request)), approvals = emptyList(),
                         approvedBy = emptyList(), notApprovedReason = "")
                     val summary = summaryText(context, saved, sv, newContact?.name ?: saved.contactName)
                     run(if (saved.status == FinanceEntry.WAITING) R.string.finance_saved_waiting else R.string.finance_saved,
-                        { source.save(orgId, saved, newContact, actor, summary) }) {
+                        { source.save(orgId, saved, newContact, actor, summary, (receipt as? ReceiptChange.New)?.bytes) }) {
                         returnTo = existing
                         place = when {
                             shown.fromRequest != null -> Place.Request(shown.fromRequest)
@@ -476,7 +483,8 @@ internal fun entrySentence(e: FinanceEntry, s: FinanceSettings): String {
         e.lines.takeIf { e.type != FinanceEntry.TRANSFER }?.map { line ->
             listOf(kindName(line.kind), line.purpose).filter { it.isNotBlank() }.joinToString(", ")
         }?.distinct()?.joinToString("; ")?.ifBlank { null },
-        statusWords(e)
+        statusWords(e),
+        if (e.receipt) stringResource(R.string.finance_receipt_attached) else null
     )
     return parts.joinToString(". ")
 }

@@ -1,5 +1,6 @@
 package mv.mns.ngo.data
 
+import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -199,7 +200,9 @@ data class FinanceEntry(
     /** A refund: the payment it returns money for. */
     val refundOf: String = "",
     /** The approved request ([MoneyRequest]) this pays, gives as an advance, or spends from. */
-    val request: String = ""
+    val request: String = "",
+    /** A photo of its receipt is kept (receipts/{id}). */
+    val receipt: Boolean = false
 ) {
     val amount: Long get() = lines.sumOf { it.amount }
     val arrived: Long get() = if (toAmount > 0) toAmount else amount
@@ -571,10 +574,16 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * step; the history says what was done. A change sends an approved entry back for approval
      * when the rules say so ([FinanceMath.statusFor]).
      */
-    suspend fun save(orgId: String, entry: FinanceEntry, newContact: Contact?, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
+    suspend fun save(orgId: String, entry: FinanceEntry, newContact: Contact?, actor: Actor, about: String,
+                     /** A new receipt photo (JPEG), or null to keep or take off what [entry] says. */
+                     receipt: ByteArray? = null): ActionResult = attempt(orgId, actor) {
         val isNew = entry.id.isEmpty()
         val ref = if (isNew) entries(orgId).document() else entries(orgId).document(entry.id)
         db.batch().apply {
+            // The photo apart from the entry, so lists of entries stay light.
+            if (receipt != null) set(receipts(orgId).document(ref.id), mapOf("data" to Blob.fromBytes(receipt), "type" to "image/jpeg",
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            else if (!entry.receipt && !isNew) delete(receipts(orgId).document(ref.id))
             newContact?.let { c ->
                 set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(),
                     "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
@@ -583,6 +592,13 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             set(history(orgId), historyEntry(actor, "member", if (isNew) "finance.added" else "finance.changed", about))
         }.commit().await()
         ActionResult.Done
+    }
+
+    private fun receipts(orgId: String) = db.collection("organizations/$orgId/receipts")
+
+    /** An entry's receipt photo (JPEG). */
+    suspend fun receipt(orgId: String, entryId: String): Result<ByteArray> = runCatching {
+        receipts(orgId).document(entryId).get().await().getBlob("data")?.toBytes() ?: error("no receipt")
     }
 
     /** Approves [entry] in [actor]'s name (one of the approvals it needs), in a transaction so two approvers never undo each other. */
@@ -615,6 +631,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     suspend fun remove(orgId: String, entryId: String, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
         db.batch()
             .delete(entries(orgId).document(entryId))
+            .delete(receipts(orgId).document(entryId))
             .set(history(orgId), historyEntry(actor, "member", "finance.removed", about))
             .commit().await()
         ActionResult.Done
@@ -657,7 +674,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "toAccount" to e.toAccount, "toAmount" to e.toAmount, "contact" to e.contact, "contactName" to e.contactName,
             "reference" to e.reference, "note" to e.note, "status" to e.status, "approvals" to e.approvals, "approvedBy" to e.approvedBy,
             "notApprovedReason" to e.notApprovedReason, "recordedBy" to e.recordedBy, "recordedByName" to e.recordedByName,
-            "refundOf" to e.refundOf, "request" to e.request
+            "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt
         )
 
         fun read(id: String, d: Map<String, Any?>): FinanceEntry {
@@ -673,7 +690,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 toAccount = text("toAccount"), toAmount = long(d["toAmount"]), contact = text("contact"), contactName = text("contactName"),
                 reference = text("reference"), note = text("note"), status = text("status").ifEmpty { FinanceEntry.APPROVED },
                 approvals = strings("approvals"), approvedBy = strings("approvedBy"), notApprovedReason = text("notApprovedReason"),
-                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request")
+                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true
             )
         }
 

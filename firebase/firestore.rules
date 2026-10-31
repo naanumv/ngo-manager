@@ -647,6 +647,13 @@ service cloud.firestore {
         allow create, update: if stamped() && can(org, 'finance.budget') && request.resource.data.name is string
           && request.resource.data.name.size() > 0 && request.resource.data.lines is list;
       }
+      // Receipt photos, one per entry, shrunk on the phone (under 1 MB, the free plan's limit per record).
+      match /receipts/{entry} {
+        allow read: if can(org, 'finance.view');
+        allow create, update: if stamped() && can(org, 'finance.record')
+          && request.resource.data.data is bytes && request.resource.data.data.size() < 900000;
+        allow delete: if can(org, 'finance.record');
+      }
       match /contacts/{contact} {
         allow read: if can(org, 'finance.view');
         allow create, update: if stamped() && can(org, 'finance.record') && request.resource.data.name is string
