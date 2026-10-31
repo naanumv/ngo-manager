@@ -670,8 +670,34 @@ Working name "NGO Manager"; the final visible name is still open.
        shortfall, budget vs spent; copy and share), Home tool and "Waiting for you" for approvers.
      - Work-branch check: .github/workflows/check.yml tests and compiles next-build without
        publishing; rules tests also run on next-build (deploy stays on main).
-     Next: step 3 requests, advances, claims; step 4 annual report and statements; step 5 import
-     of the old cash books; receipts (photo kept small in the database).
+     Steps 1-2 published 2026-10-27 (build after e554cbb). BUILT next (2026-10-31, after the
+     owner's weekly limit pause; checked on the work branch):
+     - Step 3, asking for money (settings: requestsOn "Pay for us", advancesOn "An advance",
+       claimsOn "Pay me back"; approveRequest rule): MoneyRequest (requests/{id}: kind, about,
+       lines, by, contact, status waiting / approved / not approved / closed, approvals).
+       Permission finance.request "Ask for money" (no other finance access: those who only ask
+       see only their own requests). Approved by finance.approve (never one's own when notOwn).
+       Paying an approved request counts at once within the approved amount (rules check the
+       request). An advance is its own place in the books ("adv-" + id): giving it is a transfer
+       to it, spending is money out from it, the rest given back is a transfer back; Finance home
+       says who still holds what. Approved requests set aside their budget line (setAside).
+       Home "Waiting for you" counts requests to approve too.
+     - Step 4: annual financial report per currency (opening, money in by kind and by giver,
+       money out by kind with shares, events, accounts at the end, worked out from N entries),
+       year chosen on the report; any filtered list of entries as text to read, copy or share
+       (statements for a person, sponsor or month).
+     - Receipts: photo taken or chosen (photo picker, no permission), shrunk on the phone to at
+       most 300 KB, kept in receipts/{entryId} as bytes (rules: under 900 KB), opened and shared
+       from the entry; "Receipt attached" in the entry's sentence.
+     - Step 5: bring in entries from a file (Excel/CSV; columns of common cash-book apps; old
+       categories mapped to kinds, others kept as the NGO's own; refunds as refunds; "Opening
+       balance" line offered as the account's start); imported entries are approved and marked
+       imported (rules: only with finance.setup); contacts made from names.
+     - GitHub storage (owner, 2026-10-31: 0.5 GB full): old app files deleted (NGO Manager 66,
+       MNS TTS 95 old proof/debug builds; 5 newest kept in each); NGO Manager app files now kept
+       30 days (the bot delivers the newest).
+     Later: reading a shared BML receipt (amount, date, reference) on the phone; sharing a
+     receipt from the BML app straight into the app.
      - Universal and switchable: every way of paying is a setting each NGO turns on (one or
        several), like the meeting settings: requests approved before spending (rules: who
        approves, optional amount limits), advances (given, spent with receipts, settled, rest
