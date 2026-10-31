@@ -202,7 +202,9 @@ data class FinanceEntry(
     /** The approved request ([MoneyRequest]) this pays, gives as an advance, or spends from. */
     val request: String = "",
     /** A photo of its receipt is kept (receipts/{id}). */
-    val receipt: Boolean = false
+    val receipt: Boolean = false,
+    /** Brought in from a file of entries kept before the app (by someone who sets up finance). */
+    val imported: Boolean = false
 ) {
     val amount: Long get() = lines.sumOf { it.amount }
     val arrived: Long get() = if (toAmount > 0) toAmount else amount
@@ -637,6 +639,28 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /**
+     * Brings in [rows] from a file (approved: they are the organisation's past records), each
+     * named person or shop becoming a contact unless one with that name exists; one history entry.
+     */
+    suspend fun importEntries(orgId: String, rows: List<FinanceImport.Row>, known: List<Contact>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val ids = known.associate { it.name.trim().lowercase() to it.id }.toMutableMap()
+        val newContacts = mutableListOf<Contact>()
+        val entries = rows.map { row ->
+            val name = row.entry.contactName.trim()
+            if (name.isEmpty()) row.entry
+            else row.entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name) } })
+        }
+        val writes: List<(com.google.firebase.firestore.WriteBatch) -> Unit> =
+            newContacts.map { c -> { b: com.google.firebase.firestore.WriteBatch ->
+                b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "updatedBy" to actor.uid,
+                    "updatedAt" to FieldValue.serverTimestamp())); Unit } } +
+            entries.map { e -> { b: com.google.firebase.firestore.WriteBatch -> b.set(entries(orgId).document(), write(e) + stamp(actor)); Unit } }
+        writes.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { it(this) } }.commit().await() }
+        history(orgId).set(historyEntry(actor, "member", "finance.imported", rows.size.toString())).await()
+        ActionResult.Done
+    }
+
     /** Changes a contact's name, detail or place (entries keep the name they were recorded with). */
     suspend fun saveContact(orgId: String, contact: Contact, actor: Actor): ActionResult = attempt(orgId, actor) {
         contacts(orgId).document(contact.id).set(mapOf("name" to contact.name.trim(), "detail" to contact.detail.trim(),
@@ -674,7 +698,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "toAccount" to e.toAccount, "toAmount" to e.toAmount, "contact" to e.contact, "contactName" to e.contactName,
             "reference" to e.reference, "note" to e.note, "status" to e.status, "approvals" to e.approvals, "approvedBy" to e.approvedBy,
             "notApprovedReason" to e.notApprovedReason, "recordedBy" to e.recordedBy, "recordedByName" to e.recordedByName,
-            "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt
+            "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt, "imported" to e.imported
         )
 
         fun read(id: String, d: Map<String, Any?>): FinanceEntry {
@@ -690,7 +714,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 toAccount = text("toAccount"), toAmount = long(d["toAmount"]), contact = text("contact"), contactName = text("contactName"),
                 reference = text("reference"), note = text("note"), status = text("status").ifEmpty { FinanceEntry.APPROVED },
                 approvals = strings("approvals"), approvedBy = strings("approvedBy"), notApprovedReason = text("notApprovedReason"),
-                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true
+                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true, imported = d["imported"] == true
             )
         }
 

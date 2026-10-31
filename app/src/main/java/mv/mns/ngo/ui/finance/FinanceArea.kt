@@ -63,6 +63,7 @@ private sealed interface Place {
     data class Report(val budget: String?, val purpose: String) : Place
     /** The annual financial report of [year]. */
     data class Year(val year: String) : Place
+    data object Import : Place
     /** The entries a filter shows, as text to read, copy or share (a statement). */
     data class EntriesText(val filter: EntryFilter) : Place
     data class Requests(val status: String) : Place
@@ -168,6 +169,7 @@ fun FinanceArea(
                 onRequests = { status -> returnTo = "requests-$status"; go(Place.Requests(status)) },
                 onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
                 onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
+                onImport = if (canSetUp) ({ returnTo = "import"; go(Place.Import) }) else null,
                 onAccount = { returnTo = it; go(Place.Account(it)) },
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
                 onEntries = { filter -> returnTo = if (filter.status.isNotEmpty()) "waiting" else "entries"; go(Place.Entries(filter)) },
@@ -316,6 +318,20 @@ fun FinanceArea(
             val title = stringResource(R.string.finance_report_title, b?.name ?: shown.purpose)
             mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, all, currency), null, onBack = back,
                 backLabel = stringResource(R.string.finance_budgets_back))
+        }
+        Place.Import -> {
+            BackHandler(enabled = !busy) { go(Place.Home) }
+            FinanceImportPage(s, actor.email, myName, busy, notice,
+                onImport = { rows, startAccount ->
+                    run(R.string.finance_imported, {
+                        // The account's starting balance first, from the file's opening line, then the entries.
+                        val started = startAccount?.let { a ->
+                            source.saveSettings(orgId, s.copy(accounts = s.accounts.map { if (it.id == a.id) a else it }), actor, a.name)
+                        } ?: ActionResult.Done
+                        if (started is ActionResult.Problem) started else source.importEntries(orgId, rows, contacts, actor)
+                    }) { place = Place.Home }
+                },
+                onBack = { go(Place.Home) })
         }
         is Place.Year -> {
             BackHandler { go(Place.Home) }
@@ -544,7 +560,8 @@ private fun FinanceHome(
     advances: List<String> = emptyList(),
     onRequests: (String) -> Unit = {},
     onAsk: (() -> Unit)? = null,
-    onYear: () -> Unit = {}
+    onYear: () -> Unit = {},
+    onImport: (() -> Unit)? = null
 ) {
     val year = Conditions.today().take(4)
     val waiting = all.filter { it.status == FinanceEntry.WAITING }
@@ -598,6 +615,7 @@ private fun FinanceHome(
             onAsk?.let { add(ClassicRow.Action("ask", stringResource(R.string.finance_ask), onClick = it)) }
             if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests)) { onRequests("") })
         }
+        if (s.accounts.isNotEmpty()) onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.finance_import), onClick = it)) }
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.finance_setup), if (s.accounts.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onSetup))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
     }

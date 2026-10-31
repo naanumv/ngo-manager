@@ -268,3 +268,73 @@ private const val NEW_ACCOUNT = "new-account"
 private const val INCOME = "income"
 private const val SPENDING = "spending"
 private const val REQUESTS = "requests"
+
+/**
+ * Bringing in entries kept before the app, from an Excel or CSV file (owner, 2026-10-27: BVISM's
+ * cash books): the account they belong to, the file, then what was read (and which lines could
+ * not be) before anything is saved. An "Opening balance" line can become the account's start.
+ */
+@Composable
+internal fun FinanceImportPage(
+    s: FinanceSettings,
+    actorEmail: String,
+    actorName: String,
+    busy: Boolean,
+    notice: Notice?,
+    onImport: (List<mv.mns.ngo.data.FinanceImport.Row>, FinanceAccount?) -> Unit,
+    onBack: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var account by rememberSaveable { mutableStateOf(s.openAccounts.firstOrNull()?.id.orEmpty()) }
+    var table by remember { mutableStateOf<List<List<String>>?>(null) }
+    var unreadable by remember { mutableStateOf(false) }
+    var useOpening by rememberSaveable { mutableStateOf(true) }
+    val chooseFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            table = if (mv.mns.ngo.data.Xlsx.isXlsx(bytes)) mv.mns.ngo.data.Xlsx.read(bytes) else mv.mns.ngo.data.Table.parse(bytes.toString(Charsets.UTF_8))
+            unreadable = false
+        }.onFailure { unreadable = true; table = null }
+    }
+    val a = s.account(account)
+    val check = table?.let { mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName) }
+    Page(top = { FinanceHeading(stringResource(R.string.finance_import)) }) {
+        notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
+        Text(stringResource(R.string.finance_import_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        Section {
+            DropDownChoice(stringResource(R.string.finance_import_account), s.openAccounts.map { it.id to it.name }, account, !busy) { account = it }
+        }
+        Button(onClick = { chooseFile.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.finance_import_choose))
+        }
+        if (unreadable) StatusText(stringResource(R.string.import_file_unreadable), isError = true, Modifier.padding(horizontal = 4.dp))
+        check?.let { c ->
+            if (c.missing.isNotEmpty()) {
+                StatusText(stringResource(R.string.finance_import_missing, c.missing.joinToString(", ")), isError = true, Modifier.padding(horizontal = 4.dp))
+            } else {
+                val cur = a?.currency.orEmpty()
+                val inTotal = c.ready.filter { it.entry.type != FinanceEntry.OUT }.sumOf { it.entry.amount }
+                val outTotal = c.ready.filter { it.entry.type == FinanceEntry.OUT }.sumOf { it.entry.amount }
+                StatusText(stringResource(R.string.finance_import_ready, c.ready.size, "${Money.shown(inTotal)} $cur".trim(), "${Money.shown(outTotal)} $cur".trim()),
+                    isError = false, Modifier.padding(horizontal = 4.dp))
+                if (c.problems.isNotEmpty()) StatusText(stringResource(R.string.finance_import_problems, c.problems.joinToString(", ")), isError = true,
+                    Modifier.padding(horizontal = 4.dp))
+                c.opening?.let { (amount, day) ->
+                    Section {
+                        CheckRow(stringResource(R.string.finance_import_opening, "${Money.shown(amount)} $cur".trim(), mv.mns.ngo.ui.Dates.shown(day)),
+                            stringResource(R.string.finance_import_opening_help), useOpening, !busy) { useOpening = it }
+                    }
+                }
+                if (c.ready.isNotEmpty()) {
+                    Button(onClick = {
+                        onImport(c.ready, c.opening?.takeIf { useOpening }?.let { (amount, day) -> a?.copy(opening = amount, openingDate = day) })
+                    }, enabled = !busy && a != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.finance_import_go, c.ready.size))
+                    }
+                }
+            }
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_back)) }
+    }
+}

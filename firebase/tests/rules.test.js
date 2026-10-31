@@ -828,6 +828,17 @@ describe("finance", () => {
     await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/receipts/e1`)));
   });
 
+  it("past records brought in from a file count as approved only for those who set up finance", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.record"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["finance.view", "finance.record", "finance.setup"] });
+      await setDoc(doc(db, `organizations/${ORG}/settings/finance`), { approve: { out: { on: true } } });
+    });
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/finance/i1`), entry(member, { imported: true })));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/i2`), entry(treasurer, { imported: true })));
+  });
+
   it("the finance set-up needs finance.setup", async () => {
     await setUp(null);
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/finance`), { accounts: [], ...stamp(member) }));

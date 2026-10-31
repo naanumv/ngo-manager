@@ -1278,6 +1278,7 @@
     <string name="history_request_not_approved">%1$s did not approve a request: %2$s.</string>
     <string name="history_request_closed">%1$s marked a request as done: %2$s.</string>
     <string name="history_request_removed">%1$s removed a request made by mistake: %2$s.</string>
+    <string name="history_finance_imported">%1$s brought in %2$s finance entries from a file.</string>
     <string name="finance_heading">Finance</string>
     <string name="finance_entry_detail">Accounts, money in and out, approvals</string>
     <string name="finance_cash">Cash</string>
@@ -1582,6 +1583,17 @@
     <string name="finance_receipt_photo">Photo of the receipt</string>
     <string name="finance_receipt_share">Share the receipt</string>
     <string name="finance_back_to_entry">Back to the entry</string>
+    <string name="finance_import">Bring in entries from a file</string>
+    <string name="finance_import_help">For entries kept before the app (a cash book exported to Excel or CSV): one row per entry, with columns such as Date, Remark, Contact, Category, Cash in and Cash out. They are brought in as approved, because they are past records.</string>
+    <string name="finance_import_account">Into the account</string>
+    <string name="finance_import_choose">Choose the file (Excel or CSV)</string>
+    <string name="finance_import_missing">The file needs these columns: %1$s.</string>
+    <string name="finance_import_ready">%1$d entries read. Money in: %2$s. Money out: %3$s.</string>
+    <string name="finance_import_problems">These lines could not be read (no date or no amount): %1$s.</string>
+    <string name="finance_import_opening">Use the opening balance of %1$s on %2$s as this account\'s start</string>
+    <string name="finance_import_opening_help">The file\'s first line. Everything before that date is summed up in it.</string>
+    <string name="finance_import_go">Bring in %1$d entries</string>
+    <string name="finance_imported">Brought in.</string>
     <plurals name="finance_requests_found">
         <item quantity="one">%d request.</item>
         <item quantity="other">%d requests.</item>

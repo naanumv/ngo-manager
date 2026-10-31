@@ -253,4 +253,33 @@ class FinanceTest {
         // The next year starts where this one ended.
         assertEquals(r.closing, FinanceMath.yearReport("2026", listOf(main, second), entries).opening)
     }
+
+    @Test
+    fun anOldCashBookIsReadIntoEntries_withItsOpeningBalanceOfferedAsTheStart() {
+        val table = listOf(
+            listOf("Date", "Remark", "Entry by", "Contact", "Category", "Mode", "Cash in", "Cash out", "Balance"),
+            listOf("01 Jan 25", "Opening balance", "mohamed ali saeed", "", "", "", "854,705.66", "", "854,705.66"),
+            listOf("13 Feb 25", "AGM refreshment", "mohamed ali saeed", "Buruzu catering", "Food", "Online", "", "5,042", "848,305.66"),
+            listOf("12 Jun 25", "Sponser for camp", "mohamed ali saeed", "State trade", "Donation", "Online", "30,000", "", "878,305.66"),
+            listOf("11 Dec 25", "Refanded", "Blind Association", "Ismail vadheef", "Refund", "Online", "1,800", "", "880,105.66"),
+            listOf("29 Sep 25", "T shirts", "x", "Hussain auzar", "Fundrise", "Online", "", "12,000", "868,105.66"),
+            listOf("", "no date", "x", "", "Food", "", "", "10", ""),
+            listOf("14 May 25", "Lunch", "x", "CHINA GARDEN", "Lunch out", "", "", "522.49", ""))
+        val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu")
+        assertEquals(85470566L to "2025-01-01", c.opening)
+        assertEquals(listOf(7), c.problems)
+        assertEquals(5, c.ready.size)
+        val (food, sponsor, refund, shirts, lunch) = c.ready.map { it.entry }
+        assertEquals(FinanceEntry.OUT, food.type); assertEquals("@meals", food.lines.single().kind); assertEquals("2025-02-13", food.date)
+        assertEquals(504200L, food.amount); assertEquals("Buruzu catering", food.contactName)
+        assertEquals(FinanceEntry.IN, sponsor.type); assertEquals("@donation", sponsor.lines.single().kind)
+        // A refund is money back, never income.
+        assertEquals(FinanceEntry.REFUND, refund.type)
+        assertEquals("@fundraising", shirts.lines.single().kind)
+        // A category the app does not know stays the organisation's own.
+        assertEquals("Lunch out", lunch.lines.single().kind)
+        assertTrue(c.ready.all { it.entry.imported && it.entry.status == FinanceEntry.APPROVED })
+        // Without the needed columns, nothing is read.
+        assertEquals(listOf("Date"), mv.mns.ngo.data.FinanceImport.check(listOf(listOf("Cash in")), "main", mv.mns.ngo.data.Actor("u", "x"), "").missing)
+    }
 }
