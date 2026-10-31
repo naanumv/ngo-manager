@@ -793,6 +793,31 @@ describe("finance", () => {
     await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/budgets/b1`)));
   });
 
+  it("those who may ask for money see only their own requests; approvers approve others' requests; a payment for an approved one counts at once", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.request"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["finance.view", "finance.approve", "finance.record"] });
+      await setDoc(doc(db, `organizations/${ORG}/settings/finance`), { approve: { out: { on: true } }, notOwn: true, requestsOn: true });
+    });
+    const ask = (person, extra = {}) => ({ kind: "request", date: "2026-10-27", about: "Banner", lines: [{ amount: 50000, kind: "@supplies" }],
+      amount: 50000, by: person.email, byName: "Member", status: "waiting", approvals: [], approvedBy: [], ...stamp(person), ...extra });
+    const path = `organizations/${ORG}/requests/r1`;
+    // Asked in one's own name, waiting; never already approved.
+    await assertFails(setDoc(doc(as(member), path), ask(member, { status: "approved" })));
+    await assertFails(setDoc(doc(as(member), path), ask(member, { by: treasurer.email })));
+    await assertSucceeds(setDoc(doc(as(member), path), ask(member)));
+    await assertSucceeds(getDoc(doc(as(member), path)));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/finance`)));
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { approvals: [treasurer.email], approvedBy: ["Treasurer"], status: "approved", ...stamp(treasurer) }));
+    // Paying it: counts at once within the approved amount; more than that must wait.
+    const pay = (amount, status) => ({ type: "out", date: "2026-10-27", account: "main", lines: [{ amount, kind: "@supplies" }], amount, status,
+      approvals: [], approvedBy: [], recordedBy: treasurer.email, request: "r1", ...stamp(treasurer) });
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/p1`), pay(20000, "approved")));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/p2`), pay(60000, "approved")));
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { status: "closed", ...stamp(treasurer) }));
+  });
+
   it("the finance set-up needs finance.setup", async () => {
     await setUp(null);
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/finance`), { accounts: [], ...stamp(member) }));

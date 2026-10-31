@@ -85,8 +85,11 @@ jobs:
                       note(f"{case.get('classname')}.{case.get('name')}", failure.text or failure.get("message") or "")
           PY
 
+      # Kept 30 days (owner, 2026-10-31: GitHub's free 0.5 GB of storage filled up). The bot
+      # delivers the newest build, so only recent ones are needed.
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NGO-Manager-APK
           path: out/*.apk
+          retention-days: 30

@@ -94,7 +94,7 @@ fun SignedInArea(
     // Members opened straight at the changes to approve, or My details opened, from "Waiting for you".
     var atRequests by rememberSaveable { mutableStateOf(false) }
     var detailsFromHome by rememberSaveable { mutableStateOf(false) }
-    // Finance opened straight at the entries waiting for approval, from "Waiting for you".
+    // Finance opened from "Waiting for you": Back returns to that item on Home.
     var financeAtWaiting by rememberSaveable { mutableStateOf(false) }
 
     // Live: access given, changed or turned off shows at once (tools appear or go).
@@ -211,7 +211,8 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_FINANCE && canSeeFinance(current)) {
-        mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email, startAtWaiting = financeAtWaiting, onBack = {
+        // Finance opens at its top, where what waits for approval comes first.
+        mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = {
             if (financeAtWaiting) { financeAtWaiting = false; backFromTool = WAITING_FINANCE; tool = null } else leaveTool()
         })
     } else if (current != null && tool == TOOL_GROUPS) {
@@ -307,7 +308,8 @@ private const val WAITING_FINANCE = HomeWaiting.PREFIX + WaitingItem.FINANCE
 
 private fun canSeeActivities(m: Membership) = m.can(Permission.ViewActivities.id) || m.can(Permission.EditActivities.id)
 
-private fun canSeeFinance(m: Membership) = m.can(Permission.ViewFinance.id)
+// Someone who may only ask for money uses Finance for their own requests.
+private fun canSeeFinance(m: Membership) = m.can(Permission.ViewFinance.id) || m.can(Permission.AskForMoney.id)
 
 private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m.can(Permission.ViewAccess.id)
 

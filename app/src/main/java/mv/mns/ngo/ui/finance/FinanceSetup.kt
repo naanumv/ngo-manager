@@ -75,11 +75,12 @@ internal fun FinanceSetupArea(
             }
             open == INCOME || open == SPENDING -> KindsPage(open == INCOME, s, busy,
                 onSave = { after -> onSave(after, ""); done() }, onCancel = done)
-            else -> ApprovalPage(open, s.ruleFor(open), busy,
+            else -> ApprovalPage(open, if (open == REQUESTS) s.approveRequest else s.ruleFor(open), busy,
                 onSave = { rule ->
                     onSave(when (open) {
                         FinanceEntry.OUT -> s.copy(approveOut = rule)
                         FinanceEntry.TRANSFER -> s.copy(approveTransfer = rule)
+                        REQUESTS -> s.copy(approveRequest = rule)
                         else -> s.copy(approveIn = rule)
                     }, "")
                     done()
@@ -109,6 +110,16 @@ internal fun FinanceSetupArea(
         add(ClassicRow.Toggle("not-own", stringResource(R.string.finance_not_own_setting), stringResource(R.string.finance_not_own_setting_help),
             s.notOwn, !busy) { onSave(s.copy(notOwn = it), "") })
         add(ClassicRow.Line("approvers", stringResource(R.string.finance_approvers_help)))
+        // The ways of asking for money: each organisation turns on those it uses, and can change later.
+        add(ClassicRow.Heading("h-asking", stringResource(R.string.finance_setup_asking)))
+        add(ClassicRow.Line("asking-help", stringResource(R.string.finance_setup_asking_help)))
+        add(ClassicRow.Toggle("requests-on", stringResource(R.string.finance_request_pay), stringResource(R.string.finance_request_pay_help),
+            s.requestsOn, !busy) { onSave(s.copy(requestsOn = it), "") })
+        add(ClassicRow.Toggle("advances-on", stringResource(R.string.finance_request_advance), stringResource(R.string.finance_request_advance_help),
+            s.advancesOn, !busy) { onSave(s.copy(advancesOn = it), "") })
+        add(ClassicRow.Toggle("claims-on", stringResource(R.string.finance_request_claim), stringResource(R.string.finance_request_claim_help),
+            s.claimsOn, !busy) { onSave(s.copy(claimsOn = it), "") })
+        if (s.asking) add(ClassicRow.Item(REQUESTS, stringResource(R.string.finance_requests), ruleWords(s.approveRequest), openLabel) { part = REQUESTS })
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_setup)) }, rows = rows, focusId = backFrom)
@@ -227,6 +238,7 @@ private fun ApprovalPage(type: String, start: ApprovalRule, busy: Boolean, onSav
     Page(top = { FinanceHeading(stringResource(R.string.finance_approval_of, stringResource(when (type) {
         FinanceEntry.OUT -> R.string.finance_money_out
         FinanceEntry.TRANSFER -> R.string.finance_transfers
+        REQUESTS -> R.string.finance_requests
         else -> R.string.finance_money_in
     }))) }) {
         Section {
@@ -255,3 +267,4 @@ private const val ACCOUNT = "account-"
 private const val NEW_ACCOUNT = "new-account"
 private const val INCOME = "income"
 private const val SPENDING = "spending"
+private const val REQUESTS = "requests"

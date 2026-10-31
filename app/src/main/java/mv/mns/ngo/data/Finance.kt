@@ -82,8 +82,20 @@ data class FinanceSettings(
     val approveOut: ApprovalRule = ApprovalRule(),
     val approveTransfer: ApprovalRule = ApprovalRule(),
     /** The person who recorded an entry may not approve it (separation of duties). */
-    val notOwn: Boolean = true
+    val notOwn: Boolean = true,
+    /**
+     * The ways of working with money the organisation turned on (owner, 2026-10-27: any of them,
+     * changeable later): asking before spending, advances to a team leader, paying people back.
+     */
+    val requestsOn: Boolean = false,
+    val advancesOn: Boolean = false,
+    val claimsOn: Boolean = false,
+    /** When a request needs approval (always, unless from an amount upwards only). */
+    val approveRequest: ApprovalRule = ApprovalRule(on = true)
 ) {
+    /** Any way of asking for money is on. */
+    val asking: Boolean get() = requestsOn || advancesOn || claimsOn
+
     val offeredIncomeKinds: List<String> get() = READY_INCOME.filter { it !in hiddenKinds } + incomeKinds
     val offeredSpendingKinds: List<String> get() = READY_SPENDING.filter { it !in hiddenKinds } + spendingKinds
     val openAccounts: List<FinanceAccount> get() = accounts.filter { !it.closed }
@@ -185,7 +197,9 @@ data class FinanceEntry(
     val recordedBy: String = "",
     val recordedByName: String = "",
     /** A refund: the payment it returns money for. */
-    val refundOf: String = ""
+    val refundOf: String = "",
+    /** The approved request ([MoneyRequest]) this pays, gives as an advance, or spends from. */
+    val request: String = ""
 ) {
     val amount: Long get() = lines.sumOf { it.amount }
     val arrived: Long get() = if (toAmount > 0) toAmount else amount
@@ -221,6 +235,47 @@ data class Contact(val id: String, val name: String, val detail: String = "", va
     val described: String get() = listOf(name, detail, place).filter { it.isNotBlank() }.joinToString(", ")
 }
 
+/**
+ * Asking for money before it is spent (owner, 2026-10-27, the president's idea), traced from the
+ * asking to the approval and the payments:
+ * - [REQUEST]: the organisation pays a shop or person for this (for example 500 for event
+ *   supplies, paid as bought);
+ * - [ADVANCE]: money given to the one asking, spent by them with receipts, the rest given back;
+ * - [CLAIM]: they already paid with their own money and are paid back.
+ * The lines say how much, of what kind, for which event or budget line.
+ */
+data class MoneyRequest(
+    val id: String,
+    val kind: String,
+    val date: String,
+    val about: String,
+    val lines: List<EntryLine>,
+    val by: String,
+    val byName: String,
+    /** Who is to be paid: the shop (a request), the one receiving the advance, or the one paid back. */
+    val contact: String = "",
+    val contactName: String = "",
+    val note: String = "",
+    val status: String = FinanceEntry.WAITING,
+    val approvals: List<String> = emptyList(),
+    val approvedBy: List<String> = emptyList(),
+    val notApprovedReason: String = ""
+) {
+    val amount: Long get() = lines.sumOf { it.amount }
+
+    /** The advance's own place in the books: what was given, spent and given back moves through it. */
+    val advanceAccount: String get() = ADVANCE_PREFIX + id
+
+    companion object {
+        const val REQUEST = "request"
+        const val ADVANCE = "advance"
+        const val CLAIM = "claim"
+        /** Done: paid, or the advance settled; what was not used goes back to the budget. */
+        const val CLOSED = "closed"
+        const val ADVANCE_PREFIX = "adv-"
+    }
+}
+
 /** Pure rules for finance, apart from the database so they can be tested. */
 object FinanceMath {
     /**
@@ -251,9 +306,12 @@ object FinanceMath {
             .groupBy { e -> accounts.firstOrNull { it.id == e.account }?.currency ?: "" }
             .mapValues { (_, l) -> l.sumOf(value) }
 
-    /** How [entry] is saved: waiting for approval when the rule says so, otherwise it counts at once. */
-    fun statusFor(settings: FinanceSettings, entry: FinanceEntry): String =
-        if (settings.ruleFor(entry.type).needs(entry.amount)) FinanceEntry.WAITING else FinanceEntry.APPROVED
+    /**
+     * How [entry] is saved: waiting for approval when the rule says so, otherwise it counts at
+     * once; paying an approved request counts at once (it was approved before the spending).
+     */
+    fun statusFor(settings: FinanceSettings, entry: FinanceEntry, request: MoneyRequest? = null): String =
+        if (settings.ruleFor(entry.type).needs(entry.amount) && !coveredBy(request, entry)) FinanceEntry.WAITING else FinanceEntry.APPROVED
 
     /** Whether [email] may approve [entry] now. */
     fun mayApprove(settings: FinanceSettings, entry: FinanceEntry, email: String): Boolean =
@@ -296,6 +354,51 @@ object FinanceMath {
             first = dates.minOrNull().orEmpty(), last = dates.maxOrNull().orEmpty())
     }
 
+    /** What has been paid for [request] (approved payments linked to it, less money given back). */
+    fun paid(request: MoneyRequest, entries: List<FinanceEntry>): Long =
+        entries.filter { it.request == request.id && it.status == FinanceEntry.APPROVED }.sumOf { e ->
+            when {
+                // An advance: what was given to the person.
+                request.kind == MoneyRequest.ADVANCE -> if (e.type == FinanceEntry.TRANSFER && e.toAccount == request.advanceAccount) e.amount else 0
+                e.type == FinanceEntry.OUT -> e.amount
+                e.type == FinanceEntry.REFUND -> -e.amount
+                else -> 0
+            }
+        }
+
+    /**
+     * Set aside on [lineId] of [budget] by approved requests not yet closed: what they may still
+     * spend there (their line amounts, less what was already paid for them).
+     */
+    fun setAside(budget: Budget, lineId: String, requests: List<MoneyRequest>, entries: List<FinanceEntry>): Long =
+        requests.filter { it.status == FinanceEntry.APPROVED }.sumOf { r ->
+            val asked = r.lines.filter { it.budget == budget.id && it.budgetLine == lineId }.sumOf { it.amount }
+            val paid = entries.filter { it.request == r.id && it.status == FinanceEntry.APPROVED && (it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND) }
+                .sumOf { e -> e.lines.filter { it.budget == budget.id && it.budgetLine == lineId }.sumOf { if (e.type == FinanceEntry.REFUND) -it.amount else it.amount } }
+            (asked - paid).coerceAtLeast(0)
+        }
+
+    /** An advance: what the person still holds (given, less spent and given back). */
+    fun held(request: MoneyRequest, entries: List<FinanceEntry>): Long =
+        entries.filter { it.status == FinanceEntry.APPROVED }.sumOf { it.effectOn(request.advanceAccount) }
+
+    /** A request's status for a payment linked to it: an approved request covers it, so it counts at once. */
+    fun coveredBy(request: MoneyRequest?, entry: FinanceEntry): Boolean =
+        request != null && request.status == FinanceEntry.APPROVED && entry.amount <= request.amount
+
+    /** How a request is saved: waiting for approval, unless the rule needs none for its amount. */
+    fun statusFor(settings: FinanceSettings, request: MoneyRequest): String =
+        if (settings.approveRequest.needs(request.amount)) FinanceEntry.WAITING else FinanceEntry.APPROVED
+
+    fun mayApprove(settings: FinanceSettings, request: MoneyRequest, email: String): Boolean =
+        request.status == FinanceEntry.WAITING && email !in request.approvals && !(settings.notOwn && request.by == email)
+
+    fun approvedBy(settings: FinanceSettings, request: MoneyRequest, email: String, name: String): MoneyRequest {
+        val approvals = request.approvals + email
+        return request.copy(approvals = approvals, approvedBy = request.approvedBy + name,
+            status = if (approvals.size >= settings.approveRequest.needed.coerceAtLeast(1)) FinanceEntry.APPROVED else FinanceEntry.WAITING)
+    }
+
     /** Every event or project named so far, most recent first, for choosing again. */
     fun purposes(entries: List<FinanceEntry>): List<String> =
         sorted(entries).flatMap { e -> e.lines.map { it.purpose } }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
@@ -329,6 +432,72 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     fun watchSettings(orgId: String): Flow<Result<FinanceSettings>> = settingsDoc(orgId).watch { readSettings(it) }
+
+    private fun requests(orgId: String) = db.collection("organizations/$orgId/requests")
+
+    /** Every request (those who see finance), or only one's own (those who only ask). */
+    fun watchRequests(orgId: String, onlyBy: String?): Flow<Result<List<MoneyRequest>>> =
+        (if (onlyBy != null) requests(orgId).whereEqualTo("by", onlyBy) else requests(orgId)).watch { q -> q.documents.map { readRequest(it.id, it.data.orEmpty()) } }
+
+    /** Requests waiting for approval (Home's "Waiting for you"). */
+    fun watchWaitingRequests(orgId: String): Flow<Result<List<MoneyRequest>>> =
+        requests(orgId).whereEqualTo("status", FinanceEntry.WAITING).watch { q -> q.documents.map { readRequest(it.id, it.data.orEmpty()) } }
+
+    /** Asks for money, or changes one's request (it then waits again), said in the history. */
+    suspend fun saveRequest(orgId: String, request: MoneyRequest, newContact: Contact?, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val isNew = request.id.isEmpty()
+        val ref = if (isNew) requests(orgId).document() else requests(orgId).document(request.id)
+        db.batch().apply {
+            newContact?.let { c ->
+                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(),
+                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            }
+            set(ref, writeRequest(request) + stamp(actor))
+            set(history(orgId), historyEntry(actor, "member", if (isNew) "request.added" else "request.changed", request.about))
+        }.commit().await()
+        ActionResult.Done
+    }
+
+    suspend fun approveRequest(orgId: String, requestId: String, settings: FinanceSettings, name: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val ref = requests(orgId).document(requestId)
+        db.runTransaction { tx ->
+            val now = readRequest(requestId, tx.get(ref).data.orEmpty())
+            if (FinanceMath.mayApprove(settings, now, actor.email)) {
+                val after = FinanceMath.approvedBy(settings, now, actor.email, name)
+                tx.update(ref, mapOf("status" to after.status, "approvals" to after.approvals, "approvedBy" to after.approvedBy) + stamp(actor))
+                tx.set(history(orgId), historyEntry(actor, "member",
+                    if (after.status == FinanceEntry.APPROVED) "request.approved" else "request.approval", now.about))
+            }
+            null
+        }.await()
+        ActionResult.Done
+    }
+
+    suspend fun notApproveRequest(orgId: String, request: MoneyRequest, reason: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .update(requests(orgId).document(request.id), mapOf("status" to FinanceEntry.NOT_APPROVED, "notApprovedReason" to reason.trim()) + stamp(actor))
+            .set(history(orgId), historyEntry(actor, "member", "request.not_approved", request.about, listOfNotNull(reason.trim().ifBlank { null })))
+            .commit().await()
+        ActionResult.Done
+    }
+
+    /** Done: paid, or the advance settled; what was not used goes back to the budget. */
+    suspend fun closeRequest(orgId: String, request: MoneyRequest, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .update(requests(orgId).document(request.id), mapOf("status" to MoneyRequest.CLOSED) + stamp(actor))
+            .set(history(orgId), historyEntry(actor, "member", "request.closed", request.about))
+            .commit().await()
+        ActionResult.Done
+    }
+
+    /** Removes a request made by mistake (not yet approved), said in the history. */
+    suspend fun removeRequest(orgId: String, request: MoneyRequest, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .delete(requests(orgId).document(request.id))
+            .set(history(orgId), historyEntry(actor, "member", "request.removed", request.about))
+            .commit().await()
+        ActionResult.Done
+    }
 
     private fun budgets(orgId: String) = db.collection("organizations/$orgId/budgets")
 
@@ -434,7 +603,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "toAccount" to e.toAccount, "toAmount" to e.toAmount, "contact" to e.contact, "contactName" to e.contactName,
             "reference" to e.reference, "note" to e.note, "status" to e.status, "approvals" to e.approvals, "approvedBy" to e.approvedBy,
             "notApprovedReason" to e.notApprovedReason, "recordedBy" to e.recordedBy, "recordedByName" to e.recordedByName,
-            "refundOf" to e.refundOf
+            "refundOf" to e.refundOf, "request" to e.request
         )
 
         fun read(id: String, d: Map<String, Any?>): FinanceEntry {
@@ -450,8 +619,28 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 toAccount = text("toAccount"), toAmount = long(d["toAmount"]), contact = text("contact"), contactName = text("contactName"),
                 reference = text("reference"), note = text("note"), status = text("status").ifEmpty { FinanceEntry.APPROVED },
                 approvals = strings("approvals"), approvedBy = strings("approvedBy"), notApprovedReason = text("notApprovedReason"),
-                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf")
+                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request")
             )
+        }
+
+        fun writeRequest(r: MoneyRequest): Map<String, Any?> = mapOf(
+            "kind" to r.kind, "date" to r.date, "about" to r.about,
+            "lines" to r.lines.map { mapOf("amount" to it.amount, "kind" to it.kind, "purpose" to it.purpose, "budget" to it.budget, "budgetLine" to it.budgetLine) },
+            "amount" to r.amount, "by" to r.by, "byName" to r.byName, "contact" to r.contact, "contactName" to r.contactName,
+            "note" to r.note, "status" to r.status, "approvals" to r.approvals, "approvedBy" to r.approvedBy, "notApprovedReason" to r.notApprovedReason
+        )
+
+        fun readRequest(id: String, d: Map<String, Any?>): MoneyRequest {
+            fun text(k: String) = d[k] as? String ?: ""
+            fun strings(k: String) = (d[k] as? List<*>).orEmpty().filterIsInstance<String>()
+            return MoneyRequest(id, text("kind").ifEmpty { MoneyRequest.REQUEST }, text("date"), text("about"),
+                lines = (d["lines"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map {
+                    EntryLine((it["amount"] as? Number)?.toLong() ?: 0, it["kind"] as? String ?: "", it["purpose"] as? String ?: "",
+                        it["budget"] as? String ?: "", it["budgetLine"] as? String ?: "")
+                },
+                by = text("by"), byName = text("byName"), contact = text("contact"), contactName = text("contactName"), note = text("note"),
+                status = text("status").ifEmpty { FinanceEntry.WAITING }, approvals = strings("approvals"), approvedBy = strings("approvedBy"),
+                notApprovedReason = text("notApprovedReason"))
         }
 
         fun writeBudget(b: Budget): Map<String, Any?> = mapOf(
@@ -489,7 +678,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             // Kept by type, as the entries name them, so the rules find an entry's rule directly.
             "approve" to mapOf(FinanceEntry.IN to writeRule(s.approveIn), FinanceEntry.OUT to writeRule(s.approveOut),
                 FinanceEntry.TRANSFER to writeRule(s.approveTransfer), FinanceEntry.REFUND to writeRule(s.approveIn)),
-            "notOwn" to s.notOwn
+            "notOwn" to s.notOwn,
+            "requestsOn" to s.requestsOn, "advancesOn" to s.advancesOn, "claimsOn" to s.claimsOn,
+            "approveRequest" to writeRule(s.approveRequest)
         )
 
         fun readSettings(doc: DocumentSnapshot): FinanceSettings = readSettings(doc.data.orEmpty())
@@ -507,7 +698,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 incomeKinds = strings("incomeKinds"), spendingKinds = strings("spendingKinds"), hiddenKinds = strings("hiddenKinds"),
                 approveIn = readRule(approve?.get(FinanceEntry.IN)), approveOut = readRule(approve?.get(FinanceEntry.OUT)),
                 approveTransfer = readRule(approve?.get(FinanceEntry.TRANSFER)),
-                notOwn = d["notOwn"] != false
+                notOwn = d["notOwn"] != false,
+                requestsOn = d["requestsOn"] == true, advancesOn = d["advancesOn"] == true, claimsOn = d["claimsOn"] == true,
+                approveRequest = (d["approveRequest"] as? Map<*, *>)?.let { readRule(it) } ?: ApprovalRule(on = true)
             )
         }
     }

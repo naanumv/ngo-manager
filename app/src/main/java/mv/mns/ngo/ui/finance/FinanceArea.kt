@@ -27,6 +27,8 @@ import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Budget
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Contact
+import mv.mns.ngo.data.EntryLine
+import mv.mns.ngo.data.MoneyRequest
 import mv.mns.ngo.data.FinanceAccount
 import mv.mns.ngo.data.FinanceEntry
 import mv.mns.ngo.data.FinanceMath
@@ -48,7 +50,8 @@ private sealed interface Place {
     data class Account(val id: String) : Place
     data class Entries(val filter: EntryFilter) : Place
     data class Entry(val id: String) : Place
-    data class Form(val start: FinanceEntry) : Place
+    /** Recording or changing an entry; [fromRequest]: opened from that request, and back to it after. */
+    data class Form(val start: FinanceEntry, val fromRequest: String? = null) : Place
     data class NotApprove(val id: String) : Place
     data object Setup : Place
     data object Budgets : Place
@@ -57,12 +60,17 @@ private sealed interface Place {
     data class Move(val id: String) : Place
     /** An event's report: from its budget, or (no budget) from the entries named [purpose]. */
     data class Report(val budget: String?, val purpose: String) : Place
+    data class Requests(val status: String) : Place
+    data class Request(val id: String) : Place
+    data class RequestForm(val start: MoneyRequest) : Place
+    data class NotApproveRequest(val id: String) : Place
 }
 
 /**
- * Finance (step 1): the accounts and their balances, money in and out, transfers and refunds,
- * approval as the organisation set it, the entries with a filter, and the set-up. Everything is
- * live: what anyone records or approves shows at once.
+ * Finance: the accounts and their balances, money in and out, transfers and refunds, approval as
+ * the organisation set it, the entries with a filter, budgets and event reports, asking for money
+ * (requests, advances, paying people back), and the set-up. Everything is live: what anyone
+ * records or approves shows at once. Someone who may only ask for money sees only their requests.
  */
 @Composable
 fun FinanceArea(
@@ -71,8 +79,6 @@ fun FinanceArea(
     /** This person's name, said with their approvals. */
     myName: String,
     onBack: () -> Unit,
-    /** Opened from Home's "Waiting for you": straight at the entries waiting for approval. */
-    startAtWaiting: Boolean = false,
     source: FinanceSource = FinanceSource()
 ) {
     val orgId = membership.orgId
@@ -80,13 +86,17 @@ fun FinanceArea(
     val canApprove = membership.can(Permission.ApproveFinance.id)
     val canSetUp = membership.can(Permission.SetUpFinance.id)
     val canBudget = membership.can(Permission.ManageBudgets.id)
+    val canView = membership.can(Permission.ViewFinance.id)
+    val canAsk = membership.can(Permission.AskForMoney.id) || canRecord
+    var requests by remember { mutableStateOf<List<MoneyRequest>>(emptyList()) }
     var budgets by remember { mutableStateOf<List<Budget>>(emptyList()) }
     var settings by remember { mutableStateOf<FinanceSettings?>(null) }
     var entries by remember { mutableStateOf<List<FinanceEntry>?>(null) }
     var contacts by remember { mutableStateOf<List<Contact>>(emptyList()) }
     var problem by remember { mutableStateOf<Int?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    var place by remember { mutableStateOf<Place>(if (startAtWaiting) Place.Entries(EntryFilter(status = FinanceEntry.WAITING)) else Place.Home) }
+    // Someone who only asks for money starts (and stays) with their requests.
+    var place by remember { mutableStateOf<Place>(if (canView) Place.Home else Place.Requests("")) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
@@ -96,10 +106,14 @@ fun FinanceArea(
         source.watchSettings(orgId).collect { answer -> answer.fold({ settings = it }, { problem = messageForDatabaseError(it) }) }
     }
     LaunchedEffect(reload) {
+        if (!canView) { entries = emptyList(); return@LaunchedEffect }
         source.watchEntries(orgId).collect { answer -> answer.fold({ entries = it; problem = null }, { problem = messageForDatabaseError(it) }) }
     }
-    LaunchedEffect(reload) { source.watchContacts(orgId).collect { answer -> answer.getOrNull()?.let { contacts = it } } }
-    LaunchedEffect(reload) { source.watchBudgets(orgId).collect { answer -> answer.getOrNull()?.let { budgets = it } } }
+    LaunchedEffect(reload) {
+        source.watchRequests(orgId, onlyBy = if (canView) null else actor.email).collect { answer -> answer.getOrNull()?.let { requests = it } }
+    }
+    LaunchedEffect(reload) { if (canView) source.watchContacts(orgId).collect { answer -> answer.getOrNull()?.let { contacts = it } } }
+    LaunchedEffect(reload) { if (canView) source.watchBudgets(orgId).collect { answer -> answer.getOrNull()?.let { budgets = it } } }
 
     fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit) {
         busy = true
@@ -126,12 +140,28 @@ fun FinanceArea(
     }
     val today = Conditions.today()
     val context = LocalContext.current
+    val currency = s.openAccounts.firstOrNull()?.currency ?: "MVR"
+    // Each advance given is its own place in the books (the money the person holds), so what was
+    // given, spent and given back is recorded like any account (owner, 2026-10-27).
+    val advances = requests.filter { it.kind == MoneyRequest.ADVANCE && (it.status == FinanceEntry.APPROVED || it.status == MoneyRequest.CLOSED) }
+    val advanceAccounts = advances.map { r ->
+        FinanceAccount(r.advanceAccount, stringResource(R.string.finance_advance_account, r.byName.ifBlank { r.by }), cash = true, currency = currency,
+            closed = r.status == MoneyRequest.CLOSED)
+    }
+    val sv = s.copy(accounts = s.accounts + advanceAccounts)
+    fun requestOf(id: String) = requests.firstOrNull { it.id == id }
 
     when (val shown = place) {
         Place.Home -> {
             BackHandler(onBack = onBack)
             FinanceHome(s, all, canRecord, canSetUp, busy, notice, returnTo,
                 onBudgets = if (budgets.isNotEmpty() || canBudget) ({ returnTo = "budgets"; go(Place.Budgets) }) else null,
+                requests = if (s.asking || requests.isNotEmpty()) requests else null,
+                advances = advances.filter { it.status == FinanceEntry.APPROVED }.map { r ->
+                    stringResource(R.string.finance_advance_holds, r.byName.ifBlank { r.by }, "${Money.shown(FinanceMath.held(r, all))} $currency")
+                },
+                onRequests = { status -> returnTo = "requests-$status"; go(Place.Requests(status)) },
+                onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
                 onAccount = { returnTo = it; go(Place.Account(it)) },
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
                 onEntries = { filter -> returnTo = if (filter.status.isNotEmpty()) "waiting" else "entries"; go(Place.Entries(filter)) },
@@ -148,7 +178,7 @@ fun FinanceArea(
         }
         is Place.Entries -> {
             BackHandler { go(Place.Home) }
-            EntriesPage(shown.filter, s, all, contacts, returnTo,
+            EntriesPage(shown.filter, sv, all, contacts, returnTo,
                 onFilter = { place = Place.Entries(it) },
                 onEntry = { returnTo = it; go(Place.Entry(it)) },
                 onBack = { go(Place.Home) })
@@ -159,8 +189,8 @@ fun FinanceArea(
             // As it is now; gone (removed by someone): back to Finance.
             val entry = all.firstOrNull { it.id == shown.id }
             if (entry == null) { LaunchedEffect(Unit) { back() }; return }
-            val about = entrySummary(entry, s)
-            EntryPage(entry, s, all, busy, notice,
+            val about = entrySummary(entry, sv)
+            EntryPage(entry, sv, all, busy, notice,
                 canApprove = canApprove && FinanceMath.mayApprove(s, entry, actor.email),
                 whyNotMe = when {
                     !canApprove || entry.status != FinanceEntry.WAITING -> null
@@ -196,19 +226,30 @@ fun FinanceArea(
         }
         is Place.Form -> {
             val existing = shown.start.id.takeIf { it.isNotEmpty() }
-            val back = { if (existing != null) go(Place.Entry(existing)) else go(Place.Home) }
+            val back = {
+                when {
+                    shown.fromRequest != null -> go(Place.Request(shown.fromRequest))
+                    existing != null -> go(Place.Entry(existing))
+                    else -> go(Place.Home)
+                }
+            }
             BackHandler(enabled = !busy, onBack = back)
-            EntryForm(shown.start, s, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
+            EntryForm(shown.start, sv, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
                 newContactId = { source.newContactId(orgId) },
                 onSave = { entry, newContact ->
                     // Saved waiting for approval when the organisation's rule says so; a change starts its approvals afresh.
-                    val saved = entry.copy(status = FinanceMath.statusFor(s, entry), approvals = emptyList(), approvedBy = emptyList(),
-                        notApprovedReason = "")
-                    val summary = summaryText(context, saved, s, newContact?.name ?: saved.contactName)
+                    // Paying an approved request counts at once: it was approved before the spending.
+                    val saved = entry.copy(status = FinanceMath.statusFor(s, entry, requestOf(entry.request)), approvals = emptyList(),
+                        approvedBy = emptyList(), notApprovedReason = "")
+                    val summary = summaryText(context, saved, sv, newContact?.name ?: saved.contactName)
                     run(if (saved.status == FinanceEntry.WAITING) R.string.finance_saved_waiting else R.string.finance_saved,
                         { source.save(orgId, saved, newContact, actor, summary) }) {
                         returnTo = existing
-                        place = if (existing != null) Place.Entry(existing) else Place.Home
+                        place = when {
+                            shown.fromRequest != null -> Place.Request(shown.fromRequest)
+                            existing != null -> Place.Entry(existing)
+                            else -> Place.Home
+                        }
                     }
                 },
                 onCancel = back)
@@ -262,6 +303,75 @@ fun FinanceArea(
             val title = stringResource(R.string.finance_report_title, b?.name ?: shown.purpose)
             mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, all, currency), null, onBack = back)
         }
+        is Place.Requests -> {
+            val back = if (canView) ({ go(Place.Home) }) else onBack
+            BackHandler(onBack = back)
+            RequestsPage(requests, shown.status, currency, canAsk && s.asking, returnTo,
+                onStatus = { place = Place.Requests(it) },
+                onRequest = { returnTo = it; go(Place.Request(it)) },
+                onAsk = { returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) },
+                onBack = back, backLabel = if (canView) R.string.finance_back else R.string.back_to_home)
+        }
+        is Place.Request -> {
+            val back = { go(Place.Requests("")) }
+            BackHandler(enabled = !busy, onBack = back)
+            val r = requestOf(shown.id)
+            if (r == null) { LaunchedEffect(Unit) { back() }; return }
+            val firstBank = s.openAccounts.firstOrNull()?.id.orEmpty()
+            fun entryFor(type: String, account: String, lines: List<EntryLine>, to: String = "") = FinanceEntry("", type, today, account, lines,
+                toAccount = to, contact = if (type == FinanceEntry.OUT && r.kind == MoneyRequest.REQUEST) r.contact else "",
+                contactName = when {
+                    type != FinanceEntry.OUT -> ""
+                    r.kind == MoneyRequest.REQUEST -> r.contactName
+                    r.kind == MoneyRequest.CLAIM -> r.byName
+                    else -> ""
+                }, recordedBy = actor.email, recordedByName = myName, request = r.id)
+            val paid = FinanceMath.paid(r, all)
+            RequestPage(r, sv, all, currency, busy, notice,
+                canApprove = canApprove && FinanceMath.mayApprove(s, r, actor.email),
+                whyNotMe = when {
+                    !canApprove || r.status != FinanceEntry.WAITING -> null
+                    actor.email in r.approvals -> R.string.finance_already_approved
+                    s.notOwn && r.by == actor.email -> R.string.finance_request_not_own
+                    else -> null
+                },
+                mine = r.by == actor.email,
+                canRecord = canRecord,
+                onApprove = { run(R.string.finance_approved_done, { source.approveRequest(orgId, r.id, s, myName, actor) }) {} },
+                onNotApprove = { go(Place.NotApproveRequest(r.id)) },
+                onChange = { go(Place.RequestForm(r)) },
+                onRemove = { run(R.string.finance_request_removed, { source.removeRequest(orgId, r, actor) }) { place = Place.Requests("") } },
+                onPay = { go(Place.Form(entryFor(FinanceEntry.OUT, firstBank, r.lines), fromRequest = r.id)) },
+                onGiveAdvance = { go(Place.Form(entryFor(FinanceEntry.TRANSFER, firstBank, listOf(EntryLine((r.amount - paid).coerceAtLeast(0))), r.advanceAccount), fromRequest = r.id)) },
+                onSpendAdvance = { go(Place.Form(entryFor(FinanceEntry.OUT, r.advanceAccount, r.lines.map { it.copy(amount = 0) }), fromRequest = r.id)) },
+                onReturnAdvance = { go(Place.Form(entryFor(FinanceEntry.TRANSFER, r.advanceAccount, listOf(EntryLine(FinanceMath.held(r, all))), firstBank), fromRequest = r.id)) },
+                onClose = { run(R.string.finance_request_closed_done, { source.closeRequest(orgId, r, actor) }) {} },
+                onEntry = { returnTo = it; go(Place.Entry(it)) },
+                onBack = back)
+        }
+        is Place.RequestForm -> {
+            val existing = shown.start.id.takeIf { it.isNotEmpty() }
+            val back = { if (existing != null) go(Place.Request(existing)) else if (canView) go(Place.Home) else go(Place.Requests("")) }
+            BackHandler(enabled = !busy, onBack = back)
+            RequestForm(shown.start, s, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
+                newContactId = { source.newContactId(orgId) },
+                onSave = { req, newContact ->
+                    val saved = req.copy(status = FinanceMath.statusFor(s, req), approvals = emptyList(), approvedBy = emptyList(), notApprovedReason = "")
+                    run(if (saved.status == FinanceEntry.WAITING) R.string.finance_request_sent else R.string.finance_saved,
+                        { source.saveRequest(orgId, saved, newContact, actor) }) {
+                        place = if (existing != null) Place.Request(existing) else Place.Requests("")
+                    }
+                },
+                onCancel = back)
+        }
+        is Place.NotApproveRequest -> {
+            BackHandler(enabled = !busy) { go(Place.Request(shown.id)) }
+            val r = requestOf(shown.id)
+            if (r == null) { LaunchedEffect(Unit) { go(Place.Requests("")) }; return }
+            NotApprovePage(r.about, busy, notice,
+                onSend = { reason -> run(R.string.finance_not_approved_done, { source.notApproveRequest(orgId, r, reason, actor) }) { place = Place.Request(r.id) } },
+                onCancel = { go(Place.Request(shown.id)) })
+        }
         Place.Setup -> {
             BackHandler(enabled = !busy) { go(Place.Home) }
             FinanceSetupArea(s, all, busy, notice,
@@ -270,6 +380,14 @@ fun FinanceArea(
         }
     }
 }
+
+/** A new request by this person, dated today, of the first way the organisation allows. */
+private fun newRequest(s: FinanceSettings, today: String, actor: Actor, myName: String) = MoneyRequest(
+    id = "", kind = when {
+        s.requestsOn -> MoneyRequest.REQUEST
+        s.advancesOn -> MoneyRequest.ADVANCE
+        else -> MoneyRequest.CLAIM
+    }, date = today, about = "", lines = listOf(mv.mns.ngo.data.EntryLine(0)), by = actor.email, byName = myName)
 
 /** A new entry of [type], dated today, from the first open account. */
 private fun newEntry(type: String, s: FinanceSettings, today: String, actor: Actor, myName: String) = FinanceEntry(
@@ -386,7 +504,13 @@ private fun FinanceHome(
     onEntries: (EntryFilter) -> Unit,
     onSetup: () -> Unit,
     onBack: () -> Unit,
-    onBudgets: (() -> Unit)? = null
+    onBudgets: (() -> Unit)? = null,
+    /** Requests, when the organisation asks for money (null: it does not). */
+    requests: List<MoneyRequest>? = null,
+    /** "Ali holds 255.00 MVR of an advance", for each advance not yet settled. */
+    advances: List<String> = emptyList(),
+    onRequests: (String) -> Unit = {},
+    onAsk: (() -> Unit)? = null
 ) {
     val year = Conditions.today().take(4)
     val waiting = all.filter { it.status == FinanceEntry.WAITING }
@@ -409,6 +533,15 @@ private fun FinanceHome(
                 add(ClassicRow.Item("waiting", pluralStringResource(R.plurals.finance_waiting, waiting.size, waiting.size),
                     stringResource(R.string.finance_waiting_detail), openLabel) { onEntries(EntryFilter(status = FinanceEntry.WAITING)) })
             }
+            requests?.let { list ->
+                val waitingRequests = list.count { it.status == FinanceEntry.WAITING }
+                val toPay = list.count { it.status == FinanceEntry.APPROVED }
+                if (waitingRequests > 0) add(ClassicRow.Item("requests-waiting", pluralStringResource(R.plurals.finance_requests_waiting, waitingRequests, waitingRequests),
+                    stringResource(R.string.finance_waiting_detail), openLabel) { onRequests(FinanceEntry.WAITING) })
+                if (toPay > 0) add(ClassicRow.Item("requests-approved", pluralStringResource(R.plurals.finance_requests_to_pay, toPay, toPay),
+                    stringResource(R.string.finance_requests_to_pay_detail), openLabel) { onRequests(FinanceEntry.APPROVED) })
+                advances.forEachIndexed { index, words -> add(ClassicRow.Line("advance-$index", words)) }
+            }
             if (canRecord && s.openAccounts.isNotEmpty()) {
                 add(ClassicRow.Action("record-out", stringResource(R.string.finance_money_out), ClassicRow.FILLED) { onRecord(FinanceEntry.OUT) })
                 add(ClassicRow.Action("record-in", stringResource(R.string.finance_money_in)) { onRecord(FinanceEntry.IN) })
@@ -427,6 +560,8 @@ private fun FinanceHome(
             }
             add(ClassicRow.Action("entries", stringResource(R.string.finance_all_entries)) { onEntries(EntryFilter()) })
             onBudgets?.let { add(ClassicRow.Action("budgets", stringResource(R.string.finance_budgets_and_reports), onClick = it)) }
+            onAsk?.let { add(ClassicRow.Action("ask", stringResource(R.string.finance_ask), onClick = it)) }
+            if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests)) { onRequests("") })
         }
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.finance_setup), if (s.accounts.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onSetup))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))

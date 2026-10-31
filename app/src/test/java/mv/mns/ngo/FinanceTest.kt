@@ -11,6 +11,7 @@ import mv.mns.ngo.data.FinanceMath
 import mv.mns.ngo.data.FinanceSettings
 import mv.mns.ngo.data.FinanceSource
 import mv.mns.ngo.data.Money
+import mv.mns.ngo.data.MoneyRequest
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.ui.finance.EntryFilter
 import org.junit.Assert.assertEquals
@@ -182,5 +183,49 @@ class FinanceTest {
         assertEquals(listOf("@travel" to 101000L, "@meals" to 68364L), r.spentOn)
         assertEquals("2025-06-12", r.first)
         assertEquals("2025-11-06", r.last)
+    }
+
+    @Test
+    fun anAdvanceIsGivenSpentAndGivenBack_throughItsOwnPlaceInTheBooks() {
+        val r = MoneyRequest("r1", MoneyRequest.ADVANCE, "2026-10-27", "Sweets and banners", listOf(EntryLine(50000, "@supplies")),
+            "ali@x.mv", "Ali", status = FinanceEntry.APPROVED)
+        val given = FinanceEntry("g", FinanceEntry.TRANSFER, "2026-10-27", "main", listOf(EntryLine(50000)), toAccount = r.advanceAccount, request = "r1")
+        val spent = FinanceEntry("s", FinanceEntry.OUT, "2026-10-28", r.advanceAccount, listOf(EntryLine(2000, "@supplies"), EntryLine(8500, "@meals")), request = "r1")
+        val back = FinanceEntry("b", FinanceEntry.TRANSFER, "2026-10-29", r.advanceAccount, listOf(EntryLine(39500)), toAccount = "main", request = "r1")
+        assertEquals(50000L, FinanceMath.paid(r, listOf(given, spent, back)))
+        assertEquals(39500L, FinanceMath.held(r, listOf(given, spent)))
+        assertEquals(0L, FinanceMath.held(r, listOf(given, spent, back)))
+        // Only what was spent is spending; giving and giving back are moves.
+        val adv = FinanceAccount(r.advanceAccount, "Advance with Ali", cash = true)
+        assertEquals(mapOf("MVR" to 10500L), FinanceMath.spending(listOf(given, spent, back), listOf(main, adv), "2026-01-01", "2026-12-31"))
+        assertEquals(main.opening - 10500L, FinanceMath.balance(main, listOf(given, spent, back)))
+    }
+
+    @Test
+    fun aPaymentForAnApprovedRequestCountsAtOnce_withinWhatWasApproved() {
+        val s = FinanceSettings(approveOut = ApprovalRule(on = true), approveRequest = ApprovalRule(on = true, needed = 1))
+        val asked = MoneyRequest("r1", MoneyRequest.REQUEST, "2026-10-27", "Banner", listOf(EntryLine(50000, "@supplies")), "ali@x.mv", "Ali")
+        assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, asked))
+        assertFalse(FinanceMath.mayApprove(s, asked, "ali@x.mv"))
+        val approved = FinanceMath.approvedBy(s, asked, "president@x.mv", "President")
+        assertEquals(FinanceEntry.APPROVED, approved.status)
+        val pay = FinanceEntry("p", FinanceEntry.OUT, "2026-10-27", "main", listOf(EntryLine(56700, "@supplies")), request = "r1")
+        // More than approved: waits like any payment.
+        assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, pay, approved))
+        assertEquals(FinanceEntry.APPROVED, FinanceMath.statusFor(s, pay.copy(lines = listOf(EntryLine(13200, "@supplies"))), approved))
+        assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, pay.copy(lines = listOf(EntryLine(13200, "@supplies"))), asked))
+        assertEquals(asked.copy(status = FinanceEntry.APPROVED, approvals = listOf("p"), approvedBy = listOf("P")),
+            FinanceSource.readRequest("r1", FinanceSource.writeRequest(asked.copy(status = FinanceEntry.APPROVED, approvals = listOf("p"), approvedBy = listOf("P")))))
+    }
+
+    @Test
+    fun approvedRequestsSetAsideTheirBudgetLine_untilPaid() {
+        val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("sup", "Supplies", "@supplies", amount = 100000)))
+        val r = MoneyRequest("r1", MoneyRequest.REQUEST, "2026-10-27", "Banner", listOf(EntryLine(50000, "@supplies", "Camp", "b1", "sup")),
+            "ali@x.mv", "Ali", status = FinanceEntry.APPROVED)
+        val pay = FinanceEntry("p", FinanceEntry.OUT, "2026-10-27", "main", listOf(EntryLine(20000, "@supplies", "Camp", "b1", "sup")), request = "r1")
+        assertEquals(50000L, FinanceMath.setAside(camp, "sup", listOf(r), emptyList()))
+        assertEquals(30000L, FinanceMath.setAside(camp, "sup", listOf(r), listOf(pay)))
+        assertEquals(0L, FinanceMath.setAside(camp, "sup", listOf(r.copy(status = MoneyRequest.CLOSED)), listOf(pay)))
     }
 }

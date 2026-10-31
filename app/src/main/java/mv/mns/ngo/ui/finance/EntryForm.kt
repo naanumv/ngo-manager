@@ -278,7 +278,7 @@ private fun contactLabel(type: String) = when (type) {
  * what tells them apart (owner, 2026-10-27: two Mohamed Ahmeds on different islands).
  */
 @Composable
-private fun ContactPage(title: String, contacts: List<Contact>, selected: String, onPick: (String) -> Unit, onNew: (Contact) -> Unit,
+internal fun ContactPage(title: String, contacts: List<Contact>, selected: String, onPick: (String) -> Unit, onNew: (Contact) -> Unit,
                         onNone: () -> Unit, onCancel: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var detail by rememberSaveable { mutableStateOf("") }
@@ -312,7 +312,7 @@ private fun ContactPage(title: String, contacts: List<Contact>, selected: String
 
 /** Choosing the event or project a line was for: a budget, one named before, a new one typed, or none. */
 @Composable
-private fun PurposePage(purposes: List<String>, budgets: List<Budget>, selected: String, onPick: (String) -> Unit, onCancel: () -> Unit) {
+internal fun PurposePage(purposes: List<String>, budgets: List<Budget>, selected: String, onPick: (String) -> Unit, onCancel: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val found = budgets.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }.map { BUDGET + it.id to it.name } +
         purposes.filter { query.isBlank() || it.contains(query.trim(), ignoreCase = true) }.map { it to it }
@@ -333,4 +333,4 @@ private fun PurposePage(purposes: List<String>, budgets: List<Budget>, selected:
 private const val PICK_CONTACT = "contact"
 private const val PICK_PURPOSE = "purpose-"
 /** A budget among the choices of event or project. */
-private const val BUDGET = "@budget:"
+internal const val BUDGET = "@budget:"

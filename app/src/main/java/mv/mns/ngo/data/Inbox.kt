@@ -44,9 +44,12 @@ class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), pri
             }
         val money: Flow<List<WaitingItem>> =
             if (!membership.can(Permission.ApproveFinance.id)) flowOf(emptyList())
-            else combine(finance.watchWaiting(membership.orgId), finance.watchSettings(membership.orgId)) { entries, settings ->
+            else combine(finance.watchWaiting(membership.orgId), finance.watchWaitingRequests(membership.orgId),
+                finance.watchSettings(membership.orgId)) { entries, requests, settings ->
                 val s = settings.getOrNull() ?: FinanceSettings()
-                val mine = entries.getOrNull().orEmpty().count { FinanceMath.mayApprove(s, it, email) }
+                // Entries and requests this person may approve now.
+                val mine = entries.getOrNull().orEmpty().count { FinanceMath.mayApprove(s, it, email) } +
+                    requests.getOrNull().orEmpty().count { FinanceMath.mayApprove(s, it, email) }
                 listOfNotNull(mine.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.FINANCE, it) })
             }
         // Shown once every part is known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
