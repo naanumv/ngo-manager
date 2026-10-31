@@ -562,6 +562,7 @@
     <string name="history_meeting_announced">%1$s، %3$s ގައި %2$s ގެ ބައްދަލުވުމެއް އިޢުލާނުކުރީ.</string>
     <string name="history_meeting_notice_dropped">%1$s، %2$s ގެ ނޯޓިހެއް ދޫކޮށްލީ (%3$s).</string>
     <string name="history_meeting_started">%1$s، %3$s ގައި %2$s ގެ ބައްދަލުވުމެއް ފެއްޓެވީ.</string>
+    <string name="history_meeting_taken">%1$s، %3$s ގައި ފެށުނު %2$s ގެ ބައްދަލުވުމެއްގެ ރިޔާސަތު ނެގެވި.</string>
     <string name="history_meeting_ended">%1$s، %3$s ގައި %2$s ގެ ބައްދަލުވުމެއް ނިންމެވީ.</string>
     <string name="history_meeting_cancelled">%1$s، %3$s ގައި ބާއްވަން ހުރި %2$s ގެ ބައްދަލުވުމެއް ކެންސަލްކުރީ.</string>
     <string name="history_meeting_removed">%1$s، ގޯހުން ހެދުނު، %3$s ގެ %2$s ގެ ބައްދަލުވުމެއް ފުހެލީ.</string>
@@ -982,6 +983,11 @@
     <string name="live_started">ބައްދަލުވުން ފެށިއްޖެ. ރިޔާސަތު ބަލަހައްޓަވަނީ ތިބާ.</string>
     <string name="live_join">ލައިވް ބައްދަލުވުން ހުޅުވުމަށް</string>
     <string name="live_state">%1$s ގައި ފެށުނު. ރިޔާސަތު ބަލަހައްޓަވަނީ %2$s.</string>
+    <string name="live_state_day">%1$s، %2$s ގައި ފެށުނު. ރިޔާސަތު ބަލަހައްޓަވަނީ %3$s.</string>
+    <string name="live_started_at">%1$s ގައި ފެށުނު</string>
+    <string name="live_started_on">%1$s، %2$s ގައި ފެށުނު</string>
+    <string name="live_stuck">މި ބައްދަލުވުން ފެށުނީ ކުރީ ދުވަހެއްގައި، އަދިވެސް ނުނިމި. ރިޔާސަތު ބަލަހައްޓަވާ ބޭފުޅާއަށް ނިންމެވޭކަށް ނެތްނަމަ، ތިބާއަށް ރިޔާސަތު ނަގައި ބައްދަލުވުން ނިންމެވޭނެ.</string>
+    <string name="live_take_chair">ރިޔާސަތު ނެގުމަށް</string>
     <string name="live_you_are">ތިބާ ނޮޓުކުރެވިފައިވަނީ: %1$s</string>
     <string name="live_mark_present">ހާޒިރު</string>
     <string name="live_mark_late">ލަސްވެގެން ހާޒިރުވި</string>

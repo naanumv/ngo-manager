@@ -33,6 +33,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Decision
+import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Meeting
 import mv.mns.ngo.data.MeetingsSource
@@ -44,6 +45,7 @@ import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
@@ -193,7 +195,16 @@ fun LiveMeetingArea(
             add(ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack))
             return@buildList
         }
-        add(ClassicRow.Line("state", stringResource(R.string.live_state, m.time, m.runnerName)))
+        add(ClassicRow.Line("state", liveState(m)))
+        // Still open from an earlier day, its chair away (owner, 2026-10-31: the chair was handed
+        // to someone who then fell ill): another chair takes it, to end it.
+        if (!runs && rights.canStart && m.date < Conditions.today() && m.chairOfferTo.isEmpty()) {
+            add(ClassicRow.Line("stuck", stringResource(R.string.live_stuck), live = true))
+            add(ClassicRow.Action("take", stringResource(R.string.live_take_chair), enabled = !busy) {
+                val myName = people.firstOrNull { it.first == myKey }?.second ?: rights.myName
+                change(R.string.live_you_chair, history = "meeting.taken") { now -> now.takenBy(rights.myEmail, myName) }
+            })
+        }
         if (myKey != null) add(ClassicRow.Line("me", stringResource(R.string.live_you_are, markWords(m.markOf(myKey)))))
         m.joinLink?.takeIf { m.whereKind != Meeting.IN_PERSON }?.let { url ->
             add(ClassicRow.Action("join", stringResource(R.string.meeting_join_on, Minutes.serviceOf(url))) { runCatching { uriHandler.openUri(url) } })
@@ -380,6 +391,11 @@ private fun markWords(mark: String): String = stringResource(when (mark) {
     Meeting.ABSENT -> R.string.live_mark_absent
     else -> R.string.live_mark_not_marked
 })
+
+/** "Started at 09:30. Chaired by Ali.", with the day when it was not today. */
+@Composable
+internal fun liveState(m: Meeting): String = if (m.date == Conditions.today()) stringResource(R.string.live_state, m.time, m.runnerName)
+    else stringResource(R.string.live_state_day, Dates.shown(m.date), m.time, m.runnerName)
 
 /** [m] chaired from now on by [email] ([name]), with any offer or request answered. */
 private fun Meeting.takenBy(email: String, name: String) =

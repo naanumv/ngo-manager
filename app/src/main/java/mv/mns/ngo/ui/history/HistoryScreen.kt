@@ -210,6 +210,7 @@ fun historySentence(entry: HistoryEntry): String {
         "meeting.notice_waiting" -> stringResource(R.string.history_meeting_notice_waiting, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
         "meeting.announced" -> stringResource(R.string.history_meeting_announced, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
         "meeting.notice_dropped" -> stringResource(R.string.history_meeting_notice_dropped, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
+        "meeting.taken" -> stringResource(R.string.history_meeting_taken, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
         "meeting.started" -> stringResource(R.string.history_meeting_started, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
         "meeting.ended" -> stringResource(R.string.history_meeting_ended, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
         "meeting.cancelled" -> stringResource(R.string.history_meeting_cancelled, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())

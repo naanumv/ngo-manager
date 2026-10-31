@@ -696,6 +696,15 @@ Working name "NGO Manager"; the final visible name is still open.
      - GitHub storage (owner, 2026-10-31: 0.5 GB full): old app files deleted (NGO Manager 66,
        MNS TTS 95 old proof/debug builds; 5 newest kept in each); NGO Manager app files now kept
        30 days (the bot delivers the newest).
+     - Live meetings (owner, 2026-10-31): Home lists them under "Live now", apart from "Coming
+       up"; a live meeting started on another day says its date ("Started on 27 Oct at 09:30");
+       a chair may take the chair of a meeting still open from an earlier day, to end it (the
+       one chairing it fell ill), said in the history ("meeting.taken").
+     - Checked (owner's phone: touch dead on the lock screen): NGO Manager has no service,
+       overlay, lock-screen or wake permission; it cannot touch the lock screen.
+     Asked the owner: who may ask for money, by group or position ("Ask for money" given to a
+       team's leader position or to the whole team in the group's set-up, ending with the team),
+       or a finance setting "Everyone with access may ask".
      Later: reading a shared BML receipt (amount, date, reference) on the phone; sharing a
      receipt from the BML app straight into the app.
      - Universal and switchable: every way of paying is a setting each NGO turns on (one or

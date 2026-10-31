@@ -171,6 +171,8 @@ fun OrganisationHomeScreen(
     myGroups: List<String> = emptyList(),
     /** Meetings coming up in this person's groups: group, "2 Nov 2026, 20:00, Monthly meeting". */
     comingUp: List<HomeLink> = emptyList(),
+    /** Meetings being held now, under their own heading (owner, 2026-10-31: not "Coming up"). */
+    liveNow: List<HomeLink> = emptyList(),
     /** The latest meetings held: of this person's groups, and those shared with everyone. */
     latest: List<HomeLink> = emptyList()
 ) {
@@ -187,6 +189,10 @@ fun OrganisationHomeScreen(
                 AdminEntry(title = item.title, detail = item.detail, focusHere = focusTool == item.id, onClick = item.onOpen)
                 }
             }
+        }
+        if (liveNow.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.live_now))
+            liveNow.forEach { item -> key(item.id) { AdminEntry(title = item.title, detail = item.detail, focusHere = false, onClick = item.onOpen) } }
         }
         if (comingUp.isNotEmpty()) {
             SectionTitle(stringResource(R.string.home_coming_up))

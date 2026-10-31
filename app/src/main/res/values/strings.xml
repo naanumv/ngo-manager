@@ -563,6 +563,7 @@
     <string name="history_meeting_announced">%1$s announced a meeting of %2$s on %3$s.</string>
     <string name="history_meeting_notice_dropped">%1$s dropped a notice of %2$s (%3$s).</string>
     <string name="history_meeting_started">%1$s started a meeting of %2$s on %3$s.</string>
+    <string name="history_meeting_taken">%1$s took the chair of a meeting of %2$s, started on %3$s.</string>
     <string name="history_meeting_ended">%1$s ended a meeting of %2$s on %3$s.</string>
     <string name="history_meeting_cancelled">%1$s called off a meeting of %2$s on %3$s.</string>
     <string name="history_meeting_removed">%1$s removed a meeting of %2$s on %3$s, created by mistake.</string>
@@ -983,6 +984,11 @@
     <string name="live_started">The meeting has started. You are chairing it.</string>
     <string name="live_join">Open the live meeting</string>
     <string name="live_state">Started at %1$s. Chaired by %2$s.</string>
+    <string name="live_state_day">Started on %1$s at %2$s. Chaired by %3$s.</string>
+    <string name="live_started_at">Started at %1$s</string>
+    <string name="live_started_on">Started on %1$s at %2$s</string>
+    <string name="live_stuck">This meeting started on an earlier day and is still open. If the one chairing it cannot end it, you can take the chair and end it.</string>
+    <string name="live_take_chair">Take the chair</string>
     <string name="live_you_are">You are marked: %1$s</string>
     <string name="live_mark_present">Present</string>
     <string name="live_mark_late">Came late</string>

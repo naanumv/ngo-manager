@@ -495,7 +495,7 @@ private fun MeetingView(
         }
         if (meeting.held && !rights.noApproval) add(ClassicRow.Line("status", approvalWords(meeting)))
         notHeldWords(meeting)?.let { add(ClassicRow.Line("not-held", it)) }
-        if (meeting.live) add(ClassicRow.Line("live", stringResource(R.string.live_state, meeting.time, meeting.runnerName)))
+        if (meeting.live) add(ClassicRow.Line("live", liveState(meeting)))
         onJoinLive?.let { add(ClassicRow.Action("join-live", stringResource(R.string.live_join), ClassicRow.FILLED, onClick = it)) }
         // A chair starts a planned meeting here; on its day it is the main thing to do.
         onStart?.let { add(ClassicRow.Action("start", stringResource(R.string.live_start), if (meeting.date == today) ClassicRow.FILLED else ClassicRow.OUTLINED,
