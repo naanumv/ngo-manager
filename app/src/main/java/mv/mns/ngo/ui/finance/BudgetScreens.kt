@@ -291,3 +291,60 @@ internal fun reportLines(title: String, budget: Budget?, purpose: String, all: L
         }
     }
 }
+
+/**
+ * The annual financial report (owner, 2026-10-27: like the 2025 report, but calculated from the
+ * entries so every figure adds up), one part per currency: summary, money in by kind and by who
+ * gave it, money out by kind with shares, each event or project, and every account at the end.
+ */
+@Composable
+internal fun yearReportLines(year: String, organisation: String, accounts: List<mv.mns.ngo.data.FinanceAccount>, all: List<FinanceEntry>): List<String> {
+    fun share(v: Long, of: Long) = if (of > 0) " (${"%.1f".format(java.util.Locale.US, v * 100.0 / of)}%)" else ""
+    return buildList {
+        add(stringResource(R.string.finance_year_title, year))
+        if (organisation.isNotBlank()) add(organisation)
+        add(stringResource(R.string.finance_report_dates, Dates.shown("$year-01-01"), Dates.shown("$year-12-31")))
+        accounts.groupBy { it.currency }.forEach { (currency, group) ->
+            val ids = group.map { it.id }.toSet()
+            val r = FinanceMath.yearReport(year, group, all.filter { it.account in ids || it.toAccount in ids })
+            fun money(v: Long) = "${Money.shown(v)} $currency".trim()
+            add("")
+            add(stringResource(R.string.finance_year_summary, currency))
+            add(stringResource(R.string.finance_year_opening, money(r.opening)))
+            add(stringResource(R.string.finance_report_raised, money(r.income)))
+            add(stringResource(R.string.finance_report_spent, money(r.spending)))
+            add(stringResource(if (r.surplus >= 0) R.string.finance_report_surplus else R.string.finance_report_shortfall, money(kotlin.math.abs(r.surplus))))
+            add(stringResource(R.string.finance_year_closing, money(r.closing)))
+            val held = group.sumOf { it.held }
+            if (held > 0) add(stringResource(R.string.finance_held, money(held)))
+            if (r.incomeByKind.isNotEmpty()) {
+                add("")
+                add(stringResource(R.string.finance_year_income_kinds))
+                r.incomeByKind.forEach { (kind, v) -> add("- ${kindName(kind)}: ${money(v)}${share(v, r.income)}") }
+                add(stringResource(R.string.finance_year_givers))
+                r.incomeBy.take(15).forEach { (who, v) -> add("- ${who.ifBlank { stringResource(R.string.finance_contact_none) }}: ${money(v)}") }
+            }
+            if (r.spendingByKind.isNotEmpty()) {
+                add("")
+                add(stringResource(R.string.finance_year_spending_kinds))
+                r.spendingByKind.forEach { (kind, v) -> add("- ${kindName(kind)}: ${money(v)}${share(v, r.spending)}") }
+            }
+            if (r.events.isNotEmpty()) {
+                add("")
+                add(stringResource(R.string.finance_year_events))
+                r.events.forEach { (name, e) ->
+                    add("- $name: " + stringResource(R.string.finance_year_event_words, money(e.raised), money(e.spent),
+                        stringResource(if (e.surplus >= 0) R.string.finance_report_surplus else R.string.finance_report_shortfall, money(kotlin.math.abs(e.surplus)))))
+                }
+            }
+            add("")
+            add(stringResource(R.string.finance_year_accounts))
+            group.forEach { a ->
+                val end = FinanceMath.balanceBefore(a, all, "$year-12-32")
+                add("- ${a.name}: ${money(end - a.held)}" + if (a.held > 0) ". " + stringResource(R.string.finance_held, money(a.held)) else "")
+            }
+            add("")
+            add(pluralStringResource(R.plurals.finance_year_made_from, r.entries, r.entries))
+        }
+    }
+}

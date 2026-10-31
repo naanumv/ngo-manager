@@ -1552,6 +1552,20 @@
     <string name="finance_advance_account">%1$s ގެ އަތުގައިވާ އެޑްވާންސް</string>
     <string name="finance_setup_asking">ފައިސާއަށް އެދުން</string>
     <string name="finance_setup_asking_help">ތިޔަ ޖަމްޢިއްޔާއިން ބޭނުންކުރާ ގޮތްތައް ހުޅުވާލައްވާ؛ ކޮންމެ ވަގުތެއްގައިވެސް ބަދަލުކުރެވޭނެ. އެދެވޭނީ \"ފައިސާއަށް އެދުން\" ހުއްދަ ލިބިފައިވާ ބޭފުޅުންނަށް؛ ތަސްދީޤުކުރެވޭނީ \"ފައިސާ ތަސްދީޤުކުރުން\" ހުއްދަ ލިބިފައިވާ ބޭފުޅުންނަށް.</string>
+    <string name="finance_year">އަހަރު</string>
+    <string name="finance_year_open">އަހަރީ މާލީ ރިޕޯޓް</string>
+    <string name="finance_year_title">%1$s ގެ އަހަރީ މާލީ ރިޕޯޓް</string>
+    <string name="finance_year_summary">ޚުލާޞާ (%1$s)</string>
+    <string name="finance_year_opening">އަހަރު ފެށުނުއިރު ބެލެންސް: %1$s</string>
+    <string name="finance_year_closing">އަހަރު ނިމުނުއިރު ބެލެންސް: %1$s</string>
+    <string name="finance_year_income_kinds">ލިބުނު ފައިސާ، ބާވަތުގެ ގޮތުން</string>
+    <string name="finance_year_givers">ލިބުނު ފައިސާ، ދެއްވި ފަރާތުގެ ގޮތުން</string>
+    <string name="finance_year_spending_kinds">ހޭދަކުރި ފައިސާ، ބާވަތުގެ ގޮތުން</string>
+    <string name="finance_year_events">ހަރަކާތްތަކާއި މަޝްރޫޢުތައް</string>
+    <string name="finance_year_event_words">ލިބުނު %1$s، ހޭދަކުރި %2$s. %3$s</string>
+    <string name="finance_year_accounts">އަހަރު ނިމުނުއިރު އެކައުންޓްތައް</string>
+    <string name="finance_entries_share">މި ލިސްޓް ކިޔުމަށް، ކޮޕީކުރުމަށް ނުވަތަ ފޮނުވުމަށް</string>
+    <string name="finance_entries_back">ލިޔުންތަކަށް އެނބުރި</string>
     <plurals name="finance_requests_found">
         <item quantity="one">%d އެދުން.</item>
         <item quantity="other">%d އެދުން.</item>
@@ -1563,6 +1577,10 @@
     <plurals name="finance_requests_to_pay">
         <item quantity="one">ދައްކަން ހުރި ތަސްދީޤުކުރެވުނު އެދުން: %d</item>
         <item quantity="other">ދައްކަން ހުރި ތަސްދީޤުކުރެވުނު އެދުން: %d</item>
+    </plurals>
+    <plurals name="finance_year_made_from">
+        <item quantity="one">%d ލިޔުމަކުން ހިސާބުކުރެވިފައި.</item>
+        <item quantity="other">%d ލިޔުމަކުން ހިސާބުކުރެވިފައި.</item>
     </plurals>
     <string name="finance_inbox_detail">ތިބާ ތަސްދީޤުކުރަން ޖެހޭ ފައިސާގެ ލިޔުންތައް</string>
     <plurals name="finance_accounts">

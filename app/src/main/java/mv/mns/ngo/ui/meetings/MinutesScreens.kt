@@ -361,16 +361,18 @@ private fun sampleMeeting(names: List<String>): Meeting {
 }
 
 /**
- * A meeting's minutes as written by the template, read in the app, copied, or handed to another
- * app (WhatsApp, Telegram, email) through Android's share sheet.
+ * A meeting's minutes as written by the template (or any report: finance uses it too), read in
+ * the app, copied, or handed to another app (WhatsApp, Telegram, email) through Android's share
+ * sheet. [first]: a row above the text (the report's year); [backLabel]: where Back goes.
  */
 @Composable
-fun MinutesPage(title: String, lines: List<String>, note: String?, onBack: () -> Unit) {
+fun MinutesPage(title: String, lines: List<String>, note: String?, onBack: () -> Unit, first: ClassicRow? = null, backLabel: String? = null) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
     val text = lines.joinToString("\n")
     val rows = buildList {
+        first?.let { add(it) }
         note?.let { add(ClassicRow.Line("note", it)) }
         if (copied) add(ClassicRow.Line("copied", stringResource(R.string.minutes_copied), live = true))
         lines.forEachIndexed { index, line -> add(ClassicRow.Line("l$index", line)) }
@@ -381,7 +383,7 @@ fun MinutesPage(title: String, lines: List<String>, note: String?, onBack: () ->
                     .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null))
             }
         })
-        add(ClassicRow.Action("back", stringResource(R.string.meeting_back), onClick = onBack))
+        add(ClassicRow.Action("back", backLabel ?: stringResource(R.string.meeting_back), onClick = onBack))
     }
     ClassicPage(top = { Heading(title) }, rows = rows)
 }

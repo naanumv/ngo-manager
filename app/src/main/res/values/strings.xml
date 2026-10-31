@@ -1553,6 +1553,20 @@
     <string name="finance_advance_account">Advance with %1$s</string>
     <string name="finance_setup_asking">Asking for money</string>
     <string name="finance_setup_asking_help">Turn on the ways your organisation uses; you can change them any time. Those with Ask for money ask; those with Approve money approve.</string>
+    <string name="finance_year">Year</string>
+    <string name="finance_year_open">Annual financial report</string>
+    <string name="finance_year_title">Annual financial report %1$s</string>
+    <string name="finance_year_summary">Summary (%1$s)</string>
+    <string name="finance_year_opening">Balance at the start of the year: %1$s</string>
+    <string name="finance_year_closing">Balance at the end of the year: %1$s</string>
+    <string name="finance_year_income_kinds">Money in, by kind</string>
+    <string name="finance_year_givers">Money in, by who gave it</string>
+    <string name="finance_year_spending_kinds">Money out, by kind</string>
+    <string name="finance_year_events">Events and projects</string>
+    <string name="finance_year_event_words">in %1$s, out %2$s. %3$s</string>
+    <string name="finance_year_accounts">Accounts at the end of the year</string>
+    <string name="finance_entries_share">Read, copy or share this list</string>
+    <string name="finance_entries_back">Back to the entries</string>
     <plurals name="finance_requests_found">
         <item quantity="one">%d request.</item>
         <item quantity="other">%d requests.</item>
@@ -1564,6 +1578,10 @@
     <plurals name="finance_requests_to_pay">
         <item quantity="one">Approved requests to pay: %d</item>
         <item quantity="other">Approved requests to pay: %d</item>
+    </plurals>
+    <plurals name="finance_year_made_from">
+        <item quantity="one">Worked out from %d entry.</item>
+        <item quantity="other">Worked out from %d entries.</item>
     </plurals>
     <string name="finance_inbox_detail">Money entries for you to approve</string>
     <plurals name="finance_accounts">

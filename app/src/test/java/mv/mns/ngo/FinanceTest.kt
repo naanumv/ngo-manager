@@ -228,4 +228,28 @@ class FinanceTest {
         assertEquals(30000L, FinanceMath.setAside(camp, "sup", listOf(r), listOf(pay)))
         assertEquals(0L, FinanceMath.setAside(camp, "sup", listOf(r.copy(status = MoneyRequest.CLOSED)), listOf(pay)))
     }
+
+    @Test
+    fun theYearsReportAddsUp_fromTheOpeningToTheClosing() {
+        val entries = listOf(
+            entry("old", FinanceEntry.OUT, "1000", date = "2024-06-01"),
+            entry("in", FinanceEntry.IN, "80137.39", date = "2025-12-17", kind = "@sponsorship").copy(contactName = "BML",
+                lines = listOf(EntryLine(Money.parse("80137.39")!!, "@sponsorship", "B Atoll Awareness"))),
+            entry("out", FinanceEntry.OUT, "5000", date = "2025-12-23", kind = "@fees").copy(lines = listOf(EntryLine(500000, "@fees", "B Atoll Awareness"))),
+            entry("ref", FinanceEntry.REFUND, "432", date = "2025-12-12", kind = "@supplies"),
+            entry("move", FinanceEntry.TRANSFER, "2000", date = "2025-10-20", kind = "", to = "second"),
+            entry("next", FinanceEntry.IN, "100", date = "2026-01-02", kind = "@donation"))
+        val r = FinanceMath.yearReport("2025", listOf(main, second), entries)
+        // Main started on 1 January 2025, the second in October: both openings belong to 2025.
+        assertEquals(main.opening, r.opening)
+        assertEquals(Money.parse("80137.39")!!, r.income)
+        assertEquals(500000L - 43200L, r.spending)
+        assertEquals(r.opening + r.income - r.spending, r.closing)
+        assertEquals(listOf("BML" to Money.parse("80137.39")!!), r.incomeBy)
+        assertEquals(listOf("@fees" to 500000L, "@supplies" to -43200L), r.spendingByKind)
+        assertEquals("B Atoll Awareness", r.events.single().first)
+        assertEquals(4, r.entries)
+        // The next year starts where this one ended.
+        assertEquals(r.closing, FinanceMath.yearReport("2026", listOf(main, second), entries).opening)
+    }
 }

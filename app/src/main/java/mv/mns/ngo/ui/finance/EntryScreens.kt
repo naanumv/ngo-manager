@@ -95,7 +95,9 @@ internal fun EntriesPage(
     returnTo: String?,
     onFilter: (EntryFilter) -> Unit,
     onEntry: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** These entries as text to read, copy or share (a statement for a person, a sponsor, a month). */
+    onShare: () -> Unit = {}
 ) {
     val today = Conditions.today()
     val shown = filter.apply(all, today)
@@ -132,6 +134,7 @@ internal fun EntriesPage(
             pluralStringResource(R.plurals.finance_entries_found, shown.size, shown.size),
             stringResource(R.string.finance_found_totals, amounts(FinanceMath.income(shown, s.accounts, from, to)),
                 amounts(FinanceMath.spending(shown, s.accounts, from, to)))).joinToString(" "), live = true))
+        if (shown.isNotEmpty()) add(ClassicRow.Action("share", stringResource(R.string.finance_entries_share), onClick = onShare))
         shown.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, stringResource(R.string.org_open)) { onEntry(e.id) }) }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }

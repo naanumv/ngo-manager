@@ -60,6 +60,10 @@ private sealed interface Place {
     data class Move(val id: String) : Place
     /** An event's report: from its budget, or (no budget) from the entries named [purpose]. */
     data class Report(val budget: String?, val purpose: String) : Place
+    /** The annual financial report of [year]. */
+    data class Year(val year: String) : Place
+    /** The entries a filter shows, as text to read, copy or share (a statement). */
+    data class EntriesText(val filter: EntryFilter) : Place
     data class Requests(val status: String) : Place
     data class Request(val id: String) : Place
     data class RequestForm(val start: MoneyRequest) : Place
@@ -162,6 +166,7 @@ fun FinanceArea(
                 },
                 onRequests = { status -> returnTo = "requests-$status"; go(Place.Requests(status)) },
                 onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
+                onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
                 onAccount = { returnTo = it; go(Place.Account(it)) },
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
                 onEntries = { filter -> returnTo = if (filter.status.isNotEmpty()) "waiting" else "entries"; go(Place.Entries(filter)) },
@@ -180,6 +185,7 @@ fun FinanceArea(
             BackHandler { go(Place.Home) }
             EntriesPage(shown.filter, sv, all, contacts, returnTo,
                 onFilter = { place = Place.Entries(it) },
+                onShare = { go(Place.EntriesText(shown.filter)) },
                 onEntry = { returnTo = it; go(Place.Entry(it)) },
                 onBack = { go(Place.Home) })
         }
@@ -301,7 +307,26 @@ fun FinanceArea(
             val currency = all.firstOrNull { e -> e.lines.any { (b != null && it.budget == b.id) || it.purpose.equals(shown.purpose, ignoreCase = true) } }
                 ?.let { s.account(it.account)?.currency }.orEmpty()
             val title = stringResource(R.string.finance_report_title, b?.name ?: shown.purpose)
-            mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, all, currency), null, onBack = back)
+            mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, all, currency), null, onBack = back,
+                backLabel = stringResource(R.string.finance_budgets_back))
+        }
+        is Place.Year -> {
+            BackHandler { go(Place.Home) }
+            val years = (all.map { it.date.take(4) } + today.take(4)).filter { it.length == 4 }.distinct().sortedDescending()
+            mv.mns.ngo.ui.meetings.MinutesPage(stringResource(R.string.finance_year_title, shown.year),
+                yearReportLines(shown.year, membership.name.orEmpty(), sv.accounts, all), null, onBack = { go(Place.Home) },
+                first = ClassicRow.Choice("year", stringResource(R.string.finance_year), years.map { it to it }, shown.year) { place = Place.Year(it) },
+                backLabel = stringResource(R.string.finance_back))
+        }
+        is Place.EntriesText -> {
+            BackHandler { go(Place.Entries(shown.filter)) }
+            val list = shown.filter.apply(all, today)
+            val (from, to) = shown.filter.range(today)
+            val lines = listOf(stringResource(R.string.finance_entries_heading), "") + list.map { entrySentence(it, sv) } + listOf("",
+                stringResource(R.string.finance_found_totals, amounts(FinanceMath.income(list, sv.accounts, from, to)),
+                    amounts(FinanceMath.spending(list, sv.accounts, from, to))))
+            mv.mns.ngo.ui.meetings.MinutesPage(stringResource(R.string.finance_entries_heading), lines, null, onBack = { go(Place.Entries(shown.filter)) },
+                backLabel = stringResource(R.string.finance_entries_back))
         }
         is Place.Requests -> {
             val back = if (canView) ({ go(Place.Home) }) else onBack
@@ -510,7 +535,8 @@ private fun FinanceHome(
     /** "Ali holds 255.00 MVR of an advance", for each advance not yet settled. */
     advances: List<String> = emptyList(),
     onRequests: (String) -> Unit = {},
-    onAsk: (() -> Unit)? = null
+    onAsk: (() -> Unit)? = null,
+    onYear: () -> Unit = {}
 ) {
     val year = Conditions.today().take(4)
     val waiting = all.filter { it.status == FinanceEntry.WAITING }
@@ -559,6 +585,7 @@ private fun FinanceHome(
                 ).joinToString(". "), openLabel) { onAccount(a.id) })
             }
             add(ClassicRow.Action("entries", stringResource(R.string.finance_all_entries)) { onEntries(EntryFilter()) })
+            add(ClassicRow.Action("year", stringResource(R.string.finance_year_open), onClick = onYear))
             onBudgets?.let { add(ClassicRow.Action("budgets", stringResource(R.string.finance_budgets_and_reports), onClick = it)) }
             onAsk?.let { add(ClassicRow.Action("ask", stringResource(R.string.finance_ask), onClick = it)) }
             if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests)) { onRequests("") })

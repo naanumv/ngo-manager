@@ -285,6 +285,44 @@ object FinanceMath {
     fun balance(account: FinanceAccount, entries: List<FinanceEntry>, withWaiting: Boolean = false): Long =
         account.opening + entries.filter { counts(it, withWaiting) && it.date >= account.openingDate }.sumOf { it.effectOn(account.id) }
 
+    /**
+     * What [account] held at the start of [date] (approved entries before it), counting what the
+     * bank holds; 0 for an account not yet started then.
+     */
+    fun balanceBefore(account: FinanceAccount, entries: List<FinanceEntry>, date: String): Long =
+        if (account.openingDate.isNotEmpty() && account.openingDate >= date) 0
+        else account.opening + entries.filter { it.status == FinanceEntry.APPROVED && it.date >= account.openingDate && it.date < date }
+            .sumOf { it.effectOn(account.id) }
+
+    /**
+     * The year's figures for the annual report, from the approved entries of [year] (owner,
+     * 2026-10-27: calculated, never typed, so every figure adds up). Accounts that started during
+     * the year bring their starting balance in as part of the opening.
+     */
+    fun yearReport(year: String, accounts: List<FinanceAccount>, entries: List<FinanceEntry>): YearReport {
+        val from = "$year-01-01"
+        val to = "$year-12-31"
+        val inYear = entries.filter { it.status == FinanceEntry.APPROVED && it.date >= from && it.date <= to }
+        val opening = accounts.sumOf { a ->
+            if (a.openingDate.isNotEmpty() && a.openingDate >= from && a.openingDate <= to) a.opening else balanceBefore(a, entries, from)
+        }
+        val closing = accounts.sumOf { a -> if (a.openingDate.isNotEmpty() && a.openingDate > to) 0 else balanceBefore(a, entries, "$year-12-32") }
+        fun lines(type: String) = inYear.filter { it.type == type }.flatMap { e -> e.lines.map { e to it } }
+        val income = lines(FinanceEntry.IN)
+        val out = lines(FinanceEntry.OUT).map { it.second.kind to it.second.amount } + lines(FinanceEntry.REFUND).map { it.second.kind to -it.second.amount }
+        fun grouped(pairs: List<Pair<String, Long>>) = pairs.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+            .toList().filter { it.second != 0L }.sortedByDescending { it.second }
+        val events = (inYear.flatMap { e -> e.lines.map { it.purpose } }).filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+        return YearReport(
+            year = year, opening = opening, closing = closing,
+            incomeByKind = grouped(income.map { it.second.kind to it.second.amount }),
+            incomeBy = grouped(income.map { it.first.contactName to it.second.amount }),
+            spendingByKind = grouped(out),
+            events = events.map { p -> p to eventReport(inYear, null, p) }.sortedByDescending { it.second.spent + it.second.raised },
+            entries = inYear.size
+        )
+    }
+
     /** The balance as the bank shows it: without what the bank holds. */
     fun shown(account: FinanceAccount, entries: List<FinanceEntry>, withWaiting: Boolean = false): Long =
         balance(account, entries, withWaiting) - account.held
@@ -402,6 +440,22 @@ object FinanceMath {
     /** Every event or project named so far, most recent first, for choosing again. */
     fun purposes(entries: List<FinanceEntry>): List<String> =
         sorted(entries).flatMap { e -> e.lines.map { it.purpose } }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+}
+
+/** One year's money: opening and closing (all accounts), money in by kind and by who gave it, money out by kind, and each event. */
+data class YearReport(
+    val year: String,
+    val opening: Long,
+    val closing: Long,
+    val incomeByKind: List<Pair<String, Long>>,
+    val incomeBy: List<Pair<String, Long>>,
+    val spendingByKind: List<Pair<String, Long>>,
+    val events: List<Pair<String, EventReport>>,
+    val entries: Int
+) {
+    val income: Long get() = incomeByKind.sumOf { it.second }
+    val spending: Long get() = spendingByKind.sumOf { it.second }
+    val surplus: Long get() = income - spending
 }
 
 /** What an event raised (by who gave it) and spent (by kind), and the first and last day money moved for it. */

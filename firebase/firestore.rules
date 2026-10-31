@@ -560,27 +560,28 @@ service cloud.firestore {
         function approving() {
           let before = resource.data.get('approvals', []);
           let after = request.resource.data.get('approvals', []);
-          let needed = ruleOf(resource.data.type).get('needed', 1);
-          return can(org, 'finance.approve')
+          // Which change it is first (cheap), so the rules never evaluate too much at once.
+          return resource.data.status == 'waiting'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvals', 'approvedBy', 'updatedBy', 'updatedAt'])
-            && resource.data.status == 'waiting'
             && !(myEmail() in before) && after.size() == before.size() + 1 && after.hasAll(before) && myEmail() in after
             && (finance().get('notOwn', true) == false || resource.data.recordedBy != myEmail())
-            && (request.resource.data.status == 'waiting' || (request.resource.data.status == 'approved' && after.size() >= needed));
+            && (request.resource.data.status == 'waiting'
+                || (request.resource.data.status == 'approved' && after.size() >= ruleOf(resource.data.type).get('needed', 1)))
+            && can(org, 'finance.approve');
         }
         function notApproving() {
-          return can(org, 'finance.approve')
+          return resource.data.status == 'waiting' && request.resource.data.status == 'not_approved'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'updatedBy', 'updatedAt'])
-            && resource.data.status == 'waiting' && request.resource.data.status == 'not_approved'
-            && (finance().get('notOwn', true) == false || resource.data.recordedBy != myEmail());
+            && (finance().get('notOwn', true) == false || resource.data.recordedBy != myEmail())
+            && can(org, 'finance.approve');
         }
         allow read: if can(org, 'finance.view');
         allow create: if stamped() && can(org, 'finance.record') && validEntry() && request.resource.data.recordedBy == myEmail();
         // (validEntry: an entry paying an approved request counts at once, within what was approved.)
         // Changing an entry sends it back for approval when the rule says so (validEntry), and keeps who recorded it.
         allow update: if stamped()
-          && ((can(org, 'finance.record') && validEntry() && request.resource.data.recordedBy == resource.data.recordedBy)
-              || approving() || notApproving());
+          && (approving() || notApproving()
+              || (request.resource.data.recordedBy == resource.data.recordedBy && can(org, 'finance.record') && validEntry()));
         // Made by mistake: removed by those who record while it is not approved; an approved one
         // only by someone who approves money. The history says who removed it.
         allow delete: if (can(org, 'finance.record') && resource.data.status != 'approved') || can(org, 'finance.approve');
@@ -593,48 +594,50 @@ service cloud.firestore {
           let path = /databases/$(database)/documents/organizations/$(org)/settings/finance;
           return exists(path) ? get(path).data : {};
         }
-        function needsApproval(d) {
-          let r = rules().get('approveRequest', {'on': true});
-          return r.get('on', true) == true && (r.get('from', 0) <= 0 || d.amount >= r.get('from', 0));
-        }
-        function validRequest() {
+        function validRequest(f) {
           let d = request.resource.data;
+          let r = f.get('approveRequest', {'on': true});
+          let needs = r.get('on', true) == true && (r.get('from', 0) <= 0 || d.amount >= r.get('from', 0));
           return d.kind in ['request', 'advance', 'claim'] && d.lines is list && d.lines.size() > 0
             && d.amount is int && d.amount > 0 && d.by == myEmail()
             && d.approvals is list && d.approvals.size() == 0
-            && (d.status == 'waiting' || (d.status == 'approved' && !needsApproval(d)));
+            && (d.status == 'waiting' || (d.status == 'approved' && !needs));
         }
-        function approving() {
+        // Adding an approval in one's own name; approved only once enough have approved.
+        function approving(f) {
           let before = resource.data.get('approvals', []);
           let after = request.resource.data.get('approvals', []);
-          let needed = rules().get('approveRequest', {}).get('needed', 1);
-          return can(org, 'finance.approve')
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvals', 'approvedBy', 'updatedBy', 'updatedAt'])
-            && resource.data.status == 'waiting'
-            && !(myEmail() in before) && after.size() == before.size() + 1 && after.hasAll(before) && myEmail() in after
-            && (rules().get('notOwn', true) == false || resource.data.by != myEmail())
-            && (request.resource.data.status == 'waiting' || (request.resource.data.status == 'approved' && after.size() >= needed));
+          return !(myEmail() in before) && after.size() == before.size() + 1 && after.hasAll(before) && myEmail() in after
+            && (f.get('notOwn', true) == false || resource.data.by != myEmail())
+            && (request.resource.data.status == 'waiting'
+                || (request.resource.data.status == 'approved' && after.size() >= f.get('approveRequest', {}).get('needed', 1)))
+            && can(org, 'finance.approve');
         }
-        function notApproving() {
-          return can(org, 'finance.approve')
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'updatedBy', 'updatedAt'])
-            && resource.data.status == 'waiting' && request.resource.data.status == 'not_approved'
-            && (rules().get('notOwn', true) == false || resource.data.by != myEmail());
-        }
-        function closing() {
-          return can(org, 'finance.record')
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedBy', 'updatedAt'])
-            && resource.data.status == 'approved' && request.resource.data.status == 'closed';
+        function notApproving(f) {
+          return request.resource.data.status == 'not_approved'
+            && (f.get('notOwn', true) == false || resource.data.by != myEmail())
+            && can(org, 'finance.approve');
         }
         function asks() {
           return can(org, 'finance.request') || can(org, 'finance.record');
         }
+        // Which change it is comes first (cheap), so the rules never evaluate too much at once.
+        function changing() {
+          let f = rules();
+          let keys = request.resource.data.diff(resource.data).affectedKeys();
+          return (resource.data.status == 'waiting' && keys.hasOnly(['status', 'approvals', 'approvedBy', 'updatedBy', 'updatedAt'])
+                  && approving(f))
+            || (resource.data.status == 'waiting' && keys.hasOnly(['status', 'notApprovedReason', 'updatedBy', 'updatedAt'])
+                  && notApproving(f))
+            // Done: paid, or the advance settled.
+            || (resource.data.status == 'approved' && request.resource.data.status == 'closed'
+                  && keys.hasOnly(['status', 'updatedBy', 'updatedAt']) && can(org, 'finance.record'))
+            // The one who asked changes it while it is not approved; it then waits again.
+            || (resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved'] && asks() && validRequest(f));
+        }
         allow read: if can(org, 'finance.view') || (member(org) && resource.data.by == myEmail());
-        allow create: if stamped() && asks() && validRequest();
-        // The one who asked changes it while it is not approved; it then waits again.
-        allow update: if stamped()
-          && ((asks() && validRequest() && resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved'])
-              || approving() || notApproving() || closing());
+        allow create: if stamped() && asks() && validRequest(rules());
+        allow update: if stamped() && changing();
         allow delete: if member(org) && resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved'];
       }
 
