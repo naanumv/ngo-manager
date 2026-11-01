@@ -979,6 +979,10 @@ Working name "NGO Manager"; the final visible name is still open.
        page. A group's work is its own: its people, its monitors, and the group above when shared
        (rules: seesWork); not even owners unless made monitors. Everyone in a group now has Groups
        on Home, to reach their group and its meetings.
+     Rule (2026-11-01, after a failed check): an edit by text replacement must find its target
+       exactly once; Python's replace() changes every copy, so the step that makes budget moves on
+       approval landed in both approvals (payments and requests) and the build failed. Every scripted
+       edit now checks the count first, and every intended edit is confirmed present once.
      Rule (2026-10-26, after three failed builds from name clashes): the workspace cannot build
        Android (Google's servers are blocked), so before every push every new name is searched
        for in its package, and names a package already uses (List, Heading, groups...) are not

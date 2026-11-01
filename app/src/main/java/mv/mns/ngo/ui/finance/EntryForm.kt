@@ -472,6 +472,8 @@ private const val PICK_CONTACT = "contact"
 private const val PICK_PURPOSE = "purpose-"
 /** A long list of choices for one of the organisation's own questions: PICK_FIELD + its id. */
 private const val PICK_FIELD = "field-"
+/** Covering a part's line from the budget's other lines: PICK_COVER + the part's index. */
+private const val PICK_COVER = "cover-"
 /** A budget among the choices of event or project. */
 internal const val BUDGET = "@budget:"
 

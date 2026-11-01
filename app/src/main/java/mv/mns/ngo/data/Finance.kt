@@ -606,14 +606,6 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             if (FinanceMath.mayApprove(settings, now, actor.email)) {
                 val after = FinanceMath.approvedBy(settings, now, actor.email, name)
                 tx.update(ref, mapOf("status" to after.status, "approvals" to after.approvals, "approvedBy" to after.approvedBy) + stamp(actor))
-                // Approved: the moves between budget lines it asked for are made now, with who and why.
-                if (after.status == FinanceEntry.APPROVED) {
-                    now.lineMoves.groupBy { it.budget }.forEach { (budgetId, moves) ->
-                        val made = moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to about, "by" to name,
-                            "date" to Conditions.today()) }
-                        tx.update(budgets(orgId).document(budgetId), mapOf("moves" to FieldValue.arrayUnion(*made.toTypedArray())) + stamp(actor))
-                    }
-                }
                 tx.set(history(orgId), historyEntry(actor, "member",
                     if (after.status == FinanceEntry.APPROVED) "request.approved" else "request.approval", now.about))
             }
