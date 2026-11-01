@@ -915,7 +915,26 @@ Working name "NGO Manager"; the final visible name is still open.
        Google Cloud -> Service accounts -> ngo-notifier -> Keys). Moving off Render needs only the key
        file in the new host. Instant notifications later: Firebase Cloud Functions (Blaze, card) or
        Render's paid plan.
-     Published 2026-11-01 (merged next-build into main).
+     Published 2026-11-01 as build 115 (merged next-build into main).
+     From the owner's test of 115 (2026-11-01), built:
+     - The "who was paid" page (ui/finance/ContactScreens.kt ContactPage) is a ClassicPage: Jieshuo read
+       the Compose radio list as "unchecked, unchecked" without names after scrolling back (stale
+       copies, as with "0 people"). Someone new is added on a short page of their own.
+     - Finance -> Contacts (those who record money): every contact with how many entries and requests
+       name it, search, correct name / detail / place (entries keep the name they were recorded with;
+       saveContact was unwired until now), "Remove, added by mistake" only while nothing names it
+       (rules: delete with finance.record; test added; history "finance.contact_removed"). Contacts
+       added from an entry are saved with the entry, apart from the members register.
+     - Import entries shows its column names on the screen (as the members import does) and copies
+       them: the usual ones, then the organisation's own questions, whose answers it now reads (checked
+       like the members import; an answer that does not fit makes the row a problem row). Old
+       categories: one with the name of an existing kind is that kind; the others are listed under
+       "Old categories", each with a drop-down "becomes: a new kind of its own / one of the kinds".
+       Tests added.
+     Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
+       "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
+       inside the finance import; a member's page showing money paid to or received from them; the
+       day-after reminder of a meeting waiting to be recorded (daily trigger).
      Still to decide with the owner (not built):
      - "Ask for money" offered in permission lists only when a way of asking is on: the permission
        lists (access, positions, groups) would need the finance set-up read on those screens.
