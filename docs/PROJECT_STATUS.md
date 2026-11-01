@@ -870,6 +870,47 @@ Working name "NGO Manager"; the final visible name is still open.
        device tokens, what each person wants to receive, sender on Render with a service account
        limited to sending and reading what it needs, step-by-step setup for the owner.
      - Code stays clean: anything replaced is deleted, nothing unwired is left.
+     BUILT on next-build (2026-11-01, the "next version" above):
+     - Lists (ui/ClassicList.kt): cause of "the page is rebuilt" found: every live change called
+       notifyDataSetChanged (every visible row bound again), and screens put "Working..." / "Saved"
+       as a row above the list, changing its shape twice per save. Now the same rows in the same
+       places redraw only the visible rows whose words or state changed (words not set again when
+       equal; taps always act on the newest row); live status lines at the start of a ClassicPage's
+       rows are shown in its fixed top (still read out). Rows added or removed still redraw the list.
+     - Finance questions: "When to ask this" also offers "money in or money out" and "the kind of
+       money" (FixedCondition: ids "@type" / "@kind", answered by the entry itself; the kind matches
+       when any part has it). Forms that do not answer them (members, activities) never show such a
+       question. Test added.
+     - Who was paid / who paid: members of the register are found with the contacts (for people
+       who may see the members list); choosing one makes a contact linked to the member record
+       (Contact.member); contacts used last for that kind of money come first. Not yet: a member's
+       page listing money paid to or received from them (next).
+     - Import entries: the column names are found by themselves (title lines above are fine);
+       blank lines, repeated column names and total lines are skipped and counted; "Mode: Cash"
+       puts the row in the cash account; a "Budget" column links the entry to that budget (else it
+       becomes the event or project); a name one contact has is linked, a name several contacts share
+       is kept as written and listed (never guessed); rows already in the books (same account, date,
+       amount and remark) are left out and listed. Published column layout: Date, Remark, Contact,
+       Category, Cash in, Cash out, Mode, Budget, Reference. Not yet: Fix problem rows in the app,
+       and one page to match old categories to kinds (remembered).
+     - Notifications (owner chose, 2026-11-01: sender inside the MNS bot; important vs quiet):
+       app: data/Push.kt keeps this phone's address in pushDevices/{email} (rules: only that person;
+       tests), removed on sign out; after saving, Push.tell(org, event, ids) tells the bot only what
+       was done on which record. The bot (naanumv/MNS-TTS-Bot ngo_notify.py, POST /ngo/notify)
+       checks the Firebase sign-in (email confirmed) and the caller's access, reads the record with
+       its own read-only key, works out who hears (approvers by permission, the recorder or asker,
+       a group's people by email, position or all members, platform admins), never the caller, and
+       sends data-only messages; the same event on the same record is sent once in 10 minutes. The
+       app writes the words in its language (Notifications.kt): Important (sound): entry or request
+       waiting for your approval, your entry or request approved or not, meeting planned, meeting
+       started, a feature asked (platform admins); Updates (quiet): member changes to approve,
+       answer to your suggested change. Android's own categories, so each can be changed in the
+       phone's settings (Settings -> Notifications opens them). Home offers "Turn on notifications"
+       once (Android 13+), never a surprise dialog. A tapped notification opens its organisation.
+       Not yet: the day-after reminder of a meeting waiting to be recorded (needs a daily trigger,
+       for example a scheduled GitHub workflow calling the bot).
+       Setup (owner): service account ngo-notifier (Cloud Datastore Viewer + Firebase Cloud
+       Messaging API Admin), its key as the Render Secret File ngo-firebase.json of the MNS bot.
      Still to decide with the owner (not built):
      - "Ask for money" offered in permission lists only when a way of asking is on: the permission
        lists (access, positions, groups) would need the finance set-up read on those screens.
