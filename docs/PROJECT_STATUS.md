@@ -705,6 +705,17 @@ Working name "NGO Manager"; the final visible name is still open.
      Asked the owner: who may ask for money, by group or position ("Ask for money" given to a
        team's leader position or to the whole team in the group's set-up, ending with the team),
        or a finance setting "Everyone with access may ask".
+     Noted for the next build (owner, 2026-11-01, while testing):
+     - Set up finance: the approval rule for requests for money goes under the Approval heading
+       with the others (shown only when a way of asking for money is on).
+     - "Ask for money" permission: offered in permission lists only when the organisation has
+       turned on a way of asking for money (owner's wish as understood; confirm when building).
+     - Clearer approval items: "Money out (payments)", "Money in (income)", "Transfers between
+       your own accounts (also taking cash from an ATM)", each page saying in one line what it
+       means and that it is about entries recorded in the app, not the bank's own approval.
+     - No organisation or bank named in app texts (the app is for any NGO): the "held by the
+       bank" help says "2,000 for a BML NGO account"; make it general ("for example, a minimum
+       balance the bank requires"). Check every text again for such names.
      Later: reading a shared BML receipt (amount, date, reference) on the phone; sharing a
      receipt from the BML app straight into the app.
      - Universal and switchable: every way of paying is a setting each NGO turns on (one or
