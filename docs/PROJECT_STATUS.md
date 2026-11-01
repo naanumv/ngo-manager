@@ -1,7 +1,7 @@
 # NGO Manager — project status and handoff
 
 Read this first in any new conversation. Keep it updated after every change.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-10-19.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-01.
 
 ## What it is
 A native Android app (Kotlin, Jetpack Compose) that runs a whole NGO in one place: people,
@@ -751,6 +751,41 @@ Working name "NGO Manager"; the final visible name is still open.
      - Positions (owner, 2026-11-01): "Usually chairs" and "Usually takes the minutes/plans" are
        shown after all the permission groups; show them inside the Meetings group, since they are
        about meetings (they mark the usual role; they give no access).
+     BUILT on next-build (2026-11-01, from the notes above):
+     - Positions: "Usually chairs / Usually plans meetings" are inside the Meetings permission group
+       (PermissionChecks areaExtras); the closed group says them after its count ("1 of 3 chosen,
+       usually chairs meetings").
+     - Set up finance: Approval lists "Money out (payments)", "Money in (income)", "Transfers between
+       your own accounts (also taking cash from an ATM)" and, when a way of asking is on, "Requests
+       for money"; each approval page says in one line what it covers and that it is the
+       organisation's own approval in the app, not the bank's. No bank or NGO named in any text
+       (checked every string: held-by-the-bank help is general now).
+     - Finance home: "Record money out", "Record money in", "Record a transfer".
+     - Import entries (was "Bring in"): turned on in Set up finance ("Allow importing entries",
+       FinanceSettings.importOn, off by default, so BVISM turns it on again once), the same steps as
+       the members import (prepare the table with the column names to copy, file or pasted rows,
+       Check, result, Import N entries). Rules unchanged (imported entries need finance.setup).
+     - Budgets: "How it is planned": One total (Budget.amount; new budgets start so) or Split into
+       lines; a line's kind is explained where it is chosen; line name hint general; "Plan it by
+       quarter" (Budget.quarters, four amounts; a reminder when they do not add up, never a block);
+       "Approved at a meeting" chooses a decision from approved meetings shared with everyone
+       (sharedMeetings, read only while choosing; Budget.decisionMeeting), or the decision is typed;
+       the budget page opens that meeting ("Open the meeting"). "Budgets for the year": every
+       budget's planned, spent, left and money raised, the totals and the quarters together.
+     - Recording a payment for a budget says what it leaves in its line (or the budget), and in
+       warning colour if it goes over ("You can still save it"). A payment or a request waiting for
+       approval shows each budget it uses with planned, spent and left.
+     - Linking past payments to a budget: entries filter "Budget" (any / not linked / each budget),
+       then "Link these payments to a budget" (finance.budget): the budget and its line or "the
+       line of each payment's kind"; only the parts' event, budget and line change (rules
+       linkingBudget: same amounts and kinds, up to six parts, finance.budget; test added); one
+       history entry "finance.linked".
+     Still to decide with the owner (not built):
+     - "Ask for money" offered in permission lists only when a way of asking is on: the permission
+       lists (access, positions, groups) would need the finance set-up read on those screens.
+     - "The entry form as easy and flexible as the member and activity forms": what is wanted
+       (the organisation's own questions on an entry, as activities have?).
+     - A budget change (moving money between lines) linked to its meeting decision too.
      Later (owner, 2026-11-01): things the organisation owns or was given (t-shirts, banner,
        microphone, camera, donated phones or laptops): how many, where, who holds how many, the
        giver's conditions (only for office work, may be given to members, not to be sold), and

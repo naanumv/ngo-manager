@@ -841,6 +841,24 @@ describe("finance", () => {
     await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/i2`), entry(treasurer, { imported: true })));
   });
 
+  it("those who manage budgets link approved payments to a budget, changing nothing else", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["finance.view", "finance.budget"] });
+      await setDoc(doc(db, `organizations/${ORG}/settings/finance`), { approve: { out: { on: true } }, notOwn: true });
+      await setDoc(doc(db, `organizations/${ORG}/finance/old`), entry(member, { approvals: ["p@x.mv"], approvedBy: ["President"] }));
+    });
+    const path = `organizations/${ORG}/finance/old`;
+    const linked = (extra = {}) => ({ lines: [{ amount: 15000, kind: "@travel", purpose: "Camp", budget: "b1", budgetLine: "l1", ...extra }], ...stamp(treasurer) });
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), linked()));
+    // Never the amount, the kind, or anything else.
+    await assertFails(updateDoc(doc(as(treasurer), path), linked({ amount: 1 })));
+    await assertFails(updateDoc(doc(as(treasurer), path), linked({ kind: "@meals" })));
+    await assertFails(updateDoc(doc(as(treasurer), path), { ...linked(), note: "x" }));
+    // Seeing finance alone is not enough.
+    await assertFails(updateDoc(doc(as(formerMember), path), linked()));
+  });
+
   it("the finance set-up needs finance.setup", async () => {
     await setUp(null);
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/finance`), { accounts: [], ...stamp(member) }));

@@ -30,8 +30,8 @@ import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.Section
 
 /**
- * Permissions grouped by part of the app (Members, People with access, Organisation; Finance
- * later). Each group is one button saying how many are chosen ("Members: 2 of 5 chosen") that
+ * Permissions grouped by part of the app (Members, Activities, Meetings, Finance, People with
+ * access, Organisation). Each group is one button saying how many are chosen ("Members: 2 of 5 chosen") that
  * opens its checkboxes, so the page stays short however many permissions the app gets.
  */
 @Composable
@@ -43,6 +43,10 @@ fun PermissionChecks(
     /** When not null, only these can be chosen (a sub-group never reaches more than the group above); the others say [limitReason]. */
     limit: Collection<String>? = null,
     limitReason: String = "",
+    /** More choices that belong in an area without being permissions (a position's usual meeting roles), shown at its end. */
+    areaExtras: Map<PermissionArea, @Composable () -> Unit> = emptyMap(),
+    /** Said after an area's count while it is closed, so what [areaExtras] holds is heard without opening it. */
+    areaSummary: Map<PermissionArea, String> = emptyMap(),
     onChange: (List<String>) -> Unit
 ) {
     PermissionArea.entries.forEach { area ->
@@ -68,7 +72,8 @@ fun PermissionChecks(
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.perm_area_count, count, inArea.size), style = MaterialTheme.typography.bodyLarge,
+                val counted = stringResource(R.string.perm_area_count, count, inArea.size)
+                Text(areaSummary[area]?.takeIf { it.isNotBlank() }?.let { "$counted, $it" } ?: counted, style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (open) {
@@ -82,6 +87,10 @@ fun PermissionChecks(
                         permission.id in effective, enabled && reason == null) { on ->
                         onChange(if (on) chosen + permission.id else chosen - permission.id)
                     }
+                }
+                areaExtras[area]?.let { extra ->
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    extra()
                 }
             }
         }

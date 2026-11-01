@@ -465,6 +465,10 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             snapshot.documents.map { readShared(it.id, it.data.orEmpty()) }.sortedWith(compareByDescending<SharedMeeting> { it.date }.thenByDescending { it.time })
         }
 
+    /** One shared meeting, live (a budget opens the meeting that approved it); null when it is no longer shared. */
+    fun watchSharedOne(orgId: String, meetingId: String): Flow<Result<SharedMeeting?>> =
+        shared(orgId).document(meetingId).watch { doc -> doc.data?.let { readShared(doc.id, it) } }
+
     /** The newest meetings shared with everyone, from every group (for Home). */
     fun watchLatestShared(orgId: String, count: Long): Flow<Result<List<SharedMeeting>>> =
         shared(orgId).orderBy("date", Query.Direction.DESCENDING).limit(count).watch { snapshot ->

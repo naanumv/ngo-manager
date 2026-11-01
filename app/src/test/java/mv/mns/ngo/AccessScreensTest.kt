@@ -231,6 +231,25 @@ class AccessScreensTest {
     }
 
     @Test
+    fun aPositionsUsualMeetingRolesAreInTheMeetingsGroup() {
+        var result: Position? = null
+        compose.setContent {
+            NgoTheme {
+                PositionEditScreen(treasurerPosition.copy(chairsMeetings = true), others = emptyList(), peopleInIt = 0, busy = false,
+                    notice = null, onSave = { result = it }, onRemove = {}, onCancel = {})
+            }
+        }
+        // Closed, the group already says the role is chosen; the role itself shows only inside it.
+        compose.onNodeWithText("chosen, usually chairs meetings", substring = true).assertExists()
+        compose.onAllNodes(hasText("Usually plans meetings") and isToggleable()).assertCountEquals(0)
+        open("Meetings")
+        check("Usually plans meetings").performScrollTo().performClick()
+        tap("Save")
+        assertEquals(true, result?.chairsMeetings)
+        assertEquals(true, result?.plansMeetings)
+    }
+
+    @Test
     fun positionsListTheirPermissionsAndPeople() {
         compose.setContent {
             NgoTheme { PositionsScreen(listOf(treasurerPosition), { 3 }, busy = false, notice = null, returnTo = null, onAdd = {}, onOpen = {}, onBack = {}) }

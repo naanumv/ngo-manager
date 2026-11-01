@@ -59,6 +59,12 @@ private sealed interface Place {
     data class Budget(val id: String) : Place
     data class BudgetEdit(val id: String?) : Place
     data class Move(val id: String) : Place
+    /** Linking the payments [filter] shows to a budget. */
+    data class Link(val filter: EntryFilter) : Place
+    /** Every budget of [year], with the totals. */
+    data class BudgetYear(val year: String) : Place
+    /** The shared meeting that approved budget [budget]. */
+    data class BudgetMeeting(val budget: String, val meeting: String) : Place
     /** An event's report: from its budget, or (no budget) from the entries named [purpose]. */
     data class Report(val budget: String?, val purpose: String) : Place
     /** The annual financial report of [year]. */
@@ -71,6 +77,9 @@ private sealed interface Place {
     data class RequestForm(val start: MoneyRequest) : Place
     data class NotApproveRequest(val id: String) : Place
 }
+
+/** How many of the newest shared meetings are offered when choosing the decision that approved a budget. */
+private const val SHARED_MEETINGS_TO_CHOOSE = 100L
 
 /**
  * Finance: the accounts and their balances, money in and out, transfers and refunds, approval as
@@ -170,7 +179,7 @@ fun FinanceArea(
                 onRequests = { status -> returnTo = "requests-$status"; go(Place.Requests(status)) },
                 onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
                 onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
-                onImport = if (canSetUp) ({ returnTo = "import"; go(Place.Import) }) else null,
+                onImport = if (canSetUp && s.importOn) ({ returnTo = "import"; go(Place.Import) }) else null,
                 onAccount = { returnTo = it; go(Place.Account(it)) },
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
                 onEntries = { filter -> returnTo = if (filter.status.isNotEmpty()) "waiting" else "entries"; go(Place.Entries(filter)) },
@@ -188,10 +197,30 @@ fun FinanceArea(
         is Place.Entries -> {
             BackHandler { go(Place.Home) }
             EntriesPage(shown.filter, sv, all, contacts, returnTo,
-                onFilter = { place = Place.Entries(it) },
+                onFilter = { notice = null; place = Place.Entries(it) },
                 onShare = { go(Place.EntriesText(shown.filter)) },
                 onEntry = { returnTo = it; go(Place.Entry(it)) },
-                onBack = { go(Place.Home) })
+                onBack = { go(Place.Home) },
+                budgets = budgets,
+                notice = notice,
+                onLink = if (canBudget) ({ returnTo = "link"; go(Place.Link(shown.filter)) }) else null)
+        }
+        is Place.Link -> {
+            val back = { go(Place.Entries(shown.filter)) }
+            BackHandler(enabled = !busy, onBack = back)
+            LinkEntriesPage(shown.filter.apply(all, today), budgets, busy, notice,
+                onLink = { budget, linked ->
+                    busy = true
+                    notice = null
+                    scope.launch {
+                        when (val result = source.linkToBudget(orgId, linked, budget, actor)) {
+                            ActionResult.Done -> { place = Place.Entries(shown.filter); notice = Notice(R.string.finance_linked, isError = false, args = listOf(linked.size.toString(), budget.name)) }
+                            is ActionResult.Problem -> notice = Notice(result.message)
+                        }
+                        busy = false
+                    }
+                },
+                onCancel = back)
         }
         is Place.Entry -> {
             val back = { go(Place.Home) }
@@ -220,7 +249,8 @@ fun FinanceArea(
                 }) else null,
                 onRemove = { run(R.string.finance_removed, { source.remove(orgId, entry.id, actor, about) }) { returnTo = null; place = Place.Home } },
                 onReceipt = if (entry.receipt) ({ go(Place.Receipt(entry.id)) }) else null,
-                onBack = back)
+                onBack = back,
+                budgets = budgets)
         }
         is Place.Receipt -> {
             BackHandler { go(Place.Entry(shown.id)) }
@@ -250,7 +280,7 @@ fun FinanceArea(
                 }
             }
             BackHandler(enabled = !busy, onBack = back)
-            EntryForm(shown.start, sv, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
+            EntryForm(shown.start, sv, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, all, busy, notice,
                 newContactId = { source.newContactId(orgId) },
                 onSave = { entry, newContact, receipt ->
                     // Saved waiting for approval when the organisation's rule says so; a change starts its approvals afresh.
@@ -277,7 +307,31 @@ fun FinanceArea(
                 onBudget = { returnTo = it; go(Place.Budget(it)) },
                 onOther = { p -> returnTo = "p-$p"; go(Place.Report(null, p)) },
                 onAdd = { go(Place.BudgetEdit(null)) },
+                onYear = { returnTo = "year"; go(Place.BudgetYear(today.take(4))) },
                 onBack = { go(Place.Home) })
+        }
+        is Place.BudgetYear -> {
+            BackHandler { go(Place.Budgets) }
+            BudgetYearPage(shown.year, budgets, all,
+                onYear = { place = Place.BudgetYear(it) },
+                onBudget = { returnTo = it; go(Place.Budget(it)) },
+                onBack = { go(Place.Budgets) })
+        }
+        is Place.BudgetMeeting -> {
+            val back = { go(Place.Budget(shown.budget)) }
+            BackHandler(onBack = back)
+            var meeting by remember { mutableStateOf<mv.mns.ngo.data.SharedMeeting?>(null) }
+            var gone by remember { mutableStateOf(false) }
+            LaunchedEffect(shown.meeting) {
+                mv.mns.ngo.data.MeetingsSource().watchSharedOne(orgId, shown.meeting).collect { answer ->
+                    answer.onSuccess { meeting = it; gone = it == null }
+                }
+            }
+            val m = meeting
+            if (m != null) mv.mns.ngo.ui.meetings.SharedMeetingPage(m, onBack = back)
+            else ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_open_meeting)) }, rows = listOf(
+                ClassicRow.Line("loading", stringResource(if (gone) R.string.finance_meeting_not_shared else R.string.working), live = true),
+                ClassicRow.Action("back", stringResource(R.string.finance_budgets_back), onClick = back)))
         }
         is Place.Budget -> {
             BackHandler(enabled = !busy) { go(Place.Budgets) }
@@ -287,6 +341,7 @@ fun FinanceArea(
                 onChange = { go(Place.BudgetEdit(b.id)) },
                 onMove = { go(Place.Move(b.id)) },
                 onReport = { go(Place.Report(b.id, b.name)) },
+                onMeeting = if (b.decisionMeeting.isNotEmpty()) ({ go(Place.BudgetMeeting(b.id, b.decisionMeeting)) }) else null,
                 onBack = { go(Place.Budgets) })
         }
         is Place.BudgetEdit -> {
@@ -294,6 +349,16 @@ fun FinanceArea(
             val back = { if (existing != null) go(Place.Budget(existing.id)) else go(Place.Budgets) }
             BackHandler(enabled = !busy, onBack = back)
             BudgetEditPage(existing, s, busy, notice,
+                meetings = {
+                    // Read only while choosing the decision, so opening a budget costs nothing extra.
+                    var shared by remember { mutableStateOf<List<mv.mns.ngo.data.SharedMeeting>?>(null) }
+                    LaunchedEffect(Unit) {
+                        mv.mns.ngo.data.MeetingsSource().watchLatestShared(orgId, SHARED_MEETINGS_TO_CHOOSE).collect { answer ->
+                            shared = answer.getOrNull() ?: shared ?: emptyList()
+                        }
+                    }
+                    shared
+                },
                 onSave = { b -> run(R.string.finance_saved, { source.saveBudget(orgId, b, actor, if (existing == null) "budget.added" else "budget.changed") }) {
                     returnTo = b.id; place = Place.Budget(b.id)
                 } },
@@ -396,7 +461,8 @@ fun FinanceArea(
                 onReturnAdvance = { go(Place.Form(entryFor(FinanceEntry.TRANSFER, r.advanceAccount, listOf(EntryLine(FinanceMath.held(r, all))), firstBank), fromRequest = r.id)) },
                 onClose = { run(R.string.finance_request_closed_done, { source.closeRequest(orgId, r, actor) }) {} },
                 onEntry = { returnTo = it; go(Place.Entry(it)) },
-                onBack = back)
+                onBack = back,
+                budgets = budgets)
         }
         is Place.RequestForm -> {
             val existing = shown.start.id.takeIf { it.isNotEmpty() }
@@ -595,9 +661,9 @@ private fun FinanceHome(
                 advances.forEachIndexed { index, words -> add(ClassicRow.Line("advance-$index", words)) }
             }
             if (canRecord && s.openAccounts.isNotEmpty()) {
-                add(ClassicRow.Action("record-out", stringResource(R.string.finance_money_out), ClassicRow.FILLED) { onRecord(FinanceEntry.OUT) })
-                add(ClassicRow.Action("record-in", stringResource(R.string.finance_money_in)) { onRecord(FinanceEntry.IN) })
-                if (s.openAccounts.size > 1) add(ClassicRow.Action("record-transfer", stringResource(R.string.finance_transfer)) { onRecord(FinanceEntry.TRANSFER) })
+                add(ClassicRow.Action("record-out", stringResource(R.string.finance_record_out), ClassicRow.FILLED) { onRecord(FinanceEntry.OUT) })
+                add(ClassicRow.Action("record-in", stringResource(R.string.finance_record_in)) { onRecord(FinanceEntry.IN) })
+                if (s.openAccounts.size > 1) add(ClassicRow.Action("record-transfer", stringResource(R.string.finance_record_transfer)) { onRecord(FinanceEntry.TRANSFER) })
             }
             add(ClassicRow.Heading("h-accounts", pluralStringResource(R.plurals.finance_accounts, s.accounts.size, s.accounts.size)))
             s.accounts.forEach { a ->

@@ -11,6 +11,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import mv.mns.ngo.ui.MultiDropDownChoice
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
@@ -103,10 +105,11 @@ internal fun FinanceSetupArea(
         add(ClassicRow.Item(INCOME, stringResource(R.string.finance_kinds_income), s.offeredIncomeKinds.map { kindName(it) }.joinToString(", "), openLabel) { part = INCOME })
         add(ClassicRow.Item(SPENDING, stringResource(R.string.finance_kinds_spending), s.offeredSpendingKinds.map { kindName(it) }.joinToString(", "), openLabel) { part = SPENDING })
         add(ClassicRow.Heading("h-approval", stringResource(R.string.finance_setup_approval)))
-        listOf(FinanceEntry.OUT to R.string.finance_money_out, FinanceEntry.IN to R.string.finance_money_in,
-            FinanceEntry.TRANSFER to R.string.finance_transfers).forEach { (type, title) ->
+        approvalItems.forEach { (type, title) ->
             add(ClassicRow.Item(type, stringResource(title), ruleWords(s.ruleFor(type)), openLabel) { part = type })
         }
+        // Requests sit with the other approvals, offered only while a way of asking for money is on.
+        if (s.asking) add(ClassicRow.Item(REQUESTS, stringResource(R.string.finance_requests), ruleWords(s.approveRequest), openLabel) { part = REQUESTS })
         add(ClassicRow.Toggle("not-own", stringResource(R.string.finance_not_own_setting), stringResource(R.string.finance_not_own_setting_help),
             s.notOwn, !busy) { onSave(s.copy(notOwn = it), "") })
         add(ClassicRow.Line("approvers", stringResource(R.string.finance_approvers_help)))
@@ -119,7 +122,10 @@ internal fun FinanceSetupArea(
             s.advancesOn, !busy) { onSave(s.copy(advancesOn = it), "") })
         add(ClassicRow.Toggle("claims-on", stringResource(R.string.finance_request_claim), stringResource(R.string.finance_request_claim_help),
             s.claimsOn, !busy) { onSave(s.copy(claimsOn = it), "") })
-        if (s.asking) add(ClassicRow.Item(REQUESTS, stringResource(R.string.finance_requests), ruleWords(s.approveRequest), openLabel) { part = REQUESTS })
+        // Importing past entries is offered only when turned on, as for members and activities.
+        add(ClassicRow.Heading("h-import", stringResource(R.string.finance_import)))
+        add(ClassicRow.Toggle("import-on", stringResource(R.string.finance_import_on), stringResource(R.string.finance_import_on_help),
+            s.importOn, !busy) { onSave(s.copy(importOn = it), "") })
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_setup)) }, rows = rows, focusId = backFrom)
@@ -241,6 +247,13 @@ private fun ApprovalPage(type: String, start: ApprovalRule, busy: Boolean, onSav
         REQUESTS -> R.string.finance_requests
         else -> R.string.finance_money_in
     }))) }) {
+        // One line saying what this covers, and that it is the organisation's own approval, not the bank's.
+        Text(stringResource(when (type) {
+            FinanceEntry.OUT -> R.string.finance_approval_about_out
+            FinanceEntry.TRANSFER -> R.string.finance_approval_about_transfer
+            REQUESTS -> R.string.finance_approval_about_requests
+            else -> R.string.finance_approval_about_in
+        }), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         Section {
             CheckRow(stringResource(R.string.finance_approval_needed), stringResource(R.string.finance_approval_needed_help), on, !busy) { on = it }
             if (on) {
@@ -269,10 +282,17 @@ private const val INCOME = "income"
 private const val SPENDING = "spending"
 private const val REQUESTS = "requests"
 
+/** The approval items on Set up finance, each named so it is clear what it covers. */
+private val approvalItems = listOf(
+    FinanceEntry.OUT to R.string.finance_approval_item_out,
+    FinanceEntry.IN to R.string.finance_approval_item_in,
+    FinanceEntry.TRANSFER to R.string.finance_approval_item_transfer
+)
+
 /**
- * Bringing in entries kept before the app, from an Excel or CSV file (owner, 2026-10-27: BVISM's
- * cash books): the account they belong to, the file, then what was read (and which lines could
- * not be) before anything is saved. An "Opening balance" line can become the account's start.
+ * Importing entries kept before the app (an old cash book) from an Excel or CSV file or pasted
+ * rows, step by step like the members import: prepare the table, add it, check, then import.
+ * Nothing is saved before the check. An "Opening balance" line can become the account's start.
  */
 @Composable
 internal fun FinanceImportPage(
@@ -285,41 +305,69 @@ internal fun FinanceImportPage(
     onBack: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var account by rememberSaveable { mutableStateOf(s.openAccounts.firstOrNull()?.id.orEmpty()) }
+    var fileName by rememberSaveable { mutableStateOf<String?>(null) }
+    var fileTable by remember { mutableStateOf<List<List<String>>?>(null) }
+    var pasted by rememberSaveable { mutableStateOf("") }
     var table by remember { mutableStateOf<List<List<String>>?>(null) }
-    var unreadable by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<Int?>(null) }
     var useOpening by rememberSaveable { mutableStateOf(true) }
     val chooseFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-            table = if (mv.mns.ngo.data.Xlsx.isXlsx(bytes)) mv.mns.ngo.data.Xlsx.read(bytes) else mv.mns.ngo.data.Table.parse(bytes.toString(Charsets.UTF_8))
-            unreadable = false
-        }.onFailure { unreadable = true; table = null }
+            fileTable = if (mv.mns.ngo.data.Xlsx.isXlsx(bytes)) mv.mns.ngo.data.Xlsx.read(bytes) else mv.mns.ngo.data.Table.parse(bytes.toString(Charsets.UTF_8))
+            fileName = uri.lastPathSegment?.substringAfterLast('/') ?: ""
+            table = null
+            status = R.string.import_file_chosen
+        }.onFailure { fileTable = null; fileName = null; status = R.string.import_file_unreadable }
     }
     val a = s.account(account)
     val check = table?.let { mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName) }
+    val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { FinanceHeading(stringResource(R.string.finance_import)) }) {
-        notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
-        Text(stringResource(R.string.finance_import_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
+        Text(stringResource(R.string.finance_import_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        SectionTitle(stringResource(R.string.import_prepare_heading))
+        Text(stringResource(R.string.finance_import_columns), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        Text(stringResource(R.string.finance_import_rows), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        OutlinedButton(onClick = {
+            clipboard.setText(androidx.compose.ui.text.AnnotatedString(mv.mns.ngo.data.Table.line(IMPORT_COLUMNS)))
+            status = R.string.import_columns_copied
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_copy_columns)) }
+
+        SectionTitle(stringResource(R.string.import_add_heading))
         Section {
-            DropDownChoice(stringResource(R.string.finance_import_account), s.openAccounts.map { it.id to it.name }, account, !busy) { account = it }
+            DropDownChoice(stringResource(R.string.finance_account_open_label), s.openAccounts.map { it.id to it.name }, account, !busy) { account = it; table = null }
         }
-        Button(onClick = { chooseFile.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.finance_import_choose))
+        if (fileName == null) {
+            Button(onClick = { chooseFile.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_choose_file)) }
+            TextInput(pasted, { pasted = it; table = null }, stringResource(R.string.import_paste), kind = InputKind.Lines,
+                help = stringResource(R.string.import_paste_help), enabled = !busy)
+        } else {
+            Text(stringResource(R.string.import_file_name, fileName.orEmpty()), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+            TextButton(onClick = { fileName = null; fileTable = null; table = null; status = null }, enabled = !busy,
+                modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.import_remove_file)) }
         }
-        if (unreadable) StatusText(stringResource(R.string.import_file_unreadable), isError = true, Modifier.padding(horizontal = 4.dp))
+        status?.let { StatusText(stringResource(it), isError = it == R.string.import_file_unreadable, paragraph) }
+        Button(onClick = { status = null; table = fileTable ?: mv.mns.ngo.data.Table.parse(pasted) },
+            enabled = !busy && (fileTable != null || pasted.isNotBlank()),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_check)) }
+
         check?.let { c ->
+            SectionTitle(stringResource(R.string.import_check_heading))
             if (c.missing.isNotEmpty()) {
-                StatusText(stringResource(R.string.finance_import_missing, c.missing.joinToString(", ")), isError = true, Modifier.padding(horizontal = 4.dp))
+                StatusText(stringResource(R.string.finance_import_missing, c.missing.joinToString(", ")), isError = true, paragraph)
             } else {
                 val cur = a?.currency.orEmpty()
                 val inTotal = c.ready.filter { it.entry.type != FinanceEntry.OUT }.sumOf { it.entry.amount }
                 val outTotal = c.ready.filter { it.entry.type == FinanceEntry.OUT }.sumOf { it.entry.amount }
                 StatusText(stringResource(R.string.finance_import_ready, c.ready.size, "${Money.shown(inTotal)} $cur".trim(), "${Money.shown(outTotal)} $cur".trim()),
-                    isError = false, Modifier.padding(horizontal = 4.dp))
-                if (c.problems.isNotEmpty()) StatusText(stringResource(R.string.finance_import_problems, c.problems.joinToString(", ")), isError = true,
-                    Modifier.padding(horizontal = 4.dp))
+                    isError = false, paragraph)
+                if (c.problems.isNotEmpty()) StatusText(stringResource(R.string.finance_import_problems, c.problems.joinToString(", ")), isError = true, paragraph)
                 c.opening?.let { (amount, day) ->
                     Section {
                         CheckRow(stringResource(R.string.finance_import_opening, "${Money.shown(amount)} $cur".trim(), mv.mns.ngo.ui.Dates.shown(day)),
@@ -338,3 +386,6 @@ internal fun FinanceImportPage(
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_back)) }
     }
 }
+
+/** The column names the import reads best, to copy into a spreadsheet's first row. */
+private val IMPORT_COLUMNS = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Reference")

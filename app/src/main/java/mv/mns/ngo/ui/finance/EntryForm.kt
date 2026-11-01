@@ -28,6 +28,7 @@ import mv.mns.ngo.data.Budget
 import mv.mns.ngo.data.Contact
 import mv.mns.ngo.data.EntryLine
 import mv.mns.ngo.data.FinanceEntry
+import mv.mns.ngo.data.FinanceMath
 import mv.mns.ngo.data.FinanceSettings
 import mv.mns.ngo.data.Money
 import mv.mns.ngo.ui.ChoiceButton
@@ -62,6 +63,8 @@ internal fun EntryForm(
     purposes: List<String>,
     /** Open budgets: a line can be linked to one, and to one of its lines. */
     budgets: List<Budget>,
+    /** Every entry, so a payment linked to a budget says what it leaves there. */
+    all: List<FinanceEntry>,
     busy: Boolean,
     notice: Notice?,
     newContactId: () -> String,
@@ -185,10 +188,24 @@ internal fun EntryForm(
                     ChoiceButton(stringResource(R.string.finance_purpose), line.purpose.ifBlank { stringResource(R.string.finance_purpose_none) },
                         !busy, error = null) { picking = PICK_PURPOSE + index }
                     budgets.firstOrNull { it.id == line.budget }?.let { b ->
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        DropDownChoice(stringResource(R.string.finance_budget_line), listOf("" to stringResource(R.string.finance_budget_line_none)) +
-                            b.lines.map { l -> l.id to l.name }, line.budgetLine, !busy) { chosen ->
-                            lines = lines.mapIndexed { i, l -> if (i == index) l.copy(budgetLine = chosen) else l }
+                        if (b.lines.isNotEmpty()) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DropDownChoice(stringResource(R.string.finance_budget_line), listOf("" to stringResource(R.string.finance_budget_line_none)) +
+                                b.lines.map { l -> l.id to l.name }, line.budgetLine, !busy) { chosen ->
+                                lines = lines.mapIndexed { i, l -> if (i == index) l.copy(budgetLine = chosen) else l }
+                            }
+                        }
+                        // What the payment leaves in its line (or the budget), said while recording; going over is a warning, never a block.
+                        if (type == FinanceEntry.OUT) {
+                            val lineId = line.budgetLine.takeIf { it.isNotEmpty() && b.lines.any { l -> l.id == it } }
+                            val planned = lineId?.let { b.planned(it) } ?: b.total
+                            val here = lines.take(index + 1).filter { it.budget == b.id && (lineId == null || it.budgetLine == lineId) }
+                                .sumOf { Money.parse(it.amount) ?: 0L }
+                            val left = planned - FinanceMath.spentExcept(b, lineId, all, start.id) - here
+                            val what = lineId?.let { id -> b.lines.first { it.id == id }.name } ?: b.name
+                            StatusText(if (left >= 0) stringResource(R.string.finance_left_after, what, Money.shown(left))
+                                else stringResource(R.string.finance_over_after, what, Money.shown(-left)), isError = left < 0,
+                                Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                         }
                     }
                 }

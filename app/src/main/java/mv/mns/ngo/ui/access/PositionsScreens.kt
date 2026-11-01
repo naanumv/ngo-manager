@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.data.Permission
+import mv.mns.ngo.data.PermissionArea
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.InputFocus
@@ -149,16 +150,22 @@ fun PositionEditScreen(
             }
         }
         SectionTitle(stringResource(R.string.position_permissions_heading))
-        PermissionChecks(chosen, enabled = !busy) { chosen = it }
-        // Meeting roles are decided by each group; these only fill in a group's set-up when the position is added to it.
-        SectionTitle(stringResource(R.string.position_meetings_heading))
-        Section {
-            CheckRow(stringResource(R.string.position_chairs), null, chairs, !busy) { chairs = it }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CheckRow(stringResource(R.string.position_plans), null, plans, !busy) { plans = it }
-        }
-        Text(stringResource(R.string.position_meetings_help), style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+        // The usual meeting roles sit in the Meetings group, beside the meeting permissions they go with.
+        // They give no access: they only fill in a group's set-up when the position is added to it.
+        val roles = listOfNotNull(
+            stringResource(R.string.position_chairs).takeIf { chairs },
+            stringResource(R.string.position_plans).takeIf { plans }
+        ).joinToString(", ").replaceFirstChar { it.lowercase() }
+        PermissionChecks(chosen, enabled = !busy,
+            areaExtras = mapOf(PermissionArea.Meetings to {
+                CheckRow(stringResource(R.string.position_chairs), null, chairs, !busy) { chairs = it }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.position_plans), null, plans, !busy) { plans = it }
+                Text(stringResource(R.string.position_meetings_help), style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+            }),
+            areaSummary = mapOf(PermissionArea.Meetings to roles)
+        ) { chosen = it }
         if (existing != null && peopleInIt > 0) {
             // Said plainly: saving changes what these people can do, straight away.
             Text(pluralStringResource(R.plurals.position_reaches, peopleInIt, peopleInIt), style = MaterialTheme.typography.bodyLarge,

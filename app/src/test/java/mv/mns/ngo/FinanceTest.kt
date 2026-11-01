@@ -112,7 +112,7 @@ class FinanceTest {
         assertEquals(45000L, FinanceSource.write(e)["amount"])
         val s = FinanceSettings(accounts = listOf(main, second.copy(currency = "USD", closed = true)), incomeKinds = listOf("Zakat"),
             spendingKinds = listOf("Ramadan iftar"), hiddenKinds = listOf("@grant"), approveOut = ApprovalRule(true, 50000, 2),
-            approveIn = ApprovalRule(true), notOwn = false)
+            approveIn = ApprovalRule(true), notOwn = false, importOn = true)
         assertEquals(s, FinanceSource.readSettings(FinanceSource.writeSettings(s)))
         assertTrue("@grant" !in s.offeredIncomeKinds && "Zakat" in s.offeredIncomeKinds)
         assertEquals(listOf(main), s.openAccounts)
@@ -167,6 +167,45 @@ class FinanceTest {
         assertEquals(48000L, FinanceMath.spent(camp, entries))
         val back = FinanceSource.readBudget("b1", FinanceSource.writeBudget(camp))
         assertEquals(camp, back)
+    }
+
+    @Test
+    fun aBudgetCanBeOneTotal_withQuartersAndTheMeetingThatApprovedIt() {
+        // Running costs: one amount set aside, no lines (owner, 2026-11-01).
+        val running = Budget("b2", "Running costs 2026", Budget.ANNUAL, from = "2026-01-01", amount = 6_000_000,
+            decision = "Executive committee 2026/01, 9 Jan 2026: Budget passed", decisionMeeting = "m1",
+            quarters = listOf(1_500_000, 1_500_000, 1_500_000, 1_500_000))
+        assertEquals(6_000_000L, running.total)
+        assertEquals("2026", running.year)
+        assertEquals(running, FinanceSource.readBudget("b2", FinanceSource.writeBudget(running)))
+        // With lines, the lines are the plan; moves between them leave the whole unchanged.
+        val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Food", amount = 100000), BudgetLine("travel", "Travel", amount = 50000)),
+            moves = listOf(BudgetMove("travel", "food", 20000, "", "", "")), amount = 999)
+        assertEquals(150000L, camp.total)
+        // Payments for it, without the one being changed, so the form never counts it twice.
+        val pay = FinanceEntry("p1", FinanceEntry.OUT, "2026-02-01", "main", listOf(EntryLine(400000, "@admin", "Running costs 2026", "b2", "")))
+        assertEquals(400000L, FinanceMath.spentExcept(running, null, listOf(pay), ""))
+        assertEquals(0L, FinanceMath.spentExcept(running, null, listOf(pay), "p1"))
+    }
+
+    @Test
+    fun pastPaymentsAreLinkedToABudget_toTheLineOfTheirKind_changingNothingElse() {
+        val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Food", "@meals", amount = 100000), BudgetLine("travel", "Travel", "@travel")))
+        val old = FinanceEntry("o1", FinanceEntry.OUT, "2025-03-01", "main", listOf(EntryLine(5000, "@meals"), EntryLine(3000, "@supplies")),
+            approvals = listOf("p@x.mv"), approvedBy = listOf("President"), imported = true)
+        val linked = FinanceMath.linked(old, camp, null)!!
+        assertEquals(listOf("food", ""), linked.lines.map { it.budgetLine })
+        assertEquals(listOf("b1", "b1"), linked.lines.map { it.budget })
+        assertEquals(old.lines.map { it.amount to it.kind }, linked.lines.map { it.amount to it.kind })
+        assertEquals(old.approvals, linked.approvals)
+        // One line chosen for all; money in is never linked; too many parts are linked one by one.
+        assertEquals(listOf("travel", "travel"), FinanceMath.linked(old, camp, "travel")!!.lines.map { it.budgetLine })
+        assertNull(FinanceMath.linked(old.copy(type = FinanceEntry.IN), camp, null))
+        assertNull(FinanceMath.linked(old.copy(lines = List(7) { EntryLine(100, "@meals") }), camp, null))
+        // The filter finds payments not linked to any budget yet.
+        val filter = EntryFilter(period = EntryFilter.PERIOD_ALL, budget = EntryFilter.NO_BUDGET)
+        assertEquals(listOf("o1"), filter.apply(listOf(old, linked.copy(id = "o2")), "2026-11-01").map { it.id })
+        assertEquals(listOf("o2"), filter.copy(budget = "b1").apply(listOf(old, linked.copy(id = "o2")), "2026-11-01").map { it.id })
     }
 
     @Test

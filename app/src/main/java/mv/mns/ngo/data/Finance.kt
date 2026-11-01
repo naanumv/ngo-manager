@@ -92,7 +92,9 @@ data class FinanceSettings(
     val advancesOn: Boolean = false,
     val claimsOn: Boolean = false,
     /** When a request needs approval (always, unless from an amount upwards only). */
-    val approveRequest: ApprovalRule = ApprovalRule(on = true)
+    val approveRequest: ApprovalRule = ApprovalRule(on = true),
+    /** Importing past entries from a file is offered (like the members and activities imports). */
+    val importOn: Boolean = false
 ) {
     /** Any way of asking for money is on. */
     val asking: Boolean get() = requestsOn || advancesOn || claimsOn
@@ -143,8 +145,11 @@ data class BudgetMove(val from: String, val to: String, val amount: Long, val re
 
 /**
  * A budget: for the year (the organisation's running costs) or for an event or project. Planned
- * line by line; spending is linked to its lines when recorded, so each line shows what is left.
- * [decision]: the meeting decision that passed it, in words, when there is one.
+ * as one total ([amount], common for running costs) or line by line; spending is linked to the
+ * budget (and its line) when recorded, so it shows what is left.
+ * [decision]: the meeting decision that passed it, in words; [decisionMeeting] the shared meeting
+ * it came from, when chosen from one, so it opens from the budget.
+ * [quarters]: what is planned for each quarter of its year (four amounts, or none), for plans.
  */
 data class Budget(
     val id: String,
@@ -156,13 +161,20 @@ data class Budget(
     val moves: List<BudgetMove> = emptyList(),
     val decision: String = "",
     val note: String = "",
-    val closed: Boolean = false
+    val closed: Boolean = false,
+    val amount: Long = 0,
+    val decisionMeeting: String = "",
+    val quarters: List<Long> = emptyList()
 ) {
     /** A line's plan after the moves in and out of it. */
     fun planned(lineId: String): Long = (lines.firstOrNull { it.id == lineId }?.planned ?: 0) +
         moves.filter { it.to == lineId }.sumOf { it.amount } - moves.filter { it.from == lineId }.sumOf { it.amount }
 
-    val total: Long get() = lines.sumOf { it.planned }
+    /** The whole plan: the lines when it has them (moves between lines leave it unchanged), else the one total. */
+    val total: Long get() = if (lines.isEmpty()) amount else lines.sumOf { it.planned }
+
+    /** The year the budget belongs to: the year it starts. */
+    val year: String get() = from.take(4)
 
     companion object {
         const val ANNUAL = "annual"
@@ -375,6 +387,30 @@ object FinanceMath {
 
     /** Spent on [budget] altogether, its lines and anything linked to it without a line. */
     fun spent(budget: Budget, entries: List<FinanceEntry>): Long = linesOf(entries) { it.budget == budget.id }
+
+    /**
+     * Spent on [budget], or on its [lineId] when given, leaving out [except] (an entry being
+     * changed, so it is not counted twice while the form shows what it leaves).
+     */
+    fun spentExcept(budget: Budget, lineId: String?, entries: List<FinanceEntry>, except: String): Long =
+        linesOf(entries.filter { except.isEmpty() || it.id != except }) { it.budget == budget.id && (lineId == null || it.budgetLine == lineId) }
+
+    /** Payments split into more parts than this are linked one by one (the rules check each part's amount and kind). */
+    const val MOST_LINES_TO_LINK = 6
+
+    /**
+     * [entry] with every part linked to [budget]: to [lineId], or when it is null to the line of
+     * the part's kind (none when the budget has no such line). Only payments and money given back
+     * are linked; anything else, or one split into too many parts, gives null.
+     */
+    fun linked(entry: FinanceEntry, budget: Budget, lineId: String?): FinanceEntry? {
+        if (entry.type != FinanceEntry.OUT && entry.type != FinanceEntry.REFUND) return null
+        if (entry.lines.size > MOST_LINES_TO_LINK) return null
+        return entry.copy(lines = entry.lines.map { l ->
+            l.copy(purpose = budget.name, budget = budget.id,
+                budgetLine = lineId ?: budget.lines.firstOrNull { it.kind.isNotEmpty() && it.kind == l.kind }?.id.orEmpty())
+        })
+    }
 
     private fun linesOf(entries: List<FinanceEntry>, belongs: (EntryLine) -> Boolean): Long =
         entries.filter { it.status == FinanceEntry.APPROVED && (it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND) }
@@ -661,6 +697,21 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /**
+     * Links past payments to a budget several at a time (owner, 2026-11-01: budgets entered
+     * afterwards from the annual reports). Only each part's event or project, budget and line
+     * change; amounts, kinds and approvals stay as they are. One history entry.
+     */
+    suspend fun linkToBudget(orgId: String, linked: List<FinanceEntry>, budget: Budget, actor: Actor): ActionResult = attempt(orgId, actor) {
+        linked.chunked(400).forEach { chunk ->
+            db.batch().apply {
+                chunk.forEach { e -> update(entries(orgId).document(e.id), mapOf("lines" to write(e)["lines"]) + stamp(actor)) }
+            }.commit().await()
+        }
+        history(orgId).set(historyEntry(actor, "member", "finance.linked", linked.size.toString(), listOf(budget.name))).await()
+        ActionResult.Done
+    }
+
     /** Changes a contact's name, detail or place (entries keep the name they were recorded with). */
     suspend fun saveContact(orgId: String, contact: Contact, actor: Actor): ActionResult = attempt(orgId, actor) {
         contacts(orgId).document(contact.id).set(mapOf("name" to contact.name.trim(), "detail" to contact.detail.trim(),
@@ -744,8 +795,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 "people" to it.people, "days" to it.days, "each" to it.each) },
             "moves" to b.moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to it.reason, "by" to it.by, "date" to it.date) },
             // The whole plan, kept flat for anyone reading the database directly.
-            "total" to b.total,
-            "decision" to b.decision, "note" to b.note, "closed" to b.closed
+            "total" to b.total, "amount" to b.amount, "quarters" to b.quarters,
+            "decision" to b.decision, "decisionMeeting" to b.decisionMeeting, "note" to b.note, "closed" to b.closed
         )
 
         fun readBudget(id: String, d: Map<String, Any?>): Budget {
@@ -756,7 +807,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 lines = maps("lines").map { BudgetLine(text(it, "id"), text(it, "name"), text(it, "kind"), long(it["amount"]),
                     long(it["people"]).toInt(), long(it["days"]).toInt(), long(it["each"])) },
                 moves = maps("moves").map { BudgetMove(text(it, "from"), text(it, "to"), long(it["amount"]), text(it, "reason"), text(it, "by"), text(it, "date")) },
-                decision = d["decision"] as? String ?: "", note = d["note"] as? String ?: "", closed = d["closed"] == true)
+                decision = d["decision"] as? String ?: "", note = d["note"] as? String ?: "", closed = d["closed"] == true,
+                amount = long(d["amount"]), decisionMeeting = d["decisionMeeting"] as? String ?: "",
+                quarters = (d["quarters"] as? List<*>).orEmpty().map { long(it) }.takeIf { it.size == 4 }.orEmpty())
         }
 
         private fun writeRule(r: ApprovalRule) = mapOf("on" to r.on, "from" to r.from, "needed" to r.needed)
@@ -775,7 +828,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 FinanceEntry.TRANSFER to writeRule(s.approveTransfer), FinanceEntry.REFUND to writeRule(s.approveIn)),
             "notOwn" to s.notOwn,
             "requestsOn" to s.requestsOn, "advancesOn" to s.advancesOn, "claimsOn" to s.claimsOn,
-            "approveRequest" to writeRule(s.approveRequest)
+            "approveRequest" to writeRule(s.approveRequest), "importOn" to s.importOn
         )
 
         fun readSettings(doc: DocumentSnapshot): FinanceSettings = readSettings(doc.data.orEmpty())
@@ -795,7 +848,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 approveTransfer = readRule(approve?.get(FinanceEntry.TRANSFER)),
                 notOwn = d["notOwn"] != false,
                 requestsOn = d["requestsOn"] == true, advancesOn = d["advancesOn"] == true, claimsOn = d["claimsOn"] == true,
-                approveRequest = (d["approveRequest"] as? Map<*, *>)?.let { readRule(it) } ?: ApprovalRule(on = true)
+                approveRequest = (d["approveRequest"] as? Map<*, *>)?.let { readRule(it) } ?: ApprovalRule(on = true),
+                importOn = d["importOn"] == true
             )
         }
     }

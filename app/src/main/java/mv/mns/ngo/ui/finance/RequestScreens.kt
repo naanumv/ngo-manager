@@ -117,10 +117,13 @@ internal fun RequestPage(
     onReturnAdvance: () -> Unit,
     onClose: () -> Unit,
     onEntry: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** The budgets, so a request waiting for approval says what is left in its budget. */
+    budgets: List<mv.mns.ngo.data.Budget> = emptyList()
 ) {
     var removing by remember { mutableStateOf(false) }
     fun money(v: Long) = "${Money.shown(v)} $currency".trim()
+    val budgetLines = if (r.status == FinanceEntry.WAITING) budgetStates(r.lines, budgets, all) else emptyList()
     val linked = FinanceMath.sorted(all.filter { it.request == r.id })
     val paid = FinanceMath.paid(r, all)
     val held = FinanceMath.held(r, all)
@@ -136,6 +139,7 @@ internal fun RequestPage(
         }
         if (r.contactName.isNotBlank() && r.kind == MoneyRequest.REQUEST) add(ClassicRow.Line("to", stringResource(R.string.finance_request_pay_to, r.contactName)))
         if (r.note.isNotBlank()) add(ClassicRow.Line("note", r.note))
+        budgetLines.forEachIndexed { index, words -> add(ClassicRow.Line("budget-$index", words)) }
         if (canApprove) {
             add(ClassicRow.Action("approve", stringResource(R.string.finance_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
             add(ClassicRow.Action("not-approve", stringResource(R.string.finance_not_approve), enabled = !busy, onClick = onNotApprove))

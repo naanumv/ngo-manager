@@ -1232,7 +1232,7 @@ private fun sharedDetail(m: SharedMeeting): String = listOfNotNull(
  * group; before, when and where and who came, with the decisions and minutes to follow.
  */
 @Composable
-private fun SharedMeetingPage(m: SharedMeeting, onBack: () -> Unit) {
+internal fun SharedMeetingPage(m: SharedMeeting, onBack: () -> Unit) {
     if (m.approved && m.minutes.isNotEmpty()) {
         MinutesPage(stringResource(R.string.meeting_heading, m.groupName), m.minutes, null, onBack)
         return

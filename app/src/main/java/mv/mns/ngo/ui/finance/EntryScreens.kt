@@ -45,7 +45,9 @@ data class EntryFilter(
     val type: String = "",
     val kind: String = "",
     val contact: String = "",
-    val status: String = ""
+    val status: String = "",
+    /** A budget's id, [NO_BUDGET] for entries linked to none (to link past payments), or any. */
+    val budget: String = ""
 ) {
     /** The entries that meet every condition, newest first; [today] decides the periods. */
     fun apply(all: List<FinanceEntry>, today: String): List<FinanceEntry> {
@@ -56,7 +58,8 @@ data class EntryFilter(
                 (type.isEmpty() || e.type == type) &&
                 (kind.isEmpty() || e.lines.any { it.kind == kind }) &&
                 (contact.isEmpty() || e.contact == contact) &&
-                (status.isEmpty() || e.status == status)
+                (status.isEmpty() || e.status == status) &&
+                (budget.isEmpty() || (budget == NO_BUDGET && e.lines.none { it.budget.isNotEmpty() }) || e.lines.any { it.budget == budget })
         })
     }
 
@@ -77,6 +80,7 @@ data class EntryFilter(
     }
 
     companion object {
+        const val NO_BUDGET = "-"
         const val PERIOD_MONTH = "month"
         const val PERIOD_LAST_MONTH = "last_month"
         const val PERIOD_YEAR = "year"
@@ -97,7 +101,11 @@ internal fun EntriesPage(
     onEntry: (String) -> Unit,
     onBack: () -> Unit,
     /** These entries as text to read, copy or share (a statement for a person, a sponsor, a month). */
-    onShare: () -> Unit = {}
+    onShare: () -> Unit = {},
+    budgets: List<mv.mns.ngo.data.Budget> = emptyList(),
+    /** Linking the payments shown to a budget, for those who manage budgets (null: not offered). */
+    onLink: (() -> Unit)? = null,
+    notice: Notice? = null
 ) {
     val today = Conditions.today()
     val shown = filter.apply(all, today)
@@ -106,6 +114,7 @@ internal fun EntriesPage(
     val kinds = (s.offeredSpendingKinds + s.offeredIncomeKinds + all.flatMap { e -> e.lines.map { it.kind } }).filter { it.isNotEmpty() }.distinct()
     val used = all.map { it.contact }.toSet()
     val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         add(ClassicRow.Choice("f-period", stringResource(R.string.finance_filter_period), listOf(
             EntryFilter.PERIOD_MONTH to stringResource(R.string.finance_period_month),
             EntryFilter.PERIOD_LAST_MONTH to stringResource(R.string.finance_period_last_month),
@@ -128,6 +137,9 @@ internal fun EntriesPage(
             FinanceEntry.WAITING to stringResource(R.string.finance_status_waiting),
             FinanceEntry.NOT_APPROVED to stringResource(R.string.finance_status_not_approved),
             FinanceEntry.APPROVED to stringResource(R.string.finance_status_approved)), filter.status) { onFilter(filter.copy(status = it)) })
+        if (budgets.isNotEmpty()) add(ClassicRow.Choice("f-budget", stringResource(R.string.finance_filter_budget),
+            listOf("" to any, EntryFilter.NO_BUDGET to stringResource(R.string.finance_filter_no_budget)) + budgets.map { it.id to it.name },
+            filter.budget) { onFilter(filter.copy(budget = it)) })
         // Said as the list changes, so a changed condition is heard at once.
         val (from, to) = filter.range(today)
         add(ClassicRow.Line("found", listOf(
@@ -135,6 +147,9 @@ internal fun EntriesPage(
             stringResource(R.string.finance_found_totals, amounts(FinanceMath.income(shown, s.accounts, from, to)),
                 amounts(FinanceMath.spending(shown, s.accounts, from, to)))).joinToString(" "), live = true))
         if (shown.isNotEmpty()) add(ClassicRow.Action("share", stringResource(R.string.finance_entries_share), onClick = onShare))
+        if (onLink != null && budgets.isNotEmpty() && shown.any { it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND }) {
+            add(ClassicRow.Action("link", stringResource(R.string.finance_link_entries), onClick = onLink))
+        }
         shown.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, stringResource(R.string.org_open)) { onEntry(e.id) }) }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
@@ -160,10 +175,13 @@ internal fun EntryPage(
     onRefund: (() -> Unit)?,
     onRemove: () -> Unit,
     onBack: () -> Unit,
-    onReceipt: (() -> Unit)? = null
+    onReceipt: (() -> Unit)? = null,
+    /** The budgets, so a payment waiting for approval says what is left in its budget. */
+    budgets: List<mv.mns.ngo.data.Budget> = emptyList()
 ) {
     var removing by remember { mutableStateOf(false) }
     val currency = s.account(e.account)?.currency.orEmpty()
+    val budgetLines = if (e.status == FinanceEntry.WAITING) budgetStates(e.lines, budgets, all, except = e.id) else emptyList()
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
@@ -178,6 +196,7 @@ internal fun EntryPage(
                 else stringResource(R.string.finance_status_waiting)
             else -> statusWords(e).orEmpty()
         }, error = e.status == FinanceEntry.NOT_APPROVED))
+        budgetLines.forEachIndexed { index, words -> add(ClassicRow.Line("budget-$index", words)) }
         if (canApprove) {
             add(ClassicRow.Action("approve", stringResource(R.string.finance_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
             add(ClassicRow.Action("not-approve", stringResource(R.string.finance_not_approve), enabled = !busy, onClick = onNotApprove))
