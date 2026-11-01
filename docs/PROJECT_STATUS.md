@@ -748,6 +748,9 @@ Working name "NGO Manager"; the final visible name is still open.
      - The entry form as easy and flexible as the member and activity forms.
      - Notifications (Render + FCM, agreed earlier) are the next phase after this build: a
        request waiting for approval, approved or not approved, an entry waiting.
+     - Positions (owner, 2026-11-01): "Usually chairs" and "Usually takes the minutes/plans" are
+       shown after all the permission groups; show them inside the Meetings group, since they are
+       about meetings (they mark the usual role; they give no access).
      Later (owner, 2026-11-01): things the organisation owns or was given (t-shirts, banner,
        microphone, camera, donated phones or laptops): how many, where, who holds how many, the
        giver's conditions (only for office work, may be given to members, not to be sold), and
