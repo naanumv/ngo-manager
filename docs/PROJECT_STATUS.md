@@ -738,6 +738,16 @@ Working name "NGO Manager"; the final visible name is still open.
        - Past budgets: the owner will enter 2025 (and maybe 2024) budgets from the annual reports;
          link existing entries (also brought-in ones) to a budget several at a time, e.g. from a
          filtered list of entries.
+     - Fixed on next-build (owner's report, 2026-11-01): "Ask for money" showed for people with
+       Record money; only the "Ask for money" permission gives it now (app and rules, tested).
+       Those who see finance still see requests and their status; only approvers approve.
+     - Finance home: the record buttons say what they do ("Record money out", "Record money in",
+       "Record a transfer"), not read as filters.
+     - Bringing in entries like the members and activities imports: named "Import", offered as
+       the set-up allows, with the same step-by-step instructions screen.
+     - The entry form as easy and flexible as the member and activity forms.
+     - Notifications (Render + FCM, agreed earlier) are the next phase after this build: a
+       request waiting for approval, approved or not approved, an entry waiting.
      Later (owner, 2026-11-01): things the organisation owns or was given (t-shirts, banner,
        microphone, camera, donated phones or laptops): how many, where, who holds how many, the
        giver's conditions (only for office work, may be given to members, not to be sold), and

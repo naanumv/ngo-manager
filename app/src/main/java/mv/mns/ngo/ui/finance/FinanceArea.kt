@@ -93,7 +93,8 @@ fun FinanceArea(
     val canSetUp = membership.can(Permission.SetUpFinance.id)
     val canBudget = membership.can(Permission.ManageBudgets.id)
     val canView = membership.can(Permission.ViewFinance.id)
-    val canAsk = membership.can(Permission.AskForMoney.id) || canRecord
+    // Asking is its own permission (owner, 2026-11-01): recording money does not include it.
+    val canAsk = membership.can(Permission.AskForMoney.id)
     var requests by remember { mutableStateOf<List<MoneyRequest>>(emptyList()) }
     var budgets by remember { mutableStateOf<List<Budget>>(emptyList()) }
     var settings by remember { mutableStateOf<FinanceSettings?>(null) }

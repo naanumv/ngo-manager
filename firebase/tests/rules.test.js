@@ -806,6 +806,8 @@ describe("finance", () => {
     // Asked in one's own name, waiting; never already approved.
     await assertFails(setDoc(doc(as(member), path), ask(member, { status: "approved" })));
     await assertFails(setDoc(doc(as(member), path), ask(member, { by: treasurer.email })));
+    // Recording money does not include asking for it.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/requests/r2`), ask(treasurer)));
     await assertSucceeds(setDoc(doc(as(member), path), ask(member)));
     await assertSucceeds(getDoc(doc(as(member), path)));
     await assertFails(getDocs(collection(as(member), `organizations/${ORG}/finance`)));

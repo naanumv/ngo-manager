@@ -623,7 +623,7 @@ service cloud.firestore {
             && can(org, 'finance.approve');
         }
         function asks() {
-          return can(org, 'finance.request') || can(org, 'finance.record');
+          return can(org, 'finance.request');
         }
         // Which change it is comes first (cheap), so the rules never evaluate too much at once.
         function changing() {
