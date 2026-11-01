@@ -735,6 +735,16 @@ service cloud.firestore {
 
     // ---- Who may sign in at all ---------------------------------------------------------------
 
+    // This person's phones for notifications (owner, 2026-11-01): only they may read or change it.
+    // The MNS bot reads it with its own read-only key to send them their notifications.
+    match /pushDevices/{email} {
+      allow read, delete: if confirmed() && email == myEmail();
+      allow create, update: if confirmed() && email == myEmail()
+        && request.resource.data.keys().hasOnly(['tokens'])
+        && request.resource.data.tokens is map
+        && request.resource.data.tokens.size() <= 10;
+    }
+
     // signIn/{key}: which organisations added an email, keyed by a fingerprint of the email, and
     // whether it is a platform admin. Asked about before signing in, one email at a time; never
     // listed, never deleted. Access managers only add their own organisation ([by]); only platform

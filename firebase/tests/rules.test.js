@@ -978,3 +978,27 @@ describe("history and personal settings", () => {
     await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}`), { features: ["people", "activities"] }));
   });
 });
+
+describe("phones for notifications", () => {
+  const phone = { tokens: { abc: { token: "fcm-token-1", updatedAt: serverTimestamp() } } };
+
+  it("each person keeps only their own phones", async () => {
+    await assertSucceeds(setDoc(doc(as(member), `pushDevices/${member.email}`), phone, { merge: true }));
+    await assertSucceeds(getDoc(doc(as(member), `pushDevices/${member.email}`)));
+    await assertSucceeds(deleteDoc(doc(as(member), `pushDevices/${member.email}`)));
+  });
+
+  it("nobody reads or changes someone else's phones, not even an owner", async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), `pushDevices/${member.email}`), { tokens: {} });
+    });
+    await assertFails(getDoc(doc(as(owner), `pushDevices/${member.email}`)));
+    await assertFails(setDoc(doc(as(owner), `pushDevices/${member.email}`), phone, { merge: true }));
+    await assertFails(setDoc(doc(as(unconfirmed), `pushDevices/${member.email}`), phone, { merge: true }));
+  });
+
+  it("only phone addresses are kept there", async () => {
+    await assertFails(setDoc(doc(as(member), `pushDevices/${member.email}`), { ...phone, note: "x" }));
+    await assertFails(setDoc(doc(as(member), `pushDevices/${member.email}`), { tokens: "not a list of phones" }));
+  });
+});

@@ -42,7 +42,23 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Display.load(this)
+        openTappedOrganisation(intent)
         setContent { NgoTheme { App() } }
+    }
+
+    /** A tapped notification opens its organisation (when the app is already open, too). */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasExtra(Notifications.EXTRA_ORG)) {
+            openTappedOrganisation(intent)
+            // Started afresh (not recreated, which would keep the screen the person was on).
+            startActivity(android.content.Intent(this, MainActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        }
+    }
+
+    private fun openTappedOrganisation(intent: android.content.Intent?) {
+        intent?.getStringExtra(Notifications.EXTRA_ORG)?.takeIf { it.isNotBlank() }?.let { mv.mns.ngo.ui.home.openOnStart(this, it) }
     }
 
     /** Chooses the screen from the sign-in state, and runs each sign-in action with its status. */
@@ -72,6 +88,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val current: SignedInPerson? = person
+        // This phone's address for notifications, kept for whoever is signed in with a confirmed email.
+        androidx.compose.runtime.LaunchedEffect(current?.email, current?.emailConfirmed) {
+            if (current?.emailConfirmed == true) mv.mns.ngo.data.Push.register()
+        }
         when {
             current == null -> WelcomeScreen(versionName = BuildConfig.VERSION_NAME) {
                 SignInSection(

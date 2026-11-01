@@ -283,7 +283,7 @@ fun MeetingsArea(
                     notice = null; form = if (rights.canRecord) FORM_RECORD else FORM_PLAN
                 }) else null,
                 onStart = if (rights.canStart && !meeting.held && !meeting.live && !meeting.notHeld) ({
-                    act(R.string.live_started, { source.changeLive(orgId, group, meeting.id, actor, "meeting.started") { m ->
+                    act(R.string.live_started, { source.changeLive(orgId, group, meeting.id, actor, mv.mns.ngo.data.MeetingsSource.STARTED) { m ->
                         m.copy(live = true, runner = rights.myEmail, runnerName = rights.myName, chair = rights.myName, date = today, time = clockNow())
                     } }) { liveOf = meeting.id }
                 }) else null,

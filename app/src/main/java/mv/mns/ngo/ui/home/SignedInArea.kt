@@ -337,6 +337,11 @@ private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = bu
     if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
 }
 
+/** Home opens [orgId] next time it starts (a tapped notification about that organisation). */
+fun openOnStart(context: Context, orgId: String) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(LAST_OPENED, orgId).apply()
+}
+
 private const val PREFS = "home"
 // Only the organisation's id, so the app reopens it next time; nothing about its members.
 private const val LAST_OPENED = "last_opened_org"

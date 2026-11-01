@@ -146,6 +146,8 @@ class MyOrganisationsSource(private val db: FirebaseFirestore = FirebaseFirestor
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "organisation.asked_feature", feature.id))
             .commit().await()
+        // The platform admins hear of it.
+        Push.tell(orgId, Push.FEATURES)
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))

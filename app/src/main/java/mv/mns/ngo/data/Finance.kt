@@ -600,6 +600,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             set(ref, writeRequest(request) + stamp(actor))
             set(history(orgId), historyEntry(actor, "member", if (isNew) "request.added" else "request.changed", request.about))
         }.commit().await()
+        // The approvers hear of a new request (the bot reads it and decides who).
+        if (isNew && request.status == FinanceEntry.WAITING) Push.tell(orgId, Push.REQUEST, ref.id)
         ActionResult.Done
     }
 
@@ -615,6 +617,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             }
             null
         }.await()
+        Push.tell(orgId, Push.REQUEST, requestId)
         ActionResult.Done
     }
 
@@ -623,6 +626,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             .update(requests(orgId).document(request.id), mapOf("status" to FinanceEntry.NOT_APPROVED, "notApprovedReason" to reason.trim()) + stamp(actor))
             .set(history(orgId), historyEntry(actor, "member", "request.not_approved", request.about, listOfNotNull(reason.trim().ifBlank { null })))
             .commit().await()
+        Push.tell(orgId, Push.REQUEST, request.id)
         ActionResult.Done
     }
 
@@ -679,6 +683,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             set(ref, write(entry) + stamp(actor))
             set(history(orgId), historyEntry(actor, "member", if (isNew) "finance.added" else "finance.changed", about))
         }.commit().await()
+        // Waiting for approval: the approvers hear of it.
+        if (entry.status == FinanceEntry.WAITING) Push.tell(orgId, Push.ENTRY, ref.id)
         ActionResult.Done
     }
 
@@ -711,6 +717,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             }
             null
         }.await()
+        Push.tell(orgId, Push.ENTRY, entryId)
         ActionResult.Done
     }
 
@@ -720,6 +727,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             .update(entries(orgId).document(entryId), mapOf("status" to FinanceEntry.NOT_APPROVED, "notApprovedReason" to reason.trim()) + stamp(actor))
             .set(history(orgId), historyEntry(actor, "member", "finance.not_approved", about, listOfNotNull(reason.trim().ifBlank { null })))
             .commit().await()
+        Push.tell(orgId, Push.ENTRY, entryId)
         ActionResult.Done
     }
 

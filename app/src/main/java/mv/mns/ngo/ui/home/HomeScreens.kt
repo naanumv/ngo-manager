@@ -14,7 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -183,6 +186,7 @@ fun OrganisationHomeScreen(
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
         SignedInAs(person)
         MenuButton(onMenu, focusMenu || itemGone)
+        NotificationsOffer()
         if (!waiting.isNullOrEmpty()) {
             SectionTitle(stringResource(R.string.inbox_heading))
             waiting.forEach { item -> key(item.id) {
@@ -228,6 +232,41 @@ fun OrganisationHomeScreen(
         if (onSwitch != null) {
             OutlinedButton(onClick = onSwitch, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.org_switch))
+            }
+        }
+    }
+}
+
+/**
+ * Asks once, on Home, whether this phone may show notifications (Android 13 and newer): asked
+ * when it is useful and explained first, never as a surprise when the app opens. "Not now" is
+ * remembered on the phone; Settings -> Notifications opens the phone's settings later.
+ */
+@Composable
+private fun NotificationsOffer() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("notifications", android.content.Context.MODE_PRIVATE) }
+    var hidden by remember { mutableStateOf(mv.mns.ngo.Notifications.allowed(context) || prefs.getBoolean("offer_done", false)) }
+    var denied by remember { mutableStateOf(false) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        prefs.edit().putBoolean("offer_done", true).apply()
+        hidden = true
+        denied = !granted
+    }
+    if (denied) StatusText(stringResource(R.string.notify_offer_denied), isError = false)
+    if (hidden || android.os.Build.VERSION.SDK_INT < 33) return
+    SectionTitle(stringResource(R.string.notify_offer_heading))
+    Section {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.notify_offer_text), style = MaterialTheme.typography.bodyLarge)
+            Button(onClick = { ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.notify_offer_turn_on))
+            }
+            OutlinedButton(onClick = { prefs.edit().putBoolean("offer_done", true).apply(); hidden = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.notify_offer_not_now))
             }
         }
     }
@@ -396,6 +435,15 @@ fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null) {
         if (onScrollTest != null) {
             OutlinedButton(onClick = onScrollTest, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.scroll_test_heading))
+            }
+        }
+        SectionTitle(stringResource(R.string.settings_notifications))
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.settings_notifications_help), style = MaterialTheme.typography.bodyLarge)
+                OutlinedButton(onClick = { mv.mns.ngo.Notifications.openSettings(context) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.settings_notifications_open))
+                }
             }
         }
         SectionTitle(stringResource(R.string.language_heading))

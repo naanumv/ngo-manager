@@ -64,11 +64,13 @@ class SelfServiceSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
     /** Sends a suggestion for approval. */
     suspend fun suggest(orgId: String, memberId: String, memberName: String, changes: Map<String, Any>, actor: Actor): ActionResult = try {
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
-        requests(orgId).document().set(mapOf(
+        val ref = requests(orgId).document()
+        ref.set(mapOf(
             "member" to memberId, "memberName" to memberName, "email" to actor.email,
             "changes" to changes, "status" to ChangeRequest.WAITING,
             "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
         )).await()
+        Push.tell(orgId, Push.CHANGE, ref.id)
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
@@ -123,6 +125,7 @@ class SelfServiceSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
                 db.collection("organizations/$orgId/auditLog").document()
                     .set(historyEntry(actor, "member", "member.request_rejected", person.name, listOf("@request:${request.email}"))).await()
             }
+            Push.tell(orgId, Push.CHANGE, request.id)
             ActionResult.Done
         } catch (error: Exception) {
             ActionResult.Problem(messageForDatabaseError(error))

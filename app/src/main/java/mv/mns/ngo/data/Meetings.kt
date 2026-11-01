@@ -442,6 +442,11 @@ data class SharedMeeting(
 
 /** A group's meetings, newest first, and recording, approving and correcting them; see [Meeting]. */
 class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    companion object {
+        /** The history action of starting a live meeting; the group's people are notified of it. */
+        const val STARTED = "meeting.started"
+    }
+
 
     private fun meetings(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/meetings")
 
@@ -493,6 +498,8 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         if (meeting.sharedWithEveryone) batch.set(shared(orgId).document(meeting.id), writeShared(outside) + stamp(actor))
         else if (!isNew) batch.delete(shared(orgId).document(meeting.id))
         batch.commit().await()
+        // A meeting planned straight away (not held yet): the group's people hear of it.
+        if (isNew && !meeting.held) Push.tell(orgId, Push.MEETING, group.id, meeting.id)
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
@@ -556,6 +563,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             if (action != null) tx.set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", action, group.name, listOf(after.date)))
         }.await()
+        if (action == STARTED) Push.tell(orgId, Push.MEETING, group.id, meetingId)
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
@@ -655,6 +663,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "meeting.announced", group.name, listOf(meeting.date)))
             .commit().await()
+        Push.tell(orgId, Push.MEETING, group.id, meeting.id)
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))

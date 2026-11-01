@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Notifications (approvals waiting, meetings planned). Android 13+ asks the person once, only
+         when they choose "Turn on notifications" on Home. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- allowBackup is off: organisation data lives in the cloud under its own permissions,
          and must not be copied into phone backups where those permissions do not apply. -->
     <application
@@ -19,6 +23,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Receives notifications from Firebase Cloud Messaging (sent by the MNS bot). -->
+        <service
+            android:name=".NotificationService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="important" />
 
         <!-- Shares an export (Excel or CSV) with another app, such as WhatsApp or email, without any
              storage permission: the other app may read just that file. -->

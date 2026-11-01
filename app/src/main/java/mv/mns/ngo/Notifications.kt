@@ -1,0 +1,142 @@
+package mv.mns.ngo
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.os.Build
+import android.os.LocaleList
+import android.provider.Settings
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.NotificationCompat
+import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
+import mv.mns.ngo.data.FinanceEntry
+import mv.mns.ngo.data.Money
+import mv.mns.ngo.data.Push
+import mv.mns.ngo.ui.Dates
+
+/**
+ * Notifications on this phone. The bot sends only what happened (the kind, the organisation, a
+ * name or an amount); the words are written here, in the language chosen in the app.
+ *
+ * Two kinds, as the owner asked (2026-11-01): Important (sound and vibration: approvals waiting,
+ * answers to one's own entries and requests, meetings planned or started, features asked) and
+ * Updates (quiet: member details to check, answers to suggested changes). Both are Android's own
+ * notification categories, so each person can change or turn off each one in the phone's settings.
+ */
+object Notifications {
+    const val IMPORTANT = "important"
+    const val QUIET = "updates"
+
+    /** The organisation a tapped notification is about; Home opens it. */
+    const val EXTRA_ORG = "org"
+
+    data class Shown(val channel: String, val title: String, val text: String, val org: String, val orgName: String, val key: String)
+
+    /** The words for a message from the bot, or null for a kind this version does not know. */
+    fun words(context: Context, data: Map<String, String>): Shown? {
+        val c = inAppLanguage(context)
+        val org = data["org"].orEmpty()
+        val orgName = data["orgName"].orEmpty()
+        val amount = data["amount"]?.toLongOrNull()?.let { Money.shown(it) }.orEmpty()
+        val who = data["who"].orEmpty()
+        val approved = data["approved"] == "yes"
+        fun shown(channel: String, title: Int, text: String, vararg titleArgs: String) =
+            Shown(channel, c.getString(title, *titleArgs), text, org, orgName, "${data["kind"]}:${data["id"].orEmpty()}")
+        val typeName = when (data["type"]) {
+            FinanceEntry.IN -> c.getString(R.string.finance_money_in)
+            FinanceEntry.TRANSFER -> c.getString(R.string.notify_type_transfer)
+            else -> c.getString(R.string.finance_money_out)
+        }
+        return when (data["kind"]) {
+            "entry_waiting" -> shown(IMPORTANT, R.string.notify_entry_waiting, c.getString(R.string.notify_entry_waiting_text, typeName, amount, who))
+            "entry_decided" -> shown(IMPORTANT, if (approved) R.string.notify_entry_approved else R.string.notify_entry_not_approved,
+                c.getString(R.string.notify_entry_decided_text, typeName, amount))
+            "request_waiting" -> shown(IMPORTANT, R.string.notify_request_waiting,
+                c.getString(R.string.notify_request_waiting_text, who, amount, data["about"].orEmpty()).trimEnd(' ', ':', '.') + ".")
+            "request_decided" -> shown(IMPORTANT, if (approved) R.string.notify_request_approved else R.string.notify_request_not_approved,
+                listOf(amount, data["about"].orEmpty()).filter { it.isNotBlank() }.joinToString(", "))
+            "meeting_announced" -> shown(IMPORTANT, R.string.notify_meeting_announced,
+                listOf(data["title"].orEmpty(), data["date"]?.let { Dates.shown(it) }.orEmpty(), data["time"].orEmpty())
+                    .filter { it.isNotBlank() }.joinToString(", "), data["group"].orEmpty())
+            "meeting_live" -> shown(IMPORTANT, R.string.notify_meeting_live, c.getString(R.string.notify_meeting_live_text), data["group"].orEmpty())
+            "feature_asked" -> shown(IMPORTANT, R.string.notify_feature_asked, c.getString(R.string.notify_feature_asked_text, orgName))
+            "change_waiting" -> shown(QUIET, R.string.notify_change_waiting, c.getString(R.string.notify_change_waiting_text, who))
+            "change_answered" -> shown(QUIET, if (approved) R.string.notify_change_approved else R.string.notify_change_not_approved, orgName)
+            else -> null
+        }
+    }
+
+    /** Android's notification categories for this app, named in the app's language. */
+    fun createChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val c = inAppLanguage(context)
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannels(listOf(
+            NotificationChannel(IMPORTANT, c.getString(R.string.notify_channel_important), NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = c.getString(R.string.notify_channel_important_about) },
+            NotificationChannel(QUIET, c.getString(R.string.notify_channel_quiet), NotificationManager.IMPORTANCE_LOW)
+                .apply { description = c.getString(R.string.notify_channel_quiet_about) }
+        ))
+    }
+
+    fun show(context: Context, shown: Shown) {
+        if (!allowed(context)) return
+        createChannels(context)
+        val open = PendingIntent.getActivity(
+            context, shown.key.hashCode(),
+            Intent(context, MainActivity::class.java).putExtra(EXTRA_ORG, shown.org)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, shown.channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(shown.title)
+            .setContentText(shown.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(shown.text))
+            // The organisation's name, for people in more than one.
+            .setSubText(shown.orgName.ifBlank { null })
+            .setPriority(if (shown.channel == IMPORTANT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { context.getSystemService(NotificationManager::class.java)?.notify(shown.key.hashCode(), notification) }
+    }
+
+    /** Whether notifications may be shown (Android 13 and newer ask the person once). */
+    fun allowed(context: Context): Boolean =
+        Build.VERSION.SDK_INT < 33 ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /** Opens the phone's own notification settings for this app, where each kind can be changed. */
+    fun openSettings(context: Context) {
+        val intent = if (Build.VERSION.SDK_INT >= 26) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${context.packageName}"))
+        }
+        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    /** Texts in the language chosen in the app (a service does not get it by itself on Android 12 and older). */
+    private fun inAppLanguage(context: Context): Context {
+        val chosen = AppCompatDelegate.getApplicationLocales()
+        if (chosen.isEmpty) return context
+        val config = Configuration(context.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(chosen.toLanguageTags())) }
+        return context.createConfigurationContext(config)
+    }
+}
+
+/** Receives messages from Firebase Cloud Messaging, and keeps this phone's address up to date. */
+class NotificationService : FirebaseMessagingService() {
+    override fun onNewToken(token: String) = Push.register(token)
+
+    override fun onMessageReceived(message: RemoteMessage) {
+        Notifications.words(this, message.data)?.let { Notifications.show(this, it) }
+    }
+}

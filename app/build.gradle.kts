@@ -86,10 +86,11 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
 
-    // Firebase: sign-in and the database; notifications in a later step.
+    // Firebase: sign-in, the database and notifications (Cloud Messaging).
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-messaging")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     // Google's current way to sign in with a Google account (the account picker sheet).
     implementation("androidx.credentials:credentials:1.3.0")
