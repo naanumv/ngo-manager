@@ -2148,4 +2148,6 @@
     <string name="finance_will_wait_moves">It moves money between budget lines, so it will wait for approval.</string>
     <string name="finance_entry_moves">When approved, also: %1$s.</string>
     <string name="finance_entry_moves_made">Made when it was approved: %1$s.</string>
+    <string name="finance_question_required_help">A money entry can\'t be saved without this answer.</string>
+    <string name="finance_requests_all">All requests for money (waiting, approved and past)</string>
 </resources>

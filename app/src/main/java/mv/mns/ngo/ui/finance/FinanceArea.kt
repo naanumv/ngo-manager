@@ -173,7 +173,8 @@ fun FinanceArea(
             BackHandler(onBack = onBack)
             FinanceHome(s, all, canRecord, canSetUp, busy, notice, returnTo,
                 onBudgets = if (budgets.isNotEmpty() || canBudget) ({ returnTo = "budgets"; go(Place.Budgets) }) else null,
-                requests = if (s.asking || requests.isNotEmpty()) requests else null,
+                // The list of requests: while a way of asking is on, or while an earlier request is still open (so it can be finished).
+                requests = if (s.asking || requests.any { it.status == FinanceEntry.WAITING || it.status == FinanceEntry.APPROVED }) requests else null,
                 advances = advances.filter { it.status == FinanceEntry.APPROVED }.map { r ->
                     stringResource(R.string.finance_advance_holds, r.byName.ifBlank { r.by }, "${Money.shown(FinanceMath.held(r, all))} $currency")
                 },
@@ -698,7 +699,7 @@ private fun FinanceHome(
             add(ClassicRow.Action("year", stringResource(R.string.finance_year_open), onClick = onYear))
             onBudgets?.let { add(ClassicRow.Action("budgets", stringResource(R.string.finance_budgets_and_reports), onClick = it)) }
             onAsk?.let { add(ClassicRow.Action("ask", stringResource(R.string.finance_ask), onClick = it)) }
-            if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests)) { onRequests("") })
+            if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests_all)) { onRequests("") })
         }
         if (s.accounts.isNotEmpty()) onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.finance_import), onClick = it)) }
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.finance_setup), if (s.accounts.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onSetup))

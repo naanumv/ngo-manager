@@ -2147,4 +2147,6 @@
     <string name="finance_will_wait_moves">މިއީ ބަޖެޓުގެ ބައިތަކުގެ ދެމެދު ފައިސާ ބަދަލުކުރާތީ، ތަސްދީޤަށް މަޑުކުރާނެ.</string>
     <string name="finance_entry_moves">ތަސްދީޤުކުރުމުން، މިވެސް: %1$s.</string>
     <string name="finance_entry_moves_made">ތަސްދީޤުކުރުމުން ގެނެވުނު: %1$s.</string>
+    <string name="finance_question_required_help">މި ޖަވާބު ނެތި ފައިސާގެ ލިޔުމެއް ސޭވެއް ނުކުރެވޭނެ.</string>
+    <string name="finance_requests_all">ފައިސާއަށް އެދުންތައް ހުރިހާ (މަޑުކުރާ، ތަސްދީޤުކުރެވުނު އަދި ކުރީގެ)</string>
 </resources>

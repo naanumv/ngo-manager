@@ -848,6 +848,28 @@ Working name "NGO Manager"; the final visible name is still open.
      - Who was paid / who paid: connect to the members register (search members and contacts
        together; a member stays linked), so a member's page can show money paid to or received
        from them; most payees stay outside contacts (shops, suppliers, clients).
+     Owner's answers (2026-11-01, 16:11), decided:
+     - "Ask for money" showing with "everything off": the owner's screenshot shows "Asking for an
+       advance" still ticked, so asking was on and the button was right (not a test request, as I
+       first assumed: check the evidence before explaining). Built on next-build: the requests list
+       on Finance home is now "All requests for money (waiting, approved and past)", shown while a
+       way of asking is on or a request is still open; the Required help on finance questions has
+       its own words (FieldEditScreen requiredHelp).
+     - Import: there is no fixed old file. Design the best import (as members and activities: check,
+       Fix problem rows in the app, duplicates, same names never guessed), publish its column
+       layout, and the owner prepares BVISM's data to it. Points above (header row, categories to
+       kinds, mode to cash account, budgets, duplicates) still apply.
+     - Same names among payees (shops, people on other islands; no ID cards asked): a contact keeps
+       what tells them apart (island, shop, phone, or account number when known); a new name that
+       matches existing contacts asks "the same as ... or someone new?", and the last one used for
+       that kind or budget is offered first; members are linked by their record.
+     - NEXT VERSION, one build (owner: no separate build): the notes above from build 114 (own
+       questions "Ask this on" and kind conditions; only changed rows redraw in ClassicList; smarter
+       import; payees linked to members; same-name payees) AND notifications (Render + Firebase Cloud
+       Messaging, as agreed 2026-10-27): POST_NOTIFICATIONS asked when first useful, each person's
+       device tokens, what each person wants to receive, sender on Render with a service account
+       limited to sending and reading what it needs, step-by-step setup for the owner.
+     - Code stays clean: anything replaced is deleted, nothing unwired is left.
      Still to decide with the owner (not built):
      - "Ask for money" offered in permission lists only when a way of asking is on: the permission
        lists (access, positions, groups) would need the finance set-up read on those screens.

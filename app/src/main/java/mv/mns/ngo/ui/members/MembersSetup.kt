@@ -298,7 +298,9 @@ fun FieldEditScreen(
      * Off for forms other than the members register (activities): no members list to show the
      * field in, and no unique answers there.
      */
-    forMembers: Boolean = true
+    forMembers: Boolean = true,
+    /** What "Required" means on this form ("An activity can't be saved..."); the members form has its own words. */
+    requiredHelp: Int = R.string.field_required_activity
 ) {
     var label by rememberSaveable { mutableStateOf(existing?.label.orEmpty()) }
     var type by rememberSaveable { mutableStateOf(existing?.type?.id ?: FieldType.Text.id) }
@@ -489,7 +491,7 @@ fun FieldEditScreen(
         }
         Section {
             CheckRow(stringResource(R.string.field_required_title),
-                stringResource(if (forMembers) R.string.field_required_description else R.string.field_required_activity),
+                stringResource(if (forMembers) R.string.field_required_description else requiredHelp),
                 required, !busy) { required = it }
             if (forMembers && fieldType in FormField.UNIQUE_TYPES) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

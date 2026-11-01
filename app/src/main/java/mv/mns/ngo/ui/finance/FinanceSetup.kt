@@ -94,7 +94,8 @@ internal fun FinanceSetupArea(
                         part = QUESTIONS
                     },
                     onCancel = back,
-                    forMembers = false)
+                    forMembers = false,
+                    requiredHelp = R.string.finance_question_required_help)
             }
             else -> ApprovalPage(open, if (open == REQUESTS) s.approveRequest else s.ruleFor(open), busy,
                 onSave = { rule ->
