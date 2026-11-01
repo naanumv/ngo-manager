@@ -2184,4 +2184,5 @@
     <string name="settings_notifications">ނޮޓިފިކޭޝަންތައް</string>
     <string name="settings_notifications_open">ނޮޓިފިކޭޝަން ސެޓިންގްސް</string>
     <string name="settings_notifications_help">މި އެޕްގެ ނޮޓިފިކޭޝަންތަކުގެ ފޯނުގެ ސެޓިންގްސް ހުޅުވޭނެ: މުހިންމު އަދި އަޕްޑޭޓްތައް، ކޮންމެ އެއްޗަކަށް ވަކި އަޑެއް، ނުވަތަ ބަންދުކުރެވޭނެ.</string>
+    <string name="finance_contact_is_member">މެމްބަރު</string>
 </resources>

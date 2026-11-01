@@ -95,7 +95,8 @@ fun FinanceArea(
     /** This person's name, said with their approvals. */
     myName: String,
     onBack: () -> Unit,
-    source: FinanceSource = FinanceSource()
+    source: FinanceSource = FinanceSource(),
+    peopleSource: mv.mns.ngo.data.PeopleSource = mv.mns.ngo.data.PeopleSource()
 ) {
     val orgId = membership.orgId
     val canRecord = membership.can(Permission.RecordFinance.id)
@@ -130,6 +131,15 @@ fun FinanceArea(
         source.watchRequests(orgId, onlyBy = if (canView) null else actor.email).collect { answer -> answer.getOrNull()?.let { requests = it } }
     }
     LaunchedEffect(reload) { if (canView) source.watchContacts(orgId).collect { answer -> answer.getOrNull()?.let { contacts = it } } }
+    // Members of the register, to choose as who was paid or who paid, for those who may see the list.
+    var people by remember { mutableStateOf<List<mv.mns.ngo.data.Person>>(emptyList()) }
+    var memberForm by remember { mutableStateOf<mv.mns.ngo.data.MemberForm?>(null) }
+    val seesMembers = membership.can(Permission.ListPeople.id) && (canRecord || canAsk)
+    LaunchedEffect(reload) { if (seesMembers) peopleSource.watchList(orgId).collect { answer -> answer.getOrNull()?.let { people = it } } }
+    LaunchedEffect(reload) { if (seesMembers) peopleSource.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
+    val members = people.map { p ->
+        Contact(MEMBER_CHOICE + p.id, p.name, mv.mns.ngo.ui.activities.memberDetail(p, memberForm, null).orEmpty(), member = p.id)
+    }
     LaunchedEffect(reload) { if (canView) source.watchBudgets(orgId).collect { answer -> answer.getOrNull()?.let { budgets = it } } }
 
     fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit) {
@@ -294,6 +304,7 @@ fun FinanceArea(
             }
             BackHandler(enabled = !busy, onBack = back)
             EntryForm(shown.start, sv, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, all, busy, notice,
+                members = members,
                 newContactId = { source.newContactId(orgId) },
                 onSave = { entry, newContact, receipt ->
                     // Saved waiting for approval when the organisation's rule says so; a change starts its approvals afresh.
@@ -488,6 +499,7 @@ fun FinanceArea(
             val back = { if (existing != null) go(Place.Request(existing)) else if (canView) go(Place.Home) else go(Place.Requests("")) }
             BackHandler(enabled = !busy, onBack = back)
             RequestForm(shown.start, s, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
+                members = members,
                 newContactId = { source.newContactId(orgId) },
                 onSave = { req, newContact ->
                     val saved = req.copy(status = FinanceMath.statusFor(s, req), approvals = emptyList(), approvedBy = emptyList(), notApprovedReason = "")
@@ -732,3 +744,6 @@ private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<Finance
     }
     ClassicPage(top = { FinanceHeading(a.name) }, rows = rows)
 }
+
+/** Members offered as who was paid or who paid carry this before their id, apart from contacts. */
+private const val MEMBER_CHOICE = "m:"

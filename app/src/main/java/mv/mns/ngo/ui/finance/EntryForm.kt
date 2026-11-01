@@ -68,6 +68,8 @@ internal fun EntryForm(
     all: List<FinanceEntry>,
     busy: Boolean,
     notice: Notice?,
+    /** Members of the register to choose as who was paid or who paid (see [ContactPage]). */
+    members: List<Contact> = emptyList(),
     newContactId: () -> String,
     onSave: (FinanceEntry, Contact?, ReceiptChange?) -> Unit,
     onCancel: () -> Unit
@@ -151,7 +153,9 @@ internal fun EntryForm(
                 onPick = { id -> contactId = id; newContact = null; picking = null },
                 onNew = { c -> newContact = c.copy(id = newContactId()); contactId = ""; picking = null },
                 onNone = { contactId = ""; newContact = null; picking = null },
-                onCancel = { picking = null })
+                onCancel = { picking = null },
+                members = members,
+                recent = FinanceMath.recentContacts(all, type, lines.firstOrNull()?.kind.orEmpty()))
             return
         }
         picking?.startsWith(PICK_PURPOSE) == true -> {
@@ -419,18 +423,36 @@ private fun contactLabel(type: String) = when (type) {
  */
 @Composable
 internal fun ContactPage(title: String, contacts: List<Contact>, selected: String, onPick: (String) -> Unit, onNew: (Contact) -> Unit,
-                        onNone: () -> Unit, onCancel: () -> Unit) {
+                        onNone: () -> Unit, onCancel: () -> Unit,
+                        /** Members of the register (when this person may see the list), found with the contacts. */
+                        members: List<Contact> = emptyList(),
+                        /** Contacts used lately for this kind of money, most recent first: offered first. */
+                        recent: List<String> = emptyList()) {
     var query by rememberSaveable { mutableStateOf("") }
     var detail by rememberSaveable { mutableStateOf("") }
     var place by rememberSaveable { mutableStateOf("") }
-    val found = contacts.filter { query.isBlank() || it.described.contains(query.trim(), ignoreCase = true) }
-    val namesakes = contacts.filter { it.name.equals(query.trim(), ignoreCase = true) }
+    val q = query.trim()
+    // A member already linked to a contact is offered once, as that contact.
+    val linked = contacts.map { it.member }.filter { it.isNotEmpty() }.toSet()
+    val everyone = contacts.sortedBy { recent.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } } +
+        members.filter { it.member !in linked }
+    val found = everyone.filter { q.isEmpty() || it.described.contains(q, ignoreCase = true) }
+    val namesakes = everyone.filter { it.name.equals(q, ignoreCase = true) }
+    val memberWord = stringResource(R.string.finance_contact_is_member)
+    fun pick(id: String) {
+        val member = members.firstOrNull { it.id == id }
+        // Choosing a member makes a contact linked to their record, named as in the register.
+        if (member != null) onNew(Contact("", member.name, member = member.member)) else onPick(id)
+    }
     Page(top = { FinanceHeading(title) }) {
         TextInput(query, { query = it }, stringResource(R.string.finance_contact_search), kind = InputKind.Words,
             help = stringResource(R.string.finance_contact_search_help))
         if (query.isNotBlank()) StatusText(pluralStringResource(R.plurals.finance_contacts_found, found.size, found.size), isError = false,
             Modifier.padding(horizontal = 4.dp))
-        if (found.isNotEmpty()) Section { RadioChoices(label = null, options = found.map { it.id to it.described }, selected = selected, onSelect = onPick) }
+        if (found.isNotEmpty()) Section {
+            RadioChoices(label = null, options = found.map { c -> c.id to (if (c.member.isNotEmpty()) "${c.described}, $memberWord" else c.described) },
+                selected = selected, onSelect = { pick(it) })
+        }
         if (query.isNotBlank()) {
             SectionTitle(stringResource(R.string.finance_contact_new, query.trim()))
             // Someone with the same name already there: what tells this one apart is asked for.

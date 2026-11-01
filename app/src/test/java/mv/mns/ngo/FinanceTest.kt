@@ -339,4 +339,17 @@ class FinanceTest {
         // Without the needed columns, nothing is read.
         assertEquals(listOf("Date"), mv.mns.ngo.data.FinanceImport.check(listOf(listOf("Cash in")), "main", mv.mns.ngo.data.Actor("u", "x"), "").missing)
     }
+
+    @Test
+    fun theOneUsedLastForAKindIsOfferedFirst() {
+        fun paid(id: String, date: String, kind: String, to: String) =
+            FinanceEntry(id, FinanceEntry.OUT, date, "main", listOf(EntryLine(100, kind)), contact = to)
+        val all = listOf(
+            paid("1", "2026-01-05", "@travel", "boat"), paid("2", "2026-03-01", "@meals", "cafe"),
+            paid("3", "2026-02-10", "@travel", "taxi"), paid("4", "2026-04-01", "@travel", "boat"),
+            FinanceEntry("5", FinanceEntry.IN, "2026-05-01", "main", listOf(EntryLine(100, "@travel")), contact = "giver")
+        )
+        assertEquals(listOf("boat", "taxi"), FinanceMath.recentContacts(all, FinanceEntry.OUT, "@travel"))
+        assertEquals(listOf("boat", "cafe", "taxi"), FinanceMath.recentContacts(all, FinanceEntry.OUT, ""))
+    }
 }

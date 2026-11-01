@@ -2185,4 +2185,5 @@
     <string name="settings_notifications">Notifications</string>
     <string name="settings_notifications_open">Notification settings</string>
     <string name="settings_notifications_help">Opens the phone\'s settings for this app\'s notifications: Important and Updates, each with its own sound or turned off.</string>
+    <string name="finance_contact_is_member">member</string>
 </resources>

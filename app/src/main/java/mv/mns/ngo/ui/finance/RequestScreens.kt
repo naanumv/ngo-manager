@@ -203,6 +203,7 @@ internal fun RequestForm(
     budgets: List<Budget>,
     busy: Boolean,
     notice: Notice?,
+    members: List<Contact> = emptyList(),
     newContactId: () -> String,
     onSave: (MoneyRequest, Contact?) -> Unit,
     onCancel: () -> Unit
@@ -225,7 +226,8 @@ internal fun RequestForm(
                 onPick = { contactId = it; newContact = null; picking = null },
                 onNew = { c -> newContact = c.copy(id = newContactId()); contactId = ""; picking = null },
                 onNone = { contactId = ""; newContact = null; picking = null },
-                onCancel = { picking = null })
+                onCancel = { picking = null },
+                members = members)
             return
         }
         picking?.startsWith("purpose-") == true -> {

@@ -282,7 +282,14 @@ data class FinanceEntry(
  * the same name apart (an account number, a phone number, a registration number); [place] where
  * they are (an island).
  */
-data class Contact(val id: String, val name: String, val detail: String = "", val place: String = "") {
+data class Contact(
+    val id: String, val name: String, val detail: String = "", val place: String = "",
+    /**
+     * The member of the register this is (owner, 2026-11-01: a member paid or paying stays linked
+     * to their record); empty for shops, suppliers and other people outside the register.
+     */
+    val member: String = ""
+) {
     /** "Mohamed Ahmed, 7712345, Hithadhoo": said whenever namesakes must be told apart. */
     val described: String get() = listOf(name, detail, place).filter { it.isNotBlank() }.joinToString(", ")
 }
@@ -531,6 +538,14 @@ object FinanceMath {
     /** Every event or project named so far, most recent first, for choosing again. */
     fun purposes(entries: List<FinanceEntry>): List<String> =
         sorted(entries).flatMap { e -> e.lines.map { it.purpose } }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+
+    /**
+     * Who was paid (or paid) lately in entries of [type] with a part of [kind], most recent first:
+     * offered first when choosing again (owner, 2026-11-01: the shop used last for this kind).
+     */
+    fun recentContacts(entries: List<FinanceEntry>, type: String, kind: String): List<String> =
+        sorted(entries).filter { e -> e.type == type && e.contact.isNotEmpty() && (kind.isEmpty() || e.lines.any { it.kind == kind }) }
+            .map { it.contact }.distinct()
 }
 
 /** One year's money: opening and closing (all accounts), money in by kind and by who gave it, money out by kind, and each event. */
@@ -572,7 +587,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         entries(orgId).whereEqualTo("status", FinanceEntry.WAITING).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
 
     fun watchContacts(orgId: String): Flow<Result<List<Contact>>> = contacts(orgId).watch { s ->
-        s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty()) }
+        s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),
+            it.getString("member").orEmpty()) }
             .sortedBy { it.name.lowercase() }
     }
 
@@ -594,7 +610,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         val ref = if (isNew) requests(orgId).document() else requests(orgId).document(request.id)
         db.batch().apply {
             newContact?.let { c ->
-                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(),
+                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member,
                     "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             }
             set(ref, writeRequest(request) + stamp(actor))
@@ -677,7 +693,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             else if (!entry.receipt && !isNew) delete(receipts(orgId).document(ref.id))
             newContact?.let { c ->
-                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(),
+                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member,
                     "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             }
             set(ref, write(entry) + stamp(actor))
@@ -781,7 +797,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     /** Changes a contact's name, detail or place (entries keep the name they were recorded with). */
     suspend fun saveContact(orgId: String, contact: Contact, actor: Actor): ActionResult = attempt(orgId, actor) {
         contacts(orgId).document(contact.id).set(mapOf("name" to contact.name.trim(), "detail" to contact.detail.trim(),
-            "place" to contact.place.trim(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+            "place" to contact.place.trim(), "member" to contact.member, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
         ActionResult.Done
     }
 
