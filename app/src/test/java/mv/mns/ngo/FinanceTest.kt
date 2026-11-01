@@ -107,12 +107,13 @@ class FinanceTest {
             listOf(EntryLine(15000, "@supplies", "B Atoll Awareness"), EntryLine(30000, "@travel", "B Atoll Awareness")),
             contact = "c1", contactName = "Ever Fresh", reference = "BLAZ123", note = "Certificates", status = FinanceEntry.WAITING,
             approvals = listOf("p@x.mv"), approvedBy = listOf("President"), recordedBy = "naanu@x.mv", recordedByName = "Naanu",
-            request = "r1", receipt = true)
+            request = "r1", receipt = true, values = mapOf("project" to "Camp 1", "cheque" to true))
         assertEquals(e, FinanceSource.read("e1", FinanceSource.write(e)))
         assertEquals(45000L, FinanceSource.write(e)["amount"])
         val s = FinanceSettings(accounts = listOf(main, second.copy(currency = "USD", closed = true)), incomeKinds = listOf("Zakat"),
             spendingKinds = listOf("Ramadan iftar"), hiddenKinds = listOf("@grant"), approveOut = ApprovalRule(true, 50000, 2),
-            approveIn = ApprovalRule(true), notOwn = false, importOn = true)
+            approveIn = ApprovalRule(true), notOwn = false, importOn = true,
+            questions = mv.mns.ngo.data.MemberForm(listOf(mv.mns.ngo.data.FormField("project", "Project code", mv.mns.ngo.data.FieldType.Text))))
         assertEquals(s, FinanceSource.readSettings(FinanceSource.writeSettings(s)))
         assertTrue("@grant" !in s.offeredIncomeKinds && "Zakat" in s.offeredIncomeKinds)
         assertEquals(listOf(main), s.openAccounts)

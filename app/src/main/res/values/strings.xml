@@ -1524,7 +1524,7 @@
     <string name="finance_requests_back">Back to the requests</string>
     <string name="finance_requests_to_pay_detail">Approved: pay them, give the advance, or pay back.</string>
     <string name="finance_request_pay">Pay for us</string>
-    <string name="finance_request_pay_help">The finance officer pays the shop or person directly, as it is bought.</string>
+    <string name="finance_request_pay_help">Someone, such as a team leader, asks the organisation to pay for something. Once it is approved, the finance officer pays the shop or person.</string>
     <string name="finance_request_advance">An advance</string>
     <string name="finance_request_advance_help">Money given to the one asking before they spend it; they bring the receipts and give back what is left.</string>
     <string name="finance_request_claim">Pay me back</string>
@@ -1558,7 +1558,7 @@
     <string name="finance_request_sent">Sent. It waits for approval.</string>
     <string name="finance_advance_account">Advance with %1$s</string>
     <string name="finance_setup_asking">Asking for money</string>
-    <string name="finance_setup_asking_help">Turn on the ways your organisation uses; you can change them any time. Those with Ask for money ask; those with Approve money approve.</string>
+    <string name="finance_setup_asking_help">Paying a shop or a person directly needs no setting: those with Record money record it. Turn these on only if people ask for money before it is spent. Those with Ask for money ask, and those with Approve money approve. Owners can do everything, so they can always ask.</string>
     <string name="finance_year">Year</string>
     <string name="finance_year_open">Annual financial report</string>
     <string name="finance_year_title">Annual financial report %1$s</string>
@@ -2053,7 +2053,7 @@
     <string name="finance_record_in">Record money in</string>
     <string name="finance_record_transfer">Record a transfer</string>
     <string name="finance_import_on">Allow importing entries</string>
-    <string name="finance_import_on_help">Adds Import entries to Finance, for entries kept before the app, such as an old cash book.</string>
+    <string name="finance_import_on_help">Adds Import entries to Finance for those who record money, for entries kept before the app, such as an old cash book.</string>
     <string name="finance_import_intro">Add entries kept before the app, such as an old cash book. Nothing is saved until you check the table and press Import.</string>
     <string name="finance_import_columns">The first row holds the column names: Date, then Cash in or Cash out, or both. If you want, also Remark, Contact, Category and Reference.</string>
     <string name="finance_import_rows">One row per entry. Dates like 20/10/2026. Imported entries count as approved, because they are past records.</string>
@@ -2103,4 +2103,11 @@
         <item quantity="one">Link %d payment</item>
         <item quantity="other">Link %d payments</item>
     </plurals>
+    <string name="finance_setup_pay_on">Asking the organisation to pay for something</string>
+    <string name="finance_setup_advance_on">Asking for an advance</string>
+    <string name="finance_setup_claim_on">Asking to be paid back</string>
+    <string name="finance_import_opening_setup">The file starts with an opening balance of %1$s on %2$s. Only someone who sets up finance can make it the account\'s start.</string>
+    <string name="finance_questions">Your own questions on money in and out</string>
+    <string name="finance_questions_none">None yet</string>
+    <string name="finance_questions_intro">Asked on money in and money out, after the usual parts, with every kind of answer, like the member form. Date, account, amount, kind and who are always asked, because balances and reports rely on them.</string>
 </resources>

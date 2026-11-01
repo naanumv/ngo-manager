@@ -188,6 +188,10 @@ internal fun EntryPage(
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("sentence", entrySentence(e, s)))
+        // Answers to the organisation's own questions, retired ones included, each on its own line.
+        s.questions.fields.forEach { field ->
+            mv.mns.ngo.ui.members.shownValue(field, e.values[field.id])?.let { add(ClassicRow.Line("q-${field.id}", "${field.label}: $it")) }
+        }
         val needed = s.ruleFor(e.type).needed.coerceAtLeast(1)
         add(ClassicRow.Line("status", when (e.status) {
             FinanceEntry.APPROVED -> if (e.approvedBy.isEmpty()) stringResource(R.string.finance_counted)

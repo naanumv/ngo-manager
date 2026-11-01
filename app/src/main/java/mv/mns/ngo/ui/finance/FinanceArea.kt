@@ -179,7 +179,7 @@ fun FinanceArea(
                 onRequests = { status -> returnTo = "requests-$status"; go(Place.Requests(status)) },
                 onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
                 onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
-                onImport = if (canSetUp && s.importOn) ({ returnTo = "import"; go(Place.Import) }) else null,
+                onImport = if ((canSetUp || canRecord) && s.importOn) ({ returnTo = "import"; go(Place.Import) }) else null,
                 onAccount = { returnTo = it; go(Place.Account(it)) },
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
                 onEntries = { filter -> returnTo = if (filter.status.isNotEmpty()) "waiting" else "entries"; go(Place.Entries(filter)) },
@@ -387,7 +387,7 @@ fun FinanceArea(
         }
         Place.Import -> {
             BackHandler(enabled = !busy) { go(Place.Home) }
-            FinanceImportPage(s, actor.email, myName, busy, notice,
+            FinanceImportPage(s, actor.email, myName, busy, notice, canSetStart = canSetUp,
                 onImport = { rows, startAccount ->
                     run(R.string.finance_imported, {
                         // The account's starting balance first, from the file's opening line, then the entries.

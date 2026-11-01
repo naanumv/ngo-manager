@@ -830,7 +830,7 @@ describe("finance", () => {
     await assertFails(getDoc(doc(as(formerMember), `organizations/${ORG}/receipts/e1`)));
   });
 
-  it("past records brought in from a file count as approved only for those who set up finance", async () => {
+  it("past records imported from a file count as approved for those who set up finance, and for those who record once importing is allowed", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
       await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.record"] });
@@ -839,6 +839,10 @@ describe("finance", () => {
     });
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/finance/i1`), entry(member, { imported: true })));
     await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/i2`), entry(treasurer, { imported: true })));
+    // Once the set-up allows importing, those who record money import too.
+    await env.withSecurityRulesDisabled(async (c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/settings/finance`), { importOn: true }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/finance/i3`), entry(member, { imported: true })));
   });
 
   it("those who manage budgets link approved payments to a budget, changing nothing else", async () => {

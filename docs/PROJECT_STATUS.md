@@ -780,11 +780,27 @@ Working name "NGO Manager"; the final visible name is still open.
        line of each payment's kind"; only the parts' event, budget and line change (rules
        linkingBudget: same amounts and kinds, up to six parts, finance.budget; test added); one
        history entry "finance.linked".
+     Published 2026-11-01 as build 113. Then, from the owner's test of 113 (on next-build):
+     - Import entries is offered to those who record money once Set up finance allows it, like the
+       members and activities imports (owner: setting it on/off stays with finance set-up). Rules:
+       importing() accepts finance.record when settings/finance.importOn (test added). Only those
+       who set up finance may turn the file's opening balance into the account's start; others are
+       told the opening balance and who can do it.
+     - Cause of "Ask for money" showing for the owner: the switch "Pay for us" read as "we pay shops
+       directly", which is how BVISM works, so the owner turned it on; it really turns on asking
+       before spending. Owners can do everything, so the owner saw Ask for money; people with Record
+       money only did not, correctly. Fixed the words: the switches are "Asking the organisation to
+       pay for something", "Asking for an advance", "Asking to be paid back", and the help says
+       paying a shop or person directly needs no setting. Owner to turn the switch off again.
+     - Own questions on money in and money out (FinanceSettings.questions, stored as settings/
+       finance.fields; answers in FinanceEntry.values): Set up finance -> "Your own questions on
+       money in and out", the same question builder as members and activities (every kind of
+       answer, required, conditions, dependent choices, move up/down, retire keeping answers);
+       asked on the entry form after the usual parts (not on transfers), checked before saving,
+       shown on the entry's page.
      Still to decide with the owner (not built):
      - "Ask for money" offered in permission lists only when a way of asking is on: the permission
        lists (access, positions, groups) would need the finance set-up read on those screens.
-     - "The entry form as easy and flexible as the member and activity forms": what is wanted
-       (the organisation's own questions on an entry, as activities have?).
      - A budget change (moving money between lines) linked to its meeting decision too.
      Later (owner, 2026-11-01): things the organisation owns or was given (t-shirts, banner,
        microphone, camera, donated phones or laptops): how many, where, who holds how many, the

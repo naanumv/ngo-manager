@@ -548,9 +548,11 @@ service cloud.firestore {
             && d.approvals is list && d.approvals.size() == 0
             && (d.status == 'waiting' || (d.status == 'approved' && (!needsApproval(d) || coveredByRequest(d) || importing(d))));
         }
-        // Past records brought in from a file, by those who set up finance.
+        // Past records imported from a file: by those who set up finance, or, once the set-up allows
+        // importing, by those who record money (like the members and activities imports).
         function importing(d) {
-          return d.get('imported', false) == true && can(org, 'finance.setup');
+          return d.get('imported', false) == true
+            && (can(org, 'finance.setup') || (finance().get('importOn', false) == true && can(org, 'finance.record')));
         }
         // Paying an approved request (approved before the spending): within the amount approved.
         function coveredByRequest(d) {

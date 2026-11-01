@@ -94,7 +94,13 @@ data class FinanceSettings(
     /** When a request needs approval (always, unless from an amount upwards only). */
     val approveRequest: ApprovalRule = ApprovalRule(on = true),
     /** Importing past entries from a file is offered (like the members and activities imports). */
-    val importOn: Boolean = false
+    val importOn: Boolean = false,
+    /**
+     * The organisation's own questions on money in and money out (owner, 2026-11-01: as flexible
+     * as the member and activity forms), built with the same question builder; answers are kept
+     * in [FinanceEntry.values].
+     */
+    val questions: MemberForm = MemberForm(emptyList())
 ) {
     /** Any way of asking for money is on. */
     val asking: Boolean get() = requestsOn || advancesOn || claimsOn
@@ -215,8 +221,10 @@ data class FinanceEntry(
     val request: String = "",
     /** A photo of its receipt is kept (receipts/{id}). */
     val receipt: Boolean = false,
-    /** Brought in from a file of entries kept before the app (by someone who sets up finance). */
-    val imported: Boolean = false
+    /** Imported from a file of entries kept before the app. */
+    val imported: Boolean = false,
+    /** Answers to the organisation's own questions ([FinanceSettings.questions]), by question id. */
+    val values: Map<String, Any> = emptyMap()
 ) {
     val amount: Long get() = lines.sumOf { it.amount }
     val arrived: Long get() = if (toAmount > 0) toAmount else amount
@@ -749,7 +757,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "toAccount" to e.toAccount, "toAmount" to e.toAmount, "contact" to e.contact, "contactName" to e.contactName,
             "reference" to e.reference, "note" to e.note, "status" to e.status, "approvals" to e.approvals, "approvedBy" to e.approvedBy,
             "notApprovedReason" to e.notApprovedReason, "recordedBy" to e.recordedBy, "recordedByName" to e.recordedByName,
-            "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt, "imported" to e.imported
+            "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt, "imported" to e.imported,
+            "values" to e.values
         )
 
         fun read(id: String, d: Map<String, Any?>): FinanceEntry {
@@ -765,7 +774,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 toAccount = text("toAccount"), toAmount = long(d["toAmount"]), contact = text("contact"), contactName = text("contactName"),
                 reference = text("reference"), note = text("note"), status = text("status").ifEmpty { FinanceEntry.APPROVED },
                 approvals = strings("approvals"), approvedBy = strings("approvedBy"), notApprovedReason = text("notApprovedReason"),
-                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true, imported = d["imported"] == true
+                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true, imported = d["imported"] == true,
+                values = (d["values"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }.toMap()
             )
         }
 
@@ -828,7 +838,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 FinanceEntry.TRANSFER to writeRule(s.approveTransfer), FinanceEntry.REFUND to writeRule(s.approveIn)),
             "notOwn" to s.notOwn,
             "requestsOn" to s.requestsOn, "advancesOn" to s.advancesOn, "claimsOn" to s.claimsOn,
-            "approveRequest" to writeRule(s.approveRequest), "importOn" to s.importOn
+            "approveRequest" to writeRule(s.approveRequest), "importOn" to s.importOn,
+            "fields" to FormFields.toStored(s.questions.fields)
         )
 
         fun readSettings(doc: DocumentSnapshot): FinanceSettings = readSettings(doc.data.orEmpty())
@@ -849,7 +860,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 notOwn = d["notOwn"] != false,
                 requestsOn = d["requestsOn"] == true, advancesOn = d["advancesOn"] == true, claimsOn = d["claimsOn"] == true,
                 approveRequest = (d["approveRequest"] as? Map<*, *>)?.let { readRule(it) } ?: ApprovalRule(on = true),
-                importOn = d["importOn"] == true
+                importOn = d["importOn"] == true,
+                questions = MemberForm(FormFields.fromStored(d["fields"]))
             )
         }
     }

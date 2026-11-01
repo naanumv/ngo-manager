@@ -60,6 +60,7 @@ internal fun FinanceSetupArea(
 ) {
     var part by rememberSaveable { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    var questionFocus by rememberSaveable { mutableStateOf<String?>(null) }
     val done = { backFrom = part; part = null }
 
     part?.let { open ->
@@ -77,6 +78,24 @@ internal fun FinanceSetupArea(
             }
             open == INCOME || open == SPENDING -> KindsPage(open == INCOME, s, busy,
                 onSave = { after -> onSave(after, ""); done() }, onCancel = done)
+            open == QUESTIONS -> FinanceQuestionsPage(s, busy, notice, focusField = questionFocus,
+                onField = { field -> part = FIELD + (field?.id ?: "") },
+                onMove = { field, by -> questionFocus = field.id; onSave(s.copy(questions = s.questions.move(field.id, by)), "") },
+                onBack = done)
+            open.startsWith(FIELD) -> {
+                val existing = s.questions.field(open.removePrefix(FIELD))
+                val back = { questionFocus = existing?.id; part = QUESTIONS }
+                BackHandler(enabled = !busy, onBack = back)
+                mv.mns.ngo.ui.members.FieldEditScreen(
+                    form = s.questions, existing = existing, canMoveAnswers = false, busy = busy, notice = notice,
+                    onSave = { field ->
+                        onSave(s.copy(questions = s.questions.withField(field)), "")
+                        questionFocus = field.id.takeIf { !field.retired }
+                        part = QUESTIONS
+                    },
+                    onCancel = back,
+                    forMembers = false)
+            }
             else -> ApprovalPage(open, if (open == REQUESTS) s.approveRequest else s.ruleFor(open), busy,
                 onSave = { rule ->
                     onSave(when (open) {
@@ -104,6 +123,9 @@ internal fun FinanceSetupArea(
         add(ClassicRow.Heading("h-kinds", stringResource(R.string.finance_setup_kinds)))
         add(ClassicRow.Item(INCOME, stringResource(R.string.finance_kinds_income), s.offeredIncomeKinds.map { kindName(it) }.joinToString(", "), openLabel) { part = INCOME })
         add(ClassicRow.Item(SPENDING, stringResource(R.string.finance_kinds_spending), s.offeredSpendingKinds.map { kindName(it) }.joinToString(", "), openLabel) { part = SPENDING })
+        // The organisation's own questions on money in and out, built like the member and activity forms.
+        add(ClassicRow.Item(QUESTIONS, stringResource(R.string.finance_questions), s.questions.inUse.map { it.label }.joinToString(", ")
+            .ifBlank { stringResource(R.string.finance_questions_none) }, openLabel) { part = QUESTIONS })
         add(ClassicRow.Heading("h-approval", stringResource(R.string.finance_setup_approval)))
         approvalItems.forEach { (type, title) ->
             add(ClassicRow.Item(type, stringResource(title), ruleWords(s.ruleFor(type)), openLabel) { part = type })
@@ -116,11 +138,11 @@ internal fun FinanceSetupArea(
         // The ways of asking for money: each organisation turns on those it uses, and can change later.
         add(ClassicRow.Heading("h-asking", stringResource(R.string.finance_setup_asking)))
         add(ClassicRow.Line("asking-help", stringResource(R.string.finance_setup_asking_help)))
-        add(ClassicRow.Toggle("requests-on", stringResource(R.string.finance_request_pay), stringResource(R.string.finance_request_pay_help),
+        add(ClassicRow.Toggle("requests-on", stringResource(R.string.finance_setup_pay_on), stringResource(R.string.finance_request_pay_help),
             s.requestsOn, !busy) { onSave(s.copy(requestsOn = it), "") })
-        add(ClassicRow.Toggle("advances-on", stringResource(R.string.finance_request_advance), stringResource(R.string.finance_request_advance_help),
+        add(ClassicRow.Toggle("advances-on", stringResource(R.string.finance_setup_advance_on), stringResource(R.string.finance_request_advance_help),
             s.advancesOn, !busy) { onSave(s.copy(advancesOn = it), "") })
-        add(ClassicRow.Toggle("claims-on", stringResource(R.string.finance_request_claim), stringResource(R.string.finance_request_claim_help),
+        add(ClassicRow.Toggle("claims-on", stringResource(R.string.finance_setup_claim_on), stringResource(R.string.finance_request_claim_help),
             s.claimsOn, !busy) { onSave(s.copy(claimsOn = it), "") })
         // Importing past entries is offered only when turned on, as for members and activities.
         add(ClassicRow.Heading("h-import", stringResource(R.string.finance_import)))
@@ -234,6 +256,29 @@ private fun KindsPage(income: Boolean, s: FinanceSettings, busy: Boolean, onSave
     }
 }
 
+/**
+ * The organisation's own questions on money in and money out (a project code, a receipt number
+ * from the shop, "paid by cheque?"...): every kind of answer and condition, as on the member and
+ * activity forms. Retired questions keep their answers.
+ */
+@Composable
+private fun FinanceQuestionsPage(s: FinanceSettings, busy: Boolean, notice: Notice?, focusField: String?,
+                                 onField: (mv.mns.ngo.data.FormField?) -> Unit, onMove: (mv.mns.ngo.data.FormField, Int) -> Unit, onBack: () -> Unit) {
+    BackHandler(enabled = !busy, onBack = onBack)
+    Page(top = { FinanceHeading(stringResource(R.string.finance_questions)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
+            notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
+        }
+        Text(stringResource(R.string.finance_questions_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        if (s.questions.inUse.isNotEmpty()) mv.mns.ngo.ui.members.FieldRows(s.questions, busy, focusField, onField, onMove, forMembers = false)
+        Button(onClick = { onField(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.activity_add_question))
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_back)) }
+    }
+}
+
 /** When money out, money in or transfers need approval: always, from an amount, and by how many people. */
 @Composable
 private fun ApprovalPage(type: String, start: ApprovalRule, busy: Boolean, onSave: (ApprovalRule) -> Unit, onCancel: () -> Unit) {
@@ -281,6 +326,9 @@ private const val NEW_ACCOUNT = "new-account"
 private const val INCOME = "income"
 private const val SPENDING = "spending"
 private const val REQUESTS = "requests"
+private const val QUESTIONS = "questions"
+/** A question being changed: FIELD + its id, or FIELD alone for a new one. */
+private const val FIELD = "field:"
 
 /** The approval items on Set up finance, each named so it is clear what it covers. */
 private val approvalItems = listOf(
@@ -301,6 +349,8 @@ internal fun FinanceImportPage(
     actorName: String,
     busy: Boolean,
     notice: Notice?,
+    /** Whether this person may change the account's start (Set up finance); else the file's opening balance is only said. */
+    canSetStart: Boolean,
     onImport: (List<mv.mns.ngo.data.FinanceImport.Row>, FinanceAccount?) -> Unit,
     onBack: () -> Unit
 ) {
@@ -369,14 +419,15 @@ internal fun FinanceImportPage(
                     isError = false, paragraph)
                 if (c.problems.isNotEmpty()) StatusText(stringResource(R.string.finance_import_problems, c.problems.joinToString(", ")), isError = true, paragraph)
                 c.opening?.let { (amount, day) ->
-                    Section {
+                    if (canSetStart) Section {
                         CheckRow(stringResource(R.string.finance_import_opening, "${Money.shown(amount)} $cur".trim(), mv.mns.ngo.ui.Dates.shown(day)),
                             stringResource(R.string.finance_import_opening_help), useOpening, !busy) { useOpening = it }
-                    }
+                    } else StatusText(stringResource(R.string.finance_import_opening_setup, "${Money.shown(amount)} $cur".trim(), mv.mns.ngo.ui.Dates.shown(day)),
+                        isError = false, paragraph)
                 }
                 if (c.ready.isNotEmpty()) {
                     Button(onClick = {
-                        onImport(c.ready, c.opening?.takeIf { useOpening }?.let { (amount, day) -> a?.copy(opening = amount, openingDate = day) })
+                        onImport(c.ready, c.opening?.takeIf { canSetStart && useOpening }?.let { (amount, day) -> a?.copy(opening = amount, openingDate = day) })
                     }, enabled = !busy && a != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.finance_import_go, c.ready.size))
                     }

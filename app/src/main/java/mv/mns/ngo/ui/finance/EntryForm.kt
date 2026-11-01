@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -86,12 +87,39 @@ internal fun EntryForm(
     }) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var checked by remember { mutableStateOf(false) }
+    // The organisation's own questions (Set up finance), answered like the member and activity forms; not on transfers.
+    val form = s.questions
+    val answers = rememberSaveable(saver = mv.mns.ngo.ui.members.answersSaver) {
+        mutableStateMapOf<String, Any?>().apply { start.values.forEach { (id, value) -> put(id, mv.mns.ngo.ui.members.asAnswer(value)) } }
+    }
+    val fieldErrors = remember { mutableStateMapOf<String, Int>() }
+    val fieldFocus = remember { mutableMapOf<String, InputFocus>() }
+    fun answer(field: mv.mns.ngo.data.FormField, value: Any?) {
+        answers[field.id] = value
+        fieldErrors.remove(field.id)
+        // A choice the new answer no longer offers (an island of another atoll) is cleared.
+        repeat(form.inUse.size) {
+            form.inUse.filter { it.choicesFrom != null }.forEach { other ->
+                val chosen = answers[other.id] as? String
+                if (!chosen.isNullOrEmpty() && chosen !in form.options(other, answers)) answers.remove(other.id)
+            }
+        }
+    }
+    val asked = if (start.type == FinanceEntry.TRANSFER) emptyList() else form.inUse.filter { form.shows(it, answers) }
     val firstAmount = remember { InputFocus() }
 
     val chosenContact = newContact ?: contacts.firstOrNull { it.id == contactId }
     val contactShown = chosenContact?.described ?: start.contactName.ifBlank { null }
 
-    // Choosing who, or the event or project, on a page of its own.
+    // Choosing who, or the event or project, or a long list of choices, on a page of its own.
+    picking?.takeIf { it.startsWith(PICK_FIELD) }?.let { form.field(it.removePrefix(PICK_FIELD)) }?.let { field ->
+        val options = if (field.type == mv.mns.ngo.data.FieldType.Country) mv.mns.ngo.ui.Countries.all() else form.options(field, answers).map { it to it }
+        BackHandler { picking = null }
+        mv.mns.ngo.ui.ChoicePage(field.label, options, answers[field.id] as? String, if (field.required) null else stringResource(R.string.field_not_chosen),
+            onPick = { answer(field, it.ifEmpty { null }); picking = null },
+            onCancel = { picking = null })
+        return
+    }
     when {
         picking == PICK_CONTACT -> {
             BackHandler { picking = null }
@@ -140,6 +168,7 @@ internal fun EntryForm(
         if (parsed.any { it == null || it <= 0 }) add(R.string.finance_error_amount)
         if (type != FinanceEntry.TRANSFER && lines.any { it.kind.isEmpty() }) add(R.string.finance_error_kind)
         if (differentCurrency && (Money.parse(toAmount) ?: 0) <= 0) add(R.string.finance_error_arrived)
+        asked.forEach { field -> mv.mns.ngo.data.FieldInput.problem(field, answers[field.id])?.let { add(it) } }
     }
     val wouldWait = s.ruleFor(type).needs(total)
 
@@ -232,6 +261,25 @@ internal fun EntryForm(
                 }
             }
         }
+        if (asked.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.activity_more_heading))
+            asked.forEach { field ->
+                Section {
+                    Column(Modifier.padding(vertical = 8.dp)) {
+                        mv.mns.ngo.ui.members.FieldAnswer(
+                            field = field,
+                            options = form.options(field, answers),
+                            value = answers[field.id],
+                            error = fieldErrors[field.id]?.let { stringResource(it) },
+                            enabled = !busy,
+                            focus = fieldFocus.getOrPut(field.id) { InputFocus() },
+                            pickModifier = Modifier,
+                            onPick = { picking = PICK_FIELD + field.id }
+                        ) { answer(field, it) }
+                    }
+                }
+            }
+        }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(reference, { reference = it }, stringResource(R.string.finance_reference), enabled = !busy,
@@ -252,6 +300,8 @@ internal fun EntryForm(
         }
         Button(onClick = {
             checked = true
+            fieldErrors.clear()
+            asked.forEach { field -> mv.mns.ngo.data.FieldInput.problem(field, answers[field.id])?.let { fieldErrors[field.id] = it } }
             if (problems().isEmpty()) {
                 val c = newContact ?: chosenContact
                 onSave(start.copy(
@@ -269,8 +319,13 @@ internal fun EntryForm(
                         is ReceiptChange.New -> true
                         ReceiptChange.Removed -> false
                         null -> start.receipt
-                    }
+                    },
+                    // Only the questions asked now; answers to retired questions stay as they were.
+                    values = start.values.filterKeys { id -> form.field(id)?.retired == true } +
+                        asked.associate { it.id to mv.mns.ngo.data.FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! }
                 ), newContact, receipt)
+            } else if (fieldErrors.isNotEmpty()) {
+                asked.firstOrNull { it.id in fieldErrors && it.id in fieldFocus }?.let { fieldFocus[it.id]?.request() }
             } else if (parsed.firstOrNull().let { it == null || it <= 0 }) firstAmount.request()
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.finance_save))
@@ -360,5 +415,7 @@ internal fun PurposePage(purposes: List<String>, budgets: List<Budget>, selected
 
 private const val PICK_CONTACT = "contact"
 private const val PICK_PURPOSE = "purpose-"
+/** A long list of choices for one of the organisation's own questions: PICK_FIELD + its id. */
+private const val PICK_FIELD = "field-"
 /** A budget among the choices of event or project. */
 internal const val BUDGET = "@budget:"
