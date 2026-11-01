@@ -666,6 +666,12 @@ service cloud.firestore {
         allow read: if can(org, 'finance.view');
         allow create, update: if stamped() && can(org, 'finance.budget') && request.resource.data.name is string
           && request.resource.data.name.size() > 0 && request.resource.data.lines is list;
+        // Approving a payment that asked to move money between lines makes those moves: those who
+        // approve money may only add moves, never change the plan or remove a move.
+        allow update: if stamped() && can(org, 'finance.approve')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['moves', 'updatedBy', 'updatedAt'])
+          && request.resource.data.moves.size() > resource.data.moves.size()
+          && request.resource.data.moves.hasAll(resource.data.moves);
       }
       // Receipt photos, one per entry, shrunk on the phone (under 1 MB, the free plan's limit per record).
       match /receipts/{entry} {

@@ -2135,4 +2135,16 @@
     <string name="finance_col_status">ހާލަތު</string>
     <string name="finance_col_approved">ތަސްދީޤުކުރީ</string>
     <string name="finance_col_recorded">ލިޔުއްވީ</string>
+    <string name="finance_cover">އެހެން ބައިތަކުން ހަމަކުރުން</string>
+    <string name="finance_cover_remove">ބަދަލުކުރުންތައް ނައްތާލުން</string>
+    <string name="finance_cover_heading">%2$s އަށް %1$s ހަމަކުރުން</string>
+    <string name="finance_cover_help">ކޮންމެ ބައަކުން ބަދަލުކުރާނެ އަދަދު ހޮއްވަވާ، އެއް ބައަކުން ނުވަތަ ގިނަ ބައިތަކަކުން. ބައިތަކުގެ ދެމެދު ފައިސާ ބަދަލުކުރުމަށް ތަސްދީޤު ބޭނުންވާތީ، ފައިސާ ދެއްކުން ތަސްދީޤަށް މަޑުކުރާނެ، އަދި ތަސްދީޤުކުރުމުން ބަދަލުތައް ގެނެވޭނެ.</string>
+    <string name="finance_cover_from">%1$s އިން (%2$s ދެވިދާނެ)</string>
+    <string name="finance_cover_sum">ހޮވިފައި: %2$s ގެ ތެރެއިން %1$s.</string>
+    <string name="finance_cover_error">އަދަދުތަކުގެ ޖުމްލަ %1$s ވާން ޖެހޭ، އަދި އެއްވެސް ބައަކުން ދެވިދާނެ އަދަދަށްވުރެ ގިނައިން ނުދެވޭނެ.</string>
+    <string name="finance_cover_done">މި ބަދަލުތައް ބޭނުންކުރުން</string>
+    <string name="finance_covered">ހަމަކުރެވިފައި: %1$s، ތަސްދީޤުކުރުމުން.</string>
+    <string name="finance_will_wait_moves">މިއީ ބަޖެޓުގެ ބައިތަކުގެ ދެމެދު ފައިސާ ބަދަލުކުރާތީ، ތަސްދީޤަށް މަޑުކުރާނެ.</string>
+    <string name="finance_entry_moves">ތަސްދީޤުކުރުމުން، މިވެސް: %1$s.</string>
+    <string name="finance_entry_moves_made">ތަސްދީޤުކުރުމުން ގެނެވުނު: %1$s.</string>
 </resources>

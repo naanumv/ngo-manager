@@ -813,10 +813,18 @@ Working name "NGO Manager"; the final visible name is still open.
        the plan" after its first approval, so both meetings are heard in order.
      - Export as Excel and "Audit pack: Excel and receipts" (zip) from the entries list, made from
        the database when asked (ui/finance/FinanceExport.kt), shared through Android's share sheet.
+     - Covering a short line from other lines (owner, 2026-11-01; a virement, as professional
+       budgets do): when a part of a payment is bigger than its line has left but the budget as a
+       whole is not over, "Cover it from other lines" lists the other lines with what each can
+       spare, amounts filled in from those with most; one or several lines (FinanceEntry.lineMoves).
+       The payment then always waits for approval; the approver hears "When approved, also: 150.00
+       moved from Travel to Food"; approving makes the moves on the budget (rules: finance.approve
+       may only add moves to a budget, test added). The recorder hears before saving that it will
+       wait (also when it goes over the whole budget), so a mistake can be changed first.
      Agreed for later: receipts shared into the app from the bank app (share target: Money out,
      Money in, Attach to an entry without a receipt); automatic copy to Google Drive or moving
      receipts to Firebase Storage when an NGO needs more space; moving money between lines from
-     the payment form ("Move from another line"). Next phase: notifications (Render + FCM).
+     the payment form: built (see above). Next phase: notifications (Render + FCM).
      Still to decide with the owner (not built):
      - "Ask for money" offered in permission lists only when a way of asking is on: the permission
        lists (access, positions, groups) would need the finance set-up read on those screens.

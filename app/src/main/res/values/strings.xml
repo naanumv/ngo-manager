@@ -2136,4 +2136,16 @@
     <string name="finance_col_status">Status</string>
     <string name="finance_col_approved">Approved by</string>
     <string name="finance_col_recorded">Recorded by</string>
+    <string name="finance_cover">Cover it from other lines</string>
+    <string name="finance_cover_remove">Take the moves off</string>
+    <string name="finance_cover_heading">Cover %1$s for %2$s</string>
+    <string name="finance_cover_help">Choose how much to move from each line, from one or several. Moving money between lines needs approval, so the payment will wait for it, and the moves are made when it is approved.</string>
+    <string name="finance_cover_from">From %1$s (can spare %2$s)</string>
+    <string name="finance_cover_sum">Chosen: %1$s of %2$s.</string>
+    <string name="finance_cover_error">The amounts must add up to %1$s, and no line can give more than it can spare.</string>
+    <string name="finance_cover_done">Use these moves</string>
+    <string name="finance_covered">Covered: %1$s, once approved.</string>
+    <string name="finance_will_wait_moves">It moves money between budget lines, so it will wait for approval.</string>
+    <string name="finance_entry_moves">When approved, also: %1$s.</string>
+    <string name="finance_entry_moves_made">Made when it was approved: %1$s.</string>
 </resources>

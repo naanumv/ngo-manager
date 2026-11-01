@@ -211,6 +211,16 @@ internal fun EntryPage(
                 else stringResource(R.string.finance_status_waiting)
             else -> statusWords(e).orEmpty()
         }, error = e.status == FinanceEntry.NOT_APPROVED))
+        // Moves between budget lines it asked for (a virement): the approver hears them before approving; made on approval.
+        if (e.lineMoves.isNotEmpty()) {
+            val words = e.lineMoves.map { m ->
+                val b = budgets.firstOrNull { it.id == m.budget }
+                fun name(id: String) = b?.lines?.firstOrNull { it.id == id }?.name.orEmpty()
+                listOfNotNull(b?.name, stringResource(R.string.finance_move_words, "${Money.shown(m.amount)} $currency".trim(), name(m.from), name(m.to))).joinToString(": ")
+            }
+            add(ClassicRow.Line("moves", stringResource(if (e.status == FinanceEntry.APPROVED) R.string.finance_entry_moves_made else R.string.finance_entry_moves,
+                words.joinToString(". "))))
+        }
         // Recorded over its budget: said as it is now, so the approver knows whether the budget was increased since.
         if (e.status == FinanceEntry.WAITING && e.overBudget > 0) {
             val nowOver = FinanceMath.overBudget(e, budgets, all)

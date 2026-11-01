@@ -87,6 +87,8 @@ internal fun EntryForm(
     }) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var checked by remember { mutableStateOf(false) }
+    // Moves between budget lines this payment asks for, to cover a part bigger than its line has left.
+    var lineMoves by remember { mutableStateOf(start.lineMoves) }
     // The organisation's own questions (Set up finance), answered like the member and activity forms; not on transfers.
     val form = s.questions
     val answers = rememberSaveable(saver = mv.mns.ngo.ui.members.answersSaver) {
@@ -111,6 +113,26 @@ internal fun EntryForm(
     val chosenContact = newContact ?: contacts.firstOrNull { it.id == contactId }
     val contactShown = chosenContact?.described ?: start.contactName.ifBlank { null }
 
+    picking?.takeIf { it.startsWith(PICK_COVER) }?.let { p ->
+        val index = p.removePrefix(PICK_COVER).toInt()
+        val line = lines.getOrNull(index)
+        val b = budgets.firstOrNull { it.id == line?.budget }
+        if (line != null && b != null && line.budgetLine.isNotEmpty()) {
+            BackHandler { picking = null }
+            val here = lines.filter { it.budget == b.id && it.budgetLine == line.budgetLine }.sumOf { Money.parse(it.amount) ?: 0L }
+            val others = lineMoves.filter { !(it.budget == b.id && it.to == line.budgetLine) }
+            val short = here + FinanceMath.spentExcept(b, line.budgetLine, all, start.id) - FinanceMath.plannedWith(b, line.budgetLine, others)
+            // What every other line can spare: its plan (after other moves) less what it has spent and what this payment spends there.
+            val spare = b.lines.filter { it.id != line.budgetLine }.associate { l ->
+                l.id to (FinanceMath.plannedWith(b, l.id, others) - FinanceMath.spentExcept(b, l.id, all, start.id) -
+                    lines.filter { it.budget == b.id && it.budgetLine == l.id }.sumOf { Money.parse(it.amount) ?: 0L }).coerceAtLeast(0)
+            }
+            CoverPage(b, line.budgetLine, short, spare,
+                onDone = { moves -> lineMoves = others + moves; picking = null },
+                onCancel = { picking = null })
+            return
+        }
+    }
     // Choosing who, or the event or project, or a long list of choices, on a page of its own.
     picking?.takeIf { it.startsWith(PICK_FIELD) }?.let { form.field(it.removePrefix(PICK_FIELD)) }?.let { field ->
         val options = if (field.type == mv.mns.ngo.data.FieldType.Country) mv.mns.ngo.ui.Countries.all() else form.options(field, answers).map { it to it }
@@ -176,7 +198,7 @@ internal fun EntryForm(
     // How far this payment would take its budgets over their whole plans: it then always waits for approval.
     val over = FinanceMath.overBudget(start.copy(lines = lines.mapIndexed { i, l -> EntryLine(parsed[i] ?: 0, l.kind, l.purpose, l.budget, l.budgetLine) }),
         budgets, all)
-    val wouldWait = s.ruleFor(type).needs(total) || over > 0
+    val wouldWait = s.ruleFor(type).needs(total) || over > 0 || lineMoves.isNotEmpty()
 
     Page(top = {
         FinanceHeading(stringResource(if (start.id.isEmpty()) formTitle(type) else R.string.finance_change_heading))
@@ -240,14 +262,29 @@ internal fun EntryForm(
                         // What the payment leaves in its line (or the budget), said while recording; going over is a warning, never a block.
                         if (type == FinanceEntry.OUT) {
                             val lineId = line.budgetLine.takeIf { it.isNotEmpty() && b.lines.any { l -> l.id == it } }
-                            val planned = lineId?.let { b.planned(it) } ?: b.total
+                            val planned = lineId?.let { FinanceMath.plannedWith(b, it, lineMoves) } ?: b.total
                             val here = lines.take(index + 1).filter { it.budget == b.id && (lineId == null || it.budgetLine == lineId) }
                                 .sumOf { Money.parse(it.amount) ?: 0L }
                             val left = planned - FinanceMath.spentExcept(b, lineId, all, start.id) - here
                             val what = lineId?.let { id -> b.lines.first { it.id == id }.name } ?: b.name
+                            val coming = lineMoves.filter { it.budget == b.id && it.to == lineId }
+                            if (coming.isNotEmpty()) StatusText(stringResource(R.string.finance_covered, coming.map { m ->
+                                stringResource(R.string.finance_move_words, Money.shown(m.amount), b.lines.firstOrNull { it.id == m.from }?.name.orEmpty(), what)
+                            }.joinToString(", ")), isError = false, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                             StatusText(if (left >= 0) stringResource(R.string.finance_left_after, what, Money.shown(left))
                                 else stringResource(R.string.finance_over_after, what, Money.shown(-left)), isError = left < 0,
                                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                            // A line short while the budget as a whole is not: offer to cover it from the other lines (a virement, approved with the payment).
+                            if (lineId != null && left < 0 && over == 0L && !busy) {
+                                OutlinedButton(onClick = { picking = PICK_COVER + index }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 52.dp)) {
+                                    Text(stringResource(R.string.finance_cover))
+                                }
+                            }
+                            if (coming.isNotEmpty() && !busy) {
+                                TextButton(onClick = { lineMoves = lineMoves - coming.toSet() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                    Text(stringResource(R.string.finance_cover_remove))
+                                }
+                            }
                         }
                     }
                 }
@@ -307,6 +344,7 @@ internal fun EntryForm(
         }
         // Said before saving, so nobody is surprised that it does not count yet.
         StatusText(if (over > 0) stringResource(R.string.finance_will_wait_over, "${Money.shown(over)} ${from?.currency.orEmpty()}".trim())
+            else if (lineMoves.isNotEmpty()) stringResource(R.string.finance_will_wait_moves)
             else stringResource(if (wouldWait) R.string.finance_will_wait else R.string.finance_will_count), isError = over > 0,
             Modifier.padding(horizontal = 4.dp))
         if (checked && problems().isNotEmpty()) {
@@ -336,6 +374,8 @@ internal fun EntryForm(
                     },
                     // Only the questions asked now; answers to retired questions stay as they were.
                     overBudget = over,
+                    // Only moves for budgets and lines the payment still uses.
+                    lineMoves = lineMoves.filter { m -> lines.any { it.budget == m.budget && it.budgetLine == m.to } },
                     values = start.values.filterKeys { id -> form.field(id)?.retired == true } +
                         asked.associate { it.id to mv.mns.ngo.data.FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! }
                 ), newContact, receipt)
@@ -434,3 +474,46 @@ private const val PICK_PURPOSE = "purpose-"
 private const val PICK_FIELD = "field-"
 /** A budget among the choices of event or project. */
 internal const val BUDGET = "@budget:"
+
+/**
+ * Covering a part bigger than its line has left from the budget's other lines, as professional
+ * budgets do (a virement): how much from each line, from one or several, each saying what it can
+ * spare. The first amounts are filled in from the lines with most to spare. The moves are made
+ * only when the payment is approved, so it waits for approval.
+ */
+@Composable
+private fun CoverPage(b: Budget, lineId: String, short: Long, spare: Map<String, Long>, onDone: (List<mv.mns.ngo.data.LineMove>) -> Unit,
+                      onCancel: () -> Unit) {
+    val lineName = b.lines.firstOrNull { it.id == lineId }?.name.orEmpty()
+    val givers = b.lines.filter { it.id != lineId }.sortedByDescending { spare[it.id] ?: 0 }
+    var typed by remember {
+        var need = short
+        mutableStateOf(givers.associate { l ->
+            val take = minOf(need, spare[l.id] ?: 0).coerceAtLeast(0); need -= take
+            l.id to Money.typed(take)
+        })
+    }
+    var checked by remember { mutableStateOf(false) }
+    val values = typed.mapValues { (_, v) -> if (v.isBlank()) 0L else Money.parse(v) }
+    val sum = values.values.sumOf { it ?: 0 }
+    val ok = values.values.all { it != null } && sum == short && givers.all { (values[it.id] ?: 0) <= (spare[it.id] ?: 0) }
+    Page(top = { FinanceHeading(stringResource(R.string.finance_cover_heading, Money.shown(short), lineName)) }) {
+        Text(stringResource(R.string.finance_cover_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                givers.forEach { l ->
+                    TextInput(typed[l.id].orEmpty(), { v -> typed = typed + (l.id to v) },
+                        stringResource(R.string.finance_cover_from, l.name, Money.shown(spare[l.id] ?: 0)), kind = InputKind.Number,
+                        error = if (checked && ((values[l.id] ?: -1) < 0 || (values[l.id] ?: 0) > (spare[l.id] ?: 0))) stringResource(R.string.finance_error_amount) else null)
+                }
+            }
+        }
+        StatusText(stringResource(R.string.finance_cover_sum, Money.shown(sum), Money.shown(short)), isError = checked && !ok, Modifier.padding(horizontal = 4.dp))
+        if (checked && !ok) StatusText(stringResource(R.string.finance_cover_error, Money.shown(short)), isError = true, Modifier.padding(horizontal = 4.dp))
+        Button(onClick = {
+            checked = true
+            if (ok) onDone(givers.mapNotNull { l -> values[l.id]?.takeIf { it > 0 }?.let { mv.mns.ngo.data.LineMove(b.id, l.id, lineId, it) } })
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_cover_done)) }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+    }
+}

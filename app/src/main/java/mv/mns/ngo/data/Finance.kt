@@ -157,6 +157,12 @@ data class BudgetLine(val id: String, val name: String, val kind: String = "", v
  */
 data class BudgetChange(val date: String, val by: String, val before: Long, val after: Long, val decision: String = "", val meeting: String = "")
 
+/**
+ * Money a payment asks to move between lines of one budget to cover a part bigger than its line
+ * has left (a virement): applied to the budget only when the payment is approved.
+ */
+data class LineMove(val budget: String, val from: String, val to: String, val amount: Long)
+
 /** Money moved from one budget line to another (a sponsor paid the travel, so it goes to food), with why. */
 data class BudgetMove(val from: String, val to: String, val amount: Long, val reason: String, val by: String, val date: String)
 
@@ -239,7 +245,9 @@ data class FinanceEntry(
     /** Answers to the organisation's own questions ([FinanceSettings.questions]), by question id. */
     val values: Map<String, Any> = emptyMap(),
     /** How far it took its budget over the whole plan when recorded (0: within it); such a payment always waits for approval. */
-    val overBudget: Long = 0
+    val overBudget: Long = 0,
+    /** Moves between budget lines this payment asks for; made when it is approved, so it always waits for approval. */
+    val lineMoves: List<LineMove> = emptyList()
 ) {
     val amount: Long get() = lines.sumOf { it.amount }
     val arrived: Long get() = if (toAmount > 0) toAmount else amount
@@ -429,6 +437,10 @@ object FinanceMath {
             (spentExcept(b, null, all, entry.id) + parts.sumOf { it.amount } - b.total).coerceAtLeast(0)
         }
 
+    /** [lineId]'s plan in [budget] once [moves] (proposed by a payment, not yet made) are counted. */
+    fun plannedWith(budget: Budget, lineId: String, moves: List<LineMove>): Long = budget.planned(lineId) +
+        moves.filter { it.budget == budget.id && it.to == lineId }.sumOf { it.amount } - moves.filter { it.budget == budget.id && it.from == lineId }.sumOf { it.amount }
+
     /** Payments split into more parts than this are linked one by one (the rules check each part's amount and kind). */
     const val MOST_LINES_TO_LINK = 6
 
@@ -594,6 +606,14 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             if (FinanceMath.mayApprove(settings, now, actor.email)) {
                 val after = FinanceMath.approvedBy(settings, now, actor.email, name)
                 tx.update(ref, mapOf("status" to after.status, "approvals" to after.approvals, "approvedBy" to after.approvedBy) + stamp(actor))
+                // Approved: the moves between budget lines it asked for are made now, with who and why.
+                if (after.status == FinanceEntry.APPROVED) {
+                    now.lineMoves.groupBy { it.budget }.forEach { (budgetId, moves) ->
+                        val made = moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to about, "by" to name,
+                            "date" to Conditions.today()) }
+                        tx.update(budgets(orgId).document(budgetId), mapOf("moves" to FieldValue.arrayUnion(*made.toTypedArray())) + stamp(actor))
+                    }
+                }
                 tx.set(history(orgId), historyEntry(actor, "member",
                     if (after.status == FinanceEntry.APPROVED) "request.approved" else "request.approval", now.about))
             }
@@ -682,6 +702,14 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             if (FinanceMath.mayApprove(settings, now, actor.email)) {
                 val after = FinanceMath.approvedBy(settings, now, actor.email, name)
                 tx.update(ref, mapOf("status" to after.status, "approvals" to after.approvals, "approvedBy" to after.approvedBy) + stamp(actor))
+                // Approved: the moves between budget lines it asked for are made now, with who and why.
+                if (after.status == FinanceEntry.APPROVED) {
+                    now.lineMoves.groupBy { it.budget }.forEach { (budgetId, moves) ->
+                        val made = moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to about, "by" to name,
+                            "date" to Conditions.today()) }
+                        tx.update(budgets(orgId).document(budgetId), mapOf("moves" to FieldValue.arrayUnion(*made.toTypedArray())) + stamp(actor))
+                    }
+                }
                 tx.set(history(orgId), historyEntry(actor, "member",
                     if (after.status == FinanceEntry.APPROVED) "finance.approved" else "finance.approval", about))
             }
@@ -784,7 +812,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "reference" to e.reference, "note" to e.note, "status" to e.status, "approvals" to e.approvals, "approvedBy" to e.approvedBy,
             "notApprovedReason" to e.notApprovedReason, "recordedBy" to e.recordedBy, "recordedByName" to e.recordedByName,
             "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt, "imported" to e.imported,
-            "values" to e.values, "overBudget" to e.overBudget
+            "values" to e.values, "overBudget" to e.overBudget,
+            "lineMoves" to e.lineMoves.map { mapOf("budget" to it.budget, "from" to it.from, "to" to it.to, "amount" to it.amount) }
         )
 
         fun read(id: String, d: Map<String, Any?>): FinanceEntry {
@@ -802,7 +831,10 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 approvals = strings("approvals"), approvedBy = strings("approvedBy"), notApprovedReason = text("notApprovedReason"),
                 recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true, imported = d["imported"] == true,
                 values = (d["values"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }.toMap(),
-                overBudget = long(d["overBudget"])
+                overBudget = long(d["overBudget"]),
+                lineMoves = (d["lineMoves"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map {
+                    LineMove(it["budget"] as? String ?: "", it["from"] as? String ?: "", it["to"] as? String ?: "", long(it["amount"]))
+                }
             )
         }
 

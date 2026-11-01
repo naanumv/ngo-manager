@@ -863,6 +863,19 @@ describe("finance", () => {
     await assertFails(updateDoc(doc(as(formerMember), path), linked()));
   });
 
+  it("approving a payment adds its moves between budget lines, and nothing else, by those who approve", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["finance.view", "finance.approve"] });
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/budgets/b1`), { name: "Camp", lines: [], moves: [{ from: "a", to: "b", amount: 1 }] });
+    });
+    const path = `organizations/${ORG}/budgets/b1`;
+    const moves = [{ from: "a", to: "b", amount: 1 }, { from: "t", to: "f", amount: 15000 }];
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { moves, ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { moves: [{ from: "t", to: "f", amount: 15000 }, { from: "x", to: "y", amount: 5 }], ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { moves: [...moves, { from: "x", to: "y", amount: 5 }], name: "Other", ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(member), path), { moves: [...moves, { from: "x", to: "y", amount: 5 }], ...stamp(member) }));
+  });
+
   it("the finance set-up needs finance.setup", async () => {
     await setUp(null);
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/finance`), { accounts: [], ...stamp(member) }));

@@ -194,6 +194,13 @@ class FinanceTest {
         assertEquals(0L, FinanceMath.overBudget(big.copy(lines = listOf(EntryLine(5_600_000, "@admin", "", "b2", ""))), listOf(running), listOf(pay)))
         assertEquals(0L, FinanceMath.overBudget(big.copy(type = FinanceEntry.IN), listOf(running), listOf(pay)))
         assertEquals(big.copy(overBudget = 100_000), FinanceSource.read("p2", FinanceSource.write(big.copy(overBudget = 100_000))))
+        // A payment can ask to cover its line from another line: counted on the form, kept with the payment until approved.
+        val camp = Budget("b3", "Camp", lines = listOf(BudgetLine("food", "Food", amount = 30000), BudgetLine("travel", "Travel", amount = 50000)))
+        val cover = listOf(mv.mns.ngo.data.LineMove("b3", "travel", "food", 15000))
+        assertEquals(45000L, FinanceMath.plannedWith(camp, "food", cover))
+        assertEquals(35000L, FinanceMath.plannedWith(camp, "travel", cover))
+        val asks = big.copy(lineMoves = cover)
+        assertEquals(asks, FinanceSource.read("p2", FinanceSource.write(asks)))
         // Payments belong to a budget unless the organisation turns it off.
         assertTrue(FinanceSource.readSettings(emptyMap<String, Any?>()).budgetRequired)
         assertFalse(FinanceSource.readSettings(FinanceSource.writeSettings(FinanceSettings(budgetRequired = false))).budgetRequired)
