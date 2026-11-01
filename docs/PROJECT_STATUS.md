@@ -909,8 +909,13 @@ Working name "NGO Manager"; the final visible name is still open.
        once (Android 13+), never a surprise dialog. A tapped notification opens its organisation.
        Not yet: the day-after reminder of a meeting waiting to be recorded (needs a daily trigger,
        for example a scheduled GitHub workflow calling the bot).
-       Setup (owner): service account ngo-notifier (Cloud Datastore Viewer + Firebase Cloud
-       Messaging API Admin), its key as the Render Secret File ngo-firebase.json of the MNS bot.
+       Setup done 2026-11-01 (owner): service account ngo-notifier (Cloud Datastore Viewer + Firebase
+       Cloud Messaging API Admin only), its key as the Render Secret File ngo-firebase.json of the MNS
+       bot; the bot's log says "[NGO] Notifications on". Replace the key yearly (delete the old one in
+       Google Cloud -> Service accounts -> ngo-notifier -> Keys). Moving off Render needs only the key
+       file in the new host. Instant notifications later: Firebase Cloud Functions (Blaze, card) or
+       Render's paid plan.
+     Published 2026-11-01 (merged next-build into main).
      Still to decide with the owner (not built):
      - "Ask for money" offered in permission lists only when a way of asking is on: the permission
        lists (access, positions, groups) would need the finance set-up read on those screens.
