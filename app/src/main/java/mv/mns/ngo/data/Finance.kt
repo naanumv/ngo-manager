@@ -762,11 +762,15 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * named person or shop becoming a contact unless one with that name exists; one history entry.
      */
     suspend fun importEntries(orgId: String, rows: List<FinanceImport.Row>, known: List<Contact>, actor: Actor): ActionResult = attempt(orgId, actor) {
-        val ids = known.associate { it.name.trim().lowercase() to it.id }.toMutableMap()
+        // Rows come linked when their name is one contact's (FinanceImport.check). A name some
+        // contacts share stays as written, linked to nobody (never guessed); a new name becomes one
+        // new contact, shared by all its rows.
+        val knownNames = known.map { it.name.trim().lowercase() }.toSet()
+        val ids = mutableMapOf<String, String>()
         val newContacts = mutableListOf<Contact>()
         val entries = rows.map { row ->
             val name = row.entry.contactName.trim()
-            if (name.isEmpty()) row.entry
+            if (name.isEmpty() || row.entry.contact.isNotEmpty() || name.lowercase() in knownNames) row.entry
             else row.entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name) } })
         }
         val writes: List<(com.google.firebase.firestore.WriteBatch) -> Unit> =

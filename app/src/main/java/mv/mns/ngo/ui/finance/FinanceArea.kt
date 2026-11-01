@@ -417,7 +417,7 @@ fun FinanceArea(
         }
         Place.Import -> {
             BackHandler(enabled = !busy) { go(Place.Home) }
-            FinanceImportPage(s, actor.email, myName, busy, notice, canSetStart = canSetUp,
+            FinanceImportPage(s, actor.email, myName, busy, notice, canSetStart = canSetUp, all = all, budgets = budgets, contacts = contacts,
                 onImport = { rows, startAccount ->
                     run(R.string.finance_imported, {
                         // The account's starting balance first, from the file's opening line, then the entries.

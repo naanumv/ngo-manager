@@ -8,6 +8,12 @@ import java.util.Locale
  * column names of common cash-book apps are understood ("Cash in", "Cash out", "Remark",
  * "Contact", "Category"...); a first "Opening balance" row is offered as the account's starting
  * balance instead of an entry. Nothing is guessed: rows that cannot be read are listed.
+ *
+ * Smarter since build 115 (owner's test of 114): the header row is found by itself (exports often
+ * start with title lines), repeated headers and total lines are skipped; "Mode" cash sends a row
+ * to the cash account; a "Budget" column links the entry to that budget; a name used by one
+ * contact is linked to it, a name several contacts share is never guessed (kept as written and
+ * listed); rows already in the books (same account, date, amount and remark) are left out.
  */
 object FinanceImport {
 
@@ -20,7 +26,13 @@ object FinanceImport {
         /** The file's opening balance row, if any: its amount and date. */
         val opening: Pair<Long, String>?,
         /** Columns found, by what they hold, and those missing that are needed. */
-        val missing: List<String>
+        val missing: List<String>,
+        /** Line numbers of rows already in the books, left out so nothing is counted twice. */
+        val duplicates: List<Int> = emptyList(),
+        /** Names that several contacts share: kept as written, linked to nobody. */
+        val unclearNames: List<String> = emptyList(),
+        /** Title lines, repeated column names and total lines skipped. */
+        val skipped: Int = 0
     )
 
     private val DATE = listOf("date", "day")
@@ -30,6 +42,11 @@ object FinanceImport {
     private val WHO = listOf("contact", "who", "name", "party", "payee", "paid to", "received from")
     private val KIND = listOf("category", "kind", "type", "head")
     private val REFERENCE = listOf("reference", "ref", "ref no", "reference number")
+    private val MODE = listOf("mode", "payment mode", "method", "paid by", "how paid")
+    private val BUDGET = listOf("budget", "event", "project", "event or project")
+
+    /** Rows looked at for the column names, so title lines above them are skipped. */
+    private const val HEADER_SEARCH = 20
 
     /** The old app's categories as the app's own kinds; any other stays the organisation's own kind. */
     private val KINDS = mapOf(
@@ -58,9 +75,22 @@ object FinanceImport {
         return MemberImport.date("%04d-%02d-%02d".format(Locale.ROOT, year, month, day))
     }
 
-    /** Reads [table] (its first row the column names) into entries for [account], recorded by [actor]. */
-    fun check(table: List<List<String>>, account: String, actor: Actor, actorName: String): Check {
-        val header = table.firstOrNull().orEmpty().map { it.trim().lowercase(Locale.ROOT) }
+    /**
+     * Reads [table] into entries for [account], recorded by [actor]. [cashAccount]: where rows paid in
+     * cash go; [existing]: entries already in the books; [budgets] and [contacts]: to link rows to.
+     */
+    fun check(
+        table: List<List<String>>, account: String, actor: Actor, actorName: String,
+        cashAccount: String? = null, existing: List<FinanceEntry> = emptyList(),
+        budgets: List<Budget> = emptyList(), contacts: List<Contact> = emptyList()
+    ): Check {
+        fun lower(row: List<String>) = row.map { it.trim().lowercase(Locale.ROOT) }
+        // The column names: the first row with a date column and a money column.
+        val start = table.take(HEADER_SEARCH).indexOfFirst { row ->
+            val names = lower(row)
+            names.any { it in DATE } && names.any { it in IN || it in OUT }
+        }.coerceAtLeast(0)
+        val header = lower(table.getOrNull(start).orEmpty())
         fun column(names: List<String>) = header.indexOfFirst { it in names }
         val date = column(DATE)
         val money = column(IN)
@@ -69,19 +99,33 @@ object FinanceImport {
         val who = column(WHO)
         val kind = column(KIND)
         val reference = column(REFERENCE)
+        val mode = column(MODE)
+        val budget = column(BUDGET)
         val missing = listOfNotNull("Date".takeIf { date < 0 }, "Cash in / Cash out".takeIf { money < 0 && spent < 0 })
         if (missing.isNotEmpty()) return Check(emptyList(), emptyList(), null, missing)
         val ready = mutableListOf<Row>()
         val problems = mutableListOf<Int>()
+        val duplicates = mutableListOf<Int>()
+        val unclear = linkedSetOf<String>()
+        var skipped = start
         var opening: Pair<Long, String>? = null
-        table.drop(1).forEachIndexed { index, cells ->
-            val line = index + 2
+        val byName = contacts.groupBy { it.name.trim().lowercase(Locale.ROOT) }
+        fun same(e: FinanceEntry) = "${e.account}|${e.date}|${e.amount}|${e.note.trim().lowercase(Locale.ROOT)}"
+        val inBooks = existing.map { same(it) }.toSet()
+        table.drop(start + 1).forEachIndexed { index, cells ->
+            val line = start + index + 2
             fun cell(i: Int) = if (i >= 0) cells.getOrNull(i)?.trim().orEmpty() else ""
             fun amount(i: Int) = cell(i).replace(",", "").replace(" ", "").ifBlank { null }?.let { Money.parse(it) }
+            val text = cell(words)
+            // Blank rows, the column names again (a new page of the export) and total lines.
+            if (cells.all { it.isBlank() } || lower(cells) == header ||
+                text.lowercase(Locale.ROOT).startsWith("total") || cell(date).lowercase(Locale.ROOT).startsWith("total")) {
+                skipped++
+                return@forEachIndexed
+            }
             val day = date(cell(date))
             val inAmount = amount(money) ?: 0
             val outAmount = amount(spent) ?: 0
-            val text = cell(words)
             // "Opening balance": the account's starting balance, not an entry.
             if (text.lowercase(Locale.ROOT).startsWith("opening balance")) {
                 if (day != null && inAmount > 0 && opening == null) opening = inAmount to day
@@ -96,12 +140,20 @@ object FinanceImport {
                 else -> FinanceEntry.OUT
             }
             val ownKind = KINDS[category] ?: cell(kind).takeIf { it.isNotBlank() && !refund }.orEmpty()
-            ready += Row(line, FinanceEntry(
-                id = "", type = type, date = day, account = account,
-                lines = listOf(EntryLine(if (type == FinanceEntry.OUT) outAmount else inAmount, ownKind)),
-                contactName = cell(who), reference = cell(reference), note = text,
-                status = FinanceEntry.APPROVED, recordedBy = actor.email, recordedByName = actorName, imported = true))
+            val paidIn = if (cashAccount != null && cell(mode).lowercase(Locale.ROOT) == "cash") cashAccount else account
+            val budgetName = cell(budget)
+            val linked = budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) }
+            val name = cell(who)
+            val namesakes = byName[name.lowercase(Locale.ROOT)].orEmpty()
+            if (namesakes.size > 1) unclear += name
+            val entry = FinanceEntry(
+                id = "", type = type, date = day, account = paidIn,
+                lines = listOf(EntryLine(if (type == FinanceEntry.OUT) outAmount else inAmount, ownKind,
+                    purpose = if (linked == null) budgetName else "", budget = linked?.id.orEmpty())),
+                contact = namesakes.singleOrNull()?.id.orEmpty(), contactName = name, reference = cell(reference), note = text,
+                status = FinanceEntry.APPROVED, recordedBy = actor.email, recordedByName = actorName, imported = true)
+            if (same(entry) in inBooks) duplicates += line else ready += Row(line, entry)
         }
-        return Check(ready, problems, opening, emptyList())
+        return Check(ready, problems, opening, emptyList(), duplicates, unclear.toList(), skipped)
     }
 }

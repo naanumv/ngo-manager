@@ -2055,7 +2055,7 @@
     <string name="finance_import_on">Allow importing entries</string>
     <string name="finance_import_on_help">Adds Import entries to Finance for those who record money, for entries kept before the app, such as an old cash book.</string>
     <string name="finance_import_intro">Add entries kept before the app, such as an old cash book. Nothing is saved until you check the table and press Import.</string>
-    <string name="finance_import_columns">The first row holds the column names: Date, then Cash in or Cash out, or both. If you want, also Remark, Contact, Category and Reference.</string>
+    <string name="finance_import_columns">The first row holds the column names: Date, then Cash in or Cash out, or both. If you want, also Remark, Contact, Category, Mode (Cash puts the row in the cash account), Budget (a budget\'s name links the entry to it) and Reference. Title lines above the column names are fine.</string>
     <string name="finance_import_rows">One row per entry. Dates like 20/10/2026. Imported entries count as approved, because they are past records.</string>
     <string name="finance_account_open_label">Into the account</string>
     <string name="finance_budget_plan_how">How it is planned</string>
@@ -2186,4 +2186,10 @@
     <string name="settings_notifications_open">Notification settings</string>
     <string name="settings_notifications_help">Opens the phone\'s settings for this app\'s notifications: Important and Updates, each with its own sound or turned off.</string>
     <string name="finance_contact_is_member">member</string>
+    <string name="finance_import_duplicates">Already in the books, so left out (same account, date, amount and remark): lines %1$s.</string>
+    <string name="finance_import_unclear">Several contacts have these names, so these rows keep the name as written and are linked to nobody. Choose the right person on each entry later: %1$s.</string>
+    <plurals name="finance_import_skipped">
+        <item quantity="one">%d title, total or repeated header line was skipped.</item>
+        <item quantity="other">%d title, total or repeated header lines were skipped.</item>
+    </plurals>
 </resources>

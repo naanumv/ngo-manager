@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
@@ -370,6 +371,10 @@ internal fun FinanceImportPage(
     notice: Notice?,
     /** Whether this person may change the account's start (Set up finance); else the file's opening balance is only said. */
     canSetStart: Boolean,
+    /** What is already in the books, so rows already there, budgets and contacts are recognised. */
+    all: List<FinanceEntry>,
+    budgets: List<mv.mns.ngo.data.Budget>,
+    contacts: List<mv.mns.ngo.data.Contact>,
     onImport: (List<mv.mns.ngo.data.FinanceImport.Row>, FinanceAccount?) -> Unit,
     onBack: () -> Unit
 ) {
@@ -393,7 +398,10 @@ internal fun FinanceImportPage(
         }.onFailure { fileTable = null; fileName = null; status = R.string.import_file_unreadable }
     }
     val a = s.account(account)
-    val check = table?.let { mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName) }
+    // Rows paid in cash ("Mode: Cash") go to the cash account, when there is one other than the chosen account.
+    val cash = s.openAccounts.firstOrNull { it.cash && it.id != account }?.id
+    val check = table?.let { mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
+        cashAccount = cash, existing = all, budgets = budgets, contacts = contacts) }
     val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { FinanceHeading(stringResource(R.string.finance_import)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
@@ -437,6 +445,9 @@ internal fun FinanceImportPage(
                 StatusText(stringResource(R.string.finance_import_ready, c.ready.size, "${Money.shown(inTotal)} $cur".trim(), "${Money.shown(outTotal)} $cur".trim()),
                     isError = false, paragraph)
                 if (c.problems.isNotEmpty()) StatusText(stringResource(R.string.finance_import_problems, c.problems.joinToString(", ")), isError = true, paragraph)
+                if (c.duplicates.isNotEmpty()) StatusText(stringResource(R.string.finance_import_duplicates, c.duplicates.joinToString(", ")), isError = false, paragraph)
+                if (c.unclearNames.isNotEmpty()) StatusText(stringResource(R.string.finance_import_unclear, c.unclearNames.joinToString(", ")), isError = false, paragraph)
+                if (c.skipped > 0) StatusText(pluralStringResource(R.plurals.finance_import_skipped, c.skipped, c.skipped), isError = false, paragraph)
                 c.opening?.let { (amount, day) ->
                     if (canSetStart) Section {
                         CheckRow(stringResource(R.string.finance_import_opening, "${Money.shown(amount)} $cur".trim(), mv.mns.ngo.ui.Dates.shown(day)),
@@ -458,4 +469,4 @@ internal fun FinanceImportPage(
 }
 
 /** The column names the import reads best, to copy into a spreadsheet's first row. */
-private val IMPORT_COLUMNS = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Reference")
+private val IMPORT_COLUMNS = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Reference")

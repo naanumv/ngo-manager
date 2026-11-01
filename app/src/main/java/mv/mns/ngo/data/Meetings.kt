@@ -442,11 +442,6 @@ data class SharedMeeting(
 
 /** A group's meetings, newest first, and recording, approving and correcting them; see [Meeting]. */
 class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
-    companion object {
-        /** The history action of starting a live meeting; the group's people are notified of it. */
-        const val STARTED = "meeting.started"
-    }
-
 
     private fun meetings(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/meetings")
 
@@ -683,6 +678,9 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     }
 
     internal companion object {
+        /** The history action of starting a live meeting; the group's people are notified of it. */
+        const val STARTED = "meeting.started"
+
         fun stamp(actor: Actor): Map<String, Any> = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
 
         fun writeNotice(n: MeetingNotice): Map<String, Any?> = mapOf(

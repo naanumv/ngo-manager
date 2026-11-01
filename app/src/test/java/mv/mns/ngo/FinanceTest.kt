@@ -4,6 +4,7 @@ import mv.mns.ngo.data.ApprovalRule
 import mv.mns.ngo.data.Budget
 import mv.mns.ngo.data.BudgetLine
 import mv.mns.ngo.data.BudgetMove
+import mv.mns.ngo.data.Contact
 import mv.mns.ngo.data.EntryLine
 import mv.mns.ngo.data.FinanceAccount
 import mv.mns.ngo.data.FinanceEntry
@@ -351,5 +352,34 @@ class FinanceTest {
         )
         assertEquals(listOf("boat", "taxi"), FinanceMath.recentContacts(all, FinanceEntry.OUT, "@travel"))
         assertEquals(listOf("boat", "cafe", "taxi"), FinanceMath.recentContacts(all, FinanceEntry.OUT, ""))
+    }
+
+    @Test
+    fun importFindsTheHeaderSkipsTotalsAndNeverGuessesNames() {
+        val table = listOf(
+            listOf("BVISM cash book 2025"), listOf(""),
+            listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget"),
+            listOf("05/01/2025", "Taxi to the session", "Ali", "Travel", "", "150", "Cash", "Camp"),
+            listOf("06/01/2025", "Food", "Mohamed", "Food", "", "300", "", "Unknown event"),
+            listOf("07/01/2025", "Donation", "Fathimath", "Donation", "1000", "", "", ""),
+            listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget"),
+            listOf("", "Total", "", "", "1000", "450", "", "")
+        )
+        val contacts = listOf(Contact("c1", "Ali"), Contact("c2", "Mohamed", place = "Gan"), Contact("c3", "Mohamed", place = "Hithadhoo"))
+        val budgets = listOf(Budget("b1", "Camp"))
+        val already = FinanceEntry("old", FinanceEntry.IN, "2025-01-07", "main", listOf(EntryLine(100000, "@donation")), note = "Donation")
+        val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            cashAccount = "cash", existing = listOf(already), budgets = budgets, contacts = contacts)
+        assertEquals(listOf(4, 5), c.ready.map { it.line })
+        assertEquals(listOf(6), c.duplicates)
+        assertEquals(4, c.skipped) // two title lines, the repeated column names and the total
+        val taxi = c.ready[0].entry
+        assertEquals("cash", taxi.account)
+        assertEquals("c1", taxi.contact)
+        assertEquals("b1", taxi.lines[0].budget)
+        val food = c.ready[1].entry
+        assertEquals("", food.contact)
+        assertEquals("Unknown event", food.lines[0].purpose)
+        assertEquals(listOf("Mohamed"), c.unclearNames)
     }
 }
