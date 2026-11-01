@@ -716,6 +716,16 @@ Working name "NGO Manager"; the final visible name is still open.
      - No organisation or bank named in app texts (the app is for any NGO): the "held by the
        bank" help says "2,000 for a BML NGO account"; make it general ("for example, a minimum
        balance the bank requires"). Check every text again for such names.
+     - Budgets (owner, 2026-11-01, agreed "any smart, easy option that fits everyone"):
+       - A budget may be one total with no lines (common for running costs: "we allocate what we
+         may need"); lines stay optional for those who plan in detail. The line name hint is
+         general ("Such as Food, Travel, Venue"; no local place names).
+       - When recording, say in one line if a payment takes a budget or a line over what was
+         planned (a warning, never a block); an over-budget line is easy to find on the budget.
+       - A budgets summary for a year: every budget's planned, spent, left and money raised,
+         with the totals.
+       - Make clear on the budget form what a line's kind does (it links payments of that kind
+         to the line; it does not limit the kinds offered when recording).
      Later: reading a shared BML receipt (amount, date, reference) on the phone; sharing a
      receipt from the BML app straight into the app.
      - Universal and switchable: every way of paying is a setting each NGO turns on (one or
