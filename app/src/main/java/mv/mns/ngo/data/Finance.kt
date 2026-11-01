@@ -265,6 +265,10 @@ data class FinanceEntry(
         const val OUT = "out"
         const val TRANSFER = "transfer"
         const val REFUND = "refund"
+
+        /** What an entry answers by itself for questions asked only on money in or out, or for a kind. */
+        const val ASK_TYPE = "@type"
+        const val ASK_KIND = "@kind"
         val TYPES = listOf(IN, OUT, TRANSFER, REFUND)
 
         const val APPROVED = "approved"

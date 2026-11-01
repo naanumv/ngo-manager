@@ -126,18 +126,27 @@ sealed interface ClassicRow {
 /**
  * A page whose [top] (heading and main action, Compose) stays in place, with [rows] below it in
  * Android's own list. [focusId]: the row focus returns to (for example the member just closed).
+ *
+ * Live lines at the start of [rows] ("Working...", "Saved", an error) are status lines: they are
+ * shown in the fixed top, still read out when they change, so saving a setting does not add and
+ * remove a row above the list, which would make Android redraw every row.
  */
 @Composable
 fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>, focusId: String? = null) {
+    val status = rows.takeWhile { it is ClassicRow.Line && it.live }.filterIsInstance<ClassicRow.Line>()
+    val listRows = if (status.isEmpty()) rows else rows.drop(status.size)
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(), content = top)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+                top()
+                status.forEach { StatusText(it.text, it.error) }
+            }
         }
-        ClassicList(rows, focusId, Modifier.fillMaxWidth().weight(1f))
+        ClassicList(listRows, focusId, Modifier.fillMaxWidth().weight(1f))
     }
 }
 
@@ -173,7 +182,7 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
             list.setBackgroundColor(background)
             list.divider = ColorDrawable(divider)
             list.dividerHeight = 1
-            (list.adapter as RowsAdapter).show(rows, look)
+            (list.adapter as RowsAdapter).show(rows, look, list)
             // Focus back on the row the person came from, once per return.
             if (focusId != null && list.tag != focusId) {
                 val position = rows.indexOfFirst { it.id == focusId }
@@ -192,13 +201,48 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
 
 private class RowsAdapter : BaseAdapter() {
     private var rows: List<ClassicRow> = emptyList()
+    private var byId: Map<String, ClassicRow> = emptyMap()
     private var look: Look? = null
 
-    fun show(rows: List<ClassicRow>, look: Look) {
-        this.rows = rows
-        this.look = look
-        notifyDataSetChanged()
+    /**
+     * Shows [new]. When the rows are the same ones in the same places (a tick, a changed count),
+     * only the visible rows whose words or state changed are drawn again; the others are left
+     * alone, so focus stays put and nothing is announced again (owner, build 114: ticking a
+     * setting felt like the page was rebuilt, because every row was redrawn). Rows added, removed
+     * or moved, or a new text size, redraw the list, which stays on the same row (stable ids).
+     */
+    fun show(new: List<ClassicRow>, look: Look, list: ListView) {
+        val old = rows
+        val sameRows = look == this.look && old.size == new.size &&
+            old.indices.all { old[it].id == new[it].id && viewType(old[it]) == viewType(new[it]) }
+        rows = new
+        byId = new.associateBy { it.id }
+        if (!sameRows) {
+            this.look = look
+            notifyDataSetChanged()
+            return
+        }
+        for (i in 0 until list.childCount) {
+            val position = list.firstVisiblePosition + i
+            if (position in new.indices && shown(old[position]) != shown(new[position])) getView(position, list.getChildAt(i), list)
+        }
     }
+
+    /** What a row shows and how it behaves, without its actions (which are new on every redraw). */
+    private fun shown(row: ClassicRow): Any = when (row) {
+        is ClassicRow.Heading, is ClassicRow.Line -> row
+        is ClassicRow.Item -> listOf(row.line, row.detail, row.clickLabel, row.onClick != null)
+        is ClassicRow.Action -> listOf(row.text, row.style, row.enabled, row.dropDown)
+        is ClassicRow.Toggle -> listOf(row.text, row.detail, row.checked, row.enabled)
+        is ClassicRow.Choice -> listOf(row.label, row.options, row.selected)
+        is ClassicRow.MultiChoice -> listOf(row.label, row.options, row.selected)
+    }
+
+    /**
+     * The newest version of a row. Taps always act on it, because a row left undrawn still holds
+     * the listener of an earlier version, whose action may hold earlier values.
+     */
+    private inline fun <reified T : ClassicRow> current(id: String): T? = byId[id] as? T
 
     override fun getCount() = rows.size
     override fun getItem(position: Int) = rows[position]
@@ -206,11 +250,13 @@ private class RowsAdapter : BaseAdapter() {
     override fun hasStableIds() = true
     override fun getItemId(position: Int): Long = rows[position].id.hashCode().toLong()
     override fun getViewTypeCount() = 6
-    override fun getItemViewType(position: Int) = when (rows[position]) {
+    override fun getItemViewType(position: Int) = viewType(rows[position])
+
+    private fun viewType(row: ClassicRow) = when (row) {
         is ClassicRow.Heading -> 0
         is ClassicRow.Line -> 1
         is ClassicRow.Item -> 2
-        is ClassicRow.Action -> if ((rows[position] as ClassicRow.Action).dropDown) 4 else 3
+        is ClassicRow.Action -> if (row.dropDown) 4 else 3
         is ClassicRow.Choice, is ClassicRow.MultiChoice -> 4
         is ClassicRow.Toggle -> 5
     }
@@ -223,13 +269,13 @@ private class RowsAdapter : BaseAdapter() {
                 it.typeface = Typeface.DEFAULT_BOLD
                 ViewCompat.setAccessibilityHeading(it, true)
             }).apply {
-                text = row.text
+                same(this, row.text, look)
                 setTextColor(look.primary)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f * look.scale)
                 pad(this, top = 16, bottom = 6)
             }
             is ClassicRow.Line -> (convertView as? TextView ?: textView(context)).apply {
-                text = row.text
+                same(this, row.text, look)
                 setTextColor(if (row.error) look.error else look.dim)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 ViewCompat.setAccessibilityLiveRegion(this,
@@ -237,7 +283,7 @@ private class RowsAdapter : BaseAdapter() {
                 pad(this, top = 10, bottom = 10)
             }
             is ClassicRow.Item -> (convertView as? TextView ?: textView(context)).apply {
-                text = SpannableStringBuilder(row.line).apply {
+                same(this, look, SpannableStringBuilder(row.line).apply {
                     if (!row.detail.isNullOrBlank()) {
                         append("\n")
                         val start = length
@@ -245,16 +291,16 @@ private class RowsAdapter : BaseAdapter() {
                         setSpan(RelativeSizeSpan(0.875f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         setSpan(ForegroundColorSpan(look.dim), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
-                }
+                })
                 // Read as one: the entry, then its detail.
                 contentDescription = listOfNotNull(row.line, row.detail?.takeIf { it.isNotBlank() }).joinToString(". ")
                 setTextColor(look.text)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 minHeight = dp(this, 56)
                 pad(this, top = 10, bottom = 10)
-                val click = row.onClick
-                if (click != null) {
-                    setOnClickListener { click() }
+                if (row.onClick != null) {
+                    val id = row.id
+                    setOnClickListener { current<ClassicRow.Item>(id)?.onClick?.invoke() }
                     ViewCompat.replaceAccessibilityAction(this, androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                         row.clickLabel, null)
                     setBackgroundResource(rippleBackground(context))
@@ -266,12 +312,14 @@ private class RowsAdapter : BaseAdapter() {
             }
             is ClassicRow.Action -> if (row.dropDown) dropDown(convertView, context, look, row.text).apply {
                 isEnabled = row.enabled
-                setOnClickListener { row.onClick() }
+                val id = row.id
+                setOnClickListener { current<ClassicRow.Action>(id)?.onClick?.invoke() }
             }.parent as View else holder(convertView, context).also { (it.getChildAt(0) as Button).apply {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 text = row.text
                 isEnabled = row.enabled
-                setOnClickListener { row.onClick() }
+                val id = row.id
+                setOnClickListener { current<ClassicRow.Action>(id)?.onClick?.invoke() }
                 style(this, row.style, look)
             } }
             is ClassicRow.Toggle -> (convertView as? android.widget.CheckBox ?: android.widget.CheckBox(context).apply {
@@ -279,7 +327,7 @@ private class RowsAdapter : BaseAdapter() {
             }).apply {
                 // Cleared first: setting the state of a reused row must not call the previous row's action.
                 setOnCheckedChangeListener(null)
-                text = SpannableStringBuilder(row.text).apply {
+                same(this, look, SpannableStringBuilder(row.text).apply {
                     if (!row.detail.isNullOrBlank()) {
                         append("\n")
                         val start = length
@@ -287,7 +335,7 @@ private class RowsAdapter : BaseAdapter() {
                         setSpan(RelativeSizeSpan(0.875f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         setSpan(ForegroundColorSpan(look.dim), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
-                }
+                })
                 isChecked = row.checked
                 isEnabled = row.enabled
                 alpha = if (row.enabled) 1f else 0.6f
@@ -297,11 +345,14 @@ private class RowsAdapter : BaseAdapter() {
                 minHeight = dp(this, 56)
                 val d = resources.displayMetrics.density
                 setPadding((12 * d).toInt(), (10 * d).toInt(), (20 * d).toInt(), (10 * d).toInt())
-                setOnCheckedChangeListener { _, on -> row.onChange(on) }
+                val id = row.id
+                setOnCheckedChangeListener { _, on -> current<ClassicRow.Toggle>(id)?.onChange(on) }
             }
             is ClassicRow.Choice -> dropDown(convertView, context, look,
                 "${row.label}: ${row.options.firstOrNull { it.first == row.selected }?.second ?: look.notChosen}").apply {
+                val id = row.id
                 setOnClickListener {
+                    val row = current<ClassicRow.Choice>(id) ?: return@setOnClickListener
                     val names = row.options.map { it.second }.toTypedArray()
                     android.app.AlertDialog.Builder(context)
                         .setTitle(row.label)
@@ -314,7 +365,9 @@ private class RowsAdapter : BaseAdapter() {
                 }
             }.parent as View
             is ClassicRow.MultiChoice -> dropDown(convertView, context, look, "${row.label}: ${chosenText(context, row)}").apply {
+                val id = row.id
                 setOnClickListener {
+                    val row = current<ClassicRow.MultiChoice>(id) ?: return@setOnClickListener
                     val ticked = BooleanArray(row.options.size) { row.options[it].first in row.selected }
                     android.app.AlertDialog.Builder(context)
                         .setTitle(row.label)
@@ -402,6 +455,19 @@ private class RowsAdapter : BaseAdapter() {
         button.setTextColor(text)
         button.alpha = if (button.isEnabled) 1f else 0.5f
     }
+
+    /**
+     * Sets the words only when they or the look (colours, text size) differ, so an unchanged row is
+     * not announced again. The look the words were drawn with is kept on the row.
+     */
+    private fun same(view: TextView, words: CharSequence, look: Look) {
+        if (view.text?.toString() != words.toString() || view.tag != look) {
+            view.text = words
+            view.tag = look
+        }
+    }
+
+    private fun same(view: TextView, look: Look, words: CharSequence) = same(view, words, look)
 
     private fun pad(view: TextView, top: Int, bottom: Int) {
         val d = view.resources.displayMetrics.density

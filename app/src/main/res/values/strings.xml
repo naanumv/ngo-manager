@@ -2150,4 +2150,8 @@
     <string name="finance_entry_moves_made">Made when it was approved: %1$s.</string>
     <string name="finance_question_required_help">A money entry can\'t be saved without this answer.</string>
     <string name="finance_requests_all">All requests for money (waiting, approved and past)</string>
+    <string name="finance_condition_type">money in or money out</string>
+    <string name="finance_condition_kind">the kind of money</string>
+    <string name="finance_condition_kind_in">Money in: %1$s</string>
+    <string name="finance_condition_kind_out">Money out: %1$s</string>
 </resources>

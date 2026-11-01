@@ -2149,4 +2149,8 @@
     <string name="finance_entry_moves_made">ތަސްދީޤުކުރުމުން ގެނެވުނު: %1$s.</string>
     <string name="finance_question_required_help">މި ޖަވާބު ނެތި ފައިސާގެ ލިޔުމެއް ސޭވެއް ނުކުރެވޭނެ.</string>
     <string name="finance_requests_all">ފައިސާއަށް އެދުންތައް ހުރިހާ (މަޑުކުރާ، ތަސްދީޤުކުރެވުނު އަދި ކުރީގެ)</string>
+    <string name="finance_condition_type">ލިބުނު ފައިސާއެއް ނުވަތަ ހޭދަކުރި ފައިސާއެއްތޯ</string>
+    <string name="finance_condition_kind">ފައިސާގެ ބާވަތް</string>
+    <string name="finance_condition_kind_in">ލިބުނު ފައިސާ: %1$s</string>
+    <string name="finance_condition_kind_out">ހޭދަކުރި ފައިސާ: %1$s</string>
 </resources>

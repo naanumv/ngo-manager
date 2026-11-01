@@ -107,7 +107,9 @@ internal fun EntryForm(
             }
         }
     }
-    val asked = if (start.type == FinanceEntry.TRANSFER) emptyList() else form.inUse.filter { form.shows(it, answers) }
+    // The entry answers by itself whether it is money in or out and its kinds, for questions asked only then.
+    val withEntry = answers.toMap() + mapOf(FinanceEntry.ASK_TYPE to start.type, FinanceEntry.ASK_KIND to lines.map { it.kind }.toSet())
+    val asked = if (start.type == FinanceEntry.TRANSFER) emptyList() else form.inUse.filter { form.shows(it, withEntry) }
     val firstAmount = remember { InputFocus() }
 
     val chosenContact = newContact ?: contacts.firstOrNull { it.id == contactId }

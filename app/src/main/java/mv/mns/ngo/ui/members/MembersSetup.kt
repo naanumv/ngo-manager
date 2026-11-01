@@ -205,7 +205,8 @@ internal fun FieldRows(
     focusField: String?,
     onField: (FormField) -> Unit,
     onMove: (FormField, Int) -> Unit,
-    forMembers: Boolean = true
+    forMembers: Boolean = true,
+    fixed: List<mv.mns.ngo.data.FixedCondition> = emptyList()
 ) {
     val fields = form.inUse
     val returnFocus = remember { FocusRequester() }
@@ -213,7 +214,7 @@ internal fun FieldRows(
     Section {
         fields.forEachIndexed { index, field ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val about = fieldSummary(form, field, forMembers)
+            val about = fieldSummary(form, field, forMembers, fixed)
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
@@ -262,7 +263,7 @@ internal fun MoveButtons(name: String, canUp: Boolean, canDown: Boolean, enabled
 
 /** "Choice from a list, required, choices depend on Atoll, asked only when Country is Maldives, private" */
 @Composable
-private fun fieldSummary(form: MemberForm, field: FormField, forMembers: Boolean = true): String = buildList {
+private fun fieldSummary(form: MemberForm, field: FormField, forMembers: Boolean, fixed: List<mv.mns.ngo.data.FixedCondition>): String = buildList {
     add(stringResource(field.type.title))
     if (field.required) add(stringResource(R.string.setup_summary_required))
     if (field.unique) add(stringResource(R.string.setup_summary_unique))
@@ -275,6 +276,9 @@ private fun fieldSummary(form: MemberForm, field: FormField, forMembers: Boolean
             else -> value
         }
         add(stringResource(R.string.setup_summary_condition, parent.label, shown))
+    }
+    fixed.firstOrNull { it.id == field.showWhenField }?.let { c ->
+        add(stringResource(R.string.setup_summary_condition, c.label, c.options.firstOrNull { it.first == field.showWhenValue }?.second.orEmpty()))
     }
     if (forMembers) add(stringResource(if (field.inList) R.string.setup_summary_in_list else R.string.setup_summary_private))
 }.joinToString(", ")
@@ -300,7 +304,9 @@ fun FieldEditScreen(
      */
     forMembers: Boolean = true,
     /** What "Required" means on this form ("An activity can't be saved..."); the members form has its own words. */
-    requiredHelp: Int = R.string.field_required_activity
+    requiredHelp: Int = R.string.field_required_activity,
+    /** Conditions the app answers by itself (money in or out, the kind), offered before the form's questions. */
+    fixed: List<mv.mns.ngo.data.FixedCondition> = emptyList()
 ) {
     var label by rememberSaveable { mutableStateOf(existing?.label.orEmpty()) }
     var type by rememberSaveable { mutableStateOf(existing?.type?.id ?: FieldType.Text.id) }
@@ -326,6 +332,7 @@ fun FieldEditScreen(
     val isChoice = fieldType == FieldType.Choice
     val source = form.field(choicesFrom).takeIf { isChoice && choicesFrom.isNotEmpty() }
     val condition = form.field(showWhenField).takeIf { showWhenField.isNotEmpty() }
+    val fixedCondition = fixed.firstOrNull { it.id == showWhenField }
 
     fun save() {
         labelError = if (label.isBlank()) R.string.error_field_label_missing else null
@@ -341,7 +348,7 @@ fun FieldEditScreen(
             choiceList = ChoiceText.list(choices)
             if (choiceList.size < 2) choicesError = Notice(R.string.error_field_choices)
         }
-        conditionError = if (condition != null && showWhenValue.isEmpty()) R.string.error_field_condition_value else null
+        conditionError = if ((condition != null || fixedCondition != null) && showWhenValue.isEmpty()) R.string.error_field_condition_value else null
         when {
             labelError != null -> labelFocus.request()
             choicesError != null -> choicesFocus.request()
@@ -357,8 +364,8 @@ fun FieldEditScreen(
                     choices = choiceList,
                     retired = retired,
                     unique = unique && fieldType in FormField.UNIQUE_TYPES,
-                    showWhenField = condition?.id,
-                    showWhenValue = showWhenValue.takeIf { condition != null },
+                    showWhenField = condition?.id ?: fixedCondition?.id,
+                    showWhenValue = showWhenValue.takeIf { condition != null || fixedCondition != null },
                     choicesFrom = source?.id,
                     choiceGroups = groups,
                     linkText = if (fieldType == FieldType.Link) linkText.trim() else "",
@@ -454,15 +461,23 @@ fun FieldEditScreen(
             }
         }
         val conditions = form.possibleConditions(existing?.id)
-        if (conditions.isNotEmpty()) {
+        if (conditions.isNotEmpty() || fixed.isNotEmpty()) {
             Section {
                 DropDownChoice(
                     label = stringResource(R.string.field_condition_heading),
                     options = listOf("" to stringResource(R.string.field_condition_always)) +
+                        fixed.map { it.id to stringResource(R.string.field_condition_depends, it.label) } +
                         conditions.map { it.id to stringResource(R.string.field_condition_depends, it.label) },
                     selected = showWhenField,
                     enabled = !busy
                 ) { if (it != showWhenField) { showWhenField = it; showWhenValue = ""; conditionError = null } }
+                if (fixedCondition != null) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DropDownChoice(stringResource(R.string.field_condition_value, fixedCondition.label), fixedCondition.options,
+                        showWhenValue.ifEmpty { null }, !busy, error = conditionError?.let { stringResource(it) }) {
+                        showWhenValue = it; conditionError = null
+                    }
+                }
                 if (condition != null) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val valueLabel = stringResource(R.string.field_condition_value, condition.label)

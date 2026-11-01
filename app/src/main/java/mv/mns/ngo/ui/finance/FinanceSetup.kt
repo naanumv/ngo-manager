@@ -95,7 +95,8 @@ internal fun FinanceSetupArea(
                     },
                     onCancel = back,
                     forMembers = false,
-                    requiredHelp = R.string.finance_question_required_help)
+                    requiredHelp = R.string.finance_question_required_help,
+                    fixed = financeConditions(s))
             }
             else -> ApprovalPage(open, if (open == REQUESTS) s.approveRequest else s.ruleFor(open), busy,
                 onSave = { rule ->
@@ -275,13 +276,27 @@ private fun FinanceQuestionsPage(s: FinanceSettings, busy: Boolean, notice: Noti
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
         Text(stringResource(R.string.finance_questions_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        if (s.questions.inUse.isNotEmpty()) mv.mns.ngo.ui.members.FieldRows(s.questions, busy, focusField, onField, onMove, forMembers = false)
+        if (s.questions.inUse.isNotEmpty()) mv.mns.ngo.ui.members.FieldRows(s.questions, busy, focusField, onField, onMove, forMembers = false,
+            fixed = financeConditions(s))
         Button(onClick = { onField(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.activity_add_question))
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_back)) }
     }
 }
+
+/**
+ * What a question on money in and out can depend on besides the other questions: whether the entry
+ * is money in or money out, and its kind (both kinds of money, each said with which it is).
+ */
+@Composable
+private fun financeConditions(s: FinanceSettings): List<mv.mns.ngo.data.FixedCondition> = listOf(
+    mv.mns.ngo.data.FixedCondition(FinanceEntry.ASK_TYPE, stringResource(R.string.finance_condition_type), listOf(
+        FinanceEntry.IN to stringResource(R.string.finance_money_in), FinanceEntry.OUT to stringResource(R.string.finance_money_out))),
+    mv.mns.ngo.data.FixedCondition(FinanceEntry.ASK_KIND, stringResource(R.string.finance_condition_kind),
+        s.offeredIncomeKinds.map { it to stringResource(R.string.finance_condition_kind_in, kindName(it)) } +
+            s.offeredSpendingKinds.map { it to stringResource(R.string.finance_condition_kind_out, kindName(it)) })
+)
 
 /** When money out, money in or transfers need approval: always, from an amount, and by how many people. */
 @Composable

@@ -94,4 +94,20 @@ class FormRulesTest {
         assertEquals(listOf("@name", "Island"), MemberForm.answerChanges(form, "Ali", "Ali Moosa",
             mapOf("atoll" to "Seenu", "island" to "Hithadhoo"), mapOf("atoll" to "Seenu", "island" to "Maradhoo")))
     }
+
+    @Test
+    fun questionsCanDependOnMoneyInOrOutAndTheKind() {
+        val shop = FormField("shop", "Which shop?", FieldType.Text, showWhenField = "@type", showWhenValue = "out")
+        val trip = FormField("trip", "Which trip?", FieldType.Text, showWhenField = "@kind", showWhenValue = "@travel")
+        val money = MemberForm(listOf(shop, trip))
+        val out = mapOf("@type" to "out", "@kind" to setOf("@travel", "@meals"))
+        assertTrue(money.shows(shop, out))
+        assertTrue(money.shows(trip, out))
+        assertFalse(money.shows(shop, mapOf("@type" to "in", "@kind" to setOf("@donation"))))
+        assertFalse(money.shows(trip, mapOf("@type" to "out", "@kind" to setOf("@meals"))))
+        // Forms that do not answer it (members, activities) never show such a question.
+        assertFalse(money.shows(shop, emptyMap()))
+        // A fixed condition is not one of the form's questions, so nothing waits for it.
+        assertTrue(money.possibleConditions(null).isEmpty())
+    }
 }

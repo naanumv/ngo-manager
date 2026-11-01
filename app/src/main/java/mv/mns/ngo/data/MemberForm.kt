@@ -134,6 +134,8 @@ data class MemberForm(
      * is ignored, so a field never disappears because another one was retired.
      */
     fun shows(field: FormField, answers: Map<String, Any?>): Boolean {
+        val fixed = field.showWhenField?.takeIf { FixedCondition.isFixed(it) }
+        if (fixed != null && !FixedCondition.matches(answers[fixed], field.showWhenValue)) return false
         val condition = field.showWhenField?.let { inUseField(it) }
         if (condition != null && (!shows(condition, answers) || FormField.answerText(answers[condition.id]) != field.showWhenValue)) return false
         // Choices that depend on another answer appear once that answer is given and has choices.
@@ -370,5 +372,23 @@ object FormFields {
                 .mapNotNull { g -> (g["group"] as? String)?.let { name -> name to (g["choices"] as? List<*>).orEmpty().filterIsInstance<String>() } }
                 .toMap(LinkedHashMap())
         )
+    }
+}
+
+/**
+ * A condition the app answers by itself instead of a question on the form: on a money entry,
+ * whether it is money in or money out, and its kinds (owner, build 114: a question asked only on
+ * money out, or only for travel). Its id starts with "@", which question ids never do, and the
+ * answer is put in with the form's answers ("@type" -> "out", "@kind" -> the kinds of its parts).
+ */
+data class FixedCondition(val id: String, val label: String, val options: List<Pair<String, String>>) {
+    companion object {
+        fun isFixed(id: String) = id.startsWith("@")
+
+        /** An answer of several values (the kinds of an entry's parts) matches when one of them is [wanted]. */
+        fun matches(answer: Any?, wanted: String?): Boolean = when (answer) {
+            is Collection<*> -> answer.any { it == wanted }
+            else -> FormField.answerText(answer) == wanted
+        }
     }
 }
