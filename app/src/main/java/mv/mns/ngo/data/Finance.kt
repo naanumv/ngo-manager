@@ -100,7 +100,12 @@ data class FinanceSettings(
      * as the member and activity forms), built with the same question builder; answers are kept
      * in [FinanceEntry.values].
      */
-    val questions: MemberForm = MemberForm(emptyList())
+    val questions: MemberForm = MemberForm(emptyList()),
+    /**
+     * Every payment belongs to a budget (owner, 2026-11-01: on by default, as professional NGOs
+     * code every expense to a programme, event or running costs; off for those without budgets).
+     */
+    val budgetRequired: Boolean = true
 ) {
     /** Any way of asking for money is on. */
     val asking: Boolean get() = requestsOn || advancesOn || claimsOn
@@ -146,6 +151,12 @@ data class BudgetLine(val id: String, val name: String, val kind: String = "", v
     }
 }
 
+/**
+ * A change to a budget's whole plan (owner, 2026-11-01: an extra amount passed at a later
+ * meeting): when, by whom, from and to what total, and the decision that allowed it.
+ */
+data class BudgetChange(val date: String, val by: String, val before: Long, val after: Long, val decision: String = "", val meeting: String = "")
+
 /** Money moved from one budget line to another (a sponsor paid the travel, so it goes to food), with why. */
 data class BudgetMove(val from: String, val to: String, val amount: Long, val reason: String, val by: String, val date: String)
 
@@ -170,7 +181,9 @@ data class Budget(
     val closed: Boolean = false,
     val amount: Long = 0,
     val decisionMeeting: String = "",
-    val quarters: List<Long> = emptyList()
+    val quarters: List<Long> = emptyList(),
+    /** Changes to the whole plan after it was first approved, oldest first. */
+    val changes: List<BudgetChange> = emptyList()
 ) {
     /** A line's plan after the moves in and out of it. */
     fun planned(lineId: String): Long = (lines.firstOrNull { it.id == lineId }?.planned ?: 0) +
@@ -224,7 +237,9 @@ data class FinanceEntry(
     /** Imported from a file of entries kept before the app. */
     val imported: Boolean = false,
     /** Answers to the organisation's own questions ([FinanceSettings.questions]), by question id. */
-    val values: Map<String, Any> = emptyMap()
+    val values: Map<String, Any> = emptyMap(),
+    /** How far it took its budget over the whole plan when recorded (0: within it); such a payment always waits for approval. */
+    val overBudget: Long = 0
 ) {
     val amount: Long get() = lines.sumOf { it.amount }
     val arrived: Long get() = if (toAmount > 0) toAmount else amount
@@ -402,6 +417,17 @@ object FinanceMath {
      */
     fun spentExcept(budget: Budget, lineId: String?, entries: List<FinanceEntry>, except: String): Long =
         linesOf(entries.filter { except.isEmpty() || it.id != except }) { it.budget == budget.id && (lineId == null || it.budgetLine == lineId) }
+
+    /**
+     * How far [entry] takes the budgets it pays from over their whole plans, counting approved
+     * spending but not [entry] as it was before (0: within them). Only payments go over.
+     */
+    fun overBudget(entry: FinanceEntry, budgets: List<Budget>, all: List<FinanceEntry>): Long =
+        if (entry.type != FinanceEntry.OUT) 0L
+        else entry.lines.filter { it.budget.isNotEmpty() }.groupBy { it.budget }.entries.sumOf { (id, parts) ->
+            val b = budgets.firstOrNull { it.id == id } ?: return@sumOf 0L
+            (spentExcept(b, null, all, entry.id) + parts.sumOf { it.amount } - b.total).coerceAtLeast(0)
+        }
 
     /** Payments split into more parts than this are linked one by one (the rules check each part's amount and kind). */
     const val MOST_LINES_TO_LINK = 6
@@ -758,7 +784,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "reference" to e.reference, "note" to e.note, "status" to e.status, "approvals" to e.approvals, "approvedBy" to e.approvedBy,
             "notApprovedReason" to e.notApprovedReason, "recordedBy" to e.recordedBy, "recordedByName" to e.recordedByName,
             "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt, "imported" to e.imported,
-            "values" to e.values
+            "values" to e.values, "overBudget" to e.overBudget
         )
 
         fun read(id: String, d: Map<String, Any?>): FinanceEntry {
@@ -775,7 +801,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 reference = text("reference"), note = text("note"), status = text("status").ifEmpty { FinanceEntry.APPROVED },
                 approvals = strings("approvals"), approvedBy = strings("approvedBy"), notApprovedReason = text("notApprovedReason"),
                 recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true, imported = d["imported"] == true,
-                values = (d["values"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }.toMap()
+                values = (d["values"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }.toMap(),
+                overBudget = long(d["overBudget"])
             )
         }
 
@@ -806,7 +833,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "moves" to b.moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to it.reason, "by" to it.by, "date" to it.date) },
             // The whole plan, kept flat for anyone reading the database directly.
             "total" to b.total, "amount" to b.amount, "quarters" to b.quarters,
-            "decision" to b.decision, "decisionMeeting" to b.decisionMeeting, "note" to b.note, "closed" to b.closed
+            "decision" to b.decision, "decisionMeeting" to b.decisionMeeting, "note" to b.note, "closed" to b.closed,
+            "changes" to b.changes.map { mapOf("date" to it.date, "by" to it.by, "before" to it.before, "after" to it.after,
+                "decision" to it.decision, "meeting" to it.meeting) }
         )
 
         fun readBudget(id: String, d: Map<String, Any?>): Budget {
@@ -819,7 +848,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 moves = maps("moves").map { BudgetMove(text(it, "from"), text(it, "to"), long(it["amount"]), text(it, "reason"), text(it, "by"), text(it, "date")) },
                 decision = d["decision"] as? String ?: "", note = d["note"] as? String ?: "", closed = d["closed"] == true,
                 amount = long(d["amount"]), decisionMeeting = d["decisionMeeting"] as? String ?: "",
-                quarters = (d["quarters"] as? List<*>).orEmpty().map { long(it) }.takeIf { it.size == 4 }.orEmpty())
+                quarters = (d["quarters"] as? List<*>).orEmpty().map { long(it) }.takeIf { it.size == 4 }.orEmpty(),
+                changes = maps("changes").map { BudgetChange(text(it, "date"), text(it, "by"), long(it["before"]), long(it["after"]),
+                    text(it, "decision"), text(it, "meeting")) })
         }
 
         private fun writeRule(r: ApprovalRule) = mapOf("on" to r.on, "from" to r.from, "needed" to r.needed)
@@ -839,7 +870,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "notOwn" to s.notOwn,
             "requestsOn" to s.requestsOn, "advancesOn" to s.advancesOn, "claimsOn" to s.claimsOn,
             "approveRequest" to writeRule(s.approveRequest), "importOn" to s.importOn,
-            "fields" to FormFields.toStored(s.questions.fields)
+            "fields" to FormFields.toStored(s.questions.fields), "budgetRequired" to s.budgetRequired
         )
 
         fun readSettings(doc: DocumentSnapshot): FinanceSettings = readSettings(doc.data.orEmpty())
@@ -861,7 +892,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 requestsOn = d["requestsOn"] == true, advancesOn = d["advancesOn"] == true, claimsOn = d["claimsOn"] == true,
                 approveRequest = (d["approveRequest"] as? Map<*, *>)?.let { readRule(it) } ?: ApprovalRule(on = true),
                 importOn = d["importOn"] == true,
-                questions = MemberForm(FormFields.fromStored(d["fields"]))
+                questions = MemberForm(FormFields.fromStored(d["fields"])),
+                budgetRequired = d["budgetRequired"] != false
             )
         }
     }

@@ -126,6 +126,9 @@ internal fun FinanceSetupArea(
         // The organisation's own questions on money in and out, built like the member and activity forms.
         add(ClassicRow.Item(QUESTIONS, stringResource(R.string.finance_questions), s.questions.inUse.map { it.label }.joinToString(", ")
             .ifBlank { stringResource(R.string.finance_questions_none) }, openLabel) { part = QUESTIONS })
+        add(ClassicRow.Heading("h-budgets", stringResource(R.string.finance_setup_budgets)))
+        add(ClassicRow.Toggle("budget-required", stringResource(R.string.finance_budget_required), stringResource(R.string.finance_budget_required_help),
+            s.budgetRequired, !busy) { onSave(s.copy(budgetRequired = it), "") })
         add(ClassicRow.Heading("h-approval", stringResource(R.string.finance_setup_approval)))
         approvalItems.forEach { (type, title) ->
             add(ClassicRow.Item(type, stringResource(title), ruleWords(s.ruleFor(type)), openLabel) { part = type })

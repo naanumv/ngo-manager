@@ -798,6 +798,25 @@ Working name "NGO Manager"; the final visible name is still open.
        answer, required, conditions, dependent choices, move up/down, retire keeping answers);
        asked on the entry form after the usual parts (not on transfers), checked before saving,
        shown on the entry's page.
+     Agreed with the owner 2026-11-01 and built on next-build:
+     - "Every payment belongs to a budget" (FinanceSettings.budgetRequired, on by default; Set up
+       finance -> Budgets): a payment must name its budget (once the organisation has budgets).
+       Money in never needs one (general income unless given for a purpose).
+     - The budget line drop-down says what each line has left ("Food, 300.00 left").
+     - Over the whole budget: the payment always waits for approval, even with approval off
+       (FinanceEntry.overBudget, worked out on the phone; the rules cannot add up a budget, so this
+       is the app's promise, and the history shows it). Its page says "Over budget by X" as it is
+       now (or that the budget now covers it); those who manage budgets get "Increase the budget",
+       which opens it with the shortfall added (one total) and returns to the payment to approve.
+     - Changing an approved budget's whole plan asks for the meeting decision that allowed it
+       (Budget.changes: date, who, from, to, decision, meeting); the budget page lists "Changes to
+       the plan" after its first approval, so both meetings are heard in order.
+     - Export as Excel and "Audit pack: Excel and receipts" (zip) from the entries list, made from
+       the database when asked (ui/finance/FinanceExport.kt), shared through Android's share sheet.
+     Agreed for later: receipts shared into the app from the bank app (share target: Money out,
+     Money in, Attach to an entry without a receipt); automatic copy to Google Drive or moving
+     receipts to Firebase Storage when an NGO needs more space; moving money between lines from
+     the payment form ("Move from another line"). Next phase: notifications (Render + FCM).
      Still to decide with the owner (not built):
      - "Ask for money" offered in permission lists only when a way of asking is on: the permission
        lists (access, positions, groups) would need the finance set-up read on those screens.

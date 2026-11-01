@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.data.Budget
+import mv.mns.ngo.data.BudgetChange
 import mv.mns.ngo.data.BudgetLine
 import mv.mns.ngo.data.BudgetMove
 import mv.mns.ngo.data.Conditions
@@ -174,6 +175,13 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, canManage: Boolean, 
             val unlined = spentAll - b.lines.sumOf { FinanceMath.spent(b, it.id, all) }
             if (unlined != 0L) add(ClassicRow.Line("unlined", stringResource(R.string.finance_budget_unlined, Money.shown(unlined))))
         }
+        if (b.changes.isNotEmpty()) {
+            add(ClassicRow.Heading("h-changes", stringResource(R.string.finance_budget_changes)))
+            b.changes.forEachIndexed { index, c ->
+                add(ClassicRow.Line("change-$index", listOf(stringResource(R.string.finance_budget_change_line, Dates.shown(c.date), Money.shown(c.before), Money.shown(c.after)),
+                    c.decision, c.by).filter { it.isNotBlank() }.joinToString(" ")))
+            }
+        }
         if (b.moves.isNotEmpty()) {
             add(ClassicRow.Heading("h-moves", pluralStringResource(R.plurals.finance_budget_moves, b.moves.size, b.moves.size)))
             b.moves.forEachIndexed { index, m ->
@@ -205,6 +213,10 @@ private data class LineInput(val id: String, val name: String, val kind: String,
  */
 @Composable
 internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, notice: Notice?,
+                            /** Said with a change to the whole plan. */
+                            myName: String = "",
+                            /** An amount a payment waiting for approval needs added (opened from that payment). */
+                            extra: Long = 0,
                             /** Shared meetings to choose the approving decision from; read only while choosing. */
                             meetings: @Composable () -> List<SharedMeeting>?,
                             onSave: (Budget) -> Unit, onCancel: () -> Unit) {
@@ -218,7 +230,11 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
     var closed by rememberSaveable { mutableStateOf(start?.closed ?: false) }
     // A new budget starts as one total, the simplest; lines are there for those who plan in detail.
     var split by rememberSaveable { mutableStateOf(start?.lines?.isNotEmpty() ?: false) }
-    var amount by rememberSaveable { mutableStateOf(Money.typed(start?.amount ?: 0)) }
+    // Opened to cover a payment over the budget: a one-total budget already has the shortfall added.
+    var amount by rememberSaveable { mutableStateOf(Money.typed((start?.amount ?: 0) + if (start != null && start.lines.isEmpty()) extra else 0)) }
+    var changeWords by rememberSaveable { mutableStateOf("") }
+    var changeMeeting by rememberSaveable { mutableStateOf("") }
+    var pickingFor by rememberSaveable { mutableStateOf("approval") }
     var byQuarter by rememberSaveable { mutableStateOf(start?.quarters?.isNotEmpty() ?: false) }
     var quarters by remember { mutableStateOf((start?.quarters ?: emptyList()).map { Money.typed(it) }.ifEmpty { List(4) { "" } }) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -232,13 +248,13 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
         BackHandler { picking = false }
         // The pattern itself ("meeting, date: decision"), filled in once a decision is chosen.
         val chooseWords = stringResource(R.string.finance_decision_words)
-        DecisionPickPage(meetings(), decisionMeeting,
+        DecisionPickPage(meetings(), if (pickingFor == "change") changeMeeting else decisionMeeting,
             onPick = { m, words ->
-                decision = String.format(chooseWords, listOf(m.groupName, m.number).filter { it.isNotBlank() }.joinToString(" "), Dates.shown(m.date), words)
-                decisionMeeting = m.id
+                val chosen = String.format(chooseWords, listOf(m.groupName, m.number).filter { it.isNotBlank() }.joinToString(" "), Dates.shown(m.date), words)
+                if (pickingFor == "change") { changeWords = chosen; changeMeeting = m.id } else { decision = chosen; decisionMeeting = m.id }
                 picking = false
             },
-            onNone = { decisionMeeting = ""; picking = false },
+            onNone = { if (pickingFor == "change") changeMeeting = "" else decisionMeeting = ""; picking = false },
             onCancel = { picking = false })
         return
     }
@@ -274,7 +290,7 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
         }
         Section {
             ChoiceButton(stringResource(R.string.finance_budget_meeting),
-                if (decisionMeeting.isNotEmpty()) decision else stringResource(R.string.field_not_chosen), !busy, error = null) { picking = true }
+                if (decisionMeeting.isNotEmpty()) decision else stringResource(R.string.field_not_chosen), !busy, error = null) { pickingFor = "approval"; picking = true }
             Column(Modifier.padding(16.dp)) {
                 TextInput(decision, { decision = it }, stringResource(R.string.finance_budget_decision), enabled = !busy,
                     help = stringResource(R.string.finance_budget_decision_help))
@@ -331,6 +347,20 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_budget_line_add)) }
             StatusText(stringResource(R.string.finance_total_of_lines, Money.shown(total)), isError = false, Modifier.padding(horizontal = 4.dp))
         }
+        if (extra > 0) StatusText(stringResource(R.string.finance_budget_needed, Money.shown(extra)), isError = true, Modifier.padding(horizontal = 4.dp))
+        // A change to the whole plan of an approved budget keeps the decision that allowed it, so the budget's history reads in order.
+        if (start != null && total != start.total) {
+            Section {
+                ChoiceButton(stringResource(R.string.finance_change_meeting),
+                    if (changeMeeting.isNotEmpty()) changeWords else stringResource(R.string.field_not_chosen), !busy, error = null) {
+                    pickingFor = "change"; picking = true
+                }
+                Column(Modifier.padding(16.dp)) {
+                    TextInput(changeWords, { changeWords = it }, stringResource(R.string.finance_change_reason), enabled = !busy,
+                        help = stringResource(R.string.finance_change_reason_help))
+                }
+            }
+        }
         Section {
             CheckRow(stringResource(R.string.finance_budget_quarters_check), stringResource(R.string.finance_budget_quarters_help), byQuarter, !busy) { byQuarter = it }
             if (byQuarter) {
@@ -366,7 +396,10 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                     decision = decision.trim(), note = note.trim(), closed = closed,
                     amount = if (split) 0 else amountValue ?: 0,
                     decisionMeeting = decisionMeeting.takeIf { decision.isNotBlank() }.orEmpty(),
-                    quarters = if (byQuarter) quarterValues.map { it ?: 0L } else emptyList()))
+                    quarters = if (byQuarter) quarterValues.map { it ?: 0L } else emptyList(),
+                    changes = start?.changes.orEmpty() + listOfNotNull(start?.takeIf { it.total != total }?.let {
+                        BudgetChange(Conditions.today(), myName, it.total, total, changeWords.trim(), changeMeeting.takeIf { changeWords.isNotBlank() }.orEmpty())
+                    })))
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }

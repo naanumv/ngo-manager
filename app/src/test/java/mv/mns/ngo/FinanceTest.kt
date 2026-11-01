@@ -175,7 +175,8 @@ class FinanceTest {
         // Running costs: one amount set aside, no lines (owner, 2026-11-01).
         val running = Budget("b2", "Running costs 2026", Budget.ANNUAL, from = "2026-01-01", amount = 6_000_000,
             decision = "Executive committee 2026/01, 9 Jan 2026: Budget passed", decisionMeeting = "m1",
-            quarters = listOf(1_500_000, 1_500_000, 1_500_000, 1_500_000))
+            quarters = listOf(1_500_000, 1_500_000, 1_500_000, 1_500_000),
+            changes = listOf(mv.mns.ngo.data.BudgetChange("2026-06-01", "Naanu", 5_000_000, 6_000_000, "Board meeting 2026/04: extra camp", "m4")))
         assertEquals(6_000_000L, running.total)
         assertEquals("2026", running.year)
         assertEquals(running, FinanceSource.readBudget("b2", FinanceSource.writeBudget(running)))
@@ -187,6 +188,15 @@ class FinanceTest {
         val pay = FinanceEntry("p1", FinanceEntry.OUT, "2026-02-01", "main", listOf(EntryLine(400000, "@admin", "Running costs 2026", "b2", "")))
         assertEquals(400000L, FinanceMath.spentExcept(running, null, listOf(pay), ""))
         assertEquals(0L, FinanceMath.spentExcept(running, null, listOf(pay), "p1"))
+        // A payment taking the budget past its whole plan is over by the difference; within it, by nothing.
+        val big = FinanceEntry("p2", FinanceEntry.OUT, "2026-03-01", "main", listOf(EntryLine(5_700_000, "@admin", "", "b2", "")))
+        assertEquals(100_000L, FinanceMath.overBudget(big, listOf(running), listOf(pay, big)))
+        assertEquals(0L, FinanceMath.overBudget(big.copy(lines = listOf(EntryLine(5_600_000, "@admin", "", "b2", ""))), listOf(running), listOf(pay)))
+        assertEquals(0L, FinanceMath.overBudget(big.copy(type = FinanceEntry.IN), listOf(running), listOf(pay)))
+        assertEquals(big.copy(overBudget = 100_000), FinanceSource.read("p2", FinanceSource.write(big.copy(overBudget = 100_000))))
+        // Payments belong to a budget unless the organisation turns it off.
+        assertTrue(FinanceSource.readSettings(emptyMap<String, Any?>()).budgetRequired)
+        assertFalse(FinanceSource.readSettings(FinanceSource.writeSettings(FinanceSettings(budgetRequired = false))).budgetRequired)
     }
 
     @Test

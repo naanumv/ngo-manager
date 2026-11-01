@@ -57,7 +57,8 @@ private sealed interface Place {
     data object Setup : Place
     data object Budgets : Place
     data class Budget(val id: String) : Place
-    data class BudgetEdit(val id: String?) : Place
+    /** Adding or changing a budget; [extra]: an amount a waiting payment [forEntry] needs added to it. */
+    data class BudgetEdit(val id: String?, val extra: Long = 0, val forEntry: String? = null) : Place
     data class Move(val id: String) : Place
     /** Linking the payments [filter] shows to a budget. */
     data class Link(val filter: EntryFilter) : Place
@@ -203,6 +204,16 @@ fun FinanceArea(
                 onBack = { go(Place.Home) },
                 budgets = budgets,
                 notice = notice,
+                busy = busy,
+                onExport = { table, withReceipts ->
+                    busy = true
+                    notice = null
+                    scope.launch {
+                        notice = FinanceExport.share(context, orgId, table, all.filter { it.receipt && table.any { row -> row.firstOrNull() == it.id } },
+                            withReceipts, today, source)
+                        busy = false
+                    }
+                },
                 onLink = if (canBudget) ({ returnTo = "link"; go(Place.Link(shown.filter)) }) else null)
         }
         is Place.Link -> {
@@ -250,7 +261,8 @@ fun FinanceArea(
                 onRemove = { run(R.string.finance_removed, { source.remove(orgId, entry.id, actor, about) }) { returnTo = null; place = Place.Home } },
                 onReceipt = if (entry.receipt) ({ go(Place.Receipt(entry.id)) }) else null,
                 onBack = back,
-                budgets = budgets)
+                budgets = budgets,
+                onIncrease = if (canBudget) ({ budgetId, needed -> go(Place.BudgetEdit(budgetId, needed, entry.id)) }) else null)
         }
         is Place.Receipt -> {
             BackHandler { go(Place.Entry(shown.id)) }
@@ -285,7 +297,8 @@ fun FinanceArea(
                 onSave = { entry, newContact, receipt ->
                     // Saved waiting for approval when the organisation's rule says so; a change starts its approvals afresh.
                     // Paying an approved request counts at once: it was approved before the spending.
-                    val saved = entry.copy(status = FinanceMath.statusFor(s, entry, requestOf(entry.request)), approvals = emptyList(),
+                    // Over its budget's whole plan, it waits for approval whatever the usual rule (owner, 2026-11-01).
+                    val saved = entry.copy(status = if (entry.overBudget > 0) FinanceEntry.WAITING else FinanceMath.statusFor(s, entry, requestOf(entry.request)), approvals = emptyList(),
                         approvedBy = emptyList(), notApprovedReason = "")
                     val summary = summaryText(context, saved, sv, newContact?.name ?: saved.contactName)
                     run(if (saved.status == FinanceEntry.WAITING) R.string.finance_saved_waiting else R.string.finance_saved,
@@ -346,9 +359,13 @@ fun FinanceArea(
         }
         is Place.BudgetEdit -> {
             val existing = shown.id?.let { id -> budgets.firstOrNull { it.id == id } }
-            val back = { if (existing != null) go(Place.Budget(existing.id)) else go(Place.Budgets) }
+            val back = { when {
+                shown.forEntry != null -> go(Place.Entry(shown.forEntry))
+                existing != null -> go(Place.Budget(existing.id))
+                else -> go(Place.Budgets)
+            } }
             BackHandler(enabled = !busy, onBack = back)
-            BudgetEditPage(existing, s, busy, notice,
+            BudgetEditPage(existing, s, busy, notice, myName = myName, extra = shown.extra,
                 meetings = {
                     // Read only while choosing the decision, so opening a budget costs nothing extra.
                     var shared by remember { mutableStateOf<List<mv.mns.ngo.data.SharedMeeting>?>(null) }
@@ -360,7 +377,8 @@ fun FinanceArea(
                     shared
                 },
                 onSave = { b -> run(R.string.finance_saved, { source.saveBudget(orgId, b, actor, if (existing == null) "budget.added" else "budget.changed") }) {
-                    returnTo = b.id; place = Place.Budget(b.id)
+                    // Increased for a waiting payment: back to it, to approve it now.
+                    if (shown.forEntry != null) place = Place.Entry(shown.forEntry) else { returnTo = b.id; place = Place.Budget(b.id) }
                 } },
                 onCancel = back)
         }

@@ -161,16 +161,22 @@ internal fun EntryForm(
     val parsed = lines.map { Money.parse(it.amount) }
     val total = parsed.sumOf { it ?: 0L }
     val differentCurrency = type == FinanceEntry.TRANSFER && from != null && to != null && from.currency != to.currency
+    // Payments must name their budget when the organisation works so (Set up finance); money in never needs one.
+    val needsBudget = s.budgetRequired && type == FinanceEntry.OUT && budgets.isNotEmpty()
 
     fun problems(): List<Int> = buildList {
         if (from == null) add(R.string.finance_error_account)
         if (type == FinanceEntry.TRANSFER && (to == null || toAccount == account)) add(R.string.finance_error_to_account)
         if (parsed.any { it == null || it <= 0 }) add(R.string.finance_error_amount)
         if (type != FinanceEntry.TRANSFER && lines.any { it.kind.isEmpty() }) add(R.string.finance_error_kind)
+        if (needsBudget && lines.any { it.budget.isEmpty() }) add(R.string.finance_error_budget)
         if (differentCurrency && (Money.parse(toAmount) ?: 0) <= 0) add(R.string.finance_error_arrived)
         asked.forEach { field -> mv.mns.ngo.data.FieldInput.problem(field, answers[field.id])?.let { add(it) } }
     }
-    val wouldWait = s.ruleFor(type).needs(total)
+    // How far this payment would take its budgets over their whole plans: it then always waits for approval.
+    val over = FinanceMath.overBudget(start.copy(lines = lines.mapIndexed { i, l -> EntryLine(parsed[i] ?: 0, l.kind, l.purpose, l.budget, l.budgetLine) }),
+        budgets, all)
+    val wouldWait = s.ruleFor(type).needs(total) || over > 0
 
     Page(top = {
         FinanceHeading(stringResource(if (start.id.isEmpty()) formTitle(type) else R.string.finance_change_heading))
@@ -215,12 +221,19 @@ internal fun EntryForm(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     ChoiceButton(stringResource(R.string.finance_purpose), line.purpose.ifBlank { stringResource(R.string.finance_purpose_none) },
-                        !busy, error = null) { picking = PICK_PURPOSE + index }
+                        !busy, error = if (checked && needsBudget && line.budget.isEmpty()) stringResource(R.string.finance_error_budget) else null) {
+                        picking = PICK_PURPOSE + index
+                    }
                     budgets.firstOrNull { it.id == line.budget }?.let { b ->
                         if (b.lines.isNotEmpty()) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             DropDownChoice(stringResource(R.string.finance_budget_line), listOf("" to stringResource(R.string.finance_budget_line_none)) +
-                                b.lines.map { l -> l.id to l.name }, line.budgetLine, !busy) { chosen ->
+                                b.lines.map { l ->
+                                    // What each line has left, said before choosing it.
+                                    val left = b.planned(l.id) - FinanceMath.spentExcept(b, l.id, all, start.id)
+                                    l.id to (if (left >= 0) stringResource(R.string.finance_line_left, l.name, Money.shown(left))
+                                        else stringResource(R.string.finance_line_over, l.name, Money.shown(-left)))
+                                }, line.budgetLine, !busy) { chosen ->
                                 lines = lines.mapIndexed { i, l -> if (i == index) l.copy(budgetLine = chosen) else l }
                             }
                         }
@@ -293,7 +306,8 @@ internal fun EntryForm(
             ReceiptPicker(start.receipt, receipt, !busy) { receipt = it }
         }
         // Said before saving, so nobody is surprised that it does not count yet.
-        StatusText(stringResource(if (wouldWait) R.string.finance_will_wait else R.string.finance_will_count), isError = false,
+        StatusText(if (over > 0) stringResource(R.string.finance_will_wait_over, "${Money.shown(over)} ${from?.currency.orEmpty()}".trim())
+            else stringResource(if (wouldWait) R.string.finance_will_wait else R.string.finance_will_count), isError = over > 0,
             Modifier.padding(horizontal = 4.dp))
         if (checked && problems().isNotEmpty()) {
             StatusText(pluralStringResource(R.plurals.finance_problems, problems().size, problems().size), isError = true, Modifier.padding(horizontal = 4.dp))
@@ -321,6 +335,7 @@ internal fun EntryForm(
                         null -> start.receipt
                     },
                     // Only the questions asked now; answers to retired questions stay as they were.
+                    overBudget = over,
                     values = start.values.filterKeys { id -> form.field(id)?.retired == true } +
                         asked.associate { it.id to mv.mns.ngo.data.FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! }
                 ), newContact, receipt)
