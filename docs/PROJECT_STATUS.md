@@ -726,6 +726,22 @@ Working name "NGO Manager"; the final visible name is still open.
          with the totals.
        - Make clear on the budget form what a line's kind does (it links payments of that kind
          to the line; it does not limit the kinds offered when recording).
+       - A budget is linked to the meeting decision that approved it ("Approved at meeting 11,
+         9 Nov 2025"; opening the decision and its minutes); also a change to it or an extra
+         budget passed during the year (owner, 2026-11-01: BVISM passes most budgets at the start
+         of the year and extra ones, such as an unplanned camp, in later meetings).
+       - Planned amount per quarter on a budget, so the annual report's "plans for next year with
+         money" comes from the budgets (owner agreed; design the easiest way).
+       - Spending stays approved as set up (owner, 2026-11-01: a committee asks, an approver
+         approves, the treasurer pays, and the app keeps that trail). A request or entry for a
+         budget shows what is left in it, so the approver can decide. No "spend without approval".
+       - Past budgets: the owner will enter 2025 (and maybe 2024) budgets from the annual reports;
+         link existing entries (also brought-in ones) to a budget several at a time, e.g. from a
+         filtered list of entries.
+     Later (owner, 2026-11-01): things the organisation owns or was given (t-shirts, banner,
+       microphone, camera, donated phones or laptops): how many, where, who holds how many, the
+       giver's conditions (only for office work, may be given to members, not to be sold), and
+       handing out or handing over. Also, if needed, bills still to be paid.
      Later: reading a shared BML receipt (amount, date, reference) on the phone; sharing a
      receipt from the BML app straight into the app.
      - Universal and switchable: every way of paying is a setting each NGO turns on (one or
