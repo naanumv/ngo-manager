@@ -825,6 +825,29 @@ Working name "NGO Manager"; the final visible name is still open.
      Money in, Attach to an entry without a receipt); automatic copy to Google Drive or moving
      receipts to Firebase Storage when an NGO needs more space; moving money between lines from
      the payment form: built (see above). Next phase: notifications (Render + FCM).
+     Published 2026-11-01 as build 114. Noted from the owner's test of 114 (to build next):
+     - Own questions on entries: conditions only offer the form's own questions, so nothing can
+       depend on money in / money out or the kind. Add "Ask this on: money in and out / money in
+       only / money out only" and conditions on the kind. The Required help says "activity" (the
+       activity wording reused): give each form its own words.
+     - "Requests for money" stays on Finance home while all asking switches are off when earlier
+       requests exist (the owner's test request). Show it then only while a request is still open
+       (waiting or approved), so it can be finished; "Ask for money" itself already hides.
+       Confirm with the owner which button he heard.
+     - Ticking a switch or changing a setting feels like the page is rebuilt (owner: different
+       from Telegram or WhatsApp). Cause to confirm in ui/ClassicList.kt: a live change redraws the
+       whole Android list; change it to update only the changed rows, keeping focus and not
+       re-announcing. Not a Firestore limit.
+     - Import entries, smarter like the members import: find the table's header row by itself
+       (exports often start with title lines; repeated headers and total lines skipped); problem
+       rows listed by row number with Fix in the app; old categories matched to kinds on one page
+       (remembered for next time); "Mode" (cash / transfer) can send rows to the cash account;
+       contacts matched to existing contacts and members by name, never guessed (same name: ask);
+       rows already in the books (same date, amount and remark) flagged so nothing is counted
+       twice; budgets chosen during import (a Budget column, or by category) as well as later.
+     - Who was paid / who paid: connect to the members register (search members and contacts
+       together; a member stays linked), so a member's page can show money paid to or received
+       from them; most payees stay outside contacts (shops, suppliers, clients).
      Still to decide with the owner (not built):
      - "Ask for money" offered in permission lists only when a way of asking is on: the permission
        lists (access, positions, groups) would need the finance set-up read on those screens.
