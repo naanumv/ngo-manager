@@ -382,4 +382,20 @@ class FinanceTest {
         assertEquals("Unknown event", food.lines[0].purpose)
         assertEquals(listOf("Mohamed"), c.unclearNames)
     }
+
+    @Test
+    fun importMatchesOldCategoriesAndReadsOwnQuestions() {
+        val shop = mv.mns.ngo.data.FormField("q1", "Shop", mv.mns.ngo.data.FieldType.Text)
+        val table = listOf(
+            listOf("Date", "Category", "Cash out", "Shop"),
+            listOf("05/01/2025", "Program", "150", "Ever Fresh"),
+            listOf("06/01/2025", "Office rent", "300", ""),
+            listOf("07/01/2025", "Taxi", "50", "")
+        )
+        val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            questions = mv.mns.ngo.data.MemberForm(listOf(shop)), kindNames = mapOf("taxi" to "Taxi"), matched = mapOf("program" to "@supplies"))
+        assertEquals(listOf("@supplies", "Office rent", "Taxi"), c.ready.map { it.entry.lines[0].kind })
+        assertEquals(listOf("Office rent"), c.newCategories)
+        assertEquals("Ever Fresh", c.ready[0].entry.values["q1"])
+    }
 }

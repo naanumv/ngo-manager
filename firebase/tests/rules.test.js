@@ -740,6 +740,16 @@ describe("finance", () => {
     if (approve) await setDoc(doc(db, `organizations/${ORG}/settings/finance`), { accounts: [], approve, notOwn: true });
   });
 
+  it("a contact added by mistake is removed only by those who record money", async () => {
+    await setUp(null);
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/contacts/k1`), { name: "Mohamed", ...stamp(member) });
+    });
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/contacts/k1`)));
+    await assertFails(deleteDoc(doc(as(stranger), `organizations/${ORG}/contacts/k1`)));
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/contacts/k1`)));
+  });
+
   it("only those who may see finance read it, and only those who record add entries, in their own name", async () => {
     await setUp(null);
     await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/finance/e1`), entry(member)));

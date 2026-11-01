@@ -798,6 +798,15 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /** Removes a contact added by mistake (the page offers it only while no entry or request names them). */
+    suspend fun removeContact(orgId: String, contact: Contact, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .delete(contacts(orgId).document(contact.id))
+            .set(history(orgId), historyEntry(actor, "member", "finance.contact_removed", contact.name))
+            .commit().await()
+        ActionResult.Done
+    }
+
     /** Changes a contact's name, detail or place (entries keep the name they were recorded with). */
     suspend fun saveContact(orgId: String, contact: Contact, actor: Actor): ActionResult = attempt(orgId, actor) {
         contacts(orgId).document(contact.id).set(mapOf("name" to contact.name.trim(), "detail" to contact.detail.trim(),

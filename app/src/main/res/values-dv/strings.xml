@@ -1590,7 +1590,7 @@
     <string name="finance_import">ލިޔުންތައް އިމްޕޯޓްކުރުން</string>
     <string name="finance_import_missing">ފައިލުގައި މި ކޮލަމްތައް ހުންނަން ޖެހޭ: %1$s.</string>
     <string name="finance_import_ready">%1$d ލިޔުން ކިޔިއްޖެ. ލިބުނު ފައިސާ: %2$s. ހޭދަކުރި ފައިސާ: %3$s.</string>
-    <string name="finance_import_problems">މި ލައިންތައް ނުކިޔެވުނު (ތާރީޚެއް ނުވަތަ އަދަދެއް ނެތް): %1$s.</string>
+    <string name="finance_import_problems">މި ލައިންތައް ނުކިޔެވުނު (ތާރީޚެއް ނުވަތަ އަދަދެއް ނެތް، ނުވަތަ ސުވާލަށް ނުފެތޭ ޖަވާބެއް): %1$s.</string>
     <string name="finance_import_opening">%2$s ގެ %1$s، މި އެކައުންޓުގެ ފެށުމުގެ ބެލެންސްގެ ގޮތުގައި ބޭނުންކުރުން</string>
     <string name="finance_import_opening_help">ފައިލުގެ ފުރަތަމަ ލައިން. އެ ތާރީޚުގެ ކުރީގެ ހުރިހާ ކަމެއް މީގައި ހިމެނޭ.</string>
     <string name="finance_import_go">%1$d ލިޔުން އިމްޕޯޓްކުރުމަށް</string>
@@ -2191,4 +2191,24 @@
         <item quantity="one">%d ސުރުޚީ، ޖުމްލަ ނުވަތަ ތަކުރާރުވި ކޮލަމްގެ ނަމުގެ ލައިނެއް ދޫކޮށްލެވުނު.</item>
         <item quantity="other">%d ސުރުޚީ، ޖުމްލަ ނުވަތަ ތަކުރާރުވި ކޮލަމްގެ ނަމުގެ ލައިން ދޫކޮށްލެވުނު.</item>
     </plurals>
+    <string name="finance_contact_chosen">ހޮވިފައި</string>
+    <string name="finance_contact_name">ނަން</string>
+    <string name="finance_contacts">ފައިސާ ދޫކުރި އަދި ލިބުނު ފަރާތްތައް</string>
+    <string name="finance_contacts_empty">އަދި އެއްވެސް ފަރާތެއް ނެތް. ލިޔުމެއްގައި ނަން ލިޔުއްވުމުން މީހުންނާއި ފިހާރަތައް މިތަނަށް އިތުރުވާނެ.</string>
+    <string name="finance_contacts_search_help">ހޯދުމަށް ނަމުގެ، ނަންބަރުގެ ނުވަތަ ރަށުގެ ބައެއް ލިޔުއްވާ.</string>
+    <string name="finance_contact_member_help">މެމްބަރުންގެ ރަޖިސްޓަރީގައިވާ މެމްބަރެއް. މެމްބަރުންގައިވާ އެ މީހެއްގެ ރެކޯޑަށް ބަދަލެއް ނާދޭނެ.</string>
+    <string name="finance_contact_remove">ނައްތާލާ، ގޯހުން އިތުރުކުރެވުނީ</string>
+    <string name="finance_contact_remove_sure">%1$s ނައްތާލަންތޯ؟ އެއްވެސް ލިޔުމެއްގައި މި ނަމެއް ނެތް.</string>
+    <string name="finance_contact_remove_yes">އާދެ، ނައްތާލާ</string>
+    <string name="finance_contact_saved">ސޭވްކުރެވިއްޖެ. ލިޔުންތަކުގައި ހުންނާނީ ލިޔުނު އިރު ހުރި ނަން.</string>
+    <string name="finance_contact_removed">ނައްތާލެވިއްޖެ.</string>
+    <plurals name="finance_contact_uses">
+        <item quantity="one">%d ލިޔުމެއްގައި ނުވަތަ އެދުމެއްގައި ނަން އެބައޮތް</item>
+        <item quantity="other">%d ލިޔުމާއި އެދުމެއްގައި ނަން އެބައޮތް</item>
+    </plurals>
+    <string name="history_finance_contact_removed">%1$s، ގޯހުން އިތުރުކުރެވުނު %2$s ނައްތާލައިފި.</string>
+    <string name="finance_import_categories">ކުރީގެ ބާވަތްތައް</string>
+    <string name="finance_import_categories_help">މި ބާވަތްތަކަކީ ތިޔަ ޖަމްޢިއްޔާގެ އެއްވެސް ބާވަތެއް ނޫން. ކޮންމެ އެއްޗަކީ ކޮން ބާވަތެއްތޯ ހޮއްވާ، ނުވަތަ އަލަށް ވަކި ބާވަތެއްގެ ގޮތުގައި ބަހައްޓާ.</string>
+    <string name="finance_import_category">%1$s ވާނީ</string>
+    <string name="finance_import_category_own">އަލަށް ވަކި ބާވަތެއް</string>
 </resources>

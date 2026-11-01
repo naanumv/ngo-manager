@@ -1591,7 +1591,7 @@
     <string name="finance_import">Import entries</string>
     <string name="finance_import_missing">The file needs these columns: %1$s.</string>
     <string name="finance_import_ready">%1$d entries read. Money in: %2$s. Money out: %3$s.</string>
-    <string name="finance_import_problems">These lines could not be read (no date or no amount): %1$s.</string>
+    <string name="finance_import_problems">These lines could not be read (no date, no amount, or an answer that does not fit its question): %1$s.</string>
     <string name="finance_import_opening">Use the opening balance of %1$s on %2$s as this account\'s start</string>
     <string name="finance_import_opening_help">The file\'s first line. Everything before that date is summed up in it.</string>
     <string name="finance_import_go">Import %1$d entries</string>
@@ -2192,4 +2192,24 @@
         <item quantity="one">%d title, total or repeated header line was skipped.</item>
         <item quantity="other">%d title, total or repeated header lines were skipped.</item>
     </plurals>
+    <string name="finance_contact_chosen">chosen</string>
+    <string name="finance_contact_name">Name</string>
+    <string name="finance_contacts">Contacts</string>
+    <string name="finance_contacts_empty">Nobody yet. People and shops are added here when an entry names them.</string>
+    <string name="finance_contacts_search_help">Type part of a name, number or island to find them.</string>
+    <string name="finance_contact_member_help">A member of the register. Their record in Members stays as it is.</string>
+    <string name="finance_contact_remove">Remove, added by mistake</string>
+    <string name="finance_contact_remove_sure">Remove %1$s? No entry names them.</string>
+    <string name="finance_contact_remove_yes">Yes, remove</string>
+    <string name="finance_contact_saved">Saved. Entries keep the name they were recorded with.</string>
+    <string name="finance_contact_removed">Removed.</string>
+    <plurals name="finance_contact_uses">
+        <item quantity="one">Named in %d entry or request</item>
+        <item quantity="other">Named in %d entries and requests</item>
+    </plurals>
+    <string name="history_finance_contact_removed">%1$s removed the contact %2$s, added by mistake.</string>
+    <string name="finance_import_categories">Old categories</string>
+    <string name="finance_import_categories_help">These categories match none of your kinds. Choose the kind each one is, or keep it as a new kind of its own.</string>
+    <string name="finance_import_category">%1$s becomes</string>
+    <string name="finance_import_category_own">A new kind of its own</string>
 </resources>

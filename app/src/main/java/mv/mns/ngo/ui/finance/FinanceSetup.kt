@@ -400,17 +400,27 @@ internal fun FinanceImportPage(
     val a = s.account(account)
     // Rows paid in cash ("Mode: Cash") go to the cash account, when there is one other than the chosen account.
     val cash = s.openAccounts.firstOrNull { it.cash && it.id != account }?.id
-    val check = table?.let { mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
-        cashAccount = cash, existing = all, budgets = budgets, contacts = contacts) }
+    // Old categories with the name of one of the organisation's kinds are that kind; others are matched below.
+    val kinds = (s.offeredIncomeKinds + s.offeredSpendingKinds).distinct()
+    val kindNames = kinds.associateBy { kindName(it).lowercase() }
+    var matched by remember { mutableStateOf(mapOf<String, String>()) }
+    fun checked(with: Map<String, String>) = table?.let { mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
+        cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with) }
+    val check = checked(matched)
+    // Every old category that matches no kind by name, still listed once the person has matched it.
+    val unmatched = checked(emptyMap())?.newCategories.orEmpty()
+    // The columns it reads, shown and copied: the usual ones, then the organisation's own questions.
+    val columns = IMPORT_COLUMNS + s.questions.inUse.map { it.label }
     val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { FinanceHeading(stringResource(R.string.finance_import)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
         Text(stringResource(R.string.finance_import_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         SectionTitle(stringResource(R.string.import_prepare_heading))
         Text(stringResource(R.string.finance_import_columns), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        Text(stringResource(R.string.import_your_columns, columns.joinToString(", ")), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         Text(stringResource(R.string.finance_import_rows), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         OutlinedButton(onClick = {
-            clipboard.setText(androidx.compose.ui.text.AnnotatedString(mv.mns.ngo.data.Table.line(IMPORT_COLUMNS)))
+            clipboard.setText(androidx.compose.ui.text.AnnotatedString(mv.mns.ngo.data.Table.line(columns)))
             status = R.string.import_columns_copied
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_copy_columns)) }
 
@@ -447,6 +457,20 @@ internal fun FinanceImportPage(
                 if (c.problems.isNotEmpty()) StatusText(stringResource(R.string.finance_import_problems, c.problems.joinToString(", ")), isError = true, paragraph)
                 if (c.duplicates.isNotEmpty()) StatusText(stringResource(R.string.finance_import_duplicates, c.duplicates.joinToString(", ")), isError = false, paragraph)
                 if (c.unclearNames.isNotEmpty()) StatusText(stringResource(R.string.finance_import_unclear, c.unclearNames.joinToString(", ")), isError = false, paragraph)
+                if (unmatched.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.finance_import_categories))
+                    Text(stringResource(R.string.finance_import_categories_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            unmatched.forEach { category ->
+                                val key = category.lowercase()
+                                DropDownChoice(stringResource(R.string.finance_import_category, category),
+                                    listOf("" to stringResource(R.string.finance_import_category_own)) + kinds.map { it to kindName(it) },
+                                    matched[key] ?: "", !busy) { chosen -> matched = if (chosen.isEmpty()) matched - key else matched + (key to chosen) }
+                            }
+                        }
+                    }
+                }
                 if (c.skipped > 0) StatusText(pluralStringResource(R.plurals.finance_import_skipped, c.skipped, c.skipped), isError = false, paragraph)
                 c.opening?.let { (amount, day) ->
                     if (canSetStart) Section {

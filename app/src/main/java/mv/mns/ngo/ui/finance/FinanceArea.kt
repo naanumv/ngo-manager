@@ -76,6 +76,8 @@ private sealed interface Place {
     data class Requests(val status: String) : Place
     data class Request(val id: String) : Place
     data class RequestForm(val start: MoneyRequest) : Place
+    data object Contacts : Place
+    data class OneContact(val id: String) : Place
     data class NotApproveRequest(val id: String) : Place
 }
 
@@ -192,6 +194,7 @@ fun FinanceArea(
                 onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
                 onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
                 onImport = if ((canSetUp || canRecord) && s.importOn) ({ returnTo = "import"; go(Place.Import) }) else null,
+                onContacts = if (canRecord) ({ returnTo = "contacts"; go(Place.Contacts) }) else null,
                 onAccount = { returnTo = it; go(Place.Account(it)) },
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
                 onEntries = { filter -> returnTo = if (filter.status.isNotEmpty()) "waiting" else "entries"; go(Place.Entries(filter)) },
@@ -414,6 +417,20 @@ fun FinanceArea(
             val title = stringResource(R.string.finance_report_title, b?.name ?: shown.purpose)
             mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, all, currency), null, onBack = back,
                 backLabel = stringResource(R.string.finance_budgets_back))
+        }
+        Place.Contacts -> {
+            BackHandler { go(Place.Home) }
+            ContactsPage(contacts, all, requests, returnTo, onOpen = { returnTo = it; go(Place.OneContact(it)) }, onBack = { go(Place.Home) })
+        }
+        is Place.OneContact -> {
+            val c = contacts.firstOrNull { it.id == shown.id }
+            BackHandler(enabled = !busy) { go(Place.Contacts) }
+            // Removed (by this person or someone else): back to the list.
+            if (c == null) LaunchedEffect(shown.id) { go(Place.Contacts) }
+            else ContactEditPage(c, usesOf(c, all, requests), busy, notice,
+                onSave = { after -> run(R.string.finance_contact_saved, { source.saveContact(orgId, after, actor) }) { place = Place.Contacts } },
+                onRemove = { run(R.string.finance_contact_removed, { source.removeContact(orgId, c, actor) }) { returnTo = null; place = Place.Contacts } },
+                onCancel = { go(Place.Contacts) })
         }
         Place.Import -> {
             BackHandler(enabled = !busy) { go(Place.Home) }
@@ -659,7 +676,8 @@ private fun FinanceHome(
     onRequests: (String) -> Unit = {},
     onAsk: (() -> Unit)? = null,
     onYear: () -> Unit = {},
-    onImport: (() -> Unit)? = null
+    onImport: (() -> Unit)? = null,
+    onContacts: (() -> Unit)? = null
 ) {
     val year = Conditions.today().take(4)
     val waiting = all.filter { it.status == FinanceEntry.WAITING }
@@ -713,6 +731,7 @@ private fun FinanceHome(
             onAsk?.let { add(ClassicRow.Action("ask", stringResource(R.string.finance_ask), onClick = it)) }
             if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests_all)) { onRequests("") })
         }
+        onContacts?.let { add(ClassicRow.Action("contacts", stringResource(R.string.finance_contacts), onClick = it)) }
         if (s.accounts.isNotEmpty()) onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.finance_import), onClick = it)) }
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.finance_setup), if (s.accounts.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onSetup))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))

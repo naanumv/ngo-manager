@@ -32,7 +32,9 @@ object FinanceImport {
         /** Names that several contacts share: kept as written, linked to nobody. */
         val unclearNames: List<String> = emptyList(),
         /** Title lines, repeated column names and total lines skipped. */
-        val skipped: Int = 0
+        val skipped: Int = 0,
+        /** Old categories that match no kind: each becomes the organisation's own kind unless matched on the page. */
+        val newCategories: List<String> = emptyList()
     )
 
     private val DATE = listOf("date", "day")
@@ -82,7 +84,16 @@ object FinanceImport {
     fun check(
         table: List<List<String>>, account: String, actor: Actor, actorName: String,
         cashAccount: String? = null, existing: List<FinanceEntry> = emptyList(),
-        budgets: List<Budget> = emptyList(), contacts: List<Contact> = emptyList()
+        budgets: List<Budget> = emptyList(), contacts: List<Contact> = emptyList(),
+        /** The organisation's own questions on money in and out: a column named as a question fills its answer. */
+        questions: MemberForm = MemberForm(emptyList()),
+        /**
+         * The kinds the organisation has, by the name people see (lower case) -> kind, so an old
+         * category with the same name is that kind; and [matched]: old categories (lower case) the
+         * person matched to a kind on the page.
+         */
+        kindNames: Map<String, String> = emptyMap(),
+        matched: Map<String, String> = emptyMap()
     ): Check {
         fun lower(row: List<String>) = row.map { it.trim().lowercase(Locale.ROOT) }
         // The column names: the first row with a date column and a money column.
@@ -101,12 +112,14 @@ object FinanceImport {
         val reference = column(REFERENCE)
         val mode = column(MODE)
         val budget = column(BUDGET)
+        val asked = MemberImport.byDependency(questions).map { it to column(listOf(it.label.trim().lowercase(Locale.ROOT))) }.filter { it.second >= 0 }
         val missing = listOfNotNull("Date".takeIf { date < 0 }, "Cash in / Cash out".takeIf { money < 0 && spent < 0 })
         if (missing.isNotEmpty()) return Check(emptyList(), emptyList(), null, missing)
         val ready = mutableListOf<Row>()
         val problems = mutableListOf<Int>()
         val duplicates = mutableListOf<Int>()
         val unclear = linkedSetOf<String>()
+        val newCategories = linkedSetOf<String>()
         var skipped = start
         var opening: Pair<Long, String>? = null
         val byName = contacts.groupBy { it.name.trim().lowercase(Locale.ROOT) }
@@ -139,7 +152,9 @@ object FinanceImport {
                 inAmount > 0 -> FinanceEntry.IN
                 else -> FinanceEntry.OUT
             }
-            val ownKind = KINDS[category] ?: cell(kind).takeIf { it.isNotBlank() && !refund }.orEmpty()
+            val known = matched[category] ?: kindNames[category] ?: KINDS[category]
+            val ownKind = known ?: cell(kind).takeIf { it.isNotBlank() && !refund }.orEmpty()
+            if (known == null && ownKind.isNotEmpty()) newCategories += cell(kind)
             val paidIn = if (cashAccount != null && cell(mode).lowercase(Locale.ROOT) == "cash") cashAccount else account
             val budgetName = cell(budget)
             val linked = budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) }
@@ -152,8 +167,22 @@ object FinanceImport {
                     purpose = if (linked == null) budgetName else "", budget = linked?.id.orEmpty())),
                 contact = namesakes.singleOrNull()?.id.orEmpty(), contactName = name, reference = cell(reference), note = text,
                 status = FinanceEntry.APPROVED, recordedBy = actor.email, recordedByName = actorName, imported = true)
-            if (same(entry) in inBooks) duplicates += line else ready += Row(line, entry)
+            // Answers to the organisation's own questions, read like the member import reads its fields.
+            val answers = mutableMapOf<String, Any>()
+            var unreadable = false
+            asked.forEach { (field, at) ->
+                val raw = cell(at)
+                if (raw.isEmpty()) return@forEach
+                when (val value = MemberImport.convert(questions, field, raw, answers, MemberImport.YES, MemberImport.NO)) {
+                    is ImportProblem, null -> unreadable = true
+                    else -> answers[field.id] = value
+                }
+            }
+            if (unreadable) { problems += line; return@forEachIndexed }
+            val withAnswers = if (answers.isEmpty()) entry else entry.copy(values = answers)
+            if (same(entry) in inBooks) duplicates += line else ready += Row(line, withAnswers)
         }
-        return Check(ready, problems, opening, emptyList(), duplicates, unclear.toList(), skipped)
+        return Check(ready, problems, opening, emptyList(), duplicates, unclear.toList(), skipped,
+            newCategories.distinctBy { it.lowercase(Locale.ROOT) })
     }
 }
