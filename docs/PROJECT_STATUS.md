@@ -1003,10 +1003,24 @@ Working name "NGO Manager"; the final visible name is still open.
        holds" drop-downs or "Leave it out" (also makes the date column found when named differently);
        rows dated before their account's start are kept out and listed. Tests added.
      - Requests: each says its next step ("Next: someone who approves money approves it or not...").
-     Still to do: Fix problem rows inside the finance import (members/activities have it); a member's page
-       showing money paid to or received from them; share a receipt into the app; the day-after meeting
-       reminder; measure the moment's wait opening an entry (not found in the code: no reading from the
-       database there; check on the phone).
+     Published as build 117. BUILT next (2026-11-02, owner: finish everything waiting before testing):
+     - Import entries: every problem row says what is wrong (date, amount, an answer) and "Fix row N" opens
+       it as a small form (RowFixPage, shared with members and activities); saved, it is checked again and
+       focus goes to the next row. Balance / entry-by / serial columns are left out without asking.
+     - A member's page: "Money paid to them or from them: N entries" (FinanceSource.watchForMember:
+       contacts linked to the member, then their entries), for those who see finance.
+     - Share a receipt into the app (SharedReceipt; share target for images): Finance asks "What is it
+       for?": Record money out / in with it attached, or attach it to an entry without a receipt
+       (FinanceSource.attachReceipt; rules attachingReceipt: only "receipt" turns on, finance.record;
+       test added; history "finance.receipt_added"). People who do not record money: the picture is let go.
+     - Daily reminder (Updates channel) of a meeting planned for yesterday and not recorded, to those who
+       record, plan or chair that group's meetings (else those in it with Record meetings):
+       .github/workflows/daily-reminders.yml (08:17 Maldives) calls the bot's POST /ngo/daily with the
+       secret NGO_DAILY_SECRET (GitHub secret + Render setting, same value; owner sets both).
+     - Review fixes: an entry's page said its state twice (sentence + status line); removing an entry, and
+       opening a payment from a request, now return where they came from.
+     Still to measure on the phone: the moment's wait opening an entry (nothing in the code reads the
+       database there).
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
