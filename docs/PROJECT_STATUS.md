@@ -1,6 +1,7 @@
 # NGO Manager — project status and handoff
 
 Read this first in any new conversation. Keep it updated after every change.
+Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-01.
 
 ## What it is
@@ -1016,7 +1017,8 @@ Working name "NGO Manager"; the final visible name is still open.
      - Daily reminder (Updates channel) of a meeting planned for yesterday and not recorded, to those who
        record, plan or chair that group's meetings (else those in it with Record meetings):
        .github/workflows/daily-reminders.yml (08:17 Maldives) calls the bot's POST /ngo/daily with the
-       secret NGO_DAILY_SECRET (GitHub secret + Render setting, same value; owner sets both).
+       secret NGO_DAILY_SECRET (GitHub secret + Render setting, same value). Set by the owner 2026-11-02;
+       a manual run answered 202 (accepted).
      - Review fixes: an entry's page said its state twice (sentence + status line); removing an entry, and
        opening a payment from a request, now return where they came from.
      Still to measure on the phone: the moment's wait opening an entry (nothing in the code reads the
