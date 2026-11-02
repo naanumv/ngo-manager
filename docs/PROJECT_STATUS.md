@@ -1076,8 +1076,16 @@ Working name "NGO Manager"; the final visible name is still open.
        the annual general meeting said; from shared meetings where the group's own record cannot be read);
        committees with people and positions, and who left during the year (positions held through
        organisation positions are not in it yet).
-       Step 2 (next): members joined and left (membership history, needs people.view), approval (the general
-       meeting that approved it); then the activities
+       Published as build 120. Then BUILT (2026-11-02): members who joined and left (ReportPeopleSource: each
+       member's history, read once, needs See member details), approval (the annual general meeting after the
+       year, signature lines for office holders), committees also say the office holders now and who left a
+       position. Import entries: "Who is it?" for names several people share, answered before importing
+       (each person with their details; someone new; or not linked); transfers between own accounts
+       (Category Transfer / ATM, column "Other account": name or number; out of this account goes to it,
+       into this account comes from it; the same transfer from both statements counted once).
+       Rule (2026-11-02, two failed checks): a function parameter never shares a name with a local value in
+       it (whoIs, not who: the Contact column's index was "who"); text added outside addstr.py is escaped.
+       Step 2 (next): the activities
        sorted by the committee into the report's categories (the sorting flow designed 2026-10-25).
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
        Design decisions: keys write-only, used only by the server): its own email sender, Telegram bot, and
