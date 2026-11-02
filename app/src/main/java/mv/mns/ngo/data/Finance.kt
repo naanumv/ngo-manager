@@ -106,7 +106,15 @@ data class FinanceSettings(
      * Every payment belongs to a budget (owner, 2026-11-01: on by default, as professional NGOs
      * code every expense to a programme, event or running costs; off for those without budgets).
      */
-    val budgetRequired: Boolean = true
+    val budgetRequired: Boolean = true,
+    /**
+     * Who does what in the bank (agreed with the owner 2026-11-02), an optional part of Finance, off by default:
+     * the people in each bank role ([BankHolder]) and the rule the deciding meeting set ([bankRule], said as a
+     * reminder on a payment, never blocking: the bank itself decides what it lets through).
+     */
+    val bankRolesOn: Boolean = false,
+    val bankHolders: List<BankHolder> = emptyList(),
+    val bankRule: String = ""
 ) {
     /** Any way of asking for money is on. */
     val asking: Boolean get() = requestsOn || advancesOn || claimsOn
@@ -128,6 +136,27 @@ data class FinanceSettings(
         val READY_INCOME = listOf("@sponsorship", "@donation", "@membership", "@sales", "@grant", "@income_other")
         val READY_SPENDING = listOf("@travel", "@accommodation", "@meals", "@venue", "@equipment", "@supplies", "@prizes",
             "@fees", "@bank", "@admin", "@fundraising", "@projects", "@spending_other")
+    }
+}
+
+/**
+ * Someone in a bank role: [role] [BankHolder.MAKER] (makes payments in internet banking), [BankHolder.APPROVER]
+ * (approves them in the bank) or [BankHolder.SIGNATORY] (signs cheques); a member ([member]) or a contact
+ * ([contact]) by [name]; from and until a date ("" open), the meeting that decided it, and the one [account] it is
+ * for ("" every account, as most banks set it for the organisation as a whole).
+ */
+data class BankHolder(val id: String, val role: String, val name: String, val member: String = "", val contact: String = "",
+                      val from: String = "", val until: String = "", val decision: String = "", val account: String = "") {
+    /** In the role on [date] for [accountId]. */
+    fun holds(date: String, accountId: String): Boolean =
+        (from.isEmpty() || from <= date) && (until.isEmpty() || until >= date) && (account.isEmpty() || account == accountId)
+
+    companion object {
+        const val MAKER = "maker"
+        const val APPROVER = "approver"
+        const val SIGNATORY = "signatory"
+        val ROLES = listOf(MAKER, APPROVER, SIGNATORY)
+        fun newId(): String = "h" + java.util.UUID.randomUUID().toString().replace("-", "").take(8)
     }
 }
 
@@ -257,7 +286,16 @@ data class FinanceEntry(
     /** How far it took its budget over the whole plan when recorded (0: within it); such a payment always waits for approval. */
     val overBudget: Long = 0,
     /** Moves between budget lines this payment asks for; made when it is approved, so it always waits for approval. */
-    val lineMoves: List<LineMove> = emptyList()
+    val lineMoves: List<LineMove> = emptyList(),
+    /**
+     * How a payment was made in the bank ([BANK_ONLINE] internet banking, [BANK_CHEQUE] a cheque, "" not said) and by
+     * whom, by name as they were then (kept as written when people change roles later): who made it, who approved
+     * it in the bank, and who signed the cheque.
+     */
+    val bankPaid: String = "",
+    val bankMadeBy: String = "",
+    val bankApprovedBy: List<String> = emptyList(),
+    val bankSignedBy: List<String> = emptyList()
 ) {
     val amount: Long get() = lines.sumOf { it.amount }
     val arrived: Long get() = if (toAmount > 0) toAmount else amount
@@ -275,6 +313,8 @@ data class FinanceEntry(
         const val OUT = "out"
         const val TRANSFER = "transfer"
         const val REFUND = "refund"
+        const val BANK_ONLINE = "online"
+        const val BANK_CHEQUE = "cheque"
 
         /** What an entry answers by itself for questions asked only on money in or out, or for a kind. */
         const val ASK_TYPE = "@type"
@@ -949,6 +989,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "notApprovedReason" to e.notApprovedReason, "recordedBy" to e.recordedBy, "recordedByName" to e.recordedByName,
             "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt, "imported" to e.imported, "importId" to e.importId,
             "values" to e.values, "overBudget" to e.overBudget,
+            "bankPaid" to e.bankPaid, "bankMadeBy" to e.bankMadeBy, "bankApprovedBy" to e.bankApprovedBy, "bankSignedBy" to e.bankSignedBy,
             "lineMoves" to e.lineMoves.map { mapOf("budget" to it.budget, "from" to it.from, "to" to it.to, "amount" to it.amount) }
         )
 
@@ -968,6 +1009,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true, imported = d["imported"] == true, importId = text("importId"),
                 values = (d["values"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }.toMap(),
                 overBudget = long(d["overBudget"]),
+                bankPaid = text("bankPaid"), bankMadeBy = text("bankMadeBy"), bankApprovedBy = strings("bankApprovedBy"), bankSignedBy = strings("bankSignedBy"),
                 changedAt = (d["updatedAt"] as? com.google.firebase.Timestamp)?.toDate()?.time ?: 0L,
                 lineMoves = (d["lineMoves"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map {
                     LineMove(it["budget"] as? String ?: "", it["from"] as? String ?: "", it["to"] as? String ?: "", long(it["amount"]))
@@ -1040,7 +1082,10 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "notOwn" to s.notOwn,
             "requestsOn" to s.requestsOn, "advancesOn" to s.advancesOn, "claimsOn" to s.claimsOn,
             "approveRequest" to writeRule(s.approveRequest), "importOn" to s.importOn,
-            "fields" to FormFields.toStored(s.questions.fields), "budgetRequired" to s.budgetRequired
+            "fields" to FormFields.toStored(s.questions.fields), "budgetRequired" to s.budgetRequired,
+            "bankRolesOn" to s.bankRolesOn, "bankRule" to s.bankRule,
+            "bankHolders" to s.bankHolders.map { h -> mapOf("id" to h.id, "role" to h.role, "name" to h.name, "member" to h.member, "contact" to h.contact,
+                "from" to h.from, "until" to h.until, "decision" to h.decision, "account" to h.account) }
         )
 
         fun readSettings(doc: DocumentSnapshot): FinanceSettings = readSettings(doc.data.orEmpty())
@@ -1063,7 +1108,12 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 approveRequest = (d["approveRequest"] as? Map<*, *>)?.let { readRule(it) } ?: ApprovalRule(on = true),
                 importOn = d["importOn"] == true,
                 questions = MemberForm(FormFields.fromStored(d["fields"])),
-                budgetRequired = d["budgetRequired"] != false
+                budgetRequired = d["budgetRequired"] != false,
+                bankRolesOn = d["bankRolesOn"] == true, bankRule = d["bankRule"] as? String ?: "",
+                bankHolders = (d["bankHolders"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { h ->
+                    fun t(k: String) = h[k] as? String ?: ""
+                    if (t("id").isEmpty()) null else BankHolder(t("id"), t("role"), t("name"), t("member"), t("contact"), t("from"), t("until"), t("decision"), t("account"))
+                }
             )
         }
     }

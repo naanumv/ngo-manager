@@ -351,6 +351,8 @@ fun FieldEditScreen(
     val valueFocus = remember { FocusRequester() }
     val fieldType = FieldType.byId(type)
     val isChoice = fieldType == FieldType.Choice
+    // Several choices (tick boxes): its own list of choices, without depending on another answer or a way of showing.
+    val isMulti = fieldType == FieldType.Choices
     val source = form.field(choicesFrom).takeIf { isChoice && choicesFrom.isNotEmpty() }
     val condition = form.field(showWhenField).takeIf { showWhenField.isNotEmpty() }
     val fixedCondition = fixed.firstOrNull { it.id == showWhenField }
@@ -365,7 +367,7 @@ fun FieldEditScreen(
                 is ChoiceText.Parsed.Problem -> choicesError = Notice(parsed.message, args = parsed.args)
                 is ChoiceText.Parsed.Groups -> { groups = parsed.groups; choiceList = groups.values.flatten().distinct() }
             }
-        } else if (isChoice) {
+        } else if (isChoice || isMulti) {
             choiceList = ChoiceText.list(choices)
             if (choiceList.size < 2) choicesError = Notice(R.string.error_field_choices)
         }
@@ -435,8 +437,8 @@ fun FieldEditScreen(
                 )
             }
         }
-        if (isChoice) {
-            val sources = form.possibleChoiceSources(existing?.id)
+        if (isChoice || isMulti) {
+            val sources = if (isChoice) form.possibleChoiceSources(existing?.id) else emptyList()
             if (sources.isNotEmpty()) {
                 Section {
                     DropDownChoice(
@@ -460,7 +462,7 @@ fun FieldEditScreen(
                     )
                 }
             }
-            Section {
+            if (isChoice) Section {
                 DropDownChoice(
                     label = stringResource(R.string.field_show_as),
                     options = listOf(

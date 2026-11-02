@@ -652,7 +652,7 @@ fun FinanceArea(
         }
         Place.Setup -> {
             BackHandler(enabled = !busy) { go(Place.Home) }
-            FinanceSetupArea(s, all, busy, notice,
+            FinanceSetupArea(s, all, busy, notice, contacts = contacts, members = members,
                 onSave = { after, change -> run(R.string.access_saved, { source.saveSettings(orgId, after, actor, change) }) {} },
                 onBack = { go(Place.Home) })
         }

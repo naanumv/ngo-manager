@@ -266,6 +266,13 @@ object MemberImport {
                 ?: ImportProblem(0, R.string.import_problem_choice, listOf(field.label, raw))
             FieldType.Country -> countryCode(raw) ?: ImportProblem(0, R.string.import_problem_country, listOf(field.label, raw))
             FieldType.Date -> date(raw) ?: ImportProblem(0, R.string.import_problem_date, listOf(field.label, raw))
+            // Several choices in one cell, separated by commas or semicolons, each one of the choices.
+            FieldType.Choices -> raw.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.let { parts ->
+                val found = parts.map { p -> field.choices.firstOrNull { it.equals(p, ignoreCase = true) } }
+                val wrong = parts.zip(found).firstOrNull { it.second == null }?.first
+                if (wrong != null) ImportProblem(0, R.string.import_problem_choice, listOf(field.label, wrong)) else FieldInput.stored(field, found.filterNotNull())
+            }
+            FieldType.Time -> time(raw) ?: ImportProblem(0, R.string.import_problem_time, listOf(field.label, raw))
             else -> FieldInput.problem(field, raw)?.let { ImportProblem(0, R.string.import_problem_answer, listOf(field.label, raw)) }
                 ?: FieldInput.stored(field, raw)
         }
@@ -277,6 +284,26 @@ object MemberImport {
             else listOfNotNull(field.showWhenField, field.choicesFrom).mapNotNull { form.field(it) }
                 .maxOfOrNull { depth(it, seen + field.id) + 1 } ?: 0
         return form.inUse.sortedBy { depth(it) }
+    }
+
+    /**
+     * "14:05", "9:30", "2:05 PM" or Excel's fraction of a day (0.5 is noon), stored as "14:05".
+     */
+    fun time(raw: String): String? {
+        val t = raw.trim().lowercase()
+        t.toDoubleOrNull()?.takeIf { it >= 0.0 && it < 1.0 && t.contains('.') }?.let { f ->
+            val minutes = Math.round(f * 24 * 60).toInt().coerceAtMost(23 * 60 + 59)
+            return "%02d:%02d".format(java.util.Locale.ROOT, minutes / 60, minutes % 60)
+        }
+        val m = Regex("^(\\d{1,2})[:.](\\d{2})(:\\d{2})?\\s*(am|pm|a\\.m\\.|p\\.m\\.)?$").find(t) ?: return null
+        var h = m.groupValues[1].toInt()
+        val min = m.groupValues[2].toInt()
+        val half = m.groupValues[4]
+        if (half.isNotEmpty()) {
+            if (h !in 1..12) return null
+            h = h % 12 + if (half.startsWith("p")) 12 else 0
+        }
+        return if (h in 0..23 && min in 0..59) "%02d:%02d".format(java.util.Locale.ROOT, h, min) else null
     }
 
     /** "2026-10-20", "20/10/2026", "20.10.2026" or "20-10-2026", stored as "2026-10-20". */

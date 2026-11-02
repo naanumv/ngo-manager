@@ -346,6 +346,7 @@ internal fun EntryPage(
         }
         // Money given back for this payment, which reduces it.
         all.filter { it.refundOf == e.id }.forEach { r -> add(ClassicRow.Line("refund-${r.id}", stringResource(R.string.finance_refunded, entrySentence(r, s)))) }
+        bankWords(e)?.let { add(ClassicRow.Line("bank", it)) }
         if (e.reference.isNotBlank()) add(ClassicRow.Line("reference", stringResource(R.string.finance_reference_is, e.reference)))
         if (e.note.isNotBlank()) add(ClassicRow.Line("note", e.note))
         onReceipt?.let { add(ClassicRow.Action("receipt", stringResource(R.string.finance_receipt_open), onClick = it)) }

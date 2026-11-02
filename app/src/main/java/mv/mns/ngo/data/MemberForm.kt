@@ -14,7 +14,14 @@ enum class FieldType(val id: String, val title: Int) {
     Phone("phone", R.string.field_type_phone),
     Email("email", R.string.field_type_email),
     Link("link", R.string.field_type_link),
-    Country("country", R.string.field_type_country);
+    Country("country", R.string.field_type_country),
+    /**
+     * Several choices, ticked (owner, 2026-11-02: who approved in the bank). Stored as the chosen words, so
+     * answers already saved keep their words when the choices change later.
+     */
+    Choices("choices", R.string.field_type_choices),
+    /** A time of day ("14:05", as a bank statement shows it), stored as hours and minutes. */
+    Time("time", R.string.field_type_time);
 
     companion object {
         fun byId(id: String?): FieldType = entries.firstOrNull { it.id == id } ?: Text
@@ -77,6 +84,7 @@ data class FormField(
             null -> null
             is Boolean -> if (answer) "yes" else "no"
             is Number -> answer.toDouble().let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }
+            is List<*> -> answer.filterIsInstance<String>().joinToString(", ")
             else -> answer.toString()
         }
     }
@@ -316,16 +324,18 @@ object ChoiceText {
 /** Checks one answer against its field. Returns a text resource, or null when fine. */
 object FieldInput {
     private val LINK = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
+    private val TIME = Regex("^([01][0-9]|2[0-3]):[0-5][0-9]$")
 
     fun problem(field: FormField, value: Any?): Int? {
         val text = (value as? String)?.trim()
-        val empty = value == null || text?.isEmpty() == true
+        val empty = value == null || text?.isEmpty() == true || (value as? List<*>)?.isEmpty() == true
         return when {
             empty && field.required && field.type != FieldType.YesNo -> R.string.error_field_required
             empty -> null
             field.type == FieldType.Email -> SignInInput.emailProblem(text.orEmpty())
             field.type == FieldType.Number && text != null && text.toDoubleOrNull() == null -> R.string.error_field_number
             field.type == FieldType.Link && text != null && !LINK.matches(text) -> R.string.error_field_link
+            field.type == FieldType.Time && text != null && !TIME.matches(text) -> R.string.error_field_time
             else -> null
         }
     }
@@ -333,6 +343,9 @@ object FieldInput {
     /** What is stored for an answer: numbers as numbers, empty answers not at all. */
     fun stored(field: FormField, value: Any?): Any? = when {
         value is Boolean -> value
+        // Several choices: the chosen words, in the order of the field's choices (an ArrayList, as the database and saved state want).
+        value is List<*> -> value.filterIsInstance<String>().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            .sortedBy { field.choices.indexOf(it).let { i -> if (i < 0) Int.MAX_VALUE else i } }.takeIf { it.isNotEmpty() }?.let { ArrayList(it) }
         value !is String || value.isBlank() -> null
         field.type == FieldType.Number -> value.trim().toDoubleOrNull()
         field.type == FieldType.Email -> SignInInput.cleanEmail(value).lowercase()

@@ -86,6 +86,8 @@ internal fun EntryForm(
     var newContact by remember { mutableStateOf<Contact?>(null) }
     var reference by rememberSaveable { mutableStateOf(start.reference) }
     var note by rememberSaveable { mutableStateOf(start.note) }
+    // Who made and approved it in the bank, or signed the cheque (bank roles, when the organisation keeps them).
+    var bank by remember { mutableStateOf(BankAnswers(start.bankPaid, start.bankMadeBy, start.bankApprovedBy, start.bankSignedBy)) }
     var lines by remember { mutableStateOf(start.lines.ifEmpty { listOf(EntryLine(0)) }.map {
         LineDraft(Money.typed(it.amount), it.kind, it.purpose, it.budget, it.budgetLine)
     }) }
@@ -340,6 +342,11 @@ internal fun EntryForm(
                 }
             }
         }
+        val asksBank = s.bankRolesOn && type == FinanceEntry.OUT && from != null && !from.cash
+        if (asksBank) {
+            SectionTitle(stringResource(R.string.bank_in_the_bank))
+            BankQuestions(s, date, account, bank, !busy) { bank = it }
+        }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(reference, { reference = it }, stringResource(R.string.finance_reference), enabled = !busy,
@@ -373,6 +380,11 @@ internal fun EntryForm(
                     contact = if (type == FinanceEntry.TRANSFER) "" else c?.id.orEmpty(),
                     contactName = if (type == FinanceEntry.TRANSFER) "" else c?.name ?: start.contactName.takeIf { contactId == start.contact }.orEmpty(),
                     reference = reference.trim(), note = note.trim(),
+                    // Only what belongs to how it was paid is kept (a cheque has no maker in internet banking).
+                    bankPaid = if (asksBank) bank.paid else start.bankPaid,
+                    bankMadeBy = if (!asksBank) start.bankMadeBy else if (bank.paid == FinanceEntry.BANK_ONLINE) bank.madeBy else "",
+                    bankApprovedBy = if (!asksBank) start.bankApprovedBy else if (bank.paid == FinanceEntry.BANK_ONLINE) bank.approvedBy else emptyList(),
+                    bankSignedBy = if (!asksBank) start.bankSignedBy else if (bank.paid == FinanceEntry.BANK_CHEQUE) bank.signedBy else emptyList(),
                     lines = lines.mapIndexed { i, l ->
                         if (type == FinanceEntry.TRANSFER) EntryLine(parsed[i] ?: 0)
                         else EntryLine(parsed[i] ?: 0, l.kind, l.purpose.trim(), l.budget,

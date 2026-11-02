@@ -546,4 +546,24 @@ class FinanceTest {
         assertEquals(listOf(id), mv.mns.ngo.data.FinanceImports.undoable(all, now = 13 * day).map { it.key })
         assertEquals(emptyList<String>(), mv.mns.ngo.data.FinanceImports.undoable(all, now = 14 * day).map { it.key })
     }
+
+    @Test
+    fun bankRolesFollowTheirDatesAndAccount_andAreKept() {
+        val ali = mv.mns.ngo.data.BankHolder("h1", mv.mns.ngo.data.BankHolder.APPROVER, "Ali", from = "2025-04-11", until = "2026-03-31", decision = "Meeting 4")
+        val only = mv.mns.ngo.data.BankHolder("h2", mv.mns.ngo.data.BankHolder.SIGNATORY, "Aminath", account = "main")
+        assertTrue(ali.holds("2025-04-11", "main") && ali.holds("2026-03-31", "second"))
+        assertTrue(!ali.holds("2025-04-10", "main") && !ali.holds("2026-04-01", "main"))
+        assertTrue(only.holds("2030-01-01", "main") && !only.holds("2030-01-01", "second"))
+        val s = mv.mns.ngo.data.FinanceSettings(bankRolesOn = true, bankHolders = listOf(ali, only), bankRule = "2 of 3 signatures")
+        val back = mv.mns.ngo.data.FinanceSource.readSettings(mv.mns.ngo.data.FinanceSource.writeSettings(s))
+        assertEquals(s.bankHolders, back.bankHolders)
+        assertEquals("2 of 3 signatures", back.bankRule)
+        assertTrue(back.bankRolesOn)
+        // Off by default, and for organisations set up before.
+        assertTrue(!mv.mns.ngo.data.FinanceSource.readSettings(emptyMap()).bankRolesOn)
+        val paid = entry("p", FinanceEntry.OUT, "100").copy(bankPaid = FinanceEntry.BANK_ONLINE, bankMadeBy = "Ali", bankApprovedBy = listOf("Aminath", "Hassan"))
+        val read = mv.mns.ngo.data.FinanceSource.read("p", mv.mns.ngo.data.FinanceSource.write(paid))
+        assertEquals(listOf("Aminath", "Hassan"), read.bankApprovedBy)
+        assertEquals("Ali", read.bankMadeBy)
+    }
 }

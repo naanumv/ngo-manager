@@ -63,6 +63,8 @@ object Conditions {
 
     private fun byValue(field: FormField, condition: Condition, answer: Any?, today: String): Boolean = when (field.type) {
         FieldType.Choice, FieldType.Country -> answer is String && condition.values.any { it.equals(answer, ignoreCase = true) }
+        // Several choices: any of the ticked ones.
+        FieldType.Choices -> (answer as? List<*>).orEmpty().filterIsInstance<String>().any { a -> condition.values.any { it.equals(a, ignoreCase = true) } }
         FieldType.YesNo -> answer is Boolean && condition.values.firstOrNull() == (if (answer) "yes" else "no")
         FieldType.Number -> (answer as? Number)?.toDouble()?.let { n ->
             condition.from.toDoubleOrNull()?.let { n >= it } != false && condition.to.toDoubleOrNull()?.let { n <= it } != false

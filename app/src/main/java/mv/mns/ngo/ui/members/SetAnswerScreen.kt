@@ -115,6 +115,9 @@ private fun AnswerInput(field: FormField, value: String, enabled: Boolean, onCha
             value.ifEmpty { null }, enabled = enabled, onSelect = onChange)
         FieldType.Country -> DropDownChoice(label, Countries.all(), value.ifEmpty { null }, enabled = enabled, onSelect = onChange)
         FieldType.Date -> DateChoice(label, value.ifEmpty { null }, enabled = enabled) { onChange(it.orEmpty()) }
+        FieldType.Time -> mv.mns.ngo.ui.TimeChoice(label, value.ifEmpty { null }, enabled = enabled) { onChange(it.orEmpty()) }
+        // Several choices: setting one choice for many members at once.
+        FieldType.Choices -> DropDownChoice(label, field.choices.map { it to it }, value.ifEmpty { null }, enabled = enabled, onSelect = onChange)
         else -> Column(Modifier.padding(16.dp)) {
             TextInput(value, onChange, label, kind = if (field.type == FieldType.Number) InputKind.Number else InputKind.Words, enabled = enabled)
         }
@@ -128,6 +131,7 @@ private fun storedAnswer(field: FormField, value: String): Any? {
         FieldType.YesNo -> text == "yes"
         // As the member form stores numbers (FieldInput.stored).
         FieldType.Number -> text.toDoubleOrNull()
+        FieldType.Choices -> arrayListOf(text)
         else -> text
     }
 }

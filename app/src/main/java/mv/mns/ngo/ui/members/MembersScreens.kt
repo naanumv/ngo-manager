@@ -51,6 +51,7 @@ import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.ChoicePage
 import mv.mns.ngo.ui.Countries
 import mv.mns.ngo.ui.DateChoice
+import mv.mns.ngo.ui.TimeChoice
 import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.InputKind
@@ -620,6 +621,14 @@ internal fun FieldAnswer(
     val label = if (field.required) stringResource(R.string.field_required_label, field.label) else field.label
     when {
         field.type == FieldType.Date -> DateChoice(label, value as? String, enabled, error) { onChange(it) }
+        field.type == FieldType.Time -> TimeChoice(label, value as? String, enabled, error) { onChange(it) }
+        // Several choices: Android's own list with tick boxes; the words chosen are kept.
+        field.type == FieldType.Choices -> Column {
+            mv.mns.ngo.ui.MultiDropDownChoice(label, options.map { it to it }, (value as? List<*>).orEmpty().filterIsInstance<String>().toSet(), enabled) {
+                onChange(ArrayList(options.filter { o -> o in it }))
+            }
+            error?.let { StatusText(it, isError = true, Modifier.padding(horizontal = 16.dp)) }
+        }
         field.type == FieldType.YesNo -> CheckRow(label, null, value == true, enabled) { onChange(it) }
         field.type == FieldType.Choice && field.showAs == FormField.SHOW_DROPDOWN -> {
             val notChosen = if (field.required) emptyList() else listOf("" to stringResource(R.string.field_not_chosen))
@@ -656,6 +665,7 @@ internal fun FieldAnswer(
 /** A stored answer as the form edits it: numbers and text as text, yes/no as true or false. */
 internal fun asAnswer(value: Any): Any? = when (value) {
     is Boolean -> value
+    is List<*> -> ArrayList(value.filterIsInstance<String>())
     is Number -> numberText(value)
     else -> value.toString()
 }
@@ -669,6 +679,7 @@ fun shownValue(field: FormField, value: Any?): String? = when (value) {
     null -> null
     is Boolean -> stringResource(if (value) R.string.yes else R.string.no)
     is Number -> numberText(value)
+    is List<*> -> value.filterIsInstance<String>().takeIf { it.isNotEmpty() }?.joinToString(", ")
     is String -> value.takeIf { it.isNotBlank() }?.let {
         when (field.type) {
             FieldType.Date -> Dates.shown(it)

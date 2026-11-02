@@ -155,4 +155,21 @@ class ImportTest {
         assertTrue(text.contains("Aminath Ali,yes,A1,\r\nHassan,yes,A2,old@b.mv"))
         assertEquals(listOf("Aminath Ali", "yes", "A1", ""), Table.parse(text)[1])
     }
+
+    @Test
+    fun severalChoicesAndTimesAreReadFromAFile() {
+        val who = mv.mns.ngo.data.FormField("w", "Approved by", mv.mns.ngo.data.FieldType.Choices, choices = listOf("Ali", "Aminath", "Hassan"))
+        val at = mv.mns.ngo.data.FormField("t", "Time", mv.mns.ngo.data.FieldType.Time)
+        val form = mv.mns.ngo.data.MemberForm(listOf(who, at))
+        fun convert(f: mv.mns.ngo.data.FormField, raw: String) = mv.mns.ngo.data.MemberImport.convert(form, f, raw, emptyMap(), setOf("yes"), setOf("no"))
+        assertEquals(arrayListOf("Ali", "Hassan"), convert(who, "hassan; Ali"))
+        assertTrue(convert(who, "Ali, Moosa") is mv.mns.ngo.data.ImportProblem)
+        assertEquals("14:05", convert(at, "2:05 PM"))
+        assertEquals("09:30", convert(at, "9:30"))
+        assertEquals("12:00", convert(at, "0.5"))
+        assertTrue(convert(at, "25:00") is mv.mns.ngo.data.ImportProblem)
+        assertEquals("Ali, Hassan", mv.mns.ngo.data.FormField.answerText(listOf("Ali", "Hassan")))
+        assertEquals(null, mv.mns.ngo.data.FieldInput.stored(who, emptyList<String>()))
+        assertEquals(mv.mns.ngo.R.string.error_field_required, mv.mns.ngo.data.FieldInput.problem(who.copy(required = true), emptyList<String>()))
+    }
 }

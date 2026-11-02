@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ApprovalRule
+import mv.mns.ngo.data.BankHolder
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.FinanceAccount
 import mv.mns.ngo.data.FinanceEntry
@@ -57,7 +58,10 @@ internal fun FinanceSetupArea(
     notice: Notice?,
     /** Saves the set-up; the words say what changed, for the history. */
     onSave: (FinanceSettings, String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Contacts and members, to choose the people in the bank roles from. */
+    contacts: List<mv.mns.ngo.data.Contact> = emptyList(),
+    members: List<mv.mns.ngo.data.Contact> = emptyList()
 ) {
     var part by rememberSaveable { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
@@ -76,6 +80,27 @@ internal fun FinanceSetupArea(
                         backFrom = ACCOUNT + a.id; part = null
                     },
                     onCancel = done)
+            }
+            open == BANK -> BankRolesPage(s, busy, notice, questionFocus,
+                onHolder = { id, role -> questionFocus = id; part = BANK_HOLDER + role + ":" + id.orEmpty() },
+                onRule = { questionFocus = "rule"; part = BANK_RULE },
+                onBack = done)
+            open.startsWith(BANK_HOLDER) -> {
+                val (role, id) = open.removePrefix(BANK_HOLDER).split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                val existing = s.bankHolders.firstOrNull { it.id == id }
+                val back = { part = BANK }
+                BackHandler(enabled = !busy, onBack = back)
+                BankHolderPage(existing, role, s, contacts, members, busy,
+                    onSave = { h ->
+                        onSave(s.copy(bankHolders = if (existing == null) s.bankHolders + h else s.bankHolders.map { if (it.id == h.id) h else it }), "")
+                        questionFocus = h.id; part = BANK
+                    },
+                    onRemove = existing?.let { e -> { onSave(s.copy(bankHolders = s.bankHolders.filter { it.id != e.id }), ""); questionFocus = null; part = BANK } },
+                    onCancel = back)
+            }
+            open == BANK_RULE -> {
+                BackHandler(enabled = !busy) { part = BANK }
+                BankRulePage(s, busy, onSave = { rule -> onSave(s.copy(bankRule = rule), ""); part = BANK }, onCancel = { part = BANK })
             }
             open == INCOME || open == SPENDING -> KindsPage(open == INCOME, s, busy,
                 onSave = { after -> onSave(after, ""); done() }, onCancel = done)
@@ -150,6 +175,13 @@ internal fun FinanceSetupArea(
             s.advancesOn, !busy) { onSave(s.copy(advancesOn = it), "") })
         add(ClassicRow.Toggle("claims-on", stringResource(R.string.finance_setup_claim_on), stringResource(R.string.finance_request_claim_help),
             s.claimsOn, !busy) { onSave(s.copy(claimsOn = it), "") })
+        // Who does what in the bank: an optional part, off by default, for organisations that keep it.
+        add(ClassicRow.Heading("h-bank", stringResource(R.string.bank_roles)))
+        add(ClassicRow.Toggle("bank-on", stringResource(R.string.bank_roles_on), stringResource(R.string.bank_roles_on_help),
+            s.bankRolesOn, !busy) { onSave(s.copy(bankRolesOn = it), "") })
+        if (s.bankRolesOn) add(ClassicRow.Item(BANK, stringResource(R.string.bank_roles),
+            BankHolder.ROLES.map { r -> "${bankRoleName(r)}: ${s.bankHolders.count { it.role == r && it.holds(Conditions.today(), it.account) }}" }.joinToString(", "),
+            openLabel) { questionFocus = null; part = BANK })
         // Importing past entries is offered only when turned on, as for members and activities.
         add(ClassicRow.Heading("h-import", stringResource(R.string.finance_import)))
         add(ClassicRow.Toggle("import-on", stringResource(R.string.finance_import_on), stringResource(R.string.finance_import_on_help),
@@ -347,6 +379,9 @@ private const val INCOME = "income"
 private const val SPENDING = "spending"
 private const val REQUESTS = "requests"
 private const val QUESTIONS = "questions"
+private const val BANK = "bank"
+private const val BANK_HOLDER = "bank-holder:"
+private const val BANK_RULE = "bank-rule"
 /** A question being changed: FIELD + its id, or FIELD alone for a new one. */
 private const val FIELD = "field:"
 

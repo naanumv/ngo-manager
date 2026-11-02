@@ -61,7 +61,7 @@ internal fun conditionText(field: FormField, c: Condition): String {
     if (c.presence == Condition.EMPTY) return stringResource(R.string.filter_is, field.label, stringResource(R.string.filter_no_answer))
     val or = stringResource(R.string.filter_or)
     return when (field.type) {
-        FieldType.Choice -> stringResource(R.string.filter_is, field.label, c.values.joinToString(" $or "))
+        FieldType.Choice, FieldType.Choices -> stringResource(R.string.filter_is, field.label, c.values.joinToString(" $or "))
         FieldType.Country -> stringResource(R.string.filter_is, field.label, c.values.joinToString(" $or ") { Countries.name(it) })
         FieldType.YesNo -> stringResource(R.string.filter_is, field.label, stringResource(if (c.values.firstOrNull() == "yes") R.string.yes else R.string.no))
         FieldType.Number -> stringResource(R.string.filter_is, field.label, rangeText(c.from, c.to))
@@ -188,7 +188,7 @@ private fun ConditionPage(field: FormField, start: Condition?, choices: List<Pai
         }
         if (presence.isEmpty()) when (field.type) {
             // A drop-down with tick boxes: Android's own list stays quick even for every country.
-            FieldType.Choice, FieldType.Country -> Section {
+            FieldType.Choice, FieldType.Choices, FieldType.Country -> Section {
                 MultiDropDownChoice(stringResource(R.string.filter_is_one_of), choices, values.toSet()) { chosen ->
                     values = choices.map { it.first }.filter { it in chosen }; missing = false
                 }
@@ -238,7 +238,7 @@ private fun ConditionPage(field: FormField, start: Condition?, choices: List<Pai
                 else Condition(field.id, values = values, text = text.trim(), from = from.trim(), to = to.trim(), age = age && field.type == FieldType.Date,
                     notContains = notContains)
             val empty = presence.isEmpty() && when (field.type) {
-                FieldType.Choice, FieldType.Country, FieldType.YesNo -> values.isEmpty()
+                FieldType.Choice, FieldType.Choices, FieldType.Country, FieldType.YesNo -> values.isEmpty()
                 FieldType.Number, FieldType.Date -> c.from.isEmpty() && c.to.isEmpty()
                 else -> c.text.isEmpty()
             }
