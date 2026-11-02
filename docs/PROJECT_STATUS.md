@@ -1046,6 +1046,12 @@ Working name "NGO Manager"; the final visible name is still open.
        with the reasons, Waiting for approval), each entry one item. Seen once covers the decided part
        only; "to correct" stays until corrected. Approvers keep their own item (Waiting for approval).
        Neat and the same look as the other Home items: title, one detail line, nothing else.
+     Proposed (owner asked 2026-11-02, to agree): programmes, the grouping professional NGO books use above
+       budgets (fund / programme -> project): a budget may belong to a programme ("Awareness"), and a
+       label too; a programme's report adds its budgets and labelled entries: planned, raised, spent by
+       kind ("Awareness: 3 camps, 120,000 spent, of which accommodation 25,000"). Feeds the annual
+       report's "work by area". Labels keep telling apart fundraisings of the same kind (T-shirts 2025,
+       a bake sale 2026).
        Shown whenever any part is not zero (only "4 waiting for approval" is enough); gone when all are zero.
        Live like every screen: an entry approved while the page is open moves from Waiting for approval to
        Decided at once, focus stays where it was. Add the new page to ReadingOrderTest (largest text).
