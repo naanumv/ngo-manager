@@ -1113,6 +1113,16 @@ Working name "NGO Manager"; the final visible name is still open.
        (group by budget, programme or kind; small rows into "Other"); plans (by programme or area). The
        choices are kept with the section, so filling again after new records keeps them; the words are still
        edited freely at the end.
+       Bug found from the owner's test (2026-11-02): "Members joined during the year" counts members entered into the
+       app in 2026 (history "imported", or "joined" when typed in by hand) as if they joined BVISM in 2026: 24 shown
+       of 33, those entered before the history was kept are missing, and namesakes (two Mariyam Ibrahim, two
+       Mohamed Rasheed) cannot be told apart. Fix proposed: the report uses the organisation's own "date joined"
+       question (chosen once, like the member category field) and shows the member number (also chosen once)
+       next to each name; adding a member by hand asks "New member, or a member from before?"; imported records
+       never count as joining.
+       Finance in the report (owner, 2026-11-02): per group of money in, choose "each giver on its own line" or
+       "one line with how many gave" (sponsors listed one by one, the sausage sizzle's 47 small gifts as one line);
+       part of "Choose what goes in".
      Noted (owner, 2026-11-02, after importing the second account's file into the first account by mistake):
        - Undo an import (proposed, to agree): one button on the import's history line removes exactly the
          entries that import added (each import gets its own number on its entries; the import already done
