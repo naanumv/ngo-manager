@@ -301,7 +301,7 @@ fun FinanceArea(
                         status = FinanceEntry.APPROVED, approvals = emptyList(), approvedBy = emptyList(), notApprovedReason = "",
                         recordedBy = actor.email, recordedByName = myName)))
                 }) else null,
-                onRemove = { run(R.string.finance_removed, { source.remove(orgId, entry.id, actor, about) }) { returnTo = null; place = Place.Home } },
+                onRemove = { run(R.string.finance_removed, { source.remove(orgId, entry.id, actor, about) }) { returnTo = null; place = entryFrom ?: Place.Home } },
                 onReceipt = if (entry.receipt) ({ go(Place.Receipt(entry.id)) }) else null,
                 onBack = back,
                 budgets = budgets,
@@ -564,7 +564,8 @@ fun FinanceArea(
                 onSpendAdvance = { go(Place.Form(entryFor(FinanceEntry.OUT, r.advanceAccount, r.lines.map { it.copy(amount = 0) }), fromRequest = r.id)) },
                 onReturnAdvance = { go(Place.Form(entryFor(FinanceEntry.TRANSFER, r.advanceAccount, listOf(EntryLine(FinanceMath.held(r, all))), firstBank), fromRequest = r.id)) },
                 onClose = { run(R.string.finance_request_closed_done, { source.closeRequest(orgId, r, actor) }) {} },
-                onEntry = { returnTo = it; go(Place.Entry(it)) },
+                // Back from the payment returns to this request.
+                onEntry = { returnTo = it; entryFrom = shown; go(Place.Entry(it)) },
                 onBack = back,
                 budgets = budgets)
         }
@@ -665,9 +666,9 @@ internal fun kindName(kind: String): String = when (kind) {
  * first, so it is heard while swiping (owner, 2026-11-02); approved entries say nothing about it.
  */
 @Composable
-internal fun entrySentence(e: FinanceEntry, s: FinanceSettings): String {
+internal fun entrySentence(e: FinanceEntry, s: FinanceSettings, withStatus: Boolean = true): String {
     val parts = listOfNotNull(
-        statusWords(e),
+        if (withStatus) statusWords(e) else null,
         Dates.shown(e.date),
         entrySummary(e, s),
         e.lines.takeIf { e.type != FinanceEntry.TRANSFER }?.map { line ->

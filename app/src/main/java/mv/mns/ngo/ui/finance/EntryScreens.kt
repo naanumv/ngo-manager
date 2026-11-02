@@ -292,7 +292,8 @@ internal fun EntryPage(
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
-        add(ClassicRow.Line("sentence", entrySentence(e, s)))
+        // Its state has a line of its own just below, so the sentence does not say it twice.
+        add(ClassicRow.Line("sentence", entrySentence(e, s, withStatus = false)))
         // Answers to the organisation's own questions, retired ones included, each on its own line.
         s.questions.fields.forEach { field ->
             mv.mns.ngo.ui.members.shownValue(field, e.values[field.id])?.let { add(ClassicRow.Line("q-${field.id}", "${field.label}: $it")) }
