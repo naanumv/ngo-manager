@@ -2252,4 +2252,8 @@
     </plurals>
     <string name="finance_budget_description">Description</string>
     <string name="finance_budget_description_help">What the budget is for, in as many words as you need.</string>
+    <string name="finance_import_unknown_columns">These columns were not recognised. Choose what each one holds, or leave it out.</string>
+    <string name="finance_import_column_is">Column %1$s holds</string>
+    <string name="finance_import_column_leave">Leave it out</string>
+    <string name="finance_import_before_start">Dated before the account\'s start, so they would not count and are not imported: lines %1$s. Set an earlier start for the account in Set up finance if they belong.</string>
 </resources>

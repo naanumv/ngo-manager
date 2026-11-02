@@ -151,7 +151,7 @@ fun FinanceArea(
     // Members of the register, to choose as who was paid or who paid, for those who may see the list.
     var people by remember { mutableStateOf<List<mv.mns.ngo.data.Person>>(emptyList()) }
     var memberForm by remember { mutableStateOf<mv.mns.ngo.data.MemberForm?>(null) }
-    val seesMembers = membership.can(Permission.ListPeople.id) && (canRecord || canAsk)
+    val seesMembers = membership.can(Permission.ListPeople.id) && (canRecord || canAsk || canSetUp)
     LaunchedEffect(reload) { if (seesMembers) peopleSource.watchList(orgId).collect { answer -> answer.getOrNull()?.let { people = it } } }
     LaunchedEffect(reload) { if (seesMembers) peopleSource.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
     val members = people.map { p ->
@@ -458,6 +458,7 @@ fun FinanceArea(
         Place.Import -> {
             BackHandler(enabled = !busy) { go(Place.Home) }
             FinanceImportPage(s, actor.email, myName, busy, notice, canSetStart = canSetUp, all = all, budgets = budgets, contacts = contacts,
+                members = members.map { it.copy(id = it.member) },
                 onImport = { rows, startAccount ->
                     run(R.string.finance_imported, {
                         // The account's starting balance first, from the file's opening line, then the entries.

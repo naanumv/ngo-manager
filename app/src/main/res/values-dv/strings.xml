@@ -2251,4 +2251,8 @@
     </plurals>
     <string name="finance_budget_description">ތަފްސީލު</string>
     <string name="finance_budget_description_help">ބަޖެޓަކީ ކޮންކަމަކަށްތޯ، ބޭނުންވާ ވަރަކަށް ލިޔުއްވާ.</string>
+    <string name="finance_import_unknown_columns">މި ކޮލަމްތައް ނޭނގުނު. ކޮންމެ ކޮލަމެއްގައި ހުރީ ކޮންއެއްޗެއްތޯ ހޮއްވާ، ނުވަތަ ދޫކޮށްލާ.</string>
+    <string name="finance_import_column_is">%1$s ކޮލަމުގައި ހުރީ</string>
+    <string name="finance_import_column_leave">ދޫކޮށްލާ</string>
+    <string name="finance_import_before_start">އެކައުންޓް ފެށި ތާރީޚުގެ ކުރިން ހުރި ލައިންތައް، ނުގުނޭނެތީ އިމްޕޯޓެއް ނުކުރެވޭނެ: ލައިން %1$s. މި ލައިންތައް ހިމެނެން ޖެހޭނަމަ، މާލީ ސެޓަޕްގައި އެކައުންޓް ފެށި ތާރީޚު ކުރިއަށް ބަދަލުކުރައްވާ.</string>
 </resources>

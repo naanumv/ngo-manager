@@ -375,6 +375,8 @@ internal fun FinanceImportPage(
     all: List<FinanceEntry>,
     budgets: List<mv.mns.ngo.data.Budget>,
     contacts: List<mv.mns.ngo.data.Contact>,
+    /** Members of the register (for those who may see the list): a name one member has is linked to them. */
+    members: List<mv.mns.ngo.data.Contact> = emptyList(),
     onImport: (List<mv.mns.ngo.data.FinanceImport.Row>, FinanceAccount?) -> Unit,
     onBack: () -> Unit
 ) {
@@ -404,13 +406,19 @@ internal fun FinanceImportPage(
     val kinds = (s.offeredIncomeKinds + s.offeredSpendingKinds).distinct()
     val kindNames = kinds.associateBy { kindName(it).lowercase() }
     var matched by remember { mutableStateOf(mapOf<String, String>()) }
-    fun checked(with: Map<String, String>) = table?.let { mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
-        cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with) }
-    val check = checked(matched)
-    // Every old category that matches no kind by name, still listed once the person has matched it.
-    val unmatched = checked(emptyMap())?.newCategories.orEmpty()
+    // Columns the import does not know, matched by the person to what they hold ("" leaves one out).
+    var columnsMatched by remember { mutableStateOf(mapOf<String, String>()) }
+    fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
+        mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
+            cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
+            members = members, accounts = s.accounts, columns = cols)
+    }
+    val check = checked(matched, columnsMatched)
+    // Every old category that matches no kind by name, and every unknown column, still listed once matched.
+    val unmatched = checked(emptyMap(), columnsMatched)?.newCategories.orEmpty()
+    val unknownColumns = checked(matched, emptyMap())?.unknownColumns.orEmpty()
     // The columns it reads, shown and copied: the usual ones, then the organisation's own questions.
-    val columns = IMPORT_COLUMNS + s.questions.inUse.map { it.label }
+    val columns = mv.mns.ngo.data.FinanceImport.COLUMN_NAMES + s.questions.inUse.map { it.label }
     val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { FinanceHeading(stringResource(R.string.finance_import)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
@@ -446,6 +454,21 @@ internal fun FinanceImportPage(
 
         check?.let { c ->
             SectionTitle(stringResource(R.string.import_check_heading))
+            // Columns it does not know: each matched to what it holds, or left out (never guessed).
+            if (unknownColumns.isNotEmpty()) {
+                Text(stringResource(R.string.finance_import_unknown_columns), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                Section {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val targets = mv.mns.ngo.data.FinanceImport.COLUMN_NAMES + s.questions.inUse.map { it.label }
+                        unknownColumns.forEach { name ->
+                            val key = name.lowercase()
+                            DropDownChoice(stringResource(R.string.finance_import_column_is, name),
+                                listOf("" to stringResource(R.string.finance_import_column_leave)) + targets.map { it to it },
+                                columnsMatched[key] ?: "", !busy) { chosen -> columnsMatched = columnsMatched + (key to chosen) }
+                        }
+                    }
+                }
+            }
             if (c.missing.isNotEmpty()) {
                 StatusText(stringResource(R.string.finance_import_missing, c.missing.joinToString(", ")), isError = true, paragraph)
             } else {
@@ -455,6 +478,8 @@ internal fun FinanceImportPage(
                 StatusText(stringResource(R.string.finance_import_ready, c.ready.size, "${Money.shown(inTotal)} $cur".trim(), "${Money.shown(outTotal)} $cur".trim()),
                     isError = false, paragraph)
                 if (c.problems.isNotEmpty()) StatusText(stringResource(R.string.finance_import_problems, c.problems.joinToString(", ")), isError = true, paragraph)
+                if (c.beforeStart.isNotEmpty()) StatusText(stringResource(R.string.finance_import_before_start, c.beforeStart.joinToString(", ")),
+                    isError = true, paragraph)
                 if (c.duplicates.isNotEmpty()) StatusText(stringResource(R.string.finance_import_duplicates, c.duplicates.joinToString(", ")), isError = false, paragraph)
                 if (c.unclearNames.isNotEmpty()) StatusText(stringResource(R.string.finance_import_unclear, c.unclearNames.joinToString(", ")), isError = false, paragraph)
                 if (unmatched.isNotEmpty()) {
@@ -491,6 +516,3 @@ internal fun FinanceImportPage(
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_back)) }
     }
 }
-
-/** The column names the import reads best, to copy into a spreadsheet's first row. */
-private val IMPORT_COLUMNS = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Reference")

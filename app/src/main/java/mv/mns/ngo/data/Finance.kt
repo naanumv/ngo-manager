@@ -777,12 +777,17 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         val newContacts = mutableListOf<Contact>()
         val entries = rows.map { row ->
             val name = row.entry.contactName.trim()
-            if (name.isEmpty() || row.entry.contact.isNotEmpty() || name.lowercase() in knownNames) row.entry
-            else row.entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name) } })
+            when {
+                // A member of the register: one contact linked to their record, shared by all their rows.
+                row.member.isNotEmpty() -> row.entry.copy(contact = ids.getOrPut("m:" + row.member) {
+                    newContactId(orgId).also { newContacts += Contact(it, name, member = row.member) } })
+                name.isEmpty() || row.entry.contact.isNotEmpty() || name.lowercase() in knownNames -> row.entry
+                else -> row.entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name) } })
+            }
         }
         val writes: List<(com.google.firebase.firestore.WriteBatch) -> Unit> =
             newContacts.map { c -> { b: com.google.firebase.firestore.WriteBatch ->
-                b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "updatedBy" to actor.uid,
+                b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "member" to c.member, "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp())); Unit } } +
             entries.map { e -> { b: com.google.firebase.firestore.WriteBatch -> b.set(entries(orgId).document(), write(e) + stamp(actor)); Unit } }
         writes.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { it(this) } }.commit().await() }

@@ -17,7 +17,8 @@ import java.util.Locale
  */
 object FinanceImport {
 
-    data class Row(val line: Int, val entry: FinanceEntry)
+    /** A row ready to import; [member]: the member of the register it names (a contact linked to them is made). */
+    data class Row(val line: Int, val entry: FinanceEntry, val member: String = "")
 
     data class Check(
         val ready: List<Row>,
@@ -34,8 +35,15 @@ object FinanceImport {
         /** Title lines, repeated column names and total lines skipped. */
         val skipped: Int = 0,
         /** Old categories that match no kind: each becomes the organisation's own kind unless matched on the page. */
-        val newCategories: List<String> = emptyList()
+        val newCategories: List<String> = emptyList(),
+        /** Column names the import does not know (as written): each can be matched to what it holds, or left out. */
+        val unknownColumns: List<String> = emptyList(),
+        /** Line numbers dated before their account's start: they would not count, so they are not imported. */
+        val beforeStart: List<Int> = emptyList()
     )
+
+    /** What a column can be matched to on the page (the names it is read by). */
+    val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Reference")
 
     private val DATE = listOf("date", "day")
     private val IN = listOf("cash in", "in", "credit", "money in", "received", "income")
@@ -93,9 +101,16 @@ object FinanceImport {
          * person matched to a kind on the page.
          */
         kindNames: Map<String, String> = emptyMap(),
-        matched: Map<String, String> = emptyMap()
+        matched: Map<String, String> = emptyMap(),
+        /** Members of the register, as contacts carrying their member id: a name one member has is linked to them. */
+        members: List<Contact> = emptyList(),
+        /** Each account's start, so rows dated before it are told apart (they would not count). */
+        accounts: List<FinanceAccount> = emptyList(),
+        /** Columns the person matched on the page: the name as written (lower case) -> what it holds, or "" to leave it out. */
+        columns: Map<String, String> = emptyMap()
     ): Check {
-        fun lower(row: List<String>) = row.map { it.trim().lowercase(Locale.ROOT) }
+        // A matched column is read under the name it was matched to.
+        fun lower(row: List<String>) = row.map { cell -> cell.trim().lowercase(Locale.ROOT).let { columns[it]?.lowercase(Locale.ROOT) ?: it } }
         // The column names: the first row with a date column and a money column.
         val start = table.take(HEADER_SEARCH).indexOfFirst { row ->
             val names = lower(row)
@@ -113,8 +128,12 @@ object FinanceImport {
         val mode = column(MODE)
         val budget = column(BUDGET)
         val asked = MemberImport.byDependency(questions).map { it to column(listOf(it.label.trim().lowercase(Locale.ROOT))) }.filter { it.second >= 0 }
+        // Columns read by nothing: listed, so the person matches them (never guessed) or leaves them out.
+        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
+        val unknownColumns = table.getOrNull(start).orEmpty().map { it.trim() }
+            .filter { it.isNotEmpty() && it.lowercase(Locale.ROOT) !in known && columns[it.lowercase(Locale.ROOT)] == null }
         val missing = listOfNotNull("Date".takeIf { date < 0 }, "Cash in / Cash out".takeIf { money < 0 && spent < 0 })
-        if (missing.isNotEmpty()) return Check(emptyList(), emptyList(), null, missing)
+        if (missing.isNotEmpty()) return Check(emptyList(), emptyList(), null, missing, unknownColumns = unknownColumns)
         val ready = mutableListOf<Row>()
         val problems = mutableListOf<Int>()
         val duplicates = mutableListOf<Int>()
@@ -123,6 +142,8 @@ object FinanceImport {
         var skipped = start
         var opening: Pair<Long, String>? = null
         val byName = contacts.groupBy { it.name.trim().lowercase(Locale.ROOT) }
+        val membersByName = members.groupBy { it.name.trim().lowercase(Locale.ROOT) }
+        val beforeStart = mutableListOf<Int>()
         fun same(e: FinanceEntry) = "${e.account}|${e.date}|${e.amount}|${e.note.trim().lowercase(Locale.ROOT)}"
         val inBooks = existing.map { same(it) }.toSet()
         table.drop(start + 1).forEachIndexed { index, cells ->
@@ -159,13 +180,19 @@ object FinanceImport {
             val budgetName = cell(budget)
             val linked = budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) }
             val name = cell(who)
-            val namesakes = byName[name.lowercase(Locale.ROOT)].orEmpty()
-            if (namesakes.size > 1) unclear += name
+            // Who it is: a contact, or a member of the register (a contact already linked to a member is that member).
+            // Exactly one person with the name is linked; several are never guessed.
+            val namedContacts = byName[name.lowercase(Locale.ROOT)].orEmpty()
+            val namedMembers = membersByName[name.lowercase(Locale.ROOT)].orEmpty().filter { m -> namedContacts.none { it.member == m.member } }
+            val people = namedContacts.size + namedMembers.size
+            if (people > 1) unclear += name
+            val contact = namedContacts.singleOrNull()?.takeIf { people == 1 }?.id.orEmpty()
+            val member = namedMembers.singleOrNull()?.takeIf { people == 1 }?.member.orEmpty()
             val entry = FinanceEntry(
                 id = "", type = type, date = day, account = paidIn,
                 lines = listOf(EntryLine(if (type == FinanceEntry.OUT) outAmount else inAmount, ownKind,
                     purpose = if (linked == null) budgetName else "", budget = linked?.id.orEmpty())),
-                contact = namesakes.singleOrNull()?.id.orEmpty(), contactName = name, reference = cell(reference), note = text,
+                contact = contact, contactName = name, reference = cell(reference), note = text,
                 status = FinanceEntry.APPROVED, recordedBy = actor.email, recordedByName = actorName, imported = true)
             // Answers to the organisation's own questions, read like the member import reads its fields.
             val answers = mutableMapOf<String, Any>()
@@ -180,9 +207,14 @@ object FinanceImport {
             }
             if (unreadable) { problems += line; return@forEachIndexed }
             val withAnswers = if (answers.isEmpty()) entry else entry.copy(values = answers)
-            if (same(entry) in inBooks) duplicates += line else ready += Row(line, withAnswers)
+            val startOf = accounts.firstOrNull { it.id == paidIn }?.openingDate.orEmpty()
+            when {
+                startOf.isNotEmpty() && day < startOf -> beforeStart += line
+                same(entry) in inBooks -> duplicates += line
+                else -> ready += Row(line, withAnswers, member)
+            }
         }
         return Check(ready, problems, opening, emptyList(), duplicates, unclear.toList(), skipped,
-            newCategories.distinctBy { it.lowercase(Locale.ROOT) })
+            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart)
     }
 }

@@ -398,4 +398,32 @@ class FinanceTest {
         assertEquals(listOf("Office rent"), c.newCategories)
         assertEquals("Ever Fresh", c.ready[0].entry.values["q1"])
     }
+
+    @Test
+    fun importLinksMembersAsksUnknownColumnsAndKeepsOutRowsBeforeTheStart() {
+        val table = listOf(
+            listOf("Txn date", "Remark", "Contact", "Cash out", "Branch"),
+            listOf("05/01/2025", "Taxi", "Aminath Ali", "150", "Male"),
+            listOf("06/01/2025", "Food", "Mohamed", "300", ""),
+            listOf("01/12/2024", "Old", "Shop", "10", "")
+        )
+        val members = listOf(Contact("p1", "Aminath Ali", member = "p1"), Contact("p2", "Mohamed", member = "p2"))
+        val contacts = listOf(Contact("c1", "Mohamed", place = "Gan"))
+        val account = FinanceAccount("main", "Main", openingDate = "2025-01-01")
+        fun check(cols: Map<String, String>) = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            contacts = contacts, members = members, accounts = listOf(account), columns = cols)
+        // "Txn date" is not known: the date is missing until the person says what it holds.
+        val first = check(emptyMap())
+        assertEquals(listOf("Txn date", "Branch"), first.unknownColumns)
+        assertTrue(first.missing.isNotEmpty())
+        val c = check(mapOf("txn date" to "Date", "branch" to ""))
+        assertTrue(c.unknownColumns.isEmpty())
+        assertEquals(listOf(2, 3), c.ready.map { it.line })
+        assertEquals("p1", c.ready[0].member)
+        // A member and a contact share "Mohamed": never guessed.
+        assertEquals("", c.ready[1].member)
+        assertEquals("", c.ready[1].entry.contact)
+        assertEquals(listOf("Mohamed"), c.unclearNames)
+        assertEquals(listOf(4), c.beforeStart)
+    }
 }
