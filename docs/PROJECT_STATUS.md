@@ -1143,6 +1143,9 @@ Working name "NGO Manager"; the final visible name is still open.
        that has budgets and naming none is a problem row ("Which budget?", Fix offers that year's budgets);
        years without budgets keep labels. Likewise a payment with no contact is asked about (a transfer and the
        opening balance never need one; an anonymous gift is written as such, never invented).
+     Noted for the next build (owner, 2026-11-02): a question kind "Several choices" (tick boxes, more than one
+       answer, for example who approved in the bank), in the member, activity and finance question builders;
+       stored as the chosen words, so answers already saved keep their names when the choices change later.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
