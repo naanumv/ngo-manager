@@ -835,6 +835,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 // A member of the register: one contact linked to their record, shared by all their rows.
                 row.member.isNotEmpty() -> row.entry.copy(contact = ids.getOrPut("m:" + row.member) {
                     newContactId(orgId).also { newContacts += Contact(it, name, member = row.member) } })
+                // Answered "someone new" on the page: one new contact for that name, shared by its rows.
+                row.newContact -> row.entry.copy(contact = ids.getOrPut("new:" + name.lowercase()) {
+                    newContactId(orgId).also { newContacts += Contact(it, name) } })
                 name.isEmpty() || row.entry.contact.isNotEmpty() || name.lowercase() in knownNames -> row.entry
                 else -> row.entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name) } })
             }

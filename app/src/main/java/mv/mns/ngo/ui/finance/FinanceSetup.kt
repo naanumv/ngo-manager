@@ -411,10 +411,12 @@ internal fun FinanceImportPage(
     var matched by remember { mutableStateOf(mapOf<String, String>()) }
     // Columns the import does not know, matched by the person to what they hold ("" leaves one out).
     var columnsMatched by remember { mutableStateOf(mapOf<String, String>()) }
+    // Shared names answered: who each one is (never guessed), before importing.
+    var who by remember { mutableStateOf(mapOf<String, String>()) }
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
-            members = members, accounts = s.accounts, columns = cols)
+            members = members, accounts = s.accounts, columns = cols, who = who)
     }
     val check = checked(matched, columnsMatched)
     // Every old category that matches no kind by name, and every unknown column, still listed once matched.
@@ -510,7 +512,28 @@ internal fun FinanceImportPage(
                 if (c.beforeStart.isNotEmpty()) StatusText(stringResource(R.string.finance_import_before_start, c.beforeStart.joinToString(", ")),
                     isError = true, paragraph)
                 if (c.duplicates.isNotEmpty()) StatusText(stringResource(R.string.finance_import_duplicates, c.duplicates.joinToString(", ")), isError = false, paragraph)
-                if (c.unclearNames.isNotEmpty()) StatusText(stringResource(R.string.finance_import_unclear, c.unclearNames.joinToString(", ")), isError = false, paragraph)
+                // Names several people share: who each one is, chosen here before importing (as the activities import asks).
+                if (c.namesakes.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.finance_import_who_heading))
+                    Text(stringResource(R.string.finance_import_who_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val memberWord = stringResource(R.string.finance_contact_is_member)
+                            c.namesakes.forEach { (name, people) ->
+                                val key = name.lowercase()
+                                DropDownChoice(stringResource(R.string.finance_import_who_is, name),
+                                    listOf("" to stringResource(R.string.finance_import_who_unlinked)) +
+                                        people.map { p ->
+                                            if (p.member.isNotEmpty() && p.id == p.member) mv.mns.ngo.data.FinanceImport.AS_MEMBER + p.member to "${p.described}, $memberWord"
+                                            else mv.mns.ngo.data.FinanceImport.AS_CONTACT + p.id to (if (p.member.isNotEmpty()) "${p.described}, $memberWord" else p.described)
+                                        } +
+                                        (mv.mns.ngo.data.FinanceImport.NEW_PERSON to stringResource(R.string.finance_import_who_new)),
+                                    who[key] ?: "", !busy) { chosen -> who = if (chosen.isEmpty()) who - key else who + (key to chosen) }
+                            }
+                        }
+                    }
+                    if (c.unclearNames.isNotEmpty()) StatusText(stringResource(R.string.finance_import_unclear, c.unclearNames.joinToString(", ")), isError = false, paragraph)
+                }
                 if (unmatched.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.finance_import_categories))
                     Text(stringResource(R.string.finance_import_categories_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)

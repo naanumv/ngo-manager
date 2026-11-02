@@ -2186,7 +2186,7 @@
     <string name="settings_notifications_help">Opens the phone\'s settings for this app\'s notifications: Important and Updates, each with its own sound or turned off.</string>
     <string name="finance_contact_is_member">member</string>
     <string name="finance_import_duplicates">Already in the books, so left out (same account, date, amount and remark): lines %1$s.</string>
-    <string name="finance_import_unclear">Several contacts have these names, so these rows keep the name as written and are linked to nobody. Choose the right person on each entry later: %1$s.</string>
+    <string name="finance_import_unclear">Not answered yet, so imported as written and linked to nobody: %1$s.</string>
     <plurals name="finance_import_skipped">
         <item quantity="one">%d title, total or repeated header line was skipped.</item>
         <item quantity="other">%d title, total or repeated header lines were skipped.</item>
@@ -2414,4 +2414,9 @@
         <item quantity="one">%d decision</item>
         <item quantity="other">%d decisions</item>
     </plurals>
+    <string name="finance_import_who_heading">Who is it?</string>
+    <string name="finance_import_who_intro">These names belong to more than one person. Choose who each one is in this file, so the entries are linked to the right person. Nothing is guessed.</string>
+    <string name="finance_import_who_is">%1$s is</string>
+    <string name="finance_import_who_unlinked">Not chosen (linked to nobody)</string>
+    <string name="finance_import_who_new">Someone new (a new contact)</string>
 </resources>

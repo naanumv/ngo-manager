@@ -2185,7 +2185,7 @@
     <string name="settings_notifications_help">މި އެޕްގެ ނޮޓިފިކޭޝަންތަކުގެ ފޯނުގެ ސެޓިންގްސް ހުޅުވޭނެ: މުހިންމު އަދި އަޕްޑޭޓްތައް، ކޮންމެ އެއްޗަކަށް ވަކި އަޑެއް، ނުވަތަ ބަންދުކުރެވޭނެ.</string>
     <string name="finance_contact_is_member">މެމްބަރު</string>
     <string name="finance_import_duplicates">ކުރިން ފޮތުގައި ހުރުމުން ދޫކޮށްލެވުނު (އެއް އެކައުންޓް، ތާރީޚު، އަދަދާއި ރިމާކް): ލައިން %1$s.</string>
-    <string name="finance_import_unclear">މި ނަންނަމުގައި އެއްވުރެ ގިނަ ފަރާތްތައް ހުރުމުން، މި ރޯތަކުގައި ނަން ލިޔެވިފައިވާ ގޮތަށް ބެހެއްޓޭނެ، އެއްވެސް ފަރާތަކާ ގުޅުވައެއް ނުލެވޭނެ. ފަހުން ކޮންމެ ލިޔުމެއްގައި ރަނގަޅު ފަރާތް ހޮއްވާ: %1$s.</string>
+    <string name="finance_import_unclear">އަދި ނުހޮވޭ، އެހެންކަމުން ލިޔެފައިވާ ގޮތަށް އިމްޕޯޓްވެ، އެއްވެސް މީހަކާ ނުގުޅޭނެ: %1$s.</string>
     <plurals name="finance_import_skipped">
         <item quantity="one">%d ސުރުޚީ، ޖުމްލަ ނުވަތަ ތަކުރާރުވި ކޮލަމްގެ ނަމުގެ ލައިނެއް ދޫކޮށްލެވުނު.</item>
         <item quantity="other">%d ސުރުޚީ، ޖުމްލަ ނުވަތަ ތަކުރާރުވި ކޮލަމްގެ ނަމުގެ ލައިން ދޫކޮށްލެވުނު.</item>
@@ -2413,4 +2413,9 @@
         <item quantity="one">%d ނިންމުން</item>
         <item quantity="other">%d ނިންމުން</item>
     </plurals>
+    <string name="finance_import_who_heading">އެއީ ކާކު؟</string>
+    <string name="finance_import_who_intro">މި ނަންނަމުގައި އެއްވުރެ ގިނަ މީހުން ތިބި. މި ފައިލުގައިވާ ކޮންމެ ނަމަކީ ކާކުތޯ ހޮއްވާ، އެއީ ލިޔުންތައް ރަނގަޅު މީހާއާ ގުޅުވޭތޯ. އެއްވެސް ކަމެއް ގަޔާސްއެއް ނުކުރޭ.</string>
+    <string name="finance_import_who_is">%1$s އަކީ</string>
+    <string name="finance_import_who_unlinked">ނުހޮވާ (އެއްވެސް މީހަކާ ނުގުޅޭ)</string>
+    <string name="finance_import_who_new">އާ މީހެއް (އާ ކޮންޓެކްޓެއް)</string>
 </resources>
