@@ -1155,7 +1155,11 @@ Working name "NGO Manager"; the final visible name is still open.
          that wants it adds it; nothing fixed in the code.
        - Undo an import: offered only while importing is on in Finance setup (as Import entries is), and only
          for 3 days after the import (owner, 2026-11-02), any import in that time, not only the last; older
-         imports are not listed; after that the import is part of the books and wrong entries are corrected one by one.
+         imports are not listed;
+       - Bug (owner, 2026-11-02): sharing an image, "Attach to an entry" says "Every entry already has a receipt"
+         when there is simply no entry to attach to (after undoing an import only rejected ones were left;
+         rejected entries and transfers are never offered). Say that there is no entry yet and offer Record
+         money out with the image instead; keep the receipt sentence only when entries exist and all have one. after that the import is part of the books and wrong entries are corrected one by one.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
