@@ -13,10 +13,15 @@ publish to main only when everything passes.
    choices kept with the section. Start with activities.
 2. Members in the report: joining date and member number from the organisation's own questions (chosen once);
    imported records never count as joining; "New member, or a member from before?" when adding by hand.
-3. Question builders: "Several choices" (tick boxes) and "Time". Bank approvers (revised 2026-11-02, to confirm
-   with the owner): each account in Finance setup keeps its bank signatories (the bank mandate), chosen from
-   members or contacts (search, or add new), each with from/to dates and the meeting decision; a payment from
-   that account asks "Made in the bank by" and "Approved in the bank by" from its signatories at that date.
+3. Question builders: "Several choices" (tick boxes, one or more) and "Time", for any organisation's own questions.
+   Bank roles (agreed 2026-11-02): an optional part of Finance, off by default, turned on in Finance setup by
+   organisations that keep it (BVISM). Roles: makers (internet banking), approvers, cheque signatories; people
+   chosen from members or contacts (search, or add new), each with from/until dates and the meeting decision
+   (BVISM: meeting 4, 11 Apr 2025). Set once for the organisation's bank use (as BML applies it to the whole
+   user); per account only as an option for banks that work that way. A payment asks "Made in the bank by",
+   "Approved in the bank by" (several) or, for a cheque, "Signed by" (several), offering the people in that role
+   on that date. The decision's rule (at least 2 approvers besides the maker; 2 of 3 cheque signatures) is
+   shown as a gentle note only; never blocks saving (the bank lets one approval through).
 4. Undo an import: only while importing is on; only for 3 days after the import; also removes the contacts it
    created that nothing else uses (each import's contacts keep its number); Contacts offers once to remove
    contacts no entry uses.
