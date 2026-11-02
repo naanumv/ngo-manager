@@ -1154,8 +1154,8 @@ Working name "NGO Manager"; the final visible name is still open.
        - A "Time" kind of question in the question builders (for the time a bank shows), so an organisation
          that wants it adds it; nothing fixed in the code.
        - Undo an import: offered only while importing is on in Finance setup (as Import entries is), and only
-         for a set time after the import (proposed 30 days, to agree), any import in that time, not only the
-         last; after that the import is part of the books and wrong entries are corrected one by one.
+         for 3 days after the import (owner, 2026-11-02), any import in that time, not only the last; older
+         imports are not listed; after that the import is part of the books and wrong entries are corrected one by one.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
