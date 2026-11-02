@@ -1341,7 +1341,7 @@
     <string name="finance_remove_yes">އާދެ، ފުހެލުމަށް</string>
     <string name="finance_removed">ލިޔުން ފުހެލިއްޖެ.</string>
     <string name="finance_approved_done">ތިބާގެ ތަސްދީޤު ދެވިއްޖެ.</string>
-    <string name="finance_not_approved_done">ތަސްދީޤު ނުކުރެވުނު. ލިޔުއްވި ބޭފުޅާއަށް އެ ލިޔުމަށް ބަދަލު ގެނެވޭނެ ނުވަތަ ފުހެލެވޭނެ.</string>
+    <string name="finance_not_approved_done">ރަނގަޅުކުރުމަށް ފޮނުވިއްޖެ. ލިޔުއްވި ފަރާތަށް ބަދަލުކުރެވޭނެ، އަދި އަނެއްކާވެސް ހުއްދައަށް މަޑުކުރާނެ.</string>
     <string name="finance_not_approved_reason">ސަބަބު (ބޭނުންފުޅުނަމަ)</string>
     <string name="finance_not_approved_reason_help">މިސާލަކަށް: އަދަދު ބޭންކާ ދިމައެއް ނުވޭ.</string>
     <string name="finance_not_approve_send">ތަސްދީޤު ނުކުރާ</string>
@@ -2211,4 +2211,21 @@
     <string name="finance_import_categories_help">މި ބާވަތްތަކަކީ ތިޔަ ޖަމްޢިއްޔާގެ އެއްވެސް ބާވަތެއް ނޫން. ކޮންމެ އެއްޗަކީ ކޮން ބާވަތެއްތޯ ހޮއްވާ، ނުވަތަ އަލަށް ވަކި ބާވަތެއްގެ ގޮތުގައި ބަހައްޓާ.</string>
     <string name="finance_import_category">%1$s ވާނީ</string>
     <string name="finance_import_category_own">އަލަށް ވަކި ބާވަތެއް</string>
+    <string name="perm_finance_export_title">މާލީ ލިޔުންތައް އެކްސްޕޯޓްކޮށް ހިއްސާކުރުން</string>
+    <string name="perm_finance_export_description">ލިޔުންތައް އެކްސެލްގެ ގޮތުގައި ނުވަތަ ރަސީދާއެކު އެކްސްޕޯޓްކުރުމާއި، ލިޔުންތަކުގެ ލިސްޓު ކޮޕީކުރުމާއި ހިއްސާކުރުން. ފައިސާ ލިޔުމުގެ ހުއްދައިގައި ހިމެނޭ.</string>
+    <string name="finance_send_back">ރަނގަޅުކުރުމަށް ފޮނުވާ</string>
+    <string name="finance_send_back_help">ލިޔުއްވި ފަރާތަށް ރަނގަޅުކުރަން ޖެހޭ ކަމެއް އެނގި، ބަދަލުކުރުމުން، އަނެއްކާވެސް ހުއްދައަށް މަޑުކުރާނެ.</string>
+    <string name="finance_send_back_reason">ރަނގަޅުކުރަން ޖެހޭ ކަމެއް</string>
+    <string name="finance_send_back_send">ފޮނުވާ</string>
+    <string name="finance_reject">ރިޖެކްޓްކުރޭ</string>
+    <string name="finance_reject_help">ފޮތުގައި ނުހުންނަންޖެހޭ ލިޔުމަކަށް. އެއީ ދުވަހަކުވެސް ނުގުނޭ، މަޑުކުރާ ލިސްޓުން ނެރެވޭ، އަދި ރިޖެކްޓްކުރި ގޮތަށް ރެކޯޑުގައި ބާކީ ހުންނާނެ.</string>
+    <string name="finance_reject_reason">ރިޖެކްޓްކުރާ ސަބަބު</string>
+    <string name="finance_reject_send">ރިޖެކްޓްކުރޭ</string>
+    <string name="finance_status_sent_back">ރަނގަޅުކުރުމަށް ފޮނުވިފައި</string>
+    <string name="finance_status_rejected">ރިޖެކްޓްކުރެވިފައި</string>
+    <string name="finance_rejected_done">ރިޖެކްޓްކުރެވިއްޖެ. އެއީ ނުގުނޭނެ.</string>
+    <string name="history_finance_rejected">%1$s ރިޖެކްޓްކޮށްފި: %2$s.</string>
+    <string name="finance_request_not_approved_done">ހުއްދަ ނުދެވުނު. އެދުނު ފަރާތަށް އެ އެނގޭނެ.</string>
+    <string name="notify_entry_sent_back">ތިބާ ލިޔުއްވި ލިޔުން ރަނގަޅުކުރުމަށް ފޮނުވިއްޖެ</string>
+    <string name="notify_entry_rejected">ތިބާ ލިޔުއްވި ލިޔުން ރިޖެކްޓްކުރެވިއްޖެ</string>
 </resources>

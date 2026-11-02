@@ -52,7 +52,8 @@ private sealed interface Place {
     data class Entry(val id: String) : Place
     /** Recording or changing an entry; [fromRequest]: opened from that request, and back to it after. */
     data class Form(val start: FinanceEntry, val fromRequest: String? = null) : Place
-    data class NotApprove(val id: String) : Place
+    /** Sending back for correction, or rejecting ([reject]). */
+    data class NotApprove(val id: String, val reject: Boolean = false) : Place
     data class Receipt(val id: String) : Place
     data object Setup : Place
     data object Budgets : Place
@@ -106,6 +107,9 @@ fun FinanceArea(
     val canSetUp = membership.can(Permission.SetUpFinance.id)
     val canBudget = membership.can(Permission.ManageBudgets.id)
     val canView = membership.can(Permission.ViewFinance.id)
+    // Export and share: its own permission, included in Record money (saved lists from before it
+    // existed hold Record money without it, so Record money counts too).
+    val canExport = membership.can(Permission.ExportFinance.id) || canRecord
     // Asking is its own permission (owner, 2026-11-01): recording money does not include it.
     val canAsk = membership.can(Permission.AskForMoney.id)
     var requests by remember { mutableStateOf<List<MoneyRequest>>(emptyList()) }
@@ -213,13 +217,13 @@ fun FinanceArea(
             BackHandler { go(Place.Home) }
             EntriesPage(shown.filter, sv, all, contacts, returnTo,
                 onFilter = { notice = null; place = Place.Entries(it) },
-                onShare = { go(Place.EntriesText(shown.filter)) },
+                onShare = if (canExport) ({ go(Place.EntriesText(shown.filter)) }) else null,
                 onEntry = { returnTo = it; go(Place.Entry(it)) },
                 onBack = { go(Place.Home) },
                 budgets = budgets,
                 notice = notice,
                 busy = busy,
-                onExport = { table, withReceipts ->
+                onExport = if (!canExport) null else { table, withReceipts ->
                     busy = true
                     notice = null
                     scope.launch {
@@ -262,10 +266,14 @@ fun FinanceArea(
                     s.notOwn && entry.recordedBy == actor.email -> R.string.finance_not_own
                     else -> null
                 },
-                canChange = canRecord,
-                canRemove = (canRecord && entry.status != FinanceEntry.APPROVED) || canApprove,
+                // A rejected entry stays as it was decided; it can still be removed if made by mistake.
+                canChange = canRecord && entry.status != FinanceEntry.REJECTED,
+                // Those who record remove what is not approved yet; approvers only an approved one (a wrong
+                // one would otherwise stay in the books): on a waiting one they approve, send back or reject.
+                canRemove = (canRecord && entry.status != FinanceEntry.APPROVED) || (canApprove && entry.status == FinanceEntry.APPROVED),
                 onApprove = { run(R.string.finance_approved_done, { source.approve(orgId, entry.id, s, myName, actor, about) }) {} },
                 onNotApprove = { go(Place.NotApprove(entry.id)) },
+                onReject = { go(Place.NotApprove(entry.id, reject = true)) },
                 onChange = { go(Place.Form(entry)) },
                 onRefund = if (canRecord && entry.type == FinanceEntry.OUT && entry.status == FinanceEntry.APPROVED) ({
                     go(Place.Form(entry.copy(id = "", type = FinanceEntry.REFUND, date = today, refundOf = entry.id, reference = "", note = "", receipt = false,
@@ -288,9 +296,10 @@ fun FinanceArea(
             val entry = all.firstOrNull { it.id == shown.id }
             if (entry == null) { LaunchedEffect(Unit) { go(Place.Home) }; return }
             val about = entrySummary(entry, s)
-            NotApprovePage(about, busy, notice,
+            NotApprovePage(about, busy, notice, if (shown.reject) DecisionWords.REJECT else DecisionWords.SEND_BACK,
                 onSend = { reason ->
-                    run(R.string.finance_not_approved_done, { source.notApprove(orgId, entry.id, reason, actor, about) }) {
+                    run(if (shown.reject) R.string.finance_rejected_done else R.string.finance_not_approved_done,
+                        { source.notApprove(orgId, entry.id, reason, actor, about, reject = shown.reject) }) {
                         place = Place.Entry(entry.id)
                     }
                 },
@@ -531,8 +540,8 @@ fun FinanceArea(
             BackHandler(enabled = !busy) { go(Place.Request(shown.id)) }
             val r = requestOf(shown.id)
             if (r == null) { LaunchedEffect(Unit) { go(Place.Requests("")) }; return }
-            NotApprovePage(r.about, busy, notice,
-                onSend = { reason -> run(R.string.finance_not_approved_done, { source.notApproveRequest(orgId, r, reason, actor) }) { place = Place.Request(r.id) } },
+            NotApprovePage(r.about, busy, notice, DecisionWords.REQUEST,
+                onSend = { reason -> run(R.string.finance_request_not_approved_done, { source.notApproveRequest(orgId, r, reason, actor) }) { place = Place.Request(r.id) } },
                 onCancel = { go(Place.Request(shown.id)) })
         }
         Place.Setup -> {
@@ -603,18 +612,19 @@ internal fun kindName(kind: String): String = when (kind) {
 }
 
 /**
- * An entry said as one sentence (owner, 2026-10-27): "12 Dec 2025. Paid Ever Fresh 150.00 MVR
- * from Main account. Event supplies, B Atoll Awareness. Waiting for approval."
+ * An entry said as one sentence (owner, 2026-10-27): "Waiting for approval. 12 Dec 2025. Paid Ever
+ * Fresh 150.00 MVR from Main account. Event supplies, B Atoll Awareness." Not yet counted is said
+ * first, so it is heard while swiping (owner, 2026-11-02); approved entries say nothing about it.
  */
 @Composable
 internal fun entrySentence(e: FinanceEntry, s: FinanceSettings): String {
     val parts = listOfNotNull(
+        statusWords(e),
         Dates.shown(e.date),
         entrySummary(e, s),
         e.lines.takeIf { e.type != FinanceEntry.TRANSFER }?.map { line ->
             listOf(kindName(line.kind), line.purpose).filter { it.isNotBlank() }.joinToString(", ")
         }?.distinct()?.joinToString("; ")?.ifBlank { null },
-        statusWords(e),
         if (e.receipt) stringResource(R.string.finance_receipt_attached) else null
     )
     return parts.joinToString(". ")
@@ -648,7 +658,9 @@ internal fun summaryText(context: Context, e: FinanceEntry, s: FinanceSettings, 
 @Composable
 internal fun statusWords(e: FinanceEntry): String? = when (e.status) {
     FinanceEntry.WAITING -> stringResource(R.string.finance_status_waiting)
-    FinanceEntry.NOT_APPROVED -> listOf(stringResource(R.string.finance_status_not_approved), e.notApprovedReason)
+    FinanceEntry.NOT_APPROVED -> listOf(stringResource(R.string.finance_status_sent_back), e.notApprovedReason)
+        .filter { it.isNotBlank() }.joinToString(": ")
+    FinanceEntry.REJECTED -> listOf(stringResource(R.string.finance_status_rejected), e.notApprovedReason)
         .filter { it.isNotBlank() }.joinToString(": ")
     else -> null
 }

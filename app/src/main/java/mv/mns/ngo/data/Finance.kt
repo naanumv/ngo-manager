@@ -274,6 +274,8 @@ data class FinanceEntry(
         const val APPROVED = "approved"
         const val WAITING = "waiting"
         const val NOT_APPROVED = "not_approved"
+        /** Rejected by an approver: it should not be in the books. Kept, said as rejected, never counted or changed. */
+        const val REJECTED = "rejected"
     }
 }
 
@@ -737,11 +739,16 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
-    /** Not approved, with why: the one who recorded it changes it (it then waits again) or removes it. */
-    suspend fun notApprove(orgId: String, entryId: String, reason: String, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
+    /**
+     * Sent back for correction (the one who recorded it changes it, and it waits again) or, with
+     * [reject], rejected (it should not be in the books; kept and said as rejected), with why.
+     */
+    suspend fun notApprove(orgId: String, entryId: String, reason: String, actor: Actor, about: String, reject: Boolean = false): ActionResult = attempt(orgId, actor) {
         db.batch()
-            .update(entries(orgId).document(entryId), mapOf("status" to FinanceEntry.NOT_APPROVED, "notApprovedReason" to reason.trim()) + stamp(actor))
-            .set(history(orgId), historyEntry(actor, "member", "finance.not_approved", about, listOfNotNull(reason.trim().ifBlank { null })))
+            .update(entries(orgId).document(entryId), mapOf("status" to if (reject) FinanceEntry.REJECTED else FinanceEntry.NOT_APPROVED,
+                "notApprovedReason" to reason.trim()) + stamp(actor))
+            .set(history(orgId), historyEntry(actor, "member", if (reject) "finance.rejected" else "finance.not_approved", about,
+                listOfNotNull(reason.trim().ifBlank { null })))
             .commit().await()
         Push.tell(orgId, Push.ENTRY, entryId)
         ActionResult.Done

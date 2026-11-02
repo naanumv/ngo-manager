@@ -101,7 +101,7 @@ internal fun EntriesPage(
     onEntry: (String) -> Unit,
     onBack: () -> Unit,
     /** These entries as text to read, copy or share (a statement for a person, a sponsor, a month). */
-    onShare: () -> Unit = {},
+    onShare: (() -> Unit)? = null,
     budgets: List<mv.mns.ngo.data.Budget> = emptyList(),
     /** Linking the payments shown to a budget, for those who manage budgets (null: not offered). */
     onLink: (() -> Unit)? = null,
@@ -140,7 +140,8 @@ internal fun EntriesPage(
             listOf("" to any) + people.map { it.id to it.described }, filter.contact) { onFilter(filter.copy(contact = it)) })
         add(ClassicRow.Choice("f-status", stringResource(R.string.finance_filter_status), listOf("" to any,
             FinanceEntry.WAITING to stringResource(R.string.finance_status_waiting),
-            FinanceEntry.NOT_APPROVED to stringResource(R.string.finance_status_not_approved),
+            FinanceEntry.NOT_APPROVED to stringResource(R.string.finance_status_sent_back),
+            FinanceEntry.REJECTED to stringResource(R.string.finance_status_rejected),
             FinanceEntry.APPROVED to stringResource(R.string.finance_status_approved)), filter.status) { onFilter(filter.copy(status = it)) })
         if (budgets.isNotEmpty()) add(ClassicRow.Choice("f-budget", stringResource(R.string.finance_filter_budget),
             listOf("" to any, EntryFilter.NO_BUDGET to stringResource(R.string.finance_filter_no_budget)) + budgets.map { it.id to it.name },
@@ -151,7 +152,7 @@ internal fun EntriesPage(
             pluralStringResource(R.plurals.finance_entries_found, shown.size, shown.size),
             stringResource(R.string.finance_found_totals, amounts(FinanceMath.income(shown, s.accounts, from, to)),
                 amounts(FinanceMath.spending(shown, s.accounts, from, to)))).joinToString(" "), live = true))
-        if (shown.isNotEmpty()) add(ClassicRow.Action("share", stringResource(R.string.finance_entries_share), onClick = onShare))
+        if (shown.isNotEmpty()) onShare?.let { add(ClassicRow.Action("share", stringResource(R.string.finance_entries_share), onClick = it)) }
         if (shown.isNotEmpty() && onExport != null) {
             add(ClassicRow.Action("export", stringResource(R.string.finance_export_excel), enabled = !busy) { onExport(table, false) })
             if (shown.any { it.receipt }) add(ClassicRow.Action("audit", stringResource(R.string.finance_audit_pack), enabled = !busy) { onExport(table, true) })
@@ -180,6 +181,7 @@ internal fun EntryPage(
     canRemove: Boolean,
     onApprove: () -> Unit,
     onNotApprove: () -> Unit,
+    onReject: () -> Unit,
     onChange: () -> Unit,
     onRefund: (() -> Unit)?,
     onRemove: () -> Unit,
@@ -210,7 +212,7 @@ internal fun EntryPage(
             FinanceEntry.WAITING -> if (needed > 1) stringResource(R.string.finance_waiting_count, e.approvals.size, needed)
                 else stringResource(R.string.finance_status_waiting)
             else -> statusWords(e).orEmpty()
-        }, error = e.status == FinanceEntry.NOT_APPROVED))
+        }, error = e.status == FinanceEntry.NOT_APPROVED || e.status == FinanceEntry.REJECTED))
         // Moves between budget lines it asked for (a virement): the approver hears them before approving; made on approval.
         if (e.lineMoves.isNotEmpty()) {
             val words = e.lineMoves.map { m ->
@@ -236,7 +238,8 @@ internal fun EntryPage(
         budgetLines.forEachIndexed { index, words -> add(ClassicRow.Line("budget-$index", words)) }
         if (canApprove) {
             add(ClassicRow.Action("approve", stringResource(R.string.finance_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
-            add(ClassicRow.Action("not-approve", stringResource(R.string.finance_not_approve), enabled = !busy, onClick = onNotApprove))
+            add(ClassicRow.Action("not-approve", stringResource(R.string.finance_send_back), enabled = !busy, onClick = onNotApprove))
+            add(ClassicRow.Action("reject", stringResource(R.string.finance_reject), enabled = !busy, onClick = onReject))
         } else whyNotMe?.let { add(ClassicRow.Line("not-mine", stringResource(it))) }
         if (e.lines.size > 1) {
             add(ClassicRow.Heading("h-lines", pluralStringResource(R.plurals.finance_lines, e.lines.size, e.lines.size)))
@@ -278,24 +281,32 @@ internal fun EntryPage(
 
 /** Not approving an entry, with a short reason for the one who recorded it. */
 @Composable
-internal fun NotApprovePage(summary: String, busy: Boolean, notice: Notice?, onSend: (String) -> Unit, onCancel: () -> Unit) {
+internal fun NotApprovePage(summary: String, busy: Boolean, notice: Notice?, words: DecisionWords, onSend: (String) -> Unit, onCancel: () -> Unit) {
     var reason by rememberSaveable { mutableStateOf("") }
-    Page(top = { FinanceHeading(stringResource(R.string.finance_not_approve)) }) {
+    Page(top = { FinanceHeading(stringResource(words.title)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
         StatusText(summary, isError = false, Modifier.padding(horizontal = 4.dp))
+        words.help?.let { Text(stringResource(it), modifier = Modifier.padding(horizontal = 4.dp)) }
         Section {
             Column(Modifier.padding(16.dp)) {
-                TextInput(reason, { reason = it }, stringResource(R.string.finance_not_approved_reason), kind = InputKind.Lines,
-                    help = stringResource(R.string.finance_not_approved_reason_help), enabled = !busy)
+                TextInput(reason, { reason = it }, stringResource(words.reason),
+                    kind = InputKind.Lines, help = stringResource(R.string.finance_not_approved_reason_help), enabled = !busy)
             }
         }
         Button(onClick = { onSend(reason) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.finance_not_approve_send))
+            Text(stringResource(words.send))
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.cancel))
         }
     }
+}
+
+/** The words of a decision page: sending an entry back, rejecting it, or not approving a request. */
+internal enum class DecisionWords(val title: Int, val help: Int?, val reason: Int, val send: Int) {
+    SEND_BACK(R.string.finance_send_back, R.string.finance_send_back_help, R.string.finance_send_back_reason, R.string.finance_send_back_send),
+    REJECT(R.string.finance_reject, R.string.finance_reject_help, R.string.finance_reject_reason, R.string.finance_reject_send),
+    REQUEST(R.string.finance_not_approve, null, R.string.finance_not_approved_reason, R.string.finance_not_approve_send)
 }
 
 /**

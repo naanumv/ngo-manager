@@ -32,6 +32,12 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     ApproveFinance("finance.approve", PermissionArea.Finance, R.string.perm_finance_approve_title, R.string.perm_finance_approve_description),
     ManageBudgets("finance.budget", PermissionArea.Finance, R.string.perm_finance_budget_title, R.string.perm_finance_budget_description),
     SetUpFinance("finance.setup", PermissionArea.Finance, R.string.perm_finance_setup_title, R.string.perm_finance_setup_description),
+    /**
+     * Export entries as Excel, the audit pack, and copy or share a list (owner, 2026-11-02: not for
+     * everyone who sees finance). Included in Record money; may be given alone (an auditor). The app
+     * enforces it: the rules cannot, since whoever may read entries could copy them anyway.
+     */
+    ExportFinance("finance.export", PermissionArea.Finance, R.string.perm_finance_export_title, R.string.perm_finance_export_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
     ManageGroups("groups.manage", PermissionArea.Access, R.string.perm_groups_title, R.string.perm_groups_description),
@@ -50,7 +56,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         SetUpMembers -> listOf(ListPeople)
         WriteLetters -> listOf(ViewPeople)
         EditActivities, ReportActivities, SetUpActivities -> listOf(ViewActivities)
-        RecordFinance, ApproveFinance, ManageBudgets, SetUpFinance -> listOf(ViewFinance)
+        RecordFinance -> listOf(ViewFinance, ExportFinance)
+        ApproveFinance, ManageBudgets, SetUpFinance, ExportFinance -> listOf(ViewFinance)
         ManageAccess -> listOf(ViewAccess)
         else -> emptyList()
     }

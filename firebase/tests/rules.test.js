@@ -792,6 +792,22 @@ describe("finance", () => {
     await assertSucceeds(deleteDoc(doc(as(member), path)));
   });
 
+  it("an approver rejects an entry, and a rejected entry is never changed again", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.record"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["finance.view", "finance.approve"] });
+      await setDoc(doc(db, `organizations/${ORG}/settings/finance`), { approve: { out: { on: true, needed: 1 } }, notOwn: true });
+    });
+    const path = `organizations/${ORG}/finance/e2`;
+    await assertSucceeds(setDoc(doc(as(member), path), entry(member, { status: "waiting" })));
+    await assertFails(updateDoc(doc(as(member), path), { status: "rejected", notApprovedReason: "x", ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { status: "rejected", notApprovedReason: "Not ours", ...stamp(treasurer) }));
+    // The recorder cannot turn it back into a waiting entry, but may remove it if it was made by mistake.
+    await assertFails(setDoc(doc(as(member), path), entry(member, { status: "waiting" })));
+    await assertSucceeds(deleteDoc(doc(as(member), path)));
+  });
+
   it("budgets are seen by those who see finance and kept by those who manage budgets", async () => {
     await setUp(null);
     const budget = (person) => ({ name: "Awareness Camp 1", kind: "event", lines: [], moves: [], ...stamp(person) });

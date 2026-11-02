@@ -55,8 +55,12 @@ object Notifications {
         }
         return when (data["kind"]) {
             "entry_waiting" -> shown(IMPORTANT, R.string.notify_entry_waiting, c.getString(R.string.notify_entry_waiting_text, typeName, amount, who))
-            "entry_decided" -> shown(IMPORTANT, if (approved) R.string.notify_entry_approved else R.string.notify_entry_not_approved,
-                c.getString(R.string.notify_entry_decided_text, typeName, amount))
+            "entry_decided" -> shown(IMPORTANT, when (data["decision"]) {
+                FinanceEntry.REJECTED -> R.string.notify_entry_rejected
+                FinanceEntry.NOT_APPROVED -> R.string.notify_entry_sent_back
+                else -> if (approved) R.string.notify_entry_approved else R.string.notify_entry_not_approved
+            }, listOf(c.getString(R.string.notify_entry_decided_text, typeName, amount), data["reason"].orEmpty())
+                .filter { it.isNotBlank() }.joinToString(" "))
             "request_waiting" -> shown(IMPORTANT, R.string.notify_request_waiting,
                 c.getString(R.string.notify_request_waiting_text, who, amount, data["about"].orEmpty()).trimEnd(' ', ':', '.') + ".")
             "request_decided" -> shown(IMPORTANT, if (approved) R.string.notify_request_approved else R.string.notify_request_not_approved,

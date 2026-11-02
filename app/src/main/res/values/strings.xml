@@ -1342,7 +1342,7 @@
     <string name="finance_remove_yes">Yes, remove it</string>
     <string name="finance_removed">The entry was removed.</string>
     <string name="finance_approved_done">Your approval is given.</string>
-    <string name="finance_not_approved_done">Not approved. The one who recorded it can change it or remove it.</string>
+    <string name="finance_not_approved_done">Sent back for correction. The one who recorded it can change it, and it waits for approval again.</string>
     <string name="finance_not_approved_reason">Why (if you want)</string>
     <string name="finance_not_approved_reason_help">For example: the amount does not match the bank.</string>
     <string name="finance_not_approve_send">Do not approve</string>
@@ -2212,4 +2212,21 @@
     <string name="finance_import_categories_help">These categories match none of your kinds. Choose the kind each one is, or keep it as a new kind of its own.</string>
     <string name="finance_import_category">%1$s becomes</string>
     <string name="finance_import_category_own">A new kind of its own</string>
+    <string name="perm_finance_export_title">Export and share finance</string>
+    <string name="perm_finance_export_description">Export entries as Excel or with receipts, and copy or share a list of entries. Included in Record money.</string>
+    <string name="finance_send_back">Send back for correction</string>
+    <string name="finance_send_back_help">The one who recorded it hears what to correct, changes it, and it waits for approval again.</string>
+    <string name="finance_send_back_reason">What to correct</string>
+    <string name="finance_send_back_send">Send back</string>
+    <string name="finance_reject">Reject</string>
+    <string name="finance_reject_help">For an entry that should not be in the books. It never counts, leaves the waiting lists, and stays on record as rejected.</string>
+    <string name="finance_reject_reason">Why it is rejected</string>
+    <string name="finance_reject_send">Reject it</string>
+    <string name="finance_status_sent_back">Sent back for correction</string>
+    <string name="finance_status_rejected">Rejected</string>
+    <string name="finance_rejected_done">Rejected. It will not count.</string>
+    <string name="history_finance_rejected">%1$s rejected: %2$s.</string>
+    <string name="finance_request_not_approved_done">Not approved. The one who asked hears it.</string>
+    <string name="notify_entry_sent_back">Your entry was sent back for correction</string>
+    <string name="notify_entry_rejected">Your entry was rejected</string>
 </resources>
