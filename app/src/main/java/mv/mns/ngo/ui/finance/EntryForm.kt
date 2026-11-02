@@ -170,7 +170,7 @@ internal fun EntryForm(
                     lines = lines.mapIndexed { i, l ->
                         if (i != index) l
                         else if (budget != null) l.copy(purpose = budget.name, budget = budget.id,
-                            budgetLine = budget.lines.firstOrNull { it.kind.isNotEmpty() && it.kind == l.kind }?.id.orEmpty())
+                            budgetLine = lineFor(budget, l.kind, type))
                         else l.copy(purpose = p, budget = "", budgetLine = "")
                     }
                     picking = null
@@ -253,7 +253,9 @@ internal fun EntryForm(
                         picking = PICK_PURPOSE + index
                     }
                     budgets.firstOrNull { it.id == line.budget }?.let { b ->
-                        if (b.lines.isNotEmpty()) {
+                        // Money in counts as money raised for the budget: lines are spending plans, so no line is asked.
+                        // A budget with one line uses it without asking (owner, 2026-11-02).
+                        if (b.lines.size > 1 && type != FinanceEntry.IN) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             DropDownChoice(stringResource(R.string.finance_budget_line), listOf("" to stringResource(R.string.finance_budget_line_none)) +
                                 b.lines.map { l ->
@@ -371,7 +373,10 @@ internal fun EntryForm(
                     reference = reference.trim(), note = note.trim(),
                     lines = lines.mapIndexed { i, l ->
                         if (type == FinanceEntry.TRANSFER) EntryLine(parsed[i] ?: 0)
-                        else EntryLine(parsed[i] ?: 0, l.kind, l.purpose.trim(), l.budget, l.budgetLine)
+                        else EntryLine(parsed[i] ?: 0, l.kind, l.purpose.trim(), l.budget,
+                            // Money in has no line; a one-line budget's line is filled in (also for entries changed later).
+                            budgets.firstOrNull { it.id == l.budget }?.let { b -> if (l.budgetLine.isEmpty() || type == FinanceEntry.IN) lineFor(b, l.kind, type) else l.budgetLine }
+                                ?: l.budgetLine)
                     },
                     receipt = when (receipt) {
                         is ReceiptChange.New -> true
@@ -486,4 +491,14 @@ private fun CoverPage(b: Budget, lineId: String, short: Long, spare: Map<String,
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_cover_done)) }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
+}
+
+/**
+ * The budget line a part of [kind] goes to on [budget]: its only line, or the line of that kind.
+ * Money in takes none (it is money raised for the budget, not spending against a line).
+ */
+private fun lineFor(budget: Budget, kind: String, type: String = ""): String = when {
+    type == FinanceEntry.IN -> ""
+    budget.lines.size == 1 -> budget.lines.first().id
+    else -> budget.lines.firstOrNull { it.kind.isNotEmpty() && it.kind == kind }?.id.orEmpty()
 }

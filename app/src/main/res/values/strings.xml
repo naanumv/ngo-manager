@@ -2250,4 +2250,6 @@
         <item quantity="one">Waiting for approval in this account: %d</item>
         <item quantity="other">Waiting for approval in this account: %d</item>
     </plurals>
+    <string name="finance_budget_description">Description</string>
+    <string name="finance_budget_description_help">What the budget is for, in as many words as you need.</string>
 </resources>

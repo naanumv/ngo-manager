@@ -380,7 +380,9 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
         }
         Section {
             Column(Modifier.padding(16.dp)) {
-                TextInput(note, { note = it }, stringResource(R.string.finance_note), kind = InputKind.Lines, enabled = !busy)
+                // What the budget is for, in as many words as needed: its own place, never a line's name.
+                TextInput(note, { note = it }, stringResource(R.string.finance_budget_description), kind = InputKind.Lines, enabled = !busy,
+                    help = stringResource(R.string.finance_budget_description_help))
             }
             if (start != null) CheckRow(stringResource(R.string.finance_budget_closed_check), stringResource(R.string.finance_budget_closed_help), closed, !busy) { closed = it }
         }

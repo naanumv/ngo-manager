@@ -2249,4 +2249,6 @@
         <item quantity="one">މި އެކައުންޓުގައި ހުއްދައަށް މަޑުކުރާ: %d</item>
         <item quantity="other">މި އެކައުންޓުގައި ހުއްދައަށް މަޑުކުރާ: %d</item>
     </plurals>
+    <string name="finance_budget_description">ތަފްސީލު</string>
+    <string name="finance_budget_description_help">ބަޖެޓަކީ ކޮންކަމަކަށްތޯ، ބޭނުންވާ ވަރަކަށް ލިޔުއްވާ.</string>
 </resources>
