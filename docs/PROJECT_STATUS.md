@@ -1105,6 +1105,14 @@ Working name "NGO Manager"; the final visible name is still open.
        (or other answers) next to new members' names, as the 2025 report has.
        Step 2 (next): the activities
        sorted by the committee into the report's categories (the sorting flow designed 2026-10-25).
+       Owner's feedback (2026-11-02): "Fill from the app" pours everything into the text box at once; he wants
+       to choose, group and leave out first, as the activities quick report does. Proposed (to agree): each
+       filled section opens a "Choose what goes in" page before the words: activities (the sorting flow: one
+       at a time, Put under a category / Leave out / New category, similar ones moved together, a series
+       written as one); meetings and decisions (tick which, leave out routine ones); members (tick); finance
+       (group by budget, programme or kind; small rows into "Other"); plans (by programme or area). The
+       choices are kept with the section, so filling again after new records keeps them; the words are still
+       edited freely at the end.
      Noted (owner, 2026-11-02, after importing the second account's file into the first account by mistake):
        - Undo an import (proposed, to agree): one button on the import's history line removes exactly the
          entries that import added (each import gets its own number on its entries; the import already done
