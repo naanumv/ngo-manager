@@ -1085,8 +1085,28 @@ Working name "NGO Manager"; the final visible name is still open.
        into this account comes from it; the same transfer from both statements counted once).
        Rule (2026-11-02, two failed checks): a function parameter never shares a name with a local value in
        it (whoIs, not who: the Contact column's index was "who"); text added outside addstr.py is escaped.
+       BUILT 2026-11-02 (owner sent BVISM's accepted 2025 report; saved in the project as
+       claude/bvism-annual-report-2025.md, with the points to correct in it): the report laid out like it, for
+       any organisation and language. Word file: title centred, numbered underlined headings; in the words a
+       line starting with "•" is a list item, "a | b" lines are a table (first row heading, a row with only its
+       first part is a group title), a short line ending with ":" is a small heading; Thaana, Arabic or Hebrew
+       makes the file right to left (Faruma). On the screen a table row is read as one sentence (spokenLine).
+       Sections: meetings and committee sections may be about one committee or team (ReportSection.group), so
+       executive committee meetings and general meetings are two sections; the organisation section keeps the
+       registration number and date (registration, registeredOn) and fills "registered on", the number and
+       the period. Meetings fill "Meeting 1:", date, members present, decisions that passed (with votes).
+       Committee and office holders one numbered line each ("1. President, Name"). Members one name per item.
+       Finance: data/YearStatement.kt (YearStatements.of): received by kind with givers (same giver typed
+       differently is one), spent by budget or label with kinds (refunds lower it), totals, start and end
+       balances, per currency, as tables. Plans: table by quarter, grouped by programme, with totals.
+       Approval: the meeting sentence, a sign table for office holders, Prepared by / Checked by.
+       Import entries "Who is it?" asked row by row, each row showing date, amount and remark.
+       Still to agree: the two columns per quarter in BVISM's plans table (ލ and ރ). Members' numbers
+       (or other answers) next to new members' names, as the 2025 report has.
        Step 2 (next): the activities
        sorted by the committee into the report's categories (the sorting flow designed 2026-10-25).
+     Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
+       here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
        Design decisions: keys write-only, used only by the server): its own email sender, Telegram bot, and
        paid services such as a text-to-speech or AI service it holds a key for (BVISM has one from a Dhivehi
