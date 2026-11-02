@@ -286,6 +286,27 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun annualReportMembersChoices() = assertNoReadingGroups {
+        mv.mns.ngo.ui.reports.ChooseMembers("2026", mv.mns.ngo.data.SectionChoices(leftOut = setOf("j:p2")),
+            mv.mns.ngo.data.MemberChanges(listOf(mv.mns.ngo.data.ReportMember("p1", "Mariyam Ibrahim", "147"), mv.mns.ngo.data.ReportMember("p2", "Test record")),
+                listOf(mv.mns.ngo.data.ReportMember("p3", "Ali", reason = "@resigned")), 33, "Date joined"),
+            save = { mv.mns.ngo.data.ActionResult.Done }, onBack = {})
+    }
+
+    @Test
+    fun annualReportFinanceChoices() = assertNoReadingGroups {
+        mv.mns.ngo.ui.reports.ChooseFinance(mv.mns.ngo.data.SectionChoices(oneLine = setOf("@donation")), listOf("@sponsorship" to 2, "@donation" to 47),
+            save = { mv.mns.ngo.data.ActionResult.Done }, onBack = {})
+    }
+
+    @Test
+    fun bankRoles() = assertNoReadingGroups {
+        val s = mv.mns.ngo.data.FinanceSettings(bankRolesOn = true, bankRule = "At least 2 approvers besides the one who makes the payment",
+            bankHolders = listOf(mv.mns.ngo.data.BankHolder("h1", mv.mns.ngo.data.BankHolder.APPROVER, "Aminath Ali", from = "2025-04-11", decision = "Meeting 4, 11 April 2025")))
+        mv.mns.ngo.ui.finance.BankRolesPage(s, busy = false, notice = null, returnTo = null, onHolder = { _, _ -> }, onRule = {}, onBack = {})
+    }
+
+    @Test
     fun changesWaitingForApproval() = assertNoReadingGroups {
         mv.mns.ngo.ui.members.RequestsScreen(form,
             listOf(Triple(mv.mns.ngo.data.ChangeRequest("r", "p1", "Aminath", "a@b.mv", mapOf("born" to "2000-01-02"), "waiting", null),

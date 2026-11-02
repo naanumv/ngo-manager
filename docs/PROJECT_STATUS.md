@@ -2,36 +2,14 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-01.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-02.
 
-## NEXT BUILD (owner said "start", 2026-11-02; last published: build 123)
-One version with all of these; details are under "Noted" entries of 2026-11-02 in Next steps. Build on next-build,
-publish to main only when everything passes.
-1. Annual report "Choose what goes in" before filling: activities sorting flow (Put under a category / Leave out /
-   New category, similar ones together, series as one, progress), meetings and decisions ticked, members ticked,
-   finance grouped (by budget / programme / kind; each giver or one line with how many gave), plans grouped;
-   choices kept with the section. Start with activities.
-2. Members in the report: joining date and member number from the organisation's own questions (chosen once);
-   imported records never count as joining; "New member, or a member from before?" when adding by hand.
-3. Question builders: "Several choices" (tick boxes, one or more) and "Time", for any organisation's own questions.
-   Bank roles (agreed 2026-11-02): an optional part of Finance, off by default, turned on in Finance setup by
-   organisations that keep it (BVISM). Roles: makers (internet banking), approvers, cheque signatories; people
-   chosen from members or contacts (search, or add new), each with from/until dates and the meeting decision
-   (BVISM: meeting 4, 11 Apr 2025). Set once for the organisation's bank use (as BML applies it to the whole
-   user); per account only as an option for banks that work that way. A payment asks "Made in the bank by",
-   "Approved in the bank by" (several) or, for a cheque, "Signed by" (several), offering the people in that role
-   on that date. The decision's rule (at least 2 approvers besides the maker; 2 of 3 cheque signatures) is
-   shown as a gentle note only; never blocks saving (the bank lets one approval through).
-4. Undo an import: only while importing is on; only for 3 days after the import; also removes the contacts it
-   created that nothing else uses (each import's contacts keep its number); Contacts offers once to remove
-   contacts no entry uses.
-5. Import checks: a payment in a year with budgets must name one ("Which budget?" in Fix); a payment with no
-   contact is asked about; "Inaam" read as Prizes; a refund takes the kind of the payment it reverses.
-6. Shared image "Attach to an entry" with no entry to attach to: say so and offer Record money out with the image.
-7. Account page: "Moved in from your other accounts / Moved out" line for transfers.
-Later, still to agree (not in this build): balance said in full (in the account / held / to use), account opening
-asking where held money came from, "Check against the bank", cash per person shown as one Cash line, import rows of
-one payment as one entry with parts, group tools (tasks, checklists, budget link), clear test entries.
+## LAST BUILD (2026-11-02, all of the "next build" list of 2026-11-02, published as one version)
+Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-02 (the next build)" in Next steps.
+Later, still to agree (not built): balance said in full (in the account / held / to use), account opening asking
+where held money came from, "Check against the bank", cash per person shown as one Cash line, import rows of one
+payment as one entry with parts, group tools (tasks, checklists, budget link), clear test entries, a question whose
+choices are the people holding a permission, the service record using the date-joined question.
 
 ## What it is
 A native Android app (Kotlin, Jetpack Compose) that runs a whole NGO in one place: people,
@@ -1213,6 +1191,42 @@ Working name "NGO Manager"; the final visible name is still open.
        - An account's page: "This year: money in 0, money out 0" reads as if nothing came in when only transfers
          did (transfers are rightly neither income nor spending). Add a line when there are any: "Moved in from
          your other accounts: 360. Moved out: 0." (owner, 2026-11-02). after that the import is part of the books and wrong entries are corrected one by one.
+     BUILT 2026-11-02 (the next build; owner: "start", build the whole list as one version):
+     - Annual report "Choose what goes in" (ui/reports/ChooseWhatGoesIn.kt; choices kept per section in
+       annualReports/{year}.choices.{section}, data/AnnualReports.kt SectionChoices, saved at once, live, one after
+       another; not written to the history step by step). The section page shows what is chosen and the button
+       (focus returns to it); "Fill from the app" adds below the words; "Fill again, instead of the words" asks first.
+       Activities: sorted one item at a time (ActivitySort: a series is one item), Put under a category (the suggested
+       one as one button: most used for the same partner, else same kind and involvement), Leave out, New category,
+       Skip for now, progress; after each, "Also put the N like it under X" (same kind, involvement and partner);
+       categories renamed, moved, removed (their items sorted again); last year's categories offered; "Write similar
+       ones as one sentence" (series always one). Filling: each category as a small heading, its activities as report
+       sentences; until anything is sorted, the whole year as before.
+       Meetings: each meeting and each decision ticked in or out. Members: each joined or left ticked. Finance: each
+       kind of money received "each giver" or "one line with how many gave"; money spent grouped by budget, programme
+       or kind (YearStatements.of spendBy). Plans: by programme or one list.
+     - Members in the report (MemberYear): joining from the organisation's own date-joined question and the member
+       number question (MemberForm.joinedField / numberField, Set up members "For the annual report"); without it,
+       only members added by hand as new. Imported and "entered" records never count. With numbers, joined and left
+       are tables (number, name, reason). Adding by hand asks "New member, or a member from before?" (history
+       "entered"); the last answer is offered again for the next one.
+     - Question kinds "Several choices" (FieldType.Choices: tick boxes, stored as the chosen words) and "Time"
+       (FieldType.Time, "14:05"), in every question builder (members, activities, finance): forms, lists, filters,
+       import (comma or semicolon; "2:05 PM", Excel times), set an answer for many.
+     - Bank roles (data/Finance.kt BankHolder, ui/finance/BankRoles.kt): Set up finance -> Bank roles, off by
+       default; makers, approvers, cheque signatories from members or contacts, each with from/until, the deciding
+       meeting, and an account only where the bank works per account; the rule as a reminder. A payment from a bank
+       account asks Internet banking or Cheque, then Made in the bank by / Approved in the bank by (several) / Signed
+       by (several), offering those in the role on its date; never blocks. Said on the entry's page.
+     - Undo an import: only while importing is on, for 3 days (FinanceImports.undoable; the import's number keeps its
+       time); removes the contacts it added that nothing else names (contacts keep importId; rules let approvers delete
+       only such contacts). Contacts: "Remove N contacts no entry uses", asked first, one history entry.
+     - Import checks: with "every payment belongs to a budget", a payment in a year with budgets naming none is a
+       problem row (Fix offers that year's budgets; a missing Budget or Contact column is added on the fix page); a row
+       with no contact is asked about (an anonymous gift written as such); "Inaam" is Prizes; a refund takes the kind
+       and budget of the payment it gives back (same contact, same amount when there is one).
+     - Shared image, Attach to an entry with nothing to attach to: says so and offers Record money out with the image.
+     - An account's page: "Moved in from your other accounts: X. Moved out: Y." when there are transfers this year.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
