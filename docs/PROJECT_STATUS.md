@@ -1071,9 +1071,13 @@ Working name "NGO Manager"; the final visible name is still open.
        budgets with quarters), the words (edited freely; filling never overwrites words already there),
        "This section is done". The whole report: read, copy, share, save as a Word file (real headings).
        An organisation whose features were chosen by the platform needs "Annual report" turned on there.
-       Step 2 (next): fill meetings (executive and general meetings of the year: date, attendance,
-       decisions), members joined and left (membership history), the committee and its changes (groups,
-       positions, served before), and approval (the general meeting that approved it); then the activities
+       Published as build 119. Then BUILT: meetings and committees fill (ReportFillSource, read once when the
+       section opens): each group's official held meetings of the year (date, number, attendance, decisions,
+       the annual general meeting said; from shared meetings where the group's own record cannot be read);
+       committees with people and positions, and who left during the year (positions held through
+       organisation positions are not in it yet).
+       Step 2 (next): members joined and left (membership history, needs people.view), approval (the general
+       meeting that approved it); then the activities
        sorted by the committee into the report's categories (the sorting flow designed 2026-10-25); then
        reading the report aloud into an audio file (MNS TTS for Dhivehi).
      Built (see above), as proposed 2026-11-02: programmes, the grouping professional NGO books use above
