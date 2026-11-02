@@ -2469,12 +2469,12 @@
     <string name="reports_fill_q4">October to December</string>
     <string name="reports_fill_other_plans">Other plans</string>
     <string name="finance_imports">Imports done</string>
-    <string name="finance_imports_intro">Each import of entries from a file. A file imported by mistake, or into the wrong account, can be undone here: only that import\'s entries are removed, nothing recorded by hand.</string>
+    <string name="finance_imports_intro">Imports of the last 3 days. A file imported by mistake, or into the wrong account, can be undone here: only that import\'s entries are removed, nothing recorded by hand. After 3 days an import is part of the books, and a wrong entry is corrected on its own.</string>
     <string name="finance_imports_none">No imports yet.</string>
     <string name="finance_import_batch_detail">%1$s, by %2$s. In %3$s, out %4$s.</string>
     <string name="finance_import_undo">Undo</string>
     <string name="finance_import_undo_heading">Undo this import</string>
-    <string name="finance_import_undo_sure">These entries will be removed from the books. Contacts the import added stay. This cannot be undone.</string>
+    <string name="finance_import_undo_sure">These entries will be removed from the books. This cannot be undone.</string>
     <string name="finance_import_undone">The import was undone.</string>
     <string name="history_finance_import_undone">%1$s undid an import: %2$s entries removed from %3$s.</string>
     <plurals name="finance_import_batch">
@@ -2631,4 +2631,25 @@
         <item quantity="one">%d giver</item>
         <item quantity="other">%d givers</item>
     </plurals>
+    <string name="finance_contacts_removed">Removed.</string>
+    <string name="finance_contacts_unused_sure">Remove these contacts? No entry or request names them: %1$s.</string>
+    <string name="finance_contacts_unused_keep">Keep them</string>
+    <string name="history_finance_contacts_removed">%1$s removed %2$s contacts that no entry used.</string>
+    <plurals name="finance_import_undo_contacts">
+        <item quantity="one">It also removes %d contact this import added, which nothing else names.</item>
+        <item quantity="other">It also removes %d contacts this import added, which nothing else names.</item>
+    </plurals>
+    <plurals name="finance_contacts_unused">
+        <item quantity="one">Remove %d contact no entry uses</item>
+        <item quantity="other">Remove %d contacts no entry uses</item>
+    </plurals>
+    <plurals name="finance_contacts_unused_yes">
+        <item quantity="one">Yes, remove %d contact</item>
+        <item quantity="other">Yes, remove %d contacts</item>
+    </plurals>
+    <string name="finance_import_problem_budget">%1$s: %3$s. A payment in %2$s belongs to one of that year\'s budgets: choose which.</string>
+    <string name="finance_import_problem_contact">%1$s: who paid or was paid is not written. Write the name, or Anonymous for an anonymous gift.</string>
+    <string name="finance_shared_no_entries">There is no entry yet to attach it to.</string>
+    <string name="finance_shared_record_instead">Record money out with this image</string>
+    <string name="finance_moved_between">Moved in from your other accounts: %1$s. Moved out: %2$s.</string>
 </resources>

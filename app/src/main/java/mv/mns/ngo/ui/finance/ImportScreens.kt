@@ -61,7 +61,7 @@ internal fun ImportsPage(batches: List<ImportBatch>, s: FinanceSettings, busy: B
 }
 
 @Composable
-internal fun UndoImportPage(b: ImportBatch, s: FinanceSettings, busy: Boolean, notice: Notice?, onUndo: () -> Unit, onCancel: () -> Unit) {
+internal fun UndoImportPage(b: ImportBatch, s: FinanceSettings, addedContacts: Int, busy: Boolean, notice: Notice?, onUndo: () -> Unit, onCancel: () -> Unit) {
     val (title, detail) = batchWords(b, s)
     val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { FinanceHeading(stringResource(R.string.finance_import_undo_heading)) }) {
@@ -70,6 +70,7 @@ internal fun UndoImportPage(b: ImportBatch, s: FinanceSettings, busy: Boolean, n
             notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
         }
         Text("$title $detail", style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        if (addedContacts > 0) Text(pluralStringResource(R.plurals.finance_import_undo_contacts, addedContacts, addedContacts), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         StatusText(stringResource(R.string.finance_import_undo_sure), isError = true, paragraph)
         Button(onClick = onUndo, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(pluralStringResource(R.plurals.finance_import_undo_yes, b.ids.size, b.ids.size))

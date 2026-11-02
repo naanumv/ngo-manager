@@ -300,7 +300,9 @@ data class Contact(
      * The member of the register this is (owner, 2026-11-01: a member paid or paying stays linked
      * to their record); empty for shops, suppliers and other people outside the register.
      */
-    val member: String = ""
+    val member: String = "",
+    /** The import that added this contact ("" for one added by hand): undoing that import removes it while nothing else names it. */
+    val importId: String = ""
 ) {
     /** "Mohamed Ahmed, 7712345, Hithadhoo": said whenever namesakes must be told apart. */
     val described: String get() = listOf(name, detail, place).filter { it.isNotBlank() }.joinToString(", ")
@@ -635,7 +637,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
     fun watchContacts(orgId: String): Flow<Result<List<Contact>>> = contacts(orgId).watch { s ->
         s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),
-            it.getString("member").orEmpty()) }
+            it.getString("member").orEmpty(), it.getString("importId").orEmpty()) }
             .sortedBy { it.name.lowercase() }
     }
 
@@ -831,7 +833,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         val knownNames = known.map { it.name.trim().lowercase() }.toSet()
         val ids = mutableMapOf<String, String>()
         // Every entry of this import carries its number, so the import can be undone as a whole.
-        val importId = "i" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)
+        val importId = FinanceImports.newId()
         val newContacts = mutableListOf<Contact>()
         val entries = rows.map { row ->
             val name = row.entry.contactName.trim()
@@ -849,7 +851,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         }
         val writes: List<(com.google.firebase.firestore.WriteBatch) -> Unit> =
             newContacts.map { c -> { b: com.google.firebase.firestore.WriteBatch ->
-                b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "member" to c.member, "updatedBy" to actor.uid,
+                // Each new contact keeps its import's number: undoing the import removes it too, when nothing else names it.
+                b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "member" to c.member, "importId" to importId, "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp())); Unit } } +
             entries.map { e -> { b: com.google.firebase.firestore.WriteBatch -> b.set(entries(orgId).document(), write(e) + stamp(actor)); Unit } }
         writes.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { it(this) } }.commit().await() }
@@ -859,12 +862,15 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
     /**
      * Undoes an import made by mistake (owner, 2026-11-02: a file imported into the wrong account): removes
-     * exactly the entries of [batch], nothing recorded by hand; contacts it added stay (removable once unused).
-     * One history entry says how many and into which account.
+     * exactly the entries of [batch], nothing recorded by hand, and [added]: the contacts it added that nothing
+     * else names. One history entry says how many and into which account.
      */
-    suspend fun undoImport(orgId: String, batch: ImportBatch, actor: Actor, accountName: String): ActionResult = attempt(orgId, actor) {
+    suspend fun undoImport(orgId: String, batch: ImportBatch, added: List<Contact>, actor: Actor, accountName: String): ActionResult = attempt(orgId, actor) {
         batch.ids.chunked(400).forEach { chunk ->
             db.batch().apply { chunk.forEach { delete(entries(orgId).document(it)) } }.commit().await()
+        }
+        added.chunked(400).forEach { chunk ->
+            db.batch().apply { chunk.forEach { delete(contacts(orgId).document(it.id)) } }.commit().await()
         }
         history(orgId).set(historyEntry(actor, "member", "finance.import_undone", batch.ids.size.toString(), listOf(accountName))).await()
         ActionResult.Done
@@ -885,6 +891,16 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /**
+     * Removes several contacts no entry or request names (Contacts offers it, asked first): the contacts an
+     * import added before imports kept their number. One history entry.
+     */
+    suspend fun removeContacts(orgId: String, unused: List<Contact>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        unused.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(contacts(orgId).document(it.id)) } }.commit().await() }
+        history(orgId).set(historyEntry(actor, "member", "finance.contacts_removed", unused.size.toString())).await()
+        ActionResult.Done
+    }
+
     /** Removes a contact added by mistake (the page offers it only while no entry or request names them). */
     suspend fun removeContact(orgId: String, contact: Contact, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch()
@@ -897,7 +913,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     /** Changes a contact's name, detail or place (entries keep the name they were recorded with). */
     suspend fun saveContact(orgId: String, contact: Contact, actor: Actor): ActionResult = attempt(orgId, actor) {
         contacts(orgId).document(contact.id).set(mapOf("name" to contact.name.trim(), "detail" to contact.detail.trim(),
-            "place" to contact.place.trim(), "member" to contact.member, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+            "place" to contact.place.trim(), "member" to contact.member, "importId" to contact.importId, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
         ActionResult.Done
     }
 

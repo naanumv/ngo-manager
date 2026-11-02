@@ -416,7 +416,7 @@ internal fun FinanceImportPage(
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
-            members = members, accounts = s.accounts, columns = cols, whoIs = who)
+            members = members, accounts = s.accounts, columns = cols, whoIs = who, budgetRequired = s.budgetRequired)
     }
     val check = checked(matched, columnsMatched)
     // Every old category that matches no kind by name, and every unknown column, still listed once matched.
@@ -431,14 +431,33 @@ internal fun FinanceImportPage(
     if (fixingRow != null && t != null && check != null) {
         val headerAt = check.headerAt
         val rowAt = fixingRow - 1
+        val rowProblems = check.problems.filter { it.line == fixingRow }
+        // A problem about a column the file does not have (no Budget or Contact column): the column is added, so it can be answered here.
+        val header0 = t.getOrNull(headerAt).orEmpty()
+        val added = rowProblems.mapNotNull { it.args.firstOrNull() }.filter { name -> header0.none { it.trim().equals(name, ignoreCase = true) } }.distinct()
+        val header = header0 + added
+        // "Which budget?": that year's budgets to choose from.
+        val budgetYear = rowProblems.firstOrNull { it.message == R.string.finance_import_problem_budget }?.args?.getOrNull(1)
         mv.mns.ngo.ui.members.RowFixPage(
             line = fixingRow,
-            header = t.getOrNull(headerAt).orEmpty(),
-            cells = t.getOrNull(rowAt).orEmpty(),
-            problems = check.problems.filter { it.line == fixingRow },
-            inputFor = { mv.mns.ngo.ui.members.FixInput.Text },
+            header = header,
+            cells = t.getOrNull(rowAt).orEmpty().let { it + List((header0.size - it.size).coerceAtLeast(0)) { "" } } + added.map { "" },
+            problems = rowProblems,
+            inputFor = { i ->
+                val year = budgetYear
+                if (year != null && rowProblems.any { p -> p.message == R.string.finance_import_problem_budget && header.getOrNull(i).equals(p.args.firstOrNull(), ignoreCase = true) })
+                    mv.mns.ngo.ui.members.FixInput.Choice(budgets.filter { it.year == year }.map { it.name })
+                else mv.mns.ngo.ui.members.FixInput.Text
+            },
             onSave = { cells ->
-                table = t.mapIndexed { i, row -> if (i == rowAt) cells else row }
+                // Added columns go into the whole table (empty for the other rows), so it is read the same way again.
+                table = t.mapIndexed { i, row ->
+                    when (i) {
+                        rowAt -> cells
+                        headerAt -> header
+                        else -> if (added.isEmpty()) row else row + List((header0.size - row.size).coerceAtLeast(0)) { "" } + added.map { "" }
+                    }
+                }
                 // Focus goes to the next row still to fix.
                 focusLine = check.problems.map { it.line }.distinct().firstOrNull { it > fixingRow }
                 fixing = null

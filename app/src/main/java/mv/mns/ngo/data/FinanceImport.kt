@@ -56,6 +56,10 @@ object FinanceImport {
         val headerAt: Int = 0
     )
 
+    /** Column names problems point to when the file has no such column (the fix page adds it to the row). */
+    const val CONTACT_COLUMN = "Contact"
+    const val BUDGET_COLUMN = "Budget"
+
     /** What a column can be matched to on the page (the names it is read by). */
     val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Reference", "Other account")
 
@@ -89,7 +93,7 @@ object FinanceImport {
         "travel" to "@travel", "transport" to "@travel", "food" to "@meals", "meals" to "@meals", "refreshments" to "@meals",
         "rent" to "@venue", "venue" to "@venue", "accommodation" to "@accommodation", "equipment" to "@equipment",
         "program resources" to "@supplies", "programme resources" to "@supplies", "supplies" to "@supplies", "materials" to "@supplies",
-        "inaamu" to "@prizes", "prizes" to "@prizes", "prize" to "@prizes", "salary" to "@fees", "fees" to "@fees",
+        "inaamu" to "@prizes", "inaam" to "@prizes", "prizes" to "@prizes", "prize" to "@prizes", "salary" to "@fees", "fees" to "@fees",
         "bank charges" to "@bank", "administrative" to "@admin", "administration" to "@admin", "admin" to "@admin",
         "fundrise" to "@fundraising", "fundraise" to "@fundraising", "fundraising" to "@fundraising",
         "project based" to "@projects", "projects" to "@projects", "project" to "@projects",
@@ -135,7 +139,13 @@ object FinanceImport {
         /** Columns the person matched on the page: the name as written (lower case) -> what it holds, or "" to leave it out. */
         columns: Map<String, String> = emptyMap(),
         /** Rows answered on the page (line number) -> [AS_CONTACT] + id, [AS_MEMBER] + member id, or [NEW_PERSON]. */
-        whoIs: Map<Int, String> = emptyMap()
+        whoIs: Map<Int, String> = emptyMap(),
+        /**
+         * Every payment belongs to a budget (the finance set-up): a payment dated in a year that has budgets and
+         * naming none of them is a problem row ("Which budget?"), as on the entry form (owner, 2026-11-02).
+         * Years without budgets keep their labels.
+         */
+        budgetRequired: Boolean = false
     ): Check {
         // A matched column is read under the name it was matched to.
         fun lower(row: List<String>) = row.map { cell -> cell.trim().lowercase(Locale.ROOT).let { columns[it]?.lowercase(Locale.ROOT) ?: it } }
@@ -246,8 +256,18 @@ object FinanceImport {
             if (known == null && ownKind.isNotEmpty()) newCategories += cell(kind)
             val paidIn = if (cashAccount != null && cell(mode).lowercase(Locale.ROOT) == "cash") cashAccount else account
             val budgetName = cell(budget)
-            val linked = budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) }
+            val linked = budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) && it.year == day.take(4) }
+                ?: budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) }
             val name = cell(who)
+            // Who paid or was paid is asked, never left blank (an anonymous gift is written as such, never invented).
+            if (name.isEmpty()) {
+                problems += ImportProblem(line, R.string.finance_import_problem_contact, listOf(columnName(who).ifBlank { CONTACT_COLUMN }))
+                return@forEachIndexed
+            }
+            if (budgetRequired && type == FinanceEntry.OUT && linked == null && budgets.any { it.year == day.take(4) }) {
+                problems += ImportProblem(line, R.string.finance_import_problem_budget, listOf(columnName(budget).ifBlank { BUDGET_COLUMN }, day.take(4), budgetName.ifBlank { "-" }))
+                return@forEachIndexed
+            }
             // Who it is: a contact, or a member of the register (a contact already linked to a member is that member).
             // Exactly one person with the name is linked; several are never guessed.
             val namedContacts = byName[name.lowercase(Locale.ROOT)].orEmpty()
@@ -270,10 +290,18 @@ object FinanceImport {
                 else -> ""
             }
             val newContact = answer == NEW_PERSON
+            // A refund takes the kind (and budget) of the payment it gives back, so the report's rows stay clean:
+            // the latest payment to the same contact up to that day, of the same amount when there is one.
+            val reversed = if (!refund) null else (existing + ready.map { it.entry }).filter {
+                it.type == FinanceEntry.OUT && it.contactName.trim().equals(name, ignoreCase = true) && it.date <= day
+            }.let { paid -> paid.filter { it.amount == inAmount }.maxByOrNull { it.date } ?: paid.maxByOrNull { it.date } }?.lines?.firstOrNull()
+            val line0 = if (reversed != null && linked == null && budgetName.isEmpty())
+                EntryLine(inAmount, reversed.kind, purpose = reversed.purpose, budget = reversed.budget, budgetLine = reversed.budgetLine)
+                else EntryLine(if (type == FinanceEntry.OUT) outAmount else inAmount, ownKind.ifEmpty { reversed?.kind.orEmpty() },
+                    purpose = if (linked == null) budgetName else "", budget = linked?.id.orEmpty())
             val entry = FinanceEntry(
                 id = "", type = type, date = day, account = paidIn,
-                lines = listOf(EntryLine(if (type == FinanceEntry.OUT) outAmount else inAmount, ownKind,
-                    purpose = if (linked == null) budgetName else "", budget = linked?.id.orEmpty())),
+                lines = listOf(line0),
                 contact = contact, contactName = name, reference = cell(reference), note = text,
                 status = FinanceEntry.APPROVED, recordedBy = actor.email, recordedByName = actorName, imported = true)
             // Answers to the organisation's own questions, read like the member import reads its fields.

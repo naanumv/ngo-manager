@@ -127,14 +127,30 @@ internal fun usesOf(c: Contact, all: List<FinanceEntry>, requests: List<MoneyReq
  */
 @Composable
 internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requests: List<MoneyRequest>, focusId: String?,
-                          onOpen: (String) -> Unit, onBack: () -> Unit) {
+                          busy: Boolean, notice: Notice?, onOpen: (String) -> Unit, onRemoveUnused: (List<Contact>) -> Unit, onBack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
+    var removing by rememberSaveable { mutableStateOf(false) }
+    // Contacts nothing names (an undone import's, from before imports kept their number): offered for removal together, asked first.
+    val unused = contacts.filter { usesOf(it, all, requests) == 0 }
     val q = query.trim()
     val found = contacts.filter { q.isEmpty() || it.described.contains(q, ignoreCase = true) }
     val change = stringResource(R.string.access_change)
     val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
         if (q.isNotEmpty()) add(ClassicRow.Line("found", pluralStringResource(R.plurals.finance_contacts_found, found.size, found.size), live = true))
         if (contacts.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_contacts_empty)))
+        if (unused.isNotEmpty() && q.isEmpty()) {
+            if (!removing) add(ClassicRow.Action("unused", pluralStringResource(R.plurals.finance_contacts_unused, unused.size, unused.size), enabled = !busy) { removing = true })
+            else {
+                add(ClassicRow.Line("unused-sure", stringResource(R.string.finance_contacts_unused_sure, unused.joinToString(", ") { it.described }), error = true, live = true))
+                add(ClassicRow.Action("unused-yes", pluralStringResource(R.plurals.finance_contacts_unused_yes, unused.size, unused.size), ClassicRow.DANGER, enabled = !busy) {
+                    removing = false; onRemoveUnused(unused) })
+                add(ClassicRow.Action("unused-keep", stringResource(R.string.finance_contacts_unused_keep)) { removing = false })
+            }
+        }
         found.forEach { c ->
             val uses = usesOf(c, all, requests)
             add(ClassicRow.Item(c.id, shown(c), pluralStringResource(R.plurals.finance_contact_uses, uses, uses), change) { onOpen(c.id) })
@@ -145,7 +161,7 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
         FinanceHeading(stringResource(R.string.finance_contacts))
         TextInput(query, { query = it }, stringResource(R.string.finance_contact_search), kind = InputKind.Words,
             help = stringResource(R.string.finance_contacts_search_help))
-    }, rows = rows, focusId = focusId)
+    }, rows = rows, focusId = if (removing) "unused-sure" else focusId)
 }
 
 /**

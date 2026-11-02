@@ -387,10 +387,10 @@ class FinanceTest {
     fun importMatchesOldCategoriesAndReadsOwnQuestions() {
         val shop = mv.mns.ngo.data.FormField("q1", "Shop", mv.mns.ngo.data.FieldType.Text)
         val table = listOf(
-            listOf("Date", "Category", "Cash out", "Shop"),
-            listOf("05/01/2025", "Program", "150", "Ever Fresh"),
-            listOf("06/01/2025", "Office rent", "300", ""),
-            listOf("07/01/2025", "Taxi", "50", "")
+            listOf("Date", "Category", "Cash out", "Shop", "Contact"),
+            listOf("05/01/2025", "Program", "150", "Ever Fresh", "Ever Fresh"),
+            listOf("06/01/2025", "Office rent", "300", "", "Landlord"),
+            listOf("07/01/2025", "Taxi", "50", "", "Taxi")
         )
         val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
             questions = mv.mns.ngo.data.MemberForm(listOf(shop)), kindNames = mapOf("taxi" to "Taxi"), matched = mapOf("program" to "@supplies"))
@@ -508,5 +508,42 @@ class FinanceTest {
         assertEquals(Money.parse("40"), first.moneyOut)
         assertEquals(setOf("3", "4"), b.single { it.account == "main" && it.key != "i1" }.ids.toSet())
         assertTrue(b.none { "6" in it.ids })
+    }
+
+    @Test
+    fun importAsksForTheBudgetAndTheContact_andARefundTakesThePaymentsKind() {
+        val camp = Budget("b1", "Camp", from = "2026-01-01")
+        val table = listOf(
+            listOf("Date", "Contact", "Category", "Cash in", "Cash out", "Budget"),
+            listOf("05/01/2026", "Ali", "Inaam", "", "150", "Camp"),
+            listOf("06/01/2026", "Shop", "Food", "", "300", ""),
+            listOf("07/01/2026", "", "Donation", "1000", "", ""),
+            listOf("08/01/2026", "ali", "Refund", "150", "", ""),
+            listOf("09/01/2025", "Shop", "Food", "", "80", "T-shirts 2025"))
+        val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            budgets = listOf(camp), budgetRequired = true)
+        assertEquals(listOf(3, 4), c.problems.map { it.line })
+        assertEquals(R.string.finance_import_problem_budget, c.problems[0].message)
+        assertEquals(listOf("Budget", "2026", "-"), c.problems[0].args)
+        assertEquals(R.string.finance_import_problem_contact, c.problems[1].message)
+        val (prize, refund, old) = c.ready.map { it.entry }
+        assertEquals("@prizes", prize.lines[0].kind)
+        assertEquals(FinanceEntry.REFUND, refund.type)
+        assertEquals("@prizes" to "b1", refund.lines[0].kind to refund.lines[0].budget)
+        // A year without budgets keeps its label.
+        assertEquals("T-shirts 2025", old.lines[0].purpose)
+    }
+
+    @Test
+    fun onlyRecentImportsCanBeUndone_andAnImportKeepsItsTime() {
+        val day = 24L * 60 * 60 * 1000
+        val id = mv.mns.ngo.data.FinanceImports.newId(now = 10 * day)
+        assertEquals(10 * day, mv.mns.ngo.data.FinanceImports.timeOf(id))
+        fun imp(n: String, key: String, at: Long) = FinanceEntry(n, FinanceEntry.IN, "2026-01-01", "main", listOf(EntryLine(100, "@donation")),
+            imported = true, importId = key, recordedBy = "a@x", changedAt = at)
+        // Approved later (changed on day 14): still the import of day 10.
+        val all = listOf(imp("1", id, 14 * day), imp("2", "old1", 2 * day))
+        assertEquals(listOf(id), mv.mns.ngo.data.FinanceImports.undoable(all, now = 13 * day).map { it.key })
+        assertEquals(emptyList<String>(), mv.mns.ngo.data.FinanceImports.undoable(all, now = 14 * day).map { it.key })
     }
 }

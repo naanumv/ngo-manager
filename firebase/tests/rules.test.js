@@ -740,14 +740,17 @@ describe("finance", () => {
     if (approve) await setDoc(doc(db, `organizations/${ORG}/settings/finance`), { accounts: [], approve, notOwn: true });
   });
 
-  it("a contact added by mistake is removed only by those who record money", async () => {
+  it("a contact is removed by those who record money, or approvers undoing an import", async () => {
     await setUp(null);
     await env.withSecurityRulesDisabled(async (c) => {
       await setDoc(doc(c.firestore(), `organizations/${ORG}/contacts/k1`), { name: "Mohamed", ...stamp(member) });
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/contacts/k2`), { name: "Shop", importId: "i1", ...stamp(member) });
     });
-    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/contacts/k1`)));
     await assertFails(deleteDoc(doc(as(stranger), `organizations/${ORG}/contacts/k1`)));
+    // An approver removes only a contact an import added.
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/contacts/k1`)));
     await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/contacts/k1`)));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/contacts/k2`)));
   });
 
   it("only those who may see finance read it, and only those who record add entries, in their own name", async () => {
@@ -1067,6 +1070,9 @@ describe("annual report", () => {
     await assertSucceeds(getDoc(doc(as(member), path)));
     await assertFails(getDoc(doc(as(stranger), path)));
     await assertSucceeds(setDoc(doc(as(treasurer), path), { texts: { s1: "We grew." }, ...stamp(treasurer) }, { merge: true }));
+    // What goes in each section, chosen before filling, saved with the report.
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { "choices.s1": { categories: [{ id: "c1", name: "Education" }], placed: { "a:x": "c1" } }, ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(member), path), { "choices.s1": { placed: {} }, ...stamp(member) }));
     await assertFails(deleteDoc(doc(as(treasurer), path)));
     await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/settings/reportFormat`), { sections: [], ...stamp(treasurer) }));
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/reportFormat`), { sections: [], ...stamp(member) }));

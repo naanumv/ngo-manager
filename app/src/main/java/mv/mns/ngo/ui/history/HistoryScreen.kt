@@ -242,6 +242,7 @@ fun historySentence(entry: HistoryEntry): String {
         "finance.import_undone" -> stringResource(R.string.history_finance_import_undone, who, about, entry.details.firstOrNull().orEmpty())
         "finance.linked" -> stringResource(R.string.history_finance_linked, who, about, entry.details.firstOrNull().orEmpty())
         "finance.contact_removed" -> stringResource(R.string.history_finance_contact_removed, who, about)
+        "finance.contacts_removed" -> stringResource(R.string.history_finance_contacts_removed, who, about)
         "budget.added" -> stringResource(R.string.history_budget_added, who, about)
         "budget.changed" -> stringResource(R.string.history_budget_changed, who, about)
         "budget.moved" -> stringResource(R.string.history_budget_moved, who, about)

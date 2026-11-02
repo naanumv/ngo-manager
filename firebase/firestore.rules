@@ -704,8 +704,9 @@ service cloud.firestore {
         allow read: if can(org, 'finance.view');
         allow create, update: if stamped() && can(org, 'finance.record') && request.resource.data.name is string
           && request.resource.data.name.size() > 0;
-        // One added by mistake (the app offers it only while no entry or request names them).
-        allow delete: if can(org, 'finance.record');
+        // One added by mistake (the app offers it only while no entry or request names them), or added by an
+        // import an approver undoes (undoing an import is for those who approve money).
+        allow delete: if can(org, 'finance.record') || (can(org, 'finance.approve') && resource.data.get('importId', '') != '');
       }
 
       match /auditLog/{entry} {

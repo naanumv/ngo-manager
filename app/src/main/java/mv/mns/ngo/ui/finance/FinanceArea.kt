@@ -228,8 +228,9 @@ fun FinanceArea(
                 onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
                 onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
                 onImport = if ((canSetUp || canRecord) && s.importOn) ({ returnTo = "import"; go(Place.Import) }) else null,
-                // Undoing an import removes approved entries: those who approve money only.
-                onImports = if (canApprove && all.any { it.imported }) ({ returnTo = "imports"; go(Place.Imports()) }) else null,
+                // Undoing an import removes approved entries: those who approve money only, while importing is on, for a few days.
+                onImports = if (canApprove && s.importOn && mv.mns.ngo.data.FinanceImports.undoable(all).isNotEmpty())
+                    ({ returnTo = "imports"; go(Place.Imports()) }) else null,
                 onContacts = if (canRecord) ({ returnTo = "contacts"; go(Place.Contacts) }) else null,
                 onAccount = { returnTo = it; go(Place.Account(it)) },
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
@@ -382,7 +383,10 @@ fun FinanceArea(
             if (bytes == null) { LaunchedEffect(Unit) { go(Place.Home) }; return }
             if (shown.attaching) {
                 BackHandler(enabled = !busy) { go(Place.Shared()) }
-                AttachReceiptPage(all.filter { !it.receipt && it.status != FinanceEntry.REJECTED && it.type != FinanceEntry.TRANSFER }, sv, busy, notice,
+                // Entries a receipt can go with; rejected entries and transfers never.
+                val possible = all.filter { it.status != FinanceEntry.REJECTED && it.type != FinanceEntry.TRANSFER }
+                AttachReceiptPage(possible.filter { !it.receipt }, anyEntries = possible.isNotEmpty(), sv, busy, notice,
+                    onRecordOut = { go(Place.Form(newEntry(FinanceEntry.OUT, s, today, actor, myName), shared = true)) },
                     onAttach = { e ->
                         run(R.string.finance_receipt_attached_done, { source.attachReceipt(orgId, e.id, bytes, actor, entrySummaryText(context, e, sv)) }) {
                             SharedReceipt.done(); returnTo = e.id; entryFrom = null; place = Place.Entry(e.id)
@@ -508,7 +512,9 @@ fun FinanceArea(
         }
         Place.Contacts -> {
             BackHandler { go(Place.Home) }
-            ContactsPage(contacts, all, requests, returnTo, onOpen = { returnTo = it; go(Place.OneContact(it)) }, onBack = { go(Place.Home) })
+            ContactsPage(contacts, all, requests, returnTo, busy, notice, onOpen = { returnTo = it; go(Place.OneContact(it)) },
+                onRemoveUnused = { unused -> run(R.string.finance_contacts_removed, { source.removeContacts(orgId, unused, actor) }) { returnTo = null } },
+                onBack = { go(Place.Home) })
         }
         is Place.OneContact -> {
             val c = contacts.firstOrNull { it.id == shown.id }
@@ -536,7 +542,7 @@ fun FinanceArea(
                 onBack = { go(Place.Home) })
         }
         is Place.Imports -> {
-            val batches = mv.mns.ngo.data.FinanceImports.batches(all)
+            val batches = mv.mns.ngo.data.FinanceImports.undoable(all)
             val undoing = shown.key?.let { k -> batches.firstOrNull { it.key == k } }
             if (undoing == null) {
                 BackHandler(enabled = !busy) { go(Place.Home) }
@@ -546,8 +552,11 @@ fun FinanceArea(
             } else {
                 BackHandler(enabled = !busy) { go(Place.Imports()) }
                 val accountName = sv.account(undoing.account)?.name.orEmpty()
-                UndoImportPage(undoing, sv, busy, notice,
-                    onUndo = { run(R.string.finance_import_undone, { source.undoImport(orgId, undoing, actor, accountName) }) { returnTo = null; place = Place.Imports() } },
+                // The contacts this import added that nothing else names go with it.
+                val rest = all.filter { it.id !in undoing.ids }
+                val added = contacts.filter { it.importId == undoing.key && usesOf(it, rest, requests) == 0 }
+                UndoImportPage(undoing, sv, added.size, busy, notice,
+                    onUndo = { run(R.string.finance_import_undone, { source.undoImport(orgId, undoing, added, actor, accountName) }) { returnTo = null; place = Place.Imports() } },
                     onCancel = { go(Place.Imports()) })
             }
         }
@@ -873,6 +882,10 @@ private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<Finance
         add(ClassicRow.Line("year", stringResource(R.string.finance_this_year,
             amounts(FinanceMath.income(here, listOf(a), "$year-01-01", "$year-12-31")),
             amounts(FinanceMath.spending(here, listOf(a), "$year-01-01", "$year-12-31")))))
+        // Transfers are rightly neither income nor spending, so "money in 0" alone would hide them (owner, 2026-11-02).
+        val moves = mine.filter { it.type == FinanceEntry.TRANSFER && it.status == FinanceEntry.APPROVED && it.date.startsWith(year) }
+        if (moves.isNotEmpty()) add(ClassicRow.Line("moved", stringResource(R.string.finance_moved_between,
+            money(moves.filter { it.toAccount == a.id }.sumOf { it.amount }), money(moves.filter { it.account == a.id }.sumOf { it.amount }))))
         if (a.openingDate.isNotEmpty()) add(ClassicRow.Line("opening", stringResource(R.string.finance_started, money(a.opening), Dates.shown(a.openingDate))))
         add(ClassicRow.Heading("h-entries", pluralStringResource(R.plurals.finance_entries, mine.size, mine.size)))
         mine.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, stringResource(R.string.org_open)) { onEntry(e.id) }) }
@@ -901,14 +914,19 @@ private fun SharedReceiptPage(onOut: () -> Unit, onIn: () -> Unit, onAttach: () 
 
 /** Entries without a receipt, newest first, to attach the shared one to. */
 @Composable
-private fun AttachReceiptPage(entries: List<FinanceEntry>, s: FinanceSettings, busy: Boolean, notice: Notice?, onAttach: (FinanceEntry) -> Unit, onBack: () -> Unit) {
+private fun AttachReceiptPage(entries: List<FinanceEntry>, anyEntries: Boolean, s: FinanceSettings, busy: Boolean, notice: Notice?,
+                              onRecordOut: () -> Unit, onAttach: (FinanceEntry) -> Unit, onBack: () -> Unit) {
     val choose = stringResource(R.string.choice_choose)
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
-        if (entries.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_shared_none)))
+        // No entry to attach to is not the same as every entry having a receipt (owner, 2026-11-02): say which, and offer to record one.
+        if (entries.isEmpty()) {
+            add(ClassicRow.Line("none", stringResource(if (anyEntries) R.string.finance_shared_none else R.string.finance_shared_no_entries)))
+            add(ClassicRow.Action("record-out", stringResource(R.string.finance_shared_record_instead), ClassicRow.FILLED, onClick = onRecordOut))
+        }
         FinanceMath.sorted(entries).take(100).forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, choose) { if (!busy) onAttach(e) }) }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
