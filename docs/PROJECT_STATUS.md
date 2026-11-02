@@ -968,13 +968,16 @@ Working name "NGO Manager"; the final visible name is still open.
        "Remove, made by mistake" on waiting entries (canRemove includes approvers for everything, so a
        wrong APPROVED entry can be removed): show it to approvers only on approved entries.
      - Export as Excel, the audit pack and "Read, copy or share this list" are offered to everyone who sees
-       finance (approvers too). Owner: only those who record money. Proposal: a permission "Export and
-       share finance" included in Record money (levels), which an organisation may also give alone (an
-       auditor); approvers get it only if given.
+       finance (approvers too). Agreed (owner, 2026-11-02): a permission "Export and share finance"
+       included in Record money (levels), which an organisation may also give alone (an auditor);
+       approvers get it only if given.
      - Opening an entry from a list feels a moment slow (to measure; the data is already on the phone).
-     - The donation account shows -2,000.00 because its opening balance is 0 and 2,000 is held by the
-       bank: explained; the owner corrects the opening balance to the bank's full balance. Smarter: when
-       held is more than the opening balance, the account form says so before saving.
+     - The donation account shows -2,000.00: opened recently, so its opening balance is 0 on its opening
+       date and its whole history will be imported (owner, 2026-11-02: correct way for a new account;
+       the first deposit, which covers the 2,000 the bank holds, makes it right). Smarter: while an
+       account's balance is below what the bank holds, its page says why in one line ("The bank holds
+       2,000.00; record or import the deposits since <opening date>") instead of a bare minus. An entry
+       dated before an account's opening date is not counted: the import should say so for such rows.
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
