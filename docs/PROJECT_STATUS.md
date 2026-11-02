@@ -950,6 +950,31 @@ Working name "NGO Manager"; the final visible name is still open.
        their record; several members, or a member and a contact: chosen on the row, never guessed).
      - Share a receipt into the app (from the bank app or photos): Money out, Money in, or attach to an
        entry without a receipt (agreed for later 2026-10-31; owner asked about it 2026-11-02).
+     From the owner's test of 116 as an approver (2026-11-02):
+     - Shortcuts from Home go straight there and Back returns straight to Home: "Waiting for approval"
+       (finance) opens the waiting entries themselves (not Finance home); a meeting under Live now /
+       Coming up / Latest opens the meeting and Back goes to Home (today Back walks meetings -> group ->
+       groups -> Home). Same rule for every Home item, now and in future modules.
+     - The entries filter is seven drop-downs at the top, which confuses: make it like the members
+       filter: one "Filter: <what it shows>" button opening a filter page (time, account, type, kind,
+       who, approval, budget, each said plainly), with quick choices ("Waiting for approval", "This
+       month", "Not linked to a budget"); nothing removed.
+     - The totals line said "In: 0.00. Out: 0.00." for 2 waiting entries (totals count approved money
+       only): say the listed entries' own totals, and "waiting, not counted yet" when they wait.
+     - Approver's choices on a waiting entry, clearer: "Approve"; "Send back for correction" (with what
+       to correct; the recorder hears it, changes the entry, and it waits again: works today under the
+       name "Not approve"); "Reject" (it should not be in the books: stays in the history and the
+       entry's record as rejected, never counts, leaves the waiting lists). Today an approver also sees
+       "Remove, made by mistake" on waiting entries (canRemove includes approvers for everything, so a
+       wrong APPROVED entry can be removed): show it to approvers only on approved entries.
+     - Export as Excel, the audit pack and "Read, copy or share this list" are offered to everyone who sees
+       finance (approvers too). Owner: only those who record money. Proposal: a permission "Export and
+       share finance" included in Record money (levels), which an organisation may also give alone (an
+       auditor); approvers get it only if given.
+     - Opening an entry from a list feels a moment slow (to measure; the data is already on the phone).
+     - The donation account shows -2,000.00 because its opening balance is 0 and 2,000 is held by the
+       bank: explained; the owner corrects the opening balance to the bank's full balance. Smarter: when
+       held is more than the opening balance, the account form says so before saving.
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
