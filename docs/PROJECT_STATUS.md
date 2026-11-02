@@ -1227,6 +1227,11 @@ Working name "NGO Manager"; the final visible name is still open.
        and budget of the payment it gives back (same contact, same amount when there is one).
      - Shared image, Attach to an entry with nothing to attach to: says so and offers Record money out with the image.
      - An account's page: "Moved in from your other accounts: X. Moved out: Y." when there are transfers this year.
+     Noted (owner, 2026-11-02, after build 124), not built:
+       - Bank roles: "Decided at" is typed words today; link it to the meeting's recorded decision instead (choose the
+         meeting, then its decision), as budgets do with their deciding meeting.
+       - Import "Inaam" read as Prizes (built in 124): owner asks whether the app should read a misspelt old category at
+         all, or leave it to the "Old categories" matching page (chosen once, remembered). To decide with him.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
