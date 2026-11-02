@@ -313,8 +313,8 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
                 }
                 is Filled.NotAllowed -> StatusText(stringResource(R.string.reports_fill_not_allowed, stringResource(filled.who)), isError = false, paragraph)
                 Filled.Loading -> StatusText(stringResource(R.string.working), isError = false, paragraph)
-                Filled.Written -> if (s.kind != ReportKind.WRITTEN && s.kind != ReportKind.APPROVAL)
-                    Text(stringResource(R.string.reports_fill_later), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                // Written by people: nothing to fill.
+                Filled.Written -> Unit
             }
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -488,8 +488,9 @@ private fun rememberFillData(membership: Membership): FillData {
 /** The words the app offers for a section of [kind] in [year]. */
 @Composable
 private fun fillFor(kind: String, year: String, membership: Membership, d: FillData, loaded: Filled): Filled = when (kind) {
-    // Read once when the section opens (meetings, committees).
-    ReportKind.MEETINGS, ReportKind.COMMITTEE -> loaded
+    // Read once when the section opens (meetings, members, committees, approval).
+    ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL -> loaded
+    ReportKind.MEMBERS -> if (!membership.can(Permission.ViewPeople.id)) Filled.NotAllowed(R.string.perm_people_view_title) else loaded
     ReportKind.ORGANISATION -> Filled.Ready(listOf(stringResource(R.string.reports_fill_organisation, membership.name.orEmpty(), year)))
     ReportKind.ACTIVITIES -> when {
         !membership.can(Permission.ViewActivities.id) -> Filled.NotAllowed(R.string.perm_activities_view_title)
@@ -528,12 +529,19 @@ private fun fillFor(kind: String, year: String, membership: Membership, d: FillD
 @Composable
 private fun loadedFill(kind: String, year: String, orgId: String): Filled {
     val context = LocalContext.current
-    val state = androidx.compose.runtime.produceState<Filled>(initialValue = if (kind == ReportKind.MEETINGS || kind == ReportKind.COMMITTEE) Filled.Loading else Filled.Written, kind, year) {
+    val reads = kind in setOf(ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.MEMBERS, ReportKind.APPROVAL)
+    val state = androidx.compose.runtime.produceState<Filled>(initialValue = if (reads) Filled.Loading else Filled.Written, kind, year) {
         val source = mv.mns.ngo.data.ReportFillSource()
+        val people = mv.mns.ngo.data.ReportPeopleSource()
+        // Office holders are readable by everyone in the organisation; a failure only leaves them out.
+        suspend fun holders() = runCatching { people.officeHolders(orgId) }.getOrNull()
         value = runCatching {
             when (kind) {
                 ReportKind.MEETINGS -> Filled.Ready(meetingLines(context, source.meetings(orgId, year)))
-                ReportKind.COMMITTEE -> Filled.Ready(committeeLines(context, source.groups(orgId), year))
+                ReportKind.COMMITTEE -> Filled.Ready(holderLines(context, holders(), year) + committeeLines(context, source.groups(orgId), year))
+                ReportKind.MEMBERS -> Filled.Ready(memberLines(context, people.changes(orgId, year)))
+                ReportKind.APPROVAL -> Filled.Ready(approvalLines(context,
+                    (source.meetings(orgId, year) + source.meetings(orgId, (year.toInt() + 1).toString())).flatMap { it.meetings }, year, holders()))
                 else -> Filled.Written
             }
         }.getOrElse { Filled.Ready(emptyList()) }
@@ -581,3 +589,43 @@ internal fun committeeLines(context: android.content.Context, groups: List<mv.mn
             .map { p -> context.getString(R.string.reports_fill_served_until, mv.mns.ngo.ui.Dates.shown(p.to), positionName(p.position)?.let { "${p.name} ($it)" } ?: p.name) }
         listOf(g.name + ": " + now.joinToString(", ").ifBlank { context.getString(R.string.reports_fill_nobody) }) + left.map { "• $it" }
     }
+
+/** "Joined in 2026: 12 members: ..." and "Left: 3: Ali (Resigned), ...", and the members now. */
+internal fun memberLines(context: android.content.Context, c: mv.mns.ngo.data.MemberChanges): List<String> = buildList {
+    add(context.resources.getQuantityString(R.plurals.reports_fill_joined, c.joined.size, c.joined.size) +
+        (if (c.joined.isNotEmpty()) ": " + c.joined.joinToString(", ") else "") + ".")
+    add(context.resources.getQuantityString(R.plurals.reports_fill_left, c.left.size, c.left.size) +
+        (if (c.left.isNotEmpty()) ": " + c.left.joinToString(", ") { (name, why) -> if (why.isNullOrBlank()) name else "$name (${reasonWords(context, why)})" } else "") + ".")
+    add(context.resources.getQuantityString(R.plurals.reports_fill_members_now, c.now, c.now))
+}
+
+/** Ready-made reasons for leaving in words; the organisation's own reasons are already words. */
+private fun reasonWords(context: android.content.Context, reason: String): String = when (reason) {
+    "@resigned" -> context.getString(R.string.reason_resigned)
+    "@removed" -> context.getString(R.string.reason_removed)
+    "@suspended" -> context.getString(R.string.reason_suspended)
+    "@died" -> context.getString(R.string.reason_died)
+    else -> reason
+}
+
+/** The organisation's office holders now ("President: Aminath Ali"), and who left a position during the year. */
+internal fun holderLines(context: android.content.Context, h: mv.mns.ngo.data.OfficeHolders?, year: String): List<String> {
+    if (h == null || (h.now.isEmpty() && h.past.none { it.to.startsWith(year) })) return emptyList()
+    return listOf(context.getString(R.string.reports_fill_office_holders) + " " + h.now.joinToString(", ") { "${it.position}: ${it.name}" } + ".") +
+        h.past.filter { it.to.startsWith(year) }.map { p ->
+            "• " + context.getString(R.string.reports_fill_served_until, mv.mns.ngo.ui.Dates.shown(p.to), "${p.name} (${p.position})")
+        }
+}
+
+/**
+ * Approval: the annual general meeting held after the year (or in it) that may approve the report, then a
+ * signature line for each office holder. With no such meeting yet, a line to complete after it.
+ */
+internal fun approvalLines(context: android.content.Context, meetings: List<mv.mns.ngo.data.Meeting>, year: String, h: mv.mns.ngo.data.OfficeHolders?): List<String> {
+    val agm = meetings.filter { it.kind == mv.mns.ngo.data.Meeting.ANNUAL && it.date > "$year-12-31" }.minByOrNull { it.date }
+    return buildList {
+        add(if (agm == null) context.getString(R.string.reports_fill_approval_pending)
+            else context.getString(R.string.reports_fill_approved_at, mv.mns.ngo.ui.Dates.shown(agm.date), agm.present.size))
+        h?.now?.forEach { add("______________________  ${it.name}, ${it.position}") }
+    }
+}

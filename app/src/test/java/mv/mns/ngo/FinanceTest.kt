@@ -461,4 +461,29 @@ class FinanceTest {
         val newOne = check(mapOf("aminath ali" to mv.mns.ngo.data.FinanceImport.NEW_PERSON))
         assertTrue(newOne.ready.all { it.newContact && it.member.isEmpty() })
     }
+
+    @Test
+    fun transfersBetweenOwnAccountsAreImportedAsTransfers() {
+        val main = FinanceAccount("main", "Main account")
+        val donations = FinanceAccount("don", "Donation account", number = "7730000000017")
+        val cash = FinanceAccount("cash", "Cash", cash = true)
+        val table = listOf(
+            listOf("Date", "Remark", "Category", "Cash in", "Cash out", "Other account"),
+            listOf("05/01/2025", "To donations", "Transfer", "", "1000", "Donation account"),
+            listOf("06/01/2025", "From donations", "Transfer", "500", "", "7730000000017"),
+            listOf("07/01/2025", "ATM", "ATM", "", "200", ""),
+            listOf("08/01/2025", "Unknown", "Transfer", "", "50", "Another bank"))
+        val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            accounts = listOf(main, donations, cash))
+        assertEquals(listOf(2, 3, 4), c.ready.map { it.line })
+        assertTrue(c.ready.all { it.entry.type == FinanceEntry.TRANSFER })
+        assertEquals("main" to "don", c.ready[0].entry.account to c.ready[0].entry.toAccount)
+        assertEquals("don" to "main", c.ready[1].entry.account to c.ready[1].entry.toAccount)
+        assertEquals("main" to "cash", c.ready[2].entry.account to c.ready[2].entry.toAccount)
+        assertEquals(listOf(5), c.problems.map { it.line })
+        // The same transfer from the other account's statement is already in the books.
+        val again = mv.mns.ngo.data.FinanceImport.check(listOf(table[0], listOf("05/01/2025", "From main", "Transfer", "1000", "", "Main account")),
+            "don", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", accounts = listOf(main, donations, cash), existing = c.ready.map { it.entry })
+        assertEquals(listOf(2), again.duplicates)
+    }
 }

@@ -2053,7 +2053,7 @@
     <string name="finance_import_on">ލިޔުންތައް އިމްޕޯޓްކުރުމުގެ ފުރުޞަތު ދިނުން</string>
     <string name="finance_import_on_help">ފައިސާ ލިޔުއްވާ ބޭފުޅުންނަށް ފައިނޭންސްގައި "ލިޔުންތައް އިމްޕޯޓްކުރުން" އިތުރުކުރޭ. މިއީ އެޕުގެ ކުރިން ލިޔެފައިވާ ލިޔުންތަކަށް، މިސާލަކަށް ކުރީގެ ކޭޝް ބުކެއް.</string>
     <string name="finance_import_intro">އެޕުގެ ކުރިން ލިޔެފައިވާ ލިޔުންތައް އިތުރުކުރައްވާ، މިސާލަކަށް ކުރީގެ ކޭޝް ބުކެއް. ޓޭބަލް ޗެކްކޮށް "އިމްޕޯޓް" އަށް ފިއްތަވާހާ ހިނދަކު އެއްވެސް އެއްޗެއް ސޭވެއް ނުކުރެވޭނެ.</string>
-    <string name="finance_import_columns">ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް: Date، އޭގެ ފަހުން Cash in ނުވަތަ Cash out، ނުވަތަ ދެކޮޅުވެސް. ބޭނުންފުޅުނަމަ، Remark، Contact، Category، Mode (Cash ލިޔުއްވައިފިނަމަ ރޯ ވަންނާނީ ނަގުދު ފައިސާގެ އެކައުންޓަށް)، Budget (ބަޖެޓެއްގެ ނަން ލިޔުއްވައިފިނަމަ ލިޔުން އެ ބަޖެޓާ ގުޅޭނެ) އަދި Reference. ކޮލަމްގެ ނަންތަކުގެ މަތީގައި ސުރުޚީގެ ލައިންތައް ހުރުމަކީ މައްސަލައެއް ނޫން.</string>
+    <string name="finance_import_columns">ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް: Date، އޭގެ ފަހުން Cash in ނުވަތަ Cash out، ނުވަތަ ދެކޮޅުވެސް. ބޭނުންފުޅުނަމަ، Remark، Contact، Category، Mode (Cash ލިޔުއްވައިފިނަމަ ރޯ ވަންނާނީ ނަގުދު ފައިސާގެ އެކައުންޓަށް)، Budget (ބަޖެޓެއްގެ ނަން ލިޔުއްވައިފިނަމަ ލިޔުން އެ ބަޖެޓާ ގުޅޭނެ) އަދި Reference. ކޮލަމްގެ ނަންތަކުގެ މަތީގައި ސުރުޚީގެ ލައިންތައް ހުރުމަކީ މައްސަލައެއް ނޫން. އަމިއްލަ އެކައުންޓުތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރުން (ނުވަތަ ބޭންކުން ނަގުދު ނެގުން): Category ގައި Transfer (ނުވަތަ ATM)، އަދި Other account ގައި އަނެއް އެކައުންޓުގެ ނަން.</string>
     <string name="finance_import_rows">ކޮންމެ ލިޔުމަކަށް އެއް ރޯ. ތާރީޚު ލިޔުއްވާނީ 20/10/2026 ފަދައިން. އިމްޕޯޓްކުރާ ލިޔުންތައް ކުރީގެ ރެކޯޑުތަކަށްވާތީ، ތަސްދީޤުކުރެވިފައިވާ ގޮތަށް ގުނޭނެ.</string>
     <string name="finance_account_open_label">މި އެކައުންޓަށް</string>
     <string name="finance_budget_plan_how">ރާވާފައިވާ ގޮތް</string>
@@ -2344,7 +2344,6 @@
     <string name="reports_fill_nothing">މި އަހަރަށް މި ބަޔަށް އެޕުގައި އެއްވެސް އެއްޗެއް ނެތް.</string>
     <string name="reports_filled">ތިރީގައި ފުރިއްޖެ. ސޭވްކުރުމުގެ ކުރިން ކިޔައި ބޭނުންވާ ބަދަލު ގެންނަވާ.</string>
     <string name="reports_fill_not_allowed">މި ބައި އެޕުން ފުރެވޭނީ %1$s ހުރި ފަރާތަކަށް. ތިބާއަށް ލިޔެވިދާނެ.</string>
-    <string name="reports_fill_later">ފަހުގެ ވަރޝަނެއްގައި މި ބައި އެޕުން ފުރޭނެ. މިހާރު ލިޔުއްވާ.</string>
     <string name="reports_words">ބައިގެ ލިޔުން</string>
     <string name="reports_words_help">ޕެރެގްރާފްތަކުގެ މެދުގައި ހުސް ލައިނެއް ދޫކުރައްވާ.</string>
     <string name="reports_done_check">މި ބައި ނިމިއްޖެ</string>
@@ -2418,4 +2417,20 @@
     <string name="finance_import_who_is">%1$s އަކީ</string>
     <string name="finance_import_who_unlinked">ނުހޮވާ (އެއްވެސް މީހަކާ ނުގުޅޭ)</string>
     <string name="finance_import_who_new">އާ މީހެއް (އާ ކޮންޓެކްޓެއް)</string>
+    <string name="reports_fill_office_holders">ވަޒީފާ އަދާކުރާ ފަރާތްތައް:</string>
+    <string name="reports_fill_approval_pending">އަހަރީ ޢާއްމު ޖަލްސާގައި ފާސްކުރަން ހުރި (ޖަލްސާއަށް ފަހު މި ބައި ފުރުއްވާ).</string>
+    <string name="reports_fill_approved_at">%1$s ގައި ބޭއްވުނު އަހަރީ ޢާއްމު ޖަލްސާގައި ފާސްކުރެވުނު، %2$d މެމްބަރުން ހާޒިރުވެ.</string>
+    <plurals name="reports_fill_joined">
+        <item quantity="one">އަހަރު ތެރޭގައި ވަނީ: %d މެމްބަރު</item>
+        <item quantity="other">އަހަރު ތެރޭގައި ވަނީ: %d މެމްބަރުން</item>
+    </plurals>
+    <plurals name="reports_fill_left">
+        <item quantity="one">އަހަރު ތެރޭގައި ދޫކޮށްލީ: %d މެމްބަރު</item>
+        <item quantity="other">އަހަރު ތެރޭގައި ދޫކޮށްލީ: %d މެމްބަރުން</item>
+    </plurals>
+    <plurals name="reports_fill_members_now">
+        <item quantity="one">މިހާރު މެމްބަރުން: %d.</item>
+        <item quantity="other">މިހާރު މެމްބަރުން: %d.</item>
+    </plurals>
+    <string name="finance_import_problem_transfer">%1$s: %2$s އަކީ ތިޔަ ޖަމްޢިއްޔާގެ އަނެއް އެކައުންޓެއް ނޫން. އަމިއްލަ އެކައުންޓުތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރުމަށް އަނެއް އެކައުންޓުގެ ނަން ނުވަތަ ނަންބަރު ބޭނުންވޭ.</string>
 </resources>

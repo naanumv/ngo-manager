@@ -53,7 +53,7 @@ object FinanceImport {
     )
 
     /** What a column can be matched to on the page (the names it is read by). */
-    val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Reference")
+    val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Reference", "Other account")
 
     private val DATE = listOf("date", "day")
     private val IN = listOf("cash in", "in", "credit", "money in", "received", "income")
@@ -64,6 +64,16 @@ object FinanceImport {
     private val REFERENCE = listOf("reference", "ref", "ref no", "reference number")
     private val MODE = listOf("mode", "payment mode", "method", "paid by", "how paid")
     private val BUDGET = listOf("budget", "event", "project", "event or project")
+    /** The organisation's other account in a transfer between its own accounts (its name or number). */
+    private val OTHER_ACCOUNT = listOf("other account", "to account", "from account", "to or from account", "to/from account", "account to", "transfer account")
+    /**
+     * Categories that mean money moved between the organisation's own accounts, which is neither
+     * income nor spending (owner, 2026-11-02; the old cash book counted one as an expense). Taking
+     * cash out of the bank goes to the cash account without naming it.
+     */
+    private val TRANSFER = setOf("transfer", "transfers", "own transfer", "internal transfer", "transfer between accounts", "transfer between own accounts")
+    private val TO_CASH = setOf("atm", "atm withdrawal", "cash withdrawal", "withdrawal to cash")
+
     /** Columns cash-book exports have that the app works out or keeps itself: left out without asking. */
     private val NOT_NEEDED = listOf("balance", "running balance", "entry by", "entered by", "recorded by", "no", "no.", "#", "serial", "sl")
 
@@ -141,9 +151,10 @@ object FinanceImport {
         val reference = column(REFERENCE)
         val mode = column(MODE)
         val budget = column(BUDGET)
+        val other = column(OTHER_ACCOUNT)
         val asked = MemberImport.byDependency(questions).map { it to column(listOf(it.label.trim().lowercase(Locale.ROOT))) }.filter { it.second >= 0 }
         // Columns read by nothing: listed, so the person matches them (never guessed) or leaves them out.
-        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + NOT_NEEDED).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
+        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
         val unknownColumns = table.getOrNull(start).orEmpty().map { it.trim() }
             .filter { it.isNotEmpty() && it.lowercase(Locale.ROOT) !in known && columns[it.lowercase(Locale.ROOT)] == null }
         val missing = listOfNotNull("Date".takeIf { date < 0 }, "Cash in / Cash out".takeIf { money < 0 && spent < 0 })
@@ -159,7 +170,13 @@ object FinanceImport {
         val byName = contacts.groupBy { it.name.trim().lowercase(Locale.ROOT) }
         val membersByName = members.groupBy { it.name.trim().lowercase(Locale.ROOT) }
         val beforeStart = mutableListOf<Int>()
-        fun same(e: FinanceEntry) = "${e.account}|${e.date}|${e.amount}|${e.note.trim().lowercase(Locale.ROOT)}"
+        // A transfer is the same one whichever account's statement it comes from (both may be imported).
+        fun same(e: FinanceEntry) = if (e.type == FinanceEntry.TRANSFER) "t|${listOf(e.account, e.toAccount).sorted()}|${e.date}|${e.amount}"
+            else "${e.account}|${e.date}|${e.amount}|${e.note.trim().lowercase(Locale.ROOT)}"
+        // The account a transfer row names: by its name, or a number the account has.
+        fun accountNamed(words: String): FinanceAccount? = words.trim().lowercase(Locale.ROOT).takeIf { it.isNotEmpty() }?.let { w ->
+            accounts.firstOrNull { it.name.trim().lowercase(Locale.ROOT) == w } ?: accounts.firstOrNull { it.number.isNotBlank() && w.contains(it.number.trim()) }
+        }
         val inBooks = existing.map { same(it) }.toSet()
         table.drop(start + 1).forEachIndexed { index, cells ->
             val line = start + index + 2
@@ -192,6 +209,28 @@ object FinanceImport {
                 return@forEachIndexed
             }
             val category = cell(kind).lowercase(Locale.ROOT)
+            // Money moved between the organisation's own accounts: a transfer, never income or spending.
+            if (category in TRANSFER || category in TO_CASH) {
+                val otherAccount = if (category in TO_CASH && cell(other).isBlank()) accounts.firstOrNull { it.cash && it.id != account }
+                    else accountNamed(cell(other))
+                if (otherAccount == null || otherAccount.id == account) {
+                    problems += ImportProblem(line, R.string.finance_import_problem_transfer,
+                        listOf(columnName(other).ifBlank { "Other account" }, cell(other).ifBlank { "-" }))
+                    return@forEachIndexed
+                }
+                // Out of this account: to the other one; into this account: from the other one.
+                val (from, to) = if (outAmount > 0) account to otherAccount.id else otherAccount.id to account
+                val moved = FinanceEntry(id = "", type = FinanceEntry.TRANSFER, date = day, account = from, lines = listOf(EntryLine(if (outAmount > 0) outAmount else inAmount)),
+                    toAccount = to, reference = cell(reference), note = text,
+                    status = FinanceEntry.APPROVED, recordedBy = actor.email, recordedByName = actorName, imported = true)
+                val startOf = accounts.firstOrNull { it.id == account }?.openingDate.orEmpty()
+                when {
+                    startOf.isNotEmpty() && day < startOf -> beforeStart += line
+                    same(moved) in inBooks -> duplicates += line
+                    else -> ready += Row(line, moved)
+                }
+                return@forEachIndexed
+            }
             val refund = category == "refund" || category == "refunded"
             val type = when {
                 refund -> FinanceEntry.REFUND

@@ -4,7 +4,9 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
 
@@ -33,7 +35,7 @@ object ReportKind {
     const val ACTIVITIES = "activities"
     /** Meetings held in the year by each committee and team: date, attendance, decisions (fills, from Meetings). */
     const val MEETINGS = "meetings"
-    /** Members who joined and left (written for now). */
+    /** Members who joined and left in the year, with why they left (fills, from the membership history). */
     const val MEMBERS = "members"
     /** The committees and teams, who serves in which position, and the changes in the year (fills, from Groups). */
     const val COMMITTEE = "committee"
@@ -41,12 +43,12 @@ object ReportKind {
     const val FINANCE = "finance"
     /** Next year's plans with their budgets and quarters (fills, from Finance budgets). */
     const val PLANS = "plans"
-    /** Approval at the general meeting and signatures (written). */
+    /** Approval at the annual general meeting, and signature lines for the office holders (fills). */
     const val APPROVAL = "approval"
 
     val ALL = listOf(WRITTEN, ORGANISATION, ACTIVITIES, MEETINGS, MEMBERS, COMMITTEE, FINANCE, PLANS, APPROVAL)
     /** Kinds the app can fill today. */
-    val FILLS = setOf(ORGANISATION, ACTIVITIES, MEETINGS, COMMITTEE, FINANCE, PLANS)
+    val FILLS = setOf(ORGANISATION, ACTIVITIES, MEETINGS, MEMBERS, COMMITTEE, FINANCE, PLANS, APPROVAL)
 }
 
 /** The organisation's report format: its sections, in order. */
@@ -190,4 +192,27 @@ class ReportFillSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                 if (own == null) shared.filter { it.groupId == g.id }.sortedBy { it.date } else emptyList())
         }.filter { it.meetings.isNotEmpty() || it.shared.isNotEmpty() }
     }
+}
+
+/** Members who joined (or came back) and who left in a year, by name, with the reason someone left. */
+data class MemberChanges(val joined: List<String>, val left: List<Pair<String, String?>>, val now: Int)
+
+/** One-time reads of the members register and office holders for the report. */
+class ReportPeopleSource(private val people: PeopleSource = PeopleSource(), private val holders: OfficeHoldersSource = OfficeHoldersSource()) {
+
+    /** From each member's membership history (one read each, for those who may see members' details). */
+    suspend fun changes(orgId: String, year: String): MemberChanges = kotlinx.coroutines.coroutineScope {
+        val everyone = people.watchList(orgId).first().getOrThrow()
+        val histories = everyone.chunked(20).flatMap { chunk ->
+            chunk.map { p -> async { p to people.details(orgId, p).getOrNull()?.history.orEmpty() } }.map { it.await() }
+        }
+        fun inYear(e: MembershipEvent) = e.at?.let { java.text.SimpleDateFormat("yyyy", java.util.Locale.ROOT).format(it) } == year
+        MemberChanges(
+            joined = histories.filter { (_, h) -> h.any { inYear(it) && it.change in setOf("joined", "rejoined", "imported") } }.map { it.first.name }.sorted(),
+            left = histories.mapNotNull { (p, h) -> h.firstOrNull { inYear(it) && it.change == "left" }?.let { p.name to (it.reason ?: p.leftReason) } }
+                .sortedBy { it.first },
+            now = everyone.count { it.current })
+    }
+
+    suspend fun officeHolders(orgId: String): OfficeHolders = holders.watchAll(orgId).first().getOrThrow()
 }

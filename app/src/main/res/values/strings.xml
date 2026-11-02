@@ -2054,7 +2054,7 @@
     <string name="finance_import_on">Allow importing entries</string>
     <string name="finance_import_on_help">Adds Import entries to Finance for those who record money, for entries kept before the app, such as an old cash book.</string>
     <string name="finance_import_intro">Add entries kept before the app, such as an old cash book. Nothing is saved until you check the table and press Import.</string>
-    <string name="finance_import_columns">The first row holds the column names: Date, then Cash in or Cash out, or both. If you want, also Remark, Contact, Category, Mode (Cash puts the row in the cash account), Budget (a budget\'s name links the entry to it) and Reference. Title lines above the column names are fine.</string>
+    <string name="finance_import_columns">The first row holds the column names: Date, then Cash in or Cash out, or both. If you want, also Remark, Contact, Category, Mode (Cash puts the row in the cash account), Budget (a budget\'s name links the entry to it) and Reference. Title lines above the column names are fine. A transfer between your own accounts (or cash taken from the bank): Category Transfer (or ATM), and the other account's name in Other account.</string>
     <string name="finance_import_rows">One row per entry. Dates like 20/10/2026. Imported entries count as approved, because they are past records.</string>
     <string name="finance_account_open_label">Into the account</string>
     <string name="finance_budget_plan_how">How it is planned</string>
@@ -2345,7 +2345,6 @@
     <string name="reports_fill_nothing">The app has nothing for this section in this year.</string>
     <string name="reports_filled">Filled in below. Read it and change any words before saving.</string>
     <string name="reports_fill_not_allowed">The app can fill this section for someone who has %1$s. You can still write it.</string>
-    <string name="reports_fill_later">The app will fill this section in a later version. Write it for now.</string>
     <string name="reports_words">The section\'s words</string>
     <string name="reports_words_help">Leave an empty line between paragraphs.</string>
     <string name="reports_done_check">This section is done</string>
@@ -2419,4 +2418,20 @@
     <string name="finance_import_who_is">%1$s is</string>
     <string name="finance_import_who_unlinked">Not chosen (linked to nobody)</string>
     <string name="finance_import_who_new">Someone new (a new contact)</string>
+    <string name="reports_fill_office_holders">Office holders:</string>
+    <string name="reports_fill_approval_pending">To be approved at the annual general meeting (fill this in after the meeting).</string>
+    <string name="reports_fill_approved_at">Approved at the annual general meeting held on %1$s, with %2$d members present.</string>
+    <plurals name="reports_fill_joined">
+        <item quantity="one">Joined during the year: %d member</item>
+        <item quantity="other">Joined during the year: %d members</item>
+    </plurals>
+    <plurals name="reports_fill_left">
+        <item quantity="one">Left during the year: %d member</item>
+        <item quantity="other">Left during the year: %d members</item>
+    </plurals>
+    <plurals name="reports_fill_members_now">
+        <item quantity="one">Members now: %d.</item>
+        <item quantity="other">Members now: %d.</item>
+    </plurals>
+    <string name="finance_import_problem_transfer">%1$s: %2$s is not one of your other accounts. A transfer between your own accounts needs the other account\'s name or number.</string>
 </resources>
