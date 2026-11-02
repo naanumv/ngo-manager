@@ -1023,6 +1023,17 @@ Working name "NGO Manager"; the final visible name is still open.
        opening a payment from a request, now return where they came from.
      Still to measure on the phone: the moment's wait opening an entry (nothing in the code reads the
        database there).
+     Agreed with the owner (2026-11-02, testing 118), for the next build:
+     - Sent back for correction: the person who recorded it is notified (as now); everyone with Record money
+       sees "Sent back for correction: N" in Waiting for you on Home (opens those entries) and may correct
+       them (as now). Rejected ones need no action, so they are not in Waiting for you.
+     - Who sees what is not approved: entries waiting, sent back or rejected are seen only by those who
+       record money, approve money or set up finance. Everyone else who sees finance (See finance only,
+       for example members or an auditor) sees approved entries only, and no "after what is waiting"
+       figures. To be enforced by the database rules too (read of a non-approved entry needs
+       finance.record / finance.approve / finance.setup), so those viewers' list asks the database for
+       approved entries only (a query must match the rules); rules tests for both sides. Their own
+       requests for money stay visible to those who asked.
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
