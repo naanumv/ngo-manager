@@ -278,6 +278,14 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun annualReportActivitiesChoices() = assertNoReadingGroups {
+        val c = mv.mns.ngo.data.SectionChoices(categories = listOf(mv.mns.ngo.data.ReportCategory("c1", "Rights and a long category name that wraps")))
+            .place(listOf("a:a1"), "c1")
+        mv.mns.ngo.ui.reports.ChooseActivities("2026", c, listOf(activity, activity.copy(id = "a2", date = "2026-10-05")), listOf("Education"),
+            save = { mv.mns.ngo.data.ActionResult.Done }, onBack = {})
+    }
+
+    @Test
     fun changesWaitingForApproval() = assertNoReadingGroups {
         mv.mns.ngo.ui.members.RequestsScreen(form,
             listOf(Triple(mv.mns.ngo.data.ChangeRequest("r", "p1", "Aminath", "a@b.mv", mapOf("born" to "2000-01-02"), "waiting", null),

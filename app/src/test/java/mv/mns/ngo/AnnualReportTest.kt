@@ -117,4 +117,42 @@ class AnnualReportTest {
         assertEquals(Money.parse("26974"), st.spent)
         assertEquals(st.opening + st.received - st.spent, st.closing)
     }
+
+    private fun act(id: String, date: String, kind: String = "@workshop", involvement: String = "held", partner: String? = null, series: String = "") =
+        mv.mns.ngo.data.Activity(id, date, kind, involvement, partners = listOfNotNull(partner), series = series)
+
+    @Test
+    fun aSeriesIsOneItemAndItemsGoByDate() {
+        val items = mv.mns.ngo.data.ActivitySort.items(listOf(act("b", "2026-03-01"), act("s1", "2026-02-01", series = "Braille class"),
+            act("s2", "2026-04-01", series = "braille class "), act("a", "2026-01-05")))
+        assertEquals(listOf("a:a", "s:braille class", "a:b"), items.map { it.key })
+        assertEquals(2, items[1].activities.size)
+    }
+
+    @Test
+    fun sortingSuggestsMovesSimilarOnesAndKeepsTheChoices() {
+        val items = mv.mns.ngo.data.ActivitySort.items(listOf(act("1", "2026-01-01", "@meeting", "attended", "Ministry"),
+            act("2", "2026-02-01", "@meeting", "attended", "Ministry"), act("3", "2026-03-01", "@meeting", "attended", "Council"),
+            act("4", "2026-04-01")))
+        val rights = mv.mns.ngo.data.ReportCategory("c1", "Rights")
+        var c = mv.mns.ngo.data.SectionChoices(categories = listOf(rights)).place(listOf("a:1"), "c1")
+        // Similar: same kind, involvement and partner, not sorted yet.
+        assertEquals(listOf("a:2"), mv.mns.ngo.data.ActivitySort.similar(items[0], items, c).map { it.key })
+        assertEquals(rights, mv.mns.ngo.data.ActivitySort.suggestion(items[1], items, c))
+        // Same kind and involvement with another partner: suggested from the kind.
+        assertEquals(rights, mv.mns.ngo.data.ActivitySort.suggestion(items[2], items, c))
+        assertEquals(null, mv.mns.ngo.data.ActivitySort.suggestion(items[3], items, c))
+        assertEquals("a:2", mv.mns.ngo.data.ActivitySort.next(items, c, "a:1")?.key)
+        assertEquals("a:3", mv.mns.ngo.data.ActivitySort.next(items, c, "a:1", skipped = setOf("a:2"))?.key)
+        c = c.place(listOf("a:4"), mv.mns.ngo.data.SectionChoices.LEFT_OUT)
+        assertTrue(c.isLeftOut("a:4") && c.isSorted("a:4") && !c.isSorted("a:2"))
+        assertEquals(c, mv.mns.ngo.data.SectionChoices.read(mv.mns.ngo.data.SectionChoices.write(c)))
+        // Removing a category: what was under it is to sort again, never silently left out.
+        val removed = c.withoutCategory("c1")
+        assertTrue(!removed.isSorted("a:1") && removed.isLeftOut("a:4"))
+        // Choices saved with the year's report are read back.
+        val r = AnnualReportSource.readReport("2026", mapOf("sections" to emptyList<Any>(), "choices" to mapOf("s1" to mv.mns.ngo.data.SectionChoices.write(c))))
+        assertEquals(c, r.choices("s1"))
+        assertEquals(mv.mns.ngo.data.SectionChoices(), r.choices("other"))
+    }
 }

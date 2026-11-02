@@ -1,5 +1,6 @@
 package mv.mns.ngo.data
 
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -88,15 +89,139 @@ data class ReportFormat(val sections: List<ReportSection>) {
     }
 }
 
-/** One year's report: the format it was started with, each section's words, and the sections marked done. */
+/**
+ * One year's report: the format it was started with, each section's words, the sections marked done, and
+ * [choices]: what the report committee chose to put in each filled section (kept, so filling again after new
+ * records keeps them).
+ */
 data class AnnualReport(
     val year: String,
     val sections: List<ReportSection>,
     val texts: Map<String, String> = emptyMap(),
-    val done: List<String> = emptyList()
+    val done: List<String> = emptyList(),
+    val choices: Map<String, SectionChoices> = emptyMap()
 ) {
     fun text(id: String): String = texts[id].orEmpty()
+    fun choices(id: String): SectionChoices = choices[id] ?: SectionChoices()
     val doneCount: Int get() = sections.count { it.id in done }
+}
+
+/** A category the year's activities are sorted under (Education, Awareness, a partner...), named by the organisation. */
+data class ReportCategory(val id: String, val name: String) {
+    companion object {
+        fun newId(): String = "c" + UUID.randomUUID().toString().replace("-", "").take(8)
+    }
+}
+
+/**
+ * "Choose what goes in" for one section (owner, 2026-11-02: choose, group and leave out first, then the
+ * words). Which parts are used depends on the section's kind:
+ * activities: [categories] in the report's order, [placed] (a sort item, see [ActivitySort], to a category
+ * id or [LEFT_OUT]) and [together] (similar activities in a category written as one sentence);
+ * meetings and members: [leftOut] (meetings, decisions or people not to mention);
+ * finance: [oneLine] (kinds of money received written as one line with how many gave, instead of each
+ * giver) and [groupBy] for the money spent; plans: [groupBy].
+ */
+data class SectionChoices(
+    val categories: List<ReportCategory> = emptyList(),
+    val placed: Map<String, String> = emptyMap(),
+    val together: Boolean = true,
+    val leftOut: Set<String> = emptySet(),
+    val oneLine: Set<String> = emptySet(),
+    val groupBy: String = ""
+) {
+    /** The category an item is under; null when not sorted yet, left out, or its category was removed. */
+    fun categoryOf(item: String): ReportCategory? = placed[item]?.let { id -> categories.firstOrNull { it.id == id } }
+    fun isLeftOut(item: String): Boolean = placed[item] == LEFT_OUT
+    fun isSorted(item: String): Boolean = isLeftOut(item) || categoryOf(item) != null
+
+    fun place(items: Collection<String>, to: String): SectionChoices = copy(placed = placed + items.associateWith { to })
+    /** Takes a category away; what was under it is not sorted any more (sorted again, never lost silently). */
+    fun withoutCategory(id: String): SectionChoices = copy(categories = categories.filter { it.id != id }, placed = placed.filterValues { it != id })
+    fun withCategory(c: ReportCategory): SectionChoices =
+        if (categories.any { it.id == c.id }) copy(categories = categories.map { if (it.id == c.id) c else it }) else copy(categories = categories + c)
+    fun moveCategory(id: String, by: Int): SectionChoices {
+        val i = categories.indexOfFirst { it.id == id }
+        val j = i + by
+        if (i < 0 || j !in categories.indices) return this
+        val list = categories.toMutableList()
+        list[i] = categories[j].also { list[j] = categories[i] }
+        return copy(categories = list)
+    }
+    fun toggled(key: String, inIt: Boolean): SectionChoices = copy(leftOut = if (inIt) leftOut - key else leftOut + key)
+
+    companion object {
+        const val LEFT_OUT = "-"
+        /** How finance spending or plans are grouped. */
+        const val BY_BUDGET = "budget"
+        const val BY_PROGRAMME = "programme"
+        const val BY_KIND = "kind"
+        const val BY_NONE = "none"
+
+        fun write(c: SectionChoices): Map<String, Any> = mapOf(
+            "categories" to c.categories.map { mapOf("id" to it.id, "name" to it.name) },
+            "placed" to c.placed, "together" to c.together, "leftOut" to c.leftOut.sorted(), "oneLine" to c.oneLine.sorted(), "groupBy" to c.groupBy)
+
+        fun read(value: Any?): SectionChoices {
+            val m = value as? Map<*, *> ?: return SectionChoices()
+            return SectionChoices(
+                categories = (m["categories"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { c ->
+                    val id = c["id"] as? String ?: return@mapNotNull null
+                    ReportCategory(id, c["name"] as? String ?: "")
+                },
+                placed = (m["placed"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
+                together = m["together"] as? Boolean ?: true,
+                leftOut = (m["leftOut"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+                oneLine = (m["oneLine"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+                groupBy = m["groupBy"] as? String ?: "")
+        }
+    }
+}
+
+/**
+ * The activities sorting (designed with the owner 2026-10-25): the year's activities are gone through one
+ * item at a time. A series is one item (its sessions go together); any other activity is its own item.
+ */
+data class SortItem(val key: String, val activities: List<Activity>) {
+    val first: Activity get() = activities.first()
+    val firstDate: String get() = first.date
+    /** The first partner named, in lower case ("" for none): similar items share it. */
+    val partner: String get() = activities.flatMap { it.partners }.firstOrNull { it.isNotBlank() }?.trim()?.lowercase().orEmpty()
+}
+
+object ActivitySort {
+    fun keyOf(a: Activity): String = if (a.series.isNotBlank()) "s:" + a.series.trim().lowercase() else "a:" + a.id
+
+    /** [activities] as sort items, by their first date. */
+    fun items(activities: List<Activity>): List<SortItem> =
+        activities.sortedBy { it.date }.groupBy(::keyOf).map { (key, list) -> SortItem(key, list) }.sortedBy { it.firstDate }
+
+    /** The next item not sorted yet after [after] (in date order, starting again from the beginning), skipping [skipped]. */
+    fun next(items: List<SortItem>, c: SectionChoices, after: String?, skipped: Set<String> = emptySet()): SortItem? {
+        val open = items.filter { !c.isSorted(it.key) && it.key !in skipped }
+        val i = items.indexOfFirst { it.key == after }
+        return open.firstOrNull { items.indexOf(it) > i } ?: open.firstOrNull()
+    }
+
+    /**
+     * Items not sorted yet that are like [item]: the same kind and involvement, and the same first partner
+     * when it has one ("all the meetings we attended with the ministry"), so they can be moved together.
+     */
+    fun similar(item: SortItem, items: List<SortItem>, c: SectionChoices): List<SortItem> = items.filter {
+        it.key != item.key && !c.isSorted(it.key) && it.first.kind == item.first.kind && it.first.involvement == item.first.involvement &&
+            (item.partner.isEmpty() || it.partner == item.partner)
+    }
+
+    /**
+     * The category an item probably belongs to, from the choices already made: the one used most for items
+     * with the same partner, else for the same kind and involvement. Null when nothing like it is sorted.
+     */
+    fun suggestion(item: SortItem, items: List<SortItem>, c: SectionChoices): ReportCategory? {
+        val placed = items.filter { it.key != item.key }.mapNotNull { o -> c.categoryOf(o.key)?.let { o to it } }
+        fun most(found: List<Pair<SortItem, ReportCategory>>) = found.groupingBy { it.second }.eachCount().maxByOrNull { it.value }?.key
+        return (if (item.partner.isNotEmpty()) most(placed.filter { it.first.partner == item.partner }) else null)
+            ?: most(placed.filter { it.first.first.kind == item.first.kind && it.first.first.involvement == item.first.involvement })
+    }
 }
 
 /** Reads and saves the report format (settings/reportFormat) and the reports (annualReports/{year}). */
@@ -141,6 +266,16 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             .commit().await()
     }
 
+    /**
+     * Saves what goes into one section ([SectionChoices]); only that section's choices change, so several people can sort
+     * at once. Not written to the history one by one (sorting a year's activities is many small steps); the
+     * section's words, when saved, are.
+     */
+    suspend fun saveChoices(orgId: String, year: String, sectionId: String, choices: SectionChoices, actor: Actor): ActionResult = attempt(orgId, actor) {
+        reports(orgId).document(year).update(FieldPath.of("choices", sectionId), SectionChoices.write(choices),
+            FieldPath.of("updatedBy"), actor.uid, FieldPath.of("updatedAt"), FieldValue.serverTimestamp()).await()
+    }
+
     /** Changes the sections of [year]'s report itself (the format it keeps), keeping every section's words. */
     suspend fun saveSections(orgId: String, year: String, sections: List<ReportSection>, actor: Actor): ActionResult = attempt(orgId, actor) {
         reports(orgId).document(year).update(mapOf("sections" to sections.map(::writeSection), "updatedBy" to actor.uid,
@@ -170,7 +305,8 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             year = d["year"] as? String ?: id,
             sections = sectionsOf(d["sections"]),
             texts = (d["texts"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
-            done = (d["done"] as? List<*>).orEmpty().filterIsInstance<String>()
+            done = (d["done"] as? List<*>).orEmpty().filterIsInstance<String>(),
+            choices = (d["choices"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String) k to SectionChoices.read(v) else null }.toMap()
         )
     }
 }

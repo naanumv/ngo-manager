@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,6 +75,8 @@ private sealed interface Place {
     data object Years : Place
     data class Report(val year: String) : Place
     data class Section(val year: String, val id: String) : Place
+    /** "Choose what goes in" for a filled section. */
+    data class Choose(val year: String, val id: String) : Place
     data class Read(val year: String) : Place
     /** The organisation's format; [year]: changing that year's report's own sections instead. */
     data class Format(val year: String? = null) : Place
@@ -92,6 +95,9 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
     var returnTo by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
+    // Words typed on a section and not saved yet, kept while choosing what goes in (by "year/section").
+    var drafts by remember { mutableStateOf(mapOf<String, String>()) }
+    var backFromChoose by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(orgId) { source.watchReports(orgId).collect { a -> a.fold({ reports = it; problem = null }, { problem = messageForDatabaseError(it) }) } }
     LaunchedEffect(orgId) { source.watchFormat(orgId).collect { a -> a.getOrNull().let { format = it } } }
@@ -150,10 +156,40 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val r = list.firstOrNull { it.year == shown.year }
             val s = r?.sections?.firstOrNull { it.id == shown.id }
             if (r == null || s == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
-            BackHandler(enabled = !busy) { go(Place.Report(r.year)) }
-            SectionPage(r, s, canEdit, busy, notice, fillFor(s, r.year, membership, fill, loadedFill(s, r.year, orgId)),
-                onSave = { text, done -> run(R.string.access_saved, { source.saveSection(orgId, r.year, s, text, done, actor) }) { place = Place.Report(r.year) } },
-                onBack = { go(Place.Report(r.year)) })
+            val draftKey = "${r.year}/${s.id}"
+            fun leave() { drafts = drafts - draftKey; go(Place.Report(r.year)) }
+            BackHandler(enabled = !busy) { leave() }
+            val inYear = fill.activities?.filter { it.date.startsWith(r.year) }
+            SectionPage(r, s, canEdit, busy, notice, fillFor(s, r.year, r.choices(s.id), membership, fill, loadedFill(s, r.year, orgId)),
+                draft = drafts[draftKey], onDraft = { drafts = drafts + (draftKey to it) },
+                choose = if (canEdit) chooseSummary(s, r.choices(s.id), inYear, membership) else null,
+                focusChoose = backFromChoose,
+                onChoose = { backFromChoose = false; go(Place.Choose(r.year, s.id)) },
+                onSave = { text, done -> run(R.string.access_saved, { source.saveSection(orgId, r.year, s, text, done, actor) }) { drafts = drafts - draftKey; place = Place.Report(r.year) } },
+                onBack = { leave() })
+        }
+        is Place.Choose -> {
+            val r = list.firstOrNull { it.year == shown.year }
+            val s = r?.sections?.firstOrNull { it.id == shown.id }
+            if (r == null || s == null || !canEdit) { LaunchedEffect(Unit) { go(Place.Years) }; return }
+            val back = { backFromChoose = true; go(Place.Section(r.year, s.id)) }
+            val save: suspend (mv.mns.ngo.data.SectionChoices) -> ActionResult = { c -> source.saveChoices(orgId, r.year, s.id, c, actor) }
+            when (s.kind) {
+                ReportKind.ACTIVITIES -> {
+                    val all = fill.activities
+                    if (all == null) { BackHandler(onBack = back); ClassicPage(top = { ReportHeading(stringResource(R.string.choose_heading)) }, rows = listOf(
+                        ClassicRow.Line("loading", stringResource(R.string.working), live = true),
+                        ClassicRow.Action("back", stringResource(R.string.choose_back_to_section), onClick = back))) }
+                    else {
+                        // Last year's categories, offered to start with (most organisations keep theirs from year to year).
+                        val lastYear = list.firstOrNull { it.year == (r.year.toInt() - 1).toString() }?.let { old ->
+                            old.sections.filter { it.kind == ReportKind.ACTIVITIES }.flatMap { old.choices(it.id).categories }.map { it.name }.distinct()
+                        }.orEmpty()
+                        ChooseActivities(r.year, r.choices(s.id), all.filter { it.date.startsWith(r.year) }, lastYear, save, onBack = back)
+                    }
+                }
+                else -> LaunchedEffect(Unit) { back() }
+            }
         }
         is Place.Read -> {
             val r = list.firstOrNull { it.year == shown.year }
@@ -287,14 +323,24 @@ private fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retur
     ClassicPage(top = { ReportHeading(stringResource(R.string.reports_year_title, r.year)) }, rows = rows, focusId = returnTo)
 }
 
-/** One section: the ministry's instructions, its words (written, or filled from the app and then edited), and Done. */
+/**
+ * One section: the ministry's instructions, "Choose what goes in" ([choose]: what is chosen so far) for
+ * sections the app fills, its words (written, or filled from the app and then edited), and Done. [draft]:
+ * words typed and not saved yet, kept while choosing ([onDraft]); [focusChoose]: back from choosing, focus
+ * returns to that button.
+ */
 @Composable
 private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, busy: Boolean, notice: Notice?, filled: Filled,
+                        draft: String?, onDraft: (String) -> Unit, choose: String?, focusChoose: Boolean, onChoose: () -> Unit,
                         onSave: (String, Boolean) -> Unit, onBack: () -> Unit) {
-    var text by rememberSaveable(s.id) { mutableStateOf(r.text(s.id)) }
+    var text by rememberSaveable(s.id) { mutableStateOf(draft ?: r.text(s.id)) }
     var done by rememberSaveable(s.id) { mutableStateOf(s.id in r.done) }
     var filledNow by remember(s.id) { mutableStateOf(false) }
+    var replacing by remember(s.id) { mutableStateOf(false) }
+    val chooseFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(focusChoose) { if (focusChoose && choose != null) runCatching { chooseFocus.requestFocus() } }
     val paragraph = Modifier.padding(horizontal = 4.dp)
+    fun change(new: String) { text = new; onDraft(new) }
     Page(top = { ReportHeading(s.title) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
@@ -305,14 +351,34 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
         if (!canEdit) {
             Text(text.ifBlank { stringResource(R.string.reports_not_written) }, style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         } else {
+            if (choose != null) {
+                Text(choose, style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                Button(onClick = onChoose, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRequester(chooseFocus)) {
+                    Text(stringResource(R.string.choose_open))
+                }
+            }
             when (filled) {
                 is Filled.Ready -> {
                     OutlinedButton(onClick = {
                         // Filled words replace what is there only when it is empty; otherwise they are added below, never lost.
-                        text = if (text.isBlank()) filled.lines.joinToString("\n") else text.trimEnd() + "\n\n" + filled.lines.joinToString("\n")
+                        change(if (text.isBlank()) filled.lines.joinToString("\n") else text.trimEnd() + "\n\n" + filled.lines.joinToString("\n"))
                         filledNow = true
+                        replacing = false
                     }, enabled = !busy && filled.lines.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(R.string.reports_fill))
+                        Text(stringResource(if (text.isBlank()) R.string.reports_fill else R.string.reports_fill_add))
+                    }
+                    // Filling again after new choices or records: the person may want the new words instead, asked first.
+                    if (text.isNotBlank() && filled.lines.isNotEmpty()) {
+                        if (!replacing) OutlinedButton(onClick = { replacing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.reports_fill_replace))
+                        } else {
+                            StatusText(stringResource(R.string.reports_fill_replace_sure), isError = true, paragraph)
+                            Button(onClick = { change(filled.lines.joinToString("\n")); filledNow = true; replacing = false }, enabled = !busy,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_fill_replace_yes)) }
+                            OutlinedButton(onClick = { replacing = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                Text(stringResource(R.string.reports_fill_replace_keep))
+                            }
+                        }
                     }
                     if (filled.lines.isEmpty()) StatusText(stringResource(R.string.reports_fill_nothing), isError = false, paragraph)
                     if (filledNow) StatusText(stringResource(R.string.reports_filled), isError = false, paragraph)
@@ -324,7 +390,7 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
             }
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextInput(text, { text = it }, stringResource(R.string.reports_words), kind = InputKind.Lines, enabled = !busy,
+                    TextInput(text, { change(it) }, stringResource(R.string.reports_words), kind = InputKind.Lines, enabled = !busy,
                         help = stringResource(R.string.reports_words_help))
                 }
             }
@@ -574,7 +640,7 @@ private fun rememberFillData(membership: Membership): FillData {
 
 /** The words the app offers for a section of [kind] in [year]. */
 @Composable
-private fun fillFor(s: ReportSection, year: String, membership: Membership, d: FillData, loaded: Filled): Filled = when (s.kind) {
+private fun fillFor(s: ReportSection, year: String, choices: mv.mns.ngo.data.SectionChoices, membership: Membership, d: FillData, loaded: Filled): Filled = when (s.kind) {
     // Read once when the section opens (meetings, members, committees, approval).
     ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL -> loaded
     ReportKind.MEMBERS -> if (!membership.can(Permission.ViewPeople.id)) Filled.NotAllowed(R.string.perm_people_view_title) else loaded
@@ -590,7 +656,8 @@ private fun fillFor(s: ReportSection, year: String, membership: Membership, d: F
         d.activities == null -> Filled.Loading
         else -> {
             val inYear = d.activities.filter { it.date.startsWith(year) }
-            Filled.Ready(ReportBuilder.groups(inYear).map { "• " + mv.mns.ngo.ui.activities.draftFor(it) })
+            // As sorted under the report's categories; the whole year grouped by kind until anything is sorted.
+            Filled.Ready(sortedActivityLines(inYear, choices) ?: ReportBuilder.groups(inYear).map { "• " + mv.mns.ngo.ui.activities.draftFor(it) })
         }
     }
     ReportKind.FINANCE -> when {
@@ -608,6 +675,19 @@ private fun fillFor(s: ReportSection, year: String, membership: Membership, d: F
         }
     }
     else -> Filled.Written
+}
+
+/** What "Choose what goes in" says on a section's page; null for sections with nothing to choose, or that this person cannot fill. */
+@Composable
+private fun chooseSummary(s: ReportSection, c: mv.mns.ngo.data.SectionChoices, activities: List<Activity>?, membership: Membership): String? = when (s.kind) {
+    ReportKind.ACTIVITIES -> if (!membership.can(Permission.ViewActivities.id) || activities == null) null else {
+        val open = unsortedCount(activities, c)
+        val all = mv.mns.ngo.data.ActivitySort.items(activities).size
+        if (c.categories.isEmpty()) stringResource(R.string.choose_activities_not_yet)
+        else stringResource(R.string.choose_summary_activities, all - open, all, c.categories.size) +
+            (if (open > 0) " " + stringResource(R.string.choose_unsorted_left, open) else "")
+    }
+    else -> null
 }
 
 /** Meetings and committees, read once when such a section opens; [Filled.Written] for other kinds. */

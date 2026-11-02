@@ -2484,4 +2484,93 @@
         <item quantity="one">ބާތިލުކުރޭ: %d އެންޓްރީ ނައްތާލާ</item>
         <item quantity="other">ބާތިލުކުރޭ: %d އެންޓްރީ ނައްތާލާ</item>
     </plurals>
+    <string name="choose_heading">ހިމަނާނެ އެއްޗެހި ނަގާ</string>
+    <string name="choose_open">ހިމަނާނެ އެއްޗެހި ނަގާ</string>
+    <string name="choose_item_title">%1$s، %2$s</string>
+    <string name="choose_sorted_of">%2$d އިން %1$d ވަނީ ބައިބައިކުރެވިފަ</string>
+    <string name="choose_activities_intro">%1$s ވަނަ އަހަރުގެ ކޮންމެ ހަރަކާތެއް ރިޕޯޓުގެ ބައެއްގެ ދަށަށް ލައްވާ، ނުވަތަ ދޫކޮށްލައްވާ. ސިލްސިލާއެއް ގުނެވެނީ އެއް ހަރަކާތެއްގެ ގޮތުގައި. ރިޕޯޓުގައި ބައިތައް ހުންނާނީ މިތާ ހުރި ތަރުތީބުން.</string>
+    <string name="choose_activities_none">%1$s ގައި އެއްވެސް ހަރަކާތެއް ރެކޯޑުކުރެވިފައެއް ނެތް.</string>
+    <string name="choose_all_sorted">ހުރިހާ ހަރަކާތެއް ބައިބައިކުރެވިއްޖެ. ބަޔަށް އެނބުރި ގޮސް އެޕުން ފުރުއްވާ.</string>
+    <string name="choose_all_sorted_heading">ހުރިހާ އެއްޗެއް ބައިބައިކުރެވިއްޖެ</string>
+    <string name="choose_last_year">ވޭތުވެދިޔަ އަހަރުގެ ބައިތަކުން ފަށާ: %1$s</string>
+    <string name="choose_new_category">އައު ބައެއް</string>
+    <string name="choose_categories">ބައިތައް</string>
+    <string name="choose_together">އެއްގޮތް ހަރަކާތްތައް އެއް ޖުމްލައެއްގައި ލިޔާ</string>
+    <string name="choose_together_help">މިސާލަކަށް، ތިން ވޯކްޝޮޕް އެއް ޖުމްލައެއްގައި. ނުލާފައި ހުންނައިރު، ކޮންމެ ހަރަކާތެއް ވަކި ލައިނެއްގައި. ސިލްސިލާއެއް އަބަދުވެސް އެއް ޖުމްލަ.</string>
+    <string name="choose_nothing_under">އަދި މީގެ ދަށުގައި އެއްވެސް އެއްޗެއް ނެތް.</string>
+    <string name="choose_sort_this">ބައިކުރޭ</string>
+    <string name="choose_back_to_section">ބަޔަށް އެނބުރި</string>
+    <string name="choose_back_to_list">ލިސްޓަށް އެނބުރި</string>
+    <string name="choose_sort_heading">ހަރަކާތްތައް ބައިބައިކުރުން</string>
+    <string name="choose_was_put">%1$s: %2$s ގެ ދަށަށް ލެވިއްޖެ.</string>
+    <string name="choose_was_left_out">%1$s: ދޫކޮށްލެވިއްޖެ.</string>
+    <string name="choose_like_it">މިއާ އެއްގޮތް، އަދި ބައިނުކުރެވޭ: %1$s.</string>
+    <string name="choose_only_skipped">ބާކީ އޮތީ ފަހުން ބަލަން ދޫކުރި ހަރަކާތްތައް</string>
+    <string name="choose_notes">ނޯޓު: %1$s</string>
+    <string name="choose_now_under">މިހާރު ހުރީ %1$s ގެ ދަށުގައި.</string>
+    <string name="choose_now_left_out">މިހާރު ރިޕޯޓުން ދޫކޮށްލެވިފައި.</string>
+    <string name="choose_put_under">%1$s ގެ ދަށަށް ލާ</string>
+    <string name="choose_put_under_label">ލާނީ</string>
+    <string name="choose_leave_out">ރިޕޯޓުން ދޫކޮށްލާ</string>
+    <string name="choose_skip">މިހާރަށް ދޫކޮށްލާ</string>
+    <string name="choose_rename_heading">ބަޔުގެ ނަން ބަދަލުކުރުން</string>
+    <string name="choose_category_name">ބަޔުގެ ނަން</string>
+    <string name="choose_category_name_help">މިސާލަކަށް ތަޢުލީމު، ހޭލުންތެރިކަން، ނުވަތަ ބައިވެރި ފަރާތެއްގެ ނަން.</string>
+    <string name="choose_rename">ނަން ބަދަލުކުރޭ</string>
+    <string name="choose_categories_intro">ރިޕޯޓުގައި ބައިތައް ހުންނާނީ މި ތަރުތީބުން.</string>
+    <string name="choose_remove">%1$s ފުހެލާ</string>
+    <string name="choose_remove_yes">އާދެ، %1$s ފުހެލާ</string>
+    <string name="choose_remove_keep">ބާއްވާ</string>
+    <string name="choose_unsorted_left">އަދި ބައިނުކުރެވޭތީ ލިޔުމުގައި ނުހިމެނޭ: %1$d.</string>
+    <string name="choose_summary_activities">%2$d އިން %1$d ބައިކުރެވިފަ، %3$d ބަޔަކަށް</string>
+    <plurals name="choose_sort_next">
+        <item quantity="one">ހަރަކާތްތައް ބައިކުރޭ: %d ބާކީ</item>
+        <item quantity="other">ހަރަކާތްތައް ބައިކުރޭ: %d ބާކީ</item>
+    </plurals>
+    <plurals name="choose_under">
+        <item quantity="one">%1$s: %2$d ހަރަކާތް</item>
+        <item quantity="other">%1$s: %2$d ހަރަކާތް</item>
+    </plurals>
+    <plurals name="choose_left_out_count">
+        <item quantity="one">ދޫކޮށްލެވިފައި: %d</item>
+        <item quantity="other">ދޫކޮށްލެވިފައި: %d</item>
+    </plurals>
+    <plurals name="choose_not_sorted_count">
+        <item quantity="one">އަދި ބައިނުކުރެވޭ: %d</item>
+        <item quantity="other">އަދި ބައިނުކުރެވޭ: %d</item>
+    </plurals>
+    <plurals name="choose_leave_out_like">
+        <item quantity="one">މިއާ އެއްގޮތް %d ވެސް ދޫކޮށްލާ</item>
+        <item quantity="other">މިއާ އެއްގޮތް %d ވެސް ދޫކޮށްލާ</item>
+    </plurals>
+    <plurals name="choose_put_like">
+        <item quantity="one">މިއާ އެއްގޮތް %1$d ވެސް %2$s ގެ ދަށަށް ލާ</item>
+        <item quantity="other">މިއާ އެއްގޮތް %1$d ވެސް %2$s ގެ ދަށަށް ލާ</item>
+    </plurals>
+    <plurals name="choose_moved">
+        <item quantity="one">އިތުރު %1$d %2$s ގެ ދަށަށް ލެވިއްޖެ.</item>
+        <item quantity="other">އިތުރު %1$d %2$s ގެ ދަށަށް ލެވިއްޖެ.</item>
+    </plurals>
+    <plurals name="choose_moved_out">
+        <item quantity="one">އިތުރު %d ދޫކޮށްލެވިއްޖެ.</item>
+        <item quantity="other">އިތުރު %d ދޫކޮށްލެވިއްޖެ.</item>
+    </plurals>
+    <plurals name="choose_skipped_again">
+        <item quantity="one">ދޫކޮށްލި %d ބައްލަވާ</item>
+        <item quantity="other">ދޫކޮށްލި %d ބައްލަވާ</item>
+    </plurals>
+    <plurals name="choose_activities_count">
+        <item quantity="one">%d ހަރަކާތް</item>
+        <item quantity="other">%d ހަރަކާތް</item>
+    </plurals>
+    <plurals name="choose_remove_sure">
+        <item quantity="one">%1$s ފުހެލަންތޯ؟ އޭގެ ދަށުގައި ހުރި %2$d ހަރަކާތް އަލުން ބައިކުރަން ޖެހޭނެ.</item>
+        <item quantity="other">%1$s ފުހެލަންތޯ؟ އޭގެ ދަށުގައި ހުރި %2$d ހަރަކާތް އަލުން ބައިކުރަން ޖެހޭނެ.</item>
+    </plurals>
+    <string name="reports_fill_add">އެޕުން ފުރާ، ލިޔުމުގެ ތިރިއަށް</string>
+    <string name="reports_fill_replace">ލިޔުމުގެ ބަދަލުގައި އަލުން ފުރާ</string>
+    <string name="reports_fill_replace_sure">ބޮކްސްގައި ހުރި ލިޔުމުގެ ބަދަލުގައި ފުރާ ލިޔުން ލެވޭނެ. ތިބާ ގެނައި ބަދަލުތައް ނެތިގެންދާނެ.</string>
+    <string name="reports_fill_replace_yes">އާދެ، އަލުން ފުރާ</string>
+    <string name="reports_fill_replace_keep">އަހަރެންގެ ލިޔުން ބާއްވާ</string>
+    <string name="choose_activities_not_yet">އަދި އެއްވެސް އެއްޗެއް ބައިބައިނުކުރެވޭ. ފުރުމުގެ ކުރިން އަހަރުގެ ހަރަކާތްތައް ރިޕޯޓުގެ ބައިތަކަށް ބައިބައިކުރައްވާ.</string>
 </resources>
