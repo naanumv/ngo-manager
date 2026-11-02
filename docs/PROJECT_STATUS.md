@@ -1105,6 +1105,18 @@ Working name "NGO Manager"; the final visible name is still open.
        (or other answers) next to new members' names, as the 2025 report has.
        Step 2 (next): the activities
        sorted by the committee into the report's categories (the sorting flow designed 2026-10-25).
+     Noted (owner, 2026-11-02, after importing the second account's file into the first account by mistake):
+       - Undo an import (proposed, to agree): one button on the import's history line removes exactly the
+         entries that import added (each import gets its own number on its entries; the import already done
+         before this has no number, so it is found by its import time), only for those who approve money or
+         set up finance, with a confirmation saying how many entries and the total; history keeps one line.
+         Better than deleting the account: an account with history is closed, never deleted, so the books
+         keep their trail. Today an approver can remove entries only one at a time.
+       - Owner-only "Clear test entries" before handing over (already noted) covers test approvals,
+         rejections and sent-back entries.
+       - Explained: the shown balance is the balance minus what the bank holds; the second account (opening 0,
+         held 2,000) would show 10,684 for the same file. If the bank shows 12,684, the 2,000 deposited when
+         the account was opened belongs in its opening balance.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
