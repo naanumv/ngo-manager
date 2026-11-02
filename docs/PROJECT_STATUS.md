@@ -1117,6 +1117,19 @@ Working name "NGO Manager"; the final visible name is still open.
        - Explained: the shown balance is the balance minus what the bank holds; the second account (opening 0,
          held 2,000) would show 10,684 for the same file. If the bank shows 12,684, the 2,000 deposited when
          the account was opened belongs in its opening balance.
+     Proposed (owner, 2026-11-02: the new system must not repeat the old book's mistakes; to agree):
+       - The second account's opening: 2,000 moved from the first account when it was opened was never
+         recorded in the old book. Correct way: opening balance 0 and a transfer of 2,000 from the first
+         account on the opening date (the first account goes down, the second up; neither income nor spending).
+       - Setting up an account with money held by the bank and an opening balance below it: the app asks where
+         that money came from ("Moved from another of our accounts" records the transfer; "Already in the
+         opening balance").
+       - Balance said in full: "12,684 in the account, 2,000 held by the bank, 10,684 to use", so it always
+         matches the bank statement (today only the amount to use is shown).
+       - Check against the bank (bank reconciliation, done monthly by professional books): type the balance
+         on the bank statement for a date; the app says it matches, or the difference and the entries around
+         it, so a missing entry is found the same month. Import: a Balance column in the bank file is checked
+         row by row the same way.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
