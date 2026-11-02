@@ -2573,4 +2573,61 @@
     <string name="reports_fill_replace_yes">އާދެ، އަލުން ފުރާ</string>
     <string name="reports_fill_replace_keep">އަހަރެންގެ ލިޔުން ބާއްވާ</string>
     <string name="choose_activities_not_yet">އަދި އެއްވެސް އެއްޗެއް ބައިބައިނުކުރެވޭ. ފުރުމުގެ ކުރިން އަހަރުގެ ހަރަކާތްތައް ރިޕޯޓުގެ ބައިތަކަށް ބައިބައިކުރައްވާ.</string>
+    <string name="choose_meetings_none">މި އަހަރު ބޭއްވުނު ކަމަށް އެއްވެސް ޖަލްސާއެއް ރެކޯޑުކުރެވިފައެއް ނެތް.</string>
+    <string name="choose_meeting_on">%1$s ގައި ބޭއްވުނު ޖަލްސާ</string>
+    <string name="choose_meetings_intro">ރިޕޯޓުން ދޫކޮށްލަން ބޭނުންވާ ޖަލްސާއެއް ނުވަތަ ނިންމުމެއްގެ ފާހަގަ ނައްޓަވާ، މިސާލަކަށް އާދައިގެ ކަންކަން. ޖަލްސާތަކަށް އެއްވެސް ބަދަލެއް ނާދޭ.</string>
+    <string name="choose_members_from_question">ބައިވެރިވި ތާރީޚު ނަގަނީ ކޮންމެ މެންބަރެއްގެ %1$s ގެ ޖަވާބުން.</string>
+    <string name="choose_members_from_history">ބައިވެރިވި މެންބަރުން ނަގަނީ އެޕުގައި އައު މެންބަރުންގެ ގޮތުގައި އިތުރުކުރެވުނު މެންބަރުންގެ ތެރެއިން. ހަގީގީ ތާރީޚުތައް ނަގަން، މެންބަރުން ސެޓަޕްކުރުމުގައި ބައިވެރިވި ތާރީޚުގެ ސުވާލު ހޮވައްވާ.</string>
+    <string name="choose_members_intro">ރިޕޯޓުގައި ނުހިމެނޭނެ މީހެއްގެ ފާހަގަ ނައްޓަވާ، މިސާލަކަށް ކުށުން ވެއްދުނު ރެކޯޑެއް.</string>
+    <string name="choose_each_giver">ކޮންމެ ދީފައިވާ ފަރާތެއް ވަކި ލައިނެއްގައި</string>
+    <string name="choose_one_line">ކިތައް ފަރާތުން ދިން ކަން އެއް ލައިނެއްގައި</string>
+    <string name="choose_nothing_received">މި އަހަރު އެއްވެސް ފައިސާއެއް ނުލިބޭ.</string>
+    <string name="choose_spending_by">ހޭދަކުރި ފައިސާ ބައިކުރާނީ</string>
+    <string name="choose_by_budget">ބަޖެޓަށް</string>
+    <string name="choose_by_programme">ޕްރޮގްރާމަށް</string>
+    <string name="choose_by_kind">ހޭދަތަކުގެ ބާވަތަށް</string>
+    <string name="choose_finance_intro">ފައިސާ ދައްކާނެ ގޮތް ހޮވައްވާ. ޖުމްލަތައް ބަދަލެއް ނުވާނެ.</string>
+    <string name="choose_plans_by">އަންނަ އަހަރުގެ ރޭވުންތައް ދައްކާނީ</string>
+    <string name="choose_one_list">އެއް ލިސްޓެއްގައި</string>
+    <string name="choose_plans_intro">ޓޭބަލުގައި އަންނަ އަހަރުގެ ރޭވުންތައް ބައިކުރާނެ ގޮތް ހޮވައްވާ.</string>
+    <string name="choose_could_not_read">ރެކޯޑުތައް ކިޔެން ނެތް. އިންޓަނެޓް ބައްލަވައި އަލުން ހުޅުއްވާ.</string>
+    <string name="choose_summary_finance">ހޭދަކުރި ފައިސާ ބައިކުރެވިފައިވަނީ: %1$s.</string>
+    <string name="choose_summary_plans">ރޭވުންތައް ދައްކަނީ: %1$s.</string>
+    <string name="reports_fill_member_number">މެންބަރު ނަންބަރު</string>
+    <string name="reports_fill_reason">ސަބަބު</string>
+    <string name="member_new_or_before">އައު މެންބަރެއްތޯ، ނުވަތަ ކުރިން ވެސް ތިބި މެންބަރެއްތޯ؟</string>
+    <string name="member_new">އައު މެންބަރެއް، މިހާރު ބައިވެރިވަނީ</string>
+    <string name="member_from_before">ކުރިން ވެސް ތިބި މެންބަރެއް، މިހާރު ވައްދަނީ</string>
+    <string name="member_new_or_before_missing">އައު މެންބަރެއްތޯ ހޮވައްވާ.</string>
+    <string name="member_event_entered">%1$s ގައި %2$s ވެއްދި، ކުރިން ވެސް ތިބި މެންބަރެއް.</string>
+    <string name="history_detail_report_fields">އަހަރީ ރިޕޯޓަށް ބޭނުންކުރާ ސުވާލުތައް</string>
+    <string name="setup_report_heading">އަހަރީ ރިޕޯޓަށް</string>
+    <string name="setup_report_intro">މެންބަރަކު ބައިވެރިވި ތާރީޚާއި މެންބަރު ނަންބަރު ބުނާ ސުވާލުތައް. އަހަރު ތެރޭ ބައިވެރިވި މެންބަރުން ރިޕޯޓުގައި ނަގާނީ މި ތާރީޚުން، ރެކޯޑު ވެއްދި ނުވަތަ އިމްޕޯޓުކުރި ތާރީޚުން ނޫން.</string>
+    <string name="setup_report_joined">ބައިވެރިވި ތާރީޚުގެ ސުވާލު</string>
+    <string name="setup_report_number">މެންބަރު ނަންބަރުގެ ސުވާލު</string>
+    <string name="setup_report_none">ނެތް</string>
+    <plurals name="choose_decisions_count">
+        <item quantity="one">%d ނިންމުން</item>
+        <item quantity="other">%d ނިންމުން</item>
+    </plurals>
+    <plurals name="choose_joined_in">
+        <item quantity="one">%1$s ގައި ބައިވެރިވި: %2$d</item>
+        <item quantity="other">%1$s ގައި ބައިވެރިވި: %2$d</item>
+    </plurals>
+    <plurals name="choose_left_in">
+        <item quantity="one">%1$s ގައި ދޫކޮށްލި: %2$d</item>
+        <item quantity="other">%1$s ގައި ދޫކޮށްލި: %2$d</item>
+    </plurals>
+    <plurals name="choose_kind_givers">
+        <item quantity="one">%1$s، %2$d ފަރާތް</item>
+        <item quantity="other">%1$s، %2$d ފަރާތް</item>
+    </plurals>
+    <plurals name="choose_summary_left_out">
+        <item quantity="one">%d ރިޕޯޓުން ދޫކޮށްލެވިފައި.</item>
+        <item quantity="other">%d ރިޕޯޓުން ދޫކޮށްލެވިފައި.</item>
+    </plurals>
+    <plurals name="reports_fill_givers">
+        <item quantity="one">%d ފަރާތް</item>
+        <item quantity="other">%d ފަރާތް</item>
+    </plurals>
 </resources>

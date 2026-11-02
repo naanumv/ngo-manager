@@ -106,6 +106,14 @@ data class MemberForm(
      */
     val categoryField: String? = null,
     /**
+     * For the annual report (owner, 2026-11-02): the organisation's own date question that says when each
+     * member joined ([joinedField]), and the question holding the member number ([numberField]), so
+     * the report lists who joined in the year by their real joining date (never by when the record was
+     * typed in or imported) and tells namesakes apart by number. Ordinary questions, chosen once.
+     */
+    val joinedField: String? = null,
+    val numberField: String? = null,
+    /**
      * The order of the answers each row of the members list shows (field ids), chosen apart from
      * the order of the questions on the form; questions not in it follow in the form's order.
      */
@@ -113,6 +121,11 @@ data class MemberForm(
 ) {
     /** The category question, while it is a choice question in use. */
     val categories: FormField? get() = categoryField?.let { field(it) }?.takeIf { !it.retired && it.type == FieldType.Choice }
+
+    /** The date-joined question, while it is a date question in use. */
+    val joinedDate: FormField? get() = joinedField?.let { field(it) }?.takeIf { !it.retired && it.type == FieldType.Date }
+    /** The member-number question, while it is a text or number question in use. */
+    val memberNumber: FormField? get() = numberField?.let { field(it) }?.takeIf { !it.retired && it.type in NUMBER_TYPES }
 
     /** Every reason a member can leave for: the ready-made ones first, then the organisation's own. */
     val allLeaveReasons: List<String> get() = READY_REASONS + leaveReasons
@@ -198,6 +211,8 @@ data class MemberForm(
 
     companion object {
         const val SORT_BY_NAME = "name"
+        /** Kinds of question that can hold a member number. */
+        val NUMBER_TYPES = setOf(FieldType.Text, FieldType.Number)
 
         /** Ready-made reasons for leaving, named in the person's language by the app. */
         val READY_REASONS = listOf("@resigned", "@removed", "@suspended", "@died")
@@ -219,6 +234,7 @@ data class MemberForm(
             if (before.nameCheck != after.nameCheck) add(if (after.nameCheck) "@name:on" else "@name:off")
             if (before.leaveReasons != after.leaveReasons) add("@reasons")
             if (before.categoryField != after.categoryField) add("@category")
+            if (before.joinedField != after.joinedField || before.numberField != after.numberField) add("@reportfields")
             if (before.listFields.map { it.id } != after.listFields.map { it.id } &&
                 before.listFields.map { it.id }.toSet() == after.listFields.map { it.id }.toSet()) add("@listorder")
         }

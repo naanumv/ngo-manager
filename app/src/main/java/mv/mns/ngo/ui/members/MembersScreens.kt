@@ -387,6 +387,7 @@ private fun historyRows(history: List<MembershipEvent>): List<ClassicRow> {
             "joined" -> stringResource(R.string.member_event_joined, date, event.byEmail)
             "rejoined" -> stringResource(R.string.member_event_rejoined, date, event.byEmail)
             "imported" -> stringResource(R.string.member_event_imported, date, event.byEmail)
+            "entered" -> stringResource(R.string.member_event_entered, date, event.byEmail)
             "left" -> event.reason?.let { stringResource(R.string.member_event_left_reason, date, event.byEmail, reasonName(it)) }
                 ?: stringResource(R.string.member_event_left, date, event.byEmail)
             else -> event.requestedBy?.let { stringResource(R.string.member_event_changed_request, date, event.byEmail, it) }
@@ -415,8 +416,16 @@ fun MemberEditScreen(
     onSave: (name: String, current: Boolean, answers: Map<String, Any?>, leftReason: String?) -> Unit,
     onCancel: () -> Unit,
     /** A member changing their own details: no "Active member", and the changes go for approval. */
-    selfService: Boolean = false
+    selfService: Boolean = false,
+    /**
+     * Adding a member by hand: whether they are a new member or one from before ([fromBefore], null until
+     * answered); asked when [onFromBefore] is given, and needed before adding, so a member typed in from an
+     * old list is never counted as joining now (owner, 2026-11-02).
+     */
+    fromBefore: Boolean? = null,
+    onFromBefore: ((Boolean) -> Unit)? = null
 ) {
+    var newError by remember { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var current by rememberSaveable { mutableStateOf(existing?.current ?: true) }
     var leftReason by rememberSaveable { mutableStateOf(existing?.leftReason.orEmpty()) }
@@ -457,11 +466,12 @@ fun MemberEditScreen(
         val asked = form.inUse.filter { form.shows(it, answers) }
         asked.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { errors[field.id] = it } }
         reasonError = !current && leftReason.isEmpty()
+        newError = onFromBefore != null && fromBefore == null
         val sameName = name.trim().takeIf { !it.equals(existing?.name, ignoreCase = true) }
             ?.let { typed -> otherNames.firstOrNull { it.trim().equals(typed, ignoreCase = true) } }
         when {
             nameError != null -> nameFocus.request()
-            errors.isNotEmpty() || reasonError -> {
+            errors.isNotEmpty() || reasonError || newError -> {
                 summary = Notice(R.string.member_check_answers)
                 asked.firstOrNull { it.id in errors && it.id in focuses }?.let { focuses[it.id]?.request() }
             }
@@ -497,6 +507,17 @@ fun MemberEditScreen(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(name, { name = it; nameError = null }, stringResource(R.string.member_name),
                     kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy, focus = nameFocus)
+            }
+        }
+        if (onFromBefore != null) {
+            Section {
+                RadioChoices(
+                    label = stringResource(R.string.member_new_or_before),
+                    options = listOf("new" to stringResource(R.string.member_new), "before" to stringResource(R.string.member_from_before)),
+                    selected = when (fromBefore) { true -> "before"; false -> "new"; null -> "" },
+                    enabled = !busy,
+                    error = if (newError) stringResource(R.string.member_new_or_before_missing) else null
+                ) { onFromBefore(it == "before"); newError = false }
             }
         }
         form.inUse.filter { form.shows(it, answers) }.forEach { field ->

@@ -130,6 +130,7 @@ private fun detailName(detail: String): String = when {
     detail == "@kinds" -> stringResource(R.string.history_detail_kinds)
     detail == "@list" -> stringResource(R.string.history_detail_list)
     detail == "@category" -> stringResource(R.string.history_detail_category)
+    detail == "@reportfields" -> stringResource(R.string.history_detail_report_fields)
     detail == "@listorder" -> stringResource(R.string.history_detail_list_order)
     detail.startsWith("@request:") -> stringResource(R.string.history_detail_request, detail.removePrefix("@request:"))
     detail.startsWith("@reason:") -> stringResource(R.string.history_detail_reason, reasonName(detail.removePrefix("@reason:")))
@@ -181,7 +182,7 @@ fun historySentence(entry: HistoryEntry): String {
         "access.added_many" -> stringResource(R.string.history_access_added_many, who, about)
         "access.removed" -> stringResource(R.string.history_access_removed, who, about)
         "access.corrected" -> stringResource(R.string.history_access_corrected, who, about, entry.details.firstOrNull().orEmpty())
-        "member.added", "member.joined" -> stringResource(R.string.history_member_added, who, about)
+        "member.added", "member.joined", "member.entered" -> stringResource(R.string.history_member_added, who, about)
         "member.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_member_changed, who, about)
             else stringResource(R.string.history_member_changed_what, who, about, entry.details.map { detailName(it) }.joinToString(", "))

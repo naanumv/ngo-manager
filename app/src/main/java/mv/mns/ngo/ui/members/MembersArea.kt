@@ -119,6 +119,8 @@ fun MembersArea(
     var details by remember { mutableStateOf<DetailsState>(DetailsState.Loading) }
     var detailsReload by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
+    // New member or one from before: the last answer is offered again for the next member added (entering an old list is many in a row).
+    var fromBefore by remember { mutableStateOf<Boolean?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
     var focusField by remember { mutableStateOf<String?>(null) }
@@ -386,9 +388,9 @@ fun MembersArea(
                 appAccess = appAccess,
                 backText = if (fromAccess) stringResource(R.string.back_to_people) else null,
                 onService = if (canSeeDetails) ({
-                    // When the register first had them: the first "joined" or "imported" in their membership history.
+                    // When the register first had them: the first "joined", "imported" or "entered" in their membership history.
                     val first = (details as? DetailsState.Loaded)?.details?.history
-                        ?.filter { it.change == "joined" || it.change == "imported" }?.mapNotNull { it.at }?.minOrNull()
+                        ?.filter { it.change in setOf("joined", "imported", "entered") }?.mapNotNull { it.at }?.minOrNull()
                     val registeredOn = first?.let { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(it) }
                     go(Place.Service(shown.person, registeredOn, memberActivities.orEmpty()))
                 }) else null
@@ -424,7 +426,8 @@ fun MembersArea(
                 onSave = { name, current, answers, leftReason ->
                     run(
                         if (shown.person == null) R.string.member_added else R.string.access_saved,
-                        { source.save(orgId, form, shown.person, beforeAnswers, name, current, answers, everyone, actor, leftReason) }
+                        { source.save(orgId, form, shown.person, beforeAnswers, name, current, answers, everyone, actor, leftReason,
+                            fromBefore = shown.person == null && fromBefore == true) }
                     ) {
                         if (shown.person == null) place = Place.List
                         else {
@@ -432,7 +435,9 @@ fun MembersArea(
                         }
                     }
                 },
-                onCancel = back
+                onCancel = back,
+                fromBefore = if (shown.person == null) fromBefore else null,
+                onFromBefore = if (shown.person == null) ({ fromBefore = it }) else null
             )
         }
         Place.SetUp -> {
@@ -475,6 +480,10 @@ fun MembersArea(
                 onListOrder = { order ->
                     val after = form.copy(listOrder = order)
                     run(R.string.setup_moved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onReportFields = { joined, number ->
+                    val after = form.copy(joinedField = joined, numberField = number)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
                 }
             )
         }

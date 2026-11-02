@@ -42,7 +42,6 @@ import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
-import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 
 /*
@@ -368,8 +367,95 @@ internal fun sortedActivityLines(activities: List<Activity>, c: SectionChoices):
 /** How many of [activities] are still to sort for [c]: said on the section page. */
 internal fun unsortedCount(activities: List<Activity>, c: SectionChoices): Int = ActivitySort.items(activities).count { !c.isSorted(it.key) }
 
-/** A short status line for pages that only need to say they are saving or that saving failed. */
+// ---- Meetings, members, finance and plans: tick what goes in, choose how it is grouped -------------
+
+/** A page of things to tick in or out of the report, and choices of how it is grouped; each change saves at once. */
 @Composable
-internal fun ChoiceProblem(problem: Int?) {
-    problem?.let { StatusText(stringResource(it), isError = true, Modifier.padding(horizontal = 4.dp)) }
+private fun TickPage(heading: String, saver: ChoiceSaver, intro: String, rows: List<ClassicRow>, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    ClassicPage(top = { ChoiceHeading(heading) }, rows = buildList {
+        saver.problem?.let { add(ClassicRow.Line("status", stringResource(it), error = true, live = true)) }
+        add(ClassicRow.Line("intro", intro))
+        addAll(rows)
+        add(ClassicRow.Action("back", stringResource(R.string.choose_back_to_section), onClick = onBack))
+    })
+}
+
+/** Each committee's meetings of the year, each to tick, and under a ticked meeting its decisions, each to tick. */
+@Composable
+internal fun ChooseMeetings(current: SectionChoices, meetings: List<Pair<mv.mns.ngo.data.Group, List<ReportMeeting>>>,
+                            save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
+    val saver = rememberChoiceSaver(current, save)
+    val c = saver.shown
+    val rows = buildList {
+        if (meetings.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.choose_meetings_none)))
+        meetings.forEach { (group, list) ->
+            add(ClassicRow.Heading("g-${group.id}", pluralStringResource(R.plurals.reports_fill_group_meetings, list.size, group.name, list.size).trimEnd('.', ':')))
+            list.forEach { m ->
+                add(ClassicRow.Toggle(m.key, stringResource(R.string.choose_meeting_on, Dates.shown(m.date)),
+                    pluralStringResource(R.plurals.choose_decisions_count, m.decisions.size, m.decisions.size), m.key !in c.leftOut) { saver.write(c.toggled(m.key, it)) })
+                if (m.key !in c.leftOut) m.decisions.forEach { (key, text) ->
+                    add(ClassicRow.Toggle(key, text, null, key !in c.leftOut) { saver.write(c.toggled(key, it)) })
+                }
+            }
+        }
+    }
+    TickPage(stringResource(R.string.choose_heading), saver, stringResource(R.string.choose_meetings_intro), rows, onBack)
+}
+
+/** Who joined and who left, each to tick (a record entered by mistake, a test member), with where joining comes from. */
+@Composable
+internal fun ChooseMembers(year: String, current: SectionChoices, changes: mv.mns.ngo.data.MemberChanges,
+                           save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
+    val saver = rememberChoiceSaver(current, save)
+    val c = saver.shown
+    fun named(m: mv.mns.ngo.data.ReportMember) = if (m.number.isEmpty()) m.name else "${m.number}, ${m.name}"
+    val rows = buildList {
+        add(ClassicRow.Line("from", if (changes.joinedQuestion.isNotEmpty()) stringResource(R.string.choose_members_from_question, changes.joinedQuestion)
+            else stringResource(R.string.choose_members_from_history)))
+        add(ClassicRow.Heading("h-joined", pluralStringResource(R.plurals.choose_joined_in, changes.joined.size, year, changes.joined.size)))
+        changes.joined.forEach { m -> add(ClassicRow.Toggle("j:" + m.id, named(m), null, "j:" + m.id !in c.leftOut) { saver.write(c.toggled("j:" + m.id, it)) }) }
+        add(ClassicRow.Heading("h-left", pluralStringResource(R.plurals.choose_left_in, changes.left.size, year, changes.left.size)))
+        changes.left.forEach { m -> add(ClassicRow.Toggle("l:" + m.id, named(m), null, "l:" + m.id !in c.leftOut) { saver.write(c.toggled("l:" + m.id, it)) }) }
+    }
+    TickPage(stringResource(R.string.choose_heading), saver, stringResource(R.string.choose_members_intro), rows, onBack)
+}
+
+/**
+ * Finance: for each kind of money received, each giver on its own line (sponsors) or one line with how
+ * many gave (a sale's many small gifts); and how the money spent is grouped.
+ */
+@Composable
+internal fun ChooseFinance(current: SectionChoices, income: List<Pair<String, Int>>, save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
+    val saver = rememberChoiceSaver(current, save)
+    val c = saver.shown
+    val each = stringResource(R.string.choose_each_giver)
+    val one = stringResource(R.string.choose_one_line)
+    val rows = buildList {
+        add(ClassicRow.Heading("h-in", stringResource(R.string.reports_fill_money_in)))
+        if (income.isEmpty()) add(ClassicRow.Line("none-in", stringResource(R.string.choose_nothing_received)))
+        income.forEach { (kind, givers) ->
+            add(ClassicRow.Choice("in-$kind", pluralStringResource(R.plurals.choose_kind_givers, givers, mv.mns.ngo.ui.finance.kindName(kind), givers),
+                listOf("each" to each, "one" to one), if (kind in c.oneLine) "one" else "each") { v ->
+                saver.write(c.copy(oneLine = if (v == "one") c.oneLine + kind else c.oneLine - kind))
+            })
+        }
+        add(ClassicRow.Heading("h-out", stringResource(R.string.reports_fill_money_out)))
+        add(ClassicRow.Choice("spend-by", stringResource(R.string.choose_spending_by), listOf(
+            SectionChoices.BY_BUDGET to stringResource(R.string.choose_by_budget),
+            SectionChoices.BY_PROGRAMME to stringResource(R.string.choose_by_programme),
+            SectionChoices.BY_KIND to stringResource(R.string.choose_by_kind)), c.groupBy.ifEmpty { SectionChoices.BY_BUDGET }) { saver.write(c.copy(groupBy = it)) })
+    }
+    TickPage(stringResource(R.string.choose_heading), saver, stringResource(R.string.choose_finance_intro), rows, onBack)
+}
+
+/** Next year's plans: grouped by programme, or one list. */
+@Composable
+internal fun ChoosePlans(current: SectionChoices, save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
+    val saver = rememberChoiceSaver(current, save)
+    val c = saver.shown
+    val rows = listOf(ClassicRow.Choice("plans-by", stringResource(R.string.choose_plans_by), listOf(
+        SectionChoices.BY_PROGRAMME to stringResource(R.string.choose_by_programme),
+        SectionChoices.BY_NONE to stringResource(R.string.choose_one_list)), c.groupBy.ifEmpty { SectionChoices.BY_PROGRAMME }) { saver.write(c.copy(groupBy = it)) })
+    TickPage(stringResource(R.string.choose_heading), saver, stringResource(R.string.choose_plans_intro), rows, onBack)
 }

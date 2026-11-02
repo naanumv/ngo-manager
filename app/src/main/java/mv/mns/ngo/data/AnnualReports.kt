@@ -339,24 +339,56 @@ class ReportFillSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     }
 }
 
-/** Members who joined (or came back) and who left in a year, by name, with the reason someone left. */
-data class MemberChanges(val joined: List<String>, val left: List<Pair<String, String?>>, val now: Int)
+/** A member as the report names them: [number] from the organisation's member-number question ("" when none), [reason] for leaving. */
+data class ReportMember(val id: String, val name: String, val number: String = "", val reason: String? = null)
+
+/**
+ * Members who joined (or came back) and who left in a year, and the members now. [joinedQuestion]: the
+ * organisation's date-joined question joining was read from ("" when none is chosen: then the history).
+ */
+data class MemberChanges(val joined: List<ReportMember>, val left: List<ReportMember>, val now: Int, val joinedQuestion: String = "")
+
+object MemberYear {
+    /**
+     * Who joined and who left in [year] (owner, 2026-11-02: the report counted members typed into the app in
+     * 2026 as joining in 2026). Joining is the organisation's own date-joined answer when it has chosen that
+     * question, else the history's "joined" (added by hand as a new member); coming back ("rejoined") always
+     * counts. A record imported or entered from an old list is never joining. Each member with their number,
+     * so namesakes are told apart; by number, then name.
+     */
+    fun changes(year: String, form: MemberForm, everyone: List<Pair<Person, PersonDetails?>>): MemberChanges {
+        val joinedField = form.joinedDate
+        val numberField = form.memberNumber
+        fun answer(p: Person, d: PersonDetails?, f: FormField) = FormField.answerText(p.listValues[f.id] ?: d?.values?.get(f.id))?.trim().orEmpty()
+        fun inYear(e: MembershipEvent) = e.at?.let { java.text.SimpleDateFormat("yyyy", java.util.Locale.ROOT).format(it) } == year
+        fun member(p: Person, d: PersonDetails?, reason: String? = null) = ReportMember(p.id, p.name, numberField?.let { answer(p, d, it) }.orEmpty(), reason)
+        val joined = everyone.filter { (p, d) ->
+            val history = d?.history.orEmpty()
+            history.any { inYear(it) && it.change == "rejoined" } ||
+                (if (joinedField != null) answer(p, d, joinedField).startsWith(year) else history.any { inYear(it) && it.change == "joined" })
+        }.map { (p, d) -> member(p, d) }
+        val left = everyone.mapNotNull { (p, d) ->
+            d?.history.orEmpty().firstOrNull { inYear(it) && it.change == "left" }?.let { member(p, d, it.reason ?: p.leftReason) }
+        }
+        return MemberChanges(ordered(joined), ordered(left), everyone.count { it.first.current }, joinedField?.label.orEmpty())
+    }
+
+    /** By member number (as numbers when they are numbers), then by name; those without a number after. */
+    fun ordered(list: List<ReportMember>): List<ReportMember> = list.sortedWith(
+        compareBy<ReportMember> { it.number.isEmpty() }.thenBy { it.number.toLongOrNull() ?: Long.MAX_VALUE }.thenBy { it.number.lowercase() }.thenBy { it.name.lowercase() })
+}
 
 /** One-time reads of the members register and office holders for the report. */
 class ReportPeopleSource(private val people: PeopleSource = PeopleSource(), private val holders: OfficeHoldersSource = OfficeHoldersSource()) {
 
-    /** From each member's membership history (one read each, for those who may see members' details). */
+    /** From each member's details and membership history (one read each, for those who may see members' details). */
     suspend fun changes(orgId: String, year: String): MemberChanges = kotlinx.coroutines.coroutineScope {
+        val form = people.watchForm(orgId).first().getOrThrow()
         val everyone = people.watchList(orgId).first().getOrThrow()
-        val histories = everyone.chunked(20).flatMap { chunk ->
-            chunk.map { p -> async { p to people.details(orgId, p).getOrNull()?.history.orEmpty() } }.map { it.await() }
+        val withDetails = everyone.chunked(20).flatMap { chunk ->
+            chunk.map { p -> async { p to people.details(orgId, p).getOrNull() } }.map { it.await() }
         }
-        fun inYear(e: MembershipEvent) = e.at?.let { java.text.SimpleDateFormat("yyyy", java.util.Locale.ROOT).format(it) } == year
-        MemberChanges(
-            joined = histories.filter { (_, h) -> h.any { inYear(it) && it.change in setOf("joined", "rejoined", "imported") } }.map { it.first.name }.sorted(),
-            left = histories.mapNotNull { (p, h) -> h.firstOrNull { inYear(it) && it.change == "left" }?.let { p.name to (it.reason ?: p.leftReason) } }
-                .sortedBy { it.first },
-            now = everyone.count { it.current })
+        MemberYear.changes(year, form, withDetails)
     }
 
     suspend fun officeHolders(orgId: String): OfficeHolders = holders.watchAll(orgId).first().getOrThrow()

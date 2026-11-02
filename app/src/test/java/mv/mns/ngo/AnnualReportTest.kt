@@ -155,4 +155,47 @@ class AnnualReportTest {
         assertEquals(c, r.choices("s1"))
         assertEquals(mv.mns.ngo.data.SectionChoices(), r.choices("other"))
     }
+
+    @Test
+    fun joiningComesFromTheJoinedDateNeverFromImportOrEntering() {
+        fun at(y: Int) = java.util.GregorianCalendar(y, 5, 1).time
+        fun ev(change: String, y: Int) = mv.mns.ngo.data.MembershipEvent(change, at(y), "a@b.mv")
+        val joined = mv.mns.ngo.data.FormField("j", "Date joined", mv.mns.ngo.data.FieldType.Date)
+        val number = mv.mns.ngo.data.FormField("n", "Member number", mv.mns.ngo.data.FieldType.Number, inList = true)
+        val people = listOf(
+            // Imported in 2026 but joined in 2019: not new.
+            mv.mns.ngo.data.Person("p1", "Mariyam Ibrahim", listValues = mapOf("n" to 12.0)) to
+                mv.mns.ngo.data.PersonDetails(mapOf("j" to "2019-03-01"), listOf(ev("imported", 2026))),
+            mv.mns.ngo.data.Person("p2", "Mariyam Ibrahim", listValues = mapOf("n" to 147.0)) to
+                mv.mns.ngo.data.PersonDetails(mapOf("j" to "2026-02-10"), listOf(ev("entered", 2026))),
+            mv.mns.ngo.data.Person("p3", "Ali", current = false) to mv.mns.ngo.data.PersonDetails(emptyMap(), listOf(ev("entered", 2025), ev("left", 2026))),
+            mv.mns.ngo.data.Person("p4", "Hawwa", listValues = mapOf("n" to 9.0)) to mv.mns.ngo.data.PersonDetails(mapOf("j" to "2026-05-05"), listOf(ev("joined", 2026))))
+        val form = MemberFormOf(listOf(joined, number))
+        val c = mv.mns.ngo.data.MemberYear.changes("2026", form.copy(joinedField = "j", numberField = "n"), people)
+        assertEquals(listOf("9" to "Hawwa", "147" to "Mariyam Ibrahim"), c.joined.map { it.number to it.name })
+        assertEquals(listOf("p3"), c.left.map { it.id })
+        assertEquals(3, c.now)
+        assertEquals("Date joined", c.joinedQuestion)
+        // Without the question: only those added by hand as new members; entered and imported ones never.
+        val byHistory = mv.mns.ngo.data.MemberYear.changes("2026", form, people)
+        assertEquals(listOf("p4"), byHistory.joined.map { it.id })
+        assertEquals("", byHistory.joined.single().number)
+    }
+
+    private fun MemberFormOf(fields: List<mv.mns.ngo.data.FormField>) = mv.mns.ngo.data.MemberForm(fields)
+
+    @Test
+    fun spendingCanBeGroupedByKindOrProgramme() {
+        val main = FinanceAccount("main", "Main", opening = 0, openingDate = "2025-01-01")
+        val camp = Budget("b1", "Awareness camp", from = "2025-01-01", programme = "Awareness")
+        fun out(id: String, amount: String, kind: String, budget: String = "", purpose: String = "") =
+            FinanceEntry(id, FinanceEntry.OUT, "2025-03-01", "main", listOf(EntryLine(Money.parse(amount)!!, kind, purpose = purpose, budget = budget)))
+        val entries = listOf(out("1", "100", "@travel", budget = "b1"), out("2", "50", "@travel", purpose = "T-shirts"), out("3", "30", "@meals", budget = "b1"))
+        val byKind = YearStatements.of("2025", listOf(main), entries, listOf(camp), mv.mns.ngo.data.SectionChoices.BY_KIND).single()
+        assertEquals(listOf("@travel", "@meals"), byKind.spending.map { it.title })
+        assertEquals(listOf("Awareness camp" to Money.parse("100")!!, "T-shirts" to Money.parse("50")!!), byKind.spending[0].rows)
+        val byProgramme = YearStatements.of("2025", listOf(main), entries, listOf(camp), mv.mns.ngo.data.SectionChoices.BY_PROGRAMME).single()
+        assertEquals(listOf("Awareness", "T-shirts"), byProgramme.spending.map { it.title })
+        assertEquals(byKind.spent, byProgramme.spent)
+    }
 }

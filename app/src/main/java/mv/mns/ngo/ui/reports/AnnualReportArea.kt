@@ -98,6 +98,8 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
     // Words typed on a section and not saved yet, kept while choosing what goes in (by "year/section").
     var drafts by remember { mutableStateOf(mapOf<String, String>()) }
     var backFromChoose by remember { mutableStateOf(false) }
+    // What sections read from other modules (meetings, members...), once per year and section.
+    val reads = remember { androidx.compose.runtime.mutableStateMapOf<String, SectionRead>() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(orgId) { source.watchReports(orgId).collect { a -> a.fold({ reports = it; problem = null }, { problem = messageForDatabaseError(it) }) } }
     LaunchedEffect(orgId) { source.watchFormat(orgId).collect { a -> a.getOrNull().let { format = it } } }
@@ -160,9 +162,10 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             fun leave() { drafts = drafts - draftKey; go(Place.Report(r.year)) }
             BackHandler(enabled = !busy) { leave() }
             val inYear = fill.activities?.filter { it.date.startsWith(r.year) }
-            SectionPage(r, s, canEdit, busy, notice, fillFor(s, r.year, r.choices(s.id), membership, fill, loadedFill(s, r.year, orgId)),
+            val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)
+            SectionPage(r, s, canEdit, busy, notice, fillFor(s, r.year, r.choices(s.id), membership, fill, read),
                 draft = drafts[draftKey], onDraft = { drafts = drafts + (draftKey to it) },
-                choose = if (canEdit) chooseSummary(s, r.choices(s.id), inYear, membership) else null,
+                choose = if (canEdit) chooseSummary(s, r.choices(s.id), inYear, read, membership) else null,
                 focusChoose = backFromChoose,
                 onChoose = { backFromChoose = false; go(Place.Choose(r.year, s.id)) },
                 onSave = { text, done -> run(R.string.access_saved, { source.saveSection(orgId, r.year, s, text, done, actor) }) { drafts = drafts - draftKey; place = Place.Report(r.year) } },
@@ -177,9 +180,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             when (s.kind) {
                 ReportKind.ACTIVITIES -> {
                     val all = fill.activities
-                    if (all == null) { BackHandler(onBack = back); ClassicPage(top = { ReportHeading(stringResource(R.string.choose_heading)) }, rows = listOf(
-                        ClassicRow.Line("loading", stringResource(R.string.working), live = true),
-                        ClassicRow.Action("back", stringResource(R.string.choose_back_to_section), onClick = back))) }
+                    if (all == null) ChooseLoading(false, back)
                     else {
                         // Last year's categories, offered to start with (most organisations keep theirs from year to year).
                         val lastYear = list.firstOrNull { it.year == (r.year.toInt() - 1).toString() }?.let { old ->
@@ -188,6 +189,26 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                         ChooseActivities(r.year, r.choices(s.id), all.filter { it.date.startsWith(r.year) }, lastYear, save, onBack = back)
                     }
                 }
+                ReportKind.MEETINGS, ReportKind.MEMBERS -> {
+                    val context = LocalContext.current
+                    when (val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)) {
+                        is SectionRead.Meetings -> ChooseMeetings(r.choices(s.id), reportMeetings(context, read.years), save, onBack = back)
+                        is SectionRead.Members -> ChooseMembers(r.year, r.choices(s.id), read.changes, save, onBack = back)
+                        else -> ChooseLoading(read == SectionRead.Failed, back)
+                    }
+                }
+                ReportKind.FINANCE -> {
+                    val entries = fill.entries
+                    val settings = fill.settings
+                    if (entries == null || settings == null) ChooseLoading(false, back)
+                    else {
+                        // Each kind of money received in the year and how many gave, across currencies.
+                        val income = mv.mns.ngo.data.YearStatements.of(r.year, settings.accounts, entries, fill.budgets.orEmpty()).flatMap { it.income }
+                            .groupBy { it.title }.map { (kind, groups) -> kind to groups.sumOf { it.rows.size } }
+                        ChooseFinance(r.choices(s.id), income, save, onBack = back)
+                    }
+                }
+                ReportKind.PLANS -> ChoosePlans(r.choices(s.id), save, onBack = back)
                 else -> LaunchedEffect(Unit) { back() }
             }
         }
@@ -229,6 +250,15 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                 onCancel = { go(Place.Format(shown.year)) })
         }
     }
+}
+
+/** "Choose what goes in" while its records are being read (or could not be). */
+@Composable
+private fun ChooseLoading(failed: Boolean, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    ClassicPage(top = { ReportHeading(stringResource(R.string.choose_heading)) }, rows = listOf(
+        ClassicRow.Line("loading", stringResource(if (failed) R.string.choose_could_not_read else R.string.working), error = failed, live = true),
+        ClassicRow.Action("back", stringResource(R.string.choose_back_to_section), onClick = onBack)))
 }
 
 @Composable
@@ -640,10 +670,10 @@ private fun rememberFillData(membership: Membership): FillData {
 
 /** The words the app offers for a section of [kind] in [year]. */
 @Composable
-private fun fillFor(s: ReportSection, year: String, choices: mv.mns.ngo.data.SectionChoices, membership: Membership, d: FillData, loaded: Filled): Filled = when (s.kind) {
+private fun fillFor(s: ReportSection, year: String, choices: mv.mns.ngo.data.SectionChoices, membership: Membership, d: FillData, read: SectionRead): Filled = when (s.kind) {
     // Read once when the section opens (meetings, members, committees, approval).
-    ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL -> loaded
-    ReportKind.MEMBERS -> if (!membership.can(Permission.ViewPeople.id)) Filled.NotAllowed(R.string.perm_people_view_title) else loaded
+    ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL -> readFill(read, choices)
+    ReportKind.MEMBERS -> if (!membership.can(Permission.ViewPeople.id)) Filled.NotAllowed(R.string.perm_people_view_title) else readFill(read, choices)
     ReportKind.ORGANISATION -> {
         val name = membership.name.orEmpty()
         Filled.Ready(listOfNotNull(
@@ -664,14 +694,16 @@ private fun fillFor(s: ReportSection, year: String, choices: mv.mns.ngo.data.Sec
         !membership.can(Permission.ViewFinance.id) -> Filled.NotAllowed(R.string.perm_finance_view_title)
         d.entries == null || d.settings == null -> Filled.Loading
         // The year's statement as tables, worked out from the approved entries (totals always add up).
-        else -> Filled.Ready(statementLines(mv.mns.ngo.data.YearStatements.of(year, d.settings.accounts, d.entries, d.budgets.orEmpty())))
+        else -> Filled.Ready(statementLines(mv.mns.ngo.data.YearStatements.of(year, d.settings.accounts, d.entries, d.budgets.orEmpty(),
+            choices.groupBy.ifEmpty { mv.mns.ngo.data.SectionChoices.BY_BUDGET }), choices))
     }
     ReportKind.PLANS -> when {
         !membership.can(Permission.ViewFinance.id) -> Filled.NotAllowed(R.string.perm_finance_view_title)
         d.budgets == null || d.settings == null -> Filled.Loading
         else -> {
             val next = (year.toInt() + 1).toString()
-            Filled.Ready(planLines(d.budgets.filter { it.year == next }, d.settings.openAccounts.firstOrNull()?.currency.orEmpty()))
+            Filled.Ready(planLines(d.budgets.filter { it.year == next }, d.settings.openAccounts.firstOrNull()?.currency.orEmpty(),
+                byProgramme = choices.groupBy != mv.mns.ngo.data.SectionChoices.BY_NONE))
         }
     }
     else -> Filled.Written
@@ -679,7 +711,7 @@ private fun fillFor(s: ReportSection, year: String, choices: mv.mns.ngo.data.Sec
 
 /** What "Choose what goes in" says on a section's page; null for sections with nothing to choose, or that this person cannot fill. */
 @Composable
-private fun chooseSummary(s: ReportSection, c: mv.mns.ngo.data.SectionChoices, activities: List<Activity>?, membership: Membership): String? = when (s.kind) {
+private fun chooseSummary(s: ReportSection, c: mv.mns.ngo.data.SectionChoices, activities: List<Activity>?, read: SectionRead, membership: Membership): String? = when (s.kind) {
     ReportKind.ACTIVITIES -> if (!membership.can(Permission.ViewActivities.id) || activities == null) null else {
         val open = unsortedCount(activities, c)
         val all = mv.mns.ngo.data.ActivitySort.items(activities).size
@@ -687,61 +719,119 @@ private fun chooseSummary(s: ReportSection, c: mv.mns.ngo.data.SectionChoices, a
         else stringResource(R.string.choose_summary_activities, all - open, all, c.categories.size) +
             (if (open > 0) " " + stringResource(R.string.choose_unsorted_left, open) else "")
     }
+    // Tick what goes in: how many are left out so far.
+    ReportKind.MEETINGS -> if (read !is SectionRead.Meetings) null else
+        pluralStringResource(R.plurals.choose_summary_left_out, c.leftOut.size, c.leftOut.size)
+    ReportKind.MEMBERS -> if (read !is SectionRead.Members || !membership.can(Permission.ViewPeople.id)) null else
+        pluralStringResource(R.plurals.choose_summary_left_out, c.leftOut.size, c.leftOut.size)
+    ReportKind.FINANCE -> if (!membership.can(Permission.ViewFinance.id)) null else stringResource(R.string.choose_summary_finance, when (c.groupBy) {
+        mv.mns.ngo.data.SectionChoices.BY_PROGRAMME -> stringResource(R.string.choose_by_programme)
+        mv.mns.ngo.data.SectionChoices.BY_KIND -> stringResource(R.string.choose_by_kind)
+        else -> stringResource(R.string.choose_by_budget)
+    })
+    ReportKind.PLANS -> if (!membership.can(Permission.ViewFinance.id)) null else stringResource(R.string.choose_summary_plans,
+        stringResource(if (c.groupBy == mv.mns.ngo.data.SectionChoices.BY_NONE) R.string.choose_one_list else R.string.choose_by_programme))
     else -> null
 }
 
-/** Meetings and committees, read once when such a section opens; [Filled.Written] for other kinds. */
+/**
+ * What a section needs from other modules, read once (owner: the report needs what happened, not live
+ * screens) and kept while the person moves between the section and "Choose what goes in".
+ */
+internal sealed interface SectionRead {
+    data object Loading : SectionRead
+    /** Nothing to read: written by people, or filled from live data (activities, finance). */
+    data object Nothing : SectionRead
+    data object Failed : SectionRead
+    data class Meetings(val years: List<mv.mns.ngo.data.YearMeetings>) : SectionRead
+    data class Members(val changes: mv.mns.ngo.data.MemberChanges) : SectionRead
+    data class Lines(val lines: List<String>) : SectionRead
+}
+
+/** Reads [s]'s data once per year and section into [cache] (meetings, members, committees, approval). */
 @Composable
-private fun loadedFill(s: ReportSection, year: String, orgId: String): Filled {
+private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople: Boolean,
+                        cache: androidx.compose.runtime.snapshots.SnapshotStateMap<String, SectionRead>): SectionRead {
     val context = LocalContext.current
-    val kind = s.kind
-    val reads = kind in setOf(ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.MEMBERS, ReportKind.APPROVAL)
-    val state = androidx.compose.runtime.produceState<Filled>(initialValue = if (reads) Filled.Loading else Filled.Written, kind, year, s.group) {
+    val key = "$year/${s.id}/${s.kind}/${s.group}"
+    val reads = s.kind in setOf(ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL) || (s.kind == ReportKind.MEMBERS && canPeople)
+    LaunchedEffect(key, reads) {
+        if (!reads || cache[key].let { it != null && it != SectionRead.Failed }) return@LaunchedEffect
+        cache[key] = SectionRead.Loading
         // A section about one committee or team takes only its meetings or people.
         fun <T> about(list: List<T>, id: (T) -> String) = if (s.group.isEmpty()) list else list.filter { id(it) == s.group }
         val source = mv.mns.ngo.data.ReportFillSource()
         val people = mv.mns.ngo.data.ReportPeopleSource()
         // Office holders are readable by everyone in the organisation; a failure only leaves them out.
         suspend fun holders() = runCatching { people.officeHolders(orgId) }.getOrNull()
-        value = runCatching {
-            when (kind) {
-                ReportKind.MEETINGS -> Filled.Ready(meetingLines(context, about(source.meetings(orgId, year)) { it.group.id }))
+        cache[key] = runCatching {
+            when (s.kind) {
+                ReportKind.MEETINGS -> SectionRead.Meetings(about(source.meetings(orgId, year)) { it.group.id })
                 // Office holders of the organisation belong to the section about all committees only.
-                ReportKind.COMMITTEE -> Filled.Ready((if (s.group.isEmpty()) holderLines(context, holders(), year) else emptyList()) +
+                ReportKind.COMMITTEE -> SectionRead.Lines((if (s.group.isEmpty()) holderLines(context, holders(), year) else emptyList()) +
                     committeeLines(context, about(source.groups(orgId)) { it.id }, year))
-                ReportKind.MEMBERS -> Filled.Ready(memberLines(context, people.changes(orgId, year)))
-                ReportKind.APPROVAL -> Filled.Ready(approvalLines(context,
+                ReportKind.MEMBERS -> SectionRead.Members(people.changes(orgId, year))
+                ReportKind.APPROVAL -> SectionRead.Lines(approvalLines(context,
                     (source.meetings(orgId, year) + source.meetings(orgId, (year.toInt() + 1).toString())).flatMap { it.meetings }, year, holders()))
-                else -> Filled.Written
+                else -> SectionRead.Nothing
             }
-        }.getOrElse { Filled.Ready(emptyList()) }
+        }.getOrElse { SectionRead.Failed }
     }
-    return state.value
+    return if (!reads) SectionRead.Nothing else cache[key] ?: SectionRead.Loading
+}
+
+/** The words from what was read, with the section's choices. */
+@Composable
+private fun readFill(read: SectionRead, choices: mv.mns.ngo.data.SectionChoices): Filled {
+    val context = LocalContext.current
+    return when (read) {
+        SectionRead.Loading -> Filled.Loading
+        SectionRead.Nothing -> Filled.Written
+        SectionRead.Failed -> Filled.Ready(emptyList())
+        is SectionRead.Meetings -> Filled.Ready(meetingLines(context, read.years, choices))
+        is SectionRead.Members -> Filled.Ready(memberLines(context, read.changes, choices))
+        is SectionRead.Lines -> Filled.Ready(read.lines)
+    }
 }
 
 /**
  * Each meeting of the year as the ministry's format asks (owner, 2026-11-02, BVISM's accepted 2025
  * report): "Executive committee: 11 meetings.", then for each "Meeting 1:", its date, how many were
  * present, and the decisions taken, each as an item (a vote with its count). From the group's own
- * record (decisions that passed), or what it shared where its own record cannot be read.
+ * record (decisions that passed), or what it shared where its own record cannot be read. Meetings and
+ * decisions ticked off in "Choose what goes in" ([c] leftOut, see [reportMeetings]) are not said.
  */
-internal fun meetingLines(context: android.content.Context, years: List<mv.mns.ngo.data.YearMeetings>): List<String> = years.flatMap { y ->
-    class One(val date: String, val kind: String, val present: Int, val total: Int, val decisions: List<String>)
-    val all = (y.meetings.map { m -> One(m.date, m.kind, m.present.size, m.total, m.decisions.filter { it.passed }.map { it.text.trim() + votes(context, it) }) } +
-        y.shared.map { m -> One(m.date, m.kind, m.present.size, m.total, m.decisions) }).sortedBy { it.date }
-    buildList {
-        add(context.resources.getQuantityString(R.plurals.reports_fill_group_meetings, all.size, y.group.name, all.size))
-        all.forEachIndexed { i, m ->
+internal fun meetingLines(context: android.content.Context, years: List<mv.mns.ngo.data.YearMeetings>, c: mv.mns.ngo.data.SectionChoices): List<String> =
+    reportMeetings(context, years).flatMap { (group, all) ->
+        val chosen = all.filter { it.key !in c.leftOut }
+        buildList {
+            add(context.resources.getQuantityString(R.plurals.reports_fill_group_meetings, chosen.size, group.name, chosen.size))
+            chosen.forEachIndexed { i, m ->
+                val decisions = m.decisions.filter { it.first !in c.leftOut }.map { it.second }
+                add("")
+                add(context.getString(if (m.kind == mv.mns.ngo.data.Meeting.ANNUAL) R.string.reports_fill_meeting_agm else R.string.reports_fill_meeting_n, i + 1))
+                add(context.getString(R.string.reports_fill_date, Dates.shown(m.date)))
+                add(if (m.total > 0) context.getString(R.string.reports_fill_attended_of, m.present, m.total) else context.getString(R.string.reports_fill_attended, m.present))
+                if (decisions.isEmpty()) add(context.getString(R.string.reports_fill_no_decisions))
+                else { add(context.getString(R.string.reports_fill_decisions_heading)); decisions.forEach { add("• $it") } }
+            }
             add("")
-            add(context.getString(if (m.kind == mv.mns.ngo.data.Meeting.ANNUAL) R.string.reports_fill_meeting_agm else R.string.reports_fill_meeting_n, i + 1))
-            add(context.getString(R.string.reports_fill_date, Dates.shown(m.date)))
-            add(if (m.total > 0) context.getString(R.string.reports_fill_attended_of, m.present, m.total) else context.getString(R.string.reports_fill_attended, m.present))
-            if (m.decisions.isEmpty()) add(context.getString(R.string.reports_fill_no_decisions))
-            else { add(context.getString(R.string.reports_fill_decisions_heading)); m.decisions.forEach { add("• $it") } }
         }
-        add("")
     }
-}
+
+/** One meeting as the report says it; [key] "m:<id>", and each decision with its key "d:<meeting id>:<n>" (for leaving out). */
+internal class ReportMeeting(val key: String, val date: String, val kind: String, val present: Int, val total: Int, val decisions: List<Pair<String, String>>)
+
+/** Each group's meetings of the year, by date, from its own record or what it shared. */
+internal fun reportMeetings(context: android.content.Context, years: List<mv.mns.ngo.data.YearMeetings>): List<Pair<mv.mns.ngo.data.Group, List<ReportMeeting>>> =
+    years.map { y ->
+        y.group to (y.meetings.map { m ->
+            ReportMeeting("m:" + m.id, m.date, m.kind, m.present.size, m.total,
+                m.decisions.mapIndexedNotNull { n, d -> if (d.passed) "d:${m.id}:$n" to (d.text.trim() + votes(context, d)) else null })
+        } + y.shared.map { m ->
+            ReportMeeting("m:" + m.id, m.date, m.kind, m.present.size, m.total, m.decisions.mapIndexed { n, d -> "d:${m.id}:$n" to d })
+        }).sortedBy { it.date }
+    }
 
 /** A vote's count after its decision; nothing for decisions agreed by everyone. */
 private fun votes(context: android.content.Context, d: mv.mns.ngo.data.Decision): String =
@@ -766,16 +856,29 @@ internal fun committeeLines(context: android.content.Context, groups: List<mv.mn
         }
     }
 
-/** Who joined and who left during the year, one name per item (with why someone left), and the members now. */
-internal fun memberLines(context: android.content.Context, c: mv.mns.ngo.data.MemberChanges): List<String> = buildList {
+/**
+ * Who joined and who left during the year, and the members now. With member numbers, each list is a
+ * table (number, name; and why someone left), as the ministry's sample has them; otherwise one name per
+ * item. Members ticked off in "Choose what goes in" ([c] leftOut "j:id" and "l:id") are not said.
+ */
+internal fun memberLines(context: android.content.Context, all: mv.mns.ngo.data.MemberChanges, c: mv.mns.ngo.data.SectionChoices): List<String> = buildList {
+    val joined = all.joined.filter { "j:" + it.id !in c.leftOut }
+    val left = all.left.filter { "l:" + it.id !in c.leftOut }
     fun heading(text: String, empty: Boolean) = if (empty) text.trimEnd(':') + "." else text
-    add(heading(context.resources.getQuantityString(R.plurals.reports_fill_joined, c.joined.size, c.joined.size), c.joined.isEmpty()))
-    c.joined.forEach { add("• $it") }
+    val number = context.getString(R.string.reports_fill_member_number)
+    val name = context.getString(R.string.reports_fill_name)
+    add(heading(context.resources.getQuantityString(R.plurals.reports_fill_joined, joined.size, joined.size), joined.isEmpty()))
+    if (joined.any { it.number.isNotEmpty() }) { add("$number | $name"); joined.forEach { add("${it.number} | ${it.name}") } }
+    else joined.forEach { add("• ${it.name}") }
     add("")
-    add(heading(context.resources.getQuantityString(R.plurals.reports_fill_left, c.left.size, c.left.size), c.left.isEmpty()))
-    c.left.forEach { (name, why) -> add("• " + if (why.isNullOrBlank()) name else "$name (${reasonWords(context, why)})") }
+    add(heading(context.resources.getQuantityString(R.plurals.reports_fill_left, left.size, left.size), left.isEmpty()))
+    fun why(m: mv.mns.ngo.data.ReportMember) = m.reason?.takeIf { it.isNotBlank() }?.let { reasonWords(context, it) }.orEmpty()
+    if (left.any { it.number.isNotEmpty() }) {
+        add("$number | $name | ${context.getString(R.string.reports_fill_reason)}")
+        left.forEach { add("${it.number} | ${it.name} | ${why(it)}") }
+    } else left.forEach { add("• " + if (why(it).isEmpty()) it.name else "${it.name} (${why(it)})") }
     add("")
-    add(context.resources.getQuantityString(R.plurals.reports_fill_members_now, c.now, c.now))
+    add(context.resources.getQuantityString(R.plurals.reports_fill_members_now, all.now, all.now))
 }
 
 /** Ready-made reasons for leaving in words; the organisation's own reasons are already words. */
@@ -820,18 +923,22 @@ internal fun approvalLines(context: android.content.Context, meetings: List<mv.m
 
 /**
  * The year's statement as three tables (per currency): money received (the balance at the start, then
- * each kind with who gave and its total), money spent (each budget or label with its kinds and total),
- * and the totals with the balance at the end.
+ * each kind with who gave and its total, or one line with how many gave for kinds in [c] oneLine), money
+ * spent (grouped as [c] groupBy chooses, each group with its rows and total), and the totals with the
+ * balance at the end.
  */
 @Composable
-private fun statementLines(statements: List<mv.mns.ngo.data.YearStatement>): List<String> {
+private fun statementLines(statements: List<mv.mns.ngo.data.YearStatement>, c: mv.mns.ngo.data.SectionChoices): List<String> {
+    val byKind = c.groupBy == mv.mns.ngo.data.SectionChoices.BY_KIND
+    val context = LocalContext.current
     val others = stringResource(R.string.reports_fill_others)
     val otherSpending = stringResource(R.string.reports_fill_other_spending)
     val total = stringResource(R.string.reports_fill_total)
     val amount = stringResource(R.string.reports_fill_amount)
     val words = listOf(R.string.reports_fill_money_in, R.string.reports_fill_opening, R.string.reports_fill_money_out,
         R.string.reports_fill_total_in, R.string.reports_fill_total_out, R.string.reports_fill_closing).map { stringResource(it) }
-    val names = statements.flatMap { st -> st.income.map { it.title } + st.spending.flatMap { g -> g.rows.map { it.first } } }.distinct().associateWith { kindName(it) }
+    val names = statements.flatMap { st -> st.income.map { it.title } + st.spending.flatMap { g -> listOf(g.title) + g.rows.map { it.first } } }.distinct()
+        .associateWith { kindName(it) }
     val inCurrency = statements.map { stringResource(R.string.reports_fill_in_currency, it.currency) }
     return buildList {
         statements.forEachIndexed { n, st ->
@@ -840,15 +947,21 @@ private fun statementLines(statements: List<mv.mns.ngo.data.YearStatement>): Lis
             add("${words[0]} | $amount")
             add("${words[1]} | ${money(st.opening)}")
             st.income.forEachIndexed { i, g ->
-                add("${i + 1}. ${names[g.title]} | ")
-                g.rows.forEach { (who, v) -> add("${who.ifBlank { others }} | ${money(v)}") }
-                add("$total | ${money(g.total)}")
+                if (g.title in c.oneLine) {
+                    // Many small gifts as one line: how many gave and how much ("47 givers | 2,350.00 MVR").
+                    add("${i + 1}. ${names[g.title]}, ${context.resources.getQuantityString(R.plurals.reports_fill_givers, g.rows.size, g.rows.size)} | ${money(g.total)}")
+                } else {
+                    add("${i + 1}. ${names[g.title]} | ")
+                    g.rows.forEach { (who, v) -> add("${who.ifBlank { others }} | ${money(v)}") }
+                    add("$total | ${money(g.total)}")
+                }
             }
             add("")
             add("${words[2]} | $amount")
             st.spending.forEachIndexed { i, g ->
-                add("${i + 1}. ${g.title.ifBlank { otherSpending }} | ")
-                g.rows.forEach { (kind, v) -> add("${names[kind]} | ${money(v)}") }
+                // By kind: each kind with what it was spent for; otherwise each budget, programme or label with its kinds.
+                add("${i + 1}. ${if (byKind) names[g.title] else g.title.ifBlank { otherSpending }} | ")
+                g.rows.forEach { (row, v) -> add("${if (byKind) row.ifBlank { otherSpending } else names[row]} | ${money(v)}") }
                 add("$total | ${money(g.total)}")
             }
             add("")
@@ -860,20 +973,20 @@ private fun statementLines(statements: List<mv.mns.ngo.data.YearStatement>): Lis
     }
 }
 
-/** Next year's budgets as a table: each plan with its amount per quarter and total, grouped by programme. */
+/** Next year's budgets as a table: each plan with its amount per quarter and total, grouped by programme unless [byProgramme] is off. */
 @Composable
-private fun planLines(plans: List<Budget>, currency: String): List<String> {
+private fun planLines(plans: List<Budget>, currency: String, byProgramme: Boolean): List<String> {
     if (plans.isEmpty()) return emptyList()
     val head = listOf(R.string.reports_fill_plan, R.string.reports_fill_q1, R.string.reports_fill_q2, R.string.reports_fill_q3, R.string.reports_fill_q4,
         R.string.reports_fill_total).map { stringResource(it) }
     val otherPlans = stringResource(R.string.reports_fill_other_plans)
     fun money(v: Long) = if (v == 0L) "" else "${Money.shown(v)} $currency".trim()
     fun quarter(b: Budget, q: Int) = b.quarters.getOrNull(q) ?: 0L
-    val byProgramme = plans.sortedBy { it.from }.groupBy { it.programme.trim() }.toList().sortedBy { it.first.isBlank() }
+    val groups = plans.sortedBy { it.from }.groupBy { if (byProgramme) it.programme.trim() else "" }.toList().sortedBy { it.first.isBlank() }
     return buildList {
         add(head.joinToString(" | "))
-        byProgramme.forEach { (programme, list) ->
-            if (byProgramme.size > 1 || programme.isNotBlank()) add("${programme.ifBlank { otherPlans }} | ")
+        groups.forEach { (programme, list) ->
+            if (groups.size > 1 || programme.isNotBlank()) add("${programme.ifBlank { otherPlans }} | ")
             list.forEach { b -> add((listOf(b.name) + (0..3).map { money(quarter(b, it)) } + money(b.total)).joinToString(" | ")) }
         }
         add((listOf(head[5]) + (0..3).map { q -> money(plans.sumOf { quarter(it, q) }) } + money(plans.sumOf { it.total })).joinToString(" | "))

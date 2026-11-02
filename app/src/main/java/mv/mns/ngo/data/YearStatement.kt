@@ -20,8 +20,14 @@ data class YearStatement(val currency: String, val opening: Long, val income: Li
 }
 
 object YearStatements {
-    /** Approved entries of [year], one statement per currency of the [accounts]. Transfers between own accounts are neither. */
-    fun of(year: String, accounts: List<FinanceAccount>, entries: List<FinanceEntry>, budgets: List<Budget>): List<YearStatement> =
+    /**
+     * Approved entries of [year], one statement per currency of the [accounts]. Transfers between own accounts are neither.
+     * [spendBy] groups the money spent ("Choose what goes in", owner 2026-11-02): by budget or label
+     * ([SectionChoices.BY_BUDGET], the default), by programme (a budget's programme, else the budget or label), or by
+     * kind ([SectionChoices.BY_KIND]: each kind's title is the kind, its rows what it was spent for).
+     */
+    fun of(year: String, accounts: List<FinanceAccount>, entries: List<FinanceEntry>, budgets: List<Budget>,
+           spendBy: String = SectionChoices.BY_BUDGET): List<YearStatement> =
         accounts.groupBy { it.currency }.map { (currency, group) ->
             val ids = group.map { it.id }.toSet()
             val mine = entries.filter { it.account in ids || it.toAccount in ids }
@@ -29,12 +35,24 @@ object YearStatements {
             val inYear = mine.filter { it.status == FinanceEntry.APPROVED && it.account in ids && it.date >= "$year-01-01" && it.date <= "$year-12-31" }
             fun lines(vararg types: String) = inYear.filter { it.type in types }.flatMap { e -> e.lines.map { e to it } }
             val budgetName = budgets.associate { it.id to it.name }
+            val budgetProgramme = budgets.associate { it.id to it.programme.trim() }
+            fun forWhat(l: EntryLine) = budgetName[l.budget] ?: l.purpose.trim()
             val income = lines(FinanceEntry.IN).groupBy { it.second.kind }.map { (kind, found) ->
                 MoneyGroup(kind, rows(found.map { (e, l) -> e.contactName.trim() to l.amount }))
             }
             // A refund is money spent coming back: it lowers what was spent for the same thing.
-            val spending = lines(FinanceEntry.OUT, FinanceEntry.REFUND).groupBy { (_, l) -> budgetName[l.budget] ?: l.purpose.trim() }.map { (what, found) ->
-                MoneyGroup(what, rows(found.map { (e, l) -> l.kind to if (e.type == FinanceEntry.REFUND) -l.amount else l.amount }))
+            val spent = lines(FinanceEntry.OUT, FinanceEntry.REFUND)
+            fun signed(e: FinanceEntry, l: EntryLine) = if (e.type == FinanceEntry.REFUND) -l.amount else l.amount
+            val spending = when (spendBy) {
+                SectionChoices.BY_KIND -> spent.groupBy { (_, l) -> l.kind }.map { (kind, found) ->
+                    MoneyGroup(kind, rows(found.map { (e, l) -> forWhat(l) to signed(e, l) }))
+                }
+                SectionChoices.BY_PROGRAMME -> spent.groupBy { (_, l) -> budgetProgramme[l.budget]?.takeIf { it.isNotEmpty() } ?: forWhat(l) }.map { (what, found) ->
+                    MoneyGroup(what, rows(found.map { (e, l) -> l.kind to signed(e, l) }))
+                }
+                else -> spent.groupBy { (_, l) -> forWhat(l) }.map { (what, found) ->
+                    MoneyGroup(what, rows(found.map { (e, l) -> l.kind to signed(e, l) }))
+                }
             }
             YearStatement(currency, r.opening, ordered(income), ordered(spending), r.closing)
         }
