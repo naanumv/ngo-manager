@@ -74,6 +74,7 @@ fun MembersArea(
     actor: Actor,
     onBack: () -> Unit,
     activitiesSource: ActivitiesSource = ActivitiesSource(),
+    financeSource: mv.mns.ngo.data.FinanceSource = mv.mns.ngo.data.FinanceSource(),
     self: SelfServiceSource = SelfServiceSource(),
     /** Opened from "Waiting for you" on Home: straight at the changes to approve; Back returns Home. */
     startAtRequests: Boolean = false,
@@ -90,6 +91,10 @@ fun MembersArea(
     var requests by remember { mutableStateOf<List<Triple<ChangeRequest, Person, Map<String, Any>>>?>(null) }
     val canSeeActivities = membership.can(Permission.ViewActivities.id) || membership.can(Permission.EditActivities.id)
     var memberActivities by remember { mutableStateOf<List<Activity>?>(null) }
+    // Money paid to or received from the member open, for those who see finance (null: not shown).
+    val canSeeFinance = membership.can(Permission.ViewFinance.id)
+    var memberMoney by remember { mutableStateOf<List<mv.mns.ngo.data.FinanceEntry>?>(null) }
+    var financeSettings by remember { mutableStateOf<mv.mns.ngo.data.FinanceSettings?>(null) }
     val canEdit = membership.can(Permission.EditPeople.id)
     val canSeeDetails = canEdit || membership.can(Permission.ViewPeople.id)
     val canSetUp = membership.can(Permission.SetUpMembers.id)
@@ -202,9 +207,14 @@ fun MembersArea(
     LaunchedEffect((shown as? Place.Details)?.person?.id, detailsReload) {
         val id = (shown as? Place.Details)?.person?.id ?: return@LaunchedEffect
         memberActivities = null
+        memberMoney = null
         details = if (!canSeeDetails) DetailsState.NotAllowed else DetailsState.Loading
         coroutineScope {
             if (canSeeActivities) launch { activitiesSource.watchForMember(orgId, id).collect { memberActivities = it.getOrNull() } }
+            if (canSeeFinance) {
+                launch { financeSource.watchForMember(orgId, id).collect { memberMoney = it.getOrNull() } }
+                launch { financeSource.watchSettings(orgId).collect { answer -> answer.getOrNull()?.let { financeSettings = it } } }
+            }
             if (canSeeDetails) launch {
                 source.watchDetails(orgId, id).collect { answer ->
                     details = answer.fold(
@@ -372,6 +382,7 @@ fun MembersArea(
                 busy = busy,
                 activities = memberActivities,
                 activitySettings = activitySettings,
+                money = financeSettings?.let { fs -> memberMoney?.map { e -> e.id to mv.mns.ngo.ui.finance.entrySentence(e, fs) } },
                 appAccess = appAccess,
                 backText = if (fromAccess) stringResource(R.string.back_to_people) else null,
                 onService = if (canSeeDetails) ({

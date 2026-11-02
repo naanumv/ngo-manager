@@ -2265,4 +2265,8 @@
         <item quantity="one">%d row needs fixing before it can be imported. The others are ready.</item>
         <item quantity="other">%d rows need fixing before they can be imported. The others are ready.</item>
     </plurals>
+    <plurals name="member_money_heading">
+        <item quantity="one">Money paid to them or from them: %d entry</item>
+        <item quantity="other">Money paid to them or from them: %d entries</item>
+    </plurals>
 </resources>

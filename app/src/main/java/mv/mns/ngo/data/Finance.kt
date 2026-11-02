@@ -6,6 +6,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.tasks.await
 import java.util.Locale
 
@@ -587,6 +588,25 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     /** Entries waiting for approval (Home's "Waiting for you"). */
     fun watchWaiting(orgId: String): Flow<Result<List<FinanceEntry>>> =
         entries(orgId).whereEqualTo("status", FinanceEntry.WAITING).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
+
+    /**
+     * The money paid to or received from a member of the register, live: entries naming a contact
+     * linked to their record (owner, 2026-11-01). Newest first.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun watchForMember(orgId: String, memberId: String): Flow<Result<List<FinanceEntry>>> =
+        contacts(orgId).whereEqualTo("member", memberId).watch { s -> s.documents.map { it.id } }
+            .flatMapLatest { found ->
+                val ids = found.getOrNull()
+                when {
+                    ids == null -> kotlinx.coroutines.flow.flowOf(Result.failure(found.exceptionOrNull()!!))
+                    ids.isEmpty() -> kotlinx.coroutines.flow.flowOf(Result.success(emptyList()))
+                    // A member is one or a few contacts; "in" takes up to 30.
+                    else -> entries(orgId).whereIn("contact", ids.take(30)).watch { s ->
+                        FinanceMath.sorted(s.documents.map { read(it.id, it.data.orEmpty()) })
+                    }
+                }
+            }
 
     fun watchContacts(orgId: String): Flow<Result<List<Contact>>> = contacts(orgId).watch { s ->
         s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),

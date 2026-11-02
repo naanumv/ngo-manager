@@ -2264,4 +2264,8 @@
         <item quantity="one">%d ރޯ އިމްޕޯޓްކުރުމުގެ ކުރިން ރަނގަޅުކުރަން ޖެހޭ. އެހެން ރޯތައް ތައްޔާރު.</item>
         <item quantity="other">%d ރޯ އިމްޕޯޓްކުރުމުގެ ކުރިން ރަނގަޅުކުރަން ޖެހޭ. އެހެން ރޯތައް ތައްޔާރު.</item>
     </plurals>
+    <plurals name="member_money_heading">
+        <item quantity="one">އެމީހަކަށް ދެއްކި ނުވަތަ އެމީހަކުން ލިބުނު ފައިސާ: %d ލިޔުން</item>
+        <item quantity="other">އެމީހަކަށް ދެއްކި ނުވަތަ އެމީހަކުން ލިބުނު ފައިސާ: %d ލިޔުން</item>
+    </plurals>
 </resources>

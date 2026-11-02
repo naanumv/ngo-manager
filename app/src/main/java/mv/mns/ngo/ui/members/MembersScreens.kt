@@ -223,6 +223,8 @@ fun MemberDetailsScreen(
     activities: List<mv.mns.ngo.data.Activity>? = null,
     /** How activities are shown in lists (Set up activities). */
     activitySettings: mv.mns.ngo.data.ActivitySettings = mv.mns.ngo.data.ActivitySettings(),
+    /** Money paid to or received from this member (entry id, its sentence); null when this person may not see finance. */
+    money: List<Pair<String, String>>? = null,
     /** Whether the member can use the app; null when this person may not see access. */
     appAccess: AppAccess? = null,
     /** What Back says when the page was opened from somewhere else (People with access). */
@@ -259,6 +261,11 @@ fun MemberDetailsScreen(
             }
         }
         if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities, activitySettings))
+        // Paid to them or received from them (a contact linked to their record); said only when there is some.
+        if (!money.isNullOrEmpty()) {
+            add(ClassicRow.Heading("h-money", pluralStringResource(R.plurals.member_money_heading, money.size, money.size)))
+            money.forEach { (id, words) -> add(ClassicRow.Line("money-$id", words)) }
+        }
         if (onDelete != null) {
             if (!confirmingDelete) {
                 add(ClassicRow.Action("delete", stringResource(R.string.member_delete), enabled = !busy) { confirmingDelete = true })
