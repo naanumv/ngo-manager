@@ -1146,6 +1146,10 @@ Working name "NGO Manager"; the final visible name is still open.
      Noted for the next build (owner, 2026-11-02): a question kind "Several choices" (tick boxes, more than one
        answer, for example who approved in the bank), in the member, activity and finance question builders;
        stored as the chosen words, so answers already saved keep their names when the choices change later.
+     Agreed in principle (owner, 2026-11-02): record who did and approved a payment in the bank (the old book
+       kept it; the bank's maker and approvers). Proposed smarter than a typed list of names: a question kind
+       whose choices are the people who hold a permission at the time (here "Approve money"), several allowed,
+       so the list follows term changes by itself and saved answers keep the names as they were.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
