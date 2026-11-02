@@ -388,6 +388,9 @@ internal fun FinanceImportPage(
     var pasted by rememberSaveable { mutableStateOf("") }
     var table by remember { mutableStateOf<List<List<String>>?>(null) }
     var status by remember { mutableStateOf<Int?>(null) }
+    // A problem row being fixed in the app (its line number), and the row to put focus on after.
+    var fixing by remember { mutableStateOf<Int?>(null) }
+    var focusLine by remember { mutableStateOf<Int?>(null) }
     var useOpening by rememberSaveable { mutableStateOf(true) }
     val chooseFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -420,6 +423,27 @@ internal fun FinanceImportPage(
     // The columns it reads, shown and copied: the usual ones, then the organisation's own questions.
     val columns = mv.mns.ngo.data.FinanceImport.COLUMN_NAMES + s.questions.inUse.map { it.label }
     val paragraph = Modifier.padding(horizontal = 4.dp)
+    // Fixing one problem row: the row as a small form; saved, it goes back in the table, which is checked again.
+    val fixingRow = fixing
+    val t = table
+    if (fixingRow != null && t != null && check != null) {
+        val headerAt = check.headerAt
+        val rowAt = fixingRow - 1
+        mv.mns.ngo.ui.members.RowFixPage(
+            line = fixingRow,
+            header = t.getOrNull(headerAt).orEmpty(),
+            cells = t.getOrNull(rowAt).orEmpty(),
+            problems = check.problems.filter { it.line == fixingRow },
+            inputFor = { mv.mns.ngo.ui.members.FixInput.Text },
+            onSave = { cells ->
+                table = t.mapIndexed { i, row -> if (i == rowAt) cells else row }
+                // Focus goes to the next row still to fix.
+                focusLine = check.problems.map { it.line }.distinct().firstOrNull { it > fixingRow }
+                fixing = null
+            },
+            onCancel = { focusLine = fixingRow; fixing = null })
+        return
+    }
     Page(top = { FinanceHeading(stringResource(R.string.finance_import)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
         Text(stringResource(R.string.finance_import_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
@@ -477,7 +501,12 @@ internal fun FinanceImportPage(
                 val outTotal = c.ready.filter { it.entry.type == FinanceEntry.OUT }.sumOf { it.entry.amount }
                 StatusText(stringResource(R.string.finance_import_ready, c.ready.size, "${Money.shown(inTotal)} $cur".trim(), "${Money.shown(outTotal)} $cur".trim()),
                     isError = false, paragraph)
-                if (c.problems.isNotEmpty()) StatusText(stringResource(R.string.finance_import_problems, c.problems.joinToString(", ")), isError = true, paragraph)
+                // Each problem row with "Fix row N": fixed here, never by editing the file again.
+                if (c.problems.isNotEmpty()) {
+                    StatusText(pluralStringResource(R.plurals.finance_import_problem_rows, c.problems.map { it.line }.distinct().size,
+                        c.problems.map { it.line }.distinct().size), isError = true, paragraph)
+                    mv.mns.ngo.ui.members.ProblemRows(c.problems, onFix = { fixing = it }, focusLine = focusLine)
+                }
                 if (c.beforeStart.isNotEmpty()) StatusText(stringResource(R.string.finance_import_before_start, c.beforeStart.joinToString(", ")),
                     isError = true, paragraph)
                 if (c.duplicates.isNotEmpty()) StatusText(stringResource(R.string.finance_import_duplicates, c.duplicates.joinToString(", ")), isError = false, paragraph)

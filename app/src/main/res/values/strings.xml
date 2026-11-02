@@ -1591,7 +1591,6 @@
     <string name="finance_import">Import entries</string>
     <string name="finance_import_missing">The file needs these columns: %1$s.</string>
     <string name="finance_import_ready">%1$d entries read. Money in: %2$s. Money out: %3$s.</string>
-    <string name="finance_import_problems">These lines could not be read (no date, no amount, or an answer that does not fit its question): %1$s.</string>
     <string name="finance_import_opening">Use the opening balance of %1$s on %2$s as this account\'s start</string>
     <string name="finance_import_opening_help">The file\'s first line. Everything before that date is summed up in it.</string>
     <string name="finance_import_go">Import %1$d entries</string>
@@ -2261,4 +2260,9 @@
     <string name="finance_request_next_pay">Approved. Next: pay it, then record the payment with the button below; it counts at once.</string>
     <string name="finance_request_next_advance">Approved. Next: give the advance; then the receipts it was spent on, and give back what is left.</string>
     <string name="finance_request_next_not_approved">Not approved. Whoever asked can change it and ask again, or remove it.</string>
+    <string name="finance_import_problem_amount">%1$s: %2$s is not an amount. Write the money in or out, for example 150 or 1,250.50.</string>
+    <plurals name="finance_import_problem_rows">
+        <item quantity="one">%d row needs fixing before it can be imported. The others are ready.</item>
+        <item quantity="other">%d rows need fixing before they can be imported. The others are ready.</item>
+    </plurals>
 </resources>

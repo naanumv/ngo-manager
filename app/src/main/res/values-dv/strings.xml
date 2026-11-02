@@ -1590,7 +1590,6 @@
     <string name="finance_import">ލިޔުންތައް އިމްޕޯޓްކުރުން</string>
     <string name="finance_import_missing">ފައިލުގައި މި ކޮލަމްތައް ހުންނަން ޖެހޭ: %1$s.</string>
     <string name="finance_import_ready">%1$d ލިޔުން ކިޔިއްޖެ. ލިބުނު ފައިސާ: %2$s. ހޭދަކުރި ފައިސާ: %3$s.</string>
-    <string name="finance_import_problems">މި ލައިންތައް ނުކިޔެވުނު (ތާރީޚެއް ނުވަތަ އަދަދެއް ނެތް، ނުވަތަ ސުވާލަށް ނުފެތޭ ޖަވާބެއް): %1$s.</string>
     <string name="finance_import_opening">%2$s ގެ %1$s، މި އެކައުންޓުގެ ފެށުމުގެ ބެލެންސްގެ ގޮތުގައި ބޭނުންކުރުން</string>
     <string name="finance_import_opening_help">ފައިލުގެ ފުރަތަމަ ލައިން. އެ ތާރީޚުގެ ކުރީގެ ހުރިހާ ކަމެއް މީގައި ހިމެނޭ.</string>
     <string name="finance_import_go">%1$d ލިޔުން އިމްޕޯޓްކުރުމަށް</string>
@@ -2260,4 +2259,9 @@
     <string name="finance_request_next_pay">ހުއްދަ ލިބިއްޖެ. ދެން: ފައިސާ ދައްކައި، ތިރީގައިވާ ބަޓަނުން އެ ދެއްކުން ލިޔުއްވާ؛ އެއީ އެވަގުތުން ގުނޭނެ.</string>
     <string name="finance_request_next_advance">ހުއްދަ ލިބިއްޖެ. ދެން: އެޑްވާންސް ދެއްވާ؛ ފަހުން ހޭދަކުރި ރަސީދުތައް، އަދި ބާކީވާ ފައިސާ އަނބުރާ ދެއްވުން.</string>
     <string name="finance_request_next_not_approved">ހުއްދަ ނުދެވުނު. އެދުނު ފަރާތަށް ބަދަލުކޮށް އަލުން އެދެވޭނެ، ނުވަތަ ނައްތާލެވޭނެ.</string>
+    <string name="finance_import_problem_amount">%1$s: %2$s އަކީ އަދަދެއް ނޫން. ލިބުނު ނުވަތަ ހޭދަކުރި ފައިސާ ލިޔުއްވާ، މިސާލަކަށް 150 ނުވަތަ 1,250.50.</string>
+    <plurals name="finance_import_problem_rows">
+        <item quantity="one">%d ރޯ އިމްޕޯޓްކުރުމުގެ ކުރިން ރަނގަޅުކުރަން ޖެހޭ. އެހެން ރޯތައް ތައްޔާރު.</item>
+        <item quantity="other">%d ރޯ އިމްޕޯޓްކުރުމުގެ ކުރިން ރަނގަޅުކުރަން ޖެހޭ. އެހެން ރޯތައް ތައްޔާރު.</item>
+    </plurals>
 </resources>

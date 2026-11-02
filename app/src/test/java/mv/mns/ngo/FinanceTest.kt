@@ -325,7 +325,7 @@ class FinanceTest {
             listOf("14 May 25", "Lunch", "x", "CHINA GARDEN", "Lunch out", "", "", "522.49", ""))
         val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu")
         assertEquals(85470566L to "2025-01-01", c.opening)
-        assertEquals(listOf(7), c.problems)
+        assertEquals(listOf(7), c.problems.map { it.line })
         assertEquals(5, c.ready.size)
         val (food, sponsor, refund, shirts, lunch) = c.ready.map { it.entry }
         assertEquals(FinanceEntry.OUT, food.type); assertEquals("@meals", food.lines.single().kind); assertEquals("2025-02-13", food.date)

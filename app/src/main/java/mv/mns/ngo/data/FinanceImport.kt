@@ -1,5 +1,6 @@
 package mv.mns.ngo.data
 
+import mv.mns.ngo.R
 import java.util.Locale
 
 /**
@@ -22,8 +23,8 @@ object FinanceImport {
 
     data class Check(
         val ready: List<Row>,
-        /** Line numbers that could not be read (no date or no amount). */
-        val problems: List<Int>,
+        /** Rows that could not be read, each with what is wrong (fixed in the app with "Fix row N"). */
+        val problems: List<ImportProblem>,
         /** The file's opening balance row, if any: its amount and date. */
         val opening: Pair<Long, String>?,
         /** Columns found, by what they hold, and those missing that are needed. */
@@ -39,7 +40,9 @@ object FinanceImport {
         /** Column names the import does not know (as written): each can be matched to what it holds, or left out. */
         val unknownColumns: List<String> = emptyList(),
         /** Line numbers dated before their account's start: they would not count, so they are not imported. */
-        val beforeStart: List<Int> = emptyList()
+        val beforeStart: List<Int> = emptyList(),
+        /** Where the column names are in the table (0 = the first row), so a fixed row is put back in its place. */
+        val headerAt: Int = 0
     )
 
     /** What a column can be matched to on the page (the names it is read by). */
@@ -54,6 +57,8 @@ object FinanceImport {
     private val REFERENCE = listOf("reference", "ref", "ref no", "reference number")
     private val MODE = listOf("mode", "payment mode", "method", "paid by", "how paid")
     private val BUDGET = listOf("budget", "event", "project", "event or project")
+    /** Columns cash-book exports have that the app works out or keeps itself: left out without asking. */
+    private val NOT_NEEDED = listOf("balance", "running balance", "entry by", "entered by", "recorded by", "no", "no.", "#", "serial", "sl")
 
     /** Rows looked at for the column names, so title lines above them are skipped. */
     private const val HEADER_SEARCH = 20
@@ -129,13 +134,13 @@ object FinanceImport {
         val budget = column(BUDGET)
         val asked = MemberImport.byDependency(questions).map { it to column(listOf(it.label.trim().lowercase(Locale.ROOT))) }.filter { it.second >= 0 }
         // Columns read by nothing: listed, so the person matches them (never guessed) or leaves them out.
-        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
+        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + NOT_NEEDED).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
         val unknownColumns = table.getOrNull(start).orEmpty().map { it.trim() }
             .filter { it.isNotEmpty() && it.lowercase(Locale.ROOT) !in known && columns[it.lowercase(Locale.ROOT)] == null }
         val missing = listOfNotNull("Date".takeIf { date < 0 }, "Cash in / Cash out".takeIf { money < 0 && spent < 0 })
         if (missing.isNotEmpty()) return Check(emptyList(), emptyList(), null, missing, unknownColumns = unknownColumns)
         val ready = mutableListOf<Row>()
-        val problems = mutableListOf<Int>()
+        val problems = mutableListOf<ImportProblem>()
         val duplicates = mutableListOf<Int>()
         val unclear = linkedSetOf<String>()
         val newCategories = linkedSetOf<String>()
@@ -165,7 +170,17 @@ object FinanceImport {
                 if (day != null && inAmount > 0 && opening == null) opening = inAmount to day
                 return@forEachIndexed
             }
-            if (day == null || (inAmount <= 0 && outAmount <= 0)) { problems += line; return@forEachIndexed }
+            // What is wrong, named by its column so the fix page puts focus there.
+            val columnName = { i: Int -> table[start].getOrNull(i)?.trim().orEmpty() }
+            if (day == null) {
+                problems += ImportProblem(line, R.string.import_problem_date, listOf(columnName(date), cell(date).ifBlank { "-" }))
+                return@forEachIndexed
+            }
+            if (inAmount <= 0 && outAmount <= 0) {
+                problems += ImportProblem(line, R.string.finance_import_problem_amount,
+                    listOf(columnName(if (spent >= 0) spent else money), listOf(cell(money), cell(spent)).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "-" }))
+                return@forEachIndexed
+            }
             val category = cell(kind).lowercase(Locale.ROOT)
             val refund = category == "refund" || category == "refunded"
             val type = when {
@@ -201,11 +216,12 @@ object FinanceImport {
                 val raw = cell(at)
                 if (raw.isEmpty()) return@forEach
                 when (val value = MemberImport.convert(questions, field, raw, answers, MemberImport.YES, MemberImport.NO)) {
-                    is ImportProblem, null -> unreadable = true
+                    is ImportProblem -> { problems += value.copy(line = line); unreadable = true }
+                    null -> { problems += ImportProblem(line, R.string.import_problem_answer, listOf(field.label, raw)); unreadable = true }
                     else -> answers[field.id] = value
                 }
             }
-            if (unreadable) { problems += line; return@forEachIndexed }
+            if (unreadable) return@forEachIndexed
             val withAnswers = if (answers.isEmpty()) entry else entry.copy(values = answers)
             val startOf = accounts.firstOrNull { it.id == paidIn }?.openingDate.orEmpty()
             when {
@@ -215,6 +231,6 @@ object FinanceImport {
             }
         }
         return Check(ready, problems, opening, emptyList(), duplicates, unclear.toList(), skipped,
-            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart)
+            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start)
     }
 }
