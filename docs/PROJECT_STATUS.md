@@ -4,6 +4,28 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-01.
 
+## NEXT BUILD (owner said "start", 2026-11-02; last published: build 123)
+One version with all of these; details are under "Noted" entries of 2026-11-02 in Next steps. Build on next-build,
+publish to main only when everything passes.
+1. Annual report "Choose what goes in" before filling: activities sorting flow (Put under a category / Leave out /
+   New category, similar ones together, series as one, progress), meetings and decisions ticked, members ticked,
+   finance grouped (by budget / programme / kind; each giver or one line with how many gave), plans grouped;
+   choices kept with the section. Start with activities.
+2. Members in the report: joining date and member number from the organisation's own questions (chosen once);
+   imported records never count as joining; "New member, or a member from before?" when adding by hand.
+3. Question builders: "Several choices" (tick boxes), "Time", and choices that are the people holding a
+   permission at the time (for "Approved in the bank by").
+4. Undo an import: only while importing is on; only for 3 days after the import; also removes the contacts it
+   created that nothing else uses (each import's contacts keep its number); Contacts offers once to remove
+   contacts no entry uses.
+5. Import checks: a payment in a year with budgets must name one ("Which budget?" in Fix); a payment with no
+   contact is asked about; "Inaam" read as Prizes; a refund takes the kind of the payment it reverses.
+6. Shared image "Attach to an entry" with no entry to attach to: say so and offer Record money out with the image.
+7. Account page: "Moved in from your other accounts / Moved out" line for transfers.
+Later, still to agree (not in this build): balance said in full (in the account / held / to use), account opening
+asking where held money came from, "Check against the bank", cash per person shown as one Cash line, import rows of
+one payment as one entry with parts, group tools (tasks, checklists, budget link), clear test entries.
+
 ## What it is
 A native Android app (Kotlin, Jetpack Compose) that runs a whole NGO in one place: people,
 positions and committees, finance, activities, meetings and voting, classes, notices, policies,
