@@ -2054,7 +2054,7 @@
     <string name="finance_import_on">Allow importing entries</string>
     <string name="finance_import_on_help">Adds Import entries to Finance for those who record money, for entries kept before the app, such as an old cash book.</string>
     <string name="finance_import_intro">Add entries kept before the app, such as an old cash book. Nothing is saved until you check the table and press Import.</string>
-    <string name="finance_import_columns">The first row holds the column names: Date, then Cash in or Cash out, or both. If you want, also Remark, Contact, Category, Mode (Cash puts the row in the cash account), Budget (a budget\'s name links the entry to it) and Reference. Title lines above the column names are fine. A transfer between your own accounts (or cash taken from the bank): Category Transfer (or ATM), and the other account's name in Other account.</string>
+    <string name="finance_import_columns">The first row holds the column names: Date, then Cash in or Cash out, or both. If you want, also Remark, Contact, Category, Mode (Cash puts the row in the cash account), Budget (a budget\'s name links the entry to it) and Reference. Title lines above the column names are fine. A transfer between your own accounts (or cash taken from the bank): Category Transfer (or ATM), and the other account\'s name in Other account.</string>
     <string name="finance_import_rows">One row per entry. Dates like 20/10/2026. Imported entries count as approved, because they are past records.</string>
     <string name="finance_account_open_label">Into the account</string>
     <string name="finance_budget_plan_how">How it is planned</string>

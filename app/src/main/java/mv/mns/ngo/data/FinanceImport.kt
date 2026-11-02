@@ -250,18 +250,18 @@ object FinanceImport {
             val namedMembers = membersByName[name.lowercase(Locale.ROOT)].orEmpty().filter { m -> namedContacts.none { it.member == m.member } }
             val people = namedContacts.size + namedMembers.size
             // Several people with the name: never guessed; the page asks who it is (or it stays unlinked).
-            val answer = who[name.lowercase(Locale.ROOT)].takeIf { people > 1 }
+            val answer: String? = if (people > 1) who[name.lowercase(Locale.ROOT)] else null
             if (people > 1) {
                 namesakes.getOrPut(name) { namedContacts + namedMembers }
                 if (answer == null) unclear += name
             }
             val contact = when {
-                answer?.startsWith(AS_CONTACT) == true -> answer.removePrefix(AS_CONTACT)
+                answer != null && answer.startsWith(AS_CONTACT) -> answer.removePrefix(AS_CONTACT)
                 people == 1 -> namedContacts.singleOrNull()?.id.orEmpty()
                 else -> ""
             }
             val member = when {
-                answer?.startsWith(AS_MEMBER) == true -> answer.removePrefix(AS_MEMBER)
+                answer != null && answer.startsWith(AS_MEMBER) -> answer.removePrefix(AS_MEMBER)
                 people == 1 -> namedMembers.singleOrNull()?.member.orEmpty()
                 else -> ""
             }
