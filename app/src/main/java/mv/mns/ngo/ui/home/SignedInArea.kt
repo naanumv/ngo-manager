@@ -226,6 +226,8 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_GROUPS) {
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
         key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart) }
+    } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ViewReports.id)) {
+        mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
     } else if (inPlatform && found?.platformAdmin == true) {
@@ -329,6 +331,7 @@ private const val TOOL_ACCESS = "access"
 private const val TOOL_ACTIVITIES = "activities"
 private const val TOOL_FINANCE = "finance"
 private const val TOOL_HISTORY = "history"
+private const val TOOL_REPORTS = "reports"
 private const val TOOL_GROUPS = "groups"
 // Home lists the next few meetings and the latest held; the rest are in each group's meetings.
 private const val MAX_COMING = 5
@@ -370,6 +373,7 @@ private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = bu
     if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
     if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
     if (canSeeFinance(m)) add(HomeTool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail) { open(TOOL_FINANCE) })
+    if (m.can(Permission.ViewReports.id)) add(HomeTool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail) { open(TOOL_REPORTS) })
     if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
     // Everyone sees the organisation's committees and teams, who is in them, and what they share.
     add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })

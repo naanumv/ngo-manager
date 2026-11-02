@@ -1,0 +1,523 @@
+package mv.mns.ngo.ui.reports
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import mv.mns.ngo.R
+import mv.mns.ngo.data.ActionResult
+import mv.mns.ngo.data.Activity
+import mv.mns.ngo.data.ActivitiesSource
+import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.AnnualReport
+import mv.mns.ngo.data.AnnualReportSource
+import mv.mns.ngo.data.Budget
+import mv.mns.ngo.data.Conditions
+import mv.mns.ngo.data.FinanceEntry
+import mv.mns.ngo.data.FinanceSettings
+import mv.mns.ngo.data.FinanceSource
+import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.Money
+import mv.mns.ngo.data.Permission
+import mv.mns.ngo.data.ReportBuilder
+import mv.mns.ngo.data.ReportFormat
+import mv.mns.ngo.data.ReportKind
+import mv.mns.ngo.data.ReportSection
+import mv.mns.ngo.data.messageForDatabaseError
+import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.ClassicPage
+import mv.mns.ngo.ui.ClassicRow
+import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.InputKind
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.spoken
+
+/*
+ * The annual report module (Home -> Annual report). Those who may see reports read each year's
+ * report; those who make them start a year's report from the organisation's format, write each
+ * section or fill it from the app (then edit it), mark sections done, and read, copy, share or save
+ * the whole report as a Word file. The format (Set up the report) is the organisation's own: sections
+ * with their kind and the ministry's instructions, started from pasted headings.
+ */
+
+private sealed interface Place {
+    data object Years : Place
+    data class Report(val year: String) : Place
+    data class Section(val year: String, val id: String) : Place
+    data class Read(val year: String) : Place
+    /** The organisation's format; [year]: changing that year's report's own sections instead. */
+    data class Format(val year: String? = null) : Place
+    data class FormatSection(val year: String?, val id: String?) : Place
+    data class Paste(val year: String?) : Place
+}
+
+@Composable
+fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, source: AnnualReportSource = AnnualReportSource()) {
+    val orgId = membership.orgId
+    val canEdit = membership.can(Permission.EditReports.id)
+    var reports by remember { mutableStateOf<List<AnnualReport>?>(null) }
+    var format by remember { mutableStateOf<ReportFormat?>(null) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    var place by remember { mutableStateOf<Place>(Place.Years) }
+    var returnTo by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(orgId) { source.watchReports(orgId).collect { a -> a.fold({ reports = it; problem = null }, { problem = messageForDatabaseError(it) }) } }
+    LaunchedEffect(orgId) { source.watchFormat(orgId).collect { a -> a.getOrNull().let { format = it } } }
+    // What the app fills sections from: read only by those who may see it, and only here.
+    val fill = rememberFillData(membership)
+
+    fun go(to: Place) { notice = null; place = to }
+    fun run(done: Int, action: suspend () -> ActionResult, then: () -> Unit) {
+        busy = true
+        notice = null
+        scope.launch {
+            when (val r = action()) {
+                ActionResult.Done -> { notice = Notice(done, isError = false); then() }
+                is ActionResult.Problem -> notice = Notice(r.message)
+            }
+            busy = false
+        }
+    }
+
+    val list = reports
+    if (list == null) {
+        BackHandler(onBack = onBack)
+        ClassicPage(top = { ReportHeading(stringResource(R.string.reports_heading)) }, rows = listOf(
+            ClassicRow.Line("loading", problem?.let { stringResource(it) } ?: stringResource(R.string.working), error = problem != null, live = true),
+            ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack)))
+        return
+    }
+    // The organisation's format, or the starting one until it saves its own.
+    val orgFormat = format ?: starterFormat()
+    // A report's own sections are changed there; the organisation's format otherwise.
+    fun sectionsFor(year: String?) = if (year == null) orgFormat.sections else list.firstOrNull { it.year == year }?.sections.orEmpty()
+    fun saveSections(year: String?, sections: List<ReportSection>, then: () -> Unit) = if (year == null)
+        run(R.string.access_saved, { source.saveFormat(orgId, ReportFormat(sections), actor) }, then)
+    else run(R.string.access_saved, { source.saveSections(orgId, year, sections, actor) }, then)
+
+    when (val shown = place) {
+        Place.Years -> {
+            BackHandler(onBack = onBack)
+            YearsPage(list, canEdit, busy, notice, returnTo,
+                onStart = { year -> run(R.string.reports_started, { source.start(orgId, year, orgFormat, actor) }) { returnTo = year; place = Place.Report(year) } },
+                onOpen = { year -> returnTo = year; go(Place.Report(year)) },
+                onFormat = if (canEdit) ({ returnTo = "format"; go(Place.Format()) }) else null,
+                onBack = onBack)
+        }
+        is Place.Report -> {
+            val r = list.firstOrNull { it.year == shown.year }
+            if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
+            BackHandler { go(Place.Years) }
+            ReportPage(r, canEdit, notice, returnTo,
+                onSection = { id -> returnTo = id; go(Place.Section(r.year, id)) },
+                onRead = { returnTo = "read"; go(Place.Read(r.year)) },
+                onFormat = if (canEdit) ({ returnTo = "format"; go(Place.Format(r.year)) }) else null,
+                onBack = { returnTo = r.year; go(Place.Years) })
+        }
+        is Place.Section -> {
+            val r = list.firstOrNull { it.year == shown.year }
+            val s = r?.sections?.firstOrNull { it.id == shown.id }
+            if (r == null || s == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
+            BackHandler(enabled = !busy) { go(Place.Report(r.year)) }
+            SectionPage(r, s, canEdit, busy, notice, fillFor(s.kind, r.year, membership, fill),
+                onSave = { text, done -> run(R.string.access_saved, { source.saveSection(orgId, r.year, s, text, done, actor) }) { place = Place.Report(r.year) } },
+                onBack = { go(Place.Report(r.year)) })
+        }
+        is Place.Read -> {
+            val r = list.firstOrNull { it.year == shown.year }
+            if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
+            BackHandler { go(Place.Report(r.year)) }
+            ReadPage(r, membership.name.orEmpty(), onBack = { go(Place.Report(r.year)) })
+        }
+        is Place.Format -> {
+            val back = { if (shown.year != null) go(Place.Report(shown.year)) else go(Place.Years) }
+            BackHandler(enabled = !busy, onBack = back)
+            FormatPage(shown.year, sectionsFor(shown.year), saved = shown.year != null || format != null, busy, notice, returnTo,
+                onSection = { id -> returnTo = id ?: "add"; go(Place.FormatSection(shown.year, id)) },
+                onMove = { id, by -> returnTo = id; saveSections(shown.year, ReportFormat(sectionsFor(shown.year)).move(id, by).sections) {} },
+                onPaste = { go(Place.Paste(shown.year)) },
+                onSaveStarter = { saveSections(null, orgFormat.sections) {} },
+                onBack = back)
+        }
+        is Place.FormatSection -> {
+            val existing = shown.id?.let { id -> sectionsFor(shown.year).firstOrNull { it.id == id } }
+            BackHandler(enabled = !busy) { go(Place.Format(shown.year)) }
+            SectionFormatPage(existing, busy, notice,
+                onSave = { s -> saveSections(shown.year, ReportFormat(sectionsFor(shown.year)).with(s).sections) { returnTo = s.id; place = Place.Format(shown.year) } },
+                onRemove = existing?.let { e -> { saveSections(shown.year, ReportFormat(sectionsFor(shown.year)).without(e.id).sections) { returnTo = null; place = Place.Format(shown.year) } } },
+                onCancel = { go(Place.Format(shown.year)) })
+        }
+        is Place.Paste -> {
+            BackHandler(enabled = !busy) { go(Place.Format(shown.year)) }
+            PastePage(busy, notice,
+                onUse = { text ->
+                    val pasted = ReportFormat.fromHeadings(text).sections
+                    if (pasted.isNotEmpty()) saveSections(shown.year, pasted) { returnTo = null; place = Place.Format(shown.year) }
+                },
+                onCancel = { go(Place.Format(shown.year)) })
+        }
+    }
+}
+
+@Composable
+private fun ReportHeading(text: String) {
+    Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+}
+
+/** A starting format in the app's language, for an organisation that has not set its own: changed or replaced at any time. */
+@Composable
+private fun starterFormat(): ReportFormat = ReportFormat(listOf(
+    ReportKind.ORGANISATION to R.string.reports_starter_organisation,
+    ReportKind.WRITTEN to R.string.reports_starter_message,
+    ReportKind.ACTIVITIES to R.string.reports_starter_activities,
+    ReportKind.MEETINGS to R.string.reports_starter_meetings,
+    ReportKind.MEMBERS to R.string.reports_starter_members,
+    ReportKind.COMMITTEE to R.string.reports_starter_committee,
+    ReportKind.FINANCE to R.string.reports_starter_finance,
+    ReportKind.PLANS to R.string.reports_starter_plans,
+    ReportKind.APPROVAL to R.string.reports_starter_approval
+).mapIndexed { i, (kind, title) -> ReportSection("starter$i", stringResource(title), kind) })
+
+@Composable
+internal fun reportKindName(kind: String): String = stringResource(when (kind) {
+    ReportKind.ORGANISATION -> R.string.reports_kind_organisation
+    ReportKind.ACTIVITIES -> R.string.reports_kind_activities
+    ReportKind.MEETINGS -> R.string.reports_kind_meetings
+    ReportKind.MEMBERS -> R.string.reports_kind_members
+    ReportKind.COMMITTEE -> R.string.reports_kind_committee
+    ReportKind.FINANCE -> R.string.reports_kind_finance
+    ReportKind.PLANS -> R.string.reports_kind_plans
+    ReportKind.APPROVAL -> R.string.reports_kind_approval
+    else -> R.string.reports_kind_written
+})
+
+/** Every year's report, newest first; those who make reports start this year's (or last year's). */
+@Composable
+private fun YearsPage(list: List<AnnualReport>, canEdit: Boolean, busy: Boolean, notice: Notice?, returnTo: String?,
+                      onStart: (String) -> Unit, onOpen: (String) -> Unit, onFormat: (() -> Unit)?, onBack: () -> Unit) {
+    val thisYear = Conditions.today().take(4)
+    val lastYear = (thisYear.toInt() - 1).toString()
+    val open = stringResource(R.string.org_open)
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        add(ClassicRow.Line("intro", stringResource(R.string.reports_intro)))
+        if (canEdit) {
+            // A year's report is usually written early the next year: both are offered while not started.
+            listOf(thisYear, lastYear).filter { y -> list.none { it.year == y } }.forEach { y ->
+                add(ClassicRow.Action("start-$y", stringResource(R.string.reports_start, y), if (y == thisYear) ClassicRow.FILLED else ClassicRow.OUTLINED,
+                    enabled = !busy) { onStart(y) })
+            }
+            onFormat?.let { add(ClassicRow.Action("format", stringResource(R.string.reports_format), onClick = it)) }
+        }
+        if (list.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.reports_none)))
+        else {
+            add(ClassicRow.Heading("h-years", stringResource(R.string.reports_years)))
+            list.forEach { r -> add(ClassicRow.Item(r.year, stringResource(R.string.reports_year_title, r.year),
+                stringResource(R.string.reports_progress, r.doneCount, r.sections.size), open) { onOpen(r.year) }) }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
+    }
+    ClassicPage(top = { ReportHeading(stringResource(R.string.reports_heading)) }, rows = rows, focusId = returnTo)
+}
+
+/** One year's report: its sections in order, each with how far it is, and reading the whole. */
+@Composable
+private fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, returnTo: String?,
+                       onSection: (String) -> Unit, onRead: () -> Unit, onFormat: (() -> Unit)?, onBack: () -> Unit) {
+    val open = stringResource(R.string.org_open)
+    val notYet = stringResource(R.string.reports_not_written)
+    val done = stringResource(R.string.reports_section_done)
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        add(ClassicRow.Line("progress", stringResource(R.string.reports_progress, r.doneCount, r.sections.size), live = true))
+        add(ClassicRow.Action("read", stringResource(R.string.reports_read), ClassicRow.FILLED, onClick = onRead))
+        add(ClassicRow.Heading("h-sections", stringResource(R.string.reports_sections)))
+        r.sections.forEachIndexed { i, s ->
+            val text = r.text(s.id)
+            val state = when {
+                s.id in r.done -> done
+                text.isBlank() -> notYet
+                else -> stringResource(R.string.reports_in_progress)
+            }
+            add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", listOf(state, text.take(160).replace('\n', ' ')).filter { it.isNotBlank() }.joinToString(". "),
+                open) { onSection(s.id) })
+        }
+        onFormat?.let { add(ClassicRow.Action("format", stringResource(R.string.reports_this_format), onClick = it)) }
+        add(ClassicRow.Action("back", stringResource(R.string.reports_back), onClick = onBack))
+    }
+    ClassicPage(top = { ReportHeading(stringResource(R.string.reports_year_title, r.year)) }, rows = rows, focusId = returnTo)
+}
+
+/** One section: the ministry's instructions, its words (written, or filled from the app and then edited), and Done. */
+@Composable
+private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, busy: Boolean, notice: Notice?, filled: Filled,
+                        onSave: (String, Boolean) -> Unit, onBack: () -> Unit) {
+    var text by rememberSaveable(s.id) { mutableStateOf(r.text(s.id)) }
+    var done by rememberSaveable(s.id) { mutableStateOf(s.id in r.done) }
+    var filledNow by remember(s.id) { mutableStateOf(false) }
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { ReportHeading(s.title) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+            notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
+        }
+        Text(stringResource(R.string.reports_kind_is, reportKindName(s.kind)), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        if (s.help.isNotBlank()) Text(stringResource(R.string.reports_help_is, s.help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        if (!canEdit) {
+            Text(text.ifBlank { stringResource(R.string.reports_not_written) }, style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        } else {
+            when (filled) {
+                is Filled.Ready -> {
+                    OutlinedButton(onClick = {
+                        // Filled words replace what is there only when it is empty; otherwise they are added below, never lost.
+                        text = if (text.isBlank()) filled.lines.joinToString("\n") else text.trimEnd() + "\n\n" + filled.lines.joinToString("\n")
+                        filledNow = true
+                    }, enabled = !busy && filled.lines.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.reports_fill))
+                    }
+                    if (filled.lines.isEmpty()) StatusText(stringResource(R.string.reports_fill_nothing), isError = false, paragraph)
+                    if (filledNow) StatusText(stringResource(R.string.reports_filled), isError = false, paragraph)
+                }
+                is Filled.NotAllowed -> StatusText(stringResource(R.string.reports_fill_not_allowed, stringResource(filled.who)), isError = false, paragraph)
+                Filled.Loading -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+                Filled.Written -> if (s.kind != ReportKind.WRITTEN && s.kind != ReportKind.APPROVAL)
+                    Text(stringResource(R.string.reports_fill_later), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+            }
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TextInput(text, { text = it }, stringResource(R.string.reports_words), kind = InputKind.Lines, enabled = !busy,
+                        help = stringResource(R.string.reports_words_help))
+                }
+            }
+            Section { CheckRow(stringResource(R.string.reports_done_check), stringResource(R.string.reports_done_help), done, !busy) { done = it } }
+            Button(onClick = { onSave(text.trim(), done) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.reports_save))
+            }
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_back_to_report)) }
+    }
+}
+
+/** The whole report as it will read: each section's title and words, to copy, share or save as a Word file. */
+@Composable
+private fun ReadPage(r: AnnualReport, orgName: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val title = stringResource(R.string.reports_file_title, orgName, r.year).trim()
+    val parts = r.sections.mapIndexed { i, s -> "${i + 1}. ${s.title}" to r.text(s.id).ifBlank { stringResource(R.string.reports_not_written) } }
+    var status by remember { mutableStateOf<Int?>(null) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/msword")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        status = runCatching {
+            context.contentResolver.openOutputStream(uri)!!.use { it.write(reportDocument(title, parts).toByteArray(Charsets.UTF_8)) }
+        }.fold({ R.string.reports_saved }, { R.string.export_failed })
+    }
+    val lines = parts.flatMap { (heading, words) -> listOf(heading) + words.lines() }
+    mv.mns.ngo.ui.meetings.MinutesPage(title, lines, null, onBack = onBack,
+        first = ClassicRow.Action("save", stringResource(R.string.reports_save_word)) { save.launch("$title.doc") },
+        backLabel = stringResource(R.string.reports_back_to_report))
+    status?.let { LaunchedEffect(it) { android.widget.Toast.makeText(context, context.getString(it), android.widget.Toast.LENGTH_SHORT).show() } }
+}
+
+/** A Word file (simple HTML Word opens): the title, then each section as a real heading with its paragraphs. */
+internal fun reportDocument(title: String, parts: List<Pair<String, String>>): String {
+    fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return "<html><head><meta charset=\"utf-8\"><title>${esc(title)}</title></head><body><h1>${esc(title)}</h1>" +
+        parts.joinToString("") { (heading, words) ->
+            "<h2>${esc(heading)}</h2>" + words.split(Regex("\n\\s*\n")).joinToString("") { p -> "<p>${esc(p).replace("\n", "<br>")}</p>" }
+        } + "</body></html>"
+}
+
+/** The format: its sections in order, each opening to change; add one; start from pasted headings. */
+@Composable
+private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Boolean, busy: Boolean, notice: Notice?, returnTo: String?,
+                       onSection: (String?) -> Unit, onMove: (String, Int) -> Unit, onPaste: () -> Unit, onSaveStarter: () -> Unit, onBack: () -> Unit) {
+    val change = stringResource(R.string.access_change)
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        add(ClassicRow.Line("intro", stringResource(if (year == null) R.string.reports_format_intro else R.string.reports_this_format_intro)))
+        if (!saved) {
+            add(ClassicRow.Line("starter", stringResource(R.string.reports_format_starter)))
+            add(ClassicRow.Action("use-starter", stringResource(R.string.reports_format_use_starter), ClassicRow.FILLED, enabled = !busy, onClick = onSaveStarter))
+        } else {
+            add(ClassicRow.Action("add", stringResource(R.string.reports_format_add), ClassicRow.FILLED, enabled = !busy) { onSection(null) })
+        }
+        add(ClassicRow.Action("paste", stringResource(R.string.reports_format_paste), enabled = !busy, onClick = onPaste))
+        add(ClassicRow.Heading("h-sections", pluralStringResource(R.plurals.reports_sections_count, sections.size, sections.size)))
+        sections.forEachIndexed { i, s ->
+            add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", reportKindName(s.kind), if (saved) change else null, if (saved) ({ onSection(s.id) }) else null))
+            if (saved && i > 0) add(ClassicRow.Action("up-${s.id}", stringResource(R.string.reports_move_up, s.title), enabled = !busy) { onMove(s.id, -1) })
+            if (saved && i < sections.lastIndex) add(ClassicRow.Action("down-${s.id}", stringResource(R.string.reports_move_down, s.title), enabled = !busy) { onMove(s.id, 1) })
+        }
+        add(ClassicRow.Action("back", stringResource(if (year == null) R.string.reports_back else R.string.reports_back_to_report), onClick = onBack))
+    }
+    ClassicPage(top = { ReportHeading(stringResource(if (year == null) R.string.reports_format else R.string.reports_this_format)) }, rows = rows, focusId = returnTo)
+}
+
+/** Adding or changing a section: its title, what fills it, and the ministry's instructions. */
+@Composable
+private fun SectionFormatPage(existing: ReportSection?, busy: Boolean, notice: Notice?, onSave: (ReportSection) -> Unit, onRemove: (() -> Unit)?, onCancel: () -> Unit) {
+    var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
+    var kind by rememberSaveable { mutableStateOf(existing?.kind ?: ReportKind.WRITTEN) }
+    var help by rememberSaveable { mutableStateOf(existing?.help.orEmpty()) }
+    var removing by rememberSaveable { mutableStateOf(false) }
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { ReportHeading(stringResource(if (existing == null) R.string.reports_format_add else R.string.reports_format_change)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+            notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
+        }
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextInput(title, { title = it }, stringResource(R.string.reports_section_title), enabled = !busy)
+            }
+            DropDownChoice(stringResource(R.string.reports_section_kind), ReportKind.ALL.map { it to reportKindName(it) }, kind, !busy) { kind = it }
+            Column(Modifier.padding(16.dp)) {
+                TextInput(help, { help = it }, stringResource(R.string.reports_section_help), kind = InputKind.Lines, enabled = !busy,
+                    help = stringResource(R.string.reports_section_help_help))
+            }
+        }
+        Button(onClick = { onSave(ReportSection(existing?.id ?: ReportSection.newId(), title.trim(), kind, help.trim())) },
+            enabled = !busy && title.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_save)) }
+        if (onRemove != null) {
+            if (!removing) OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.reports_section_remove))
+            } else {
+                StatusText(stringResource(R.string.reports_section_remove_sure), isError = true, paragraph)
+                Button(onClick = onRemove, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_section_remove_yes)) }
+            }
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+/** Starting the format from the ministry's headings, pasted one per line. */
+@Composable
+private fun PastePage(busy: Boolean, notice: Notice?, onUse: (String) -> Unit, onCancel: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val count = ReportFormat.fromHeadings(text).sections.size
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { ReportHeading(stringResource(R.string.reports_format_paste)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+            notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
+        }
+        Text(stringResource(R.string.reports_paste_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        Section {
+            Column(Modifier.padding(16.dp)) {
+                TextInput(text, { text = it }, stringResource(R.string.reports_paste_box), kind = InputKind.Lines, enabled = !busy)
+            }
+        }
+        if (text.isNotBlank()) StatusText(pluralStringResource(R.plurals.reports_sections_count, count, count), isError = false, paragraph)
+        Button(onClick = { onUse(text) }, enabled = !busy && count > 0, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.reports_paste_use))
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+// ---- Filling sections from the app ---------------------------------------------------------------
+
+/** What the app can put into a section: words ready, not allowed for this person, still loading, or nothing (written by people). */
+private sealed interface Filled {
+    data class Ready(val lines: List<String>) : Filled
+    data class NotAllowed(val who: Int) : Filled
+    data object Loading : Filled
+    data object Written : Filled
+}
+
+/** The data the fillable sections use, read only for those allowed to see it (null while not read). */
+private class FillData(val activities: List<Activity>?, val entries: List<FinanceEntry>?, val settings: FinanceSettings?, val budgets: List<Budget>?)
+
+@Composable
+private fun rememberFillData(membership: Membership): FillData {
+    val orgId = membership.orgId
+    var activities by remember { mutableStateOf<List<Activity>?>(null) }
+    var entries by remember { mutableStateOf<List<FinanceEntry>?>(null) }
+    var settings by remember { mutableStateOf<FinanceSettings?>(null) }
+    var budgets by remember { mutableStateOf<List<Budget>?>(null) }
+    val seesActivities = membership.can(Permission.ViewActivities.id)
+    val seesFinance = membership.can(Permission.ViewFinance.id)
+    LaunchedEffect(orgId, seesActivities) { if (seesActivities) ActivitiesSource().watchList(orgId).collect { a -> a.getOrNull()?.let { activities = it } } }
+    LaunchedEffect(orgId, seesFinance) {
+        if (seesFinance) {
+            val finance = FinanceSource()
+            launch { finance.watchEntries(orgId, approvedOnly = true).collect { a -> a.getOrNull()?.let { entries = it } } }
+            launch { finance.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
+            launch { finance.watchBudgets(orgId).collect { a -> a.getOrNull()?.let { budgets = it } } }
+        }
+    }
+    return FillData(activities, entries, settings, budgets)
+}
+
+/** The words the app offers for a section of [kind] in [year]. */
+@Composable
+private fun fillFor(kind: String, year: String, membership: Membership, d: FillData): Filled = when (kind) {
+    ReportKind.ORGANISATION -> Filled.Ready(listOf(stringResource(R.string.reports_fill_organisation, membership.name.orEmpty(), year)))
+    ReportKind.ACTIVITIES -> when {
+        !membership.can(Permission.ViewActivities.id) -> Filled.NotAllowed(R.string.perm_activities_view_title)
+        d.activities == null -> Filled.Loading
+        else -> {
+            val inYear = d.activities.filter { it.date.startsWith(year) }
+            Filled.Ready(ReportBuilder.groups(inYear).map { "• " + mv.mns.ngo.ui.activities.draftFor(it) })
+        }
+    }
+    ReportKind.FINANCE -> when {
+        !membership.can(Permission.ViewFinance.id) -> Filled.NotAllowed(R.string.perm_finance_view_title)
+        d.entries == null || d.settings == null -> Filled.Loading
+        // The annual financial report itself, worked out from the approved entries.
+        else -> Filled.Ready(mv.mns.ngo.ui.finance.yearReportLines(year, "", d.settings.accounts, d.entries).drop(1))
+    }
+    ReportKind.PLANS -> when {
+        !membership.can(Permission.ViewFinance.id) -> Filled.NotAllowed(R.string.perm_finance_view_title)
+        d.budgets == null || d.settings == null -> Filled.Loading
+        else -> {
+            // Next year's budgets: each with its planned amount, and by quarter when planned so.
+            val next = (year.toInt() + 1).toString()
+            val currency = d.settings.openAccounts.firstOrNull()?.currency.orEmpty()
+            fun money(v: Long) = "${Money.shown(v)} $currency".trim()
+            val plans = d.budgets.filter { it.year == next }.sortedBy { it.from }
+            Filled.Ready(if (plans.isEmpty()) emptyList() else plans.map { b ->
+                "• " + listOfNotNull(b.name, money(b.total), b.note.ifBlank { null },
+                    b.quarters.takeIf { q -> q.any { it > 0 } }?.let { q -> stringResource(R.string.reports_fill_quarters, q.joinToString(", ") { money(it) }) }
+                ).joinToString(": ")
+            } + stringResource(R.string.reports_fill_plans_total, money(plans.sumOf { it.total })))
+        }
+    }
+    else -> Filled.Written
+}

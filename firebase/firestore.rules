@@ -81,7 +81,7 @@ service cloud.firestore {
     function featureOn(org, permission) {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
-      return !(area in ['people', 'activities', 'meetings', 'finance']) || features == null || area in features;
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports']) || features == null || area in features;
     }
 
     // Owners can do everything in their organisation; others only what their permissions list says;
@@ -494,6 +494,8 @@ service cloud.firestore {
               || (name == 'activityNames' && can(org, 'activities.edit'))
               // Finance: accounts, kinds and approval rules.
               || (name == 'finance' && can(org, 'finance.setup'))
+              // The annual report's format: those who make the report.
+              || (name == 'reportFormat' && can(org, 'reports.edit'))
               // Who holds a position, by member: kept by access managers (see OfficeHoldersSource).
               || (name == 'officeHolders' && can(org, 'access.manage'))
               // Letter numbers: one more each time a letter is issued, never back.
@@ -690,6 +692,13 @@ service cloud.firestore {
         allow create, update: if stamped() && can(org, 'finance.record')
           && request.resource.data.data is bytes && request.resource.data.data.size() < 900000;
         allow delete: if can(org, 'finance.record');
+      }
+      // The annual report, one per year (its own format kept with it): read by those who see reports,
+      // written by those who make them; never deleted.
+      match /annualReports/{year} {
+        allow read: if can(org, 'reports.view');
+        allow create, update: if stamped() && can(org, 'reports.edit')
+          && request.resource.data.sections is list && request.resource.data.texts is map;
       }
       match /contacts/{contact} {
         allow read: if can(org, 'finance.view');

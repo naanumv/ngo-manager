@@ -1052,3 +1052,23 @@ describe("phones for notifications", () => {
     await assertFails(setDoc(doc(as(member), `pushDevices/${member.email}`), { tokens: "not a list of phones" }));
   });
 });
+
+describe("annual report", () => {
+  it("those who see reports read them, those who make them write, nobody deletes", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["reports.view"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["reports.view", "reports.edit"] });
+    });
+    const path = `organizations/${ORG}/annualReports/2026`;
+    const report = (p) => ({ year: "2026", sections: [{ id: "s1", title: "About", kind: "written", help: "" }], texts: {}, done: [], ...stamp(p) });
+    await assertFails(setDoc(doc(as(member), path), report(member)));
+    await assertSucceeds(setDoc(doc(as(treasurer), path), report(treasurer)));
+    await assertSucceeds(getDoc(doc(as(member), path)));
+    await assertFails(getDoc(doc(as(stranger), path)));
+    await assertSucceeds(setDoc(doc(as(treasurer), path), { texts: { s1: "We grew." }, ...stamp(treasurer) }, { merge: true }));
+    await assertFails(deleteDoc(doc(as(treasurer), path)));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/settings/reportFormat`), { sections: [], ...stamp(treasurer) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/reportFormat`), { sections: [], ...stamp(member) }));
+  });
+});

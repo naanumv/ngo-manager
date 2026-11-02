@@ -38,6 +38,9 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
      * enforces it: the rules cannot, since whoever may read entries could copy them anyway.
      */
     ExportFinance("finance.export", PermissionArea.Finance, R.string.perm_finance_export_title, R.string.perm_finance_export_description),
+    /** The annual report (owner, 2026-11-02): read each year's report; make it (write, fill, set the format). */
+    ViewReports("reports.view", PermissionArea.Reports, R.string.perm_reports_view_title, R.string.perm_reports_view_description),
+    EditReports("reports.edit", PermissionArea.Reports, R.string.perm_reports_edit_title, R.string.perm_reports_edit_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
     ManageGroups("groups.manage", PermissionArea.Access, R.string.perm_groups_title, R.string.perm_groups_description),
@@ -58,6 +61,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         EditActivities, ReportActivities, SetUpActivities -> listOf(ViewActivities)
         RecordFinance -> listOf(ViewFinance, ExportFinance)
         ApproveFinance, ManageBudgets, SetUpFinance, ExportFinance -> listOf(ViewFinance)
+        EditReports -> listOf(ViewReports)
         ManageAccess -> listOf(ViewAccess)
         else -> emptyList()
     }
@@ -85,6 +89,7 @@ enum class PermissionArea(val title: Int) {
     Activities(R.string.perm_area_activities),
     Meetings(R.string.perm_area_meetings),
     Finance(R.string.perm_area_finance),
+    Reports(R.string.perm_area_reports),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)
 }
