@@ -590,6 +590,11 @@ service cloud.firestore {
           let after = request.resource.data.lines;
           return i >= before.size() || (after[i].amount == before[i].amount && after[i].kind == before[i].kind);
         }
+        // A receipt attached afterwards (shared into the app): only "receipt" turns on, nothing else changes.
+        function attachingReceipt() {
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receipt', 'updatedBy', 'updatedAt'])
+            && request.resource.data.receipt == true && can(org, 'finance.record');
+        }
         function linkingBudget() {
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lines', 'updatedBy', 'updatedAt'])
             && resource.data.type in ['out', 'refund']
@@ -602,7 +607,7 @@ service cloud.firestore {
         // (validEntry: an entry paying an approved request counts at once, within what was approved.)
         // Changing an entry sends it back for approval when the rule says so (validEntry), and keeps who recorded it.
         allow update: if stamped()
-          && (approving() || notApproving() || linkingBudget()
+          && (approving() || notApproving() || linkingBudget() || attachingReceipt()
               || (request.resource.data.recordedBy == resource.data.recordedBy && resource.data.status != 'rejected'
                   && can(org, 'finance.record') && validEntry()));
         // Made by mistake: removed by those who record while it is not approved; an approved one

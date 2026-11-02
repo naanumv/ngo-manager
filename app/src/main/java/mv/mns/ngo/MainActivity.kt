@@ -43,12 +43,15 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Display.load(this)
         openTappedOrganisation(intent)
+        mv.mns.ngo.ui.finance.SharedReceipt.take(this, intent)
         setContent { NgoTheme { App() } }
     }
 
     /** A tapped notification opens its organisation (when the app is already open, too). */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        // A receipt shared while the app is open: Home opens Finance for it.
+        if (mv.mns.ngo.ui.finance.SharedReceipt.take(this, intent)) return
         if (intent.hasExtra(Notifications.EXTRA_ORG)) {
             openTappedOrganisation(intent)
             // Started afresh (not recreated, which would keep the screen the person was on).

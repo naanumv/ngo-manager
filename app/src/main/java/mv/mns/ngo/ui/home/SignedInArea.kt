@@ -228,6 +228,14 @@ fun SignedInArea(
         })
     } else if (current != null) {
         LaunchedEffect(current.orgId) { prefs.edit().putString(LAST_OPENED, current.orgId).apply() }
+        // A receipt shared into the app goes to Finance, for those who record money (for others it is let go: they cannot record it).
+        val shared = mv.mns.ngo.ui.finance.SharedReceipt.waiting
+        LaunchedEffect(shared, current.orgId) {
+            if (shared != null) {
+                if (current.can(Permission.RecordFinance.id)) { backFromTool = null; tool = TOOL_FINANCE }
+                else mv.mns.ngo.ui.finance.SharedReceipt.done()
+            }
+        }
         // The list also leads to the Platform area, so platform admins can always get back to it.
         val canSwitch = list.size > 1 || found?.platformAdmin == true
         val backToList = { returnTo = current.orgId; opened = null }

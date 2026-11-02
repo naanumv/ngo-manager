@@ -792,6 +792,15 @@ describe("finance", () => {
     await assertSucceeds(deleteDoc(doc(as(member), path)));
   });
 
+  it("a receipt is attached to an approved entry by those who record, changing nothing else", async () => {
+    await setUp({ out: { on: true, needed: 1 } });
+    const path = `organizations/${ORG}/finance/e3`;
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), entry(member, { status: "approved", receipt: false })));
+    await assertSucceeds(updateDoc(doc(as(member), path), { receipt: true, ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), path), { receipt: true, amount: 1, ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { receipt: true, ...stamp(treasurer) }));
+  });
+
   it("an approver rejects an entry, and a rejected entry is never changed again", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

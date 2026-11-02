@@ -2269,4 +2269,11 @@
         <item quantity="one">Money paid to them or from them: %d entry</item>
         <item quantity="other">Money paid to them or from them: %d entries</item>
     </plurals>
+    <string name="finance_shared_heading">A shared receipt</string>
+    <string name="finance_shared_intro">A receipt was shared into the app. What is it for?</string>
+    <string name="finance_shared_attach">Attach to an entry without a receipt</string>
+    <string name="finance_shared_cancel">Do not use it</string>
+    <string name="finance_shared_none">Every entry already has a receipt.</string>
+    <string name="finance_receipt_attached_done">Receipt attached.</string>
+    <string name="history_finance_receipt_added">%1$s attached a receipt: %2$s.</string>
 </resources>

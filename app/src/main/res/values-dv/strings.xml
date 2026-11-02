@@ -2268,4 +2268,11 @@
         <item quantity="one">އެމީހަކަށް ދެއްކި ނުވަތަ އެމީހަކުން ލިބުނު ފައިސާ: %d ލިޔުން</item>
         <item quantity="other">އެމީހަކަށް ދެއްކި ނުވަތަ އެމީހަކުން ލިބުނު ފައިސާ: %d ލިޔުން</item>
     </plurals>
+    <string name="finance_shared_heading">ހިއްސާކުރެވުނު ރަސީދެއް</string>
+    <string name="finance_shared_intro">އެޕަށް ރަސީދެއް ހިއްސާކުރެވިއްޖެ. އެއީ ކޮންކަމަކަށްތޯ؟</string>
+    <string name="finance_shared_attach">ރަސީދެއް ނެތް ލިޔުމަކާ ގުޅުވާ</string>
+    <string name="finance_shared_cancel">ބޭނުން ނުކުރާ</string>
+    <string name="finance_shared_none">ހުރިހާ ލިޔުމެއްގައިވެސް ރަސީދު އެބައޮތް.</string>
+    <string name="finance_receipt_attached_done">ރަސީދު ގުޅުވައިފި.</string>
+    <string name="history_finance_receipt_added">%1$s ރަސީދެއް ގުޅުވައިފި: %2$s.</string>
 </resources>

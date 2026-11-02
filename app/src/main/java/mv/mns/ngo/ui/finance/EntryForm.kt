@@ -70,12 +70,14 @@ internal fun EntryForm(
     notice: Notice?,
     /** Members of the register to choose as who was paid or who paid (see [ContactPage]). */
     members: List<Contact> = emptyList(),
+    /** A receipt shared into the app, already attached to this new entry. */
+    startReceipt: ByteArray? = null,
     newContactId: () -> String,
     onSave: (FinanceEntry, Contact?, ReceiptChange?) -> Unit,
     onCancel: () -> Unit
 ) {
     val type = start.type
-    var receipt by remember { mutableStateOf<ReceiptChange?>(null) }
+    var receipt by remember { mutableStateOf<ReceiptChange?>(startReceipt?.let { ReceiptChange.New(it) }) }
     var date by rememberSaveable { mutableStateOf(start.date) }
     var account by rememberSaveable { mutableStateOf(start.account) }
     var toAccount by rememberSaveable { mutableStateOf(start.toAccount) }

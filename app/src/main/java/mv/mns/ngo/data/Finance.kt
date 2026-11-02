@@ -774,6 +774,17 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /** Attaches a receipt photo to an entry that had none (a receipt shared into the app); nothing else changes. */
+    suspend fun attachReceipt(orgId: String, entryId: String, receipt: ByteArray, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .set(receipts(orgId).document(entryId), mapOf("data" to Blob.fromBytes(receipt), "type" to "image/jpeg",
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            .update(entries(orgId).document(entryId), mapOf("receipt" to true) + stamp(actor))
+            .set(history(orgId), historyEntry(actor, "member", "finance.receipt_added", about))
+            .commit().await()
+        ActionResult.Done
+    }
+
     /** Removes an entry made by mistake, said in the history. */
     suspend fun remove(orgId: String, entryId: String, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
         db.batch()

@@ -51,7 +51,9 @@ private sealed interface Place {
     data class Entries(val filter: EntryFilter) : Place
     data class Entry(val id: String) : Place
     /** Recording or changing an entry; [fromRequest]: opened from that request, and back to it after. */
-    data class Form(val start: FinanceEntry, val fromRequest: String? = null) : Place
+    data class Form(val start: FinanceEntry, val fromRequest: String? = null, val shared: Boolean = false) : Place
+    /** A receipt shared into the app: what it is for; [attaching]: choosing the entry to attach it to. */
+    data class Shared(val attaching: Boolean = false) : Place
     /** Sending back for correction, or rejecting ([reject]). */
     data class NotApprove(val id: String, val reject: Boolean = false) : Place
     data class Receipt(val id: String) : Place
@@ -130,6 +132,11 @@ fun FinanceArea(
         startAtWaiting -> Place.Entries(EntryFilter(period = EntryFilter.PERIOD_ALL, status = FinanceEntry.WAITING))
         else -> Place.Home
     }) }
+    // A receipt shared into the app ([SharedReceipt]): Finance asks what it is for, wherever it was.
+    val sharedReceipt = SharedReceipt.waiting
+    LaunchedEffect(sharedReceipt != null) {
+        if (sharedReceipt != null && canRecord && place !is Place.Shared && (place as? Place.Form)?.shared != true) place = Place.Shared()
+    }
     // Where an entry was opened from (a list of entries or an account), so Back returns there.
     var entryFrom by remember { mutableStateOf<Place?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -325,12 +332,15 @@ fun FinanceArea(
                 when {
                     shown.fromRequest != null -> go(Place.Request(shown.fromRequest))
                     existing != null -> go(Place.Entry(existing))
+                    // Opened for a shared receipt: back to choosing what it is for.
+                    shown.shared -> go(Place.Shared())
                     else -> go(Place.Home)
                 }
             }
             BackHandler(enabled = !busy, onBack = back)
             EntryForm(shown.start, sv, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, all, busy, notice,
                 members = members,
+                startReceipt = if (shown.shared) SharedReceipt.waiting else null,
                 newContactId = { source.newContactId(orgId) },
                 onSave = { entry, newContact, receipt ->
                     // Saved waiting for approval when the organisation's rule says so; a change starts its approvals afresh.
@@ -341,6 +351,7 @@ fun FinanceArea(
                     val summary = summaryText(context, saved, sv, newContact?.name ?: saved.contactName)
                     run(if (saved.status == FinanceEntry.WAITING) R.string.finance_saved_waiting else R.string.finance_saved,
                         { source.save(orgId, saved, newContact, actor, summary, (receipt as? ReceiptChange.New)?.bytes) }) {
+                        if (shown.shared) SharedReceipt.done()
                         returnTo = existing
                         place = when {
                             shown.fromRequest != null -> Place.Request(shown.fromRequest)
@@ -350,6 +361,28 @@ fun FinanceArea(
                     }
                 },
                 onCancel = back)
+        }
+        is Place.Shared -> {
+            val bytes = SharedReceipt.waiting
+            val leave = { SharedReceipt.done(); go(Place.Home) }
+            if (bytes == null) { LaunchedEffect(Unit) { go(Place.Home) }; return }
+            if (shown.attaching) {
+                BackHandler(enabled = !busy) { go(Place.Shared()) }
+                AttachReceiptPage(all.filter { !it.receipt && it.status != FinanceEntry.REJECTED && it.type != FinanceEntry.TRANSFER }, sv, busy, notice,
+                    onAttach = { e ->
+                        run(R.string.finance_receipt_attached_done, { source.attachReceipt(orgId, e.id, bytes, actor, entrySummaryText(context, e, sv)) }) {
+                            SharedReceipt.done(); returnTo = e.id; entryFrom = null; place = Place.Entry(e.id)
+                        }
+                    },
+                    onBack = { go(Place.Shared()) })
+            } else {
+                BackHandler(onBack = leave)
+                SharedReceiptPage(
+                    onOut = { go(Place.Form(newEntry(FinanceEntry.OUT, s, today, actor, myName), shared = true)) },
+                    onIn = { go(Place.Form(newEntry(FinanceEntry.IN, s, today, actor, myName), shared = true)) },
+                    onAttach = { go(Place.Shared(attaching = true)) },
+                    onCancel = leave)
+            }
         }
         Place.Budgets -> {
             BackHandler { go(Place.Home) }
@@ -799,3 +832,34 @@ private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<Finance
 
 /** Members offered as who was paid or who paid carry this before their id, apart from contacts. */
 private const val MEMBER_CHOICE = "m:"
+
+/** [entrySummary] outside a screen, with the name the entry was recorded with. */
+private fun entrySummaryText(context: Context, e: FinanceEntry, s: FinanceSettings) = summaryText(context, e, s, e.contactName)
+
+/** A receipt was shared into the app: what is it for? Money out, money in, or an entry without a receipt. */
+@Composable
+private fun SharedReceiptPage(onOut: () -> Unit, onIn: () -> Unit, onAttach: () -> Unit, onCancel: () -> Unit) {
+    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_shared_heading)) }, rows = listOf(
+        ClassicRow.Line("about", stringResource(R.string.finance_shared_intro)),
+        ClassicRow.Action("out", stringResource(R.string.finance_record_out), ClassicRow.FILLED, onClick = onOut),
+        ClassicRow.Action("in", stringResource(R.string.finance_record_in), onClick = onIn),
+        ClassicRow.Action("attach", stringResource(R.string.finance_shared_attach), onClick = onAttach),
+        ClassicRow.Action("cancel", stringResource(R.string.finance_shared_cancel), onClick = onCancel)
+    ))
+}
+
+/** Entries without a receipt, newest first, to attach the shared one to. */
+@Composable
+private fun AttachReceiptPage(entries: List<FinanceEntry>, s: FinanceSettings, busy: Boolean, notice: Notice?, onAttach: (FinanceEntry) -> Unit, onBack: () -> Unit) {
+    val choose = stringResource(R.string.choice_choose)
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        if (entries.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_shared_none)))
+        FinanceMath.sorted(entries).take(100).forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, choose) { if (!busy) onAttach(e) }) }
+        add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
+    }
+    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_shared_attach)) }, rows = rows)
+}
