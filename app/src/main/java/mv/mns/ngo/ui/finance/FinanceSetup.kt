@@ -412,7 +412,7 @@ internal fun FinanceImportPage(
     // Columns the import does not know, matched by the person to what they hold ("" leaves one out).
     var columnsMatched by remember { mutableStateOf(mapOf<String, String>()) }
     // Shared names answered: who each one is (never guessed), before importing.
-    var who by remember { mutableStateOf(mapOf<String, String>()) }
+    var who by remember { mutableStateOf(mapOf<Int, String>()) }
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
@@ -519,9 +519,15 @@ internal fun FinanceImportPage(
                     Section {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             val memberWord = stringResource(R.string.finance_contact_is_member)
-                            c.namesakes.forEach { (name, people) ->
-                                val key = name.lowercase()
-                                DropDownChoice(stringResource(R.string.finance_import_who_is, name),
+                            c.namesakes.forEach { (line, people) ->
+                                val key = line
+                                // The whole row first, so it is clear which entry this is.
+                                val row = c.ready.firstOrNull { it.line == line }?.entry
+                                val name = row?.contactName.orEmpty()
+                                if (row != null) Text(stringResource(R.string.finance_import_who_row, line, mv.mns.ngo.ui.Dates.shown(row.date),
+                                    "${Money.shown(row.amount)} ${a?.currency.orEmpty()}".trim(), row.note.ifBlank { "-" }),
+                                    style = MaterialTheme.typography.bodyLarge)
+                                DropDownChoice(stringResource(R.string.finance_import_who_is_row, line, name),
                                     listOf("" to stringResource(R.string.finance_import_who_unlinked)) +
                                         people.map { p ->
                                             if (p.member.isNotEmpty() && p.id == p.member) mv.mns.ngo.data.FinanceImport.AS_MEMBER + p.member to "${p.described}, $memberWord"

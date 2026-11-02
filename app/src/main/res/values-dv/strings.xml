@@ -2413,8 +2413,7 @@
         <item quantity="other">%d ނިންމުން</item>
     </plurals>
     <string name="finance_import_who_heading">އެއީ ކާކު؟</string>
-    <string name="finance_import_who_intro">މި ނަންނަމުގައި އެއްވުރެ ގިނަ މީހުން ތިބި. މި ފައިލުގައިވާ ކޮންމެ ނަމަކީ ކާކުތޯ ހޮއްވާ، އެއީ ލިޔުންތައް ރަނގަޅު މީހާއާ ގުޅުވޭތޯ. އެއްވެސް ކަމެއް ގަޔާސްއެއް ނުކުރޭ.</string>
-    <string name="finance_import_who_is">%1$s އަކީ</string>
+    <string name="finance_import_who_intro">ބައެއް ނަންނަމުގައި އެއްވުރެ ގިނަ މީހުން ތިބި. ތިރީގައިވާ ކޮންމެ ރޯއެއްގެ އެންޓްރީ ކިޔާލާފައި، އެއީ ކާކުކަން ހޮވާ، ދެން އެންޓްރީތައް ރަނގަޅު މީހާއާ ގުޅޭނެ.</string>
     <string name="finance_import_who_unlinked">ނުހޮވާ (އެއްވެސް މީހަކާ ނުގުޅޭ)</string>
     <string name="finance_import_who_new">އާ މީހެއް (އާ ކޮންޓެކްޓެއް)</string>
     <string name="reports_fill_office_holders">ވަޒީފާ އަދާކުރާ ފަރާތްތައް:</string>
@@ -2433,4 +2432,6 @@
         <item quantity="other">މިހާރު މެމްބަރުން: %d.</item>
     </plurals>
     <string name="finance_import_problem_transfer">%1$s: %2$s އަކީ ތިޔަ ޖަމްޢިއްޔާގެ އަނެއް އެކައުންޓެއް ނޫން. އަމިއްލަ އެކައުންޓުތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރުމަށް އަނެއް އެކައުންޓުގެ ނަން ނުވަތަ ނަންބަރު ބޭނުންވޭ.</string>
+    <string name="finance_import_who_row">ރޯ %1$d: %2$s، %3$s، %4$s</string>
+    <string name="finance_import_who_is_row">ރޯ %1$d: %2$s އަކީ</string>
 </resources>

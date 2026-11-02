@@ -450,16 +450,19 @@ class FinanceTest {
     fun aSharedNameIsAnsweredOnThePageBeforeImporting() {
         val table = listOf(listOf("Date", "Contact", "Cash in"), listOf("05/01/2025", "Aminath Ali", "100"), listOf("06/01/2025", "Aminath Ali", "50"))
         val members = listOf(Contact("p1", "Aminath Ali", "Hithadhoo", member = "p1"), Contact("p2", "Aminath Ali", "Gan", member = "p2"))
-        fun check(who: Map<String, String>) = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+        fun check(who: Map<Int, String>) = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
             members = members, whoIs = who)
         val before = check(emptyMap())
         assertEquals(listOf("Aminath Ali"), before.unclearNames)
-        assertEquals(2, before.namesakes.getValue("Aminath Ali").size)
-        val after = check(mapOf("aminath ali" to mv.mns.ngo.data.FinanceImport.AS_MEMBER + "p2"))
+        assertEquals(setOf(2, 3), before.namesakes.keys)
+        assertEquals(2, before.namesakes.getValue(2).size)
+        // Each row answered on its own: two rows may be two different people.
+        val after = check(mapOf(2 to mv.mns.ngo.data.FinanceImport.AS_MEMBER + "p2", 3 to mv.mns.ngo.data.FinanceImport.AS_MEMBER + "p1"))
         assertTrue(after.unclearNames.isEmpty())
-        assertEquals(listOf("p2", "p2"), after.ready.map { it.member })
-        val newOne = check(mapOf("aminath ali" to mv.mns.ngo.data.FinanceImport.NEW_PERSON))
-        assertTrue(newOne.ready.all { it.newContact && it.member.isEmpty() })
+        assertEquals(listOf("p2", "p1"), after.ready.map { it.member })
+        val newOne = check(mapOf(2 to mv.mns.ngo.data.FinanceImport.NEW_PERSON))
+        assertTrue(newOne.ready[0].newContact && newOne.ready[0].member.isEmpty())
+        assertEquals(listOf("Aminath Ali"), newOne.unclearNames)
     }
 
     @Test

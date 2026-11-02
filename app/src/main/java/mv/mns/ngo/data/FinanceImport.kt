@@ -38,8 +38,12 @@ object FinanceImport {
         val duplicates: List<Int> = emptyList(),
         /** Names that several people share and are not answered yet: kept as written, linked to nobody. */
         val unclearNames: List<String> = emptyList(),
-        /** Every shared name (answered or not), with the people it could be (members carry their member id). */
-        val namesakes: Map<String, List<Contact>> = emptyMap(),
+        /**
+         * Every row naming someone several people share (answered or not), by line number, with the
+         * people it could be (members carry their member id). Asked row by row, so each answer is
+         * given knowing which entry it is (owner, 2026-11-02): two rows may be two different people.
+         */
+        val namesakes: Map<Int, List<Contact>> = emptyMap(),
         /** Title lines, repeated column names and total lines skipped. */
         val skipped: Int = 0,
         /** Old categories that match no kind: each becomes the organisation's own kind unless matched on the page. */
@@ -130,8 +134,8 @@ object FinanceImport {
         accounts: List<FinanceAccount> = emptyList(),
         /** Columns the person matched on the page: the name as written (lower case) -> what it holds, or "" to leave it out. */
         columns: Map<String, String> = emptyMap(),
-        /** Shared names answered on the page (lower case) -> [AS_CONTACT] + id, [AS_MEMBER] + member id, or [NEW_PERSON]. */
-        whoIs: Map<String, String> = emptyMap()
+        /** Rows answered on the page (line number) -> [AS_CONTACT] + id, [AS_MEMBER] + member id, or [NEW_PERSON]. */
+        whoIs: Map<Int, String> = emptyMap()
     ): Check {
         // A matched column is read under the name it was matched to.
         fun lower(row: List<String>) = row.map { cell -> cell.trim().lowercase(Locale.ROOT).let { columns[it]?.lowercase(Locale.ROOT) ?: it } }
@@ -163,7 +167,7 @@ object FinanceImport {
         val problems = mutableListOf<ImportProblem>()
         val duplicates = mutableListOf<Int>()
         val unclear = linkedSetOf<String>()
-        val namesakes = linkedMapOf<String, List<Contact>>()
+        val namesakes = linkedMapOf<Int, List<Contact>>()
         val newCategories = linkedSetOf<String>()
         var skipped = start
         var opening: Pair<Long, String>? = null
@@ -250,9 +254,9 @@ object FinanceImport {
             val namedMembers = membersByName[name.lowercase(Locale.ROOT)].orEmpty().filter { m -> namedContacts.none { it.member == m.member } }
             val people = namedContacts.size + namedMembers.size
             // Several people with the name: never guessed; the page asks who it is (or it stays unlinked).
-            val answer: String? = if (people > 1) whoIs[name.lowercase(Locale.ROOT)] else null
+            val answer: String? = if (people > 1) whoIs[line] else null
             if (people > 1) {
-                namesakes.getOrPut(name) { namedContacts + namedMembers }
+                namesakes[line] = namedContacts + namedMembers
                 if (answer == null) unclear += name
             }
             val contact = when {

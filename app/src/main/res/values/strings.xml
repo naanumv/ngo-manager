@@ -2414,8 +2414,7 @@
         <item quantity="other">%d decisions</item>
     </plurals>
     <string name="finance_import_who_heading">Who is it?</string>
-    <string name="finance_import_who_intro">These names belong to more than one person. Choose who each one is in this file, so the entries are linked to the right person. Nothing is guessed.</string>
-    <string name="finance_import_who_is">%1$s is</string>
+    <string name="finance_import_who_intro">Some names belong to more than one person. For each row below, read the entry, then choose who it is, so the entries are linked to the right person.</string>
     <string name="finance_import_who_unlinked">Not chosen (linked to nobody)</string>
     <string name="finance_import_who_new">Someone new (a new contact)</string>
     <string name="reports_fill_office_holders">Office holders:</string>
@@ -2434,4 +2433,6 @@
         <item quantity="other">Members now: %d.</item>
     </plurals>
     <string name="finance_import_problem_transfer">%1$s: %2$s is not one of your other accounts. A transfer between your own accounts needs the other account\'s name or number.</string>
+    <string name="finance_import_who_row">Row %1$d: %2$s, %3$s, %4$s</string>
+    <string name="finance_import_who_is_row">Row %1$d: %2$s is</string>
 </resources>
