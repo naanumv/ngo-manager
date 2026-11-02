@@ -13,8 +13,10 @@ publish to main only when everything passes.
    choices kept with the section. Start with activities.
 2. Members in the report: joining date and member number from the organisation's own questions (chosen once);
    imported records never count as joining; "New member, or a member from before?" when adding by hand.
-3. Question builders: "Several choices" (tick boxes), "Time", and choices that are the people holding a
-   permission at the time (for "Approved in the bank by").
+3. Question builders: "Several choices" (tick boxes) and "Time". Bank approvers (revised 2026-11-02, to confirm
+   with the owner): each account in Finance setup keeps its bank signatories (the bank mandate), chosen from
+   members or contacts (search, or add new), each with from/to dates and the meeting decision; a payment from
+   that account asks "Made in the bank by" and "Approved in the bank by" from its signatories at that date.
 4. Undo an import: only while importing is on; only for 3 days after the import; also removes the contacts it
    created that nothing else uses (each import's contacts keep its number); Contacts offers once to remove
    contacts no entry uses.
