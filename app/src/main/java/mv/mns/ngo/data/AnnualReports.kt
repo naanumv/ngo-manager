@@ -31,11 +31,11 @@ object ReportKind {
     const val ORGANISATION = "organisation"
     /** The year's activities, grouped, in report sentences (fills, from Activities). */
     const val ACTIVITIES = "activities"
-    /** Meetings held, how many attended, decisions (written for now; Meetings fills it in a later step). */
+    /** Meetings held in the year by each committee and team: date, attendance, decisions (fills, from Meetings). */
     const val MEETINGS = "meetings"
     /** Members who joined and left (written for now). */
     const val MEMBERS = "members"
-    /** The committee and its changes (written for now). */
+    /** The committees and teams, who serves in which position, and the changes in the year (fills, from Groups). */
     const val COMMITTEE = "committee"
     /** The year's money: in by kind and giver, out by kind, balances (fills, from Finance). */
     const val FINANCE = "finance"
@@ -46,7 +46,7 @@ object ReportKind {
 
     val ALL = listOf(WRITTEN, ORGANISATION, ACTIVITIES, MEETINGS, MEMBERS, COMMITTEE, FINANCE, PLANS, APPROVAL)
     /** Kinds the app can fill today. */
-    val FILLS = setOf(ORGANISATION, ACTIVITIES, FINANCE, PLANS)
+    val FILLS = setOf(ORGANISATION, ACTIVITIES, MEETINGS, COMMITTEE, FINANCE, PLANS)
 }
 
 /** The organisation's report format: its sections, in order. */
@@ -161,5 +161,33 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             texts = (d["texts"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
             done = (d["done"] as? List<*>).orEmpty().filterIsInstance<String>()
         )
+    }
+}
+
+/** A committee or team and its meetings of a year, as the report needs them. */
+data class YearMeetings(val group: Group, val meetings: List<Meeting>, val shared: List<SharedMeeting>)
+
+/**
+ * One-time reads for filling report sections (owner: the report needs what happened, not live
+ * screens). Each group's own meetings are read where this person may see that group's work; for
+ * the others, what the group shared with everyone. Nothing is guessed: what cannot be read is left out.
+ */
+class ReportFillSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+
+    suspend fun groups(orgId: String): List<Group> =
+        db.collection("organizations/$orgId/groups").get().await().documents.map { GroupsSource.read(it.id, it.data.orEmpty()) }
+
+    /** Every group's meetings held in [year] (official, held, not called off), newest groups' work by date. */
+    suspend fun meetings(orgId: String, year: String): List<YearMeetings> {
+        val shared = runCatching {
+            db.collection("organizations/$orgId/sharedMeetings").get().await().documents.map { MeetingsSource.readShared(it.id, it.data.orEmpty()) }
+        }.getOrDefault(emptyList()).filter { it.date.startsWith(year) }
+        return groups(orgId).filter { !it.closed || it.past.any { p -> p.to.startsWith(year) } }.map { g ->
+            val own = runCatching {
+                db.collection("organizations/$orgId/groups/${g.id}/meetings").get().await().documents.map { MeetingsSource.read(it.id, it.data.orEmpty()) }
+            }.getOrNull()
+            YearMeetings(g, own.orEmpty().filter { it.date.startsWith(year) && it.held && !it.notHeld && it.official }.sortedBy { it.date },
+                if (own == null) shared.filter { it.groupId == g.id }.sortedBy { it.date } else emptyList())
+        }.filter { it.meetings.isNotEmpty() || it.shared.isNotEmpty() }
     }
 }

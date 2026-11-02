@@ -149,7 +149,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val s = r?.sections?.firstOrNull { it.id == shown.id }
             if (r == null || s == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
             BackHandler(enabled = !busy) { go(Place.Report(r.year)) }
-            SectionPage(r, s, canEdit, busy, notice, fillFor(s.kind, r.year, membership, fill),
+            SectionPage(r, s, canEdit, busy, notice, fillFor(s.kind, r.year, membership, fill, loadedFill(s.kind, r.year, orgId)),
                 onSave = { text, done -> run(R.string.access_saved, { source.saveSection(orgId, r.year, s, text, done, actor) }) { place = Place.Report(r.year) } },
                 onBack = { go(Place.Report(r.year)) })
         }
@@ -487,7 +487,9 @@ private fun rememberFillData(membership: Membership): FillData {
 
 /** The words the app offers for a section of [kind] in [year]. */
 @Composable
-private fun fillFor(kind: String, year: String, membership: Membership, d: FillData): Filled = when (kind) {
+private fun fillFor(kind: String, year: String, membership: Membership, d: FillData, loaded: Filled): Filled = when (kind) {
+    // Read once when the section opens (meetings, committees).
+    ReportKind.MEETINGS, ReportKind.COMMITTEE -> loaded
     ReportKind.ORGANISATION -> Filled.Ready(listOf(stringResource(R.string.reports_fill_organisation, membership.name.orEmpty(), year)))
     ReportKind.ACTIVITIES -> when {
         !membership.can(Permission.ViewActivities.id) -> Filled.NotAllowed(R.string.perm_activities_view_title)
@@ -521,3 +523,61 @@ private fun fillFor(kind: String, year: String, membership: Membership, d: FillD
     }
     else -> Filled.Written
 }
+
+/** Meetings and committees, read once when such a section opens; [Filled.Written] for other kinds. */
+@Composable
+private fun loadedFill(kind: String, year: String, orgId: String): Filled {
+    val context = LocalContext.current
+    val state = androidx.compose.runtime.produceState<Filled>(initialValue = if (kind == ReportKind.MEETINGS || kind == ReportKind.COMMITTEE) Filled.Loading else Filled.Written, kind, year) {
+        val source = mv.mns.ngo.data.ReportFillSource()
+        value = runCatching {
+            when (kind) {
+                ReportKind.MEETINGS -> Filled.Ready(meetingLines(context, source.meetings(orgId, year)))
+                ReportKind.COMMITTEE -> Filled.Ready(committeeLines(context, source.groups(orgId), year))
+                else -> Filled.Written
+            }
+        }.getOrElse { Filled.Ready(emptyList()) }
+    }
+    return state.value
+}
+
+/**
+ * "Executive committee: 6 meetings." then each: "• 12 Jan 2026 (2026/01): 7 of 9 present, 3 decisions."
+ * The annual general meeting is said as such. From the group's own record, or what it shared.
+ */
+internal fun meetingLines(context: android.content.Context, years: List<mv.mns.ngo.data.YearMeetings>): List<String> = years.flatMap { y ->
+    val count = y.meetings.size + y.shared.size
+    listOf(context.resources.getQuantityString(R.plurals.reports_fill_group_meetings, count, y.group.name, count)) +
+        y.meetings.map { m ->
+            "• " + listOfNotNull(
+                mv.mns.ngo.ui.Dates.shown(m.date) + (if (m.number.isNotBlank()) " (${m.number})" else ""),
+                if (m.kind == mv.mns.ngo.data.Meeting.ANNUAL) context.getString(R.string.reports_fill_agm) else null,
+                if (m.total > 0) context.getString(R.string.reports_fill_present_of, m.present.size, m.total)
+                else context.getString(R.string.reports_fill_present, m.present.size),
+                context.resources.getQuantityString(R.plurals.reports_fill_decisions, m.decisions.size, m.decisions.size)
+            ).joinToString(", ") + "."
+        } +
+        y.shared.map { m ->
+            "• " + listOfNotNull(
+                mv.mns.ngo.ui.Dates.shown(m.date),
+                if (m.kind == mv.mns.ngo.data.Meeting.ANNUAL) context.getString(R.string.reports_fill_agm) else null,
+                if (m.total > 0) context.getString(R.string.reports_fill_present_of, m.present.size, m.total)
+                else context.getString(R.string.reports_fill_present, m.present.size),
+                context.resources.getQuantityString(R.plurals.reports_fill_decisions, m.decisions.size, m.decisions.size)
+            ).joinToString(", ") + "."
+        }
+}
+
+/**
+ * Each committee or team that was open in [year]: its people with their positions, then who left
+ * during the year ("Served until 3 Mar 2026: Ali (Treasurer)").
+ */
+internal fun committeeLines(context: android.content.Context, groups: List<mv.mns.ngo.data.Group>, year: String): List<String> =
+    groups.filter { !it.closed || it.past.any { p -> p.to.startsWith(year) } }.sortedBy { it.name.lowercase() }.flatMap { g ->
+        fun positionName(id: String?) = g.positions.firstOrNull { it.id == id }?.name ?: id?.takeIf { it.isNotBlank() }
+        val now = g.people.sortedBy { if (it.position.isNullOrBlank()) 1 else 0 }
+            .map { p -> positionName(p.position)?.let { "${p.name} ($it)" } ?: p.name }
+        val left = g.past.filter { it.to.startsWith(year) }
+            .map { p -> context.getString(R.string.reports_fill_served_until, mv.mns.ngo.ui.Dates.shown(p.to), positionName(p.position)?.let { "${p.name} ($it)" } ?: p.name) }
+        listOf(g.name + ": " + now.joinToString(", ").ifBlank { context.getString(R.string.reports_fill_nobody) }) + left.map { "• $it" }
+    }

@@ -2401,4 +2401,17 @@
         <item quantity="one">%d section</item>
         <item quantity="other">%d sections</item>
     </plurals>
+    <string name="reports_fill_agm">annual general meeting</string>
+    <string name="reports_fill_present_of">%1$d of %2$d present</string>
+    <string name="reports_fill_present">%1$d present</string>
+    <string name="reports_fill_served_until">Served until %1$s: %2$s</string>
+    <string name="reports_fill_nobody">nobody yet</string>
+    <plurals name="reports_fill_group_meetings">
+        <item quantity="one">%1$s: %2$d meeting.</item>
+        <item quantity="other">%1$s: %2$d meetings.</item>
+    </plurals>
+    <plurals name="reports_fill_decisions">
+        <item quantity="one">%d decision</item>
+        <item quantity="other">%d decisions</item>
+    </plurals>
 </resources>

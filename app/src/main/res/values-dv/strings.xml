@@ -2400,4 +2400,17 @@
         <item quantity="one">%d ބައި</item>
         <item quantity="other">%d ބައި</item>
     </plurals>
+    <string name="reports_fill_agm">އަހަރީ ޢާއްމު ޖަލްސާ</string>
+    <string name="reports_fill_present_of">%2$d މީހުންގެ ތެރެއިން %1$d ހާޒިރު</string>
+    <string name="reports_fill_present">%1$d ހާޒިރު</string>
+    <string name="reports_fill_served_until">%1$s އާ ހަމައަށް ޚިދުމަތްކުރި: %2$s</string>
+    <string name="reports_fill_nobody">އަދި އެއްވެސް މީހަކު ނެތް</string>
+    <plurals name="reports_fill_group_meetings">
+        <item quantity="one">%1$s: %2$d ބައްދަލުވުން.</item>
+        <item quantity="other">%1$s: %2$d ބައްދަލުވުން.</item>
+    </plurals>
+    <plurals name="reports_fill_decisions">
+        <item quantity="one">%d ނިންމުން</item>
+        <item quantity="other">%d ނިންމުން</item>
+    </plurals>
 </resources>
