@@ -1046,7 +1046,37 @@ Working name "NGO Manager"; the final visible name is still open.
        with the reasons, Waiting for approval), each entry one item. Seen once covers the decided part
        only; "to correct" stays until corrected. Approvers keep their own item (Waiting for approval).
        Neat and the same look as the other Home items: title, one detail line, nothing else.
-     Proposed (owner asked 2026-11-02, to agree): programmes, the grouping professional NGO books use above
+     BUILT 2026-11-02 (on next-build, published as the next build):
+     - Entries not approved yet (waiting, sent back, rejected) seen only by the finance team (record, approve,
+       manage budgets, set up): data/Finance.kt seesUnapproved; their list asks for approved entries only;
+       rules: read of a non-approved entry needs one of those permissions (test added).
+     - Home "Your money entries" (WaitingItem.MY_MONEY, data MyMoney, FinanceEntry.changedAt from updatedAt):
+       "2 to correct. Since you last looked: 3 approved, 1 rejected. 4 waiting for approval." Opens
+       MyMoneyPage (to correct: every recorder's; decided since last looked; waiting); Seen.money* on the
+       phone; Back returns Home; in ReadingOrderTest at the largest text. Approvers keep Waiting for approval.
+     - Programmes (Budget.programme): chosen from those used or typed on the budget form; Budgets lists
+       Programmes first, each opening a report of its budgets together and spending by kind across them.
+       Labels without a budget are not in programmes yet (later, if wanted).
+     - NEXT PHASE STARTED: Annual report module, step 1 (owner, 2026-11-02: start the report phase now).
+       data/AnnualReports.kt, ui/reports/AnnualReportArea.kt; feature "reports"; permissions reports.view
+       ("See annual reports"), reports.edit ("Make annual reports", includes view); Home tool "Annual
+       report"; rules: annualReports/{year} (read view, write edit, never deleted), settings/reportFormat
+       (reports.edit); tests (rules + AnnualReportTest).
+       Format: the organisation's own sections (title, what fills it: written / the organisation and year /
+       activities / meetings / members joined and left / committee / finance / next year's plans / approval,
+       and the ministry's instructions), started from a starting format or from pasted headings; move up and
+       down, change, remove. Each year's report keeps the sections it was started with ("Sections of this
+       report" changes only that year's). A section: its instructions, "Fill from the app" (organisation and
+       year; activities of the year grouped in report sentences; the annual financial report; next year's
+       budgets with quarters), the words (edited freely; filling never overwrites words already there),
+       "This section is done". The whole report: read, copy, share, save as a Word file (real headings).
+       An organisation whose features were chosen by the platform needs "Annual report" turned on there.
+       Step 2 (next): fill meetings (executive and general meetings of the year: date, attendance,
+       decisions), members joined and left (membership history), the committee and its changes (groups,
+       positions, served before), and approval (the general meeting that approved it); then the activities
+       sorted by the committee into the report's categories (the sorting flow designed 2026-10-25); then
+       reading the report aloud into an audio file (MNS TTS for Dhivehi).
+     Built (see above), as proposed 2026-11-02: programmes, the grouping professional NGO books use above
        budgets (fund / programme -> project): a budget may belong to a programme ("Awareness"), and a
        label too; a programme's report adds its budgets and labelled entries: planned, raised, spent by
        kind ("Awareness: 3 camps, 120,000 spent, of which accommodation 25,000"). Feeds the annual
