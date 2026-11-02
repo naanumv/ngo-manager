@@ -1039,6 +1039,13 @@ Working name "NGO Manager"; the final visible name is still open.
        (also requests for money), shown until opened once (Seen on the phone), opening a list of them with
        the reasons. Sent back stays as its own item until corrected (every recorder). One item per kind,
        with its count, never one per entry; no time limit: an item leaves when nothing is left in it.
+       Refined (owner, 2026-11-02): for those who record money, ONE finance item on Home, not one per state:
+       title "Your money entries", detail in one sentence of what matters, most urgent first, parts only
+       when not zero: "2 to correct. Since you last looked: 3 approved, 1 rejected. 4 waiting for
+       approval." Opens one page with headings in that order (To correct, Decided since you last looked
+       with the reasons, Waiting for approval), each entry one item. Seen once covers the decided part
+       only; "to correct" stays until corrected. Approvers keep their own item (Waiting for approval).
+       Neat and the same look as the other Home items: title, one detail line, nothing else.
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
