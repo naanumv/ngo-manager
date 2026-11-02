@@ -792,6 +792,21 @@ describe("finance", () => {
     await assertSucceeds(deleteDoc(doc(as(member), path)));
   });
 
+  it("those who only see finance read the approved books, not entries waiting, sent back or rejected", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["finance.view", "finance.record"] });
+      await setDoc(doc(db, `organizations/${ORG}/finance/ok`), entry(treasurer, { status: "approved" }));
+      await setDoc(doc(db, `organizations/${ORG}/finance/wait`), entry(treasurer, { status: "waiting" }));
+    });
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/finance/ok`)));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/finance/wait`)));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/finance`)));
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/finance`), where("status", "==", "approved"))));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/finance/wait`)));
+  });
+
   it("a receipt is attached to an approved entry by those who record, changing nothing else", async () => {
     await setUp({ out: { on: true, needed: 1 } });
     const path = `organizations/${ORG}/finance/e3`;

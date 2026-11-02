@@ -583,7 +583,14 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     private fun settingsDoc(orgId: String) = db.document("organizations/$orgId/settings/finance")
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
 
-    fun watchEntries(orgId: String): Flow<Result<List<FinanceEntry>>> = entries(orgId).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
+    /**
+     * Every entry, live. [approvedOnly] for those who only see finance (owner, 2026-11-02): entries not
+     * approved yet (waiting, sent back, rejected) are the finance team's work, not the books; the
+     * database rules refuse them to others, so their query asks for approved entries only.
+     */
+    fun watchEntries(orgId: String, approvedOnly: Boolean = false): Flow<Result<List<FinanceEntry>>> =
+        (if (approvedOnly) entries(orgId).whereEqualTo("status", FinanceEntry.APPROVED) else entries(orgId))
+            .watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
 
     /** Entries waiting for approval (Home's "Waiting for you"). */
     fun watchWaiting(orgId: String): Flow<Result<List<FinanceEntry>>> =
@@ -594,7 +601,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * linked to their record (owner, 2026-11-01). Newest first.
      */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun watchForMember(orgId: String, memberId: String): Flow<Result<List<FinanceEntry>>> =
+    fun watchForMember(orgId: String, memberId: String, approvedOnly: Boolean = false): Flow<Result<List<FinanceEntry>>> =
         contacts(orgId).whereEqualTo("member", memberId).watch { s -> s.documents.map { it.id } }
             .flatMapLatest { found ->
                 val ids = found.getOrNull()
@@ -602,7 +609,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     ids == null -> kotlinx.coroutines.flow.flowOf(Result.failure(found.exceptionOrNull()!!))
                     ids.isEmpty() -> kotlinx.coroutines.flow.flowOf(Result.success(emptyList()))
                     // A member is one or a few contacts; "in" takes up to 30.
-                    else -> entries(orgId).whereIn("contact", ids.take(30)).watch { s ->
+                    else -> entries(orgId).whereIn("contact", ids.take(30))
+                        .let { q -> if (approvedOnly) q.whereEqualTo("status", FinanceEntry.APPROVED) else q }.watch { s ->
                         FinanceMath.sorted(s.documents.map { read(it.id, it.data.orEmpty()) })
                     }
                 }
@@ -1006,3 +1014,11 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         }
     }
 }
+
+/**
+ * Whether this person sees entries not approved yet (waiting, sent back, rejected): the finance team,
+ * those who record, approve, manage budgets or set up finance. Others who see finance see the
+ * approved books only (the database rules agree: [FinanceSource.watchEntries]).
+ */
+fun seesUnapproved(m: Membership): Boolean =
+    listOf(Permission.RecordFinance, Permission.ApproveFinance, Permission.ManageBudgets, Permission.SetUpFinance).any { m.can(it.id) }

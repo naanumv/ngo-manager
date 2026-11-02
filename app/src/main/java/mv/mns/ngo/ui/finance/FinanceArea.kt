@@ -149,7 +149,7 @@ fun FinanceArea(
     }
     LaunchedEffect(reload) {
         if (!canView) { entries = emptyList(); return@LaunchedEffect }
-        source.watchEntries(orgId).collect { answer -> answer.fold({ entries = it; problem = null }, { problem = messageForDatabaseError(it) }) }
+        source.watchEntries(orgId, approvedOnly = !mv.mns.ngo.data.seesUnapproved(membership)).collect { answer -> answer.fold({ entries = it; problem = null }, { problem = messageForDatabaseError(it) }) }
     }
     LaunchedEffect(reload) {
         source.watchRequests(orgId, onlyBy = if (canView) null else actor.email).collect { answer -> answer.getOrNull()?.let { requests = it } }

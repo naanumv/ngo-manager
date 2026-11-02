@@ -212,7 +212,7 @@ fun MembersArea(
         coroutineScope {
             if (canSeeActivities) launch { activitiesSource.watchForMember(orgId, id).collect { memberActivities = it.getOrNull() } }
             if (canSeeFinance) {
-                launch { financeSource.watchForMember(orgId, id).collect { memberMoney = it.getOrNull() } }
+                launch { financeSource.watchForMember(orgId, id, approvedOnly = !mv.mns.ngo.data.seesUnapproved(membership)).collect { memberMoney = it.getOrNull() } }
                 launch { financeSource.watchSettings(orgId).collect { answer -> answer.getOrNull()?.let { financeSettings = it } } }
             }
             if (canSeeDetails) launch {

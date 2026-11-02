@@ -602,7 +602,10 @@ service cloud.firestore {
             && samePart(0) && samePart(1) && samePart(2) && samePart(3) && samePart(4) && samePart(5)
             && can(org, 'finance.budget');
         }
-        allow read: if can(org, 'finance.view');
+        // The approved books for everyone who sees finance; what is not approved yet (waiting, sent back,
+        // rejected) only for the finance team (owner, 2026-11-02).
+        allow read: if can(org, 'finance.view') && (resource.data.status == 'approved'
+          || can(org, 'finance.record') || can(org, 'finance.approve') || can(org, 'finance.budget') || can(org, 'finance.setup'));
         allow create: if stamped() && can(org, 'finance.record') && validEntry() && request.resource.data.recordedBy == myEmail();
         // (validEntry: an entry paying an approved request counts at once, within what was approved.)
         // Changing an entry sends it back for approval when the rule says so (validEntry), and keeps who recorded it.
