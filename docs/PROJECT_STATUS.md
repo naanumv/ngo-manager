@@ -6,7 +6,7 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-02.
 
 ## LAST BUILD (2026-11-02, all of the "next build" list of 2026-11-02, published as one version)
 Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-02 (the next build)" in Next steps.
-Later, still to agree (not built): balance said in full (in the account / held / to use), account opening asking
+Later, still to agree (not built): account opening asking
 where held money came from, "Check against the bank", cash per person shown as one Cash line, import rows of one
 payment as one entry with parts, group tools (tasks, checklists, budget link), clear test entries, a question whose
 choices are the people holding a permission, the service record using the date-joined question.
@@ -1230,8 +1230,11 @@ Working name "NGO Manager"; the final visible name is still open.
      Noted (owner, 2026-11-02, after build 124), not built:
        - Bank roles: "Decided at" is typed words today; link it to the meeting's recorded decision instead (choose the
          meeting, then its decision), as budgets do with their deciding meeting.
-       - Import "Inaam" read as Prizes (built in 124): owner asks whether the app should read a misspelt old category at
-         all, or leave it to the "Old categories" matching page (chosen once, remembered). To decide with him.
+       - Decided (owner, 2026-11-02): remove "inaam" from the import's known words; nothing misspelt is guessed in the
+         code. An unknown old category goes to the "Old categories" page, matched once by the person (remembered).
+       - Agreed (owner, 2026-11-02), replaces "balance said in full" in Later: an account's page shows the bank's own two
+         lines, "Current balance" (everything in the account, with what the bank holds) and "Available balance" (what can
+         be used). Both always shown, as the bank shows them; the same amount when the bank holds nothing.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
