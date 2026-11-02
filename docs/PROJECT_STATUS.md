@@ -1078,8 +1078,13 @@ Working name "NGO Manager"; the final visible name is still open.
        organisation positions are not in it yet).
        Step 2 (next): members joined and left (membership history, needs people.view), approval (the general
        meeting that approved it); then the activities
-       sorted by the committee into the report's categories (the sorting flow designed 2026-10-25); then
-       reading the report aloud into an audio file (MNS TTS for Dhivehi).
+       sorted by the committee into the report's categories (the sorting flow designed 2026-10-25).
+     Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
+       Design decisions: keys write-only, used only by the server): its own email sender, Telegram bot, and
+       paid services such as a text-to-speech or AI service it holds a key for (BVISM has one from a Dhivehi
+       AI service). The platform never uses an organisation's key. The report read aloud into an audio
+       file comes with this. Import entries understanding transfers between the organisation's own
+       accounts by itself (owner agreed it is worth doing when possible).
      Built (see above), as proposed 2026-11-02: programmes, the grouping professional NGO books use above
        budgets (fund / programme -> project): a budget may belong to a programme ("Awareness"), and a
        label too; a programme's report adds its budgets and labelled entries: planned, raised, spent by
