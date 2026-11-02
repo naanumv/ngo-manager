@@ -2256,4 +2256,9 @@
     <string name="finance_import_column_is">Column %1$s holds</string>
     <string name="finance_import_column_leave">Leave it out</string>
     <string name="finance_import_before_start">Dated before the account\'s start, so they would not count and are not imported: lines %1$s. Set an earlier start for the account in Set up finance if they belong.</string>
+    <string name="finance_request_next_waiting">Next: someone who approves money approves it or not. Whoever asked is told.</string>
+    <string name="finance_request_next_approved">Approved. Next: those who record money pay it and record the payment here.</string>
+    <string name="finance_request_next_pay">Approved. Next: pay it, then record the payment with the button below; it counts at once.</string>
+    <string name="finance_request_next_advance">Approved. Next: give the advance; then the receipts it was spent on, and give back what is left.</string>
+    <string name="finance_request_next_not_approved">Not approved. Whoever asked can change it and ask again, or remove it.</string>
 </resources>

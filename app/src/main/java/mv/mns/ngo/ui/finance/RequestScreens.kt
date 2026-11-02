@@ -63,12 +63,15 @@ internal fun requestStatusWords(r: MoneyRequest): String = when (r.status) {
     else -> listOf(stringResource(R.string.finance_status_not_approved), r.notApprovedReason).filter { it.isNotBlank() }.joinToString(": ")
 }
 
-/** A request said as one sentence: "27 Oct 2026. Ali asks for an advance of 500.00: event supplies for Awareness Camp 1. Approved." */
+/**
+ * A request said as one sentence, its state first so it is heard while swiping (as entries):
+ * "Approved. 27 Oct 2026. Ali asks for an advance of 500.00: event supplies for Awareness Camp 1."
+ */
 @Composable
 internal fun requestSentence(r: MoneyRequest, currency: String): String = listOf(
+    requestStatusWords(r),
     Dates.shown(r.date),
-    stringResource(R.string.finance_request_sentence, r.byName.ifBlank { r.by }, requestKindName(r.kind), "${Money.shown(r.amount)} $currency".trim(), r.about),
-    requestStatusWords(r)
+    stringResource(R.string.finance_request_sentence, r.byName.ifBlank { r.by }, requestKindName(r.kind), "${Money.shown(r.amount)} $currency".trim(), r.about)
 ).filter { it.isNotBlank() }.joinToString(". ")
 
 /** Requests, chosen by their state: waiting, approved (to pay), not approved, done, or all. */
@@ -133,6 +136,8 @@ internal fun RequestPage(
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("sentence", requestSentence(r, currency)))
+        // What happens next, in one line, so whoever asked or approves knows where it stands.
+        nextStep(r, canRecord)?.let { add(ClassicRow.Line("next", stringResource(it))) }
         if (r.approvedBy.isNotEmpty()) add(ClassicRow.Line("approved-by", stringResource(R.string.finance_approved_by, r.approvedBy.joinToString(", "))))
         r.lines.forEachIndexed { index, line ->
             add(ClassicRow.Line("line-$index", listOf(money(line.amount), kindName(line.kind), line.purpose).filter { it.isNotBlank() }.joinToString(", ")))
@@ -338,4 +343,16 @@ internal fun RequestForm(
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
+}
+
+/** The next step of a request, for its page: who does what now (null when done). */
+private fun nextStep(r: MoneyRequest, canRecord: Boolean): Int? = when (r.status) {
+    FinanceEntry.WAITING -> R.string.finance_request_next_waiting
+    FinanceEntry.APPROVED -> when {
+        !canRecord -> R.string.finance_request_next_approved
+        r.kind == MoneyRequest.ADVANCE -> R.string.finance_request_next_advance
+        else -> R.string.finance_request_next_pay
+    }
+    FinanceEntry.NOT_APPROVED -> R.string.finance_request_next_not_approved
+    else -> null
 }

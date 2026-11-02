@@ -2255,4 +2255,9 @@
     <string name="finance_import_column_is">%1$s ކޮލަމުގައި ހުރީ</string>
     <string name="finance_import_column_leave">ދޫކޮށްލާ</string>
     <string name="finance_import_before_start">އެކައުންޓް ފެށި ތާރީޚުގެ ކުރިން ހުރި ލައިންތައް، ނުގުނޭނެތީ އިމްޕޯޓެއް ނުކުރެވޭނެ: ލައިން %1$s. މި ލައިންތައް ހިމެނެން ޖެހޭނަމަ، މާލީ ސެޓަޕްގައި އެކައުންޓް ފެށި ތާރީޚު ކުރިއަށް ބަދަލުކުރައްވާ.</string>
+    <string name="finance_request_next_waiting">ދެން: ފައިސާއަށް ހުއްދަ ދޭ ފަރާތަކުން ހުއްދަ ދެއްވުން ނުވަތަ ނުދެއްވުން. އެދުނު ފަރާތަށް އެ އެނގޭނެ.</string>
+    <string name="finance_request_next_approved">ހުއްދަ ލިބިއްޖެ. ދެން: ފައިސާ ލިޔާ ފަރާތުން ފައިސާ ދައްކައި، އެ ދެއްކުން މިތަނުގައި ލިޔުއްވުން.</string>
+    <string name="finance_request_next_pay">ހުއްދަ ލިބިއްޖެ. ދެން: ފައިސާ ދައްކައި، ތިރީގައިވާ ބަޓަނުން އެ ދެއްކުން ލިޔުއްވާ؛ އެއީ އެވަގުތުން ގުނޭނެ.</string>
+    <string name="finance_request_next_advance">ހުއްދަ ލިބިއްޖެ. ދެން: އެޑްވާންސް ދެއްވާ؛ ފަހުން ހޭދަކުރި ރަސީދުތައް، އަދި ބާކީވާ ފައިސާ އަނބުރާ ދެއްވުން.</string>
+    <string name="finance_request_next_not_approved">ހުއްދަ ނުދެވުނު. އެދުނު ފަރާތަށް ބަދަލުކޮށް އަލުން އެދެވޭނެ، ނުވަތަ ނައްތާލެވޭނެ.</string>
 </resources>
