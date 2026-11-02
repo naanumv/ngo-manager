@@ -1162,7 +1162,10 @@ Working name "NGO Manager"; the final visible name is still open.
          money out with the image instead; keep the receipt sentence only when entries exist and all have one.
        - Undo an import also removes the contacts that import created, when nothing else names them (no other
          entry or request); each new contact keeps its import's number. For the import already undone (no number):
-         Contacts offers "Remove contacts no entry uses" once, with the count, asked first. after that the import is part of the books and wrong entries are corrected one by one.
+         Contacts offers "Remove contacts no entry uses" once, with the count, asked first.
+       - An account's page: "This year: money in 0, money out 0" reads as if nothing came in when only transfers
+         did (transfers are rightly neither income nor spending). Add a line when there are any: "Moved in from
+         your other accounts: 360. Moved out: 0." (owner, 2026-11-02). after that the import is part of the books and wrong entries are corrected one by one.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
