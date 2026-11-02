@@ -76,6 +76,8 @@ private sealed interface Place {
     /** The annual financial report of [year]. */
     data class Year(val year: String) : Place
     data object Import : Place
+    /** The imports done, newest first, each one able to be undone; [key]: the one being undone. */
+    data class Imports(val key: String? = null) : Place
     /** The entries a filter shows, as text to read, copy or share (a statement). */
     data class EntriesText(val filter: EntryFilter) : Place
     data class Requests(val status: String) : Place
@@ -226,6 +228,8 @@ fun FinanceArea(
                 onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
                 onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
                 onImport = if ((canSetUp || canRecord) && s.importOn) ({ returnTo = "import"; go(Place.Import) }) else null,
+                // Undoing an import removes approved entries: those who approve money only.
+                onImports = if (canApprove && all.any { it.imported }) ({ returnTo = "imports"; go(Place.Imports()) }) else null,
                 onContacts = if (canRecord) ({ returnTo = "contacts"; go(Place.Contacts) }) else null,
                 onAccount = { returnTo = it; go(Place.Account(it)) },
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
@@ -531,6 +535,22 @@ fun FinanceArea(
                 },
                 onBack = { go(Place.Home) })
         }
+        is Place.Imports -> {
+            val batches = mv.mns.ngo.data.FinanceImports.batches(all)
+            val undoing = shown.key?.let { k -> batches.firstOrNull { it.key == k } }
+            if (undoing == null) {
+                BackHandler(enabled = !busy) { go(Place.Home) }
+                ImportsPage(batches, sv, busy, notice, returnTo,
+                    onUndo = { key -> returnTo = key; go(Place.Imports(key)) },
+                    onBack = { returnTo = "imports"; go(Place.Home) })
+            } else {
+                BackHandler(enabled = !busy) { go(Place.Imports()) }
+                val accountName = sv.account(undoing.account)?.name.orEmpty()
+                UndoImportPage(undoing, sv, busy, notice,
+                    onUndo = { run(R.string.finance_import_undone, { source.undoImport(orgId, undoing, actor, accountName) }) { returnTo = null; place = Place.Imports() } },
+                    onCancel = { go(Place.Imports()) })
+            }
+        }
         is Place.Year -> {
             BackHandler { go(Place.Home) }
             val years = (all.map { it.date.take(4) } + today.take(4)).filter { it.length == 4 }.distinct().sortedDescending()
@@ -766,6 +786,7 @@ private fun FinanceHome(
     onAsk: (() -> Unit)? = null,
     onYear: () -> Unit = {},
     onImport: (() -> Unit)? = null,
+    onImports: (() -> Unit)? = null,
     onContacts: (() -> Unit)? = null
 ) {
     val year = Conditions.today().take(4)
@@ -822,6 +843,7 @@ private fun FinanceHome(
         }
         onContacts?.let { add(ClassicRow.Action("contacts", stringResource(R.string.finance_contacts), onClick = it)) }
         if (s.accounts.isNotEmpty()) onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.finance_import), onClick = it)) }
+        onImports?.let { add(ClassicRow.Action("imports", stringResource(R.string.finance_imports), onClick = it)) }
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.finance_setup), if (s.accounts.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onSetup))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
     }

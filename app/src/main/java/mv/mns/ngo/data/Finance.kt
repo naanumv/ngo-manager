@@ -248,6 +248,8 @@ data class FinanceEntry(
     val receipt: Boolean = false,
     /** Imported from a file of entries kept before the app. */
     val imported: Boolean = false,
+    /** The import it came in with, so one import can be undone as a whole ("" for imports before this was kept). */
+    val importId: String = "",
     /** Answers to the organisation's own questions ([FinanceSettings.questions]), by question id. */
     val values: Map<String, Any> = emptyMap(),
     /** When it was last changed (milliseconds), as the server stamped it; read only, never written by the app. */
@@ -828,18 +830,21 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         // new contact, shared by all its rows.
         val knownNames = known.map { it.name.trim().lowercase() }.toSet()
         val ids = mutableMapOf<String, String>()
+        // Every entry of this import carries its number, so the import can be undone as a whole.
+        val importId = "i" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)
         val newContacts = mutableListOf<Contact>()
         val entries = rows.map { row ->
             val name = row.entry.contactName.trim()
+            val entry = row.entry.copy(importId = importId)
             when {
                 // A member of the register: one contact linked to their record, shared by all their rows.
-                row.member.isNotEmpty() -> row.entry.copy(contact = ids.getOrPut("m:" + row.member) {
+                row.member.isNotEmpty() -> entry.copy(contact = ids.getOrPut("m:" + row.member) {
                     newContactId(orgId).also { newContacts += Contact(it, name, member = row.member) } })
                 // Answered "someone new" on the page: one new contact for that name, shared by its rows.
-                row.newContact -> row.entry.copy(contact = ids.getOrPut("new:" + name.lowercase()) {
+                row.newContact -> entry.copy(contact = ids.getOrPut("new:" + name.lowercase()) {
                     newContactId(orgId).also { newContacts += Contact(it, name) } })
-                name.isEmpty() || row.entry.contact.isNotEmpty() || name.lowercase() in knownNames -> row.entry
-                else -> row.entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name) } })
+                name.isEmpty() || entry.contact.isNotEmpty() || name.lowercase() in knownNames -> entry
+                else -> entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name) } })
             }
         }
         val writes: List<(com.google.firebase.firestore.WriteBatch) -> Unit> =
@@ -849,6 +854,19 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             entries.map { e -> { b: com.google.firebase.firestore.WriteBatch -> b.set(entries(orgId).document(), write(e) + stamp(actor)); Unit } }
         writes.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { it(this) } }.commit().await() }
         history(orgId).set(historyEntry(actor, "member", "finance.imported", rows.size.toString())).await()
+        ActionResult.Done
+    }
+
+    /**
+     * Undoes an import made by mistake (owner, 2026-11-02: a file imported into the wrong account): removes
+     * exactly the entries of [batch], nothing recorded by hand; contacts it added stay (removable once unused).
+     * One history entry says how many and into which account.
+     */
+    suspend fun undoImport(orgId: String, batch: ImportBatch, actor: Actor, accountName: String): ActionResult = attempt(orgId, actor) {
+        batch.ids.chunked(400).forEach { chunk ->
+            db.batch().apply { chunk.forEach { delete(entries(orgId).document(it)) } }.commit().await()
+        }
+        history(orgId).set(historyEntry(actor, "member", "finance.import_undone", batch.ids.size.toString(), listOf(accountName))).await()
         ActionResult.Done
     }
 
@@ -913,7 +931,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "toAccount" to e.toAccount, "toAmount" to e.toAmount, "contact" to e.contact, "contactName" to e.contactName,
             "reference" to e.reference, "note" to e.note, "status" to e.status, "approvals" to e.approvals, "approvedBy" to e.approvedBy,
             "notApprovedReason" to e.notApprovedReason, "recordedBy" to e.recordedBy, "recordedByName" to e.recordedByName,
-            "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt, "imported" to e.imported,
+            "refundOf" to e.refundOf, "request" to e.request, "receipt" to e.receipt, "imported" to e.imported, "importId" to e.importId,
             "values" to e.values, "overBudget" to e.overBudget,
             "lineMoves" to e.lineMoves.map { mapOf("budget" to it.budget, "from" to it.from, "to" to it.to, "amount" to it.amount) }
         )
@@ -931,7 +949,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 toAccount = text("toAccount"), toAmount = long(d["toAmount"]), contact = text("contact"), contactName = text("contactName"),
                 reference = text("reference"), note = text("note"), status = text("status").ifEmpty { FinanceEntry.APPROVED },
                 approvals = strings("approvals"), approvedBy = strings("approvedBy"), notApprovedReason = text("notApprovedReason"),
-                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true, imported = d["imported"] == true,
+                recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true, imported = d["imported"] == true, importId = text("importId"),
                 values = (d["values"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }.toMap(),
                 overBudget = long(d["overBudget"]),
                 changedAt = (d["updatedAt"] as? com.google.firebase.Timestamp)?.toDate()?.time ?: 0L,

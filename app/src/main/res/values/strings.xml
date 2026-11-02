@@ -2468,4 +2468,21 @@
     <string name="reports_fill_q3">July to September</string>
     <string name="reports_fill_q4">October to December</string>
     <string name="reports_fill_other_plans">Other plans</string>
+    <string name="finance_imports">Imports done</string>
+    <string name="finance_imports_intro">Each import of entries from a file. A file imported by mistake, or into the wrong account, can be undone here: only that import\'s entries are removed, nothing recorded by hand.</string>
+    <string name="finance_imports_none">No imports yet.</string>
+    <string name="finance_import_batch_detail">%1$s, by %2$s. In %3$s, out %4$s.</string>
+    <string name="finance_import_undo">Undo</string>
+    <string name="finance_import_undo_heading">Undo this import</string>
+    <string name="finance_import_undo_sure">These entries will be removed from the books. Contacts the import added stay. This cannot be undone.</string>
+    <string name="finance_import_undone">The import was undone.</string>
+    <string name="history_finance_import_undone">%1$s undid an import: %2$s entries removed from %3$s.</string>
+    <plurals name="finance_import_batch">
+        <item quantity="one">%1$d entry into %2$s.</item>
+        <item quantity="other">%1$d entries into %2$s.</item>
+    </plurals>
+    <plurals name="finance_import_undo_yes">
+        <item quantity="one">Undo: remove %d entry</item>
+        <item quantity="other">Undo: remove %d entries</item>
+    </plurals>
 </resources>

@@ -489,4 +489,24 @@ class FinanceTest {
             "don", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", accounts = listOf(main, donations, cash), existing = c.ready.map { it.entry })
         assertEquals(listOf(2), again.duplicates)
     }
+
+    @Test
+    fun anImportIsUndoneAsAWholeAndNothingRecordedByHand() {
+        fun imp(id: String, type: String, amount: String, importId: String = "", at: Long = 1_000_000L, account: String = "main") =
+            entry(id, type, amount, account = account).copy(imported = true, importId = importId, recordedBy = "a@x", changedAt = at)
+        val all = listOf(
+            imp("1", FinanceEntry.IN, "100", "i1"), imp("2", FinanceEntry.OUT, "40", "i1"),
+            // Imported before the number was kept: the same minute and account are one import.
+            imp("3", FinanceEntry.OUT, "10", at = 60_000_000L), imp("4", FinanceEntry.IN, "5", at = 60_030_000L),
+            imp("5", FinanceEntry.IN, "7", at = 60_030_000L, account = "second"),
+            entry("6", FinanceEntry.OUT, "999"))
+        val b = mv.mns.ngo.data.FinanceImports.batches(all)
+        assertEquals(3, b.size)
+        val first = b.single { it.key == "i1" }
+        assertEquals(listOf("1", "2"), first.ids)
+        assertEquals(Money.parse("100"), first.moneyIn)
+        assertEquals(Money.parse("40"), first.moneyOut)
+        assertEquals(setOf("3", "4"), b.single { it.account == "main" && it.key != "i1" }.ids.toSet())
+        assertTrue(b.none { "6" in it.ids })
+    }
 }
