@@ -1138,6 +1138,11 @@ Working name "NGO Manager"; the final visible name is still open.
          import could offer "Same as an existing contact?" for close names.
      Noted (2026-11-02, idea, not agreed): import rows with the same date, contact and reference (one bank
        payment split by its invoice) could come in as ONE entry with several parts, as the entry form allows.
+     Noted (owner, 2026-11-02): "Every payment belongs to a budget" is checked on the entry form only; the import
+       lets a payment through with a label or nothing. Proposed: in the import check, a payment dated in a year
+       that has budgets and naming none is a problem row ("Which budget?", Fix offers that year's budgets);
+       years without budgets keep labels. Likewise a payment with no contact is asked about (a transfer and the
+       opening balance never need one; an anonymous gift is written as such, never invented).
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
