@@ -931,6 +931,17 @@ Working name "NGO Manager"; the final visible name is still open.
        categories: one with the name of an existing kind is that kind; the others are listed under
        "Old categories", each with a drop-down "becomes: a new kind of its own / one of the kinds".
        Tests added.
+     Published 2026-11-01 as build 116. Noted from the owner's test of 116 (2026-11-02), for the next build:
+     - Money in linked to a budget asks for a "Budget line" and says "20,000.00 left": lines are spending
+       plans, so money in should not ask for a line (it counts as money raised for that event or project).
+     - A budget with only one line: choose that line by itself (no drop-down to answer).
+     - The owner's "Video documentary project" budget has one line whose name is a long description
+       (typed in the line name, or made before "One total" existed, build 113). Explained: open the
+       budget, Change, "How it is planned: One total", or shorten the line name. Consider a budget
+       "Description" field so long text has its own place.
+     - Explained (no change): an account's balance is the money in the account (approved entries), not
+       the budget; a budget is a plan. Two entries waiting (out 52, in 53) give "After what is waiting
+       is approved: 1.00". This is how accounting systems keep them apart.
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
