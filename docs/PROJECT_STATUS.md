@@ -942,6 +942,14 @@ Working name "NGO Manager"; the final visible name is still open.
      - Explained (no change): an account's balance is the money in the account (approved entries), not
        the budget; a budget is a plan. Two entries waiting (out 52, in 53) give "After what is waiting
        is approved: 1.00". This is how accounting systems keep them apart.
+     - Entries in a list say their status last ("... Waiting for approval"), so a screen reader user hears
+       the whole sentence before knowing: say "Waiting for approval" / "Not approved" FIRST on such
+       entries (approved ones say nothing, as now). An account's page gets "Waiting for approval: N"
+       (opens that account's waiting entries), like Finance home's item for all accounts.
+     - Import entries: names matched to the members register too (one member with the name: linked to
+       their record; several members, or a member and a contact: chosen on the row, never guessed).
+     - Share a receipt into the app (from the bank app or photos): Money out, Money in, or attach to an
+       entry without a receipt (agreed for later 2026-10-31; owner asked about it 2026-11-02).
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
