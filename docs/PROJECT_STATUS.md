@@ -1034,6 +1034,11 @@ Working name "NGO Manager"; the final visible name is still open.
        finance.record / finance.approve / finance.setup), so those viewers' list asks the database for
        approved entries only (a query must match the rules); rules tests for both sides. Their own
        requests for money stay visible to those who asked.
+     - Answers to one's own entries on Home (owner, 2026-11-02: a rejection must be seen at least once), like
+       the answers to one's own suggested changes: "Your entries were decided: 2 approved, 1 rejected"
+       (also requests for money), shown until opened once (Seen on the phone), opening a list of them with
+       the reasons. Sent back stays as its own item until corrected (every recorder). One item per kind,
+       with its count, never one per entry; no time limit: an item leaves when nothing is left in it.
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
