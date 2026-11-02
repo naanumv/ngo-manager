@@ -96,6 +96,9 @@ fun SignedInArea(
     var detailsFromHome by rememberSaveable { mutableStateOf(false) }
     // Finance opened from "Waiting for you": Back returns to that item on Home.
     var financeAtWaiting by rememberSaveable { mutableStateOf(false) }
+    // Finance opened at "Your money entries"; [moneySeenBefore]: when they were last looked at before this time.
+    var financeAtMine by rememberSaveable { mutableStateOf(false) }
+    var moneySeenBefore by rememberSaveable { mutableStateOf(0L) }
 
     // Live: access given, changed or turned off shows at once (tools appear or go).
     LaunchedEffect(person.email, attempt) {
@@ -167,7 +170,8 @@ fun SignedInArea(
     LaunchedEffect(current, mine, onHome) {
         if (current != null && onHome) {
             waiting = null
-            inbox.watch(current, actor.email, linked = mine != null && current.has(mv.mns.ngo.data.Feature.Members), seen = Seen.since(context, current.orgId)).collect { waiting = it }
+            inbox.watch(current, actor.email, linked = mine != null && current.has(mv.mns.ngo.data.Feature.Members), seen = Seen.since(context, current.orgId),
+                moneySeen = Seen.moneySince(context, current.orgId)).collect { waiting = it }
         }
     }
     if (scrollTest) {
@@ -213,8 +217,12 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_FINANCE && canSeeFinance(current)) {
         // From Home's "Waiting for approval", Finance opens at the waiting entries, and Back returns to Home.
         mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = {
-            if (financeAtWaiting) { financeAtWaiting = false; backFromTool = WAITING_FINANCE; tool = null } else leaveTool()
-        }, startAtWaiting = financeAtWaiting)
+            when {
+                financeAtWaiting -> { financeAtWaiting = false; backFromTool = WAITING_FINANCE; tool = null }
+                financeAtMine -> { financeAtMine = false; backFromTool = WAITING_MY_MONEY; tool = null }
+                else -> leaveTool()
+            }
+        }, startAtWaiting = financeAtWaiting, startAtMine = if (financeAtMine) moneySeenBefore else null)
     } else if (current != null && tool == TOOL_GROUPS) {
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
         key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart) }
@@ -282,6 +290,13 @@ fun SignedInArea(
                         stringResource(R.string.inbox_requests_detail)) {
                         backFromTool = null; atRequests = true; tool = TOOL_MEMBERS
                     }
+                    WaitingItem.MY_MONEY -> HomeWaiting(WAITING_MY_MONEY, stringResource(R.string.finance_mine_heading),
+                        item.money?.let { myMoneyWords(it) }.orEmpty()) {
+                        // What was decided is now seen; what is to correct or waiting stays until it is done.
+                        moneySeenBefore = Seen.moneySince(context, current.orgId)
+                        Seen.moneyNow(context, current.orgId)
+                        backFromTool = null; financeAtMine = true; tool = TOOL_FINANCE
+                    }
                     WaitingItem.FINANCE -> HomeWaiting(WAITING_FINANCE,
                         pluralStringResource(R.plurals.finance_inbox, item.count, item.count),
                         stringResource(R.string.finance_inbox_detail)) {
@@ -323,6 +338,22 @@ private const val RECENT_DAYS = 60
 private const val WAITING_REQUESTS = HomeWaiting.PREFIX + WaitingItem.REQUESTS
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 private const val WAITING_FINANCE = HomeWaiting.PREFIX + WaitingItem.FINANCE
+private const val WAITING_MY_MONEY = HomeWaiting.PREFIX + WaitingItem.MY_MONEY
+
+/** "2 to correct. Since you last looked: 3 approved, 1 rejected. 4 waiting for approval." Only the parts not zero, most urgent first. */
+@Composable
+private fun myMoneyWords(m: mv.mns.ngo.data.MyMoney): String {
+    val approved = m.decided.count { it.status == mv.mns.ngo.data.FinanceEntry.APPROVED }
+    val rejected = m.decided.size - approved
+    return listOfNotNull(
+        m.toCorrect.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.finance_mine_to_correct, it, it) },
+        if (m.decided.isEmpty()) null else stringResource(R.string.finance_mine_decided, listOfNotNull(
+            approved.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.finance_mine_approved, it, it) },
+            rejected.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.finance_mine_rejected, it, it) }
+        ).joinToString(", ")),
+        m.waiting.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.finance_mine_waiting, it, it) }
+    ).joinToString(" ")
+}
 
 private fun canSeeActivities(m: Membership) = m.can(Permission.ViewActivities.id) || m.can(Permission.EditActivities.id)
 

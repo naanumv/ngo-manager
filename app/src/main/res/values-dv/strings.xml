@@ -2277,4 +2277,24 @@
     <string name="history_finance_receipt_added">%1$s ރަސީދެއް ގުޅުވައިފި: %2$s.</string>
     <string name="notify_meeting_unrecorded">%1$s: ލިޔަން ޖެހޭ ބައްދަލުވުމެއް</string>
     <string name="notify_meeting_unrecorded_text">އިއްޔެއަށް ރާވާފައިވާ، އަދި ނުލިޔެވޭ: %1$s. ބޭއްވުނުތޯ؟</string>
+    <string name="finance_mine_heading">ތިބާގެ ފައިސާގެ ލިޔުންތައް</string>
+    <string name="finance_mine_decided">ފަހުން ބެލެއްވި ފަހުން: %1$s.</string>
+    <string name="finance_mine_decided_heading">ފަހުން ބެލެއްވި ފަހުން ނިންމެވުނު</string>
+    <string name="finance_mine_none">މިހާރު ރަނގަޅުކުރަން ނުވަތަ މަޑުކުރާ އެއްވެސް ލިޔުމެއް ނެތް.</string>
+    <plurals name="finance_mine_to_correct">
+        <item quantity="one">%d ރަނގަޅުކުރަން.</item>
+        <item quantity="other">%d ރަނގަޅުކުރަން.</item>
+    </plurals>
+    <plurals name="finance_mine_approved">
+        <item quantity="one">%d އަށް ހުއްދަ ލިބިއްޖެ</item>
+        <item quantity="other">%d އަށް ހުއްދަ ލިބިއްޖެ</item>
+    </plurals>
+    <plurals name="finance_mine_rejected">
+        <item quantity="one">%d ރިޖެކްޓްކުރެވިއްޖެ</item>
+        <item quantity="other">%d ރިޖެކްޓްކުރެވިއްޖެ</item>
+    </plurals>
+    <plurals name="finance_mine_waiting">
+        <item quantity="one">%d ހުއްދައަށް މަޑުކުރަނީ.</item>
+        <item quantity="other">%d ހުއްދައަށް މަޑުކުރަނީ.</item>
+    </plurals>
 </resources>

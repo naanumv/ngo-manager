@@ -426,4 +426,23 @@ class FinanceTest {
         assertEquals(listOf("Mohamed"), c.unclearNames)
         assertEquals(listOf(4), c.beforeStart)
     }
+
+    @Test
+    fun yourMoneyEntriesSayWhatToCorrectWhatWasDecidedAndWhatWaits() {
+        fun e(id: String, status: String, by: String = "me@x.mv", at: Long = 100, approvedBy: List<String> = emptyList()) =
+            FinanceEntry(id, FinanceEntry.OUT, "2026-11-02", "main", listOf(EntryLine(100)), status = status, recordedBy = by,
+                changedAt = at, approvedBy = approvedBy)
+        val back = listOf(e("b1", FinanceEntry.NOT_APPROVED, by = "other@x.mv"))
+        val mine = listOf(
+            e("a1", FinanceEntry.APPROVED, at = 200, approvedBy = listOf("President")),
+            e("a2", FinanceEntry.APPROVED, at = 200),                 // counted at once, nobody decided it
+            e("a3", FinanceEntry.APPROVED, at = 50, approvedBy = listOf("President")), // decided before they last looked
+            e("r1", FinanceEntry.REJECTED, at = 300),
+            e("w1", FinanceEntry.WAITING))
+        val m = mv.mns.ngo.data.MyMoney.of(back, mine, seen = 100)
+        assertEquals(listOf("b1"), m.toCorrect.map { it.id })
+        assertEquals(setOf("a1", "r1"), m.decided.map { it.id }.toSet())
+        assertEquals(listOf("w1"), m.waiting.map { it.id })
+        assertTrue(mv.mns.ngo.data.MyMoney.of(emptyList(), emptyList(), 0).isEmpty)
+    }
 }

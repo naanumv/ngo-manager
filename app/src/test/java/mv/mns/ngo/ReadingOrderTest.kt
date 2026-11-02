@@ -24,6 +24,7 @@ import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.data.RegisteredOrganisation
 import mv.mns.ngo.ui.home.MyOrganisationsScreen
 import mv.mns.ngo.ui.home.HomeTool
+import mv.mns.ngo.ui.home.HomeWaiting
 import mv.mns.ngo.ui.home.MenuScreen
 import mv.mns.ngo.ui.home.OrganisationHomeScreen
 import mv.mns.ngo.data.HistoryEntry
@@ -309,6 +310,21 @@ class ReadingOrderTest {
     fun homeWithTools() = assertNoReadingGroups {
         OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {},
             tools = listOf(HomeTool("members", R.string.members_heading, R.string.members_entry_detail) {}))
+    }
+
+    @Test
+    fun yourMoneyEntries() = assertNoReadingGroups {
+        val e = mv.mns.ngo.data.FinanceEntry("e1", mv.mns.ngo.data.FinanceEntry.OUT, "2026-11-02", "main",
+            listOf(mv.mns.ngo.data.EntryLine(5200, "@meals")), contactName = "A long shop name that wraps at the largest text size",
+            status = mv.mns.ngo.data.FinanceEntry.NOT_APPROVED, notApprovedReason = "The amount does not match the bank")
+        mv.mns.ngo.ui.finance.MyMoneyPage(mv.mns.ngo.data.MyMoney(listOf(e), listOf(e.copy(id = "e2", status = mv.mns.ngo.data.FinanceEntry.REJECTED)),
+            listOf(e.copy(id = "e3", status = mv.mns.ngo.data.FinanceEntry.WAITING))), mv.mns.ngo.data.FinanceSettings(), null, {}, {})
+    }
+
+    @Test
+    fun homeWithYourMoneyEntries() = assertNoReadingGroups {
+        OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {},
+            waiting = listOf(HomeWaiting("waiting_my_money", "Your money entries", "2 to correct. Since you last looked: 3 approved, 1 rejected. 4 waiting for approval.") {}))
     }
 
     @Test

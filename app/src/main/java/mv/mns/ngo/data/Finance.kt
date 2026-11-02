@@ -245,6 +245,8 @@ data class FinanceEntry(
     val imported: Boolean = false,
     /** Answers to the organisation's own questions ([FinanceSettings.questions]), by question id. */
     val values: Map<String, Any> = emptyMap(),
+    /** When it was last changed (milliseconds), as the server stamped it; read only, never written by the app. */
+    val changedAt: Long = 0,
     /** How far it took its budget over the whole plan when recorded (0: within it); such a payment always waits for approval. */
     val overBudget: Long = 0,
     /** Moves between budget lines this payment asks for; made when it is approved, so it always waits for approval. */
@@ -592,6 +594,14 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         (if (approvedOnly) entries(orgId).whereEqualTo("status", FinanceEntry.APPROVED) else entries(orgId))
             .watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
 
+    /** Entries sent back for correction (Home's "Your money entries", for everyone who records). */
+    fun watchSentBack(orgId: String): Flow<Result<List<FinanceEntry>>> =
+        entries(orgId).whereEqualTo("status", FinanceEntry.NOT_APPROVED).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
+
+    /** The entries [email] recorded (Home's "Your money entries"). */
+    fun watchRecordedBy(orgId: String, email: String): Flow<Result<List<FinanceEntry>>> =
+        entries(orgId).whereEqualTo("recordedBy", email).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
+
     /** Entries waiting for approval (Home's "Waiting for you"). */
     fun watchWaiting(orgId: String): Flow<Result<List<FinanceEntry>>> =
         entries(orgId).whereEqualTo("status", FinanceEntry.WAITING).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
@@ -916,6 +926,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 recordedBy = text("recordedBy"), recordedByName = text("recordedByName"), refundOf = text("refundOf"), request = text("request"), receipt = d["receipt"] == true, imported = d["imported"] == true,
                 values = (d["values"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }.toMap(),
                 overBudget = long(d["overBudget"]),
+                changedAt = (d["updatedAt"] as? com.google.firebase.Timestamp)?.toDate()?.time ?: 0L,
                 lineMoves = (d["lineMoves"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map {
                     LineMove(it["budget"] as? String ?: "", it["from"] as? String ?: "", it["to"] as? String ?: "", long(it["amount"]))
                 }
@@ -1022,3 +1033,25 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
  */
 fun seesUnapproved(m: Membership): Boolean =
     listOf(Permission.RecordFinance, Permission.ApproveFinance, Permission.ManageBudgets, Permission.SetUpFinance).any { m.can(it.id) }
+
+/**
+ * "Your money entries" on Home, for those who record money (owner, 2026-11-02), most urgent first:
+ * entries sent back for correction (anyone who records may correct them), this person's entries
+ * decided since they last looked, and theirs still waiting for approval.
+ */
+data class MyMoney(val toCorrect: List<FinanceEntry>, val decided: List<FinanceEntry>, val waiting: List<FinanceEntry>) {
+    val isEmpty: Boolean get() = toCorrect.isEmpty() && decided.isEmpty() && waiting.isEmpty()
+
+    companion object {
+        /** From the entries sent back, the ones [email] recorded, and when they last looked ([seen], milliseconds). */
+        fun of(sentBack: List<FinanceEntry>, mine: List<FinanceEntry>, seen: Long): MyMoney = MyMoney(
+            toCorrect = FinanceMath.sorted(sentBack.filter { it.status == FinanceEntry.NOT_APPROVED }),
+            decided = FinanceMath.sorted(mine.filter {
+                // Decided by someone: approved by an approver (not counted at once without approval) or rejected.
+                ((it.status == FinanceEntry.APPROVED && it.approvedBy.isNotEmpty()) || it.status == FinanceEntry.REJECTED) &&
+                    !it.imported && it.changedAt > seen
+            }),
+            waiting = FinanceMath.sorted(mine.filter { it.status == FinanceEntry.WAITING })
+        )
+    }
+}

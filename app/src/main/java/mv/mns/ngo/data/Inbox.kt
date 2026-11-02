@@ -13,12 +13,14 @@ import java.util.Date
  * suggestions approved or rejected since last looked at). New kinds (expenses to approve, tasks,
  * meetings) are added here as the modules come.
  */
-data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0) {
+data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, val money: MyMoney? = null) {
     companion object {
         const val REQUESTS = "requests"
         const val DECIDED = "decided"
         /** Money entries this person may approve now. */
         const val FINANCE = "finance"
+        /** For those who record money: entries to correct, theirs decided since they looked, theirs waiting. */
+        const val MY_MONEY = "my_money"
     }
 }
 
@@ -28,7 +30,7 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0) 
  */
 class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), private val finance: FinanceSource = FinanceSource()) {
 
-    fun watch(membership: Membership, email: String, linked: Boolean, seen: Long): Flow<List<WaitingItem>> {
+    fun watch(membership: Membership, email: String, linked: Boolean, seen: Long, moneySeen: Long = 0): Flow<List<WaitingItem>> {
         val requests: Flow<List<WaitingItem>> =
             if (!membership.can(Permission.EditPeople.id)) flowOf(emptyList())
             else self.watchWaiting(membership.orgId).map { answer ->
@@ -52,8 +54,14 @@ class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), pri
                     requests.getOrNull().orEmpty().count { FinanceMath.mayApprove(s, it, email) }
                 listOfNotNull(mine.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.FINANCE, it) })
             }
+        val myMoney: Flow<List<WaitingItem>> =
+            if (!membership.can(Permission.RecordFinance.id)) flowOf(emptyList())
+            else combine(finance.watchSentBack(membership.orgId), finance.watchRecordedBy(membership.orgId, email)) { back, mine ->
+                val m = MyMoney.of(back.getOrNull().orEmpty(), mine.getOrNull().orEmpty(), moneySeen)
+                listOfNotNull(m.takeIf { !it.isEmpty }?.let { WaitingItem(WaitingItem.MY_MONEY, it.toCorrect.size + it.decided.size + it.waiting.size, money = it) })
+            }
         // Shown once every part is known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
-        return combine(requests, decided, money) { a, b, c -> a + b + c }
+        return combine(requests, decided, money, myMoney) { a, b, c, d -> a + b + c + d }
     }
 }
 
@@ -63,4 +71,9 @@ object Seen {
     fun since(context: Context, orgId: String): Long = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("decided_$orgId", 0)
     fun now(context: Context, orgId: String) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("decided_$orgId", Date().time).apply()
+
+    /** When this person last opened "Your money entries" in [orgId], on this phone. */
+    fun moneySince(context: Context, orgId: String): Long = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("money_$orgId", 0)
+    fun moneyNow(context: Context, orgId: String) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("money_$orgId", Date().time).apply()
 }

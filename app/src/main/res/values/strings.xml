@@ -2278,4 +2278,24 @@
     <string name="history_finance_receipt_added">%1$s attached a receipt: %2$s.</string>
     <string name="notify_meeting_unrecorded">%1$s: a meeting to record</string>
     <string name="notify_meeting_unrecorded_text">Planned for yesterday and not recorded yet: %1$s. Was it held?</string>
+    <string name="finance_mine_heading">Your money entries</string>
+    <string name="finance_mine_decided">Since you last looked: %1$s.</string>
+    <string name="finance_mine_decided_heading">Decided since you last looked</string>
+    <string name="finance_mine_none">Nothing to correct or waiting now.</string>
+    <plurals name="finance_mine_to_correct">
+        <item quantity="one">%d to correct.</item>
+        <item quantity="other">%d to correct.</item>
+    </plurals>
+    <plurals name="finance_mine_approved">
+        <item quantity="one">%d approved</item>
+        <item quantity="other">%d approved</item>
+    </plurals>
+    <plurals name="finance_mine_rejected">
+        <item quantity="one">%d rejected</item>
+        <item quantity="other">%d rejected</item>
+    </plurals>
+    <plurals name="finance_mine_waiting">
+        <item quantity="one">%d waiting for approval.</item>
+        <item quantity="other">%d waiting for approval.</item>
+    </plurals>
 </resources>

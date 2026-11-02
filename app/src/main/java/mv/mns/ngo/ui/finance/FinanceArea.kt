@@ -80,6 +80,8 @@ private sealed interface Place {
     data class Request(val id: String) : Place
     data class RequestForm(val start: MoneyRequest) : Place
     data object Contacts : Place
+    /** "Your money entries": to correct, decided since last looked, waiting for approval. */
+    data object Mine : Place
     data class OneContact(val id: String) : Place
     data class NotApproveRequest(val id: String) : Place
 }
@@ -105,6 +107,11 @@ fun FinanceArea(
      * from them returns straight to Home (owner, 2026-11-02: a shortcut in, a shortcut out).
      */
     startAtWaiting: Boolean = false,
+    /**
+     * Opened from Home's "Your money entries": starts there, and Back from it returns to Home. The
+     * value is when they were last looked at before (what was decided since then is listed).
+     */
+    startAtMine: Long? = null,
     source: FinanceSource = FinanceSource(),
     peopleSource: mv.mns.ngo.data.PeopleSource = mv.mns.ngo.data.PeopleSource()
 ) {
@@ -130,6 +137,7 @@ fun FinanceArea(
     var place by remember { mutableStateOf<Place>(when {
         !canView -> Place.Requests("")
         startAtWaiting -> Place.Entries(EntryFilter(period = EntryFilter.PERIOD_ALL, status = FinanceEntry.WAITING))
+        startAtMine != null && canRecord -> Place.Mine
         else -> Place.Home
     }) }
     // A receipt shared into the app ([SharedReceipt]): Finance asks what it is for, wherever it was.
@@ -473,6 +481,12 @@ fun FinanceArea(
             val title = stringResource(R.string.finance_report_title, b?.name ?: shown.purpose)
             mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, all, currency), null, onBack = back,
                 backLabel = stringResource(R.string.finance_budgets_back))
+        }
+        Place.Mine -> {
+            val leave = { if (startAtMine != null) onBack() else go(Place.Home) }
+            BackHandler(onBack = leave)
+            MyMoneyPage(mv.mns.ngo.data.MyMoney.of(all, all.filter { it.recordedBy == actor.email }, startAtMine ?: 0), sv, returnTo,
+                onEntry = { returnTo = it; entryFrom = Place.Mine; go(Place.Entry(it)) }, onBack = leave)
         }
         Place.Contacts -> {
             BackHandler { go(Place.Home) }
@@ -863,4 +877,30 @@ private fun AttachReceiptPage(entries: List<FinanceEntry>, s: FinanceSettings, b
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_shared_attach)) }, rows = rows)
+}
+
+/**
+ * "Your money entries" (from Home), live: what to correct (anyone who records may), this person's
+ * entries decided since they last looked (with the reason when rejected), and theirs waiting.
+ */
+@Composable
+internal fun MyMoneyPage(m: mv.mns.ngo.data.MyMoney, s: FinanceSettings, returnTo: String?, onEntry: (String) -> Unit, onBack: () -> Unit) {
+    val open = stringResource(R.string.org_open)
+    val rows = buildList {
+        if (m.isEmpty) add(ClassicRow.Line("none", stringResource(R.string.finance_mine_none)))
+        if (m.toCorrect.isNotEmpty()) {
+            add(ClassicRow.Heading("h-correct", pluralStringResource(R.plurals.finance_mine_to_correct, m.toCorrect.size, m.toCorrect.size)))
+            m.toCorrect.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), stringResource(R.string.finance_recorded_by, e.recordedByName.ifBlank { e.recordedBy }), open) { onEntry(e.id) }) }
+        }
+        if (m.decided.isNotEmpty()) {
+            add(ClassicRow.Heading("h-decided", stringResource(R.string.finance_mine_decided_heading)))
+            m.decided.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s).let { if (e.status == FinanceEntry.APPROVED) "${stringResource(R.string.finance_status_approved)}. $it" else it }, null, open) { onEntry(e.id) }) }
+        }
+        if (m.waiting.isNotEmpty()) {
+            add(ClassicRow.Heading("h-waiting", pluralStringResource(R.plurals.finance_mine_waiting, m.waiting.size, m.waiting.size)))
+            m.waiting.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, open) { onEntry(e.id) }) }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
+    }
+    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_mine_heading)) }, rows = rows, focusId = returnTo)
 }
