@@ -1,0 +1,48 @@
+package mv.mns.ngo.data
+
+/*
+ * The year's money as an annual report shows it (owner, 2026-11-02, from BVISM's 2025 report that the
+ * ministry accepted): money received grouped by kind, each with who gave it and a total; money spent
+ * grouped by what it was for (a budget, else the label it was spent under, else "other"), each with its
+ * kinds and a total; then the balance at the start, the totals and the balance at the end. Worked out
+ * here, so the totals always add up (a hand-made report can miss a total or count a bill not yet paid).
+ */
+
+/** A group of rows ("Event sponsorship": Bank of Maldives 80,137.39, Dhiraagu 30,000) and its total. */
+data class MoneyGroup(val title: String, val rows: List<Pair<String, Long>>) {
+    val total: Long get() = rows.sumOf { it.second }
+}
+
+/** One currency's statement for a year. Group and row titles are kinds and names as stored ("@donation"; "" = not said). */
+data class YearStatement(val currency: String, val opening: Long, val income: List<MoneyGroup>, val spending: List<MoneyGroup>, val closing: Long) {
+    val received: Long get() = income.sumOf { it.total }
+    val spent: Long get() = spending.sumOf { it.total }
+}
+
+object YearStatements {
+    /** Approved entries of [year], one statement per currency of the [accounts]. Transfers between own accounts are neither. */
+    fun of(year: String, accounts: List<FinanceAccount>, entries: List<FinanceEntry>, budgets: List<Budget>): List<YearStatement> =
+        accounts.groupBy { it.currency }.map { (currency, group) ->
+            val ids = group.map { it.id }.toSet()
+            val mine = entries.filter { it.account in ids || it.toAccount in ids }
+            val r = FinanceMath.yearReport(year, group, mine)
+            val inYear = mine.filter { it.status == FinanceEntry.APPROVED && it.account in ids && it.date >= "$year-01-01" && it.date <= "$year-12-31" }
+            fun lines(vararg types: String) = inYear.filter { it.type in types }.flatMap { e -> e.lines.map { e to it } }
+            val budgetName = budgets.associate { it.id to it.name }
+            val income = lines(FinanceEntry.IN).groupBy { it.second.kind }.map { (kind, found) ->
+                MoneyGroup(kind, rows(found.map { (e, l) -> e.contactName.trim() to l.amount }))
+            }
+            // A refund is money spent coming back: it lowers what was spent for the same thing.
+            val spending = lines(FinanceEntry.OUT, FinanceEntry.REFUND).groupBy { (_, l) -> budgetName[l.budget] ?: l.purpose.trim() }.map { (what, found) ->
+                MoneyGroup(what, rows(found.map { (e, l) -> l.kind to if (e.type == FinanceEntry.REFUND) -l.amount else l.amount }))
+            }
+            YearStatement(currency, r.opening, ordered(income), ordered(spending), r.closing)
+        }
+
+    /** Rows of the same title added together, largest first; rows that come to nothing are left out. */
+    private fun rows(pairs: List<Pair<String, Long>>): List<Pair<String, Long>> = pairs.groupBy({ it.first.lowercase() }, { it })
+        .map { (_, same) -> same.first().first to same.sumOf { it.second } }.filter { it.second != 0L }.sortedByDescending { it.second }
+
+    /** Largest groups first; the group without a title ("other") last. */
+    private fun ordered(groups: List<MoneyGroup>) = groups.filter { it.rows.isNotEmpty() }.sortedWith(compareBy<MoneyGroup> { it.title.isBlank() }.thenByDescending { it.total })
+}

@@ -19,8 +19,15 @@ import java.util.UUID
  * edited: what is saved is always words, so the report reads as people wrote it.
  */
 
-/** One section of a report format. [kind]: what fills it ([ReportKind]); [help]: the ministry's instructions. */
-data class ReportSection(val id: String, val title: String, val kind: String = ReportKind.WRITTEN, val help: String = "") {
+/**
+ * One section of a report format. [kind]: what fills it ([ReportKind]); [help]: the ministry's instructions.
+ * [group]: for meetings and the committee, the one committee or team it is about ("" for all of them), so a
+ * format can have the executive committee's meetings and the general meetings as two sections, as the
+ * ministry's format does. [registration] and [registeredOn]: for the organisation section, kept with the
+ * format so each year's report has them without typing them again.
+ */
+data class ReportSection(val id: String, val title: String, val kind: String = ReportKind.WRITTEN, val help: String = "",
+                         val group: String = "", val registration: String = "", val registeredOn: String = "") {
     companion object {
         fun newId(): String = "s" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -150,11 +157,13 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
     }
 
     companion object {
-        fun writeSection(s: ReportSection): Map<String, Any> = mapOf("id" to s.id, "title" to s.title, "kind" to s.kind, "help" to s.help)
+        fun writeSection(s: ReportSection): Map<String, Any> = mapOf("id" to s.id, "title" to s.title, "kind" to s.kind, "help" to s.help,
+            "group" to s.group, "registration" to s.registration, "registeredOn" to s.registeredOn)
 
         fun sectionsOf(value: Any?): List<ReportSection> = (value as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { m ->
             val id = m["id"] as? String ?: return@mapNotNull null
-            ReportSection(id, m["title"] as? String ?: "", (m["kind"] as? String)?.takeIf { it in ReportKind.ALL } ?: ReportKind.WRITTEN, m["help"] as? String ?: "")
+            ReportSection(id, m["title"] as? String ?: "", (m["kind"] as? String)?.takeIf { it in ReportKind.ALL } ?: ReportKind.WRITTEN, m["help"] as? String ?: "",
+                m["group"] as? String ?: "", m["registration"] as? String ?: "", m["registeredOn"] as? String ?: "")
         }
 
         fun readReport(id: String, d: Map<String, Any?>): AnnualReport = AnnualReport(

@@ -2346,7 +2346,7 @@
     <string name="reports_filled">Filled in below. Read it and change any words before saving.</string>
     <string name="reports_fill_not_allowed">The app can fill this section for someone who has %1$s. You can still write it.</string>
     <string name="reports_words">The section\'s words</string>
-    <string name="reports_words_help">Leave an empty line between paragraphs.</string>
+    <string name="reports_words_help">Leave an empty line between paragraphs. In the Word file, a line starting with • is a list item, a line with | between its parts is a table row, and a short line ending with a colon is a small heading.</string>
     <string name="reports_done_check">This section is done</string>
     <string name="reports_done_help">Ready for the report. You can still change it.</string>
     <string name="reports_save">Save</string>
@@ -2390,9 +2390,6 @@
     <string name="reports_starter_finance">Finance</string>
     <string name="reports_starter_plans">Plans for next year</string>
     <string name="reports_starter_approval">Approval</string>
-    <string name="reports_fill_organisation">%1$s, annual report for %2$s.</string>
-    <string name="reports_fill_quarters">by quarter %1$s</string>
-    <string name="reports_fill_plans_total">Planned for next year in all: %1$s.</string>
     <string name="history_report_started">%1$s started the annual report for %2$s.</string>
     <string name="history_report_format">%1$s changed the annual report\'s format.</string>
     <string name="history_report_section">%1$s wrote %2$s in the annual report for %3$s.</string>
@@ -2400,18 +2397,11 @@
         <item quantity="one">%d section</item>
         <item quantity="other">%d sections</item>
     </plurals>
-    <string name="reports_fill_agm">annual general meeting</string>
-    <string name="reports_fill_present_of">%1$d of %2$d present</string>
-    <string name="reports_fill_present">%1$d present</string>
     <string name="reports_fill_served_until">Served until %1$s: %2$s</string>
     <string name="reports_fill_nobody">nobody yet</string>
     <plurals name="reports_fill_group_meetings">
         <item quantity="one">%1$s: %2$d meeting.</item>
         <item quantity="other">%1$s: %2$d meetings.</item>
-    </plurals>
-    <plurals name="reports_fill_decisions">
-        <item quantity="one">%d decision</item>
-        <item quantity="other">%d decisions</item>
     </plurals>
     <string name="finance_import_who_heading">Who is it?</string>
     <string name="finance_import_who_intro">Some names belong to more than one person. For each row below, read the entry, then choose who it is, so the entries are linked to the right person.</string>
@@ -2421,12 +2411,12 @@
     <string name="reports_fill_approval_pending">To be approved at the annual general meeting (fill this in after the meeting).</string>
     <string name="reports_fill_approved_at">Approved at the annual general meeting held on %1$s, with %2$d members present.</string>
     <plurals name="reports_fill_joined">
-        <item quantity="one">Joined during the year: %d member</item>
-        <item quantity="other">Joined during the year: %d members</item>
+        <item quantity="one">%d member joined during the year:</item>
+        <item quantity="other">%d members joined during the year:</item>
     </plurals>
     <plurals name="reports_fill_left">
-        <item quantity="one">Left during the year: %d member</item>
-        <item quantity="other">Left during the year: %d members</item>
+        <item quantity="one">%d member left during the year:</item>
+        <item quantity="other">%d members left during the year:</item>
     </plurals>
     <plurals name="reports_fill_members_now">
         <item quantity="one">Members now: %d.</item>
@@ -2435,4 +2425,47 @@
     <string name="finance_import_problem_transfer">%1$s: %2$s is not one of your other accounts. A transfer between your own accounts needs the other account\'s name or number.</string>
     <string name="finance_import_who_row">Row %1$d: %2$s, %3$s, %4$s</string>
     <string name="finance_import_who_is_row">Row %1$d: %2$s is</string>
+    <string name="reports_section_group">About which committee or team</string>
+    <string name="reports_section_group_all">All committees and teams</string>
+    <string name="reports_section_group_closed">A committee no longer open</string>
+    <string name="reports_section_registration">Registration number</string>
+    <string name="reports_section_registered_on">Date of registration</string>
+    <string name="reports_section_registered_on_help">As it should read in the report, for example 26 January 2010.</string>
+    <string name="reports_fill_registered_on">%1$s was registered on %2$s.</string>
+    <string name="reports_fill_registration_number">Registration number: %1$s.</string>
+    <string name="reports_fill_period">This report covers the work of %1$s from %2$s to %3$s.</string>
+    <string name="reports_fill_meeting_n">Meeting %1$d:</string>
+    <string name="reports_fill_meeting_agm">Meeting %1$d (annual general meeting):</string>
+    <string name="reports_fill_date">Date: %1$s</string>
+    <string name="reports_fill_attended">Members present: %1$d</string>
+    <string name="reports_fill_attended_of">Members present: %1$d of %2$d</string>
+    <string name="reports_fill_decisions_heading">Decisions:</string>
+    <string name="reports_fill_no_decisions">No decisions were recorded.</string>
+    <string name="reports_fill_votes">(%1$d for, %2$d against, %3$d abstained)</string>
+    <string name="reports_fill_position">Position</string>
+    <string name="reports_fill_name">Name</string>
+    <string name="reports_fill_signature">Signature</string>
+    <string name="reports_fill_prepared">Prepared by</string>
+    <string name="reports_fill_checked">Checked by</string>
+    <string name="reports_fill_signature_line">Signature:</string>
+    <string name="reports_fill_name_line">Name:</string>
+    <string name="reports_fill_position_line">Position:</string>
+    <string name="reports_fill_date_line">Date:</string>
+    <string name="reports_fill_others">Others</string>
+    <string name="reports_fill_other_spending">Other spending</string>
+    <string name="reports_fill_total">Total</string>
+    <string name="reports_fill_amount">Amount</string>
+    <string name="reports_fill_money_in">Money received</string>
+    <string name="reports_fill_opening">Balance at the start of the year</string>
+    <string name="reports_fill_money_out">Money spent</string>
+    <string name="reports_fill_total_in">Total received</string>
+    <string name="reports_fill_total_out">Total spent</string>
+    <string name="reports_fill_closing">Balance at the end of the year</string>
+    <string name="reports_fill_in_currency">In %1$s:</string>
+    <string name="reports_fill_plan">Plan</string>
+    <string name="reports_fill_q1">January to March</string>
+    <string name="reports_fill_q2">April to June</string>
+    <string name="reports_fill_q3">July to September</string>
+    <string name="reports_fill_q4">October to December</string>
+    <string name="reports_fill_other_plans">Other plans</string>
 </resources>

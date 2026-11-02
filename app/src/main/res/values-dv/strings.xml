@@ -2345,7 +2345,7 @@
     <string name="reports_filled">ތިރީގައި ފުރިއްޖެ. ސޭވްކުރުމުގެ ކުރިން ކިޔައި ބޭނުންވާ ބަދަލު ގެންނަވާ.</string>
     <string name="reports_fill_not_allowed">މި ބައި އެޕުން ފުރެވޭނީ %1$s ހުރި ފަރާތަކަށް. ތިބާއަށް ލިޔެވިދާނެ.</string>
     <string name="reports_words">ބައިގެ ލިޔުން</string>
-    <string name="reports_words_help">ޕެރެގްރާފްތަކުގެ މެދުގައި ހުސް ލައިނެއް ދޫކުރައްވާ.</string>
+    <string name="reports_words_help">ޕެރެގްރާފްތަކުގެ މެދުގައި ހުސް ލައިނެއް ދޫކުރައްވާ. ވޯޑް ފައިލުގައި، • އިން ފެށޭ ލައިނަކީ ލިސްޓެއްގެ ބައެއް، ބައިތަކުގެ މެދުގައި | ހުންނަ ލައިނަކީ ޓޭބަލެއްގެ ރޯއެއް، އަދި ކޮލަނަކުން ނިމޭ ކުރު ލައިނަކީ ކުޑަ ސުރުޚީއެއް.</string>
     <string name="reports_done_check">މި ބައި ނިމިއްޖެ</string>
     <string name="reports_done_help">ރިޕޯޓަށް ތައްޔާރު. އަދިވެސް ބަދަލުކުރެވޭނެ.</string>
     <string name="reports_save">ސޭވްކުރޭ</string>
@@ -2389,9 +2389,6 @@
     <string name="reports_starter_finance">މާލިއްޔަތު</string>
     <string name="reports_starter_plans">އަންނަ އަހަރުގެ ރޭވުން</string>
     <string name="reports_starter_approval">ފާސްކުރުން</string>
-    <string name="reports_fill_organisation">%1$s، %2$s ގެ އަހަރީ ރިޕޯޓް.</string>
-    <string name="reports_fill_quarters">ކުއާޓަރުން %1$s</string>
-    <string name="reports_fill_plans_total">އަންނަ އަހަރަށް ޖުމްލަ ރާވާފައި: %1$s.</string>
     <string name="history_report_started">%1$s، %2$s ގެ އަހަރީ ރިޕޯޓް ފަށައިފި.</string>
     <string name="history_report_format">%1$s، އަހަރީ ރިޕޯޓްގެ ފޯމެޓް ބަދަލުކޮށްފި.</string>
     <string name="history_report_section">%1$s، %3$s ގެ އަހަރީ ރިޕޯޓްގައި %2$s ލިޔެފި.</string>
@@ -2399,18 +2396,11 @@
         <item quantity="one">%d ބައި</item>
         <item quantity="other">%d ބައި</item>
     </plurals>
-    <string name="reports_fill_agm">އަހަރީ ޢާއްމު ޖަލްސާ</string>
-    <string name="reports_fill_present_of">%2$d މީހުންގެ ތެރެއިން %1$d ހާޒިރު</string>
-    <string name="reports_fill_present">%1$d ހާޒިރު</string>
     <string name="reports_fill_served_until">%1$s އާ ހަމައަށް ޚިދުމަތްކުރި: %2$s</string>
     <string name="reports_fill_nobody">އަދި އެއްވެސް މީހަކު ނެތް</string>
     <plurals name="reports_fill_group_meetings">
         <item quantity="one">%1$s: %2$d ބައްދަލުވުން.</item>
         <item quantity="other">%1$s: %2$d ބައްދަލުވުން.</item>
-    </plurals>
-    <plurals name="reports_fill_decisions">
-        <item quantity="one">%d ނިންމުން</item>
-        <item quantity="other">%d ނިންމުން</item>
     </plurals>
     <string name="finance_import_who_heading">އެއީ ކާކު؟</string>
     <string name="finance_import_who_intro">ބައެއް ނަންނަމުގައި އެއްވުރެ ގިނަ މީހުން ތިބި. ތިރީގައިވާ ކޮންމެ ރޯއެއްގެ އެންޓްރީ ކިޔާލާފައި، އެއީ ކާކުކަން ހޮވާ، ދެން އެންޓްރީތައް ރަނގަޅު މީހާއާ ގުޅޭނެ.</string>
@@ -2420,12 +2410,12 @@
     <string name="reports_fill_approval_pending">އަހަރީ ޢާއްމު ޖަލްސާގައި ފާސްކުރަން ހުރި (ޖަލްސާއަށް ފަހު މި ބައި ފުރުއްވާ).</string>
     <string name="reports_fill_approved_at">%1$s ގައި ބޭއްވުނު އަހަރީ ޢާއްމު ޖަލްސާގައި ފާސްކުރެވުނު، %2$d މެމްބަރުން ހާޒިރުވެ.</string>
     <plurals name="reports_fill_joined">
-        <item quantity="one">އަހަރު ތެރޭގައި ވަނީ: %d މެމްބަރު</item>
-        <item quantity="other">އަހަރު ތެރޭގައި ވަނީ: %d މެމްބަރުން</item>
+        <item quantity="one">އަހަރު ތެރޭގައި އަލަށް ވަން %d މެމްބަރު:</item>
+        <item quantity="other">އަހަރު ތެރޭގައި އަލަށް ވަން %d މެމްބަރުން:</item>
     </plurals>
     <plurals name="reports_fill_left">
-        <item quantity="one">އަހަރު ތެރޭގައި ދޫކޮށްލީ: %d މެމްބަރު</item>
-        <item quantity="other">އަހަރު ތެރޭގައި ދޫކޮށްލީ: %d މެމްބަރުން</item>
+        <item quantity="one">އަހަރު ތެރޭގައި ވަކިވި %d މެމްބަރު:</item>
+        <item quantity="other">އަހަރު ތެރޭގައި ވަކިވި %d މެމްބަރުން:</item>
     </plurals>
     <plurals name="reports_fill_members_now">
         <item quantity="one">މިހާރު މެމްބަރުން: %d.</item>
@@ -2434,4 +2424,47 @@
     <string name="finance_import_problem_transfer">%1$s: %2$s އަކީ ތިޔަ ޖަމްޢިއްޔާގެ އަނެއް އެކައުންޓެއް ނޫން. އަމިއްލަ އެކައުންޓުތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރުމަށް އަނެއް އެކައުންޓުގެ ނަން ނުވަތަ ނަންބަރު ބޭނުންވޭ.</string>
     <string name="finance_import_who_row">ރޯ %1$d: %2$s، %3$s، %4$s</string>
     <string name="finance_import_who_is_row">ރޯ %1$d: %2$s އަކީ</string>
+    <string name="reports_section_group">ކޮން ކޮމިޓީއެއް ނުވަތަ ޓީމެއްގެ</string>
+    <string name="reports_section_group_all">ހުރިހާ ކޮމިޓީތަކާއި ޓީމުތައް</string>
+    <string name="reports_section_group_closed">މިހާރު ނެތް ކޮމިޓީއެއް</string>
+    <string name="reports_section_registration">ރަޖިސްޓްރީ ނަންބަރު</string>
+    <string name="reports_section_registered_on">ރަޖިސްޓްރީ ކުރެވުނު ތާރީޚް</string>
+    <string name="reports_section_registered_on_help">ރިޕޯޓުގައި ލިޔެވޭނެ ގޮތަށް، މިސާލަކަށް 26 ޖަނަވަރީ 2010.</string>
+    <string name="reports_fill_registered_on">%1$s ރަޖިސްޓްރީ ކުރެވުނީ %2$s ގައެވެ.</string>
+    <string name="reports_fill_registration_number">ރަޖިސްޓްރީ ނަންބަރު: %1$s.</string>
+    <string name="reports_fill_period">މި ރިޕޯޓަކީ %2$s އިން %3$s ގެ ނިޔަލަށް %1$s ހިނގައިދިޔަ ގޮތުގެ ރިޕޯޓެވެ.</string>
+    <string name="reports_fill_meeting_n">%1$d ވަނަ ޖަލްސާ:</string>
+    <string name="reports_fill_meeting_agm">%1$d ވަނަ ޖަލްސާ (އަހަރީ އާންމު ޖަލްސާ):</string>
+    <string name="reports_fill_date">ބޭއްވުނު ތާރީޚް: %1$s</string>
+    <string name="reports_fill_attended">ހާޒިރުވި މެންބަރުންގެ އަދަދު: %1$d</string>
+    <string name="reports_fill_attended_of">ހާޒިރުވި މެންބަރުންގެ އަދަދު: %2$d މެންބަރުންގެ ތެރެއިން %1$d</string>
+    <string name="reports_fill_decisions_heading">ފާސްކުރެވުނު ކަންތައްތައް:</string>
+    <string name="reports_fill_no_decisions">ފާސްކުރެވުނު ކަމެއް ރެކޯޑުކޮށްފައެއް ނުވެއެވެ.</string>
+    <string name="reports_fill_votes">(ތާއީދު %1$d، ދެކޮޅު %2$d، ވޯޓު ނުދީ %3$d)</string>
+    <string name="reports_fill_position">މަޤާމް</string>
+    <string name="reports_fill_name">ނަން</string>
+    <string name="reports_fill_signature">ސޮއި</string>
+    <string name="reports_fill_prepared">ރިޕޯޓް ތައްޔާރުކުރި</string>
+    <string name="reports_fill_checked">ރިޕޯޓް ޗެކްކުރި</string>
+    <string name="reports_fill_signature_line">ސޮއި:</string>
+    <string name="reports_fill_name_line">ނަން:</string>
+    <string name="reports_fill_position_line">މަޤާމް:</string>
+    <string name="reports_fill_date_line">ތާރީޚް:</string>
+    <string name="reports_fill_others">އެހެން ފަރާތްތައް</string>
+    <string name="reports_fill_other_spending">އެހެނިހެން ޚަރަދު</string>
+    <string name="reports_fill_total">ޖުމްލަ</string>
+    <string name="reports_fill_amount">ޢަދަދު</string>
+    <string name="reports_fill_money_in">ފައިސާ ލިބުނު ގޮތްތައް</string>
+    <string name="reports_fill_opening">އަހަރު ފެށުނު އިރު ހުރި ފައިސާ</string>
+    <string name="reports_fill_money_out">ފައިސާ ޚަރަދުކުރެވުނު ކަންކަން</string>
+    <string name="reports_fill_total_in">ލިބުނު ޖުމްލަ ޢަދަދު</string>
+    <string name="reports_fill_total_out">ޚަރަދުވި ޖުމްލަ ޢަދަދު</string>
+    <string name="reports_fill_closing">އަހަރު ނިމުނު އިރު ބާކީ ހުރި ޢަދަދު</string>
+    <string name="reports_fill_in_currency">%1$s އިން:</string>
+    <string name="reports_fill_plan">ރޭވުން</string>
+    <string name="reports_fill_q1">ޖަނަވަރީއިން މާޗަށް</string>
+    <string name="reports_fill_q2">އޭޕްރީލުން ޖޫނަށް</string>
+    <string name="reports_fill_q3">ޖުލައިން ސެޕްޓެމްބަރަށް</string>
+    <string name="reports_fill_q4">އޮކްޓޫބަރުން ޑިސެމްބަރަށް</string>
+    <string name="reports_fill_other_plans">އެހެނިހެން ރޭވުންތައް</string>
 </resources>
