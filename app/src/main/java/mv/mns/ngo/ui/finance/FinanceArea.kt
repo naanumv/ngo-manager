@@ -98,6 +98,11 @@ fun FinanceArea(
     /** This person's name, said with their approvals. */
     myName: String,
     onBack: () -> Unit,
+    /**
+     * Opened from Home's "Waiting for approval": starts at the waiting entries themselves, and Back
+     * from them returns straight to Home (owner, 2026-11-02: a shortcut in, a shortcut out).
+     */
+    startAtWaiting: Boolean = false,
     source: FinanceSource = FinanceSource(),
     peopleSource: mv.mns.ngo.data.PeopleSource = mv.mns.ngo.data.PeopleSource()
 ) {
@@ -120,7 +125,13 @@ fun FinanceArea(
     var problem by remember { mutableStateOf<Int?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     // Someone who only asks for money starts (and stays) with their requests.
-    var place by remember { mutableStateOf<Place>(if (canView) Place.Home else Place.Requests("")) }
+    var place by remember { mutableStateOf<Place>(when {
+        !canView -> Place.Requests("")
+        startAtWaiting -> Place.Entries(EntryFilter(period = EntryFilter.PERIOD_ALL, status = FinanceEntry.WAITING))
+        else -> Place.Home
+    }) }
+    // Where an entry was opened from (a list of entries or an account), so Back returns there.
+    var entryFrom by remember { mutableStateOf<Place?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
@@ -210,16 +221,19 @@ fun FinanceArea(
             val account = s.account(shown.id)
             if (account == null) { LaunchedEffect(Unit) { go(Place.Home) }; return }
             AccountPage(account, s, all,
-                onEntry = { returnTo = it; go(Place.Entry(it)) },
+                onEntry = { returnTo = it; entryFrom = shown; go(Place.Entry(it)) },
+                onWaiting = { returnTo = "waiting"; go(Place.Entries(EntryFilter(account = account.id, period = EntryFilter.PERIOD_ALL,
+                    status = FinanceEntry.WAITING))) },
                 onBack = { go(Place.Home) })
         }
         is Place.Entries -> {
-            BackHandler { go(Place.Home) }
+            val leave = { if (startAtWaiting) onBack() else go(Place.Home) }
+            BackHandler(onBack = leave)
             EntriesPage(shown.filter, sv, all, contacts, returnTo,
                 onFilter = { notice = null; place = Place.Entries(it) },
                 onShare = if (canExport) ({ go(Place.EntriesText(shown.filter)) }) else null,
-                onEntry = { returnTo = it; go(Place.Entry(it)) },
-                onBack = { go(Place.Home) },
+                onEntry = { returnTo = it; entryFrom = shown; go(Place.Entry(it)) },
+                onBack = leave,
                 budgets = budgets,
                 notice = notice,
                 busy = busy,
@@ -252,7 +266,7 @@ fun FinanceArea(
                 onCancel = back)
         }
         is Place.Entry -> {
-            val back = { go(Place.Home) }
+            val back = { go(entryFrom ?: Place.Home) }
             BackHandler(enabled = !busy, onBack = back)
             // As it is now; gone (removed by someone): back to Finance.
             val entry = all.firstOrNull { it.id == shown.id }
@@ -753,7 +767,7 @@ private fun FinanceHome(
 
 /** One account: its balance as the bank shows it, what the bank holds, this year, and its entries. */
 @Composable
-private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<FinanceEntry>, onEntry: (String) -> Unit, onBack: () -> Unit) {
+private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<FinanceEntry>, onEntry: (String) -> Unit, onWaiting: () -> Unit, onBack: () -> Unit) {
     val year = Conditions.today().take(4)
     val mine = FinanceMath.sorted(all.filter { (it.account == a.id || it.toAccount == a.id) && it.date >= a.openingDate })
     val money = { v: Long -> "${Money.shown(v)} ${a.currency}" }
@@ -762,8 +776,14 @@ private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<Finance
         add(ClassicRow.Line("about", accountWords(a)))
         add(ClassicRow.Line("balance", stringResource(R.string.finance_balance, money(FinanceMath.shown(a, all)))))
         if (a.held > 0) add(ClassicRow.Line("held", stringResource(R.string.finance_held_long, money(a.held))))
-        if (mine.any { it.status == FinanceEntry.WAITING }) {
+        // Below zero only because what the bank holds is not covered yet: said plainly, not as a bare minus.
+        if (a.held > 0 && FinanceMath.shown(a, all) < 0) add(ClassicRow.Line("held-why", stringResource(R.string.finance_held_not_covered,
+            money(a.held), Dates.shown(a.openingDate.ifEmpty { Conditions.today() }))))
+        val waiting = mine.count { it.status == FinanceEntry.WAITING }
+        if (waiting > 0) {
             add(ClassicRow.Line("after", stringResource(R.string.finance_after_waiting, money(FinanceMath.shown(a, all, withWaiting = true)))))
+            add(ClassicRow.Item("waiting", pluralStringResource(R.plurals.finance_waiting_here, waiting, waiting), null,
+                stringResource(R.string.org_open), onWaiting))
         }
         add(ClassicRow.Line("year", stringResource(R.string.finance_this_year,
             amounts(FinanceMath.income(here, listOf(a), "$year-01-01", "$year-12-31")),

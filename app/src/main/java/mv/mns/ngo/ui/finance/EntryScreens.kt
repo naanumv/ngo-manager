@@ -8,6 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,7 +90,11 @@ data class EntryFilter(
     }
 }
 
-/** Every entry the filter lets through, each said as one sentence, with the filter's drop-downs at the top. */
+/**
+ * Every entry the filter lets through, each said as one sentence. The filter is one button saying
+ * what it shows ("Filter: This year, waiting for approval"), opening its own page with quick choices
+ * and every condition (owner, 2026-11-02: seven drop-downs above the list confused, as an approver).
+ */
 @Composable
 internal fun EntriesPage(
     filter: EntryFilter,
@@ -110,48 +115,22 @@ internal fun EntriesPage(
     onExport: ((List<List<String>>, Boolean) -> Unit)? = null,
     busy: Boolean = false
 ) {
+    var filtering by rememberSaveable { mutableStateOf(false) }
     val today = Conditions.today()
     val shown = filter.apply(all, today)
-    val any = stringResource(R.string.finance_filter_any)
-    // Kinds offered, and any others already used, so old entries can still be found.
-    val kinds = (s.offeredSpendingKinds + s.offeredIncomeKinds + all.flatMap { e -> e.lines.map { it.kind } }).filter { it.isNotEmpty() }.distinct()
-    val used = all.map { it.contact }.toSet()
-    val table = if (onExport != null) exportTable(filter.apply(all, today), s, budgets) else emptyList()
+    if (filtering) {
+        BackHandler { filtering = false }
+        EntryFilterPage(filter, s, all, contacts, budgets, shown.size, onFilter = onFilter, onDone = { filtering = false })
+        return
+    }
+    val table = if (onExport != null) exportTable(shown, s, budgets) else emptyList()
     val rows = buildList {
         if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
         else notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        add(ClassicRow.Choice("f-period", stringResource(R.string.finance_filter_period), listOf(
-            EntryFilter.PERIOD_MONTH to stringResource(R.string.finance_period_month),
-            EntryFilter.PERIOD_LAST_MONTH to stringResource(R.string.finance_period_last_month),
-            EntryFilter.PERIOD_YEAR to stringResource(R.string.finance_period_year),
-            EntryFilter.PERIOD_LAST_YEAR to stringResource(R.string.finance_period_last_year),
-            EntryFilter.PERIOD_ALL to stringResource(R.string.finance_period_all)), filter.period) { onFilter(filter.copy(period = it)) })
-        if (s.accounts.size > 1) add(ClassicRow.Choice("f-account", stringResource(R.string.finance_filter_account),
-            listOf("" to any) + s.accounts.map { it.id to it.name }, filter.account) { onFilter(filter.copy(account = it)) })
-        add(ClassicRow.Choice("f-type", stringResource(R.string.finance_filter_type), listOf("" to any,
-            FinanceEntry.IN to stringResource(R.string.finance_money_in), FinanceEntry.OUT to stringResource(R.string.finance_money_out),
-            FinanceEntry.TRANSFER to stringResource(R.string.finance_transfers), FinanceEntry.REFUND to stringResource(R.string.finance_refunds)),
-            filter.type) { onFilter(filter.copy(type = it)) })
-        add(ClassicRow.Choice("f-kind", stringResource(R.string.finance_filter_kind), listOf("" to any) + kinds.map { it to kindName(it) },
-            filter.kind) { onFilter(filter.copy(kind = it)) })
-        // Namesakes are told apart by their detail and place.
-        val people = contacts.filter { it.id in used }
-        if (people.isNotEmpty()) add(ClassicRow.Choice("f-contact", stringResource(R.string.finance_filter_contact),
-            listOf("" to any) + people.map { it.id to it.described }, filter.contact) { onFilter(filter.copy(contact = it)) })
-        add(ClassicRow.Choice("f-status", stringResource(R.string.finance_filter_status), listOf("" to any,
-            FinanceEntry.WAITING to stringResource(R.string.finance_status_waiting),
-            FinanceEntry.NOT_APPROVED to stringResource(R.string.finance_status_sent_back),
-            FinanceEntry.REJECTED to stringResource(R.string.finance_status_rejected),
-            FinanceEntry.APPROVED to stringResource(R.string.finance_status_approved)), filter.status) { onFilter(filter.copy(status = it)) })
-        if (budgets.isNotEmpty()) add(ClassicRow.Choice("f-budget", stringResource(R.string.finance_filter_budget),
-            listOf("" to any, EntryFilter.NO_BUDGET to stringResource(R.string.finance_filter_no_budget)) + budgets.map { it.id to it.name },
-            filter.budget) { onFilter(filter.copy(budget = it)) })
-        // Said as the list changes, so a changed condition is heard at once.
-        val (from, to) = filter.range(today)
-        add(ClassicRow.Line("found", listOf(
-            pluralStringResource(R.plurals.finance_entries_found, shown.size, shown.size),
-            stringResource(R.string.finance_found_totals, amounts(FinanceMath.income(shown, s.accounts, from, to)),
-                amounts(FinanceMath.spending(shown, s.accounts, from, to)))).joinToString(" "), live = true))
+        add(ClassicRow.Action("filter", stringResource(R.string.finance_filter_button, filterWords(filter, s, contacts, budgets)), dropDown = true) {
+            filtering = true
+        })
+        add(ClassicRow.Line("found", foundWords(filter, shown, s, today), live = true))
         if (shown.isNotEmpty()) onShare?.let { add(ClassicRow.Action("share", stringResource(R.string.finance_entries_share), onClick = it)) }
         if (shown.isNotEmpty() && onExport != null) {
             add(ClassicRow.Action("export", stringResource(R.string.finance_export_excel), enabled = !busy) { onExport(table, false) })
@@ -164,6 +143,119 @@ internal fun EntriesPage(
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_entries_heading)) }, rows = rows, focusId = returnTo)
+}
+
+/**
+ * "5 entries. In: 300.00 MVR. Out: 150.00 MVR." counting approved money, and, when some of them are
+ * not counted yet, what those add up to ("Waiting, not counted yet: in 53.00, out 52.00").
+ */
+@Composable
+private fun foundWords(filter: EntryFilter, shown: List<FinanceEntry>, s: FinanceSettings, today: String): String {
+    val (from, to) = filter.range(today)
+    val waiting = shown.filter { it.status == FinanceEntry.WAITING }.map { it.copy(status = FinanceEntry.APPROVED) }
+    return listOfNotNull(
+        pluralStringResource(R.plurals.finance_entries_found, shown.size, shown.size),
+        stringResource(R.string.finance_found_totals, amounts(FinanceMath.income(shown, s.accounts, from, to)),
+            amounts(FinanceMath.spending(shown, s.accounts, from, to))),
+        if (waiting.isEmpty()) null else stringResource(R.string.finance_found_waiting,
+            amounts(FinanceMath.income(waiting, s.accounts, from, to)), amounts(FinanceMath.spending(waiting, s.accounts, from, to)))
+    ).joinToString(" ")
+}
+
+/** What the filter shows, in a few words: "This year, waiting for approval, Travel". */
+@Composable
+private fun filterWords(f: EntryFilter, s: FinanceSettings, contacts: List<Contact>, budgets: List<mv.mns.ngo.data.Budget>): String = buildList {
+    add(periodName(f.period))
+    if (f.account.isNotEmpty()) s.account(f.account)?.let { add(it.name) }
+    if (f.type.isNotEmpty()) add(typeName(f.type))
+    if (f.kind.isNotEmpty()) add(kindName(f.kind))
+    if (f.contact.isNotEmpty()) contacts.firstOrNull { it.id == f.contact }?.let { add(it.described) }
+    if (f.status.isNotEmpty()) add(statusName(f.status))
+    when {
+        f.budget == EntryFilter.NO_BUDGET -> add(stringResource(R.string.finance_filter_no_budget))
+        f.budget.isNotEmpty() -> budgets.firstOrNull { it.id == f.budget }?.let { add(it.name) }
+    }
+}.joinToString(", ")
+
+@Composable
+private fun periodName(period: String): String = stringResource(when (period) {
+    EntryFilter.PERIOD_MONTH -> R.string.finance_period_month
+    EntryFilter.PERIOD_LAST_MONTH -> R.string.finance_period_last_month
+    EntryFilter.PERIOD_LAST_YEAR -> R.string.finance_period_last_year
+    EntryFilter.PERIOD_ALL -> R.string.finance_period_all
+    else -> R.string.finance_period_year
+})
+
+@Composable
+private fun typeName(type: String): String = stringResource(when (type) {
+    FinanceEntry.IN -> R.string.finance_money_in
+    FinanceEntry.TRANSFER -> R.string.finance_transfers
+    FinanceEntry.REFUND -> R.string.finance_refunds
+    else -> R.string.finance_money_out
+})
+
+@Composable
+private fun statusName(status: String): String = stringResource(when (status) {
+    FinanceEntry.WAITING -> R.string.finance_status_waiting
+    FinanceEntry.NOT_APPROVED -> R.string.finance_status_sent_back
+    FinanceEntry.REJECTED -> R.string.finance_status_rejected
+    else -> R.string.finance_status_approved
+})
+
+/**
+ * The filter's own page: quick choices first (the usual questions in one tap), then every
+ * condition as Android's own list, then "Show N entries". Nothing is removed from what it can do.
+ */
+@Composable
+private fun EntryFilterPage(
+    filter: EntryFilter, s: FinanceSettings, all: List<FinanceEntry>, contacts: List<Contact>,
+    budgets: List<mv.mns.ngo.data.Budget>, found: Int, onFilter: (EntryFilter) -> Unit, onDone: () -> Unit
+) {
+    val any = stringResource(R.string.finance_filter_any)
+    // Kinds offered, and any others already used, so old entries can still be found.
+    val kinds = (s.offeredSpendingKinds + s.offeredIncomeKinds + all.flatMap { e -> e.lines.map { it.kind } }).filter { it.isNotEmpty() }.distinct()
+    val used = all.map { it.contact }.toSet()
+    fun quick(to: EntryFilter) { onFilter(to); onDone() }
+    val rows = buildList {
+        add(ClassicRow.Line("found", pluralStringResource(R.plurals.finance_entries_found, found, found), live = true))
+        add(ClassicRow.Heading("h-quick", stringResource(R.string.finance_filter_quick)))
+        add(ClassicRow.Action("q-waiting", stringResource(R.string.finance_filter_quick_waiting)) {
+            quick(EntryFilter(period = EntryFilter.PERIOD_ALL, status = FinanceEntry.WAITING))
+        })
+        add(ClassicRow.Action("q-sent-back", stringResource(R.string.finance_filter_quick_sent_back)) {
+            quick(EntryFilter(period = EntryFilter.PERIOD_ALL, status = FinanceEntry.NOT_APPROVED))
+        })
+        add(ClassicRow.Action("q-month", stringResource(R.string.finance_filter_quick_month)) { quick(EntryFilter(period = EntryFilter.PERIOD_MONTH)) })
+        add(ClassicRow.Action("q-out", stringResource(R.string.finance_filter_quick_out)) { quick(EntryFilter(type = FinanceEntry.OUT)) })
+        add(ClassicRow.Action("q-in", stringResource(R.string.finance_filter_quick_in)) { quick(EntryFilter(type = FinanceEntry.IN)) })
+        if (budgets.isNotEmpty()) add(ClassicRow.Action("q-no-budget", stringResource(R.string.finance_filter_quick_no_budget)) {
+            quick(EntryFilter(period = EntryFilter.PERIOD_ALL, type = FinanceEntry.OUT, budget = EntryFilter.NO_BUDGET))
+        })
+        add(ClassicRow.Heading("h-conditions", stringResource(R.string.finance_filter_conditions)))
+        add(ClassicRow.Choice("f-period", stringResource(R.string.finance_filter_period), listOf(
+            EntryFilter.PERIOD_MONTH, EntryFilter.PERIOD_LAST_MONTH, EntryFilter.PERIOD_YEAR, EntryFilter.PERIOD_LAST_YEAR, EntryFilter.PERIOD_ALL
+        ).map { it to periodName(it) }, filter.period) { onFilter(filter.copy(period = it)) })
+        if (s.accounts.size > 1) add(ClassicRow.Choice("f-account", stringResource(R.string.finance_filter_account),
+            listOf("" to any) + s.accounts.map { it.id to it.name }, filter.account) { onFilter(filter.copy(account = it)) })
+        add(ClassicRow.Choice("f-type", stringResource(R.string.finance_filter_type), listOf("" to any) +
+            listOf(FinanceEntry.IN, FinanceEntry.OUT, FinanceEntry.TRANSFER, FinanceEntry.REFUND).map { it to typeName(it) },
+            filter.type) { onFilter(filter.copy(type = it)) })
+        add(ClassicRow.Choice("f-kind", stringResource(R.string.finance_filter_kind), listOf("" to any) + kinds.map { it to kindName(it) },
+            filter.kind) { onFilter(filter.copy(kind = it)) })
+        // Namesakes are told apart by their detail and place.
+        val people = contacts.filter { it.id in used }
+        if (people.isNotEmpty()) add(ClassicRow.Choice("f-contact", stringResource(R.string.finance_filter_contact),
+            listOf("" to any) + people.map { it.id to it.described }, filter.contact) { onFilter(filter.copy(contact = it)) })
+        add(ClassicRow.Choice("f-status", stringResource(R.string.finance_filter_status), listOf("" to any) +
+            listOf(FinanceEntry.WAITING, FinanceEntry.NOT_APPROVED, FinanceEntry.REJECTED, FinanceEntry.APPROVED).map { it to statusName(it) },
+            filter.status) { onFilter(filter.copy(status = it)) })
+        if (budgets.isNotEmpty()) add(ClassicRow.Choice("f-budget", stringResource(R.string.finance_filter_budget),
+            listOf("" to any, EntryFilter.NO_BUDGET to stringResource(R.string.finance_filter_no_budget)) + budgets.map { it.id to it.name },
+            filter.budget) { onFilter(filter.copy(budget = it)) })
+        if (filter != EntryFilter()) add(ClassicRow.Action("clear", stringResource(R.string.finance_filter_clear)) { onFilter(EntryFilter()) })
+        add(ClassicRow.Action("done", pluralStringResource(R.plurals.finance_filter_show, found, found), ClassicRow.FILLED, onClick = onDone))
+    }
+    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_filter_heading)) }, rows = rows)
 }
 
 /** One entry: what it was, its lines, who recorded and approved it, and what can be done with it. */

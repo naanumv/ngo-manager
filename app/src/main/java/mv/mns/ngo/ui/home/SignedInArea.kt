@@ -211,10 +211,10 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_FINANCE && canSeeFinance(current)) {
-        // Finance opens at its top, where what waits for approval comes first.
+        // From Home's "Waiting for approval", Finance opens at the waiting entries, and Back returns to Home.
         mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = {
             if (financeAtWaiting) { financeAtWaiting = false; backFromTool = WAITING_FINANCE; tool = null } else leaveTool()
-        })
+        }, startAtWaiting = financeAtWaiting)
     } else if (current != null && tool == TOOL_GROUPS) {
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
         key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart) }

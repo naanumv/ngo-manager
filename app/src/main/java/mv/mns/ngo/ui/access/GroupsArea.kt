@@ -121,7 +121,8 @@ fun GroupsArea(
     val meetingsOn = membership.has(Feature.Meetings)
 
     if (group != null && inside == INSIDE_MEETINGS) {
-        val back = { inside = null; startMeeting = null; groupFocus = FOCUS_MEETINGS }
+        // Opened from Home (a meeting there): Back from its meeting returns to Home, not through the groups.
+        val back = if (start != null && startMeeting != null) onBack else ({ inside = null; startMeeting = null; groupFocus = FOCUS_MEETINGS })
         if (group.seesWork(me, all)) {
             val holding = byPosition(group)
             mv.mns.ngo.ui.meetings.MeetingsArea(

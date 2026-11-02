@@ -2229,4 +2229,25 @@
     <string name="finance_request_not_approved_done">Not approved. The one who asked hears it.</string>
     <string name="notify_entry_sent_back">Your entry was sent back for correction</string>
     <string name="notify_entry_rejected">Your entry was rejected</string>
+    <string name="finance_filter_button">Filter: %1$s</string>
+    <string name="finance_filter_heading">Filter entries</string>
+    <string name="finance_filter_quick">Quick choices</string>
+    <string name="finance_filter_quick_waiting">Waiting for approval</string>
+    <string name="finance_filter_quick_sent_back">Sent back for correction</string>
+    <string name="finance_filter_quick_month">This month</string>
+    <string name="finance_filter_quick_out">Money out this year</string>
+    <string name="finance_filter_quick_in">Money in this year</string>
+    <string name="finance_filter_quick_no_budget">Payments not linked to a budget</string>
+    <string name="finance_filter_conditions">Choose each condition</string>
+    <string name="finance_filter_clear">Clear the filter</string>
+    <string name="finance_found_waiting">Waiting, not counted yet: in %1$s, out %2$s.</string>
+    <plurals name="finance_filter_show">
+        <item quantity="one">Show %d entry</item>
+        <item quantity="other">Show %d entries</item>
+    </plurals>
+    <string name="finance_held_not_covered">Below zero because the bank holds %1$s that no recorded money covers yet. Record or import the money paid in since %2$s.</string>
+    <plurals name="finance_waiting_here">
+        <item quantity="one">Waiting for approval in this account: %d</item>
+        <item quantity="other">Waiting for approval in this account: %d</item>
+    </plurals>
 </resources>

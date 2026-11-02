@@ -2228,4 +2228,25 @@
     <string name="finance_request_not_approved_done">ހުއްދަ ނުދެވުނު. އެދުނު ފަރާތަށް އެ އެނގޭނެ.</string>
     <string name="notify_entry_sent_back">ތިބާ ލިޔުއްވި ލިޔުން ރަނގަޅުކުރުމަށް ފޮނުވިއްޖެ</string>
     <string name="notify_entry_rejected">ތިބާ ލިޔުއްވި ލިޔުން ރިޖެކްޓްކުރެވިއްޖެ</string>
+    <string name="finance_filter_button">ފިލްޓަރ: %1$s</string>
+    <string name="finance_filter_heading">ލިޔުންތައް ފިލްޓަރކުރުން</string>
+    <string name="finance_filter_quick">އަވަސް ހޮވުންތައް</string>
+    <string name="finance_filter_quick_waiting">ހުއްދައަށް މަޑުކުރާ</string>
+    <string name="finance_filter_quick_sent_back">ރަނގަޅުކުރުމަށް ފޮނުވިފައިވާ</string>
+    <string name="finance_filter_quick_month">މި މަހު</string>
+    <string name="finance_filter_quick_out">މި އަހަރު ހޭދަކުރި ފައިސާ</string>
+    <string name="finance_filter_quick_in">މި އަހަރު ލިބުނު ފައިސާ</string>
+    <string name="finance_filter_quick_no_budget">ބަޖެޓަކާ ނުގުޅޭ ފައިސާ ދެއްކުންތައް</string>
+    <string name="finance_filter_conditions">ކޮންމެ ޝަރުތެއް ހޮއްވާ</string>
+    <string name="finance_filter_clear">ފިލްޓަރ ފޮހެލާ</string>
+    <string name="finance_found_waiting">މަޑުކުރަނީ، އަދި ނުގުނޭ: ލިބުނު %1$s، ހޭދަ %2$s.</string>
+    <plurals name="finance_filter_show">
+        <item quantity="one">%d ލިޔުން ދައްކާ</item>
+        <item quantity="other">%d ލިޔުން ދައްކާ</item>
+    </plurals>
+    <string name="finance_held_not_covered">ބޭންކުން ހިފަހައްޓާ %1$s އަށް ފުދޭވަރަށް އަދި ފައިސާ ލިޔެވިފައި ނުވާތީ ސުމެއްގެ ދަށަށް ގޮސްފައި. %2$s އިން ފެށިގެން ވަދެފައިވާ ފައިސާ ލިޔުއްވާ ނުވަތަ އިމްޕޯޓްކުރައްވާ.</string>
+    <plurals name="finance_waiting_here">
+        <item quantity="one">މި އެކައުންޓުގައި ހުއްދައަށް މަޑުކުރާ: %d</item>
+        <item quantity="other">މި އެކައުންޓުގައި ހުއްދައަށް މަޑުކުރާ: %d</item>
+    </plurals>
 </resources>

@@ -180,6 +180,8 @@ fun MeetingsArea(
     val meetings = (state as? MeetingsList.Loaded)?.list.orEmpty()
     // The meeting asked for from Home, opened once the list has come.
     var pending by remember { mutableStateOf(startMeeting) }
+    // Opened from Home: Back from that meeting goes straight back to Home (owner, 2026-11-02).
+    val fromHome = remember { startMeeting }
     LaunchedEffect(state, pending) {
         val list = (state as? MeetingsList.Loaded)?.list ?: return@LaunchedEffect
         pending?.let { id -> list.firstOrNull { it.id == id }?.let { isNew = false; form = null; open = it } }
@@ -253,7 +255,8 @@ fun MeetingsArea(
         // a form keeps what it was opened with ("Record it" opens it already marked as held).
         val meeting = if (form == null) meetings.firstOrNull { it.id == opened.id } ?: opened else opened
         if (form == null) {
-            BackHandler(enabled = !busy) { closeAll() }
+            val leave = { if (opened.id == fromHome) onBack() else closeAll() }
+            BackHandler(enabled = !busy) { leave() }
             if (cancelling) {
                 BackHandler { cancelling = false }
                 CancelPage(group, past = meeting.date < today, busy = busy, notice = notice, onCancelMeeting = { reason ->
@@ -301,7 +304,7 @@ fun MeetingsArea(
                     (meeting.held && meeting.status == Meeting.DRAFT && rights.canRecord)) ({
                     act(R.string.meeting_removed, { source.remove(orgId, group, meeting, actor) }) { open = null; form = null }
                 }) else null,
-                onBack = { closeAll() })
+                onBack = { leave() })
             return
         }
         BackHandler(enabled = !busy) { if (isNew) closeAll() else form = null }
@@ -1179,13 +1182,15 @@ fun SharedMeetingsArea(
         }
     }
     var pending by remember { mutableStateOf(startMeeting) }
+    val fromHome = remember { startMeeting }
     LaunchedEffect(list, pending) {
         val loaded = list ?: return@LaunchedEffect
         pending?.let { id -> if (loaded.any { it.id == id }) open = id }
         pending = null
     }
     list?.firstOrNull { it.id == open }?.let { meeting ->
-        val close = { returnTo = meeting.id; open = null }
+        // Opened from Home: back to Home at once.
+        val close = { if (meeting.id == fromHome) onBack() else { returnTo = meeting.id; open = null } }
         BackHandler(onBack = close)
         SharedMeetingPage(meeting, onBack = close)
         return
