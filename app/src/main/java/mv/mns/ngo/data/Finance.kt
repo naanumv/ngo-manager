@@ -189,6 +189,11 @@ data class Budget(
     val amount: Long = 0,
     val decisionMeeting: String = "",
     val quarters: List<Long> = emptyList(),
+    /**
+     * The programme it belongs to ("Awareness"), the level above budgets in NGO books (owner, 2026-11-02):
+     * a series of camps reported together. Empty: it stands alone.
+     */
+    val programme: String = "",
     /** Changes to the whole plan after it was first approved, oldest first. */
     val changes: List<BudgetChange> = emptyList()
 ) {
@@ -960,7 +965,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "moves" to b.moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to it.reason, "by" to it.by, "date" to it.date) },
             // The whole plan, kept flat for anyone reading the database directly.
             "total" to b.total, "amount" to b.amount, "quarters" to b.quarters,
-            "decision" to b.decision, "decisionMeeting" to b.decisionMeeting, "note" to b.note, "closed" to b.closed,
+            "decision" to b.decision, "decisionMeeting" to b.decisionMeeting, "note" to b.note, "closed" to b.closed, "programme" to b.programme,
             "changes" to b.changes.map { mapOf("date" to it.date, "by" to it.by, "before" to it.before, "after" to it.after,
                 "decision" to it.decision, "meeting" to it.meeting) }
         )
@@ -976,6 +981,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 decision = d["decision"] as? String ?: "", note = d["note"] as? String ?: "", closed = d["closed"] == true,
                 amount = long(d["amount"]), decisionMeeting = d["decisionMeeting"] as? String ?: "",
                 quarters = (d["quarters"] as? List<*>).orEmpty().map { long(it) }.takeIf { it.size == 4 }.orEmpty(),
+                programme = d["programme"] as? String ?: "",
                 changes = maps("changes").map { BudgetChange(text(it, "date"), text(it, "by"), long(it["before"]), long(it["after"]),
                     text(it, "decision"), text(it, "meeting")) })
         }

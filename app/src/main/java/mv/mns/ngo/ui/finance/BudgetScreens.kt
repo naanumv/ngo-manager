@@ -78,12 +78,24 @@ internal fun budgetStates(lines: List<mv.mns.ngo.data.EntryLine>, budgets: List<
 internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canManage: Boolean, returnTo: String?,
                          /** Events and projects named in entries without a budget of their own: each has a report too. */
                          others: List<String>,
-                         onBudget: (String) -> Unit, onOther: (String) -> Unit, onAdd: () -> Unit, onYear: () -> Unit, onBack: () -> Unit) {
+                         onBudget: (String) -> Unit, onOther: (String) -> Unit, onAdd: () -> Unit, onYear: () -> Unit, onBack: () -> Unit,
+                         /** Opens a programme's report (its budgets together). */
+                         onProgramme: (String) -> Unit = {}) {
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         if (canManage) add(ClassicRow.Action("add", stringResource(R.string.finance_budget_add), ClassicRow.FILLED, onClick = onAdd))
         if (budgets.isNotEmpty()) add(ClassicRow.Action("year", stringResource(R.string.finance_budgets_year), onClick = onYear))
         if (budgets.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_budgets_none)))
+        // Programmes first: each a series of budgets reported together.
+        val byProgramme = budgets.filter { it.programme.isNotBlank() }.groupBy { it.programme }
+        if (byProgramme.isNotEmpty()) {
+            add(ClassicRow.Heading("h-programmes", stringResource(R.string.finance_programmes)))
+            byProgramme.toSortedMap(String.CASE_INSENSITIVE_ORDER).forEach { (p, list) ->
+                add(ClassicRow.Item("prog-$p", p, listOf(pluralStringResource(R.plurals.finance_programme_budgets, list.size, list.size),
+                    planWords(list.sumOf { it.total }, list.sumOf { FinanceMath.spent(it, all) })).joinToString(". "), openLabel) { onProgramme(p) })
+            }
+            add(ClassicRow.Heading("h-budgets", stringResource(R.string.finance_budgets_each)))
+        }
         budgets.sortedWith(compareBy<Budget> { it.closed }.thenByDescending { it.from }).forEach { b ->
             add(ClassicRow.Item(b.id, b.name, listOfNotNull(
                 stringResource(if (b.kind == Budget.ANNUAL) R.string.finance_budget_annual else R.string.finance_budget_event),
@@ -219,8 +231,11 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                             extra: Long = 0,
                             /** Shared meetings to choose the approving decision from; read only while choosing. */
                             meetings: @Composable () -> List<SharedMeeting>?,
-                            onSave: (Budget) -> Unit, onCancel: () -> Unit) {
+                            onSave: (Budget) -> Unit, onCancel: () -> Unit,
+                            /** Programmes used by other budgets, offered so the same name is chosen, not typed again. */
+                            programmes: List<String> = emptyList()) {
     var name by rememberSaveable { mutableStateOf(start?.name.orEmpty()) }
+    var programme by rememberSaveable { mutableStateOf(start?.programme.orEmpty()) }
     var kind by rememberSaveable { mutableStateOf(start?.kind ?: Budget.EVENT) }
     var from by rememberSaveable { mutableStateOf(start?.from ?: Conditions.today()) }
     var to by rememberSaveable { mutableStateOf(start?.to.orEmpty()) }
@@ -294,6 +309,16 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
             Column(Modifier.padding(16.dp)) {
                 TextInput(decision, { decision = it }, stringResource(R.string.finance_budget_decision), enabled = !busy,
                     help = stringResource(R.string.finance_budget_decision_help))
+            }
+        }
+        // The programme it belongs to: one used before, or a new one typed.
+        Section {
+            if (programmes.isNotEmpty()) DropDownChoice(stringResource(R.string.finance_programme_choose),
+                listOf("" to stringResource(R.string.finance_programme_none)) + programmes.map { it to it },
+                programmes.firstOrNull { it.equals(programme.trim(), ignoreCase = true) } ?: "", !busy) { programme = it }
+            Column(Modifier.padding(16.dp)) {
+                TextInput(programme, { programme = it }, stringResource(R.string.finance_programme), kind = InputKind.Words, enabled = !busy,
+                    help = stringResource(R.string.finance_programme_help))
             }
         }
         Section {
@@ -396,6 +421,7 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                     // Moves belong to lines; a budget planned as one total has none.
                     moves = if (split) start?.moves.orEmpty() else emptyList(),
                     decision = decision.trim(), note = note.trim(), closed = closed,
+                    programme = programmes.firstOrNull { it.equals(programme.trim(), ignoreCase = true) } ?: programme.trim(),
                     amount = if (split) 0 else amountValue ?: 0,
                     decisionMeeting = decisionMeeting.takeIf { decision.isNotBlank() }.orEmpty(),
                     quarters = if (byQuarter) quarterValues.map { it ?: 0L } else emptyList(),
@@ -591,3 +617,34 @@ internal fun LinkEntriesPage(entries: List<FinanceEntry>, budgets: List<Budget>,
 
 /** On the linking page: each payment goes to the budget's line of its own kind. */
 private const val BY_KIND = "@kind"
+
+/**
+ * A programme's report: its budgets together (planned, spent, left, raised), and the money spent
+ * across all of them by kind, with shares ("Awareness: 3 camps; accommodation 25,000 of 120,000").
+ */
+internal fun programmeLines(context: android.content.Context, programme: String, budgets: List<Budget>, all: List<FinanceEntry>, currency: String,
+                            kindName: (String) -> String): List<String> {
+    fun money(v: Long) = "${Money.shown(v)} $currency".trim()
+    val reports = budgets.map { it to FinanceMath.eventReport(all, it, "") }
+    val planned = budgets.sumOf { it.total }
+    val spent = budgets.sumOf { FinanceMath.spent(it, all) }
+    val raised = reports.sumOf { it.second.raised }
+    val byKind = reports.flatMap { it.second.spentOn }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+        .toList().filter { it.second != 0L }.sortedByDescending { it.second }
+    return buildList {
+        add(programme)
+        add(context.getString(R.string.finance_programme_totals, budgets.size, money(planned), money(spent), money(planned - spent), money(raised)))
+        add(context.getString(R.string.finance_programme_budgets_heading))
+        budgets.sortedBy { it.from }.forEach { b ->
+            val r = reports.first { it.first == b }.second
+            add(context.getString(R.string.finance_programme_budget_line, b.name, money(b.total), money(FinanceMath.spent(b, all)), money(r.raised)))
+        }
+        if (byKind.isNotEmpty()) {
+            add(context.getString(R.string.finance_programme_kinds_heading))
+            byKind.forEach { (kind, v) ->
+                add(context.getString(R.string.finance_programme_kind_line, kindName(kind), money(v),
+                    if (spent > 0) "%.1f".format(java.util.Locale.US, v * 100.0 / spent) else "0"))
+            }
+        }
+    }
+}

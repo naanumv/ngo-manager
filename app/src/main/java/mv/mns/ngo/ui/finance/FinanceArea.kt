@@ -67,6 +67,8 @@ private sealed interface Place {
     data class Link(val filter: EntryFilter) : Place
     /** Every budget of [year], with the totals. */
     data class BudgetYear(val year: String) : Place
+    /** A programme's report: its budgets together. */
+    data class Programme(val name: String) : Place
     /** The shared meeting that approved budget [budget]. */
     data class BudgetMeeting(val budget: String, val meeting: String) : Place
     /** An event's report: from its budget, or (no budget) from the entries named [purpose]. */
@@ -398,6 +400,7 @@ fun FinanceArea(
                 others = FinanceMath.purposes(all).filter { p -> budgets.none { it.name.equals(p, ignoreCase = true) } },
                 onBudget = { returnTo = it; go(Place.Budget(it)) },
                 onOther = { p -> returnTo = "p-$p"; go(Place.Report(null, p)) },
+                onProgramme = { p -> returnTo = "prog-$p"; go(Place.Programme(p)) },
                 onAdd = { go(Place.BudgetEdit(null)) },
                 onYear = { returnTo = "year"; go(Place.BudgetYear(today.take(4))) },
                 onBack = { go(Place.Home) })
@@ -445,6 +448,7 @@ fun FinanceArea(
             } }
             BackHandler(enabled = !busy, onBack = back)
             BudgetEditPage(existing, s, busy, notice, myName = myName, extra = shown.extra,
+                programmes = budgets.map { it.programme }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sorted(),
                 meetings = {
                     // Read only while choosing the decision, so opening a budget costs nothing extra.
                     var shared by remember { mutableStateOf<List<mv.mns.ngo.data.SharedMeeting>?>(null) }
@@ -470,6 +474,16 @@ fun FinanceArea(
                     place = Place.Budget(b.id)
                 } },
                 onCancel = { go(Place.Budget(shown.id)) })
+        }
+        is Place.Programme -> {
+            BackHandler { go(Place.Budgets) }
+            val inIt = budgets.filter { it.programme.equals(shown.name, ignoreCase = true) }
+            val currency = s.openAccounts.firstOrNull()?.currency.orEmpty()
+            val kindWords = (s.offeredSpendingKinds + s.offeredIncomeKinds + all.flatMap { e -> e.lines.map { it.kind } }).distinct()
+                .associateWith { kindName(it) }
+            mv.mns.ngo.ui.meetings.MinutesPage(stringResource(R.string.finance_programme_report, shown.name),
+                programmeLines(context, shown.name, inIt, all, currency) { kindWords[it] ?: it }, null, onBack = { go(Place.Budgets) },
+                backLabel = stringResource(R.string.finance_budgets_back))
         }
         is Place.Report -> {
             val b = shown.budget?.let { id -> budgets.firstOrNull { it.id == id } }

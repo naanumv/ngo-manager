@@ -2297,4 +2297,20 @@
         <item quantity="one">%d ހުއްދައަށް މަޑުކުރަނީ.</item>
         <item quantity="other">%d ހުއްދައަށް މަޑުކުރަނީ.</item>
     </plurals>
+    <string name="finance_programme">ޕްރޮގްރާމް</string>
+    <string name="finance_programme_help">އެއް ބާވަތެއްގެ މަސައްކަތުގެ ބަޖެޓުތައް އެއް ނަމެއްގެ ދަށުގައި، މިސާލަކަށް ހޭލުންތެރިކުރުން، އެކުގައި ރިޕޯޓުކުރެވޭނެ. މި ބަޖެޓަކީ ވަކިން ހުރި އެއްޗެއްނަމަ ހުސްކޮށް ބާއްވާ.</string>
+    <string name="finance_programme_choose">ކުރިން ބޭނުންކުރި ޕްރޮގްރާމް</string>
+    <string name="finance_programme_none">ނެތް</string>
+    <string name="finance_programmes">ޕްރޮގްރާމްތައް</string>
+    <string name="finance_budgets_each">ކޮންމެ ބަޖެޓެއް</string>
+    <string name="finance_programme_report">ޕްރޮގްރާމްގެ ރިޕޯޓް: %1$s</string>
+    <string name="finance_programme_totals">%1$d ބަޖެޓު. ރާވާފައި %2$s، ހޭދަ %3$s، ބާކީ %4$s، ހޯދުނު ފައިސާ %5$s.</string>
+    <string name="finance_programme_budgets_heading">އޭގެ ބަޖެޓުތައް</string>
+    <string name="finance_programme_budget_line">%1$s: ރާވާފައި %2$s، ހޭދަ %3$s، ހޯދުނު %4$s.</string>
+    <string name="finance_programme_kinds_heading">ހުރިހާ ބަޖެޓުތަކުން ހޭދަ، ބާވަތުގެ ގޮތުން</string>
+    <string name="finance_programme_kind_line">%1$s: %2$s (%3$s%%)</string>
+    <plurals name="finance_programme_budgets">
+        <item quantity="one">%d ބަޖެޓު</item>
+        <item quantity="other">%d ބަޖެޓު</item>
+    </plurals>
 </resources>

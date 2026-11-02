@@ -2298,4 +2298,20 @@
         <item quantity="one">%d waiting for approval.</item>
         <item quantity="other">%d waiting for approval.</item>
     </plurals>
+    <string name="finance_programme">Programme</string>
+    <string name="finance_programme_help">Budgets of the same kind of work under one name, such as Awareness, reported together. Leave empty if this budget stands alone.</string>
+    <string name="finance_programme_choose">Programme used before</string>
+    <string name="finance_programme_none">None</string>
+    <string name="finance_programmes">Programmes</string>
+    <string name="finance_budgets_each">Each budget</string>
+    <string name="finance_programme_report">Programme report: %1$s</string>
+    <string name="finance_programme_totals">%1$d budgets. Planned %2$s, spent %3$s, left %4$s, money raised %5$s.</string>
+    <string name="finance_programme_budgets_heading">Its budgets</string>
+    <string name="finance_programme_budget_line">%1$s: planned %2$s, spent %3$s, raised %4$s.</string>
+    <string name="finance_programme_kinds_heading">Spent across them, by kind</string>
+    <string name="finance_programme_kind_line">%1$s: %2$s (%3$s%%)</string>
+    <plurals name="finance_programme_budgets">
+        <item quantity="one">%d budget</item>
+        <item quantity="other">%d budgets</item>
+    </plurals>
 </resources>
