@@ -1046,6 +1046,9 @@ Working name "NGO Manager"; the final visible name is still open.
        with the reasons, Waiting for approval), each entry one item. Seen once covers the decided part
        only; "to correct" stays until corrected. Approvers keep their own item (Waiting for approval).
        Neat and the same look as the other Home items: title, one detail line, nothing else.
+       Shown whenever any part is not zero (only "4 waiting for approval" is enough); gone when all are zero.
+       Live like every screen: an entry approved while the page is open moves from Waiting for approval to
+       Decided at once, focus stays where it was. Add the new page to ReadingOrderTest (largest text).
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
