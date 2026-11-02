@@ -978,6 +978,35 @@ Working name "NGO Manager"; the final visible name is still open.
        account's balance is below what the bank holds, its page says why in one line ("The bank holds
        2,000.00; record or import the deposits since <opening date>") instead of a bare minus. An entry
        dated before an account's opening date is not counted: the import should say so for such rows.
+     BUILT 2026-11-02 (from the notes of 116 above; owner: complete everything waiting, smarter):
+     - Approvers: Approve / Send back for correction (status not_approved, said "Sent back for correction"; the
+       recorder changes it and it waits again) / Reject (status "rejected": kept, never counted, never
+       changed again; may still be removed if made by mistake; rules + test). Approvers remove only
+       approved entries. Notifications say sent back or rejected, with the reason (bot updated, test).
+       Requests keep Approve / Not approve (DecisionWords.REQUEST).
+     - Permission "Export and share finance" (finance.export), included in Record money; Excel, audit pack
+       and "Read, copy or share this list" need it (app only; Record money counts too for saved lists
+       made before it existed).
+     - Entries and requests say their state first; approved entries say nothing about it.
+     - Entries filter: one "Filter: <what it shows>" button opening its own page: quick choices (waiting,
+       sent back, this month, money out / in this year, payments not linked to a budget), every condition
+       as a drop-down, Clear, "Show N entries". The totals add "Waiting, not counted yet: in X, out Y".
+     - An account's page: "Waiting for approval in this account: N" (opens them) and, while below zero
+       because of what the bank holds, one line saying why and what to record.
+     - Home shortcuts: Waiting for approval opens the waiting entries and Back returns to Home; a meeting
+       opened from Home (live, coming up, latest) returns to Home on Back. An entry returns to the list
+       or account it was opened from (it went to Finance home before).
+     - Budgets: money in asks for no line (money raised); a one-line budget uses its line; "Description"
+       field (was "Note") for what a budget is for.
+     - Import entries: names linked to members of the register (a contact linked to the member is made;
+       a name shared by members and contacts is never guessed); unknown columns listed with "Column X
+       holds" drop-downs or "Leave it out" (also makes the date column found when named differently);
+       rows dated before their account's start are kept out and listed. Tests added.
+     - Requests: each says its next step ("Next: someone who approves money approves it or not...").
+     Still to do: Fix problem rows inside the finance import (members/activities have it); a member's page
+       showing money paid to or received from them; share a receipt into the app; the day-after meeting
+       reminder; measure the moment's wait opening an entry (not found in the code: no reading from the
+       database there; check on the phone).
      Noted for later (owner, 2026-11-01: keep to save the weekly limit; remind him): owner-only
        "Clear test entries" before handing over (see 2026-10-27 above). Still to do: Fix problem rows
        inside the finance import; a member's page showing money paid to or received from them; the
