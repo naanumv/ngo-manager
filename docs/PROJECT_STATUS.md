@@ -1130,6 +1130,12 @@ Working name "NGO Manager"; the final visible name is still open.
          on the bank statement for a date; the app says it matches, or the difference and the entries around
          it, so a missing entry is found the same month. Import: a Balance column in the bank file is checked
          row by row the same way.
+     Noted from the main account's history (2026-11-02, 190 rows, for the helper's import file):
+       - Import: "Inaam" (no u) is not understood as Prizes yet; refunds take no kind (should take the kind
+         of the spending they reverse, matched by contact and amount, so the report's rows stay clean).
+       - Contact names written several ways in the old book (Bml / Bank of Maldives, STO / State trade
+         organisation, Maziya / MAZIYA SPORTS AND RECREATION, "Maldives Post" / "maldives port limited"):
+         import could offer "Same as an existing contact?" for close names.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
