@@ -1136,6 +1136,8 @@ Working name "NGO Manager"; the final visible name is still open.
        - Contact names written several ways in the old book (Bml / Bank of Maldives, STO / State trade
          organisation, Maziya / MAZIYA SPORTS AND RECREATION, "Maldives Post" / "maldives port limited"):
          import could offer "Same as an existing contact?" for close names.
+     Noted (2026-11-02, idea, not agreed): import rows with the same date, contact and reference (one bank
+       payment split by its invoice) could come in as ONE entry with several parts, as the entry form allows.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
