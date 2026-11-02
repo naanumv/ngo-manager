@@ -131,7 +131,7 @@ object FinanceImport {
         /** Columns the person matched on the page: the name as written (lower case) -> what it holds, or "" to leave it out. */
         columns: Map<String, String> = emptyMap(),
         /** Shared names answered on the page (lower case) -> [AS_CONTACT] + id, [AS_MEMBER] + member id, or [NEW_PERSON]. */
-        who: Map<String, String> = emptyMap()
+        whoIs: Map<String, String> = emptyMap()
     ): Check {
         // A matched column is read under the name it was matched to.
         fun lower(row: List<String>) = row.map { cell -> cell.trim().lowercase(Locale.ROOT).let { columns[it]?.lowercase(Locale.ROOT) ?: it } }
@@ -250,7 +250,7 @@ object FinanceImport {
             val namedMembers = membersByName[name.lowercase(Locale.ROOT)].orEmpty().filter { m -> namedContacts.none { it.member == m.member } }
             val people = namedContacts.size + namedMembers.size
             // Several people with the name: never guessed; the page asks who it is (or it stays unlinked).
-            val answer: String? = if (people > 1) who[name.lowercase(Locale.ROOT)] else null
+            val answer: String? = if (people > 1) whoIs[name.lowercase(Locale.ROOT)] else null
             if (people > 1) {
                 namesakes.getOrPut(name) { namedContacts + namedMembers }
                 if (answer == null) unclear += name

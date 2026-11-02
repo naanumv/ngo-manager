@@ -451,7 +451,7 @@ class FinanceTest {
         val table = listOf(listOf("Date", "Contact", "Cash in"), listOf("05/01/2025", "Aminath Ali", "100"), listOf("06/01/2025", "Aminath Ali", "50"))
         val members = listOf(Contact("p1", "Aminath Ali", "Hithadhoo", member = "p1"), Contact("p2", "Aminath Ali", "Gan", member = "p2"))
         fun check(who: Map<String, String>) = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
-            members = members, who = who)
+            members = members, whoIs = who)
         val before = check(emptyMap())
         assertEquals(listOf("Aminath Ali"), before.unclearNames)
         assertEquals(2, before.namesakes.getValue("Aminath Ali").size)

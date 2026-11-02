@@ -416,7 +416,7 @@ internal fun FinanceImportPage(
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
-            members = members, accounts = s.accounts, columns = cols, who = who)
+            members = members, accounts = s.accounts, columns = cols, whoIs = who)
     }
     val check = checked(matched, columnsMatched)
     // Every old category that matches no kind by name, and every unknown column, still listed once matched.
