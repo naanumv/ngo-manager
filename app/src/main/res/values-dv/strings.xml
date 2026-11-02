@@ -2155,7 +2155,7 @@
     <string name="notify_channel_important">މުހިންމު</string>
     <string name="notify_channel_important_about">ތިބާގެ ހުއްދައަށް މަޑުކުރާ ކަންކަން، ތިބާ ލިޔުއްވި ލިޔުންތަކާއި ފައިސާއަށް އެދުންތަކުގެ ޖަވާބު، އަދި ބައްދަލުވުންތައް، އަޑާއެކު.</string>
     <string name="notify_channel_quiet">އަޕްޑޭޓްތައް</string>
-    <string name="notify_channel_quiet_about">ބަލަން ޖެހޭ މެމްބަރުންގެ މަޢުލޫމާތާއި ތިބާ ހުށަހެޅުއްވި ބަދަލުތަކުގެ ޖަވާބު، އަޑެއް ނެތި.</string>
+    <string name="notify_channel_quiet_about">ބަލަން ޖެހޭ މެމްބަރުންގެ މަޢުލޫމާތު، ތިބާ ހުށަހެޅުއްވި ބަދަލުތަކުގެ ޖަވާބު، އަދި ލިޔަން ޖެހޭ ބައްދަލުވުންތައް، އަޑެއް ނެތި.</string>
     <string name="notify_type_transfer">އެކައުންޓަކުން އަނެއް އެކައުންޓަށް ބަދަލުކުރުމެއް</string>
     <string name="notify_entry_waiting">ތިބާގެ ހުއްދައަށް މަޑުކުރަނީ</string>
     <string name="notify_entry_waiting_text">%1$s، %2$s، ލިޔުއްވީ %3$s.</string>
@@ -2275,4 +2275,6 @@
     <string name="finance_shared_none">ހުރިހާ ލިޔުމެއްގައިވެސް ރަސީދު އެބައޮތް.</string>
     <string name="finance_receipt_attached_done">ރަސީދު ގުޅުވައިފި.</string>
     <string name="history_finance_receipt_added">%1$s ރަސީދެއް ގުޅުވައިފި: %2$s.</string>
+    <string name="notify_meeting_unrecorded">%1$s: ލިޔަން ޖެހޭ ބައްދަލުވުމެއް</string>
+    <string name="notify_meeting_unrecorded_text">އިއްޔެއަށް ރާވާފައިވާ، އަދި ނުލިޔެވޭ: %1$s. ބޭއްވުނުތޯ؟</string>
 </resources>

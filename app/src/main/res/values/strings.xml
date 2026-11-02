@@ -2156,7 +2156,7 @@
     <string name="notify_channel_important">Important</string>
     <string name="notify_channel_important_about">Approvals waiting for you, answers to your entries and requests for money, and meetings, with sound.</string>
     <string name="notify_channel_quiet">Updates</string>
-    <string name="notify_channel_quiet_about">Member details to check and answers to your suggested changes, without sound.</string>
+    <string name="notify_channel_quiet_about">Member details to check, answers to your suggested changes and meetings to record, without sound.</string>
     <string name="notify_type_transfer">A transfer</string>
     <string name="notify_entry_waiting">Waiting for your approval</string>
     <string name="notify_entry_waiting_text">%1$s, %2$s, recorded by %3$s.</string>
@@ -2276,4 +2276,6 @@
     <string name="finance_shared_none">Every entry already has a receipt.</string>
     <string name="finance_receipt_attached_done">Receipt attached.</string>
     <string name="history_finance_receipt_added">%1$s attached a receipt: %2$s.</string>
+    <string name="notify_meeting_unrecorded">%1$s: a meeting to record</string>
+    <string name="notify_meeting_unrecorded_text">Planned for yesterday and not recorded yet: %1$s. Was it held?</string>
 </resources>

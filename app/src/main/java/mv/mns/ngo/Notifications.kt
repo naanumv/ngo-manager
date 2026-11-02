@@ -26,7 +26,7 @@ import mv.mns.ngo.ui.Dates
  *
  * Two kinds, as the owner asked (2026-11-01): Important (sound and vibration: approvals waiting,
  * answers to one's own entries and requests, meetings planned or started, features asked) and
- * Updates (quiet: member details to check, answers to suggested changes). Both are Android's own
+ * Updates (quiet: member details to check, answers to suggested changes, meetings to record). Both are Android's own
  * notification categories, so each person can change or turn off each one in the phone's settings.
  */
 object Notifications {
@@ -70,6 +70,9 @@ object Notifications {
                     .filter { it.isNotBlank() }.joinToString(", "), data["group"].orEmpty())
             "meeting_live" -> shown(IMPORTANT, R.string.notify_meeting_live, c.getString(R.string.notify_meeting_live_text), data["group"].orEmpty())
             "feature_asked" -> shown(IMPORTANT, R.string.notify_feature_asked, c.getString(R.string.notify_feature_asked_text, orgName))
+            "meeting_unrecorded" -> shown(QUIET, R.string.notify_meeting_unrecorded,
+                c.getString(R.string.notify_meeting_unrecorded_text, listOf(data["title"].orEmpty(), data["date"]?.let { Dates.shown(it) }.orEmpty())
+                    .filter { it.isNotBlank() }.joinToString(", ")), data["group"].orEmpty())
             "change_waiting" -> shown(QUIET, R.string.notify_change_waiting, c.getString(R.string.notify_change_waiting_text, who))
             "change_answered" -> shown(QUIET, if (approved) R.string.notify_change_approved else R.string.notify_change_not_approved, orgName)
             else -> null

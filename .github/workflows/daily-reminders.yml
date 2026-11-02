@@ -1,0 +1,30 @@
+name: Daily reminders
+
+# Once a day, asks the MNS bot to send NGO Manager's daily reminders (owner, 2026-11-02): a meeting
+# planned for yesterday and not yet recorded reaches those who record, plan or chair that group's
+# meetings. The bot checks the shared secret NGO_DAILY_SECRET (here a GitHub secret, there a Render
+# setting with the same value), reads the database itself and decides who hears.
+on:
+  schedule:
+    # 03:17 UTC = 08:17 in the Maldives, every day (off the hour, when GitHub's schedules are busy).
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the bot to send the reminders
+        env:
+          SECRET: ${{ secrets.NGO_DAILY_SECRET }}
+        run: |
+          if [ -z "$SECRET" ]; then echo "::warning::NGO_DAILY_SECRET is not set; no reminders sent."; exit 0; fi
+          # The bot may be asleep: the first call wakes it (up to about a minute).
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 90 -X POST -H "X-Daily-Secret: $SECRET" https://mns-tts-bot.onrender.com/ngo/daily) || code=000
+            echo "Attempt $attempt: $code"
+            if [ "$code" = "202" ]; then exit 0; fi
+            if [ "$code" = "403" ]; then echo "::error::The bot refused: NGO_DAILY_SECRET differs between GitHub and Render."; exit 1; fi
+            sleep 20
+          done
+          echo "::error::The bot did not answer."; exit 1
