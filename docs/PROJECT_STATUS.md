@@ -1278,7 +1278,10 @@ Working name "NGO Manager"; the final visible name is still open.
        - Agreed (owner, 2026-11-03), next build: a built-in "Joined on" date on the member form (like the full name, for
          every organisation), filled with today for a new member and changeable (a member from before gets their real
          date); the report counts joining from it. Marking someone a former member asks "Left on" (today by default),
-         shown with their status. An organisation that already keeps its own date-joined question links it once.
+         shown with their status. Owner (2026-11-03): no linking of an own question; organisations add their own questions
+         only for what the built-in ones do not cover. For those that made one before (build 124's "date joined question"):
+         offered once, "Move the answers of <question> into Joined on" (then that question is retired, answers kept), and
+         the "date joined question" choice is removed from Set up members.
      Noted (owner's question, 2026-11-03), past meetings:
        - Today: Record a meeting (group's page) takes any past date, "This meeting has been held", who came, decisions
          (how reached, votes), minutes; the minutes are written from the template. Meeting numbers are given in the order
