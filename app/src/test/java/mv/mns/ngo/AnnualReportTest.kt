@@ -157,6 +157,37 @@ class AnnualReportTest {
     }
 
     @Test
+    fun categoriesMergeEditedSentencesAreKeptAndAreasSortAtOnce() {
+        val a = mv.mns.ngo.data.ReportCategory("c1", "Awareness")
+        val b = mv.mns.ngo.data.ReportCategory("c2", "Awareness programmes")
+        var c = mv.mns.ngo.data.SectionChoices(categories = listOf(a, b), categoryTogether = mapOf("c2" to false))
+            .place(listOf("a:1"), "c1").place(listOf("a:2"), "c2")
+        // An edited sentence: kept, and said changed once the app would write it differently.
+        c = c.edited("c2|k:x", "We held two sessions with parents.", "Held 2 workshops (1 Jan, 2 Feb).")
+        assertEquals("We held two sessions with parents.", c.words("c2|k:x", "Held 2 workshops (1 Jan, 2 Feb)."))
+        assertTrue(!c.changedSince("c2|k:x", "Held 2 workshops (1 Jan, 2 Feb)."))
+        assertTrue(c.changedSince("c2|k:x", "Held 3 workshops (1 Jan, 2 Feb, 3 Mar)."))
+        assertTrue(!c.keptAgainst("c2|k:x", "Held 3 workshops (1 Jan, 2 Feb, 3 Mar).").changedSince("c2|k:x", "Held 3 workshops (1 Jan, 2 Feb, 3 Mar)."))
+        // Taking the app's words again forgets the edit.
+        assertEquals("Draft", c.edited("c2|k:x", "Draft", "Draft").words("c2|k:x", "Draft"))
+        c = c.copy(filled = "Awareness:\n• Held 2 workshops")
+        assertEquals(c, mv.mns.ngo.data.SectionChoices.read(mv.mns.ngo.data.SectionChoices.write(c)))
+        // Two names for one area: everything goes under the one kept, and the other's sentences and choice go with it.
+        val merged = c.merged("c2", "c1")
+        assertEquals(listOf(a), merged.categories)
+        assertEquals("c1", merged.placed["a:2"])
+        assertTrue(merged.sentences.isEmpty() && merged.categoryTogether.isEmpty())
+        // Report areas said while recording: put under their categories in one step (a new one made when needed).
+        val items = mv.mns.ngo.data.ActivitySort.items(listOf(act("3", "2026-03-01").copy(area = "awareness"), act("4", "2026-04-01").copy(area = "Advocacy"),
+            act("5", "2026-05-01")))
+        val byArea = mv.mns.ngo.data.ActivitySort.placedByArea(items, merged)
+        assertEquals("c1", byArea.placed["a:3"])
+        assertEquals("Advocacy", byArea.categoryOf("a:4")?.name)
+        assertTrue(!byArea.isSorted("a:5"))
+        assertTrue(mv.mns.ngo.data.ActivitySort.withArea(items, byArea).isEmpty())
+    }
+
+    @Test
     fun joiningAndLeavingComeFromTheBuiltInDates() {
         fun at(y: Int) = java.util.GregorianCalendar(y, 5, 1).time
         fun ev(change: String, y: Int) = mv.mns.ngo.data.MembershipEvent(change, at(y), "a@b.mv")

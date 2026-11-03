@@ -54,6 +54,21 @@ class ActivitiesTest {
     }
 
     @Test
+    fun theReportAreaIsSuggestedFromThePartnerThenTheKind_andRemembered() {
+        val withArea = session1.copy(area = "Advocacy")
+        assertEquals("Advocacy", ActivityRules.suggestedArea(listOf(withArea, meeting), "@meeting", listOf("Elections Commission")))
+        assertEquals("Advocacy", ActivityRules.suggestedArea(listOf(withArea), withArea.kind, emptyList()))
+        assertNull(ActivityRules.suggestedArea(listOf(withArea), "@meeting", emptyList()))
+        assertEquals(listOf("Advocacy"), settings.remembering(withArea).areas)
+    }
+
+    @Test
+    fun theReportAreaIsAskedWhenSetUp() {
+        compose.setContent { NgoTheme { ActivityEditScreen(null, emptyList(), settings.copy(askArea = true), members, false, null, {}, {}) } }
+        compose.onNodeWithText("Report area (if you want)", substring = true).performScrollTo().assertExists()
+    }
+
+    @Test
     fun relatedSessionsAreSuggestedAsOneSeries() {
         assertEquals("Disability Act validation", ActivityRules.suggestedSeries(listOf(session1, meeting), "@workshop", listOf("elections commission")))
         assertNull(ActivityRules.suggestedSeries(listOf(session1), "@meeting", listOf("Elections Commission")))

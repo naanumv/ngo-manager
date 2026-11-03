@@ -259,6 +259,7 @@ fun ActivityDetailsScreen(
             if (activity.partners.isNotEmpty()) add(stringResource(R.string.activity_partners) to activity.partners.joinToString(", "))
             if (activity.place.isNotBlank()) add(stringResource(R.string.activity_place) to activity.place)
             if (activity.series.isNotBlank()) add(stringResource(R.string.activity_series) to activity.series)
+            if (activity.area.isNotBlank()) add(stringResource(R.string.activity_area_name) to activity.area)
             add(stringResource(R.string.activity_members) to
                 (activity.members.map { it.name }.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: stringResource(R.string.member_not_given)))
             if (activity.guests.isNotEmpty()) add(stringResource(R.string.activity_guests) to activity.guests.joinToString(", "))
@@ -350,6 +351,10 @@ fun ActivityEditScreen(
     var newSeries by rememberSaveable { mutableStateOf(false) }
     var title by rememberSaveable { mutableStateOf(start?.title.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf(start?.notes.orEmpty()) }
+    var area by rememberSaveable { mutableStateOf(start?.area.orEmpty()) }
+    var areaTouched by rememberSaveable { mutableStateOf(!isNew || !start?.area.isNullOrEmpty()) }
+    var newArea by rememberSaveable { mutableStateOf(false) }
+    var areaSuggested by remember { mutableStateOf<String?>(null) }
     var kindError by remember { mutableStateOf(false) }
     var suggested by remember { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -385,6 +390,14 @@ fun ActivityEditScreen(
             val guess = ActivityRules.suggestedSeries(all, kind, partners)
             series = guess.orEmpty()
             suggested = guess
+        }
+    }
+    // The report area last used with this partner or kind, offered and said, until the person chooses.
+    LaunchedEffect(kind, partners) {
+        if (settings.askArea && !areaTouched) {
+            val guess = ActivityRules.suggestedArea(all, kind, partners)
+            area = guess.orEmpty()
+            areaSuggested = guess
         }
     }
     // The place last used with this partner, when no place is chosen yet.
@@ -441,6 +454,7 @@ fun ActivityEditScreen(
             guests = guests,
             series = series.trim(),
             notes = notes.trim(),
+            area = if (settings.askArea) area.trim() else start?.area.orEmpty(),
             values = asked.associate { it.id to FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! }
         ))
     }
@@ -600,6 +614,26 @@ fun ActivityEditScreen(
             }
         }
 
+        // The annual report's area, when the organisation asks it (Set up activities); may be left empty.
+        if (settings.askArea) Section {
+            val known = (settings.areas + listOf(area)).filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+            DropDownChoice(stringResource(R.string.activity_area), listOf(NONE to stringResource(R.string.activity_area_none)) +
+                known.map { it to it } + (NEW to stringResource(R.string.activity_area_new)), if (newArea) NEW else area.ifBlank { NONE }, !busy) {
+                areaTouched = true
+                areaSuggested = null
+                when (it) {
+                    NEW -> { newArea = true; area = "" }
+                    NONE -> { newArea = false; area = "" }
+                    else -> { newArea = false; area = it }
+                }
+            }
+            if (areaSuggested != null) StatusText(stringResource(R.string.activity_area_suggested, areaSuggested.orEmpty()), isError = false,
+                Modifier.padding(horizontal = 16.dp))
+            if (newArea) Column(Modifier.padding(16.dp)) {
+                TextInput(area, { area = it }, stringResource(R.string.activity_area_name), help = stringResource(R.string.activity_area_help), enabled = !busy)
+            }
+        }
+
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(title, { title = it; titleSuggested = null }, stringResource(R.string.activity_title), help = stringResource(R.string.activity_optional), enabled = !busy)
@@ -722,7 +756,9 @@ fun ActivitySetupScreen(
     onImportOn: (Boolean) -> Unit,
     onBack: () -> Unit,
     /** What each activity shows in the activities list, and in what order. */
-    onListParts: (List<String>) -> Unit = {}
+    onListParts: (List<String>) -> Unit = {},
+    /** Whether "Report area" is asked when recording. */
+    onAskArea: (Boolean) -> Unit = {}
 ) {
     var own by rememberSaveable(settings.kinds) { mutableStateOf(settings.kinds.joinToString("\n")) }
     Page(top = { Heading(stringResource(R.string.activity_setup_heading)) }) {
@@ -752,6 +788,11 @@ fun ActivitySetupScreen(
         Text(stringResource(R.string.activity_list_help), style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(horizontal = 4.dp))
         ListPartRows(settings, busy, onListParts)
+
+        SectionTitle(stringResource(R.string.activity_area_setup_heading))
+        Section {
+            CheckRow(stringResource(R.string.activity_area_ask), stringResource(R.string.activity_area_ask_help), settings.askArea, !busy, onAskArea)
+        }
 
         SectionTitle(stringResource(R.string.import_heading))
         Section {

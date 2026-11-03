@@ -171,7 +171,13 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                 choose = if (canEdit) chooseSummary(s, r.choices(s.id), inYear, read, membership) else null,
                 focusChoose = backFromChoose,
                 onChoose = { backFromChoose = false; go(Place.Choose(r.year, s.id)) },
-                onSave = { text, done -> run(R.string.access_saved, { source.saveSection(orgId, r.year, s, text, done, actor) }) { drafts = drafts - draftKey; place = Place.Report(r.year) } },
+                lastFilled = r.choices(s.id).filled,
+                onSave = { text, done, block -> run(R.string.access_saved, {
+                    val saved = source.saveSection(orgId, r.year, s, text, done, actor)
+                    // The part the app filled, kept with the choices so filling again replaces only it.
+                    if (saved is ActionResult.Problem || block == null || block == r.choices(s.id).filled) saved
+                    else source.saveChoices(orgId, r.year, s.id, r.choices(s.id).copy(filled = block), actor)
+                }) { drafts = drafts - draftKey; place = Place.Report(r.year) } },
                 onBack = { leave() })
         }
         is Place.Choose -> {
@@ -365,13 +371,19 @@ private fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retur
 @Composable
 private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, busy: Boolean, notice: Notice?, filled: Filled,
                         draft: String?, onDraft: (String) -> Unit, choose: String?, focusChoose: Boolean, onChoose: () -> Unit,
-                        onSave: (String, Boolean) -> Unit, onBack: () -> Unit,
+                        /** The words, done, and the part the app filled when it is in the words (null: none). */
+                        onSave: (String, Boolean, String?) -> Unit, onBack: () -> Unit,
                         /** Something to put right before filling (a position held by someone not in the register). */
-                        warning: String? = null) {
+                        warning: String? = null,
+                        /** The part the app filled last time ([mv.mns.ngo.data.SectionChoices.filled]). */
+                        lastFilled: String = "") {
     var text by rememberSaveable(s.id) { mutableStateOf(draft ?: r.text(s.id)) }
     var done by rememberSaveable(s.id) { mutableStateOf(s.id in r.done) }
     var filledNow by remember(s.id) { mutableStateOf(false) }
     var replacing by remember(s.id) { mutableStateOf(false) }
+    // The part the app filled: from this visit, else from last time; while the words still hold it, filling
+    // again replaces only that part, so the committee's own paragraphs stay (owner, 2026-11-03).
+    var block by rememberSaveable(s.id) { mutableStateOf(lastFilled) }
     val chooseFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(focusChoose) { if (focusChoose && choose != null) runCatching { chooseFocus.requestFocus() } }
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -393,11 +405,23 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
                     Text(stringResource(R.string.choose_open))
                 }
             }
-            when (filled) {
-                is Filled.Ready -> {
+            val newBlock = (filled as? Filled.Ready)?.lines?.joinToString("\n").orEmpty().trim()
+            val holdsBlock = block.isNotBlank() && text.contains(block)
+            when {
+                filled is Filled.Ready && holdsBlock && newBlock.isNotBlank() -> {
+                    if (newBlock == block) StatusText(stringResource(R.string.reports_fill_up_to_date), isError = false, paragraph)
+                    else {
+                        StatusText(stringResource(R.string.reports_fill_changed), isError = false, paragraph)
+                        Button(onClick = { change(text.replace(block, newBlock)); block = newBlock; filledNow = true }, enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_fill_update)) }
+                    }
+                    if (filledNow) StatusText(stringResource(R.string.reports_filled), isError = false, paragraph)
+                }
+                filled is Filled.Ready -> {
                     OutlinedButton(onClick = {
                         // Filled words replace what is there only when it is empty; otherwise they are added below, never lost.
-                        change(if (text.isBlank()) filled.lines.joinToString("\n") else text.trimEnd() + "\n\n" + filled.lines.joinToString("\n"))
+                        change(if (text.isBlank()) newBlock else text.trimEnd() + "\n\n" + newBlock)
+                        block = newBlock
                         filledNow = true
                         replacing = false
                     }, enabled = !busy && filled.lines.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -409,7 +433,7 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
                             Text(stringResource(R.string.reports_fill_replace))
                         } else {
                             StatusText(stringResource(R.string.reports_fill_replace_sure), isError = true, paragraph)
-                            Button(onClick = { change(filled.lines.joinToString("\n")); filledNow = true; replacing = false }, enabled = !busy,
+                            Button(onClick = { change(newBlock); block = newBlock; filledNow = true; replacing = false }, enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_fill_replace_yes)) }
                             OutlinedButton(onClick = { replacing = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                                 Text(stringResource(R.string.reports_fill_replace_keep))
@@ -419,10 +443,10 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
                     if (filled.lines.isEmpty()) StatusText(stringResource(R.string.reports_fill_nothing), isError = false, paragraph)
                     if (filledNow) StatusText(stringResource(R.string.reports_filled), isError = false, paragraph)
                 }
-                is Filled.NotAllowed -> StatusText(stringResource(R.string.reports_fill_not_allowed, stringResource(filled.who)), isError = false, paragraph)
-                Filled.Loading -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+                filled is Filled.NotAllowed -> StatusText(stringResource(R.string.reports_fill_not_allowed, stringResource(filled.who)), isError = false, paragraph)
+                filled == Filled.Loading -> StatusText(stringResource(R.string.working), isError = false, paragraph)
                 // Written by people: nothing to fill.
-                Filled.Written -> Unit
+                else -> Unit
             }
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -431,7 +455,7 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
                 }
             }
             Section { CheckRow(stringResource(R.string.reports_done_check), stringResource(R.string.reports_done_help), done, !busy) { done = it } }
-            Button(onClick = { onSave(text.trim(), done) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Button(onClick = { onSave(text.trim(), done, block.takeIf { it.isNotBlank() && text.contains(it) }) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.reports_save))
             }
         }

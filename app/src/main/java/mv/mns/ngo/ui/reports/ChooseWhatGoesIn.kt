@@ -52,7 +52,11 @@ import mv.mns.ngo.ui.TextInput
  *
  * Activities (designed with the owner 2026-10-25): one at a time, "Put under" a category, "Leave out" or
  * a new category, with progress; the app suggests the category from earlier choices and offers to move
- * all similar ones at once; a series is one item.
+ * all similar ones at once; a series is one item. Added 2026-11-03 (agreed with the owner; aim: an organisation
+ * prepares its whole report in one day): tick several and put them under a category in one step; per category,
+ * similar ones as one sentence or each on its own; under each category the report's sentences as they will read,
+ * each editable, kept with the choices by its group (sorting more later changes only the sentences it touches,
+ * and an edited one whose activities changed says so); categories merged.
  */
 
 /** Saves a section's choices one after another (a later choice never overtakes an earlier one), reverting on a problem. */
@@ -91,9 +95,13 @@ private sealed interface Step {
     data object Overview : Step
     /** One item at a time; [item] null when nothing is left; [single]: changing one item from the list. */
     data class Sort(val item: String?, val single: Boolean = false) : Step
-    /** Naming a new category ([categoryId] null) or renaming one; [forItem]: put that item under the new one. */
-    data class Name(val categoryId: String?, val forItem: String?, val back: Step) : Step
+    /** Naming a new category ([categoryId] null) or renaming one; [forItems]: put those items under the new one. */
+    data class Name(val categoryId: String?, val forItems: List<String>, val back: Step) : Step
     data object Categories : Step
+    /** Ticking several items, then putting them under one category in one step. */
+    data object Tick : Step
+    /** Editing one sentence of the report ([key]: its category and group). */
+    data class Words(val key: String, val categoryId: String) : Step
 }
 
 /**
@@ -112,6 +120,9 @@ internal fun ChooseActivities(year: String, current: SectionChoices, activities:
     /** The item just sorted and where it went, for "Put under Education" and the offer to move similar ones. */
     var last by remember { mutableStateOf<Pair<String, String>?>(null) }
     var movedLike by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var ticked by remember { mutableStateOf(emptySet<String>()) }
+    /** After putting the ticked ones somewhere: how many and where, said on the page. */
+    var tickedMoved by remember { mutableStateOf<Pair<Int, String>?>(null) }
 
     fun firstStep(): Step = Step.Sort(ActivitySort.next(items, c, null, skipped)?.key)
     fun put(item: SortItem, to: String, single: Boolean) {
@@ -129,9 +140,13 @@ internal fun ChooseActivities(year: String, current: SectionChoices, activities:
             Overview(year, items, c, saver.problem, lastYear, returnTo,
                 onSort = { skipped = emptySet(); last = null; step = firstStep() },
                 onLastYear = { saver.write(c.copy(categories = c.categories + lastYear.map { ReportCategory(ReportCategory.newId(), it) })) },
-                onNew = { step = Step.Name(null, null, Step.Overview) },
+                onNew = { step = Step.Name(null, emptyList(), Step.Overview) },
                 onCategories = { returnTo = "categories"; step = Step.Categories },
                 onTogether = { saver.write(c.copy(together = it)) },
+                onCategoryTogether = { id, on -> returnTo = "t-$id"; saver.write(c.copy(categoryTogether = c.categoryTogether + (id to on))) },
+                onTick = { returnTo = "tick"; tickedMoved = null; step = Step.Tick },
+                onAreas = { returnTo = "areas"; saver.write(ActivitySort.placedByArea(items, c)) },
+                onWords = { key, catId -> returnTo = key; step = Step.Words(key, catId) },
                 onItem = { key -> returnTo = key; step = Step.Sort(key, single = true) },
                 onBack = onBack)
         }
@@ -142,7 +157,7 @@ internal fun ChooseActivities(year: String, current: SectionChoices, activities:
             SortPage(items, c, item, shown.single, saver.problem, skippedLeft = items.count { !c.isSorted(it.key) && it.key in skipped },
                 last = last?.let { (key, to) -> items.firstOrNull { it.key == key }?.let { it to to } }, movedLike = movedLike,
                 onPut = { to -> if (item != null) put(item, to, shown.single) },
-                onNew = { if (item != null) step = Step.Name(null, item.key, shown) },
+                onNew = { if (item != null) step = Step.Name(null, listOf(item.key), shown) },
                 onSimilar = { similar, to ->
                     saver.write(c.place(similar.map { it.key }, to))
                     movedLike = similar.size to to
@@ -160,8 +175,15 @@ internal fun ChooseActivities(year: String, current: SectionChoices, activities:
                 val same = c.categories.firstOrNull { it.name.trim().equals(name, ignoreCase = true) && it.id != existing?.id }
                 val cat = same ?: ReportCategory(existing?.id ?: ReportCategory.newId(), name)
                 var new = if (same != null) c else c.withCategory(cat)
-                val item = shown.forItem?.let { key -> items.firstOrNull { it.key == key } }
-                if (item != null) {
+                val forItems = shown.forItems.filter { key -> items.any { it.key == key } }
+                val item = forItems.singleOrNull()?.let { key -> items.firstOrNull { it.key == key } }
+                if (shown.back == Step.Tick && forItems.isNotEmpty()) {
+                    // The ticked ones, under the new category in one step.
+                    saver.write(new.place(forItems, cat.id))
+                    tickedMoved = forItems.size to cat.id
+                    ticked = emptySet()
+                    step = Step.Tick
+                } else if (item != null) {
                     new = new.place(listOf(item.key), cat.id)
                     saver.write(new)
                     val back = shown.back
@@ -177,11 +199,56 @@ internal fun ChooseActivities(year: String, current: SectionChoices, activities:
         Step.Categories -> {
             BackHandler { step = Step.Overview }
             CategoriesPage(items, c, saver.problem, returnTo,
-                onRename = { id -> returnTo = id; step = Step.Name(id, null, Step.Categories) },
+                onRename = { id -> returnTo = id; step = Step.Name(id, emptyList(), Step.Categories) },
                 onMove = { id, by -> returnTo = id; saver.write(c.moveCategory(id, by)) },
+                onMerge = { from, into -> returnTo = into; saver.write(c.merged(from, into)) },
                 onRemove = { id -> returnTo = null; saver.write(c.withoutCategory(id)) },
                 onBack = { returnTo = "categories"; step = Step.Overview })
         }
+        Step.Tick -> {
+            val back = { returnTo = "tick"; step = Step.Overview }
+            BackHandler(onBack = back)
+            TickItemsPage(items, c, saver.problem, ticked, tickedMoved,
+                onTick = { key, on -> tickedMoved = null; ticked = if (on) ticked + key else ticked - key },
+                onPut = { to ->
+                    if (to == NEW) step = Step.Name(null, ticked.toList(), Step.Tick)
+                    else { saver.write(c.place(ticked, to)); tickedMoved = ticked.size to to; ticked = emptySet() }
+                },
+                onBack = back)
+        }
+        is Step.Words -> {
+            val cat = c.categories.firstOrNull { it.id == shown.categoryId }
+            val sentence = cat?.let { categorySentences(items, c, it) }?.firstOrNull { it.key == shown.key }
+            val back = { returnTo = shown.key; step = Step.Overview }
+            BackHandler(onBack = back)
+            // Gone meanwhile (its activities moved elsewhere): back to the list.
+            if (cat == null || sentence == null) LaunchedEffect(Unit) { back() }
+            else SentencePage(cat.name, sentence, saver.problem,
+                onSave = { words -> saver.write(c.edited(sentence.key, words, sentence.draft)); back() },
+                onKeep = { saver.write(c.keptAgainst(sentence.key, sentence.draft)); back() },
+                onTakeNew = { saver.write(c.edited(sentence.key, sentence.draft, sentence.draft)); back() },
+                onBack = back)
+        }
+    }
+}
+
+/** One sentence of the report under a category: what the app writes ([draft]), the words used ([words]), edited ones told apart. */
+internal data class Sentence(val key: String, val draft: String, val words: String, val edited: Boolean, val changed: Boolean)
+
+/**
+ * The sentences category [cat] reads as in the report: similar ones together or each on its own (the category's
+ * choice), each with the committee's own words when edited. The same for the preview and for filling the section.
+ */
+@Composable
+internal fun categorySentences(items: List<SortItem>, c: SectionChoices, cat: ReportCategory): List<Sentence> {
+    val under = items.filter { c.categoryOf(it.key)?.id == cat.id }.flatMap { it.activities }
+    if (under.isEmpty()) return emptyList()
+    val parts = if (c.togetherIn(cat.id)) ReportBuilder.groups(under)
+        else ActivitySort.items(under).map { ReportGroup(it.key, it.activities, GroupBy.None, it.key) }
+    return parts.map { g ->
+        val key = SectionChoices.sentenceKey(cat.id, g.key)
+        val draft = mv.mns.ngo.ui.activities.draftFor(g)
+        Sentence(key, draft, c.words(key, draft), key in c.sentences, c.changedSince(key, draft))
     }
 }
 
@@ -205,7 +272,12 @@ private fun itemDraft(item: SortItem): String = mv.mns.ngo.ui.activities.draftFo
 @Composable
 private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, problem: Int?, lastYear: List<String>, returnTo: String?,
                      onSort: () -> Unit, onLastYear: () -> Unit, onNew: () -> Unit, onCategories: () -> Unit, onTogether: (Boolean) -> Unit,
+                     onCategoryTogether: (String, Boolean) -> Unit, onTick: () -> Unit, onAreas: () -> Unit, onWords: (String, String) -> Unit,
                      onItem: (String) -> Unit, onBack: () -> Unit) {
+    val editWords = stringResource(R.string.choose_edit_words)
+    val editedWord = stringResource(R.string.choose_sentence_edited)
+    val changedWord = stringResource(R.string.choose_sentence_changed)
+    val sentences = c.categories.associate { it.id to categorySentences(items, c, it) }
     val sorted = items.count { c.isSorted(it.key) }
     val change = stringResource(R.string.access_change)
     val rows = buildList {
@@ -216,6 +288,13 @@ private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, pro
         else if (sorted < items.size) add(ClassicRow.Action("sort", pluralStringResource(R.plurals.choose_sort_next, items.size - sorted, items.size - sorted),
             ClassicRow.FILLED, onClick = onSort))
         else add(ClassicRow.Line("all", stringResource(R.string.choose_all_sorted)))
+        // Report areas said while recording (when Set up activities asks them): placed in one step, then reviewed here.
+        val withArea = ActivitySort.withArea(items, c)
+        if (withArea.isNotEmpty()) add(ClassicRow.Action("areas", pluralStringResource(R.plurals.choose_by_area, withArea.size, withArea.size),
+            ClassicRow.FILLED, onClick = onAreas))
+        if (items.isNotEmpty()) add(ClassicRow.Action("tick", stringResource(R.string.choose_tick_several), onClick = onTick))
+        // Joining is said where it is decided, not only in a checkbox's help (owner's test of 124).
+        add(ClassicRow.Line("joining", stringResource(R.string.choose_joining_explained)))
         if (c.categories.isEmpty() && lastYear.isNotEmpty())
             add(ClassicRow.Action("last-year", stringResource(R.string.choose_last_year, lastYear.joinToString(", ")), onClick = onLastYear))
         add(ClassicRow.Action("new", stringResource(R.string.choose_new_category), onClick = onNew))
@@ -225,7 +304,17 @@ private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, pro
             val under = items.filter { c.categoryOf(it.key)?.id == cat.id }
             add(ClassicRow.Heading(cat.id, pluralStringResource(R.plurals.choose_under, under.size, cat.name, under.size)))
             if (under.isEmpty()) add(ClassicRow.Line("empty-${cat.id}", stringResource(R.string.choose_nothing_under)))
-            under.forEach { add(ClassicRow.Item(it.key, itemTitle(it), itemDraft(it), change) { onItem(it.key) }) }
+            else {
+                // Per category: main programmes told one by one, routine ones summed up (owner, 2026-11-03).
+                add(ClassicRow.Toggle("t-${cat.id}", stringResource(R.string.choose_together_in, cat.name), null, c.togetherIn(cat.id)) { onCategoryTogether(cat.id, it) })
+                // As it will read in the report, live while sorting; each sentence can be edited.
+                add(ClassicRow.Line("reads-${cat.id}", stringResource(R.string.choose_it_reads)))
+                sentences[cat.id].orEmpty().forEach { s ->
+                    add(ClassicRow.Item(s.key, s.words, when { s.changed -> changedWord; s.edited -> editedWord; else -> null }, editWords) { onWords(s.key, cat.id) })
+                }
+                add(ClassicRow.Line("items-${cat.id}", pluralStringResource(R.plurals.choose_items_under, under.size, under.size)))
+                under.forEach { add(ClassicRow.Item(it.key, itemTitle(it), null, change) { onItem(it.key) }) }
+            }
         }
         val out = items.filter { c.isLeftOut(it.key) }
         if (out.isNotEmpty()) {
@@ -322,7 +411,8 @@ private fun CategoryNamePage(existing: ReportCategory?, onSave: (String) -> Unit
 /** The categories in the report's order: rename, move up or down, remove (asked first). */
 @Composable
 private fun CategoriesPage(items: List<SortItem>, c: SectionChoices, problem: Int?, returnTo: String?,
-                           onRename: (String) -> Unit, onMove: (String, Int) -> Unit, onRemove: (String) -> Unit, onBack: () -> Unit) {
+                           onRename: (String) -> Unit, onMove: (String, Int) -> Unit, onMerge: (String, String) -> Unit,
+                           onRemove: (String) -> Unit, onBack: () -> Unit) {
     var removing by remember { mutableStateOf<String?>(null) }
     val rename = stringResource(R.string.choose_rename)
     val rows = buildList {
@@ -333,6 +423,10 @@ private fun CategoriesPage(items: List<SortItem>, c: SectionChoices, problem: In
             add(ClassicRow.Item(cat.id, "${i + 1}. ${cat.name}", pluralStringResource(R.plurals.choose_activities_count, n, n), rename) { onRename(cat.id) })
             if (i > 0) add(ClassicRow.Action("up-${cat.id}", stringResource(R.string.reports_move_up, cat.name)) { onMove(cat.id, -1) })
             if (i < c.categories.lastIndex) add(ClassicRow.Action("down-${cat.id}", stringResource(R.string.reports_move_down, cat.name)) { onMove(cat.id, 1) })
+            // Two names for one area: everything under this one goes under the other, and this one is taken away.
+            val others = c.categories.filter { it.id != cat.id }
+            if (others.isNotEmpty()) add(ClassicRow.Choice("merge-${cat.id}", stringResource(R.string.choose_merge_into, cat.name),
+                listOf("" to stringResource(R.string.field_not_chosen)) + others.map { it.id to it.name }, "") { into -> if (into.isNotEmpty()) onMerge(cat.id, into) })
             if (removing == cat.id) {
                 add(ClassicRow.Line("sure-${cat.id}", pluralStringResource(R.plurals.choose_remove_sure, n, cat.name, n), error = true, live = true))
                 add(ClassicRow.Action("yes-${cat.id}", stringResource(R.string.choose_remove_yes, cat.name), ClassicRow.DANGER) { removing = null; onRemove(cat.id) })
@@ -354,13 +448,71 @@ internal fun sortedActivityLines(activities: List<Activity>, c: SectionChoices):
     if (c.categories.isEmpty()) return null
     val items = ActivitySort.items(activities)
     return c.categories.flatMap { cat ->
-        val under = items.filter { c.categoryOf(it.key)?.id == cat.id }.flatMap { it.activities }
-        if (under.isEmpty()) emptyList()
-        else {
-            val parts = if (c.together) ReportBuilder.groups(under)
-                else ActivitySort.items(under).map { ReportGroup(it.key, it.activities, GroupBy.None, it.key) }
-            listOf(cat.name.trim() + ":") + parts.map { "• " + mv.mns.ngo.ui.activities.draftFor(it) } + ""
+        val sentences = categorySentences(items, c, cat)
+        if (sentences.isEmpty()) emptyList() else listOf(cat.name.trim() + ":") + sentences.map { "• " + it.words } + ""
+    }.dropLastWhile { it.isEmpty() }
+}
+
+/**
+ * Ticking several items, then "Put the ticked under" one category, Leave out or a new category, in one step
+ * (owner, 2026-11-03); those not sorted yet first. One at a time stays for those who prefer it.
+ */
+@Composable
+private fun TickItemsPage(items: List<SortItem>, c: SectionChoices, problem: Int?, ticked: Set<String>, moved: Pair<Int, String>?,
+                          onTick: (String, Boolean) -> Unit, onPut: (String) -> Unit, onBack: () -> Unit) {
+    fun nameOf(to: String) = c.categories.firstOrNull { it.id == to }?.name.orEmpty()
+    var noneTicked by remember { mutableStateOf(false) }
+    val rows = buildList {
+        add(problem?.let { ClassicRow.Line("status", stringResource(it), error = true, live = true) }
+            ?: moved?.let { (n, to) -> ClassicRow.Line("status", if (to == SectionChoices.LEFT_OUT) pluralStringResource(R.plurals.choose_ticked_out, n, n)
+                else pluralStringResource(R.plurals.choose_ticked_put, n, n, nameOf(to)), live = true) }
+            ?: ClassicRow.Line("status", if (noneTicked && ticked.isEmpty()) stringResource(R.string.choose_tick_first)
+                else pluralStringResource(R.plurals.choose_ticked, ticked.size, ticked.size), error = noneTicked && ticked.isEmpty(), live = true))
+        add(ClassicRow.Line("intro", stringResource(R.string.choose_tick_intro)))
+        add(ClassicRow.Choice("put", stringResource(R.string.choose_put_ticked),
+            c.categories.map { it.id to it.name } + (SectionChoices.LEFT_OUT to stringResource(R.string.choose_leave_out)) +
+                (NEW to stringResource(R.string.choose_new_category)), null) { to -> if (ticked.isEmpty()) noneTicked = true else { noneTicked = false; onPut(to) } })
+        val open = items.filter { !c.isSorted(it.key) }
+        val done = items.filter { c.isSorted(it.key) }
+        if (open.isNotEmpty()) add(ClassicRow.Heading("h-open", pluralStringResource(R.plurals.choose_not_sorted_count, open.size, open.size)))
+        open.forEach { add(ClassicRow.Toggle(it.key, itemTitle(it), itemDraft(it), it.key in ticked) { on -> onTick(it.key, on) }) }
+        if (done.isNotEmpty()) add(ClassicRow.Heading("h-done", pluralStringResource(R.plurals.choose_sorted_count, done.size, done.size)))
+        done.forEach {
+            val now = if (c.isLeftOut(it.key)) stringResource(R.string.choose_now_left_out) else stringResource(R.string.choose_now_under, nameOf(c.placed[it.key].orEmpty()))
+            add(ClassicRow.Toggle(it.key, itemTitle(it), now, it.key in ticked) { on -> onTick(it.key, on) })
         }
+        add(ClassicRow.Action("back", stringResource(R.string.choose_back_to_list), onClick = onBack))
+    }
+    ClassicPage(top = { ChoiceHeading(stringResource(R.string.choose_tick_heading)) }, rows = rows)
+}
+
+/**
+ * One sentence of the report, to edit (as the activities quick report is edited). When its activities changed after
+ * it was edited, what the app writes now is shown, with "Keep my words" and "Take the new words".
+ */
+@Composable
+private fun SentencePage(categoryName: String, s: Sentence, problem: Int?, onSave: (String) -> Unit, onKeep: () -> Unit,
+                         onTakeNew: () -> Unit, onBack: () -> Unit) {
+    var words by rememberSaveable(s.key) { mutableStateOf(s.words) }
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { ChoiceHeading(stringResource(R.string.choose_sentence_heading, categoryName)) }) {
+        problem?.let { mv.mns.ngo.ui.StatusText(stringResource(it), isError = true, paragraph) }
+        if (s.changed) {
+            mv.mns.ngo.ui.StatusText(stringResource(R.string.choose_sentence_changed_long, s.draft), isError = false, paragraph)
+            Button(onClick = onKeep, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.choose_keep_mine)) }
+            OutlinedButton(onClick = onTakeNew, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.choose_take_new)) }
+        }
+        Section {
+            Column(Modifier.padding(16.dp)) {
+                TextInput(words, { words = it }, stringResource(R.string.choose_sentence_words), kind = mv.mns.ngo.ui.InputKind.Lines,
+                    help = stringResource(R.string.choose_sentence_help))
+            }
+        }
+        Button(onClick = { onSave(words.ifBlank { s.draft }) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_save)) }
+        if (s.edited && !s.changed) OutlinedButton(onClick = onTakeNew, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.choose_use_app_words))
+        }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
 }
 

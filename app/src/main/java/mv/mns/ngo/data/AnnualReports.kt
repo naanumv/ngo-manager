@@ -134,7 +134,13 @@ data class SectionChoices(
     val groupBy: String = "",
     val categoryTogether: Map<String, Boolean> = emptyMap(),
     val sentences: Map<String, String> = emptyMap(),
-    val basedOn: Map<String, String> = emptyMap()
+    val basedOn: Map<String, String> = emptyMap(),
+    /**
+     * The words "Fill" last put into the section (owner, 2026-11-03: filling must not be a one-time paste): when the
+     * section still holds them, filling again after more sorting or records replaces only that part, and the
+     * committee's own paragraphs around it stay.
+     */
+    val filled: String = ""
 ) {
     /** Whether similar activities in category [id] are written as one sentence. */
     fun togetherIn(id: String): Boolean = categoryTogether[id] ?: together
@@ -168,6 +174,12 @@ data class SectionChoices(
         list[i] = categories[j].also { list[j] = categories[i] }
         return copy(categories = list)
     }
+    /** Everything under category [from] goes under [into], and [from] is taken away (two names for one area). */
+    fun merged(from: String, into: String): SectionChoices = if (from == into || categories.none { it.id == into }) this else copy(
+        categories = categories.filter { it.id != from },
+        placed = placed.mapValues { (_, to) -> if (to == from) into else to },
+        categoryTogether = categoryTogether - from,
+        sentences = sentences.filterKeys { !it.startsWith("$from|") }, basedOn = basedOn.filterKeys { !it.startsWith("$from|") })
     fun toggled(key: String, inIt: Boolean): SectionChoices = copy(leftOut = if (inIt) leftOut - key else leftOut + key)
 
     companion object {
@@ -188,7 +200,7 @@ data class SectionChoices(
         fun write(c: SectionChoices): Map<String, Any> = mapOf(
             "categories" to c.categories.map { mapOf("id" to it.id, "name" to it.name) },
             "placed" to c.placed, "together" to c.together, "leftOut" to c.leftOut.sorted(), "incomeAs" to c.incomeAs, "groupBy" to c.groupBy,
-            "categoryTogether" to c.categoryTogether, "sentences" to c.sentences, "basedOn" to c.basedOn)
+            "categoryTogether" to c.categoryTogether, "sentences" to c.sentences, "basedOn" to c.basedOn, "filled" to c.filled)
 
         private fun strings(value: Any?): Map<String, String> =
             (value as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap()
@@ -207,7 +219,7 @@ data class SectionChoices(
                 groupBy = m["groupBy"] as? String ?: "",
                 categoryTogether = (m["categoryTogether"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is Boolean) k to v else null }.toMap(),
                 sentences = strings(m["sentences"]),
-                basedOn = strings(m["basedOn"]))
+                basedOn = strings(m["basedOn"]), filled = m["filled"] as? String ?: "")
         }
     }
 }
@@ -244,6 +256,22 @@ object ActivitySort {
     fun similar(item: SortItem, items: List<SortItem>, c: SectionChoices): List<SortItem> = items.filter {
         it.key != item.key && !c.isSorted(it.key) && it.first.kind == item.first.kind && it.first.involvement == item.first.involvement &&
             (item.partner.isEmpty() || it.partner == item.partner)
+    }
+
+    /** The report area recorded with an item ([Activity.area]); "" when none was said. */
+    fun areaOf(item: SortItem): String = item.activities.map { it.area.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+
+    /** Items not sorted yet that carry a report area from recording. */
+    fun withArea(items: List<SortItem>, c: SectionChoices): List<SortItem> = items.filter { !c.isSorted(it.key) && areaOf(it).isNotEmpty() }
+
+    /**
+     * Each item not sorted yet that carries a report area put under the category of that name (made when there is
+     * none yet), so the year's end is a short review of what was said while recording.
+     */
+    fun placedByArea(items: List<SortItem>, c: SectionChoices): SectionChoices = withArea(items, c).fold(c) { now, item ->
+        val area = areaOf(item)
+        val cat = now.categories.firstOrNull { it.name.trim().equals(area, ignoreCase = true) } ?: ReportCategory(ReportCategory.newId(), area)
+        now.withCategory(cat).place(listOf(item.key), cat.id)
     }
 
     /**

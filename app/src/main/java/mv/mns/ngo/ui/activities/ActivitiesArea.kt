@@ -184,6 +184,7 @@ fun ActivitiesArea(
                 onMove = { field, by -> focusField = field.id; saveSetup(settings.copy(form = settings.form.move(field.id, by)), R.string.setup_moved) },
                 onImportOn = { on -> saveSetup(settings.copy(importOn = on)) },
                 onListParts = { parts -> saveSetup(settings.copy(listParts = parts)) },
+                onAskArea = { on -> saveSetup(settings.copy(askArea = on)) },
                 onBack = { go(Place.List) }
             )
         }

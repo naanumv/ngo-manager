@@ -129,6 +129,7 @@ private fun detailName(detail: String): String = when {
     detail == "@reasons" -> stringResource(R.string.history_detail_reasons)
     detail == "@kinds" -> stringResource(R.string.history_detail_kinds)
     detail == "@list" -> stringResource(R.string.history_detail_list)
+    detail == "@area" -> stringResource(R.string.history_detail_area)
     detail == "@category" -> stringResource(R.string.history_detail_category)
     detail == "@reportfields" -> stringResource(R.string.history_detail_report_fields)
     detail == "@listorder" -> stringResource(R.string.history_detail_list_order)

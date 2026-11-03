@@ -2487,7 +2487,7 @@
     <string name="choose_last_year">ވޭތުވެދިޔަ އަހަރުގެ ބައިތަކުން ފަށާ: %1$s</string>
     <string name="choose_new_category">އައު ބައެއް</string>
     <string name="choose_categories">ބައިތައް</string>
-    <string name="choose_together">އެއްގޮތް ހަރަކާތްތައް އެއް ޖުމްލައެއްގައި ލިޔާ</string>
+    <string name="choose_together">އެއްގޮތް ހަރަކާތްތައް އެއް ޖުމްލައަކަށް ލިޔޭ (ކޮންމެ ބައެއްގައި، އެ ބަޔަކުން އެހެން ގޮތެއް ނުބުނާނަމަ)</string>
     <string name="choose_together_help">މިސާލަކަށް، ތިން ވޯކްޝޮޕް އެއް ޖުމްލައެއްގައި. ނުލާފައި ހުންނައިރު، ކޮންމެ ހަރަކާތެއް ވަކި ލައިނެއްގައި. ސިލްސިލާއެއް އަބަދުވެސް އެއް ޖުމްލަ.</string>
     <string name="choose_nothing_under">އަދި މީގެ ދަށުގައި އެއްވެސް އެއްޗެއް ނެތް.</string>
     <string name="choose_sort_this">ބައިކުރޭ</string>
@@ -2764,5 +2764,62 @@
     <plurals name="finance_place_go">
         <item quantity="one">ދެއްކުން %d ލައިނަށް ލާ</item>
         <item quantity="other">ދެއްކުން %d ލައިންތަކަށް ލާ</item>
+    </plurals>
+    <string name="report_activity_on">%1$s އާ ބެހޭ ހަރަކާތެއް</string>
+    <string name="choose_edit_words">ބަސްތައް ބަދަލުކުރައްވާ</string>
+    <string name="choose_sentence_edited">ތިޔަބޭފުޅުންގެ އަމިއްލަ ބަސްތައް.</string>
+    <string name="choose_sentence_changed">ތިޔަބޭފުޅުން ބަދަލުކުރެއްވުމަށްފަހު ބަދަލުވެއްޖެ: ތިޔަބޭފުޅުންގެ ބަސްތައް ބަހައްޓަން ނުވަތަ އާ ބަސްތައް ނަގަން ހުޅުއްވާ.</string>
+    <string name="choose_tick_several">ގިނަ އެއްޗެހި ފާހަގަކޮށް، އެއް ބައެއްގެ ދަށަށް ލާ</string>
+    <string name="choose_joining_explained">ސެކްޝަން ފުރާއިރު، އެއް ބައެއްގެ ދަށުގައިވާ އެއްގޮތް ހަރަކާތްތައް އެއް ޖުމްލައަކަށް ގުޅޭނެ (އެ ބަޔަށް އެކަން ނިއްވާލައްވައިފިނަމަ ނޫނީ). ތަރުތީބުކުރުމުން އެއްވެސް އެއްޗެއް ނުގުޅޭ.</string>
+    <string name="choose_together_in">%1$s: އެއްގޮތް ހަރަކާތްތައް އެއް ޖުމްލައަކަށް ލިޔޭ</string>
+    <string name="choose_it_reads">ރިޕޯޓުގައި ލިޔެވޭނީ:</string>
+    <string name="choose_merge_into">%1$s ގެ ދަށުގައިވާ ހުރިހާ އެއްޗެއް ލާނީ</string>
+    <string name="choose_tick_heading">ގިނަ އެއްޗެހި ފާހަގަކުރުން</string>
+    <string name="choose_tick_intro">އެކަކަށް ނިސްބަތްވާ ހަރަކާތްތައް ފާހަގަކޮށް، ދެން ސަފުޙާގެ މަތިން އެއީ ކޮންތާކަށް ލާނެކަން ހޮއްވަވާ.</string>
+    <string name="choose_tick_first">ފުރަތަމަ މަދުވެގެން އެކެއް ފާހަގަކުރައްވާ.</string>
+    <string name="choose_put_ticked">ފާހަގަކުރި އެއްޗެހި ލާނީ</string>
+    <string name="choose_sentence_heading">%1$s ގެ ދަށުގައިވާ ޖުމްލައެއް</string>
+    <string name="choose_sentence_changed_long">ތިޔަބޭފުޅުން ބަދަލުކުރެއްވުމަށްފަހު މި ޖުމްލައިގެ ހަރަކާތްތައް ބަދަލުވެއްޖެ. މިހާރު އެޕުން ލިޔަނީ: %1$s</string>
+    <string name="choose_keep_mine">އަހަރެންގެ ބަސްތައް ބަހައްޓާ</string>
+    <string name="choose_take_new">އާ ބަސްތައް ނަގާ</string>
+    <string name="choose_sentence_words">ރިޕޯޓުގައިވާ ބަސްތައް</string>
+    <string name="choose_sentence_help">ތިޔަބޭފުޅުންގެ ބަސްތައް ތަރުތީބާއެކު ރައްކާވާނެ، ދެން ސެކްޝަން އަލުން ފުރިޔަސް އެ ބަސްތައް ބާކީ ހުންނާނެ.</string>
+    <string name="choose_use_app_words">އަލުން އެޕުގެ ބަސްތައް ބޭނުންކުރާ</string>
+    <plurals name="choose_items_under">
+        <item quantity="one">މީގެ ދަށުގައިވާ ހަރަކާތް (%d)، ބައި ބަދަލުކުރަން:</item>
+        <item quantity="other">މީގެ ދަށުގައިވާ ހަރަކާތްތައް (%d)، ބައި ބަދަލުކުރަން:</item>
+    </plurals>
+    <plurals name="choose_sorted_count">
+        <item quantity="one">ތަރުތީބުކުރެވިފައި: %d</item>
+        <item quantity="other">ތަރުތީބުކުރެވިފައި: %d</item>
+    </plurals>
+    <plurals name="choose_ticked">
+        <item quantity="one">%d ފާހަގަކުރެވިފައި.</item>
+        <item quantity="other">%d ފާހަގަކުރެވިފައި.</item>
+    </plurals>
+    <plurals name="choose_ticked_put">
+        <item quantity="one">%1$d، %2$s ގެ ދަށަށް ލެވިއްޖެ.</item>
+        <item quantity="other">%1$d، %2$s ގެ ދަށަށް ލެވިއްޖެ.</item>
+    </plurals>
+    <plurals name="choose_ticked_out">
+        <item quantity="one">%d ދޫކޮށްލެވިއްޖެ.</item>
+        <item quantity="other">%d ދޫކޮށްލެވިއްޖެ.</item>
+    </plurals>
+    <string name="reports_fill_up_to_date">އެޕުން ފުރި ބައި ތަރުތީބާއި ރެކޯޑުތަކާ އެއްގޮތް. ތިޔަބޭފުޅުންގެ އަމިއްލަ ޕެރެގްރާފްތައް އޮތްގޮތަށް ހުންނާނެ.</string>
+    <string name="reports_fill_changed">އެޕުން އޭގެ ބައި ފުރުމަށްފަހު ތަރުތީބު ނުވަތަ ރެކޯޑުތައް ބަދަލުވެއްޖެ. އަޕްޑޭޓުކުރުމުން ބަދަލުވާނީ އެ ބައި އެކަނި؛ ތިޔަބޭފުޅުންގެ އަމިއްލަ ޕެރެގްރާފްތައް ބާކީ ހުންނާނެ.</string>
+    <string name="reports_fill_update">އެޕުން ފުރި ބައި އަޕްޑޭޓުކުރާ</string>
+    <string name="activity_area">ރިޕޯޓުގެ ބައި (ބޭނުންފުޅުނަމަ)</string>
+    <string name="activity_area_none">ނުބުނެ (އަހަރު ނިމުމުން ތަރުތީބުކުރެވޭނެ)</string>
+    <string name="activity_area_new">އާ ބައެއް…</string>
+    <string name="activity_area_name">ބައިގެ ނަން</string>
+    <string name="activity_area_help">އަހަރީ ރިޕޯޓުގައި ކިޔާ ގޮތަށް، މިސާލަކަށް ހޭލުންތެރިކަން ނުވަތަ އެޑްވޮކެސީ.</string>
+    <string name="activity_area_suggested">މި ފަރާތާއެކު ނުވަތަ މި ބާވަތުގެ ކުރީގެ ހަރަކާތްތަކާ އެއްގޮތަށް %1$s ހޮވިއްޖެ. ނޫންނަމަ ބަދަލުކުރައްވާ.</string>
+    <string name="activity_area_setup_heading">އަހަރީ ރިޕޯޓު</string>
+    <string name="activity_area_ask">ހަރަކާތް ލިޔާއިރު ރިޕޯޓުގެ ބައި ސުވާލުކުރާ</string>
+    <string name="activity_area_ask_help">ކޮންމެ ހަރަކާތަކަށް، އެއީ އަހަރީ ރިޕޯޓުގެ ކޮން ބައެއްކަން ދެވިދާނެ (ހުސްކޮށް ބެހެއްޓިދާނެ). އަހަރު ނިމުމުން އެއްފަހަރާ އެ ބައިތަކުގެ ދަށަށް ލެވި، ހަމައެކަނި ބަލާލަން ޖެހޭނެ.</string>
+    <string name="history_detail_area">ރިޕޯޓުގެ ބައި ސުވާލުކުރުން</string>
+    <plurals name="choose_by_area">
+        <item quantity="one">ހަރަކާތް %d، ލިޔުނުއިރު ދިން ބައިގެ ދަށަށް ލާ</item>
+        <item quantity="other">ހަރަކާތް %d، ލިޔުނުއިރު ދިން ބައިތަކުގެ ދަށަށް ލާ</item>
     </plurals>
 </resources>

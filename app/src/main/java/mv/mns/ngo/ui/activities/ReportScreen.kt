@@ -89,7 +89,12 @@ private fun sameKindDraft(group: ReportGroup): String {
     val did = didWord(group.involvement)
     val what = when {
         group.series.isNotBlank() -> pluralStringResource(R.plurals.report_sessions_of, group.activities.size, group.activities.size, group.series)
-        group.activities.size == 1 -> group.first.title.ifBlank { kindName(group.first.kind).lowercase() }
+        // No title: "1 workshop" for a built-in kind; "an activity on accessibility" for the organisation's own kind
+        // (owner's test of 124: "Held accessibility" read badly).
+        group.activities.size == 1 -> group.first.title.ifBlank {
+            if (group.first.kind.startsWith("@")) kindCount(group.first.kind, 1)
+            else stringResource(R.string.report_activity_on, kindName(group.first.kind).lowercase())
+        }
         else -> kindCount(group.first.kind, group.activities.size)
     }
     // Several different activities (not a series): each by its title and date, so the draft says

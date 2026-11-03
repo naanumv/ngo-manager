@@ -29,7 +29,12 @@ data class Activity(
     val series: String = "",
     val notes: String = "",
     /** Answers to the organisation's own questions on the activity form, by field id. */
-    val values: Map<String, Any> = emptyMap()
+    val values: Map<String, Any> = emptyMap(),
+    /**
+     * The annual report's area it belongs to ("Awareness"), when the organisation asks it while recording (Set up
+     * activities, off by default; owner, 2026-11-03); "" when not said: sorted at the year's end as before.
+     */
+    val area: String = ""
 ) {
     companion object {
         const val HELD = "held"
@@ -56,7 +61,11 @@ data class ActivitySettings(
      * first part leads the row, the others follow it. Core parts are in [LIST_PARTS]; the
      * organisation's own questions by their field id.
      */
-    val listParts: List<String> = DEFAULT_LIST_PARTS
+    val listParts: List<String> = DEFAULT_LIST_PARTS,
+    /** Whether "Report area" is asked when recording an activity (the year-end sorting then becomes a short review). */
+    val askArea: Boolean = false,
+    /** Report areas used so far, most recent first: the list grows as new ones are typed. */
+    val areas: List<String> = emptyList()
 ) {
     val allKinds: List<String> get() = READY_KINDS + kinds
 
@@ -64,7 +73,8 @@ data class ActivitySettings(
     fun remembering(activity: Activity): ActivitySettings = copy(
         partners = (activity.partners + partners).distinctBy { it.lowercase() }.take(MAX_REMEMBERED),
         places = (listOf(activity.place).filter { it.isNotBlank() } + places).distinctBy { it.lowercase() }.take(MAX_REMEMBERED),
-        guests = (activity.guests + guests).distinctBy { it.lowercase() }.take(MAX_REMEMBERED)
+        guests = (activity.guests + guests).distinctBy { it.lowercase() }.take(MAX_REMEMBERED),
+        areas = (listOf(activity.area.trim()).filter { it.isNotBlank() } + areas).distinctBy { it.lowercase() }.take(MAX_REMEMBERED)
     )
 
     companion object {
@@ -117,6 +127,16 @@ object ActivityRules {
     fun suggestedPlace(all: List<Activity>, partners: List<String>): String? =
         all.filter { it.place.isNotBlank() && it.partners.any { p -> partners.any { q -> q.equals(p, ignoreCase = true) } } }
             .maxByOrNull { it.date }?.place
+
+    /**
+     * The report area most likely meant for a new activity: the latest one used with the same partner, else with the
+     * same kind. Offered, never forced, like the series.
+     */
+    fun suggestedArea(all: List<Activity>, kind: String, partners: List<String>): String? {
+        val withArea = all.filter { it.area.isNotBlank() }
+        return withArea.filter { it.partners.any { p -> partners.any { q -> q.equals(p, ignoreCase = true) } } }.maxByOrNull { it.date }?.area
+            ?: withArea.filter { kind.isNotEmpty() && it.kind == kind }.maxByOrNull { it.date }?.area
+    }
 
     /** The title of the latest session in [series], for the next session of it. */
     fun suggestedTitle(all: List<Activity>, series: String): String? =
@@ -171,7 +191,8 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             guests = (doc.get("guests") as? List<*>).orEmpty().filterIsInstance<String>(),
             series = doc.getString("series").orEmpty(),
             notes = doc.getString("notes").orEmpty(),
-            values = (doc.get("values") as? Map<String, Any>).orEmpty()
+            values = (doc.get("values") as? Map<String, Any>).orEmpty(),
+            area = doc.getString("area").orEmpty()
         )
     }
 
@@ -193,7 +214,9 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             partners = list("partners"), places = list("places"), guests = list("guests"),
             form = MemberForm(FormFields.fromStored(doc.get("fields"))),
             importOn = doc.getBoolean("importOn") == true,
-            listParts = (doc.get("listParts") as? List<*>)?.filterIsInstance<String>()?.takeIf { it.isNotEmpty() } ?: ActivitySettings.DEFAULT_LIST_PARTS
+            listParts = (doc.get("listParts") as? List<*>)?.filterIsInstance<String>()?.takeIf { it.isNotEmpty() } ?: ActivitySettings.DEFAULT_LIST_PARTS,
+            askArea = doc.getBoolean("askArea") == true,
+            areas = list("areas")
         )
     }
 
@@ -216,11 +239,12 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                 "series" to activity.series.trim(),
                 "notes" to activity.notes.trim(),
                 "values" to activity.values,
+                "area" to activity.area.trim(),
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
             if (after != settings) set(namesDoc(orgId), mapOf(
-                "partners" to after.partners, "places" to after.places, "guests" to after.guests,
+                "partners" to after.partners, "places" to after.places, "guests" to after.guests, "areas" to after.areas,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
             ))
             set(db.collection("organizations/$orgId/auditLog").document(),
@@ -246,14 +270,14 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                     "date" to a.date, "kind" to a.kind, "involvement" to a.involvement, "title" to a.title,
                     "partners" to a.partners, "place" to a.place,
                     "members" to a.members.map { mapOf("id" to it.id, "name" to it.name) }, "memberIds" to a.members.map { it.id },
-                    "guests" to a.guests, "series" to a.series, "notes" to a.notes, "values" to a.values,
+                    "guests" to a.guests, "series" to a.series, "notes" to a.notes, "values" to a.values, "area" to a.area,
                     "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
                 ))
             }
             batch.commit().await()
         }
         db.batch()
-            .set(namesDoc(orgId), mapOf("partners" to names.partners, "places" to names.places, "guests" to names.guests,
+            .set(namesDoc(orgId), mapOf("partners" to names.partners, "places" to names.places, "guests" to names.guests, "areas" to names.areas,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "activities.imported", rows.size.toString()))
             .commit().await()
@@ -277,12 +301,13 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
         db.batch()
             .set(settingsDoc(orgId), mapOf(
                 "kinds" to after.kinds, "fields" to FormFields.toStored(after.form.fields), "importOn" to after.importOn,
-                "listParts" to after.listParts,
+                "listParts" to after.listParts, "askArea" to after.askArea,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
             ))
             .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "activity.kinds", null,
                 MemberForm.changes(before.form.copy(importOn = before.importOn), after.form.copy(importOn = after.importOn)) +
-                    listOfNotNull("@kinds".takeIf { before.kinds != after.kinds }, "@list".takeIf { before.listParts != after.listParts })))
+                    listOfNotNull("@kinds".takeIf { before.kinds != after.kinds }, "@list".takeIf { before.listParts != after.listParts },
+                        "@area".takeIf { before.askArea != after.askArea })))
             .commit().await()
         ActionResult.Done
     }

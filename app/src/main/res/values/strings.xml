@@ -2488,7 +2488,7 @@
     <string name="choose_last_year">Start with last year\'s categories: %1$s</string>
     <string name="choose_new_category">New category</string>
     <string name="choose_categories">Categories</string>
-    <string name="choose_together">Write similar ones as one sentence</string>
+    <string name="choose_together">Write similar ones as one sentence (for every category, unless a category says otherwise)</string>
     <string name="choose_together_help">For example, three workshops in one sentence. When off, each activity is its own line. A series is always one.</string>
     <string name="choose_nothing_under">Nothing under it yet.</string>
     <string name="choose_sort_this">Sort</string>
@@ -2765,5 +2765,62 @@
     <plurals name="finance_place_go">
         <item quantity="one">Put %d payment on its line</item>
         <item quantity="other">Put %d payments on their lines</item>
+    </plurals>
+    <string name="report_activity_on">an activity on %1$s</string>
+    <string name="choose_edit_words">Edit the words</string>
+    <string name="choose_sentence_edited">Your own words.</string>
+    <string name="choose_sentence_changed">Changed since you edited it: open to keep your words or take the new ones.</string>
+    <string name="choose_tick_several">Tick several, then put them under a category</string>
+    <string name="choose_joining_explained">When the section is filled, similar activities under a category are joined into one sentence (unless you turn that off for the category). Sorting itself joins nothing.</string>
+    <string name="choose_together_in">%1$s: write similar ones as one sentence</string>
+    <string name="choose_it_reads">In the report it reads:</string>
+    <string name="choose_merge_into">Put everything under %1$s into</string>
+    <string name="choose_tick_heading">Tick several</string>
+    <string name="choose_tick_intro">Tick the activities that belong together, then choose where they go at the top of the page.</string>
+    <string name="choose_tick_first">Tick at least one first.</string>
+    <string name="choose_put_ticked">Put the ticked ones under</string>
+    <string name="choose_sentence_heading">A sentence under %1$s</string>
+    <string name="choose_sentence_changed_long">The activities in this sentence changed after you edited it. The app now writes: %1$s</string>
+    <string name="choose_keep_mine">Keep my words</string>
+    <string name="choose_take_new">Take the new words</string>
+    <string name="choose_sentence_words">Words in the report</string>
+    <string name="choose_sentence_help">Your words are kept with the sorting, so filling the section again keeps them.</string>
+    <string name="choose_use_app_words">Use the app\'s words again</string>
+    <plurals name="choose_items_under">
+        <item quantity="one">The activity under it (%d), to change its category:</item>
+        <item quantity="other">The activities under it (%d), to change their category:</item>
+    </plurals>
+    <plurals name="choose_sorted_count">
+        <item quantity="one">Already sorted: %d</item>
+        <item quantity="other">Already sorted: %d</item>
+    </plurals>
+    <plurals name="choose_ticked">
+        <item quantity="one">%d ticked.</item>
+        <item quantity="other">%d ticked.</item>
+    </plurals>
+    <plurals name="choose_ticked_put">
+        <item quantity="one">%1$d put under %2$s.</item>
+        <item quantity="other">%1$d put under %2$s.</item>
+    </plurals>
+    <plurals name="choose_ticked_out">
+        <item quantity="one">%d left out.</item>
+        <item quantity="other">%d left out.</item>
+    </plurals>
+    <string name="reports_fill_up_to_date">The part the app filled is up to date with the sorting and records. Your own paragraphs stay as they are.</string>
+    <string name="reports_fill_changed">The sorting or the records changed since the app filled its part. Updating replaces only that part; your own paragraphs stay.</string>
+    <string name="reports_fill_update">Update the part the app filled</string>
+    <string name="activity_area">Report area (if you want)</string>
+    <string name="activity_area_none">Not said (sorted at the year\'s end)</string>
+    <string name="activity_area_new">A new area…</string>
+    <string name="activity_area_name">Name of the area</string>
+    <string name="activity_area_help">As the annual report calls it, for example Awareness or Advocacy.</string>
+    <string name="activity_area_suggested">Chosen as %1$s, like earlier ones with this partner or of this kind. Change it if not.</string>
+    <string name="activity_area_setup_heading">Annual report</string>
+    <string name="activity_area_ask">Ask the report area when recording</string>
+    <string name="activity_area_ask_help">Each activity may be given the area of the annual report it belongs to (it can be left empty). At the year\'s end they are put under those areas in one step and only reviewed.</string>
+    <string name="history_detail_area">asking the report area</string>
+    <plurals name="choose_by_area">
+        <item quantity="one">Put %d activity under the area it was recorded with</item>
+        <item quantity="other">Put %d activities under the areas they were recorded with</item>
     </plurals>
 </resources>

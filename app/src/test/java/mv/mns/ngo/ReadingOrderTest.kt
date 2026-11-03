@@ -289,7 +289,7 @@ class ReadingOrderTest {
     fun annualReportMembersChoices() = assertNoReadingGroups {
         mv.mns.ngo.ui.reports.ChooseMembers("2026", mv.mns.ngo.data.SectionChoices(leftOut = setOf("j:p2")),
             mv.mns.ngo.data.MemberChanges(listOf(mv.mns.ngo.data.ReportMember("p1", "Mariyam Ibrahim", "147"), mv.mns.ngo.data.ReportMember("p2", "Test record")),
-                listOf(mv.mns.ngo.data.ReportMember("p3", "Ali", reason = "@resigned")), 33, "Date joined"),
+                listOf(mv.mns.ngo.data.ReportMember("p3", "Ali", reason = "@resigned")), 33),
             save = { mv.mns.ngo.data.ActionResult.Done }, onBack = {})
     }
 
