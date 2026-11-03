@@ -85,6 +85,9 @@ Working name "NGO Manager"; the final visible name is still open.
 - Contrast at least 4.5:1 in light and dark (palette in ui/theme/Theme.kt).
 - allowBackup stays off (organisation data must not go into phone backups).
 - No permission is added unless a built feature uses it.
+- A feature added, changed or removed is updated everywhere it is mentioned (owner, 2026-11-03): help texts, set-up
+  pages, report sections, history wording, other modules' texts, and this file; nothing may still speak of a removed
+  feature (for example the "date joined question" once Joined on is built in).
 
 ## Firebase (project ngo-manager-9af98, owner's Google account, Spark free plan)
 - Android app mv.mns.ngo registered with the release key's SHA-1 and SHA-256.
@@ -1304,6 +1307,13 @@ Working name "NGO Manager"; the final visible name is still open.
          position, who took it); office holders outside every committee under "Office holders"; a "Choose what goes in"
          for the committee section is not needed once the data is right. The "served until" lines from testing go with
          "Clear test entries" (office holders' past included).
+       - Owner (2026-11-03): the ministry asks only for the executive committee and its changes ("no changes" when none);
+         other NGOs may have several top-level bodies. Practice found (UK charity trustees' report template): the
+         governing body only, each person with their office, and the dates they acted when not the whole year.
+         Proposed: a committee section is about one committee (already possible in Set up the report); a new committee
+         section starts with the top-level committee (asked which when there are several; "every committee" stays a
+         choice); the fill says its members by position order, then "Changes during the year" with dates (left, took
+         over), or "There were no changes to <committee> in <year>." when none.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
