@@ -158,10 +158,17 @@ internal fun BudgetYearPage(year: String, budgets: List<Budget>, all: List<Finan
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_budgets_year_heading, year)) }, rows = rows)
 }
 
-/** One budget: each line with what is planned, spent and left; the moves between lines; its report. */
+/**
+ * One budget: each line with what is planned, spent and left and, under it, the payments on it (each opens the entry,
+ * owner 2026-11-03); the payments on no line; the moves between lines; its report.
+ */
 @Composable
-internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, canManage: Boolean, busy: Boolean, notice: Notice?,
+internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, canManage: Boolean, busy: Boolean, notice: Notice?,
+                        focusId: String?, onEntry: (row: String, entry: String) -> Unit, onPlace: () -> Unit,
                         onChange: () -> Unit, onMove: () -> Unit, onReport: () -> Unit, onMeeting: (() -> Unit)?, onBack: () -> Unit) {
+    val paid = FinanceMath.sorted(all.filter { e -> e.status == FinanceEntry.APPROVED && (e.type == FinanceEntry.OUT || e.type == FinanceEntry.REFUND) &&
+        e.lines.any { it.budget == b.id } })
+    val open = stringResource(R.string.org_open)
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
@@ -180,8 +187,20 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, canManage: Boolean, 
         if (b.lines.isNotEmpty()) {
             add(ClassicRow.Heading("h-lines", pluralStringResource(R.plurals.finance_budget_lines, b.lines.size, b.lines.size)))
             b.lines.forEach { line ->
-                add(ClassicRow.Line(line.id, "${line.name}: " + planWords(b.planned(line.id), FinanceMath.spent(b, line.id, all)) +
+                add(ClassicRow.Heading(line.id, "${line.name}: " + planWords(b.planned(line.id), FinanceMath.spent(b, line.id, all)) +
                     if (line.workedOut) " " + lineWorking(line) else ""))
+                val on = paid.filter { e -> e.lines.any { it.budget == b.id && it.budgetLine == line.id } }
+                if (on.isEmpty()) add(ClassicRow.Line("${line.id}-none", stringResource(R.string.finance_line_no_payments)))
+                on.forEach { e -> "${line.id}/${e.id}".let { row -> add(ClassicRow.Item(row, entrySentence(e, s, withStatus = false), null, open) { onEntry(row, e.id) }) } }
+            }
+            // Payments of the budget on no line (or on a line since removed): listed, and put on their lines in one step.
+            val lineIds = b.lines.map { it.id }.toSet()
+            val loose = paid.filter { e -> e.lines.any { it.budget == b.id && it.budgetLine !in lineIds } }
+            if (loose.isNotEmpty()) {
+                add(ClassicRow.Heading("h-loose", pluralStringResource(R.plurals.finance_budget_no_line, loose.size, loose.size)))
+                loose.forEach { e -> "loose/${e.id}".let { row -> add(ClassicRow.Item(row, entrySentence(e, s, withStatus = false), null, open) { onEntry(row, e.id) }) } }
+                if (canManage && FinanceMath.withoutLine(b, all).isNotEmpty())
+                    add(ClassicRow.Action("place", stringResource(R.string.finance_place_payments), enabled = !busy, onClick = onPlace))
             }
             // The amount passed, not yet given to a line (said, so nobody invents a line to make the totals agree).
             if (b.unallocated > 0) add(ClassicRow.Line("not-given", stringResource(R.string.finance_budget_not_given, Money.shown(b.unallocated))))
@@ -213,7 +232,38 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, canManage: Boolean, 
         }
         add(ClassicRow.Action("back", stringResource(R.string.finance_budgets_back), onClick = onBack))
     }
-    ClassicPage(top = { FinanceHeading(b.name) }, rows = rows)
+    ClassicPage(top = { FinanceHeading(b.name) }, rows = rows, focusId = focusId)
+}
+
+/**
+ * Putting a budget's payments that are on no line on their lines in one step (owner, 2026-11-03: lines added after the
+ * payments were imported): each payment with the line of its kind already chosen, the unclear ones to choose; only the
+ * line changes (amounts, kinds and approvals stay, as the rules check).
+ */
+@Composable
+internal fun PlacePaymentsPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, busy: Boolean, notice: Notice?,
+                               onSave: (List<FinanceEntry>) -> Unit, onCancel: () -> Unit) {
+    val waiting = FinanceMath.withoutLine(b, all)
+    var chosen by remember(b.id) { mutableStateOf(waiting.associate { (e, line) -> e.id to line }) }
+    val placed = waiting.mapNotNull { (e, _) -> chosen[e.id]?.takeIf { it.isNotEmpty() }?.let { FinanceMath.onLine(e, b, it) } }
+    Page(top = { FinanceHeading(stringResource(R.string.finance_place_payments)) }) {
+        notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
+        Text(stringResource(R.string.finance_place_help, b.name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        Section {
+            waiting.forEachIndexed { index, (e, _) ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DropDownChoice(entrySentence(e, s, withStatus = false), listOf("" to stringResource(R.string.finance_import_line_none)) +
+                    b.lines.map { it.id to it.name }, chosen[e.id].orEmpty(), !busy) { chosen = chosen + (e.id to it) }
+            }
+        }
+        val left = waiting.size - placed.size
+        if (left > 0) StatusText(pluralStringResource(R.plurals.finance_place_left, left, left), isError = false, Modifier.padding(horizontal = 4.dp))
+        Button(onClick = { if (placed.isNotEmpty()) onSave(placed) }, enabled = !busy && placed.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(pluralStringResource(R.plurals.finance_place_go, placed.size, placed.size))
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+    }
 }
 
 /** A line as typed: amounts stay text until saved. */
@@ -467,8 +517,8 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
  * its group is not here; its decision is typed instead.
  */
 @Composable
-private fun DecisionPickPage(meetings: List<SharedMeeting>?, selectedMeeting: String, onPick: (SharedMeeting, String) -> Unit,
-                             onNone: () -> Unit, onCancel: () -> Unit) {
+internal fun DecisionPickPage(meetings: List<SharedMeeting>?, selectedMeeting: String, onPick: (SharedMeeting, String) -> Unit,
+                              onNone: () -> Unit, onCancel: () -> Unit, title: String = stringResource(R.string.finance_budget_meeting)) {
     val rows = buildList {
         add(ClassicRow.Line("help", stringResource(R.string.finance_decision_pick_help)))
         add(ClassicRow.Action("none", stringResource(R.string.finance_decision_none), if (selectedMeeting.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED,
@@ -488,7 +538,7 @@ private fun DecisionPickPage(meetings: List<SharedMeeting>?, selectedMeeting: St
         }
         add(ClassicRow.Action("back", stringResource(R.string.cancel), onClick = onCancel))
     }
-    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_budget_meeting)) }, rows = rows)
+    ClassicPage(top = { FinanceHeading(title) }, rows = rows)
 }
 
 /** Moving money from one line of a budget to another, with why (kept with the budget and in the history). */

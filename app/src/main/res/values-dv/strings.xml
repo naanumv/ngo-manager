@@ -2662,7 +2662,7 @@
     <string name="bank_from_label">ފެށޭ ތާރީޚު</string>
     <string name="bank_until_label">ނިމޭ ތާރީޚު</string>
     <string name="bank_decision">ނިންމި ޖަލްސާ</string>
-    <string name="bank_decision_help">ޖަލްސާއާއި ތާރީޚު، މިސާލަކަށް 4 ވަނަ ޖަލްސާ، 11 އޭޕްރީލް 2025.</string>
+    <string name="bank_decision_help">މަތީގައިވާ ބައްދަލުވުމުން ހޮވާ، ނުވަތަ އެ ބައްދަލުވުން އެޕުގައި ނެތްނަމަ ލިޔުއްވާ، މިސާލަކަށް ބައްދަލުވުން 4، 11 އޭޕްރިލް 2025.</string>
     <string name="bank_account">އެކައުންޓް</string>
     <string name="bank_every_account">ހުރިހާ އެކައުންޓެއް</string>
     <string name="bank_dates_wrong">ނިމޭ ތާރީޚު ވަނީ ފެށޭ ތާރީޚުގެ ކުރިން.</string>
@@ -2736,5 +2736,33 @@
     <plurals name="finance_unit_nights">
         <item quantity="one">ރޭ</item>
         <item quantity="other">ރޭ</item>
+    </plurals>
+    <string name="finance_import_line_heading">ކޮން ލައިނެއް؟</string>
+    <string name="finance_import_line_intro">މި ފައިސާ ދެއްކުންތަކަކީ ލައިންތައް ހުރި ބަޖެޓެއްގެ ދެއްކުންތައް، ނަމަވެސް އެއީ ކޮން ލައިނެއްކަން ބާވަތުން ނޭނގެއެވެ. ކޮންމެ ރޯއެއްގެ ދެއްކުން ކިޔާލާފައި، އޭގެ ލައިން ހޮއްވަވާ.</string>
+    <string name="finance_import_line_is_row">ރޯ %1$d، %2$s: ލައިން</string>
+    <string name="finance_import_line_none">މިހާރަށް ލައިނެއް ނޫން</string>
+    <string name="finance_import_over_heading">މި އިމްޕޯޓުން ރޭވި އަދަދަށްވުރެ ފައިބާ ލައިންތައް</string>
+    <string name="finance_import_over_intro">މި ދެއްކުންތަކާއެކު، މި ލައިންތަކުގައި ރޭވި އަދަދަށްވުރެ ގިނައިން ހޭދަވެއެވެ. ކޮންމެ ލައިނެއް އެ ބަޖެޓުގެ އެހެން ލައިނަކުން ފުއްދަވާ، ނުވަތަ ފައިބާ ގޮތަށް ބާއްވާ. ބަދަލުކުރުމެއް ލިޔެވޭނީ ކާކު އަދި ކީއްވެކަމާއެކުގައެވެ.</string>
+    <string name="finance_import_over_intro_view">މި ދެއްކުންތަކާއެކު، މި ލައިންތަކުގައި ރޭވި އަދަދަށްވުރެ ގިނައިން ހޭދަވެއެވެ. ބަޖެޓު ބަލަހައްޓާ މީހަކަށް ފަހުން ލައިންތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރެވޭނެއެވެ.</string>
+    <string name="finance_import_over_line">%1$s، %2$s: %3$s ފައިބާ</string>
+    <string name="finance_import_cover_from">ފުއްދާނީ</string>
+    <string name="finance_import_cover_leave">ފައިބާ ގޮތަށް ބާއްވާ</string>
+    <string name="finance_import_cover_reason">ކުރީގެ ދެއްކުންތައް އިމްޕޯޓުކުރިއިރު ފުއްދައިފި.</string>
+    <string name="finance_line_no_payments">މި ލައިނަށް އަދި ފައިސާ ދައްކާފައެއް ނުވޭ.</string>
+    <string name="finance_place_payments">ފައިސާ ދެއްކުންތައް އެ ލައިންތަކަށް ލާ</string>
+    <string name="finance_place_help">%1$s ގެ މި ފައިސާ ދެއްކުންތައް ވަނީ އެއްވެސް ލައިނެއްގައި ނޫނެވެ. ބާވަތުން ސާފުވާ ދެއްކުންތަކަށް އޭގެ ލައިން ހޮވިފައި ވެއެވެ؛ ބާކީ އޮތް ދެއްކުންތަކަށް ހޮއްވަވާ. ބަދަލުވާނީ ލައިން އެކަނި.</string>
+    <string name="finance_placed">ލައިންތަކަށް ލެވިއްޖެ.</string>
+    <string name="bank_decision_meeting">ބައްދަލުވުމެއްގައި ނިންމި</string>
+    <plurals name="finance_budget_no_line">
+        <item quantity="one">ލައިނެއްގައި ނޫން: ދެއްކުން %d</item>
+        <item quantity="other">ލައިނެއްގައި ނޫން: ދެއްކުން %d</item>
+    </plurals>
+    <plurals name="finance_place_left">
+        <item quantity="one">ލައިން ހޮއްވަވަންދެން ދެއްކުން %d ހުންނާނީ ލައިނެއްގައި ނޫނެވެ.</item>
+        <item quantity="other">ލައިން ހޮއްވަވަންދެން ދެއްކުން %d ހުންނާނީ ލައިނެއްގައި ނޫނެވެ.</item>
+    </plurals>
+    <plurals name="finance_place_go">
+        <item quantity="one">ދެއްކުން %d ލައިނަށް ލާ</item>
+        <item quantity="other">ދެއްކުން %d ލައިންތަކަށް ލާ</item>
     </plurals>
 </resources>

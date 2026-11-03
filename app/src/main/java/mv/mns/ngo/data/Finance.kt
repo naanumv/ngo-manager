@@ -146,7 +146,9 @@ data class FinanceSettings(
  * for ("" every account, as most banks set it for the organisation as a whole).
  */
 data class BankHolder(val id: String, val role: String, val name: String, val member: String = "", val contact: String = "",
-                      val from: String = "", val until: String = "", val decision: String = "", val account: String = "") {
+                      val from: String = "", val until: String = "", val decision: String = "", val account: String = "",
+                      /** The shared meeting whose decision [decision] is, when chosen from one (owner, 2026-11-03); "" when typed. */
+                      val decisionMeeting: String = "") {
     /** In the role on [date] for [accountId]. */
     fun holds(date: String, accountId: String): Boolean =
         (from.isEmpty() || from <= date) && (until.isEmpty() || until >= date) && (account.isEmpty() || account == accountId)
@@ -539,10 +541,47 @@ object FinanceMath {
         if (entry.type != FinanceEntry.OUT && entry.type != FinanceEntry.REFUND) return null
         if (entry.lines.size > MOST_LINES_TO_LINK) return null
         return entry.copy(lines = entry.lines.map { l ->
-            l.copy(purpose = budget.name, budget = budget.id,
-                budgetLine = lineId ?: budget.lines.firstOrNull { it.kind.isNotEmpty() && it.kind == l.kind }?.id.orEmpty())
+            l.copy(purpose = budget.name, budget = budget.id, budgetLine = lineId ?: lineOf(budget, l.kind))
         })
     }
+
+    /**
+     * The line of [budget] a payment of [kind] goes to, the same everywhere (entry form, import, linking): the budget's
+     * only line, or its one line of that kind. "" when it is not clear (several lines of the kind, or none), so it is
+     * asked ("Which line?") and never guessed. Money in takes none: it is raised for the budget, not spent on a line.
+     */
+    fun lineOf(budget: Budget, kind: String, type: String = FinanceEntry.OUT): String = when {
+        type == FinanceEntry.IN || budget.lines.isEmpty() -> ""
+        budget.lines.size == 1 -> budget.lines.first().id
+        else -> budget.lines.filter { it.kind.isNotEmpty() && it.kind == kind }.singleOrNull()?.id.orEmpty()
+    }
+
+    /** A line an import would take over its plan: by how much once [adding] is in the books. */
+    data class OverLine(val budget: Budget, val line: BudgetLine, val over: Long)
+
+    /** Lines that [adding] takes (further) over their plans, counting what [entries] already spent. */
+    fun overLines(budgets: List<Budget>, entries: List<FinanceEntry>, adding: List<FinanceEntry>): List<OverLine> =
+        budgets.flatMap { b ->
+            b.lines.mapNotNull { l ->
+                val added = linesOf(adding) { it.budget == b.id && it.budgetLine == l.id }
+                val over = spent(b, l.id, entries) + added - b.planned(l.id)
+                if (added > 0 && over > 0) OverLine(b, l, over) else null
+            }
+        }
+
+    /**
+     * Payments of [budget] with a part on no line while it has lines (imported before the lines were added, or
+     * unclear): each with the line its kind gives ([lineOf]; "" when it must be chosen).
+     */
+    fun withoutLine(budget: Budget, entries: List<FinanceEntry>): List<Pair<FinanceEntry, String>> =
+        if (budget.lines.isEmpty()) emptyList()
+        else entries.filter { e -> e.status == FinanceEntry.APPROVED && (e.type == FinanceEntry.OUT || e.type == FinanceEntry.REFUND) &&
+            e.lines.size <= MOST_LINES_TO_LINK && e.lines.any { it.budget == budget.id && it.budgetLine.isEmpty() } }
+            .map { e -> e to (e.lines.first { it.budget == budget.id && it.budgetLine.isEmpty() }.let { lineOf(budget, it.kind) }) }
+
+    /** [entry] with its parts of [budget] that have no line put on [lineId]; other parts stay as they are. */
+    fun onLine(entry: FinanceEntry, budget: Budget, lineId: String): FinanceEntry =
+        entry.copy(lines = entry.lines.map { if (it.budget == budget.id && it.budgetLine.isEmpty()) it.copy(budgetLine = lineId) else it })
 
     private fun linesOf(entries: List<FinanceEntry>, belongs: (EntryLine) -> Boolean): Long =
         entries.filter { it.status == FinanceEntry.APPROVED && (it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND) }
@@ -1119,7 +1158,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "fields" to FormFields.toStored(s.questions.fields), "budgetRequired" to s.budgetRequired,
             "bankRolesOn" to s.bankRolesOn, "bankRule" to s.bankRule,
             "bankHolders" to s.bankHolders.map { h -> mapOf("id" to h.id, "role" to h.role, "name" to h.name, "member" to h.member, "contact" to h.contact,
-                "from" to h.from, "until" to h.until, "decision" to h.decision, "account" to h.account) }
+                "from" to h.from, "until" to h.until, "decision" to h.decision, "account" to h.account, "decisionMeeting" to h.decisionMeeting) }
         )
 
         fun readSettings(doc: DocumentSnapshot): FinanceSettings = readSettings(doc.data.orEmpty())
@@ -1146,7 +1185,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 bankRolesOn = d["bankRolesOn"] == true, bankRule = d["bankRule"] as? String ?: "",
                 bankHolders = (d["bankHolders"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { h ->
                     fun t(k: String) = h[k] as? String ?: ""
-                    if (t("id").isEmpty()) null else BankHolder(t("id"), t("role"), t("name"), t("member"), t("contact"), t("from"), t("until"), t("decision"), t("account"))
+                    if (t("id").isEmpty()) null else BankHolder(t("id"), t("role"), t("name"), t("member"), t("contact"), t("from"), t("until"), t("decision"), t("account"), t("decisionMeeting"))
                 }
             )
         }

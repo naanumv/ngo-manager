@@ -307,6 +307,30 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun aBudgetWithItsPaymentsByLine() = assertNoReadingGroups {
+        val b = mv.mns.ngo.data.Budget("b1", "Annual Camp 2026 with a long name that wraps", amount = 22_000_000, lines = listOf(
+            mv.mns.ngo.data.BudgetLine("acc", "Accommodation", "@accommodation", count = 15, times = 10, each = 50000,
+                unit = mv.mns.ngo.data.BudgetLine.ROOMS, timesUnit = mv.mns.ngo.data.BudgetLine.DAYS),
+            mv.mns.ngo.data.BudgetLine("close", "Closing ceremony", amount = 2_000_000)))
+        val paid = listOf(
+            mv.mns.ngo.data.FinanceEntry("e1", mv.mns.ngo.data.FinanceEntry.OUT, "2026-06-16", "main",
+                listOf(mv.mns.ngo.data.EntryLine(522720, "@venue", "", "b1", "acc")), contactName = "A long hotel name that wraps at the largest text size"),
+            mv.mns.ngo.data.FinanceEntry("e2", mv.mns.ngo.data.FinanceEntry.OUT, "2026-06-18", "main",
+                listOf(mv.mns.ngo.data.EntryLine(1900800, "@meals", "", "b1", "")), contactName = "Hotel"))
+        mv.mns.ngo.ui.finance.BudgetPage(b, paid, mv.mns.ngo.data.FinanceSettings(), canManage = true, busy = false, notice = null, focusId = null,
+            onEntry = { _, _ -> }, onPlace = {}, onChange = {}, onMove = {}, onReport = {}, onMeeting = null, onBack = {})
+    }
+
+    @Test
+    fun puttingPaymentsOnTheirLines() = assertNoReadingGroups {
+        val b = mv.mns.ngo.data.Budget("b1", "Annual Camp", lines = listOf(mv.mns.ngo.data.BudgetLine("food", "Meals", "@meals"),
+            mv.mns.ngo.data.BudgetLine("close", "Closing ceremony")))
+        val paid = listOf(mv.mns.ngo.data.FinanceEntry("e2", mv.mns.ngo.data.FinanceEntry.OUT, "2026-06-18", "main",
+            listOf(mv.mns.ngo.data.EntryLine(1900800, "@meals", "", "b1", "")), contactName = "A long hotel name that wraps at the largest text size"))
+        mv.mns.ngo.ui.finance.PlacePaymentsPage(b, paid, mv.mns.ngo.data.FinanceSettings(), busy = false, notice = null, onSave = {}, onCancel = {})
+    }
+
+    @Test
     fun changesWaitingForApproval() = assertNoReadingGroups {
         mv.mns.ngo.ui.members.RequestsScreen(form,
             listOf(Triple(mv.mns.ngo.data.ChangeRequest("r", "p1", "Aminath", "a@b.mv", mapOf("born" to "2000-01-02"), "waiting", null),

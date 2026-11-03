@@ -98,7 +98,9 @@ internal fun BankRolesPage(s: FinanceSettings, busy: Boolean, notice: Notice?, r
  */
 @Composable
 internal fun BankHolderPage(existing: BankHolder?, role: String, s: FinanceSettings, contacts: List<Contact>, members: List<Contact>,
-                            busy: Boolean, onSave: (BankHolder) -> Unit, onRemove: (() -> Unit)?, onCancel: () -> Unit) {
+                            busy: Boolean, onSave: (BankHolder) -> Unit, onRemove: (() -> Unit)?, onCancel: () -> Unit,
+                            /** The meetings shared with everyone, read only while choosing the decision (as budgets do). */
+                            meetings: (@Composable () -> List<mv.mns.ngo.data.SharedMeeting>?)? = null) {
     var chosenRole by rememberSaveable { mutableStateOf(existing?.role ?: role) }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var member by rememberSaveable { mutableStateOf(existing?.member.orEmpty()) }
@@ -107,6 +109,8 @@ internal fun BankHolderPage(existing: BankHolder?, role: String, s: FinanceSetti
     var until by rememberSaveable { mutableStateOf(existing?.until.orEmpty()) }
     var decision by rememberSaveable { mutableStateOf(existing?.decision.orEmpty()) }
     var account by rememberSaveable { mutableStateOf(existing?.account.orEmpty()) }
+    var decisionMeeting by rememberSaveable { mutableStateOf(existing?.decisionMeeting.orEmpty()) }
+    var pickingDecision by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -117,6 +121,18 @@ internal fun BankHolderPage(existing: BankHolder?, role: String, s: FinanceSetti
             onPick = { id -> contacts.firstOrNull { it.id == id }?.let { c -> name = c.name; contact = c.id; member = c.member }; picking = false },
             onNew = { c -> name = c.name; member = c.member; contact = ""; picking = false },
             onNone = { picking = false }, onCancel = { picking = false }, members = members)
+        return
+    }
+    if (pickingDecision && meetings != null) {
+        BackHandler { pickingDecision = false }
+        val chooseWords = stringResource(R.string.finance_decision_words)
+        DecisionPickPage(meetings(), decisionMeeting, title = stringResource(R.string.bank_decision_meeting),
+            onPick = { m, words ->
+                decision = String.format(chooseWords, listOf(m.groupName, m.number).filter { it.isNotBlank() }.joinToString(" "),
+                    mv.mns.ngo.ui.Dates.shown(m.date), words)
+                decisionMeeting = m.id; pickingDecision = false
+            },
+            onNone = { decisionMeeting = ""; pickingDecision = false }, onCancel = { pickingDecision = false })
         return
     }
     val banks = s.openAccounts.filter { !it.cash }
@@ -131,14 +147,18 @@ internal fun BankHolderPage(existing: BankHolder?, role: String, s: FinanceSetti
             DateChoice(stringResource(R.string.bank_until_label), until.ifEmpty { null }, !busy, null) { until = it.orEmpty() }
         }
         Section {
+            // Chosen from the meeting's recorded decision; typed only when that meeting is not in the app.
+            if (meetings != null) ChoiceButton(stringResource(R.string.bank_decision_meeting),
+                if (decisionMeeting.isNotEmpty()) decision else stringResource(R.string.field_not_chosen), !busy, null, Modifier) { pickingDecision = true }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(decision, { decision = it }, stringResource(R.string.bank_decision), enabled = !busy, help = stringResource(R.string.bank_decision_help))
+                TextInput(decision, { decision = it; decisionMeeting = "" }, stringResource(R.string.bank_decision), enabled = !busy, help = stringResource(R.string.bank_decision_help))
             }
             // Most banks set roles for the organisation as a whole; some per account.
             if (banks.size > 1) DropDownChoice(stringResource(R.string.bank_account), listOf("" to stringResource(R.string.bank_every_account)) +
                 banks.map { it.id to it.name }, account, !busy) { account = it }
         }
-        Button(onClick = { onSave(BankHolder(existing?.id ?: BankHolder.newId(), chosenRole, name.trim(), member, contact, from, until, decision.trim(), account)) },
+        Button(onClick = { onSave(BankHolder(existing?.id ?: BankHolder.newId(), chosenRole, name.trim(), member, contact, from, until, decision.trim(), account,
+            decisionMeeting.takeIf { decision.isNotBlank() }.orEmpty())) },
             enabled = !busy && name.isNotBlank() && (from.isEmpty() || until.isEmpty() || from <= until),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
         if (from.isNotEmpty() && until.isNotEmpty() && from > until) StatusText(stringResource(R.string.bank_dates_wrong), isError = true, paragraph)

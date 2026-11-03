@@ -507,12 +507,5 @@ private fun CoverPage(b: Budget, lineId: String, short: Long, spare: Map<String,
     }
 }
 
-/**
- * The budget line a part of [kind] goes to on [budget]: its only line, or the line of that kind.
- * Money in takes none (it is money raised for the budget, not spending against a line).
- */
-private fun lineFor(budget: Budget, kind: String, type: String = ""): String = when {
-    type == FinanceEntry.IN -> ""
-    budget.lines.size == 1 -> budget.lines.first().id
-    else -> budget.lines.firstOrNull { it.kind.isNotEmpty() && it.kind == kind }?.id.orEmpty()
-}
+/** The budget line a part of [kind] goes to on [budget] ([FinanceMath.lineOf], the same as the import and linking). */
+private fun lineFor(budget: Budget, kind: String, type: String = FinanceEntry.OUT): String = FinanceMath.lineOf(budget, kind, type)

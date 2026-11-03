@@ -61,7 +61,9 @@ internal fun FinanceSetupArea(
     onBack: () -> Unit,
     /** Contacts and members, to choose the people in the bank roles from. */
     contacts: List<mv.mns.ngo.data.Contact> = emptyList(),
-    members: List<mv.mns.ngo.data.Contact> = emptyList()
+    members: List<mv.mns.ngo.data.Contact> = emptyList(),
+    /** The meetings shared with everyone, to choose the decision behind a bank role from. */
+    meetings: (@Composable () -> List<mv.mns.ngo.data.SharedMeeting>?)? = null
 ) {
     var part by rememberSaveable { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
@@ -96,7 +98,7 @@ internal fun FinanceSetupArea(
                         questionFocus = h.id; part = BANK
                     },
                     onRemove = existing?.let { e -> { onSave(s.copy(bankHolders = s.bankHolders.filter { it.id != e.id }), ""); questionFocus = null; part = BANK } },
-                    onCancel = back)
+                    onCancel = back, meetings = meetings)
             }
             open == BANK_RULE -> {
                 BackHandler(enabled = !busy) { part = BANK }
@@ -412,7 +414,10 @@ internal fun FinanceImportPage(
     contacts: List<mv.mns.ngo.data.Contact>,
     /** Members of the register (for those who may see the list): a name one member has is linked to them. */
     members: List<mv.mns.ngo.data.Contact> = emptyList(),
-    onImport: (List<mv.mns.ngo.data.FinanceImport.Row>, FinanceAccount?) -> Unit,
+    /** Whether this person may move money between budget lines (a line the import takes over can be covered here). */
+    canBudget: Boolean = false,
+    /** The rows, the account's start from the file, and the moves between lines chosen here: (budget id, move). */
+    onImport: (List<mv.mns.ngo.data.FinanceImport.Row>, FinanceAccount?, List<Pair<String, mv.mns.ngo.data.BudgetMove>>) -> Unit,
     onBack: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -448,10 +453,14 @@ internal fun FinanceImportPage(
     var columnsMatched by remember { mutableStateOf(mapOf<String, String>()) }
     // Shared names answered: who each one is (never guessed), before importing.
     var who by remember { mutableStateOf(mapOf<Int, String>()) }
+    // Payments whose budget line is not clear from the kind: the line chosen for each (never guessed).
+    var lineIs by remember { mutableStateOf(mapOf<Int, String>()) }
+    // Lines the import takes over, covered from another line of the same budget: "budget/line" -> the line it comes from.
+    var coverFrom by remember { mutableStateOf(mapOf<String, String>()) }
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
-            members = members, accounts = s.accounts, columns = cols, whoIs = who, budgetRequired = s.budgetRequired)
+            members = members, accounts = s.accounts, columns = cols, whoIs = who, lineIs = lineIs, budgetRequired = s.budgetRequired)
     }
     val check = checked(matched, columnsMatched)
     // Every old category that matches no kind by name, and every unknown column, still listed once matched.
@@ -594,6 +603,51 @@ internal fun FinanceImportPage(
                     }
                     if (c.unclearNames.isNotEmpty()) StatusText(stringResource(R.string.finance_import_unclear, c.unclearNames.joinToString(", ")), isError = false, paragraph)
                 }
+                // Payments whose line is not clear from their kind: which line each goes to, asked row by row.
+                if (c.whichLine.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.finance_import_line_heading))
+                    Text(stringResource(R.string.finance_import_line_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            c.whichLine.forEach { (line, budgetId) ->
+                                val b = budgets.firstOrNull { it.id == budgetId } ?: return@forEach
+                                val row = c.ready.firstOrNull { it.line == line }?.entry
+                                if (row != null) Text(stringResource(R.string.finance_import_who_row, line, mv.mns.ngo.ui.Dates.shown(row.date),
+                                    "${Money.shown(row.amount)} ${a?.currency.orEmpty()}".trim(), row.note.ifBlank { "-" }),
+                                    style = MaterialTheme.typography.bodyLarge)
+                                DropDownChoice(stringResource(R.string.finance_import_line_is_row, line, b.name),
+                                    listOf("" to stringResource(R.string.finance_import_line_none)) + b.lines.map { it.id to it.name },
+                                    lineIs[line] ?: "", !busy) { chosen -> lineIs = if (chosen.isEmpty()) lineIs - line else lineIs + (line to chosen) }
+                            }
+                        }
+                    }
+                }
+                // Lines this import takes over their plans: said before importing, each coverable from another line.
+                val over = mv.mns.ngo.data.FinanceMath.overLines(budgets, all, c.ready.map { it.entry })
+                if (over.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.finance_import_over_heading))
+                    Text(stringResource(if (canBudget) R.string.finance_import_over_intro else R.string.finance_import_over_intro_view),
+                        style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            over.forEach { o ->
+                                val key = "${o.budget.id}/${o.line.id}"
+                                val words = stringResource(R.string.finance_import_over_line, o.line.name, o.budget.name, Money.shown(o.over))
+                                if (!canBudget) { Text(words, style = MaterialTheme.typography.bodyLarge); return@forEach }
+                                // Lines of the same budget with enough left once this import is in.
+                                val after = all + c.ready.map { it.entry }
+                                val enough = o.budget.lines.filter { l -> l.id != o.line.id &&
+                                    o.budget.planned(l.id) - mv.mns.ngo.data.FinanceMath.spent(o.budget, l.id, after) >= o.over }
+                                DropDownChoice(words + ". " + stringResource(R.string.finance_import_cover_from),
+                                    listOf("" to stringResource(R.string.finance_import_cover_leave)) + enough.map { l ->
+                                        l.id to stringResource(R.string.finance_line_left, l.name,
+                                            Money.shown(o.budget.planned(l.id) - mv.mns.ngo.data.FinanceMath.spent(o.budget, l.id, after))) },
+                                    coverFrom[key]?.takeIf { id -> enough.any { it.id == id } } ?: "", !busy) { chosen ->
+                                    coverFrom = if (chosen.isEmpty()) coverFrom - key else coverFrom + (key to chosen) }
+                            }
+                        }
+                    }
+                }
                 if (unmatched.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.finance_import_categories))
                     Text(stringResource(R.string.finance_import_categories_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
@@ -618,7 +672,14 @@ internal fun FinanceImportPage(
                 }
                 if (c.ready.isNotEmpty()) {
                     Button(onClick = {
-                        onImport(c.ready, c.opening?.takeIf { canSetStart && useOpening }?.let { (amount, day) -> a?.copy(opening = amount, openingDate = day) })
+                        // The covering moves, recorded with the import as moves between lines (who, when and why).
+                        val moves = if (!canBudget) emptyList() else mv.mns.ngo.data.FinanceMath.overLines(budgets, all, c.ready.map { it.entry }).mapNotNull { o ->
+                            coverFrom["${o.budget.id}/${o.line.id}"]?.let { from ->
+                                o.budget.id to mv.mns.ngo.data.BudgetMove(from, o.line.id, o.over, context.getString(R.string.finance_import_cover_reason),
+                                    actorName, mv.mns.ngo.data.Conditions.today())
+                            }
+                        }
+                        onImport(c.ready, c.opening?.takeIf { canSetStart && useOpening }?.let { (amount, day) -> a?.copy(opening = amount, openingDate = day) }, moves)
                     }, enabled = !busy && a != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.finance_import_go, c.ready.size))
                     }

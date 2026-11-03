@@ -2663,7 +2663,7 @@
     <string name="bank_from_label">From</string>
     <string name="bank_until_label">Until</string>
     <string name="bank_decision">Decided at</string>
-    <string name="bank_decision_help">The meeting and its date, for example Meeting 4, 11 April 2025.</string>
+    <string name="bank_decision_help">Chosen from the meeting above, or typed when that meeting is not in the app, for example Meeting 4, 11 April 2025.</string>
     <string name="bank_account">Account</string>
     <string name="bank_every_account">Every account</string>
     <string name="bank_dates_wrong">The end date is before the start date.</string>
@@ -2737,5 +2737,33 @@
     <plurals name="finance_unit_nights">
         <item quantity="one">night</item>
         <item quantity="other">nights</item>
+    </plurals>
+    <string name="finance_import_line_heading">Which line?</string>
+    <string name="finance_import_line_intro">These payments belong to a budget with lines, but their kind does not say which line. For each row, read the payment, then choose its line.</string>
+    <string name="finance_import_line_is_row">Row %1$d, %2$s: line</string>
+    <string name="finance_import_line_none">No line for now</string>
+    <string name="finance_import_over_heading">Lines this import takes over</string>
+    <string name="finance_import_over_intro">With these payments, these lines spend more than planned. Cover each from another line of the same budget, or leave it over. A move is recorded with who and why.</string>
+    <string name="finance_import_over_intro_view">With these payments, these lines spend more than planned. Someone who manages budgets can move money between lines afterwards.</string>
+    <string name="finance_import_over_line">%1$s, %2$s: over by %3$s</string>
+    <string name="finance_import_cover_from">Cover it from</string>
+    <string name="finance_import_cover_leave">Leave it over</string>
+    <string name="finance_import_cover_reason">Covered when importing past payments.</string>
+    <string name="finance_line_no_payments">No payments on this line yet.</string>
+    <string name="finance_place_payments">Put the payments on their lines</string>
+    <string name="finance_place_help">These payments of %1$s are on no line. Each has the line of its kind chosen when that is clear; choose the others. Only the line changes.</string>
+    <string name="finance_placed">Put on their lines.</string>
+    <string name="bank_decision_meeting">Decided at a meeting</string>
+    <plurals name="finance_budget_no_line">
+        <item quantity="one">On no line: %d payment</item>
+        <item quantity="other">On no line: %d payments</item>
+    </plurals>
+    <plurals name="finance_place_left">
+        <item quantity="one">%d payment stays on no line until you choose its line.</item>
+        <item quantity="other">%d payments stay on no line until you choose their lines.</item>
+    </plurals>
+    <plurals name="finance_place_go">
+        <item quantity="one">Put %d payment on its line</item>
+        <item quantity="other">Put %d payments on their lines</item>
     </plurals>
 </resources>

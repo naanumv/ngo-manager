@@ -53,7 +53,12 @@ object FinanceImport {
         /** Line numbers dated before their account's start: they would not count, so they are not imported. */
         val beforeStart: List<Int> = emptyList(),
         /** Where the column names are in the table (0 = the first row), so a fixed row is put back in its place. */
-        val headerAt: Int = 0
+        val headerAt: Int = 0,
+        /**
+         * Payments linked to a budget with lines whose line is not clear from the kind (several or none of it), by line
+         * number -> budget id: asked row by row on the page ("Which line?"), answered or not, so an answer can be changed.
+         */
+        val whichLine: Map<Int, String> = emptyMap()
     )
 
     /** Column names problems point to when the file has no such column (the fix page adds it to the row). */
@@ -140,6 +145,8 @@ object FinanceImport {
         columns: Map<String, String> = emptyMap(),
         /** Rows answered on the page (line number) -> [AS_CONTACT] + id, [AS_MEMBER] + member id, or [NEW_PERSON]. */
         whoIs: Map<Int, String> = emptyMap(),
+        /** Rows answered on the page (line number) -> the budget line chosen ("Which line?"). */
+        lineIs: Map<Int, String> = emptyMap(),
         /**
          * Every payment belongs to a budget (the finance set-up): a payment dated in a year that has budgets and
          * naming none of them is a problem row ("Which budget?"), as on the entry form (owner, 2026-11-02).
@@ -178,6 +185,7 @@ object FinanceImport {
         val duplicates = mutableListOf<Int>()
         val unclear = linkedSetOf<String>()
         val namesakes = linkedMapOf<Int, List<Contact>>()
+        val whichLine = linkedMapOf<Int, String>()
         val newCategories = linkedSetOf<String>()
         var skipped = start
         var opening: Pair<Long, String>? = null
@@ -297,8 +305,14 @@ object FinanceImport {
             }.let { paid -> paid.filter { it.amount == inAmount }.maxByOrNull { it.date } ?: paid.maxByOrNull { it.date } }?.lines?.firstOrNull()
             val line0 = if (reversed != null && linked == null && budgetName.isEmpty())
                 EntryLine(inAmount, reversed.kind, purpose = reversed.purpose, budget = reversed.budget, budgetLine = reversed.budgetLine)
-                else EntryLine(if (type == FinanceEntry.OUT) outAmount else inAmount, ownKind.ifEmpty { reversed?.kind.orEmpty() },
-                    purpose = if (linked == null) budgetName else "", budget = linked?.id.orEmpty())
+                else (ownKind.ifEmpty { reversed?.kind.orEmpty() }).let { k ->
+                    // The line of the kind; when that is not clear, the one chosen on the page (never guessed).
+                    val clear = linked?.let { FinanceMath.lineOf(it, k, type) }.orEmpty()
+                    if (linked != null && type != FinanceEntry.IN && linked.lines.isNotEmpty() && clear.isEmpty()) whichLine[line] = linked.id
+                    val chosen = clear.ifEmpty { lineIs[line]?.takeIf { id -> linked?.lines?.any { it.id == id } == true }.orEmpty() }
+                    EntryLine(if (type == FinanceEntry.OUT) outAmount else inAmount, k,
+                        purpose = if (linked == null) budgetName else "", budget = linked?.id.orEmpty(), budgetLine = chosen)
+                }
             val entry = FinanceEntry(
                 id = "", type = type, date = day, account = paidIn,
                 lines = listOf(line0),
@@ -326,6 +340,6 @@ object FinanceImport {
             }
         }
         return Check(ready, problems, opening, emptyList(), duplicates, unclear.toList(), namesakes, skipped,
-            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start)
+            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start, whichLine)
     }
 }

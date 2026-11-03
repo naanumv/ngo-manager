@@ -63,6 +63,8 @@ private sealed interface Place {
     /** Adding or changing a budget; [extra]: an amount a waiting payment [forEntry] needs added to it. */
     data class BudgetEdit(val id: String?, val extra: Long = 0, val forEntry: String? = null) : Place
     data class Move(val id: String) : Place
+    /** Putting budget [id]'s payments that are on no line on their lines. */
+    data class PlaceLines(val id: String) : Place
     /** Linking the payments [filter] shows to a budget. */
     data class Link(val filter: EntryFilter) : Place
     /** Every budget of [year], with the totals. */
@@ -151,6 +153,17 @@ fun FinanceArea(
     }
     // Where an entry was opened from (a list of entries or an account), so Back returns there.
     var entryFrom by remember { mutableStateOf<Place?>(null) }
+    // The meetings shared with everyone, read only while choosing a decision (a budget's, a bank role's), so opening
+    // a page costs nothing extra.
+    val sharedMeetings: @Composable () -> List<mv.mns.ngo.data.SharedMeeting>? = {
+        var shared by remember { mutableStateOf<List<mv.mns.ngo.data.SharedMeeting>?>(null) }
+        LaunchedEffect(Unit) {
+            mv.mns.ngo.data.MeetingsSource().watchLatestShared(orgId, SHARED_MEETINGS_TO_CHOOSE).collect { answer ->
+                shared = answer.getOrNull() ?: shared ?: emptyList()
+            }
+        }
+        shared
+    }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var returnTo by remember { mutableStateOf<String?>(null) }
@@ -440,7 +453,9 @@ fun FinanceArea(
             BackHandler(enabled = !busy) { go(Place.Budgets) }
             val b = budgets.firstOrNull { it.id == shown.id }
             if (b == null) { LaunchedEffect(Unit) { go(Place.Budgets) }; return }
-            BudgetPage(b, all, canBudget, busy, notice,
+            BudgetPage(b, all, s, canBudget, busy, notice, returnTo,
+                onEntry = { row, id -> returnTo = row; entryFrom = shown; go(Place.Entry(id)) },
+                onPlace = { returnTo = "place"; go(Place.PlaceLines(b.id)) },
                 onChange = { go(Place.BudgetEdit(b.id)) },
                 onMove = { go(Place.Move(b.id)) },
                 onReport = { go(Place.Report(b.id, b.name)) },
@@ -457,16 +472,7 @@ fun FinanceArea(
             BackHandler(enabled = !busy, onBack = back)
             BudgetEditPage(existing, s, busy, notice, myName = myName, extra = shown.extra,
                 programmes = budgets.map { it.programme }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sorted(),
-                meetings = {
-                    // Read only while choosing the decision, so opening a budget costs nothing extra.
-                    var shared by remember { mutableStateOf<List<mv.mns.ngo.data.SharedMeeting>?>(null) }
-                    LaunchedEffect(Unit) {
-                        mv.mns.ngo.data.MeetingsSource().watchLatestShared(orgId, SHARED_MEETINGS_TO_CHOOSE).collect { answer ->
-                            shared = answer.getOrNull() ?: shared ?: emptyList()
-                        }
-                    }
-                    shared
-                },
+                meetings = sharedMeetings,
                 onSave = { b -> run(R.string.finance_saved, { source.saveBudget(orgId, b, actor, if (existing == null) "budget.added" else "budget.changed") }) {
                     // Increased for a waiting payment: back to it, to approve it now.
                     if (shown.forEntry != null) place = Place.Entry(shown.forEntry) else { returnTo = b.id; place = Place.Budget(b.id) }
@@ -481,6 +487,14 @@ fun FinanceArea(
                 onSave = { move -> run(R.string.finance_moved, { source.saveBudget(orgId, b.copy(moves = b.moves + move), actor, "budget.moved") }) {
                     place = Place.Budget(b.id)
                 } },
+                onCancel = { go(Place.Budget(shown.id)) })
+        }
+        is Place.PlaceLines -> {
+            BackHandler(enabled = !busy) { go(Place.Budget(shown.id)) }
+            val b = budgets.firstOrNull { it.id == shown.id }
+            if (b == null) { LaunchedEffect(Unit) { go(Place.Budgets) }; return }
+            PlacePaymentsPage(b, all, s, busy, notice,
+                onSave = { placed -> run(R.string.finance_placed, { source.linkToBudget(orgId, placed, b, actor) }) { place = Place.Budget(b.id) } },
                 onCancel = { go(Place.Budget(shown.id)) })
         }
         is Place.Programme -> {
@@ -529,14 +543,19 @@ fun FinanceArea(
         Place.Import -> {
             BackHandler(enabled = !busy) { go(Place.Home) }
             FinanceImportPage(s, actor.email, myName, busy, notice, canSetStart = canSetUp, all = all, budgets = budgets, contacts = contacts,
-                members = members.map { it.copy(id = it.member) },
-                onImport = { rows, startAccount ->
+                members = members.map { it.copy(id = it.member) }, canBudget = canBudget,
+                onImport = { rows, startAccount, moves ->
                     run(R.string.finance_imported, {
                         // The account's starting balance first, from the file's opening line, then the entries.
                         val started = startAccount?.let { a ->
                             source.saveSettings(orgId, s.copy(accounts = s.accounts.map { if (it.id == a.id) a else it }), actor, a.name)
                         } ?: ActionResult.Done
-                        if (started is ActionResult.Problem) started else source.importEntries(orgId, rows, contacts, actor)
+                        val imported = if (started is ActionResult.Problem) started else source.importEntries(orgId, rows, contacts, actor)
+                        // Then the lines it took over, covered from other lines as chosen on the page.
+                        if (imported is ActionResult.Problem) imported else moves.groupBy({ it.first }, { it.second }).entries.fold(imported) { done, (budgetId, made) ->
+                            val b = budgets.firstOrNull { it.id == budgetId }
+                            if (done is ActionResult.Problem || b == null) done else source.saveBudget(orgId, b.copy(moves = b.moves + made), actor, "budget.moved")
+                        }
                     }) { place = Place.Home }
                 },
                 onBack = { go(Place.Home) })
@@ -652,7 +671,7 @@ fun FinanceArea(
         }
         Place.Setup -> {
             BackHandler(enabled = !busy) { go(Place.Home) }
-            FinanceSetupArea(s, all, busy, notice, contacts = contacts, members = members,
+            FinanceSetupArea(s, all, busy, notice, contacts = contacts, members = members, meetings = sharedMeetings,
                 onSave = { after, change -> run(R.string.access_saved, { source.saveSettings(orgId, after, actor, change) }) {} },
                 onBack = { go(Place.Home) })
         }

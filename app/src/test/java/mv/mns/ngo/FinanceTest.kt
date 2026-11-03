@@ -172,6 +172,80 @@ class FinanceTest {
     }
 
     @Test
+    fun aBudgetLineIsWorkedOutAsAProposalWritesIt_andThePassedAmountStaysApart() {
+        // Annual Camp 2026: 15 rooms x 10 days x 500; 30 people x 10 days x 300; passed 220,000, the lines plan 218,400.
+        val rooms = BudgetLine("acc", "Accommodation", "@accommodation", count = 15, times = 10, each = 50000, unit = BudgetLine.ROOMS, timesUnit = BudgetLine.DAYS)
+        val meals = BudgetLine("food", "Meals", "@meals", count = 30, times = 10, each = 30000, unit = BudgetLine.PEOPLE, timesUnit = BudgetLine.DAYS)
+        val travel = BudgetLine("travel", "Travel", "@travel", amount = 1_340_000)
+        val closing = BudgetLine("close", "Closing ceremony", amount = 2_000_000)
+        // Bought once: how many times left empty counts once ("8 tickets x 3,380").
+        val tickets = BudgetLine("t", "Tickets", "@travel", count = 8, each = 338000, unit = "tickets")
+        assertEquals(7_500_000L, rooms.planned)
+        assertEquals(2_704_000L, tickets.planned)
+        val camp = Budget("b1", "Annual Camp", amount = 22_000_000, lines = listOf(travel, rooms, meals, closing))
+        assertEquals(21_840_000L, camp.allocated)
+        assertEquals(22_000_000L, camp.total)
+        assertEquals(160_000L, camp.unallocated)
+        // Without an amount passed, the lines are the plan.
+        assertEquals(21_840_000L, camp.copy(amount = 0).total)
+        assertEquals(0L, camp.copy(amount = 0).unallocated)
+        assertEquals(camp, FinanceSource.readBudget("b1", FinanceSource.writeBudget(camp)))
+        // Lines saved before (people x days x each) read the same.
+        val old = FinanceSource.readBudget("b2", mapOf("name" to "Old", "lines" to listOf(mapOf("id" to "f", "name" to "Food", "people" to 20L, "days" to 4L, "each" to 25000L))))
+        assertEquals(2_000_000L, old.lines.single().planned)
+        assertEquals(BudgetLine.PEOPLE, old.lines.single().unit)
+    }
+
+    @Test
+    fun aPaymentGoesToItsLineOnlyWhenThatIsClear() {
+        val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Meals", "@meals"), BudgetLine("dinner", "Closing dinner", "@meals"),
+            BudgetLine("travel", "Travel", "@travel")))
+        assertEquals("travel", FinanceMath.lineOf(camp, "@travel"))
+        // Two lines of the kind, or none: asked, never guessed.
+        assertEquals("", FinanceMath.lineOf(camp, "@meals"))
+        assertEquals("", FinanceMath.lineOf(camp, "@venue"))
+        // Money in is raised for the budget, not spent on a line; a budget of one line takes everything there.
+        assertEquals("", FinanceMath.lineOf(camp, "@travel", FinanceEntry.IN))
+        assertEquals("only", FinanceMath.lineOf(Budget("b2", "One", lines = listOf(BudgetLine("only", "All"))), "@venue"))
+    }
+
+    @Test
+    fun anImportPutsPaymentsOnTheirLines_asksWhichLine_andSaysWhatGoesOver() {
+        val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Meals", "@meals", amount = 100000), BudgetLine("dinner", "Closing dinner", "@meals", amount = 50000),
+            BudgetLine("travel", "Travel", "@travel", amount = 10000)))
+        val table = listOf(
+            listOf("Date", "Contact", "Category", "Cash out", "Budget"),
+            listOf("05/01/2026", "Taxi", "Travel", "150", "Camp"),
+            listOf("06/01/2026", "Cafe", "Food", "300", "Camp"))
+        fun check(lineIs: Map<Int, String> = emptyMap()) = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            budgets = listOf(camp), lineIs = lineIs)
+        val first = check()
+        assertEquals("travel", first.ready[0].entry.lines[0].budgetLine)
+        assertEquals("", first.ready[1].entry.lines[0].budgetLine)
+        assertEquals(mapOf(3 to "b1"), first.whichLine)
+        // Answered on the page: on that line, and still asked so the answer can be changed.
+        val answered = check(mapOf(3 to "dinner"))
+        assertEquals("dinner", answered.ready[1].entry.lines[0].budgetLine)
+        assertEquals(mapOf(3 to "b1"), answered.whichLine)
+        // Travel planned 100.00, the taxi 150.00: over by 50.00 with this import.
+        val over = FinanceMath.overLines(listOf(camp), emptyList(), answered.ready.map { it.entry })
+        assertEquals(listOf("travel" to 5000L), over.map { it.line.id to it.over })
+    }
+
+    @Test
+    fun paymentsOnNoLineArePutOnTheirLinesInOneStep() {
+        val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Meals", "@meals"), BudgetLine("travel", "Travel", "@travel")))
+        val taxi = FinanceEntry("1", FinanceEntry.OUT, "2026-06-01", "main", listOf(EntryLine(15000, "@travel", "Camp", "b1", "")))
+        val hall = FinanceEntry("2", FinanceEntry.OUT, "2026-06-02", "main", listOf(EntryLine(50000, "@venue", "Camp", "b1", "")))
+        val placed = FinanceEntry("3", FinanceEntry.OUT, "2026-06-03", "main", listOf(EntryLine(9000, "@meals", "Camp", "b1", "food")))
+        val waiting = FinanceMath.withoutLine(camp, listOf(taxi, hall, placed))
+        assertEquals(listOf("1" to "travel", "2" to ""), waiting.map { it.first.id to it.second })
+        val moved = FinanceMath.onLine(hall, camp, "food")
+        assertEquals("food", moved.lines.single().budgetLine)
+        assertEquals(hall.lines.single().amount, moved.lines.single().amount)
+    }
+
+    @Test
     fun aBudgetCanBeOneTotal_withQuartersAndTheMeetingThatApprovedIt() {
         // Running costs: one amount set aside, no lines (owner, 2026-11-01).
         val running = Budget("b2", "Running costs 2026", Budget.ANNUAL, from = "2026-01-01", amount = 6_000_000,
