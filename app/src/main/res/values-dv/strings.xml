@@ -2873,4 +2873,8 @@
         <item quantity="one">ކުރީގެ ފަރާތް %d</item>
         <item quantity="other">ކުރީގެ ފަރާތް %d</item>
     </plurals>
+    <plurals name="finance_budget_payments">
+        <item quantity="one">ފައިސާ ދެއްކުން: %d</item>
+        <item quantity="other">ފައިސާ ދެއްކުން: %d</item>
+    </plurals>
 </resources>

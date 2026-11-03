@@ -2874,4 +2874,8 @@
         <item quantity="one">%d earlier holder</item>
         <item quantity="other">%d earlier holders</item>
     </plurals>
+    <plurals name="finance_budget_payments">
+        <item quantity="one">Payments: %d</item>
+        <item quantity="other">Payments: %d</item>
+    </plurals>
 </resources>

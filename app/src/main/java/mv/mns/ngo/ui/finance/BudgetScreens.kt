@@ -208,6 +208,11 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, 
             val unlined = spentAll - b.lines.sumOf { FinanceMath.spent(b, it.id, all) }
             if (unlined != 0L) add(ClassicRow.Line("unlined", stringResource(R.string.finance_budget_unlined, Money.shown(unlined))))
         }
+        // A budget of one total: its payments, each opening the entry (as lines list theirs).
+        if (b.lines.isEmpty() && paid.isNotEmpty()) {
+            add(ClassicRow.Heading("h-paid", pluralStringResource(R.plurals.finance_budget_payments, paid.size, paid.size)))
+            paid.forEach { e -> "paid/${e.id}".let { row -> add(ClassicRow.Item(row, entrySentence(e, s, withStatus = false), null, open) { onEntry(row, e.id) }) } }
+        }
         if (b.changes.isNotEmpty()) {
             add(ClassicRow.Heading("h-changes", stringResource(R.string.finance_budget_changes)))
             b.changes.forEachIndexed { index, c ->
