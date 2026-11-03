@@ -1290,6 +1290,20 @@ Working name "NGO Manager"; the final visible name is still open.
        - Decided (owner, 2026-11-03): only the numbering fix, in the next build. Past meetings are recorded by hand with
          Record a meeting; their minutes come from the group's template like any meeting's. No quick mode, import or
          audio feature for now.
+     Noted from the owner's test of 124 (2026-11-03), the committee section of the annual report:
+       - Bug: a group whose seats are organisation positions (Group.orgPositions, BVISM's Hingaa committee) says "nobody
+         yet": committeeLines lists only Group.people and ignores Group.byPosition(holders). The same people then appear
+         only under "Office holders", so the committee is said twice in two ways.
+       - Bug: office holders are listed in the order they were saved, not by the organisation's positions (Raees came
+         sixth). Order by the positions list, then name.
+       - Bug: a holder not linked to a member is shown by email ("Raees, ium005969@..."); the report must never show an
+         email: their name from People with access, else "not in the members register" to fix. Two holders of a position
+         meant for one person (two Raees) should be pointed out before filling.
+       - Position names with two spaces ("Hingaa  secretary"): spaces tidied when saving a position.
+       - Proposed: one list per committee, its seats by position order, then "Changes during the year" (who left a
+         position, who took it); office holders outside every committee under "Office holders"; a "Choose what goes in"
+         for the committee section is not needed once the data is right. The "served until" lines from testing go with
+         "Clear test entries" (office holders' past included).
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
