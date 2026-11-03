@@ -2397,7 +2397,6 @@
         <item quantity="one">%d section</item>
         <item quantity="other">%d sections</item>
     </plurals>
-    <string name="reports_fill_served_until">Served until %1$s: %2$s</string>
     <string name="reports_fill_nobody">nobody yet</string>
     <plurals name="reports_fill_group_meetings">
         <item quantity="one">%1$s: %2$d meeting.</item>
@@ -2694,4 +2693,10 @@
     <string name="member_joined_on_is">Joined on %1$s.</string>
     <string name="member_left_on_is">Left on %1$s.</string>
     <string name="choose_members_from_dates">Joining and leaving are taken from each member\'s Joined on and Left on dates.</string>
+    <string name="reports_fill_no_changes">There were no changes to the %1$s in %2$s.</string>
+    <string name="reports_fill_changes_heading">Changes during the year:</string>
+    <string name="reports_fill_served_as_until">%1$s served as %2$s until %3$s.</string>
+    <string name="reports_fill_took_over">%1$s took over on %2$s.</string>
+    <string name="reports_committee_not_linked">Before filling: these positions are held by someone not in the members register, so they are left out: %1$s. Link them to a member in People with access.</string>
+    <string name="reports_committee_shared">Before filling: these positions that chair meetings are held by more than one person: %1$s. Check People with access.</string>
 </resources>

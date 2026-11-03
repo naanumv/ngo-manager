@@ -163,8 +163,10 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             BackHandler(enabled = !busy) { leave() }
             val inYear = fill.activities?.filter { it.date.startsWith(r.year) }
             val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)
+            val reportContext = LocalContext.current
             SectionPage(r, s, canEdit, busy, notice, fillFor(s, r.year, r.choices(s.id), membership, fill, read),
                 draft = drafts[draftKey], onDraft = { drafts = drafts + (draftKey to it) },
+                warning = (read as? SectionRead.Committee)?.let { committeeWarning(reportContext, it.year) },
                 choose = if (canEdit) chooseSummary(s, r.choices(s.id), inYear, read, membership) else null,
                 focusChoose = backFromChoose,
                 onChoose = { backFromChoose = false; go(Place.Choose(r.year, s.id)) },
@@ -362,7 +364,9 @@ private fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retur
 @Composable
 private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, busy: Boolean, notice: Notice?, filled: Filled,
                         draft: String?, onDraft: (String) -> Unit, choose: String?, focusChoose: Boolean, onChoose: () -> Unit,
-                        onSave: (String, Boolean) -> Unit, onBack: () -> Unit) {
+                        onSave: (String, Boolean) -> Unit, onBack: () -> Unit,
+                        /** Something to put right before filling (a position held by someone not in the register). */
+                        warning: String? = null) {
     var text by rememberSaveable(s.id) { mutableStateOf(draft ?: r.text(s.id)) }
     var done by rememberSaveable(s.id) { mutableStateOf(s.id in r.done) }
     var filledNow by remember(s.id) { mutableStateOf(false) }
@@ -381,6 +385,7 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
         if (!canEdit) {
             Text(text.ifBlank { stringResource(R.string.reports_not_written) }, style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         } else {
+            warning?.let { StatusText(it, isError = true, paragraph) }
             if (choose != null) {
                 Text(choose, style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
                 Button(onClick = onChoose, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRequester(chooseFocus)) {
@@ -555,6 +560,9 @@ private fun SectionFormatPage(existing: ReportSection?, groups: List<mv.mns.ngo.
                               onSave: (ReportSection) -> Unit, onRemove: (() -> Unit)?, onCancel: () -> Unit) {
     var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
     var group by rememberSaveable { mutableStateOf(existing?.group.orEmpty()) }
+    // A new committee section is about the one top-level committee, when there is just one (the governing body,
+    // as annual reports list); "every committee" stays a choice, and with several the person chooses.
+    var groupChosen by rememberSaveable { mutableStateOf(existing != null) }
     var registration by rememberSaveable { mutableStateOf(existing?.registration.orEmpty()) }
     var registeredOn by rememberSaveable { mutableStateOf(existing?.registeredOn.orEmpty()) }
     var kind by rememberSaveable { mutableStateOf(existing?.kind ?: ReportKind.WRITTEN) }
@@ -573,10 +581,12 @@ private fun SectionFormatPage(existing: ReportSection?, groups: List<mv.mns.ngo.
             DropDownChoice(stringResource(R.string.reports_section_kind), ReportKind.ALL.map { it to reportKindName(it) }, kind, !busy) { kind = it }
             if (kind == ReportKind.MEETINGS || kind == ReportKind.COMMITTEE) {
                 // A group no longer listed (closed) is kept as chosen.
+                val top = groups.filter { it.parent == null }
+                if (!groupChosen && kind == ReportKind.COMMITTEE && top.size == 1) LaunchedEffect(Unit) { group = top.single().id; groupChosen = true }
                 DropDownChoice(stringResource(R.string.reports_section_group),
                     listOf("" to stringResource(R.string.reports_section_group_all)) + groups.map { it.id to it.name } +
                         (if (group.isNotEmpty() && groups.none { it.id == group }) listOf(group to stringResource(R.string.reports_section_group_closed)) else emptyList()),
-                    group, !busy) { group = it }
+                    group, !busy) { group = it; groupChosen = true }
             }
             if (kind == ReportKind.ORGANISATION) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -672,8 +682,8 @@ private fun rememberFillData(membership: Membership): FillData {
 @Composable
 private fun fillFor(s: ReportSection, year: String, choices: mv.mns.ngo.data.SectionChoices, membership: Membership, d: FillData, read: SectionRead): Filled = when (s.kind) {
     // Read once when the section opens (meetings, members, committees, approval).
-    ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL -> readFill(read, choices)
-    ReportKind.MEMBERS -> if (!membership.can(Permission.ViewPeople.id)) Filled.NotAllowed(R.string.perm_people_view_title) else readFill(read, choices)
+    ReportKind.MEETINGS, ReportKind.COMMITTEE, ReportKind.APPROVAL -> readFill(read, choices, year)
+    ReportKind.MEMBERS -> if (!membership.can(Permission.ViewPeople.id)) Filled.NotAllowed(R.string.perm_people_view_title) else readFill(read, choices, year)
     ReportKind.ORGANISATION -> {
         val name = membership.name.orEmpty()
         Filled.Ready(listOfNotNull(
@@ -745,6 +755,7 @@ internal sealed interface SectionRead {
     data object Failed : SectionRead
     data class Meetings(val years: List<mv.mns.ngo.data.YearMeetings>) : SectionRead
     data class Members(val changes: mv.mns.ngo.data.MemberChanges) : SectionRead
+    data class Committee(val year: mv.mns.ngo.data.CommitteeYear) : SectionRead
     data class Lines(val lines: List<String>) : SectionRead
 }
 
@@ -768,8 +779,10 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
             when (s.kind) {
                 ReportKind.MEETINGS -> SectionRead.Meetings(about(source.meetings(orgId, year)) { it.group.id })
                 // Office holders of the organisation belong to the section about all committees only.
-                ReportKind.COMMITTEE -> SectionRead.Lines((if (s.group.isEmpty()) holderLines(context, holders(), year) else emptyList()) +
-                    committeeLines(context, about(source.groups(orgId)) { it.id }, year))
+                ReportKind.COMMITTEE -> {
+                    val positions = runCatching { mv.mns.ngo.data.PositionsSource().watchList(orgId).first().getOrThrow() }.getOrDefault(emptyList())
+                    SectionRead.Committee(mv.mns.ngo.data.CommitteeYears.of(year, source.groups(orgId), holders(), positions, s.group))
+                }
                 ReportKind.MEMBERS -> SectionRead.Members(people.changes(orgId, year))
                 ReportKind.APPROVAL -> SectionRead.Lines(approvalLines(context,
                     (source.meetings(orgId, year) + source.meetings(orgId, (year.toInt() + 1).toString())).flatMap { it.meetings }, year, holders()))
@@ -782,7 +795,7 @@ private fun sectionRead(s: ReportSection, year: String, orgId: String, canPeople
 
 /** The words from what was read, with the section's choices. */
 @Composable
-private fun readFill(read: SectionRead, choices: mv.mns.ngo.data.SectionChoices): Filled {
+private fun readFill(read: SectionRead, choices: mv.mns.ngo.data.SectionChoices, year: String): Filled {
     val context = LocalContext.current
     return when (read) {
         SectionRead.Loading -> Filled.Loading
@@ -790,6 +803,7 @@ private fun readFill(read: SectionRead, choices: mv.mns.ngo.data.SectionChoices)
         SectionRead.Failed -> Filled.Ready(emptyList())
         is SectionRead.Meetings -> Filled.Ready(meetingLines(context, read.years, choices))
         is SectionRead.Members -> Filled.Ready(memberLines(context, read.changes, choices))
+        is SectionRead.Committee -> Filled.Ready(committeeWords(context, read.year, year))
         is SectionRead.Lines -> Filled.Ready(read.lines)
     }
 }
@@ -838,23 +852,39 @@ private fun votes(context: android.content.Context, d: mv.mns.ngo.data.Decision)
     if (d.how == mv.mns.ngo.data.Decision.BY_VOTE) " " + context.getString(R.string.reports_fill_votes, d.inFavour, d.against, d.abstained) else ""
 
 /**
- * Each committee or team open in [year]: its name, then one numbered line per person ("1. President,
- * Aminath Ali"), then who left during the year ("Served until 3 Mar 2026: Ali (Treasurer)").
+ * The committee section (owner, 2026-11-03): each committee with its seats in the organisation's positions order
+ * ("1. Raees, Hussain Shareef"), then its changes during the year with their dates, or one line saying there were
+ * none; office holders in no committee after (only when the section is about every committee).
  */
-internal fun committeeLines(context: android.content.Context, groups: List<mv.mns.ngo.data.Group>, year: String): List<String> =
-    groups.filter { !it.closed || it.past.any { p -> p.to.startsWith(year) } }.sortedBy { it.name.lowercase() }.flatMap { g ->
-        fun positionName(id: String?) = g.positions.firstOrNull { it.id == id }?.name ?: id?.takeIf { it.isNotBlank() }
-        val now = g.people.sortedBy { if (it.position.isNullOrBlank()) 1 else 0 }
-        buildList {
-            add(g.name + ":")
-            if (now.isEmpty()) add(context.getString(R.string.reports_fill_nobody))
-            now.forEachIndexed { i, p -> add("${i + 1}. " + (positionName(p.position)?.let { "$it, ${p.name}" } ?: p.name)) }
-            g.past.filter { it.to.startsWith(year) }.forEach { p ->
-                add("• " + context.getString(R.string.reports_fill_served_until, Dates.shown(p.to), positionName(p.position)?.let { "${p.name} ($it)" } ?: p.name))
+internal fun committeeWords(context: android.content.Context, cy: mv.mns.ngo.data.CommitteeYear, year: String): List<String> = buildList {
+    fun seatLine(i: Int, seat: mv.mns.ngo.data.CommitteeSeat) = "${i + 1}. " + if (seat.position.isBlank()) seat.name else "${seat.position}, ${seat.name}"
+    cy.blocks.forEach { b ->
+        add(b.name + ":")
+        if (b.seats.isEmpty()) add(context.getString(R.string.reports_fill_nobody))
+        b.seats.forEachIndexed { i, seat -> add(seatLine(i, seat)) }
+        add("")
+        if (b.changes.isEmpty()) add(context.getString(R.string.reports_fill_no_changes, b.name, year))
+        else {
+            add(context.getString(R.string.reports_fill_changes_heading))
+            b.changes.forEach { c ->
+                add("• " + context.getString(R.string.reports_fill_served_as_until, c.name, c.position, Dates.shown(c.until)) +
+                    if (c.by.isNotBlank()) " " + context.getString(R.string.reports_fill_took_over, c.by, Dates.shown(c.from.ifBlank { c.until })) else "")
             }
-            add("")
         }
+        add("")
     }
+    if (cy.others.isNotEmpty()) {
+        add(context.getString(R.string.reports_fill_office_holders))
+        cy.others.forEachIndexed { i, seat -> add(seatLine(i, seat)) }
+        add("")
+    }
+}
+
+/** What needs putting right before the committee section is filled; null when nothing. */
+internal fun committeeWarning(context: android.content.Context, cy: mv.mns.ngo.data.CommitteeYear): String? = listOfNotNull(
+    cy.notLinked.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.reports_committee_not_linked, it.joinToString(", ")) },
+    cy.shared.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.reports_committee_shared, it.joinToString(", ")) }
+).joinToString(" ").ifBlank { null }
 
 /**
  * Who joined and who left during the year, and the members now. With member numbers, each list is a
@@ -890,15 +920,6 @@ private fun reasonWords(context: android.content.Context, reason: String): Strin
     else -> reason
 }
 
-/** The organisation's office holders now, one numbered line each ("1. President, Aminath Ali"), and who left a position during the year. */
-internal fun holderLines(context: android.content.Context, h: mv.mns.ngo.data.OfficeHolders?, year: String): List<String> {
-    if (h == null || (h.now.isEmpty() && h.past.none { it.to.startsWith(year) })) return emptyList()
-    return listOf(context.getString(R.string.reports_fill_office_holders)) +
-        h.now.mapIndexed { i, it -> "${i + 1}. ${it.position}, ${it.name}" } +
-        h.past.filter { it.to.startsWith(year) }.map { p -> "• " + context.getString(R.string.reports_fill_served_until, Dates.shown(p.to), "${p.name} (${p.position})") } +
-        ""
-}
-
 /**
  * Approval: the annual general meeting after the year that approves the report (or a line to complete
  * after it), a table to sign for each office holder, and "Prepared by" and "Checked by" to sign.
@@ -912,7 +933,8 @@ internal fun approvalLines(context: android.content.Context, meetings: List<mv.m
         if (!h?.now.isNullOrEmpty()) {
             add("")
             add("${s(R.string.reports_fill_position)} | ${s(R.string.reports_fill_name)} | ${s(R.string.reports_fill_signature)}")
-            h!!.now.forEach { add("${it.position} | ${it.name} | ") }
+            // Never an email for a name: holders not in the members register are left for the committee to write in.
+            h!!.now.filter { !it.name.contains('@') }.forEach { add("${it.position} | ${it.name} | ") }
         }
         add("")
         add("${s(R.string.reports_fill_prepared)} | ${s(R.string.reports_fill_checked)}")

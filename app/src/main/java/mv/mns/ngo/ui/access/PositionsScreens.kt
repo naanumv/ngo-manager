@@ -137,7 +137,8 @@ fun PositionEditScreen(
             else -> null
         }
         if (nameError != null) nameFocus.request()
-        else onSave(Position(existing?.id ?: Position.newId(), name.trim(), Permission.withIncluded(chosen), chairs, plans))
+        // Spaces tidied ("Hingaa  secretary" typed with two), so the name reads cleanly in letters and reports.
+        else onSave(Position(existing?.id ?: Position.newId(), name.trim().replace(Regex("\\s+"), " "), Permission.withIncluded(chosen), chairs, plans))
     }
 
     Page {

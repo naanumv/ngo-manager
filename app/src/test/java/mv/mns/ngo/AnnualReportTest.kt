@@ -209,4 +209,29 @@ class AnnualReportTest {
         assertEquals(listOf("Awareness", "T-shirts"), byProgramme.spending.map { it.title })
         assertEquals(byKind.spent, byProgramme.spent)
     }
+
+    @Test
+    fun aCommitteeOfPositionsListsItsHoldersInOrderWithChanges() {
+        val raees = mv.mns.ngo.data.Position("raees", "Raees", emptyList(), chairsMeetings = true)
+        val naibu = mv.mns.ngo.data.Position("naibu", "Naibu raees", emptyList())
+        val member = mv.mns.ngo.data.Position("ithuru", "Ithuru membaru", emptyList())
+        val positions = listOf(raees, naibu, member)
+        val board = mv.mns.ngo.data.Group("g1", "Hingaa committee", orgPositions = listOf("raees", "naibu", "ithuru"))
+        val holders = mv.mns.ngo.data.OfficeHolders(
+            now = listOf(mv.mns.ngo.data.OfficeHolder("m@x", "ithuru", "Ithuru membaru", "Moosa Dawood"),
+                mv.mns.ngo.data.OfficeHolder("a@x", "naibu", "Naibu raees", "Ali Sameem", since = "2026-11-02"),
+                mv.mns.ngo.data.OfficeHolder("h@x", "raees", "Raees", "Hussain Shareef"),
+                mv.mns.ngo.data.OfficeHolder("ium@x.mv", "raees", "Raees", "ium@x.mv")),
+            past = listOf(mv.mns.ngo.data.PastHolder("n@x", "naibu", "Naibu raees", "Mohamed Ali Saeed", null, "2026-01-01", "2026-11-01")))
+        val cy = mv.mns.ngo.data.CommitteeYears.of("2026", listOf(board), holders, positions, "g1")
+        val b = cy.blocks.single()
+        assertEquals(listOf("Raees" to "Hussain Shareef", "Naibu raees" to "Ali Sameem", "Ithuru membaru" to "Moosa Dawood"), b.seats.map { it.position to it.name })
+        assertEquals(listOf(mv.mns.ngo.data.CommitteeChange("Naibu raees", "Mohamed Ali Saeed", "2026-11-01", "Ali Sameem", "2026-11-02")), b.changes)
+        // Never an email in the words; said before filling instead, with a chair position held twice.
+        assertEquals(listOf("Raees"), cy.notLinked)
+        assertEquals(listOf("Raees"), cy.shared)
+        assertTrue(cy.others.isEmpty())
+        // Another year: no changes.
+        assertTrue(mv.mns.ngo.data.CommitteeYears.of("2025", listOf(board), holders, positions, "g1").blocks.single().changes.isEmpty())
+    }
 }

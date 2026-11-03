@@ -390,3 +390,60 @@ class ReportPeopleSource(private val people: PeopleSource = PeopleSource(), priv
 
     suspend fun officeHolders(orgId: String): OfficeHolders = holders.watchAll(orgId).first().getOrThrow()
 }
+
+/** One seat in a committee as the report says it: the position ("" none) and who holds it. */
+data class CommitteeSeat(val position: String, val name: String)
+
+/** A change during the year: someone who stopped holding a position ([until]), and who took it over ([by], [from]). */
+data class CommitteeChange(val position: String, val name: String, val until: String, val by: String = "", val from: String = "")
+
+/** A committee as the report says it: its seats in the organisation's order, and the changes during the year. */
+data class CommitteeBlock(val id: String, val name: String, val seats: List<CommitteeSeat>, val changes: List<CommitteeChange>)
+
+/**
+ * What the committee section says (owner, 2026-11-03; as trustees' reports list the governing body, each person
+ * with their office, and the dates of those who served part of the year): [blocks], one per committee; [others],
+ * office holders in no committee (only when the section is about every committee); [notLinked], positions held by
+ * someone not in the members register (never shown by email: said before filling, to be put right); [shared],
+ * positions that usually chair meetings yet are held by several people.
+ */
+data class CommitteeYear(val blocks: List<CommitteeBlock>, val others: List<CommitteeSeat>, val notLinked: List<String>, val shared: List<String>)
+
+object CommitteeYears {
+    fun of(year: String, groups: List<Group>, holders: OfficeHolders?, positions: List<Position>, about: String): CommitteeYear {
+        val h = holders ?: OfficeHolders()
+        val rank = positions.mapIndexed { i, p -> p.id to i }.toMap()
+        fun known(name: String) = !name.contains('@')
+        fun inYear(date: String) = date.startsWith(year)
+        val open = groups.filter { !it.closed || it.past.any { p -> inYear(p.to) } }.sortedBy { it.name.lowercase() }
+        val chosen = if (about.isEmpty()) open else open.filter { it.id == about }
+        val blocks = chosen.map { g ->
+            fun groupPosition(id: String?) = g.positions.firstOrNull { it.id == id }
+            // Seats held through organisation positions first, in the organisation's order; then those added by hand.
+            val bySeat = g.byPosition(h.now).filter { known(it.name) }.sortedWith(compareBy<OfficeHolder> { rank[it.positionId] ?: Int.MAX_VALUE }.thenBy { it.name.lowercase() })
+                .map { CommitteeSeat(it.position, it.name) }
+            val byHand = g.people.sortedWith(compareBy<GroupPerson> { p -> g.positions.indexOfFirst { it.id == p.position }.let { if (it < 0) Int.MAX_VALUE else it } }
+                .thenBy { it.name.lowercase() })
+                .map { CommitteeSeat(groupPosition(it.position)?.name.orEmpty(), it.name) }
+            // Who stopped holding a seat in the year, and who took that seat over.
+            val leftSeats = h.past.filter { it.positionId in g.orgPositions && inYear(it.to) && known(it.name) }.map { p ->
+                val next = h.now.firstOrNull { it.positionId == p.positionId && it.since >= p.to && known(it.name) }
+                CommitteeChange(p.position, p.name, p.to, next?.name.orEmpty(), next?.since.orEmpty())
+            }
+            val leftByHand = g.past.filter { inYear(it.to) }.map { p ->
+                val position = groupPosition(p.position)?.name ?: p.position
+                val next = g.people.firstOrNull { it.position == p.position && p.position.isNotEmpty() && it.since >= p.to }
+                CommitteeChange(position, p.name, p.to, next?.name.orEmpty(), next?.since.orEmpty())
+            }
+            CommitteeBlock(g.id, g.name, bySeat + byHand, (leftSeats + leftByHand).sortedBy { it.until })
+        }
+        val inCommittees = open.flatMap { it.orgPositions }.toSet()
+        val others = if (about.isNotEmpty()) emptyList() else h.now.filter { it.positionId !in inCommittees && known(it.name) }
+            .sortedWith(compareBy<OfficeHolder> { rank[it.positionId] ?: Int.MAX_VALUE }.thenBy { it.name.lowercase() }).map { CommitteeSeat(it.position, it.name) }
+        val relevant = h.now.filter { about.isEmpty() || it.positionId in chosen.flatMap { g -> g.orgPositions } }
+        val notLinked = relevant.filter { !known(it.name) }.map { it.position }.distinct()
+        val chairs = positions.filter { it.chairsMeetings }.map { it.id }.toSet()
+        val shared = relevant.filter { it.positionId in chairs }.groupBy { it.positionId }.filterValues { it.size > 1 }.values.map { it.first().position }
+        return CommitteeYear(blocks, others, notLinked, shared)
+    }
+}

@@ -721,7 +721,7 @@ private fun GroupPositionPage(
                 others.any { it.name.trim().equals(name.trim(), ignoreCase = true) } -> R.string.error_position_exists
                 else -> null
             }
-            if (nameError != null) focus.request() else onSave(position.copy(name = name.trim(), permissions = Permission.withIncluded(chosen)))
+            if (nameError != null) focus.request() else onSave(position.copy(name = name.trim().replace(Regex("\\s+"), " "), permissions = Permission.withIncluded(chosen)))
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_position_done)) }
         if (position.name.isNotBlank()) {
             OutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
