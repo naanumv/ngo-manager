@@ -1202,6 +1202,11 @@ Working name "NGO Manager"; the final visible name is still open.
        - An account's page: "This year: money in 0, money out 0" reads as if nothing came in when only transfers
          did (transfers are rightly neither income nor spending). Add a line when there are any: "Moved in from
          your other accounts: 360. Moved out: 0." (owner, 2026-11-02). after that the import is part of the books and wrong entries are corrected one by one.
+     BUILT 2026-11-03, build 126: a label next to the budget on each part of an entry (EntryLine.label; entry form
+       "Label (if you want)", chosen from labels used before or typed; import "Label" column; export column); a label's
+       report gathers every part carrying it across budgets and years (Budgets page lists labels with events); a
+       budget's page shows its spending by kind and by label. Lines stay optional (a decision with only a total keeps
+       one total). Clear test entries can be used any number of times until "Real use starts now" is ticked.
      BUILT 2026-11-03 (owner: "all the noted improvements… at once", one version; each item below was noted or agreed
        on 2026-11-03 while testing build 124):
      - Finance, account page and Finance home: "Current balance" (everything, with what the bank holds) and
@@ -1401,7 +1406,7 @@ Working name "NGO Manager"; the final visible name is still open.
      Agreed (owner, 2026-11-03), in the build now being made: a budget line worked out as "how many, of what (people,
        rooms, trips...), each, how many times (days, nights, trips)", or one amount, as professional budget templates
        do (quantity x unit cost x frequency); replaces "per person per day" (saved lines read as people x days x each).
-     Proposed (owner's question, 2026-11-03, waiting for his agreement): a label alongside the budget, as accounting
+     BUILT 2026-11-03 (build 126, owner agreed): a label alongside the budget, as accounting
        systems tag a transaction (Xero tracking categories, QuickBooks classes, fund accounting's fund + project):
        - Today a part of an entry has a budget OR a label (the import's one Budget column links a budget's name, any
          other name becomes a label), so a payment inside a budget cannot also say "T-shirt fundraising".
