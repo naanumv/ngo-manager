@@ -1275,9 +1275,19 @@ Working name "NGO Manager"; the final visible name is still open.
        - Bug found (build 124): once a date-joined question is chosen, a member added in the app as "New member" but
          without that answer is not counted as joining (MemberYear uses only the answer). Fix: the answer when given,
          else the "joined" event's date.
-       - Proposed: choosing "New member, joining now" fills the date-joined answer with today (changeable), so the
-         register and the report always agree; marking someone a former member asks "Left on" (today by default), so a
-         leaving recorded late keeps its real date (today the record's change date is used).
+       - Agreed (owner, 2026-11-03), next build: a built-in "Joined on" date on the member form (like the full name, for
+         every organisation), filled with today for a new member and changeable (a member from before gets their real
+         date); the report counts joining from it. Marking someone a former member asks "Left on" (today by default),
+         shown with their status. An organisation that already keeps its own date-joined question links it once.
+     Noted (owner's question, 2026-11-03), past meetings:
+       - Today: Record a meeting (group's page) takes any past date, "This meeting has been held", who came, decisions
+         (how reached, votes), minutes; the minutes are written from the template. Meeting numbers are given in the order
+         meetings are recorded, not by date (Meeting.nextNumber): recording past ones out of order numbers them wrongly.
+         Fix: number by date within the year (renumber the year's meetings when an earlier one is added, before approval).
+       - Proposed: "Record past meetings" quick mode, one after another (date, who came, decisions; minutes later);
+         import meetings from a file like members, activities and finance (Date, Title, Present, Decisions one per line);
+         later, with the organisation's own AI key (see "each organisation's own connections"): an audio recording turned
+         into draft minutes and decisions, checked by the secretary before saving.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
