@@ -1329,6 +1329,14 @@ Working name "NGO Manager"; the final visible name is still open.
          963,575.34 + donation account 15,044, both as the bank shows. No instruction, file or app error. Only finding: the
          Agu Vazan budget has no planned amount (planned 0, "over by 40,575.60"); the owner enters its plan and decision.
          The Sausage Sizzle gifts already carry their event in the Budget column, so "by event" needs no retyping.
+     Noted (owner, 2026-11-03), import and budget lines:
+       - Bug: an imported payment linked to a budget gets no budget line (FinanceImport sets budget, never budgetLine),
+         so a budget with lines shows nothing spent per line. Fix: the line of the same kind, as the entry form does
+         (lineFor); several lines of that kind, or none, asked on the import page ("Which line?", like "Who is it?").
+       - With it: lines an import takes over are listed after the check, each with "Cover it from another line" (the
+         same recorded move between lines as on a payment), before importing.
+       - Lines added to a budget after its payments were imported: offered once, "Put the payments on their lines"
+         (by kind, the unclear ones asked).
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
