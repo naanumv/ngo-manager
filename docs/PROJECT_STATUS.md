@@ -1259,6 +1259,16 @@ Working name "NGO Manager"; the final visible name is still open.
        3. A preview under each category, "In the report it reads:", live while sorting, so nothing waits for Fill.
        4. Filling again after more sorting: say when the sorting changed since the words were filled, and offer to
           refill (asked first, as now).
+       Owner's answer (2026-11-03): agrees with 2, 3 and 4 (point 4 must remove the weakness, not only warn); worried about
+       1 because categories are not known in advance. Revised proposal sent, waiting for his yes:
+       - 1 as an option in Set up activities ("Ask the report area when recording", off by default); the list grows any
+         time (choose one or type a new one while recording), may be left empty (sorted at year end), and categories can
+         be renamed or merged at year end.
+       - 3 + 4 together: the preview is editable per sentence (as the activities quick report is); each sentence's words
+         are kept with the choices, keyed by its group, so sorting more later adds or updates only the sentences it
+         touches; a sentence whose activities changed after it was edited is marked "changed since you edited it"
+         (keep yours / take the new one). The section's words are built from the categories and sentences, and the
+         free text box stays for paragraphs of the committee's own (intro, closing). Fill is no longer a one-time paste.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
