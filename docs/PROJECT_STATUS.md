@@ -1337,6 +1337,8 @@ Working name "NGO Manager"; the final visible name is still open.
          same recorded move between lines as on a payment), before importing.
        - Lines added to a budget after its payments were imported: offered once, "Put the payments on their lines"
          (by kind, the unclear ones asked).
+       - Proposed (owner, 2026-11-03): a budget's page lists its payments under each line (and those without a line),
+         each opening the entry, for everyone who sees finance; today it shows only planned, spent and left per line.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
