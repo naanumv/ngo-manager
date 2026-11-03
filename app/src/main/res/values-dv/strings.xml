@@ -2877,4 +2877,10 @@
         <item quantity="one">ފައިސާ ދެއްކުން: %d</item>
         <item quantity="other">ފައިސާ ދެއްކުން: %d</item>
     </plurals>
+    <string name="finance_label">ލޭބަލް (ބޭނުންފުޅުނަމަ)</string>
+    <string name="finance_label_none">ލޭބަލެއް ނެތް</string>
+    <string name="finance_label_search">ލޭބަލް، މިސާލަކަށް ޓީޝާޓް ފަންޑްރައިޒިންގ</string>
+    <string name="finance_kind_none">ބާވަތް ނުބުނެ</string>
+    <string name="finance_spent_by_kind">ބާވަތުގެ ގޮތުން ހޭދަވި</string>
+    <string name="finance_spent_by_label">ލޭބަލްގެ ގޮތުން ހޭދަވި</string>
 </resources>

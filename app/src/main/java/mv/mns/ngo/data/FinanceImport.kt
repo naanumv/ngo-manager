@@ -66,7 +66,7 @@ object FinanceImport {
     const val BUDGET_COLUMN = "Budget"
 
     /** What a column can be matched to on the page (the names it is read by). */
-    val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Reference", "Other account")
+    val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Label", "Reference", "Other account")
 
     private val DATE = listOf("date", "day")
     private val IN = listOf("cash in", "in", "credit", "money in", "received", "income")
@@ -77,6 +77,8 @@ object FinanceImport {
     private val REFERENCE = listOf("reference", "ref", "ref no", "reference number")
     private val MODE = listOf("mode", "payment mode", "method", "paid by", "how paid")
     private val BUDGET = listOf("budget", "event", "project", "event or project")
+    /** What a row belongs to across budgets and years ("T-shirt fundraising"), next to its budget. */
+    private val LABEL = listOf("label", "tag", "campaign")
     /** The organisation's other account in a transfer between its own accounts (its name or number). */
     private val OTHER_ACCOUNT = listOf("other account", "to account", "from account", "to or from account", "to/from account", "account to", "transfer account")
     /**
@@ -172,10 +174,11 @@ object FinanceImport {
         val reference = column(REFERENCE)
         val mode = column(MODE)
         val budget = column(BUDGET)
+        val labelAt = column(LABEL)
         val other = column(OTHER_ACCOUNT)
         val asked = MemberImport.byDependency(questions).map { it to column(listOf(it.label.trim().lowercase(Locale.ROOT))) }.filter { it.second >= 0 }
         // Columns read by nothing: listed, so the person matches them (never guessed) or leaves them out.
-        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
+        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + LABEL + NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
         val unknownColumns = table.getOrNull(start).orEmpty().map { it.trim() }
             .filter { it.isNotEmpty() && it.lowercase(Locale.ROOT) !in known && columns[it.lowercase(Locale.ROOT)] == null }
         val missing = listOfNotNull("Date".takeIf { date < 0 }, "Cash in / Cash out".takeIf { money < 0 && spent < 0 })
@@ -304,14 +307,15 @@ object FinanceImport {
                 it.type == FinanceEntry.OUT && it.contactName.trim().equals(name, ignoreCase = true) && it.date <= day
             }.let { paid -> paid.filter { it.amount == inAmount }.maxByOrNull { it.date } ?: paid.maxByOrNull { it.date } }?.lines?.firstOrNull()
             val line0 = if (reversed != null && linked == null && budgetName.isEmpty())
-                EntryLine(inAmount, reversed.kind, purpose = reversed.purpose, budget = reversed.budget, budgetLine = reversed.budgetLine)
+                EntryLine(inAmount, reversed.kind, purpose = reversed.purpose, budget = reversed.budget, budgetLine = reversed.budgetLine,
+                    label = cell(labelAt).ifEmpty { reversed.label })
                 else (ownKind.ifEmpty { reversed?.kind.orEmpty() }).let { k ->
                     // The line of the kind; when that is not clear, the one chosen on the page (never guessed).
                     val clear = linked?.let { FinanceMath.lineOf(it, k, type) }.orEmpty()
                     if (linked != null && type != FinanceEntry.IN && linked.lines.isNotEmpty() && clear.isEmpty()) whichLine[line] = linked.id
                     val chosen = clear.ifEmpty { lineIs[line]?.takeIf { id -> linked?.lines?.any { it.id == id } == true }.orEmpty() }
                     EntryLine(if (type == FinanceEntry.OUT) outAmount else inAmount, k,
-                        purpose = if (linked == null) budgetName else "", budget = linked?.id.orEmpty(), budgetLine = chosen)
+                        purpose = if (linked == null) budgetName else "", budget = linked?.id.orEmpty(), budgetLine = chosen, label = cell(labelAt))
                 }
             val entry = FinanceEntry(
                 id = "", type = type, date = day, account = paidIn,

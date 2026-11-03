@@ -337,7 +337,7 @@ internal fun EntryPage(
         if (e.lines.size > 1) {
             add(ClassicRow.Heading("h-lines", pluralStringResource(R.plurals.finance_lines, e.lines.size, e.lines.size)))
             e.lines.forEachIndexed { index, line ->
-                add(ClassicRow.Line("line-$index", listOf("${Money.shown(line.amount)} $currency".trim(), kindName(line.kind), line.purpose)
+                add(ClassicRow.Line("line-$index", listOf("${Money.shown(line.amount)} $currency".trim(), kindName(line.kind), line.purpose, line.label)
                     .filter { it.isNotBlank() }.joinToString(", ")))
             }
         }
@@ -412,7 +412,7 @@ internal enum class DecisionWords(val title: Int, val help: Int?, val reason: In
 internal fun exportTable(list: List<FinanceEntry>, s: FinanceSettings, budgets: List<mv.mns.ngo.data.Budget>): List<List<String>> {
     val questions = s.questions.fields
     val header = listOf("ID", stringResource(R.string.finance_date), stringResource(R.string.finance_col_type), stringResource(R.string.finance_col_account),
-        stringResource(R.string.finance_col_who), stringResource(R.string.finance_kind), stringResource(R.string.finance_purpose),
+        stringResource(R.string.finance_col_who), stringResource(R.string.finance_kind), stringResource(R.string.finance_purpose), stringResource(R.string.finance_label),
         stringResource(R.string.finance_link_budget), stringResource(R.string.finance_budget_line), stringResource(R.string.finance_col_amount),
         stringResource(R.string.finance_col_currency), stringResource(R.string.finance_reference), stringResource(R.string.finance_note),
         stringResource(R.string.finance_col_status), stringResource(R.string.finance_col_approved), stringResource(R.string.finance_col_recorded),
@@ -427,7 +427,7 @@ internal fun exportTable(list: List<FinanceEntry>, s: FinanceSettings, budgets: 
         val answers = questions.map { mv.mns.ngo.ui.members.shownValue(it, e.values[it.id]).orEmpty() }
         e.lines.ifEmpty { listOf(mv.mns.ngo.data.EntryLine(e.amount)) }.map { l ->
             val b = budgets.firstOrNull { it.id == l.budget }
-            listOf(e.id, e.date, types[e.type].orEmpty(), account?.name.orEmpty(), who, if (l.kind.isEmpty()) "" else kindName(l.kind), l.purpose,
+            listOf(e.id, e.date, types[e.type].orEmpty(), account?.name.orEmpty(), who, if (l.kind.isEmpty()) "" else kindName(l.kind), l.purpose, l.label,
                 b?.name.orEmpty(), b?.lines?.firstOrNull { it.id == l.budgetLine }?.name.orEmpty(), Money.typed(l.amount).ifEmpty { "0" },
                 account?.currency.orEmpty(), e.reference, e.note, statusWords(e) ?: approved, e.approvedBy.joinToString(", "), e.recordedByName,
                 if (e.receipt) yes else "") + answers

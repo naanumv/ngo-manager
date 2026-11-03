@@ -418,7 +418,9 @@ fun FinanceArea(
         Place.Budgets -> {
             BackHandler { go(Place.Home) }
             BudgetsPage(budgets, all, canBudget, returnTo,
-                others = FinanceMath.purposes(all).filter { p -> budgets.none { it.name.equals(p, ignoreCase = true) } },
+                // Events, projects and labels without a budget of their own: each has a report across budgets and years.
+                others = (FinanceMath.purposes(all) + FinanceMath.labels(all)).distinctBy { it.lowercase() }
+                    .filter { p -> budgets.none { it.name.equals(p, ignoreCase = true) } },
                 onBudget = { returnTo = it; go(Place.Budget(it)) },
                 onOther = { p -> returnTo = "p-$p"; go(Place.Report(null, p)) },
                 onProgramme = { p -> returnTo = "prog-$p"; go(Place.Programme(p)) },
@@ -748,7 +750,7 @@ internal fun entrySentence(e: FinanceEntry, s: FinanceSettings, withStatus: Bool
         Dates.shown(e.date),
         entrySummary(e, s),
         e.lines.takeIf { e.type != FinanceEntry.TRANSFER }?.map { line ->
-            listOf(kindName(line.kind), line.purpose).filter { it.isNotBlank() }.joinToString(", ")
+            listOf(kindName(line.kind), line.purpose, line.label).filter { it.isNotBlank() }.joinToString(", ")
         }?.distinct()?.joinToString("; ")?.ifBlank { null },
         if (e.receipt) stringResource(R.string.finance_receipt_attached) else null
     )

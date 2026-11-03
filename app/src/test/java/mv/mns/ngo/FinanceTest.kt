@@ -197,6 +197,37 @@ class FinanceTest {
     }
 
     @Test
+    fun aLabelGoesWithTheBudget_andItsReportCoversEveryBudgetAndYear() {
+        // Road race 2025 (18,000): the race, and the t-shirts bought for fundraising, sold in 2025 and 2026.
+        val race = Budget("b1", "Road race 2025", from = "2025-09-29", amount = 1_800_000)
+        val table = listOf(
+            listOf("Date", "Contact", "Category", "Cash in", "Cash out", "Budget", "Label"),
+            listOf("01/10/2025", "Printer", "Fundraising", "", "12000", "Road race 2025", "T-shirt fundraising"),
+            listOf("05/10/2025", "Cafe", "Food", "", "530.78", "Road race 2025", ""),
+            listOf("24/10/2025", "Hamid Mohamed", "Sales", "360", "", "", "T-shirt fundraising"),
+            listOf("03/08/2026", "Ali Sameem", "Sales", "180", "", "", "T-shirt fundraising"))
+        val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", budgets = listOf(race))
+        val e = c.ready.map { it.entry }
+        assertEquals("b1", e[0].lines[0].budget)
+        assertEquals("T-shirt fundraising", e[0].lines[0].label)
+        assertEquals("", e[2].lines[0].budget)
+        assertEquals("T-shirt fundraising", e[2].lines[0].label)
+        // The label's report: the printing (inside the budget) and every sale, whatever the year.
+        val r = FinanceMath.eventReport(e, null, "T-shirt fundraising")
+        assertEquals(1_200_000L, r.spent)
+        assertEquals(54000L, r.raised)
+        assertEquals(-1_146_000L, r.surplus)
+        // The budget's page: spent by kind and by label.
+        assertEquals(listOf("T-shirt fundraising" to 1_200_000L, "" to 53078L), FinanceMath.spentBy(race, e) { it.label })
+        assertEquals(listOf("T-shirt fundraising"), FinanceMath.labels(e))
+        // Kept when saved and read back.
+        assertEquals(e[0], FinanceSource.read("x", FinanceSource.write(e[0])).copy(id = e[0].id))
+        // A year's statement says the sale is for the label (no budget of its own).
+        val st = mv.mns.ngo.data.YearStatements.of("2026", listOf(main), e, listOf(race)).single()
+        assertEquals("T-shirt fundraising", st.income.single().events.single().name)
+    }
+
+    @Test
     fun aPaymentGoesToItsLineOnlyWhenThatIsClear() {
         val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Meals", "@meals"), BudgetLine("dinner", "Closing dinner", "@meals"),
             BudgetLine("travel", "Travel", "@travel")))

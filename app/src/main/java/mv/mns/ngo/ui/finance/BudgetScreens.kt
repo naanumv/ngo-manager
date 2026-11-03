@@ -208,6 +208,18 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, 
             val unlined = spentAll - b.lines.sumOf { FinanceMath.spent(b, it.id, all) }
             if (unlined != 0L) add(ClassicRow.Line("unlined", stringResource(R.string.finance_budget_unlined, Money.shown(unlined))))
         }
+        // Spent by kind, and by label when its payments carry any: one decision paying for two things shows each
+        // (Road race 2025: the race, and the t-shirts labelled "T-shirt fundraising").
+        val byKind = FinanceMath.spentBy(b, all) { it.kind }
+        if (byKind.isNotEmpty()) {
+            add(ClassicRow.Heading("h-kinds", stringResource(R.string.finance_spent_by_kind)))
+            byKind.forEach { (k, n) -> add(ClassicRow.Line("kind-$k", "${if (k.isEmpty()) stringResource(R.string.finance_kind_none) else kindName(k)}: ${Money.shown(n)}")) }
+        }
+        val byLabel = FinanceMath.spentBy(b, all) { it.label.trim() }
+        if (byLabel.any { it.first.isNotEmpty() }) {
+            add(ClassicRow.Heading("h-labels", stringResource(R.string.finance_spent_by_label)))
+            byLabel.forEach { (l, n) -> add(ClassicRow.Line("label-$l", "${l.ifEmpty { stringResource(R.string.finance_label_none) }}: ${Money.shown(n)}")) }
+        }
         // A budget of one total: its payments, each opening the entry (as lines list theirs).
         if (b.lines.isEmpty() && paid.isNotEmpty()) {
             add(ClassicRow.Heading("h-paid", pluralStringResource(R.plurals.finance_budget_payments, paid.size, paid.size)))

@@ -2878,4 +2878,10 @@
         <item quantity="one">Payments: %d</item>
         <item quantity="other">Payments: %d</item>
     </plurals>
+    <string name="finance_label">Label (if you want)</string>
+    <string name="finance_label_none">No label</string>
+    <string name="finance_label_search">Label, such as T-shirt fundraising</string>
+    <string name="finance_kind_none">Kind not said</string>
+    <string name="finance_spent_by_kind">Spent by kind</string>
+    <string name="finance_spent_by_label">Spent by label</string>
 </resources>

@@ -47,7 +47,8 @@ import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
 
 /** A line as typed: the amount stays text until saved, so half-typed amounts are kept. */
-private data class LineDraft(val amount: String, val kind: String, val purpose: String, val budget: String = "", val budgetLine: String = "")
+private data class LineDraft(val amount: String, val kind: String, val purpose: String, val budget: String = "", val budgetLine: String = "",
+                             val label: String = "")
 
 /**
  * Recording money in, money out, a transfer or a refund (or changing one). Only what that kind of
@@ -89,7 +90,7 @@ internal fun EntryForm(
     // Who made and approved it in the bank, or signed the cheque (bank roles, when the organisation keeps them).
     var bank by remember { mutableStateOf(BankAnswers(start.bankPaid, start.bankMadeBy, start.bankApprovedBy, start.bankSignedBy)) }
     var lines by remember { mutableStateOf(start.lines.ifEmpty { listOf(EntryLine(0)) }.map {
-        LineDraft(Money.typed(it.amount), it.kind, it.purpose, it.budget, it.budgetLine)
+        LineDraft(Money.typed(it.amount), it.kind, it.purpose, it.budget, it.budgetLine, it.label)
     }) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var checked by remember { mutableStateOf(false) }
@@ -162,6 +163,16 @@ internal fun EntryForm(
                 recent = FinanceMath.recentContacts(all, type, lines.firstOrNull()?.kind.orEmpty()))
             return
         }
+        picking?.startsWith(PICK_LABEL) == true -> {
+            val index = picking!!.removePrefix(PICK_LABEL).toInt()
+            BackHandler { picking = null }
+            PurposePage(FinanceMath.labels(all), emptyList(), lines.getOrNull(index)?.label.orEmpty(),
+                onPick = { p -> lines = lines.mapIndexed { i, l -> if (i == index) l.copy(label = p) else l }; picking = null },
+                onCancel = { picking = null },
+                title = stringResource(R.string.finance_label), searchLabel = stringResource(R.string.finance_label_search),
+                noneText = stringResource(R.string.finance_label_none))
+            return
+        }
         picking?.startsWith(PICK_PURPOSE) == true -> {
             val index = picking!!.removePrefix(PICK_PURPOSE).toInt()
             BackHandler { picking = null }
@@ -206,7 +217,7 @@ internal fun EntryForm(
         asked.forEach { field -> mv.mns.ngo.data.FieldInput.problem(field, answers[field.id])?.let { add(it) } }
     }
     // How far this payment would take its budgets over their whole plans: it then always waits for approval.
-    val over = FinanceMath.overBudget(start.copy(lines = lines.mapIndexed { i, l -> EntryLine(parsed[i] ?: 0, l.kind, l.purpose, l.budget, l.budgetLine) }),
+    val over = FinanceMath.overBudget(start.copy(lines = lines.mapIndexed { i, l -> EntryLine(parsed[i] ?: 0, l.kind, l.purpose, l.budget, l.budgetLine, l.label) }),
         budgets, all)
     val wouldWait = s.ruleFor(type).needs(total) || over > 0 || lineMoves.isNotEmpty()
 
@@ -255,6 +266,11 @@ internal fun EntryForm(
                     ChoiceButton(stringResource(R.string.finance_purpose), line.purpose.ifBlank { stringResource(R.string.finance_purpose_none) },
                         !busy, error = if (checked && needsBudget && line.budget.isEmpty()) stringResource(R.string.finance_error_budget) else null) {
                         picking = PICK_PURPOSE + index
+                    }
+                    // What it belongs to across budgets and years ("T-shirt fundraising"), next to its budget.
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ChoiceButton(stringResource(R.string.finance_label), line.label.ifBlank { stringResource(R.string.finance_label_none) }, !busy, error = null) {
+                        picking = PICK_LABEL + index
                     }
                     budgets.firstOrNull { it.id == line.budget }?.let { b ->
                         // Money in counts as money raised for the budget: lines are spending plans, so no line is asked.
@@ -390,7 +406,7 @@ internal fun EntryForm(
                         else EntryLine(parsed[i] ?: 0, l.kind, l.purpose.trim(), l.budget,
                             // Money in has no line; a one-line budget's line is filled in (also for entries changed later).
                             budgets.firstOrNull { it.id == l.budget }?.let { b -> if (l.budgetLine.isEmpty() || type == FinanceEntry.IN) lineFor(b, l.kind, type) else l.budgetLine }
-                                ?: l.budgetLine)
+                                ?: l.budgetLine, l.label.trim())
                     },
                     receipt = when (receipt) {
                         is ReceiptChange.New -> true
@@ -435,14 +451,16 @@ private fun contactLabel(type: String) = when (type) {
     else -> R.string.finance_received_from
 }
 
-/** Choosing the event or project a line was for: a budget, one named before, a new one typed, or none. */
+/** Choosing the event or project a line was for (a budget, one named before, a new one typed, or none), or its label. */
 @Composable
-internal fun PurposePage(purposes: List<String>, budgets: List<Budget>, selected: String, onPick: (String) -> Unit, onCancel: () -> Unit) {
+internal fun PurposePage(purposes: List<String>, budgets: List<Budget>, selected: String, onPick: (String) -> Unit, onCancel: () -> Unit,
+                         title: String = stringResource(R.string.finance_purpose), searchLabel: String = stringResource(R.string.finance_purpose_search),
+                         noneText: String = stringResource(R.string.finance_purpose_none)) {
     var query by rememberSaveable { mutableStateOf("") }
     val found = budgets.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }.map { BUDGET + it.id to it.name } +
         purposes.filter { query.isBlank() || it.contains(query.trim(), ignoreCase = true) }.map { it to it }
-    Page(top = { FinanceHeading(stringResource(R.string.finance_purpose)) }) {
-        TextInput(query, { query = it }, stringResource(R.string.finance_purpose_search), kind = InputKind.Words,
+    Page(top = { FinanceHeading(title) }) {
+        TextInput(query, { query = it }, searchLabel, kind = InputKind.Words,
             help = stringResource(R.string.finance_purpose_search_help))
         if (query.isNotBlank() && found.none { it.second.equals(query.trim(), ignoreCase = true) }) {
             Button(onClick = { onPick(query.trim()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -450,13 +468,14 @@ internal fun PurposePage(purposes: List<String>, budgets: List<Budget>, selected
             }
         }
         if (found.isNotEmpty()) Section { RadioChoices(label = null, options = found, selected = selected, onSelect = onPick) }
-        OutlinedButton(onClick = { onPick("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_purpose_none)) }
+        OutlinedButton(onClick = { onPick("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(noneText) }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
 }
 
 private const val PICK_CONTACT = "contact"
 private const val PICK_PURPOSE = "purpose-"
+private const val PICK_LABEL = "label-"
 /** A long list of choices for one of the organisation's own questions: PICK_FIELD + its id. */
 private const val PICK_FIELD = "field-"
 /** Covering a part's line from the budget's other lines: PICK_COVER + the part's index. */

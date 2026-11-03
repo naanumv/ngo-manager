@@ -165,8 +165,14 @@ data class BankHolder(val id: String, val role: String, val name: String, val me
 /**
  * A part of an entry: its amount, its kind, and the event or project it was for ("" none). When
  * it belongs to a budget, [budget] and its [budgetLine] (ids), and [purpose] is the budget's name.
+ * [label]: what it belongs to across budgets and years, as accounting systems tag a transaction (owner, 2026-11-03):
+ * "T-shirt fundraising" on the printing paid from the Road race budget and on every sale after it.
  */
-data class EntryLine(val amount: Long, val kind: String = "", val purpose: String = "", val budget: String = "", val budgetLine: String = "")
+data class EntryLine(val amount: Long, val kind: String = "", val purpose: String = "", val budget: String = "", val budgetLine: String = "",
+                     val label: String = "") {
+    /** The event, project or label it is reported under when it has no budget (a label alone is enough). */
+    val reportedFor: String get() = purpose.trim().ifEmpty { label.trim() }
+}
 
 /**
  * A line of a budget: what it is for, its kind of spending, and how much is planned: one amount, or worked out as
@@ -448,7 +454,7 @@ object FinanceMath {
         val out = lines(FinanceEntry.OUT).map { it.second.kind to it.second.amount } + lines(FinanceEntry.REFUND).map { it.second.kind to -it.second.amount }
         fun grouped(pairs: List<Pair<String, Long>>) = pairs.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
             .toList().filter { it.second != 0L }.sortedByDescending { it.second }
-        val events = (inYear.flatMap { e -> e.lines.map { it.purpose } }).filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+        val events = (inYear.flatMap { e -> e.lines.flatMap { listOf(it.purpose, it.label) } }).filter { it.isNotBlank() }.distinctBy { it.lowercase() }
         return YearReport(
             year = year, opening = opening, closing = closing,
             incomeByKind = grouped(income.map { it.second.kind to it.second.amount }),
@@ -601,7 +607,9 @@ object FinanceMath {
     }
 
     fun eventReport(entries: List<FinanceEntry>, budget: Budget?, purpose: String): EventReport {
-        fun belongs(l: EntryLine) = (budget != null && l.budget == budget.id) || (purpose.isNotBlank() && l.purpose.equals(purpose, ignoreCase = true))
+        // A label's report gathers everything carrying it, whatever its budget or year (t-shirts bought once, sold over years).
+        fun belongs(l: EntryLine) = (budget != null && l.budget == budget.id) ||
+            (purpose.isNotBlank() && (l.purpose.equals(purpose, ignoreCase = true) || l.label.trim().equals(purpose.trim(), ignoreCase = true)))
         val approved = entries.filter { it.status == FinanceEntry.APPROVED }
         val raised = approved.filter { it.type == FinanceEntry.IN }.flatMap { e -> e.lines.filter(::belongs).map { e.contactName to it.amount } }
         val spent = approved.filter { it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND }
@@ -661,6 +669,16 @@ object FinanceMath {
     /** Every event or project named so far, most recent first, for choosing again. */
     fun purposes(entries: List<FinanceEntry>): List<String> =
         sorted(entries).flatMap { e -> e.lines.map { it.purpose } }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+
+    /** Labels used so far, most recent first, to choose from (written the same way every time). */
+    fun labels(entries: List<FinanceEntry>): List<String> =
+        sorted(entries).flatMap { e -> e.lines.map { it.label.trim() } }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+
+    /** What [budget] spent by [by] (kind or label, "" none), approved, less money given back; largest first. */
+    fun spentBy(budget: Budget, entries: List<FinanceEntry>, by: (EntryLine) -> String): List<Pair<String, Long>> =
+        entries.filter { it.status == FinanceEntry.APPROVED && (it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND) }
+            .flatMap { e -> e.lines.filter { it.budget == budget.id }.map { by(it) to if (e.type == FinanceEntry.REFUND) -it.amount else it.amount } }
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }.toList().filter { it.second != 0L }.sortedByDescending { it.second }
 
     /**
      * Who was paid (or paid) lately in entries of [type] with a part of [kind], most recent first:
@@ -1051,7 +1069,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     companion object {
         fun write(e: FinanceEntry): Map<String, Any?> = mapOf(
             "type" to e.type, "date" to e.date, "account" to e.account,
-            "lines" to e.lines.map { mapOf("amount" to it.amount, "kind" to it.kind, "purpose" to it.purpose, "budget" to it.budget, "budgetLine" to it.budgetLine) },
+            "lines" to e.lines.map { mapOf("amount" to it.amount, "kind" to it.kind, "purpose" to it.purpose, "budget" to it.budget, "budgetLine" to it.budgetLine,
+                "label" to it.label.trim()) },
             // Kept whole, so the rules can check the approval limits.
             "amount" to e.amount,
             "toAccount" to e.toAccount, "toAmount" to e.toAmount, "contact" to e.contact, "contactName" to e.contactName,
@@ -1071,7 +1090,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 id = id, type = text("type"), date = text("date"), account = text("account"),
                 lines = (d["lines"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map {
                     EntryLine(long(it["amount"]), it["kind"] as? String ?: "", it["purpose"] as? String ?: "",
-                        it["budget"] as? String ?: "", it["budgetLine"] as? String ?: "")
+                        it["budget"] as? String ?: "", it["budgetLine"] as? String ?: "", it["label"] as? String ?: "")
                 },
                 toAccount = text("toAccount"), toAmount = long(d["toAmount"]), contact = text("contact"), contactName = text("contactName"),
                 reference = text("reference"), note = text("note"), status = text("status").ifEmpty { FinanceEntry.APPROVED },
@@ -1089,7 +1108,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
         fun writeRequest(r: MoneyRequest): Map<String, Any?> = mapOf(
             "kind" to r.kind, "date" to r.date, "about" to r.about,
-            "lines" to r.lines.map { mapOf("amount" to it.amount, "kind" to it.kind, "purpose" to it.purpose, "budget" to it.budget, "budgetLine" to it.budgetLine) },
+            "lines" to r.lines.map { mapOf("amount" to it.amount, "kind" to it.kind, "purpose" to it.purpose, "budget" to it.budget, "budgetLine" to it.budgetLine,
+                "label" to it.label.trim()) },
             "amount" to r.amount, "by" to r.by, "byName" to r.byName, "contact" to r.contact, "contactName" to r.contactName,
             "note" to r.note, "status" to r.status, "approvals" to r.approvals, "approvedBy" to r.approvedBy, "notApprovedReason" to r.notApprovedReason
         )
@@ -1100,7 +1120,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             return MoneyRequest(id, text("kind").ifEmpty { MoneyRequest.REQUEST }, text("date"), text("about"),
                 lines = (d["lines"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map {
                     EntryLine((it["amount"] as? Number)?.toLong() ?: 0, it["kind"] as? String ?: "", it["purpose"] as? String ?: "",
-                        it["budget"] as? String ?: "", it["budgetLine"] as? String ?: "")
+                        it["budget"] as? String ?: "", it["budgetLine"] as? String ?: "", it["label"] as? String ?: "")
                 },
                 by = text("by"), byName = text("byName"), contact = text("contact"), contactName = text("contactName"), note = text("note"),
                 status = text("status").ifEmpty { FinanceEntry.WAITING }, approvals = strings("approvals"), approvedBy = strings("approvedBy"),

@@ -42,7 +42,7 @@ object YearStatements {
             fun lines(vararg types: String) = inYear.filter { it.type in types }.flatMap { e -> e.lines.map { e to it } }
             val budgetName = budgets.associate { it.id to it.name }
             val budgetProgramme = budgets.associate { it.id to it.programme.trim() }
-            fun forWhat(l: EntryLine) = budgetName[l.budget] ?: l.purpose.trim()
+            fun forWhat(l: EntryLine) = budgetName[l.budget] ?: l.reportedFor
             val income = lines(FinanceEntry.IN).groupBy { it.second.kind }.map { (kind, found) ->
                 val events = found.groupBy { (_, l) -> forWhat(l).lowercase() }.map { (_, same) ->
                     EventTotal(forWhat(same.first().second), same.map { (e, _) -> e.contact.ifEmpty { e.contactName.trim().lowercase() } }.distinct().size, same.sumOf { it.second.amount })
