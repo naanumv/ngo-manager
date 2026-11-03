@@ -1421,6 +1421,22 @@ Working name "NGO Manager"; the final visible name is still open.
          cost split between budgets (already: one payment in parts).
        - BVISM, if agreed: budget "Road race 2025" (18,000, meeting 9 of 2025); row 47 (12,000 printing) and rows 56 to
          58 on it; row 47 and every t-shirt sale (2025 and 2026) labelled "T-shirt fundraising".
+     Noted (owner, 2026-11-03), agreed in principle, NOT to build until he says (keep every screen simple and clear):
+       - Annual report, money spent "by budget": a budget whose payments carry labels is split by them, as the hand-made
+         2025 report did ("Road race 2025: the race 1,065.78; T-shirt fundraising 12,000"). An extra level only: a budget
+         without labels reads as now; "by event" for money received is separate and unchanged.
+       - "Every payment belongs to a budget" from a year the organisation chooses (Set up finance), so past years can
+         have the budgets their decisions passed while their other payments keep event names.
+       - 2025 budgets from the 2025 report's committee decisions: AGM and election 40,000 (meeting 1, 27 Jan); bank
+         account update 15,000 (meeting 4, 11 Apr; the 3,096 Male trip of 5 May 2025 belongs to it, not running costs);
+         creativity exhibition 30,000 (meeting 5, 15 Apr); Sh. atoll awareness camp 55,712 (meeting 8, 23 Jun); Quran
+         recording, the remaining 9,000 (meeting 9, 29 Sep); Road race with t-shirts 18,000 (meeting 9); K. Guraidhoo
+         awareness camp 10,500 (meeting 10, 23 Oct); third awareness camp, B. atoll, 70,000 (meeting 11, 9 Nov). No
+         decision found for: Roadha quiz 1446 prizes, Hifz and Arabic class prizes 2024, Madhaha mubaaraiy 2025, running
+         costs 2025 (they keep event names, or get budgets if the committee had passed them elsewhere).
+       - Earlier years (2024, 2023...) can be imported: move the account's start to that year's opening balance and date,
+         import year by year oldest first, leave out later files' "Opening balance" rows, and check each year's end
+         balance against the bank before the next.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
