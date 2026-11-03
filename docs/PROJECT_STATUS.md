@@ -1271,6 +1271,13 @@ Working name "NGO Manager"; the final visible name is still open.
          touches; a sentence whose activities changed after it was edited is marked "changed since you edited it"
          (keep yours / take the new one). The section's words are built from the categories and sentences, and the
          free text box stays for paragraphs of the committee's own (intro, closing). Fill is no longer a one-time paste.
+     Noted (owner's question, 2026-11-03), members joining and leaving:
+       - Bug found (build 124): once a date-joined question is chosen, a member added in the app as "New member" but
+         without that answer is not counted as joining (MemberYear uses only the answer). Fix: the answer when given,
+         else the "joined" event's date.
+       - Proposed: choosing "New member, joining now" fills the date-joined answer with today (changeable), so the
+         register and the report always agree; marking someone a former member asks "Left on" (today by default), so a
+         leaving recorded late keeps its real date (today the record's change date is used).
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
