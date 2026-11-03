@@ -1401,6 +1401,21 @@ Working name "NGO Manager"; the final visible name is still open.
      Agreed (owner, 2026-11-03), in the build now being made: a budget line worked out as "how many, of what (people,
        rooms, trips...), each, how many times (days, nights, trips)", or one amount, as professional budget templates
        do (quantity x unit cost x frequency); replaces "per person per day" (saved lines read as people x days x each).
+     Proposed (owner's question, 2026-11-03, waiting for his agreement): a label alongside the budget, as accounting
+       systems tag a transaction (Xero tracking categories, QuickBooks classes, fund accounting's fund + project):
+       - Today a part of an entry has a budget OR a label (the import's one Budget column links a budget's name, any
+         other name becomes a label), so a payment inside a budget cannot also say "T-shirt fundraising".
+       - Proposed: each part keeps budget and line, and may also carry a label; the import gets its own "Label" column
+         (Budget column only for budgets); the entry form, filter and export get Label.
+       - A label's report across budgets and years: money in, money out by kind, "still to recover" (stock bought once
+         and sold over years: t-shirts, books, calendars). A budget's page also shows its spending by label and by kind.
+       - Lines stay optional: a decision with only a total (Road race 2025: 18,000, stall and t-shirts) keeps one total;
+         kinds and labels tell its parts apart. Lines are for plans written as lines in a proposal.
+       - Other cases the same answer covers: one decision paying for several activities; a sponsor's money for several
+         events (already: the contact's own report); a campaign over several budgets (already: programmes); a shared
+         cost split between budgets (already: one payment in parts).
+       - BVISM, if agreed: budget "Road race 2025" (18,000, meeting 9 of 2025); row 47 (12,000 printing) and rows 56 to
+         58 on it; row 47 and every t-shirt sale (2025 and 2026) labelled "T-shirt fundraising".
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
