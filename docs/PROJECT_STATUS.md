@@ -2,14 +2,15 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-02.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-03.
 
-## LAST BUILD (2026-11-02, all of the "next build" list of 2026-11-02, published as one version)
-Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-02 (the next build)" in Next steps.
+## LAST BUILD (2026-11-03, every improvement noted while testing build 124, published as one version)
+Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-03" in Next steps (the
+build before: "BUILT 2026-11-02 (the next build)").
 Later, still to agree (not built): account opening asking
 where held money came from, "Check against the bank", cash per person shown as one Cash line, import rows of one
-payment as one entry with parts, group tools (tasks, checklists, budget link), clear test entries, a question whose
-choices are the people holding a permission, the service record using the date-joined question.
+payment as one entry with parts, group tools (tasks, checklists, budget link), a question whose choices are the
+people holding a permission, "Start a report for another year".
 
 ## What it is
 A native Android app (Kotlin, Jetpack Compose) that runs a whole NGO in one place: people,
@@ -88,6 +89,8 @@ Working name "NGO Manager"; the final visible name is still open.
 - A feature added, changed or removed is updated everywhere it is mentioned (owner, 2026-11-03): help texts, set-up
   pages, report sections, history wording, other modules' texts, and this file; nothing may still speak of a removed
   feature (for example the "date joined question" once Joined on is built in).
+- Never put a statement inside a chain of calls (db.batch().set(...).set(...)): a loop placed between the batch and
+  its first .set broke the build on 2026-11-03. Add steps after the chain, or use batch().apply { }.
 
 ## Firebase (project ngo-manager-9af98, owner's Google account, Spark free plan)
 - Android app mv.mns.ngo registered with the release key's SHA-1 and SHA-256.
@@ -106,6 +109,11 @@ Working name "NGO Manager"; the final visible name is still open.
   platformAdmins/{email}, editable only in the Firebase console) registers organisations, invites the first owner and sets status/modules, but cannot
   read people or other records. Records are archived, never deleted; audit log is append-only;
   every record carries updatedBy/updatedAt checked against the server time.
+- Clearing test entries (2026-11-03): rules function clearingTests(org) lets only the organisation's owner delete
+  records otherwise kept for good (members, letters, approved meetings, finance, budgets, annual reports...) while
+  settings/live does not exist. The owner writes settings/live once ("Real use starts now"); it is never changed or
+  removed, and from then on nothing can be cleared. The audit log is never cleared. The rules tests seed
+  settings/live, so every other promise is tested as in real use.
 - firebase/firestore.indexes.json — account email searchable across organisations ("my organisations").
 - firebase/tests/rules.test.js — the promises, tested on the emulator by .github/workflows/rules-tests.yml.
 - Installed automatically by the deploy job of rules-tests.yml after all tests pass (main only), as the
@@ -1194,6 +1202,52 @@ Working name "NGO Manager"; the final visible name is still open.
        - An account's page: "This year: money in 0, money out 0" reads as if nothing came in when only transfers
          did (transfers are rightly neither income nor spending). Add a line when there are any: "Moved in from
          your other accounts: 360. Moved out: 0." (owner, 2026-11-02). after that the import is part of the books and wrong entries are corrected one by one.
+     BUILT 2026-11-03 (owner: "all the noted improvements… at once", one version; each item below was noted or agreed
+       on 2026-11-03 while testing build 124):
+     - Finance, account page and Finance home: "Current balance" (everything, with what the bank holds) and
+       "Available balance" (what can be used), as the bank shows them, with why money is held. "inaam" removed from the
+       import's known words (nothing misspelt is guessed); "Prizes" is the word.
+     - Budget lines worked out as a proposal writes them: How many, Of what (people, rooms, trips, or the organisation's
+       own word), Each, How many times, Of what (days, nights, trips, or own word); or one amount. The budget page says
+       "(15 rooms × 10 days × 500.00)". Lines saved before (people × days × each) read the same.
+     - The amount passed is kept apart from the lines (authorised amount vs allocation): with lines, "Amount passed"
+       stays the budget's total, the page says "Passed but not given to a line: X", and the form refuses lines adding
+       up to more than was passed (lower a line, or record a change to the amount passed). Empty: the lines' total.
+     - One way to choose a payment's line everywhere (FinanceMath.lineOf: the budget's only line, or its one line of
+       the kind; else asked, never guessed). The finance import puts payments on their lines and asks "Which line?"
+       row by row when the kind does not say; it lists "Lines this import takes over" with "Cover it from" another line
+       of the same budget (recorded as a move with who, when and why; for those who manage budgets).
+     - A budget's page lists its payments under each line (and "On no line"), each opening the entry, focus back on
+       it; "Put the payments on their lines" puts payments on no line on their lines in one step (kind's line
+       chosen, the others asked; only the line changes, as the rules' linkingBudget allows).
+     - Bank roles: "Decided at a meeting" chosen from a shared meeting's recorded decision (as budgets do), or typed
+       when that meeting is not in the app (BankHolder.decisionMeeting).
+     - Contacts can be shown as "a well-wisher" in reports (the books keep the name). Money received in the annual
+       report: each giver, one line with how many gave, or by event; sales counted as sales.
+     - Members: built-in "Joined on" (today for a new member, changeable) and "Left on" when someone becomes a former
+       member; the report counts joining and leaving from them; the "date joined question" choice and its code are
+       removed from Set up members. Member import and export have Joined on / Left on columns.
+     - Meetings: numbered by date within the year (recording a past meeting renumbers the year's later ones).
+     - Annual report, committee section: one committee (a new section starts with the top-level committee), seats in
+       the positions' order, then "Changes during the year" with dates, or "There were no changes…"; holders not in the
+       register are pointed out before filling; an email is never shown; position names tidied when saved.
+     - Annual report, activities: tick several and put them under a category in one step; per category "write
+       similar ones as one sentence" (the section's choice the default); under each category "In the report it reads",
+       each sentence editable and kept with the choices by its group (sorting more later changes only the sentences
+       it touches; an edited one whose activities changed says so: Keep my words / Take the new words); categories
+       merged; the overview says joining happens when filling; an untitled activity of the organisation's own kind
+       reads "an activity on accessibility".
+     - Set up activities: "Ask the report area when recording" (off by default). The activity form then offers
+       Report area (choose one used before, type a new one, or leave empty), suggested from the partner, then the kind;
+       at the year's end "Put N activities under the areas they were recorded with" places them in one step.
+     - Filling any annual report section is no longer a one-time paste: the part the app filled is kept with the
+       choices (SectionChoices.filled); while the words still hold it, the section says it is up to date, or offers
+       "Update the part the app filled", replacing only that part; the committee's own paragraphs stay.
+     - Clear test entries (Menu, owner only, until real use starts): members register (with suggested changes and
+       letters, whose numbers start again at 1), activities, meetings and notices (with votes), finance (entries,
+       receipts, requests, budgets, contacts), annual reports, who held a position before; each with its count,
+       asked again with the total; "Real use starts now" turns clearing off for good. The history keeps one line.
+       A future module that keeps records adds its part to data/TestEntries.kt (TestPart).
      BUILT 2026-11-02 (the next build; owner: "start", build the whole list as one version):
      - Annual report "Choose what goes in" (ui/reports/ChooseWhatGoesIn.kt; choices kept per section in
        annualReports/{year}.choices.{section}, data/AnnualReports.kt SectionChoices, saved at once, live, one after
@@ -1241,7 +1295,7 @@ Working name "NGO Manager"; the final visible name is still open.
      Noted (owner's question, 2026-11-03), proposed, not agreed: Annual report offers to start only this year and last
        year. Add "Start a report for another year" (any earlier year, typed or chosen), so an organisation can enter an
        older report or one made by hand before the app.
-     Noted (owner, 2026-11-03), proposed, not agreed:
+     Noted (owner, 2026-11-03) (BUILT 2026-11-03, see above):
        - "Clear test entries" before handing over covers EVERY module, now and future: members, activities and activity
          report drafts, meetings, finance (entries, requests, budgets, contacts, imports), annual reports (texts, choices,
          categories), and later notice board, notes, tasks... Each module adds itself to the clear tool when it is built,
@@ -1250,11 +1304,11 @@ Working name "NGO Manager"; the final visible name is still open.
          cleared: ..."), so the platform stays trustworthy.
        - Agreed (owner, 2026-11-03) for the next build: "Write similar ones as one sentence" per category (together / each
          on its own line), the section's setting as the default; main programmes told one by one, routine ones summed up.
-     Noted from the owner's test of 124 (2026-11-03): an activity with no title and the organisation's own kind reads
+     [BUILT 2026-11-03] Noted from the owner's test of 124 (2026-11-03): an activity with no title and the organisation's own kind reads
        badly in the report sentence ("Held accessibility (4 Jan 2026)."). Better: use the notes' first words or say
        "an activity on accessibility"; to fix in the next build. Also: the sorting explains joining only in the
        checkbox help; say on the sort page that similar ones are joined when the section is filled.
-     Proposed to the owner (2026-11-03, after testing the sorting; waiting for his choice):
+     [BUILT 2026-11-03] Proposed to the owner (2026-11-03, after testing the sorting; waiting for his choice):
        1. Category chosen when recording an activity (optional "Report area", from the report's categories, remembered by
           kind and partner), as monitoring practice tags work at the source; the year-end sort becomes a short review.
        2. The year-end page as a list with tick boxes: tick several, then Put under / Leave out in one step; one at a
@@ -1274,7 +1328,7 @@ Working name "NGO Manager"; the final visible name is still open.
          touches; a sentence whose activities changed after it was edited is marked "changed since you edited it"
          (keep yours / take the new one). The section's words are built from the categories and sentences, and the
          free text box stays for paragraphs of the committee's own (intro, closing). Fill is no longer a one-time paste.
-     Noted (owner's question, 2026-11-03), members joining and leaving:
+     [BUILT 2026-11-03] Noted (owner's question, 2026-11-03), members joining and leaving:
        - Bug found (build 124): once a date-joined question is chosen, a member added in the app as "New member" but
          without that answer is not counted as joining (MemberYear uses only the answer). Fix: the answer when given,
          else the "joined" event's date.
@@ -1285,7 +1339,7 @@ Working name "NGO Manager"; the final visible name is still open.
          only for what the built-in ones do not cover. No moving of old answers: the app is still being built and only
          tested with BVISM, so nobody has real records yet. The "date joined question" choice (build 124) is simply
          removed from Set up members, with its code.
-     Noted (owner's question, 2026-11-03), past meetings:
+     [BUILT 2026-11-03] Noted (owner's question, 2026-11-03), past meetings:
        - Today: Record a meeting (group's page) takes any past date, "This meeting has been held", who came, decisions
          (how reached, votes), minutes; the minutes are written from the template. Meeting numbers are given in the order
          meetings are recorded, not by date (Meeting.nextNumber): recording past ones out of order numbers them wrongly.
@@ -1293,7 +1347,7 @@ Working name "NGO Manager"; the final visible name is still open.
        - Decided (owner, 2026-11-03): only the numbering fix, in the next build. Past meetings are recorded by hand with
          Record a meeting; their minutes come from the group's template like any meeting's. No quick mode, import or
          audio feature for now.
-     Noted from the owner's test of 124 (2026-11-03), the committee section of the annual report:
+     [BUILT 2026-11-03] Noted from the owner's test of 124 (2026-11-03), the committee section of the annual report:
        - Bug: a group whose seats are organisation positions (Group.orgPositions, BVISM's Hingaa committee) says "nobody
          yet": committeeLines lists only Group.people and ignores Group.byPosition(holders). The same people then appear
          only under "Office holders", so the committee is said twice in two ways.
@@ -1314,7 +1368,7 @@ Working name "NGO Manager"; the final visible name is still open.
          section starts with the top-level committee (asked which when there are several; "every committee" stays a
          choice); the fill says its members by position order, then "Changes during the year" with dates (left, took
          over), or "There were no changes to <committee> in <year>." when none.
-     Noted from the owner's test of 124 (2026-11-03), finance in the annual report (2026 statement checked: every total
+     [BUILT 2026-11-03] Noted from the owner's test of 124 (2026-11-03), finance in the annual report (2026 statement checked: every total
        adds up; the start balance 982,453.63 is the corrected 2025 end, with the 2,000 in the second account):
        - Proposed: each kind of money received shown three ways: each giver, one line with how many gave, or by event
          (the event or budget the money in was recorded for: "Donation: Sausage sizzle, 47 givers, 2,350.00; Chocolate
@@ -1329,7 +1383,7 @@ Working name "NGO Manager"; the final visible name is still open.
          963,575.34 + donation account 15,044, both as the bank shows. No instruction, file or app error. Only finding: the
          Agu Vazan budget has no planned amount (planned 0, "over by 40,575.60"); the owner enters its plan and decision.
          The Sausage Sizzle gifts already carry their event in the Budget column, so "by event" needs no retyping.
-     Noted (owner, 2026-11-03), import and budget lines:
+     Noted (owner, 2026-11-03), import and budget lines (BUILT 2026-11-03, see above):
        - Bug: an imported payment linked to a budget gets no budget line (FinanceImport sets budget, never budgetLine),
          so a budget with lines shows nothing spent per line. Fix: the line of the same kind, as the entry form does
          (lineFor); several lines of that kind, or none, asked on the import page ("Which line?", like "Who is it?").

@@ -64,8 +64,9 @@ class ActivitiesTest {
 
     @Test
     fun theReportAreaIsAskedWhenSetUp() {
-        compose.setContent { NgoTheme { ActivityEditScreen(null, emptyList(), settings.copy(askArea = true), members, false, null, {}, {}) } }
-        compose.onNodeWithText("Report area (if you want)", substring = true).performScrollTo().assertExists()
+        compose.setContent { NgoTheme { ActivityEditScreen(null, emptyList(), settings.copy(askArea = true, areas = listOf("Advocacy")), members, false, null, {}, {}) } }
+        // Areas used before, a new one, or none (sorted at the year's end).
+        assertEquals(listOf("Not said (sorted at the year's end)", "Advocacy", "A new area…"), compose.chooseFromDropDown("Report area (if you want)", null))
     }
 
     @Test

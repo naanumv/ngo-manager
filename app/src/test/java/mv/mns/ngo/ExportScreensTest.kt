@@ -73,9 +73,11 @@ class ExportScreensTest {
                     choicesFor = { emptyList() }, onExport = { _, rows, _ -> exported = rows }, onSaveQuick = { _, _ -> }, onBack = {})
             }
         }
-        tap("Columns: all 4. Change")
-        compose.onNode(hasText("Active member") and isToggleable()).performScrollTo().performClick()
-        compose.onNode(hasText("Island") and isToggleable()).performScrollTo().performClick()
+        // Full name, Active member, Joined on, Left on (built in), then the form's Phone and Island.
+        tap("Columns: all 6. Change")
+        listOf("Active member", "Joined on", "Left on", "Island").forEach {
+            compose.onNode(hasText(it) and isToggleable()).performScrollTo().performClick()
+        }
         tap("Done, 2 columns")
         tap("Export 2 members, 2 columns")
         assertEquals(listOf(listOf("Full name", "Phone"), listOf("Aminath Ali", "7771234"), listOf("Hassan Moosa", "7779999")), exported)

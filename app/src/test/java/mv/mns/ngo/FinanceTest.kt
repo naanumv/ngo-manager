@@ -173,7 +173,7 @@ class FinanceTest {
 
     @Test
     fun aBudgetLineIsWorkedOutAsAProposalWritesIt_andThePassedAmountStaysApart() {
-        // Annual Camp 2026: 15 rooms x 10 days x 500; 30 people x 10 days x 300; passed 220,000, the lines plan 218,400.
+        // Annual Camp 2026: 15 rooms x 10 days x 500; 30 people x 10 days x 300; passed 220,000, these lines plan 198,400.
         val rooms = BudgetLine("acc", "Accommodation", "@accommodation", count = 15, times = 10, each = 50000, unit = BudgetLine.ROOMS, timesUnit = BudgetLine.DAYS)
         val meals = BudgetLine("food", "Meals", "@meals", count = 30, times = 10, each = 30000, unit = BudgetLine.PEOPLE, timesUnit = BudgetLine.DAYS)
         val travel = BudgetLine("travel", "Travel", "@travel", amount = 1_340_000)
@@ -183,11 +183,11 @@ class FinanceTest {
         assertEquals(7_500_000L, rooms.planned)
         assertEquals(2_704_000L, tickets.planned)
         val camp = Budget("b1", "Annual Camp", amount = 22_000_000, lines = listOf(travel, rooms, meals, closing))
-        assertEquals(21_840_000L, camp.allocated)
+        assertEquals(19_840_000L, camp.allocated)
         assertEquals(22_000_000L, camp.total)
-        assertEquals(160_000L, camp.unallocated)
+        assertEquals(2_160_000L, camp.unallocated)
         // Without an amount passed, the lines are the plan.
-        assertEquals(21_840_000L, camp.copy(amount = 0).total)
+        assertEquals(19_840_000L, camp.copy(amount = 0).total)
         assertEquals(0L, camp.copy(amount = 0).unallocated)
         assertEquals(camp, FinanceSource.readBudget("b1", FinanceSource.writeBudget(camp)))
         // Lines saved before (people x days x each) read the same.
@@ -255,9 +255,9 @@ class FinanceTest {
         assertEquals(6_000_000L, running.total)
         assertEquals("2026", running.year)
         assertEquals(running, FinanceSource.readBudget("b2", FinanceSource.writeBudget(running)))
-        // With lines, the lines are the plan; moves between them leave the whole unchanged.
+        // With lines and no amount passed, the lines are the plan; moves between them leave the whole unchanged.
         val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Food", amount = 100000), BudgetLine("travel", "Travel", amount = 50000)),
-            moves = listOf(BudgetMove("travel", "food", 20000, "", "", "")), amount = 999)
+            moves = listOf(BudgetMove("travel", "food", 20000, "", "", "")))
         assertEquals(150000L, camp.total)
         // Payments for it, without the one being changed, so the form never counts it twice.
         val pay = FinanceEntry("p1", FinanceEntry.OUT, "2026-02-01", "main", listOf(EntryLine(400000, "@admin", "Running costs 2026", "b2", "")))
