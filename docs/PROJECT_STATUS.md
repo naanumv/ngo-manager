@@ -1284,10 +1284,9 @@ Working name "NGO Manager"; the final visible name is still open.
          (how reached, votes), minutes; the minutes are written from the template. Meeting numbers are given in the order
          meetings are recorded, not by date (Meeting.nextNumber): recording past ones out of order numbers them wrongly.
          Fix: number by date within the year (renumber the year's meetings when an earlier one is added, before approval).
-       - Proposed: "Record past meetings" quick mode, one after another (date, who came, decisions; minutes later);
-         import meetings from a file like members, activities and finance (Date, Title, Present, Decisions one per line);
-         later, with the organisation's own AI key (see "each organisation's own connections"): an audio recording turned
-         into draft minutes and decisions, checked by the secretary before saving.
+       - Decided (owner, 2026-11-03): only the numbering fix, in the next build. Past meetings are recorded by hand with
+         Record a meeting; their minutes come from the group's template like any meeting's. No quick mode, import or
+         audio feature for now.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
