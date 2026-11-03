@@ -1242,12 +1242,11 @@ Working name "NGO Manager"; the final visible name is still open.
        - "Clear test entries" before handing over covers EVERY module, now and future: members, activities and activity
          report drafts, meetings, finance (entries, requests, budgets, contacts, imports), annual reports (texts, choices,
          categories), and later notice board, notes, tasks... Each module adds itself to the clear tool when it is built,
-         so nothing is missed. Owner only, ticks per module, says the counts, asked twice. Still open: the activity
-         history was decided permanent (2026-10-24: cleared only through the platform with all owners' consent); ask
-         whether test-time history is cleared too.
-       - Activities "Write similar ones as one sentence" is one setting for the whole section today. Proposed: each
-         category its own choice (together / each on its own line), the section's setting as the default, like finance's
-         "each giver" or "one line" per kind: main programmes told one by one, routine meetings summed up.
+         so nothing is missed. Owner only, ticks per module, says the counts, asked twice. Decided (owner, 2026-11-03,
+         left to the recommendation): the activity history is NOT cleared; clearing writes one line in it ("Test entries
+         cleared: ..."), so the platform stays trustworthy.
+       - Agreed (owner, 2026-11-03) for the next build: "Write similar ones as one sentence" per category (together / each
+         on its own line), the section's setting as the default; main programmes told one by one, routine ones summed up.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
