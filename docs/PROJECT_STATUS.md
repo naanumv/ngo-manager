@@ -1235,6 +1235,9 @@ Working name "NGO Manager"; the final visible name is still open.
        - Agreed (owner, 2026-11-02), replaces "balance said in full" in Later: an account's page shows the bank's own two
          lines, "Current balance" (everything in the account, with what the bank holds) and "Available balance" (what can
          be used). Both always shown, as the bank shows them; the same amount when the bank holds nothing.
+     Noted (owner's question, 2026-11-03), proposed, not agreed: Annual report offers to start only this year and last
+       year. Add "Start a report for another year" (any earlier year, typed or chosen), so an organisation can enter an
+       older report or one made by hand before the app.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
