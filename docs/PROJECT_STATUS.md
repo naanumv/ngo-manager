@@ -1260,7 +1260,8 @@ Working name "NGO Manager"; the final visible name is still open.
        4. Filling again after more sorting: say when the sorting changed since the words were filled, and offer to
           refill (asked first, as now).
        Owner's answer (2026-11-03): agrees with 2, 3 and 4 (point 4 must remove the weakness, not only warn); worried about
-       1 because categories are not known in advance. Revised proposal sent, waiting for his yes:
+       1 because categories are not known in advance. Revised proposal AGREED (owner, 2026-11-03), for the next build;
+       aim: the whole annual report finished in one day, extremely easy:
        - 1 as an option in Set up activities ("Ask the report area when recording", off by default); the list grows any
          time (choose one or type a new one while recording), may be left empty (sorted at year end), and categories can
          be renamed or merged at year end.
