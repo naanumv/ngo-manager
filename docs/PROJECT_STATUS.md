@@ -1314,6 +1314,16 @@ Working name "NGO Manager"; the final visible name is still open.
          section starts with the top-level committee (asked which when there are several; "every committee" stays a
          choice); the fill says its members by position order, then "Changes during the year" with dates (left, took
          over), or "There were no changes to <committee> in <year>." when none.
+     Noted from the owner's test of 124 (2026-11-03), finance in the annual report (2026 statement checked: every total
+       adds up; the start balance 982,453.63 is the corrected 2025 end, with the 2,000 in the second account):
+       - Proposed: each kind of money received shown three ways: each giver, one line with how many gave, or by event
+         (the event or budget the money in was recorded for: "Donation: Sausage sizzle, 47 givers, 2,350.00; Chocolate
+         day, 30 givers, 1,200.00"), so fundraising events are told apart without listing small gifts.
+       - Wording: "Sales, 5 givers" should not say givers: count words per direction ("5 sales"), or "5 payments".
+       - Proposed: a contact can be marked "Show as a well-wisher in reports" (anonymous donor), so the name never
+         appears in any report or export for outsiders, without editing words each year.
+       - Owner asked about the recognition award budget: no group of that name is in the 2026 spending; check whether
+         any approved payment names it, or whether its payments were linked to the Annual Camp budget.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
