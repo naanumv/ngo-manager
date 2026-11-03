@@ -1337,6 +1337,11 @@ Working name "NGO Manager"; the final visible name is still open.
          same recorded move between lines as on a payment), before importing.
        - Lines added to a budget after its payments were imported: offered once, "Put the payments on their lines"
          (by kind, the unclear ones asked).
+       - Proposed (owner, 2026-11-03): a budget keeps the approved total (from its decision) and its lines apart, as
+         professional budgeting does (authorised amount vs allocation): with lines, the approved total stays (220,000)
+         and the app shows "Not given to a line: 1,600" by itself; lines adding up to more than the approved total are
+         said before saving (a new decision needed). Today "By lines" replaces the total with the lines' sum, so a
+         made-up line was the only way to keep the approved figure.
        - Proposed (owner, 2026-11-03): a budget's page lists its payments under each line (and those without a line),
          each opening the entry, for everyone who sees finance; today it shows only planned, spent and left per line.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
