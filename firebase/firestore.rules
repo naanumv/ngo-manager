@@ -75,6 +75,13 @@ service cloud.firestore {
       return member(org) && get(accountPath(org)).data.owner == true;
     }
 
+    // Clearing test entries before real use (owner, 2026-11-03): only the organisation's owner, and only
+    // until the owner says real use has started (settings/live, written once, never changed or removed).
+    // The history is never cleared; the app writes one line in it saying what was cleared.
+    function clearingTests(org) {
+      return isOwner(org) && !exists(/databases/$(database)/documents/organizations/$(org)/settings/live);
+    }
+
     // Whether the platform gave the organisation the feature a permission belongs to (Members
     // "people", Activities "activities"). No list at all means every feature (organisations
     // registered before features could be chosen keep everything).
@@ -199,7 +206,7 @@ service cloud.firestore {
         allow read: if (confirmed() && email == myEmail()) || can(org, 'people.view') || can(org, 'people.edit')
           || can(org, 'access.manage');
         allow create, update: if can(org, 'people.edit') && request.resource.data.member is string && stamped();
-        allow delete: if can(org, 'people.edit') || can(org, 'people.delete');
+        allow delete: if can(org, 'people.edit') || can(org, 'people.delete') || clearingTests(org);
       }
 
       // -- A member's own suggested changes: they create them for their own record only; nothing
@@ -218,7 +225,7 @@ service cloud.firestore {
           && request.resource.data.member == resource.data.member
           && request.resource.data.changes == resource.data.changes
           && stamped();
-        allow delete: if false;
+        allow delete: if clearingTests(org);
       }
 
       match /people/{person} {
@@ -233,14 +240,14 @@ service cloud.firestore {
         allow create, update: if can(org, 'people.edit') && validPerson() && stamped();
         // Members who leave are kept (archived, with a reason). Only a record added by mistake is
         // deleted, by someone given that separate permission.
-        allow delete: if can(org, 'people.delete');
+        allow delete: if can(org, 'people.delete') || clearingTests(org);
 
         match /private/{part} {
           allow read: if can(org, 'people.view') || can(org, 'people.edit') || isSelf(org, person);
           allow create, update: if can(org, 'people.edit')
             && request.resource.data.get('values', {}) is map
             && stamped();
-          allow delete: if can(org, 'people.delete');
+          allow delete: if can(org, 'people.delete') || clearingTests(org);
         }
       }
 
@@ -254,10 +261,10 @@ service cloud.firestore {
           && request.resource.data.field is string
           && stamped();
         allow update: if false;
-        allow delete: if can(org, 'people.edit') || can(org, 'people.delete');
+        allow delete: if can(org, 'people.edit') || can(org, 'people.delete') || clearingTests(org);
       }
 
-      // -- Reference letters: kept as issued, numbered, never changed or deleted. --
+      // -- Reference letters: kept as issued, numbered, never changed or deleted (test ones cleared before real use). --
       match /letters/{letter} {
         allow read: if can(org, 'letters.write') || can(org, 'people.view');
         allow create: if can(org, 'letters.write')
@@ -265,7 +272,8 @@ service cloud.firestore {
           && request.resource.data.memberId is string
           && request.resource.data.text is string
           && stamped();
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if clearingTests(org);
       }
 
       // -- Groups: the organisation's own committees and teams, as a ladder (parent, ancestors).
@@ -345,7 +353,7 @@ service cloud.firestore {
         // -- Notices not yet out to the group: asked for by a chair, or waiting for a chair's
         //    approval. Only its planners and chairs see them. --
         match /notices/{notice} {
-          allow read, delete: if plansOrChairs();
+          allow read, delete: if plansOrChairs() || clearingTests(org);
           allow create, update: if stamped() && plansOrChairs();
         }
 
@@ -385,7 +393,7 @@ service cloud.firestore {
               && after.size() == before.size() + 1 && after.hasAll(before)
               && after[after.size() - 1].byEmail == myEmail();
           }
-          allow read: if featureOn(org, 'meetings.record') && seesWork();
+          allow read: if (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org);
           // Those who record write any meeting; a planner writes only a notice of one not yet held.
           function writes() {
             let r = meetingRoles();
@@ -400,8 +408,8 @@ service cloud.firestore {
                 || (validMeeting() && notApprovingByRecording() && writes()));
           // Only one created by mistake: a notice not yet held, or a record still a draft. Approved
           // minutes are never deleted.
-          allow delete: if (resource.data.get('held', true) == false || resource.data.get('status', 'approved') == 'draft')
-            && removes();
+          allow delete: if ((resource.data.get('held', true) == false || resource.data.get('status', 'approved') == 'draft')
+            && removes()) || clearingTests(org);
           function removes() {
             let r = meetingRoles();
             return member(org) && featureOn(org, 'meetings.record')
@@ -420,12 +428,14 @@ service cloud.firestore {
             return /databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)/voters/$(vote + '_' + myEmail());
           }
           match /voters/{voter} {
-            allow read: if featureOn(org, 'meetings.record') && seesWork();
+            allow read: if (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org);
+            allow delete: if clearingTests(org);
             allow create: if voter == request.resource.data.vote + '_' + myEmail()
               && request.resource.data.keys().hasOnly(['vote']) && votingNow(request.resource.data.vote);
           }
           match /ballots/{ballot} {
-            allow read: if featureOn(org, 'meetings.record') && seesWork();
+            allow read: if (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org);
+            allow delete: if clearingTests(org);
             // Only the choices the open vote offers: for/against or its options, and Abstain when
             // the group offers it (older meetings, opened before choices were kept: the first three).
             allow create: if request.resource.data.choice is string
@@ -478,7 +488,7 @@ service cloud.firestore {
           && (resource == null || resource.data.groupId == request.resource.data.groupId)
           && existsAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(request.resource.data.groupId)/meetings/$(meeting));
         // Taken back when the group stops sharing it (or never shared it: nothing to take back).
-        allow delete: if (resource == null && member(org)) || (resource != null && recordsFor(resource.data.groupId));
+        allow delete: if (resource == null && member(org)) || (resource != null && recordsFor(resource.data.groupId)) || clearingTests(org);
       }
 
       // -- The organisation's settings, such as the member form. Everyone in the organisation
@@ -501,8 +511,11 @@ service cloud.firestore {
               // Letter numbers: one more each time a letter is issued, never back.
               || (name == 'letterCounter' && can(org, 'letters.write')
                   && request.resource.data.next == (resource == null ? 1 : resource.data.next) + 1)
-              || (!(name in ['memberForm', 'activities', 'activityNames', 'officeHolders', 'letterCounter']) && can(org, 'org.manage')));
-        allow delete: if false;
+              // Real use started: said once by the owner; clearing test entries is then refused for good.
+              || (name == 'live' && isOwner(org) && resource == null && request.resource.data.since is string)
+              || (!(name in ['memberForm', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live']) && can(org, 'org.manage')));
+        // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
+        allow delete: if name == 'letterCounter' && clearingTests(org);
       }
 
       // -- Activities: what the organisation did or took part in, day by day. Recorded with
@@ -517,7 +530,7 @@ service cloud.firestore {
         }
         allow read: if can(org, 'activities.view') || can(org, 'activities.edit');
         allow create, update: if can(org, 'activities.edit') && validActivity() && stamped();
-        allow delete: if can(org, 'activities.edit');
+        allow delete: if can(org, 'activities.edit') || clearingTests(org);
       }
 
       // -- History of changes: anyone working in the organisation adds entries about their own
@@ -617,7 +630,7 @@ service cloud.firestore {
                   && can(org, 'finance.record') && validEntry()));
         // Made by mistake: removed by those who record while it is not approved; an approved one
         // only by someone who approves money. The history says who removed it.
-        allow delete: if (can(org, 'finance.record') && resource.data.status != 'approved') || can(org, 'finance.approve');
+        allow delete: if (can(org, 'finance.record') && resource.data.status != 'approved') || can(org, 'finance.approve') || clearingTests(org);
       }
       // Asking for money before spending it: a request to pay, an advance, or paying someone back.
       // Asked for by those who may ask (in their own name) or record; seen by them and by those
@@ -671,7 +684,7 @@ service cloud.firestore {
         allow read: if can(org, 'finance.view') || (member(org) && resource.data.by == myEmail());
         allow create: if stamped() && asks() && validRequest(rules());
         allow update: if stamped() && changing();
-        allow delete: if member(org) && resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved'];
+        allow delete: if (member(org) && resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved']) || clearingTests(org);
       }
 
       // Budgets: planned line by line, moves between lines kept with them; by those who manage budgets.
@@ -685,20 +698,22 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['moves', 'updatedBy', 'updatedAt'])
           && request.resource.data.moves.size() > resource.data.moves.size()
           && request.resource.data.moves.hasAll(resource.data.moves);
+        allow delete: if clearingTests(org);
       }
       // Receipt photos, one per entry, shrunk on the phone (under 1 MB, the free plan's limit per record).
       match /receipts/{entry} {
         allow read: if can(org, 'finance.view');
         allow create, update: if stamped() && can(org, 'finance.record')
           && request.resource.data.data is bytes && request.resource.data.data.size() < 900000;
-        allow delete: if can(org, 'finance.record');
+        allow delete: if can(org, 'finance.record') || clearingTests(org);
       }
       // The annual report, one per year (its own format kept with it): read by those who see reports,
-      // written by those who make them; never deleted.
+      // written by those who make them; never deleted (test ones cleared before real use).
       match /annualReports/{year} {
         allow read: if can(org, 'reports.view');
         allow create, update: if stamped() && can(org, 'reports.edit')
           && request.resource.data.sections is list && request.resource.data.texts is map;
+        allow delete: if clearingTests(org);
       }
       match /contacts/{contact} {
         allow read: if can(org, 'finance.view');
@@ -706,7 +721,7 @@ service cloud.firestore {
           && request.resource.data.name.size() > 0;
         // One added by mistake (the app offers it only while no entry or request names them), or added by an
         // import an approver undoes (undoing an import is for those who approve money).
-        allow delete: if can(org, 'finance.record') || (can(org, 'finance.approve') && resource.data.get('importId', '') != '');
+        allow delete: if can(org, 'finance.record') || (can(org, 'finance.approve') && resource.data.get('importId', '') != '') || clearingTests(org);
       }
 
       match /auditLog/{entry} {

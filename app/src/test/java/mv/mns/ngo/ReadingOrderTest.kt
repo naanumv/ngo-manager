@@ -322,6 +322,13 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun clearingTestEntries() = assertNoReadingGroups {
+        val counts = mv.mns.ngo.data.TestCounts(mapOf(mv.mns.ngo.data.TestPart.MEMBERS to 12, mv.mns.ngo.data.TestPart.ACTIVITIES to 30,
+            mv.mns.ngo.data.TestPart.FINANCE to 140), financeRequests = 3, financeBudgets = 4, financeContacts = 25)
+        mv.mns.ngo.ui.home.ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { _, _ -> }, onBack = {})
+    }
+
+    @Test
     fun puttingPaymentsOnTheirLines() = assertNoReadingGroups {
         val b = mv.mns.ngo.data.Budget("b1", "Annual Camp", lines = listOf(mv.mns.ngo.data.BudgetLine("food", "Meals", "@meals"),
             mv.mns.ngo.data.BudgetLine("close", "Closing ceremony")))

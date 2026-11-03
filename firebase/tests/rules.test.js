@@ -68,6 +68,47 @@ beforeEach(async () => {
     await setDoc(doc(db, `directory/${ORG}`), { name: "BVISM" });
     await setDoc(doc(db, `organizations/${ORG}/people/p1`), { name: "Aminath", status: "active", updatedBy: "seed", updatedAt: new Date() });
     await setDoc(doc(db, `organizations/${OTHER}/people/p9`), { name: "Someone else", updatedBy: "seed", updatedAt: new Date() });
+    // In real use (the promises below are about real use); the clearing tests take this away.
+    await setDoc(doc(db, `organizations/${ORG}/settings/live`), { since: "2026-01-01", updatedBy: "seed", updatedAt: new Date() });
+  });
+});
+
+describe("clearing test entries before real use", () => {
+  const notLive = () => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await deleteDoc(doc(db, `organizations/${ORG}/settings/live`));
+    await setDoc(doc(db, `organizations/${ORG}/letters/l1`), { number: "1", memberId: "p1", text: "Letter", updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `organizations/${ORG}/annualReports/2026`), { year: "2026", sections: [], texts: {}, updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `organizations/${ORG}/budgets/b1`), { name: "Camp", lines: [], updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `organizations/${ORG}/settings/letterCounter`), { next: 1, updatedBy: "seed", updatedAt: new Date() });
+  });
+
+  it("while the organisation is trying the app, its owner clears records kept for good in real use", async () => {
+    await notLive();
+    await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/letters/l1`)));
+    await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/annualReports/2026`)));
+    await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/budgets/b1`)));
+    await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/settings/letterCounter`)));
+  });
+
+  it("nobody but the owner clears them, and other settings are never removed", async () => {
+    await notLive();
+    await env.withSecurityRulesDisabled((c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["access.manage", "org.manage", "reports.edit"] }));
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/letters/l1`)));
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/annualReports/2026`)));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/settings/memberForm`)));
+  });
+
+  it("once real use starts (said once by the owner, never changed or taken back), nothing can be cleared", async () => {
+    await notLive();
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/settings/live`), { since: "2026-11-03", ...stamp(treasurer) }));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/live`), { since: "2026-11-03", ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/settings/live`), { since: "2027-01-01", ...stamp(owner) }));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/settings/live`)));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/letters/l1`)));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/annualReports/2026`)));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/budgets/b1`)));
   });
 });
 

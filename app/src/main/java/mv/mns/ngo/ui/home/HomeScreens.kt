@@ -358,7 +358,9 @@ fun MenuScreen(
     onMyDetails: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
     /** The organisation's features and asking for more, for people who manage the organisation. */
-    onFeatures: (() -> Unit)? = null
+    onFeatures: (() -> Unit)? = null,
+    /** Clearing what was entered while trying the app: for the owner, until real use has started. */
+    onClearTests: (() -> Unit)? = null
 ) {
     Page {
         PageHeading(stringResource(R.string.menu_heading))
@@ -392,6 +394,11 @@ fun MenuScreen(
                 Text(stringResource(R.string.features_heading))
             }
         }
+        if (onClearTests != null) {
+            OutlinedButton(onClick = onClearTests, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.tests_heading))
+            }
+        }
         SectionTitle(stringResource(R.string.menu_account_heading))
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.sign_out))
@@ -403,7 +410,7 @@ fun MenuScreen(
 }
 
 @Composable
-private fun PageHeading(text: String) {
+internal fun PageHeading(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.headlineMedium,

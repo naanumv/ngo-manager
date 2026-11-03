@@ -2823,4 +2823,55 @@
         <item quantity="one">Put %d activity under the area it was recorded with</item>
         <item quantity="other">Put %d activities under the areas they were recorded with</item>
     </plurals>
+    <string name="tests_heading">Clear test entries</string>
+    <string name="tests_intro">Before your organisation starts real use, remove what was entered while trying the app. People with access, positions, groups and every set-up stay. The activity history is never cleared: one line in it says what was cleared. Only the owner can do this, and only until real use starts.</string>
+    <string name="tests_unreadable">The entries could not be counted. Check the connection and open this page again.</string>
+    <string name="tests_what">What to clear</string>
+    <string name="tests_members">Members register (with suggested changes and letters)</string>
+    <string name="tests_activities">Activities</string>
+    <string name="tests_meetings">Meetings and notices</string>
+    <string name="tests_finance">Finance (entries, requests, budgets and contacts)</string>
+    <string name="tests_reports">Annual reports</string>
+    <string name="tests_past_holders">Who held a position before</string>
+    <string name="tests_count_finance">%1$d entries, %2$d requests, %3$d budgets, %4$d contacts</string>
+    <string name="tests_real_use">Real use</string>
+    <string name="tests_live">Real use starts now</string>
+    <string name="tests_live_help">After this, test entries can never be cleared again, by anyone. Tick it with the last clearing.</string>
+    <string name="tests_clear">Clear the ticked entries</string>
+    <string name="tests_sure_live_only">Real use starts now: test entries can then never be cleared. Are you sure?</string>
+    <string name="tests_clear_yes">Yes, go ahead</string>
+    <string name="tests_clear_keep">No, keep everything</string>
+    <string name="tests_back">Back to the menu</string>
+    <string name="tests_cleared">Cleared. The history has one line saying what was cleared.</string>
+    <string name="tests_cleared_live">Done. Real use has started; test entries can no longer be cleared.</string>
+    <string name="history_tests_cleared">%1$s cleared %2$s test entries: %3$s.</string>
+    <string name="history_tests_live">Real use started.</string>
+    <plurals name="tests_sure">
+        <item quantity="one">This removes %d entry for good. Are you sure?</item>
+        <item quantity="other">This removes %d entries for good. Are you sure?</item>
+    </plurals>
+    <plurals name="tests_sure_and_live">
+        <item quantity="one">This removes %d entry for good, and real use starts: test entries can then never be cleared. Are you sure?</item>
+        <item quantity="other">This removes %d entries for good, and real use starts: test entries can then never be cleared. Are you sure?</item>
+    </plurals>
+    <plurals name="tests_count_members">
+        <item quantity="one">%d record</item>
+        <item quantity="other">%d records</item>
+    </plurals>
+    <plurals name="tests_count_activities">
+        <item quantity="one">%d activity</item>
+        <item quantity="other">%d activities</item>
+    </plurals>
+    <plurals name="tests_count_meetings">
+        <item quantity="one">%d meeting or notice</item>
+        <item quantity="other">%d meetings and notices</item>
+    </plurals>
+    <plurals name="tests_count_reports">
+        <item quantity="one">%d report</item>
+        <item quantity="other">%d reports</item>
+    </plurals>
+    <plurals name="tests_count_past">
+        <item quantity="one">%d earlier holder</item>
+        <item quantity="other">%d earlier holders</item>
+    </plurals>
 </resources>

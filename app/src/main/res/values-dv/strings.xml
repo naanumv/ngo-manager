@@ -2822,4 +2822,55 @@
         <item quantity="one">ހަރަކާތް %d، ލިޔުނުއިރު ދިން ބައިގެ ދަށަށް ލާ</item>
         <item quantity="other">ހަރަކާތް %d، ލިޔުނުއިރު ދިން ބައިތަކުގެ ދަށަށް ލާ</item>
     </plurals>
+    <string name="tests_heading">ޓެސްޓް އެންޓްރީތައް ފޮހެލުން</string>
+    <string name="tests_intro">ޖަމްޢިއްޔާގެ ހަގީގީ ބޭނުން ފެށުމުގެ ކުރިން، އެޕް ތަޖުރިބާކޮށްލިއިރު ލިޔުނު އެއްޗެހި ފޮހެލައްވާ. އެޕަށް ވަދެވޭ މީހުން، މަގާމުތައް، ގްރޫޕުތަކާއި ހުރިހާ ސެޓަޕެއް ބާކީ ހުންނާނެ. ހަރަކާތްތަކުގެ ތާރީޚު އެއްގޮތަކަށްވެސް ނުފޮހެވޭނެ: އެކަމުގައި ފޮހެލި އެއްޗެހި ބުނާ އެއް ލައިނެއް ލިޔެވޭނެ. މިކަން ކުރެވޭނީ ވެރިފަރާތަށް، ހަގީގީ ބޭނުން ފެށެންދެން.</string>
+    <string name="tests_unreadable">އެންޓްރީތައް ގުނިނުލެވުނު. ކަނެކްޝަން ބައްލަވާފައި މި ސަފުޙާ އަލުން ހުޅުއްވާ.</string>
+    <string name="tests_what">ފޮހެލާނެ އެއްޗެހި</string>
+    <string name="tests_members">މެމްބަރުންގެ ރަޖިސްޓަރީ (ހުށަހެޅި ބަދަލުތަކާއި ސިޓީތަކާއެކު)</string>
+    <string name="tests_activities">ހަރަކާތްތައް</string>
+    <string name="tests_meetings">ބައްދަލުވުންތަކާއި ނޯޓިސްތައް</string>
+    <string name="tests_finance">ފައިނޭންސް (އެންޓްރީ، ފައިސާ އެދުން، ބަޖެޓާއި ފަރާތްތައް)</string>
+    <string name="tests_reports">އަހަރީ ރިޕޯޓުތައް</string>
+    <string name="tests_past_holders">ކުރިން މަގާމު ފުރުއްވި ފަރާތްތައް</string>
+    <string name="tests_count_finance">އެންޓްރީ %1$d، އެދުން %2$d، ބަޖެޓު %3$d، ފަރާތް %4$d</string>
+    <string name="tests_real_use">ހަގީގީ ބޭނުން</string>
+    <string name="tests_live">ހަގީގީ ބޭނުން މިހާރު ފެށޭ</string>
+    <string name="tests_live_help">މީގެ ފަހުން، އެއްވެސް މީހަކަށް ޓެސްޓް އެންޓްރީތައް ދެން ނުފޮހެވޭނެ. އެންމެ ފަހުގެ ފޮހެލުމާއެކު މިއަށް ފާހަގަ ޖައްސަވާ.</string>
+    <string name="tests_clear">ފާހަގަކުރި އެއްޗެހި ފޮހެލާ</string>
+    <string name="tests_sure_live_only">ހަގީގީ ބޭނުން މިހާރު ފެށޭނެ: ދެން ޓެސްޓް އެންޓްރީތައް ދުވަހަކުވެސް ނުފޮހެވޭނެ. ޔަގީންތޯ؟</string>
+    <string name="tests_clear_yes">އާން، ކުރިއަށް ގެންދާ</string>
+    <string name="tests_clear_keep">ނޫން، ހުރިހާ އެއްޗެއް ބަހައްޓާ</string>
+    <string name="tests_back">މެނިއުއަށް އެނބުރި</string>
+    <string name="tests_cleared">ފޮހެލެވިއްޖެ. ތާރީޚުގައި ފޮހެލި އެއްޗެހި ބުނާ އެއް ލައިނެއް ލިޔެވިއްޖެ.</string>
+    <string name="tests_cleared_live">ނިމިއްޖެ. ހަގީގީ ބޭނުން ފެށިއްޖެ؛ ދެން ޓެސްޓް އެންޓްރީތައް ނުފޮހެވޭނެ.</string>
+    <string name="history_tests_cleared">%1$s، ޓެސްޓް އެންޓްރީ %2$s ފޮހެލައިފި: %3$s.</string>
+    <string name="history_tests_live">ހަގީގީ ބޭނުން ފެށިއްޖެ.</string>
+    <plurals name="tests_sure">
+        <item quantity="one">މިއީ އެންޓްރީ %d ދާއިމީކޮށް ފޮހެލުން. ޔަގީންތޯ؟</item>
+        <item quantity="other">މިއީ އެންޓްރީ %d ދާއިމީކޮށް ފޮހެލުން. ޔަގީންތޯ؟</item>
+    </plurals>
+    <plurals name="tests_sure_and_live">
+        <item quantity="one">މިއީ އެންޓްރީ %d ދާއިމީކޮށް ފޮހެލުން، އަދި ހަގީގީ ބޭނުން ފެށޭނެ: ދެން ޓެސްޓް އެންޓްރީތައް ދުވަހަކުވެސް ނުފޮހެވޭނެ. ޔަގީންތޯ؟</item>
+        <item quantity="other">މިއީ އެންޓްރީ %d ދާއިމީކޮށް ފޮހެލުން، އަދި ހަގީގީ ބޭނުން ފެށޭނެ: ދެން ޓެސްޓް އެންޓްރީތައް ދުވަހަކުވެސް ނުފޮހެވޭނެ. ޔަގީންތޯ؟</item>
+    </plurals>
+    <plurals name="tests_count_members">
+        <item quantity="one">ރެކޯޑު %d</item>
+        <item quantity="other">ރެކޯޑު %d</item>
+    </plurals>
+    <plurals name="tests_count_activities">
+        <item quantity="one">ހަރަކާތް %d</item>
+        <item quantity="other">ހަރަކާތް %d</item>
+    </plurals>
+    <plurals name="tests_count_meetings">
+        <item quantity="one">ބައްދަލުވުން ނުވަތަ ނޯޓިސް %d</item>
+        <item quantity="other">ބައްދަލުވުމާއި ނޯޓިސް %d</item>
+    </plurals>
+    <plurals name="tests_count_reports">
+        <item quantity="one">ރިޕޯޓު %d</item>
+        <item quantity="other">ރިޕޯޓު %d</item>
+    </plurals>
+    <plurals name="tests_count_past">
+        <item quantity="one">ކުރީގެ ފަރާތް %d</item>
+        <item quantity="other">ކުރީގެ ފަރާތް %d</item>
+    </plurals>
 </resources>

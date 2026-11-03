@@ -162,6 +162,16 @@ fun SignedInArea(
         if (!m.has(mv.mns.ngo.data.Feature.Meetings)) return@LaunchedEffect
         meetingsSource.watchLatestShared(m.orgId, MAX_LATEST.toLong()).collect { answer -> answer.getOrNull()?.let { sharedLatest = it } }
     }
+    // Whether real use has started (then test entries can no longer be cleared); read for the owner only.
+    var liveSince by remember { mutableStateOf<String?>(null) }
+    var clearingTests by remember { mutableStateOf(false) }
+    var testsBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(current?.orgId, current?.owner) {
+        liveSince = null
+        val m = current ?: return@LaunchedEffect
+        if (!m.owner) return@LaunchedEffect
+        mv.mns.ngo.data.TestEntriesSource().watchLive(m.orgId).collect { answer -> liveSince = answer.getOrNull() }
+    }
     val today = mv.mns.ngo.data.Conditions.today()
     val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
     val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST)
@@ -191,6 +201,9 @@ fun SignedInArea(
                 }
             },
             onBack = { features = false })
+    } else if (clearingTests && current != null && current.owner) {
+        BackHandler(enabled = !testsBusy) { clearingTests = false }
+        ClearTestsScreen(current, actor, onBusy = { testsBusy = it }, onBack = { clearingTests = false })
     } else if (settings) {
         BackHandler { settings = false }
         SettingsScreen(onBack = { settings = false }, onScrollTest = { scrollTest = true })
@@ -205,7 +218,9 @@ fun SignedInArea(
             // My details belongs to Members: only while the organisation has it.
             onMyDetails = if (mine != null && current?.has(mv.mns.ngo.data.Feature.Members) == true) ({ myDetails = true }) else null,
             onSettings = { settings = true },
-            onFeatures = if (current?.can(Permission.ManageOrganisation.id) == true) ({ featureNotice = null; features = true }) else null)
+            onFeatures = if (current?.can(Permission.ManageOrganisation.id) == true) ({ featureNotice = null; features = true }) else null,
+            // Only the owner, and only until real use has started.
+            onClearTests = if (current?.owner == true && liveSince == null) ({ clearingTests = true }) else null)
     } else if (current != null && tool == TOOL_ACCESS && canSeeAccess(current)) {
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {

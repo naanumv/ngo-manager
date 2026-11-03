@@ -242,6 +242,20 @@ fun historySentence(entry: HistoryEntry): String {
         "finance.imported" -> stringResource(R.string.history_finance_imported, who, about)
         "finance.import_undone" -> stringResource(R.string.history_finance_import_undone, who, about, entry.details.firstOrNull().orEmpty())
         "finance.linked" -> stringResource(R.string.history_finance_linked, who, about, entry.details.firstOrNull().orEmpty())
+        // "members:12": what was cleared and how much, in the reader's words; "@live": real use started.
+        "tests.cleared" -> stringResource(R.string.history_tests_cleared, who, about, entry.details.filter { it != "@live" }.joinToString(", ") { d ->
+            val part = mv.mns.ngo.data.TestPart.of(d.substringBefore(':'))
+            val name = when (part) {
+                mv.mns.ngo.data.TestPart.MEMBERS -> stringResource(R.string.tests_members)
+                mv.mns.ngo.data.TestPart.ACTIVITIES -> stringResource(R.string.tests_activities)
+                mv.mns.ngo.data.TestPart.MEETINGS -> stringResource(R.string.tests_meetings)
+                mv.mns.ngo.data.TestPart.FINANCE -> stringResource(R.string.tests_finance)
+                mv.mns.ngo.data.TestPart.ANNUAL_REPORTS -> stringResource(R.string.tests_reports)
+                mv.mns.ngo.data.TestPart.PAST_HOLDERS -> stringResource(R.string.tests_past_holders)
+                null -> d.substringBefore(':')
+            }
+            "$name ${d.substringAfter(':', "")}".trim()
+        }) + if ("@live" in entry.details) " " + stringResource(R.string.history_tests_live) else ""
         "finance.contact_removed" -> stringResource(R.string.history_finance_contact_removed, who, about)
         "finance.contacts_removed" -> stringResource(R.string.history_finance_contacts_removed, who, about)
         "budget.added" -> stringResource(R.string.history_budget_added, who, about)
