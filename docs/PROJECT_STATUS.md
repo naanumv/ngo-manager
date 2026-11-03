@@ -1344,6 +1344,9 @@ Working name "NGO Manager"; the final visible name is still open.
          made-up line was the only way to keep the approved figure.
        - Proposed (owner, 2026-11-03): a budget's page lists its payments under each line (and those without a line),
          each opening the entry, for everyone who sees finance; today it shows only planned, spent and left per line.
+     Agreed (owner, 2026-11-03), in the build now being made: a budget line worked out as "how many, of what (people,
+       rooms, trips...), each, how many times (days, nights, trips)", or one amount, as professional budget templates
+       do (quantity x unit cost x frequency); replaces "per person per day" (saved lines read as people x days x each).
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see

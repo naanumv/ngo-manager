@@ -69,7 +69,10 @@ fun ExportScreen(
     val today = remember { Conditions.today() }
     val nameColumn = stringResource(R.string.member_name)
     val activeColumn = stringResource(R.string.member_current_title)
-    val allColumns = listOf(ExportChoice.NAME to nameColumn, ExportChoice.ACTIVE to activeColumn) + form.inUse.map { it.id to it.label }
+    val joinedColumn = stringResource(R.string.member_joined_on)
+    val leftColumn = stringResource(R.string.member_left_on)
+    val allColumns = listOf(ExportChoice.NAME to nameColumn, ExportChoice.ACTIVE to activeColumn, ExportChoice.JOINED to joinedColumn,
+        ExportChoice.LEFT to leftColumn) + form.inUse.map { it.id to it.label }
     val filter = choice.filter ?: listFilter
     fun matching(f: MemberFilter) = everyone.orEmpty().filter { (p, a) -> f.matches(form, p, a, today) }
     val inFilter = matching(filter)
@@ -99,7 +102,7 @@ fun ExportScreen(
     Page(top = {
         Heading(stringResource(R.string.export_heading))
         Button(
-            onClick = { onExport(choice, ExportTable.rows(form.inUse, columns, chosen, nameColumn, activeColumn), share && choice.format != ExportChoice.TEXT) },
+            onClick = { onExport(choice, ExportTable.rows(form.inUse, columns, chosen, nameColumn, activeColumn, joinedColumn, leftColumn), share && choice.format != ExportChoice.TEXT) },
             enabled = !busy && everyone != null && chosen.isNotEmpty() && columns.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) {

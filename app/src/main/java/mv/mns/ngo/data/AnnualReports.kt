@@ -342,22 +342,17 @@ class ReportFillSource(private val db: FirebaseFirestore = FirebaseFirestore.get
 /** A member as the report names them: [number] from the organisation's member-number question ("" when none), [reason] for leaving. */
 data class ReportMember(val id: String, val name: String, val number: String = "", val reason: String? = null)
 
-/**
- * Members who joined (or came back) and who left in a year, and the members now. [joinedQuestion]: the
- * organisation's date-joined question joining was read from ("" when none is chosen: then the history).
- */
-data class MemberChanges(val joined: List<ReportMember>, val left: List<ReportMember>, val now: Int, val joinedQuestion: String = "")
+/** Members who joined (or came back) and who left in a year, and the members now. */
+data class MemberChanges(val joined: List<ReportMember>, val left: List<ReportMember>, val now: Int)
 
 object MemberYear {
     /**
-     * Who joined and who left in [year] (owner, 2026-11-02: the report counted members typed into the app in
-     * 2026 as joining in 2026). Joining is the organisation's own date-joined answer when it has chosen that
-     * question, else the history's "joined" (added by hand as a new member); coming back ("rejoined") always
-     * counts. A record imported or entered from an old list is never joining. Each member with their number,
-     * so namesakes are told apart; by number, then name.
+     * Who joined and who left in [year], by each member's built-in Joined on and Left on dates (owner, 2026-11-03);
+     * a member without a date counts by the app's own record (added as new in that year, marked as left in it).
+     * Coming back ("rejoined") counts as joining. A record imported or typed in from an old list without a date is
+     * never joining. Each member with their number, so namesakes are told apart; by number, then name.
      */
     fun changes(year: String, form: MemberForm, everyone: List<Pair<Person, PersonDetails?>>): MemberChanges {
-        val joinedField = form.joinedDate
         val numberField = form.memberNumber
         fun answer(p: Person, d: PersonDetails?, f: FormField) = FormField.answerText(p.listValues[f.id] ?: d?.values?.get(f.id))?.trim().orEmpty()
         fun inYear(e: MembershipEvent) = e.at?.let { java.text.SimpleDateFormat("yyyy", java.util.Locale.ROOT).format(it) } == year
@@ -365,12 +360,14 @@ object MemberYear {
         val joined = everyone.filter { (p, d) ->
             val history = d?.history.orEmpty()
             history.any { inYear(it) && it.change == "rejoined" } ||
-                (if (joinedField != null) answer(p, d, joinedField).startsWith(year) else history.any { inYear(it) && it.change == "joined" })
+                (if (p.joinedOn.isNotEmpty()) p.joinedOn.startsWith(year) else history.any { inYear(it) && it.change == "joined" })
         }.map { (p, d) -> member(p, d) }
         val left = everyone.mapNotNull { (p, d) ->
-            d?.history.orEmpty().firstOrNull { inYear(it) && it.change == "left" }?.let { member(p, d, it.reason ?: p.leftReason) }
+            val event = d?.history.orEmpty().lastOrNull { it.change == "left" }
+            val leftInYear = if (p.leftOn.isNotEmpty()) !p.current && p.leftOn.startsWith(year) else event != null && inYear(event) && !p.current
+            if (leftInYear) member(p, d, event?.reason ?: p.leftReason) else null
         }
-        return MemberChanges(ordered(joined), ordered(left), everyone.count { it.first.current }, joinedField?.label.orEmpty())
+        return MemberChanges(ordered(joined), ordered(left), everyone.count { it.first.current })
     }
 
     /** By member number (as numbers when they are numbers), then by name; those without a number after. */

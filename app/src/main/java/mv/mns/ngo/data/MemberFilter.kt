@@ -112,6 +112,8 @@ data class ExportChoice(
     companion object {
         const val NAME = "@name"
         const val ACTIVE = "@active"
+        const val JOINED = "@joined"
+        const val LEFT = "@left"
         const val XLSX = "xlsx"
         const val CSV = "csv"
         const val TEXT = "text"
@@ -125,13 +127,18 @@ object ExportTable {
         columns: List<String>,
         members: List<Pair<Person, Map<String, Any>>>,
         nameColumn: String,
-        activeColumn: String
+        activeColumn: String,
+        joinedColumn: String = "Joined on",
+        leftColumn: String = "Left on"
     ): List<List<String>> {
-        val all = listOf(ExportChoice.NAME, ExportChoice.ACTIVE) + fields.map { it.id }
+        // The same columns the import reads, so a filled-in copy imports back (the dates as 2019-03-01).
+        val all = listOf(ExportChoice.NAME, ExportChoice.ACTIVE, ExportChoice.JOINED, ExportChoice.LEFT) + fields.map { it.id }
         val chosen = if (columns.isEmpty()) all else all.filter { it in columns }
         fun title(id: String) = when (id) {
             ExportChoice.NAME -> nameColumn
             ExportChoice.ACTIVE -> activeColumn
+            ExportChoice.JOINED -> joinedColumn
+            ExportChoice.LEFT -> leftColumn
             else -> fields.first { it.id == id }.label
         }
         return listOf(chosen.map(::title)) + members.sortedBy { it.first.name.lowercase() }.map { (person, values) ->
@@ -139,6 +146,8 @@ object ExportTable {
                 when (id) {
                     ExportChoice.NAME -> person.name
                     ExportChoice.ACTIVE -> if (person.current) "yes" else "no"
+                    ExportChoice.JOINED -> person.joinedOn
+                    ExportChoice.LEFT -> person.leftOn
                     else -> FormField.answerText(values[id]).orEmpty()
                 }
             }

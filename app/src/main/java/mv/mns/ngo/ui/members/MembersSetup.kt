@@ -76,8 +76,8 @@ fun MembersSetupScreen(
     onCategoryField: (String?) -> Unit = {},
     /** The order of the answers on each row of the members list (field ids). */
     onListOrder: (List<String>) -> Unit = {},
-    /** The questions the annual report takes the date joined and the member number from (null: none). */
-    onReportFields: (joined: String?, number: String?) -> Unit = { _, _ -> }
+    /** The question the annual report takes each member's number from (null: none). */
+    onNumberField: (String?) -> Unit = {}
 ) {
     var reasons by rememberSaveable(form.leaveReasons) { mutableStateOf(form.leaveReasons.joinToString("\n")) }
     var newCategories by rememberSaveable { mutableStateOf("") }
@@ -142,23 +142,17 @@ fun MembersSetupScreen(
             }
         }
 
-        // For the annual report: which of the organisation's own questions say when someone joined and their number.
+        // For the annual report: which of the organisation's own questions holds the member number.
         SectionTitle(stringResource(R.string.setup_report_heading))
         Text(stringResource(R.string.setup_report_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         Section {
-            DropDownChoice(
-                label = stringResource(R.string.setup_report_joined),
-                options = listOf("" to stringResource(R.string.setup_report_none)) + form.inUse.filter { it.type == FieldType.Date }.map { it.id to it.label },
-                selected = form.joinedDate?.id.orEmpty(),
-                enabled = !busy
-            ) { onReportFields(it.ifEmpty { null }, form.memberNumber?.id) }
             DropDownChoice(
                 label = stringResource(R.string.setup_report_number),
                 options = listOf("" to stringResource(R.string.setup_report_none)) +
                     form.inUse.filter { it.type in MemberForm.NUMBER_TYPES }.map { it.id to it.label },
                 selected = form.memberNumber?.id.orEmpty(),
                 enabled = !busy
-            ) { onReportFields(form.joinedDate?.id, it.ifEmpty { null }) }
+            ) { onNumberField(it.ifEmpty { null }) }
         }
 
         SectionTitle(stringResource(R.string.setup_list_heading))

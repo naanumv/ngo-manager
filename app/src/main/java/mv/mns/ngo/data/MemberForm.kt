@@ -114,12 +114,9 @@ data class MemberForm(
      */
     val categoryField: String? = null,
     /**
-     * For the annual report (owner, 2026-11-02): the organisation's own date question that says when each
-     * member joined ([joinedField]), and the question holding the member number ([numberField]), so
-     * the report lists who joined in the year by their real joining date (never by when the record was
-     * typed in or imported) and tells namesakes apart by number. Ordinary questions, chosen once.
+     * The question holding each member's number (owner, 2026-11-02), chosen once: the annual report shows it next
+     * to each name, so namesakes are told apart. When someone joined and left are built in ([Person.joinedOn]).
      */
-    val joinedField: String? = null,
     val numberField: String? = null,
     /**
      * The order of the answers each row of the members list shows (field ids), chosen apart from
@@ -130,8 +127,6 @@ data class MemberForm(
     /** The category question, while it is a choice question in use. */
     val categories: FormField? get() = categoryField?.let { field(it) }?.takeIf { !it.retired && it.type == FieldType.Choice }
 
-    /** The date-joined question, while it is a date question in use. */
-    val joinedDate: FormField? get() = joinedField?.let { field(it) }?.takeIf { !it.retired && it.type == FieldType.Date }
     /** The member-number question, while it is a text or number question in use. */
     val memberNumber: FormField? get() = numberField?.let { field(it) }?.takeIf { !it.retired && it.type in NUMBER_TYPES }
 
@@ -242,7 +237,7 @@ data class MemberForm(
             if (before.nameCheck != after.nameCheck) add(if (after.nameCheck) "@name:on" else "@name:off")
             if (before.leaveReasons != after.leaveReasons) add("@reasons")
             if (before.categoryField != after.categoryField) add("@category")
-            if (before.joinedField != after.joinedField || before.numberField != after.numberField) add("@reportfields")
+            if (before.numberField != after.numberField) add("@reportfields")
             if (before.listFields.map { it.id } != after.listFields.map { it.id } &&
                 before.listFields.map { it.id }.toSet() == after.listFields.map { it.id }.toSet()) add("@listorder")
         }

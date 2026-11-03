@@ -157,29 +157,40 @@ class AnnualReportTest {
     }
 
     @Test
-    fun joiningComesFromTheJoinedDateNeverFromImportOrEntering() {
+    fun joiningAndLeavingComeFromTheBuiltInDates() {
         fun at(y: Int) = java.util.GregorianCalendar(y, 5, 1).time
         fun ev(change: String, y: Int) = mv.mns.ngo.data.MembershipEvent(change, at(y), "a@b.mv")
-        val joined = mv.mns.ngo.data.FormField("j", "Date joined", mv.mns.ngo.data.FieldType.Date)
         val number = mv.mns.ngo.data.FormField("n", "Member number", mv.mns.ngo.data.FieldType.Number, inList = true)
         val people = listOf(
             // Imported in 2026 but joined in 2019: not new.
-            mv.mns.ngo.data.Person("p1", "Mariyam Ibrahim", listValues = mapOf("n" to 12.0)) to
-                mv.mns.ngo.data.PersonDetails(mapOf("j" to "2019-03-01"), listOf(ev("imported", 2026))),
-            mv.mns.ngo.data.Person("p2", "Mariyam Ibrahim", listValues = mapOf("n" to 147.0)) to
-                mv.mns.ngo.data.PersonDetails(mapOf("j" to "2026-02-10"), listOf(ev("entered", 2026))),
-            mv.mns.ngo.data.Person("p3", "Ali", current = false) to mv.mns.ngo.data.PersonDetails(emptyMap(), listOf(ev("entered", 2025), ev("left", 2026))),
-            mv.mns.ngo.data.Person("p4", "Hawwa", listValues = mapOf("n" to 9.0)) to mv.mns.ngo.data.PersonDetails(mapOf("j" to "2026-05-05"), listOf(ev("joined", 2026))))
-        val form = MemberFormOf(listOf(joined, number))
-        val c = mv.mns.ngo.data.MemberYear.changes("2026", form.copy(joinedField = "j", numberField = "n"), people)
+            mv.mns.ngo.data.Person("p1", "Mariyam Ibrahim", listValues = mapOf("n" to 12.0), joinedOn = "2019-03-01") to
+                mv.mns.ngo.data.PersonDetails(emptyMap(), listOf(ev("imported", 2026))),
+            mv.mns.ngo.data.Person("p2", "Mariyam Ibrahim", listValues = mapOf("n" to 147.0), joinedOn = "2026-02-10") to
+                mv.mns.ngo.data.PersonDetails(emptyMap(), listOf(ev("entered", 2026))),
+            // Left in 2025, recorded in 2026: left in 2025.
+            mv.mns.ngo.data.Person("p3", "Ali", current = false, leftOn = "2025-12-20") to mv.mns.ngo.data.PersonDetails(emptyMap(), listOf(ev("left", 2026))),
+            mv.mns.ngo.data.Person("p5", "Moosa", current = false) to mv.mns.ngo.data.PersonDetails(emptyMap(), listOf(ev("left", 2026))),
+            // Added in the app with no date given: the app's own record counts.
+            mv.mns.ngo.data.Person("p4", "Hawwa", listValues = mapOf("n" to 9.0)) to mv.mns.ngo.data.PersonDetails(emptyMap(), listOf(ev("joined", 2026))),
+            mv.mns.ngo.data.Person("p6", "Imported, no date") to mv.mns.ngo.data.PersonDetails(emptyMap(), listOf(ev("imported", 2026))))
+        val form = MemberFormOf(listOf(number)).copy(numberField = "n")
+        val c = mv.mns.ngo.data.MemberYear.changes("2026", form, people)
         assertEquals(listOf("9" to "Hawwa", "147" to "Mariyam Ibrahim"), c.joined.map { it.number to it.name })
-        assertEquals(listOf("p3"), c.left.map { it.id })
-        assertEquals(3, c.now)
-        assertEquals("Date joined", c.joinedQuestion)
-        // Without the question: only those added by hand as new members; entered and imported ones never.
-        val byHistory = mv.mns.ngo.data.MemberYear.changes("2026", form, people)
-        assertEquals(listOf("p4"), byHistory.joined.map { it.id })
-        assertEquals("", byHistory.joined.single().number)
+        assertEquals(listOf("p5"), c.left.map { it.id })
+        assertEquals(4, c.now)
+        assertEquals(listOf("p3"), mv.mns.ngo.data.MemberYear.changes("2025", form, people).left.map { it.id })
+    }
+
+    @Test
+    fun pastMeetingsAreNumberedByDate() {
+        fun m(id: String, date: String, number: String = "", official: Boolean = true) =
+            mv.mns.ngo.data.Meeting(id, date, held = true, official = official, number = number)
+        val all = listOf(m("a", "2026-01-10", "2026/01"), m("c", "2026-06-23", "2026/02"), m("x", "2026-03-01", official = false), m("old", "2025-12-01", "2025/09"))
+        // Recorded later, dated between them: takes 02, and June's moves to 03.
+        val (own, others) = mv.mns.ngo.data.Meeting.numbering(all, m("b", "2026-05-05"))
+        assertEquals("2026/02", own)
+        assertEquals(mapOf("c" to "2026/03"), others)
+        assertEquals("" to emptyMap<String, String>(), mv.mns.ngo.data.Meeting.numbering(all, m("n", "2026-02-02", official = false)))
     }
 
     private fun MemberFormOf(fields: List<mv.mns.ngo.data.FormField>) = mv.mns.ngo.data.MemberForm(fields)

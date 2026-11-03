@@ -2577,8 +2577,6 @@
     <string name="choose_meetings_none">No meetings were recorded as held this year.</string>
     <string name="choose_meeting_on">Meeting on %1$s</string>
     <string name="choose_meetings_intro">Untick a meeting or a decision to leave it out of the report, for example routine ones. Nothing is changed in the meetings themselves.</string>
-    <string name="choose_members_from_question">Joining is taken from each member\'s answer to %1$s.</string>
-    <string name="choose_members_from_history">Joining is taken from members added in the app as new members. For real joining dates, choose your date joined question in Set up members.</string>
     <string name="choose_members_intro">Untick anyone who should not be in the report, for example a record entered by mistake.</string>
     <string name="choose_each_giver">Each giver on its own line</string>
     <string name="choose_one_line">One line with how many gave</string>
@@ -2596,15 +2594,10 @@
     <string name="choose_summary_plans">Plans shown by: %1$s.</string>
     <string name="reports_fill_member_number">Member number</string>
     <string name="reports_fill_reason">Reason</string>
-    <string name="member_new_or_before">New member, or a member from before?</string>
-    <string name="member_new">New member, joining now</string>
-    <string name="member_from_before">A member from before, now being entered</string>
-    <string name="member_new_or_before_missing">Please choose whether they are a new member.</string>
     <string name="member_event_entered">Entered on %1$s by %2$s, a member from before.</string>
     <string name="history_detail_report_fields">the questions for the annual report</string>
     <string name="setup_report_heading">For the annual report</string>
-    <string name="setup_report_intro">Which of your questions say when a member joined and their member number. The report lists who joined in the year by this date, never by when the record was typed in or imported.</string>
-    <string name="setup_report_joined">Date joined question</string>
+    <string name="setup_report_intro">Which of your questions holds each member\'s number. The report shows it next to each name, so members with the same name are told apart.</string>
     <string name="setup_report_number">Member number question</string>
     <string name="setup_report_none">None</string>
     <plurals name="choose_decisions_count">
@@ -2696,4 +2689,9 @@
     <string name="bank_made_by_words">Made by %1$s</string>
     <string name="bank_approved_by_words">Approved in the bank by %1$s</string>
     <string name="bank_signed_by_words">Signed by %1$s</string>
+    <string name="member_joined_on">Joined on</string>
+    <string name="member_left_on">Left on</string>
+    <string name="member_joined_on_is">Joined on %1$s.</string>
+    <string name="member_left_on_is">Left on %1$s.</string>
+    <string name="choose_members_from_dates">Joining and leaving are taken from each member\'s Joined on and Left on dates.</string>
 </resources>

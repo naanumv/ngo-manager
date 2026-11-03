@@ -35,6 +35,7 @@ import mv.mns.ngo.data.ImportResult
 import mv.mns.ngo.data.ImportRow
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.MemberImport
+import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Table
 import mv.mns.ngo.data.Xlsx
@@ -90,7 +91,12 @@ fun ImportScreen(
     var fixing by remember { mutableStateOf<Int?>(null) }
     var focusLine by remember { mutableStateOf<Int?>(null) }
 
-    val columns = listOf(stringResource(R.string.member_name)) + form.inUse.map { it.label } + stringResource(R.string.member_current_title)
+    val joinedWord = stringResource(R.string.member_joined_on)
+    val leftWord = stringResource(R.string.member_left_on)
+    val columns = listOf(stringResource(R.string.member_name)) + form.inUse.map { it.label } + stringResource(R.string.member_current_title) +
+        joinedWord + leftWord
+    val joinedColumns = MemberImport.JOINED_COLUMNS + joinedWord.lowercase()
+    val leftColumns = MemberImport.LEFT_COLUMNS + leftWord.lowercase()
     val nameColumns = setOf(stringResource(R.string.member_name).lowercase(), "full name", "name")
     val activeColumns = setOf(stringResource(R.string.member_current_title).lowercase(), "active member", "active")
     val yesWord = stringResource(R.string.yes)
@@ -121,10 +127,11 @@ fun ImportScreen(
         scope.launch {
             if (mode == "update") {
                 loadAnswers()
-                    .onSuccess { updateCheck = MemberImport.checkUpdate(form, t, it, nameColumns, replace, setOf(yesWord), setOf(noWord)) }
+                    .onSuccess { updateCheck = MemberImport.checkUpdate(form, t, it, nameColumns, replace, setOf(yesWord), setOf(noWord), joinedColumns, leftColumns) }
                     .onFailure { status = R.string.import_check_failed }
             } else {
-                onCheckRegister(MemberImport.check(form, t, everyone, nameColumns, activeColumns, setOf(yesWord), setOf(noWord), allowSameName))
+                onCheckRegister(MemberImport.check(form, t, everyone, nameColumns, activeColumns, setOf(yesWord), setOf(noWord), allowSameName,
+                    joinedColumns, leftColumns))
                     .onSuccess { check = it }
                     .onFailure { status = R.string.import_check_failed }
             }
@@ -316,6 +323,13 @@ private fun UpdateRows(form: MemberForm, updates: List<MemberUpdate>) {
             updates.forEachIndexed { index, update ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val parts = update.changes.mapNotNull { (id, value) ->
+                    // The built-in dates, named as the form names them.
+                    if (id == MemberImport.JOINED || id == MemberImport.LEFT) {
+                        val label = stringResource(if (id == MemberImport.JOINED) R.string.member_joined_on else R.string.member_left_on)
+                        val old = (if (id == MemberImport.JOINED) update.person.joinedOn else update.person.leftOn).ifEmpty { null }
+                        return@mapNotNull if (old == null) stringResource(R.string.import_change_added, label, Dates.shown(value.toString()))
+                        else stringResource(R.string.import_change_replaced, label, Dates.shown(old), Dates.shown(value.toString()))
+                    }
                     val field = form.field(id) ?: return@mapNotNull null
                     val new = shownValue(field, value).orEmpty()
                     val old = shownValue(field, update.before[id])

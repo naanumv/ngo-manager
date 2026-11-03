@@ -151,9 +151,9 @@ class ImportTest {
     @Test
     fun theExportReadsBackAsAnUpdateTable() {
         val text = ExportTable.csv(ExportTable.rows(listOf(card, email), emptyList(), listOf(hassan, aminath), "Full name", "Active member"))
-        assertTrue(text.startsWith("\uFEFFFull name,Active member,ID card,Email\r\n"))
-        assertTrue(text.contains("Aminath Ali,yes,A1,\r\nHassan,yes,A2,old@b.mv"))
-        assertEquals(listOf("Aminath Ali", "yes", "A1", ""), Table.parse(text)[1])
+        assertTrue(text.startsWith("\uFEFFFull name,Active member,Joined on,Left on,ID card,Email\r\n"))
+        assertTrue(text.contains("Aminath Ali,yes,,,A1,\r\nHassan,yes,,,A2,old@b.mv"))
+        assertEquals(listOf("Aminath Ali", "yes", "", "", "A1", ""), Table.parse(text)[1])
     }
 
     @Test
@@ -171,5 +171,20 @@ class ImportTest {
         assertEquals("Ali, Hassan", mv.mns.ngo.data.FormField.answerText(listOf("Ali", "Hassan")))
         assertEquals(null, mv.mns.ngo.data.FieldInput.stored(who, emptyList<String>()))
         assertEquals(mv.mns.ngo.R.string.error_field_required, mv.mns.ngo.data.FieldInput.problem(who.copy(required = true), emptyList<String>()))
+    }
+
+    @Test
+    fun joiningAndLeavingDatesAreReadFromAFile() {
+        val form = MemberForm(emptyList())
+        val table = Table.parse("Full name,Active member,Joined on,Left on\nAli,yes,01/03/2019,\nMoosa,no,2015-05-05,2025-12-20\nHawwa,yes,someday,")
+        val c = MemberImport.check(form, table, emptyList(), setOf("full name"), setOf("active member"))
+        assertEquals(listOf("2019-03-01" to "", "2015-05-05" to "2025-12-20"), c.ready.map { it.joinedOn to it.leftOn })
+        assertEquals(listOf(4), c.problems.map { it.line })
+        // An update fills a missing date, and keeps one already there unless asked to replace.
+        val ali = Person("p1", "Ali", joinedOn = "")
+        val moosa = Person("p2", "Moosa", joinedOn = "2014-01-01")
+        val up = MemberImport.checkUpdate(form, Table.parse("Full name,Joined on\nAli,2019-03-01\nMoosa,2015-05-05"),
+            listOf(ali to emptyMap(), moosa to emptyMap()), setOf("full name"), replace = false)
+        assertEquals(listOf(mapOf(MemberImport.JOINED to "2019-03-01")), up.updates.map { it.changes })
     }
 }

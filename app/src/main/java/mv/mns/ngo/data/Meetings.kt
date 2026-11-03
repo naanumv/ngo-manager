@@ -208,6 +208,22 @@ data class Meeting(
             return "$year/" + (last + 1).toString().padStart(2, '0')
         }
 
+        /**
+         * Every official meeting of [saved]'s year numbered in date order (owner, 2026-11-03: past meetings recorded
+         * later must not take numbers out of order): [saved]'s own number, and the other meetings whose number changes
+         * (id to new number). Meetings not official or not held have no number.
+         */
+        fun numbering(all: List<Meeting>, saved: Meeting): Pair<String, Map<String, String>> {
+            if (!saved.held || !saved.official) return saved.number to emptyMap()
+            val year = saved.date.take(4)
+            val inYear = (all.filter { it.id != saved.id } + saved)
+                .filter { it.held && it.official && !it.notHeld && it.date.startsWith(year) }
+                .sortedWith(compareBy<Meeting> { it.date }.thenBy { it.time }.thenBy { it.id })
+            val numbers = inYear.mapIndexed { i, m -> m.id to "$year/" + (i + 1).toString().padStart(2, '0') }.toMap()
+            val changed = inYear.filter { it.id != saved.id && it.number != numbers[it.id] }.associate { it.id to numbers.getValue(it.id) }
+            return numbers.getValue(saved.id) to changed
+        }
+
         /** Lines typed one per line, without empty ones: agenda items, decisions, guests. */
         fun lines(text: String): List<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
     }
@@ -480,10 +496,16 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
      * date. What is shared with everyone ([outside]: who came by name, and once approved the
      * shared decisions and minutes) is written or taken back with it, in the same step.
      */
-    suspend fun save(orgId: String, group: Group, meeting: Meeting, isNew: Boolean, outside: SharedMeeting, actor: Actor): ActionResult = try {
+    suspend fun save(orgId: String, group: Group, meeting: Meeting, isNew: Boolean, outside: SharedMeeting, actor: Actor,
+                     /** Other meetings of the year whose number follows from this one's date (see [Meeting.numbering]), with whether each is shared. */
+                     renumber: Map<String, String> = emptyMap(), sharedIds: Set<String> = emptySet()): ActionResult = try {
         // Offline, a write would be queued silently and finish later; ask the server first.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val batch = db.batch()
+        renumber.forEach { (id, number) ->
+            batch.update(meetings(orgId, group.id).document(id), mapOf("number" to number) + stamp(actor))
+            if (id in sharedIds) batch.update(shared(orgId).document(id), mapOf("number" to number) + stamp(actor))
+        }
             .set(meetings(orgId, group.id).document(meeting.id), write(meeting) + stamp(actor))
             .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", when {
                 isNew -> "meeting.added"

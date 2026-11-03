@@ -56,7 +56,8 @@ data class UpdateCheck(
 )
 
 /** One member ready to import. [line] is the row number people see in their spreadsheet. */
-data class ImportRow(val line: Int, val name: String, val current: Boolean, val answers: Map<String, Any>)
+data class ImportRow(val line: Int, val name: String, val current: Boolean, val answers: Map<String, Any>,
+                     val joinedOn: String = "", val leftOn: String = "")
 
 /** Why one row can't be imported. [args] start with the field's name where there is one. */
 data class ImportProblem(val line: Int, val message: Int, val args: List<String> = emptyList())
@@ -84,6 +85,12 @@ object MemberImport {
         Regex("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$") to listOf(1, 2, 3),
         Regex("^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})$") to listOf(3, 2, 1)
     )
+    /** Keys of the built-in dates in an update's changes (they are not answers to questions). */
+    const val JOINED = "@joined"
+    const val LEFT = "@left"
+    /** The built-in date columns' names in English; the screens add the app's own words. */
+    val JOINED_COLUMNS = setOf("joined on", "date joined", "joined")
+    val LEFT_COLUMNS = setOf("left on", "date left", "left")
     internal val YES = setOf("yes", "y", "true", "1")
     internal val NO = setOf("no", "n", "false", "0")
 
@@ -101,14 +108,19 @@ object MemberImport {
         extraYes: Set<String> = emptySet(),
         extraNo: Set<String> = emptySet(),
         /** Rows the person said are a different person with the same name (Fix): imported anyway. */
-        allowSameName: Set<Int> = emptySet()
+        allowSameName: Set<Int> = emptySet(),
+        /** The accepted names of the built-in "Joined on" and "Left on" columns (lower case). */
+        joinedColumns: Set<String> = JOINED_COLUMNS,
+        leftColumns: Set<String> = LEFT_COLUMNS
     ): ImportCheck {
         val header = table.firstOrNull().orEmpty().map { it.trim() }
         val nameAt = header.indexOfFirst { it.lowercase() in nameColumns }
         val activeAt = header.indexOfFirst { it.lowercase() in activeColumns }
+        val joinedAt = header.indexOfFirst { it.lowercase() in joinedColumns }
+        val leftAt = header.indexOfFirst { it.lowercase() in leftColumns }
         val fieldAt = form.inUse.associateWith { field -> header.indexOfFirst { it.equals(field.label.trim(), ignoreCase = true) } }
             .filterValues { it >= 0 }
-        val used = setOf(nameAt, activeAt) + fieldAt.values
+        val used = setOf(nameAt, activeAt, joinedAt, leftAt) + fieldAt.values
         val unused = header.filterIndexed { i, h -> i !in used && h.isNotEmpty() }
         if (nameAt < 0) return ImportCheck(emptyList(), emptyList(), unused, noNameColumn = true)
 
@@ -139,6 +151,10 @@ object MemberImport {
                 activeText in no -> false
                 else -> { rowProblems += ImportProblem(line, R.string.import_problem_yes_no, listOf(header[activeAt], cell(activeAt))); true }
             }
+            fun dateAt(at: Int): String = if (at < 0 || cell(at).isEmpty()) "" else date(cell(at))
+                ?: "".also { rowProblems += ImportProblem(line, R.string.import_problem_date, listOf(header[at], cell(at))) }
+            val joinedOn = dateAt(joinedAt)
+            val leftOn = dateAt(leftAt)
             // Fields are read parents first, so an island is checked against the atoll in the same row.
             val answers = mutableMapOf<String, Any>()
             for (field in byDependency(form)) {
@@ -159,7 +175,7 @@ object MemberImport {
                 }
             }
             if (rowProblems.isEmpty()) {
-                ready += ImportRow(line, name, current, answers)
+                ready += ImportRow(line, name, current, answers, joinedOn, leftOn)
                 fileNames.putIfAbsent(name.lowercase(), line)
                 form.inUse.filter { it.unique }.forEach { f -> f.uniqueValue(answers[f.id])?.let { takenUnique[f.id + "\u0000" + it] = line } }
             } else problems += rowProblems
@@ -181,15 +197,19 @@ object MemberImport {
         nameColumns: Set<String>,
         replace: Boolean,
         extraYes: Set<String> = emptySet(),
-        extraNo: Set<String> = emptySet()
+        extraNo: Set<String> = emptySet(),
+        joinedColumns: Set<String> = JOINED_COLUMNS,
+        leftColumns: Set<String> = LEFT_COLUMNS
     ): UpdateCheck {
         val header = table.firstOrNull().orEmpty().map { it.trim() }
         val fieldAt = form.inUse.associateWith { field -> header.indexOfFirst { it.equals(field.label.trim(), ignoreCase = true) } }
             .filterValues { it >= 0 }
+        val joinedAt = header.indexOfFirst { it.lowercase() in joinedColumns }
+        val leftAt = header.indexOfFirst { it.lowercase() in leftColumns }
         val keyField = fieldAt.keys.firstOrNull { it.unique }
         val nameAt = header.indexOfFirst { it.lowercase() in nameColumns }
         val keyAt = keyField?.let { fieldAt.getValue(it) } ?: nameAt
-        val used = setOf(nameAt) + fieldAt.values
+        val used = setOf(nameAt, joinedAt, leftAt) + fieldAt.values
         val unused = header.filterIndexed { i, h -> i !in used && h.isNotEmpty() }
         if (keyAt < 0) return UpdateCheck(emptyList(), emptyList(), unused, null, noKeyColumn = true)
         val keyLabel = keyField?.label ?: header[nameAt]
@@ -235,6 +255,13 @@ object MemberImport {
                 if (before[field.id] != null && !replace) continue
                 answers[field.id] = value
                 changes[field.id] = value
+            }
+            // The built-in dates: filled in where missing, or replaced when asked, like any answer.
+            for ((at, key, now) in listOf(Triple(joinedAt, JOINED, person.joinedOn), Triple(leftAt, LEFT, person.leftOn))) {
+                if (at < 0 || cell(at).isEmpty()) continue
+                val day = date(cell(at))
+                if (day == null) { rowProblems += ImportProblem(line, R.string.import_problem_date, listOf(header[at], cell(at))); continue }
+                if (day != now && (now.isEmpty() || replace)) changes[key] = day
             }
             for (field in form.inUse.filter { it.unique }) {
                 val new = field.uniqueValue(changes[field.id]) ?: continue

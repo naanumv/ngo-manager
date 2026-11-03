@@ -205,7 +205,8 @@ fun MeetingsArea(
     /** [edited] as it is saved: numbered once official and held, and approved, sent back for approval or kept as it was. */
     fun prepared(edited: Meeting, before: Meeting): Meeting {
         var m = edited
-        if (m.held && m.official && m.number.isBlank()) m = m.copy(number = Meeting.nextNumber(meetings, m.date))
+        // Numbered by date among the year's official meetings; a past meeting recorded later moves the later ones on.
+        if (m.held && m.official) m = m.copy(number = Meeting.numbering(meetings, m).first)
         if (!isNew) m = m.afterEdit(before, rights.approvers, rights.approvalsNeeded)
         if (m.held && rights.noApproval) m = m.copy(status = Meeting.APPROVED)
         return m
@@ -325,7 +326,8 @@ fun MeetingsArea(
                         planningNew -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor) }) { closeAll() }
                         else -> {
                             val saved = prepared(edited, meeting)
-                            act(R.string.meeting_saved, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor) }) {
+                            act(R.string.meeting_saved, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
+                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet()) }) {
                                 isNew = false; form = null; open = saved
                             }
                         }
@@ -336,7 +338,8 @@ fun MeetingsArea(
                     else {
                         val saved = prepared(edited, meeting).copy(status = Meeting.FOR_APPROVAL, approvers = rights.approvers,
                             approvalsNeeded = rights.approvalsNeeded, approvals = emptyList())
-                        act(R.string.meeting_sent, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor) }) {
+                        act(R.string.meeting_sent, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
+                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet()) }) {
                             isNew = false; form = null; open = saved
                         }
                     }

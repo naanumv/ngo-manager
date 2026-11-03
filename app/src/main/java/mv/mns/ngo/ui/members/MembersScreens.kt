@@ -240,6 +240,11 @@ fun MemberDetailsScreen(
             if (person.current) stringResource(R.string.member_status_current)
             else person.leftReason?.let { stringResource(R.string.member_status_former_reason, reasonName(it)) }
                 ?: stringResource(R.string.member_status_former)))
+        // The built-in dates, said with the status (owner, 2026-11-03).
+        listOfNotNull(
+            person.joinedOn.ifEmpty { null }?.let { stringResource(R.string.member_joined_on_is, Dates.shown(it)) },
+            person.leftOn.ifEmpty { null }?.takeIf { !person.current }?.let { stringResource(R.string.member_left_on_is, Dates.shown(it)) }
+        ).takeIf { it.isNotEmpty() }?.let { add(ClassicRow.Line("dates", it.joinToString(" "))) }
         if (appAccess != null) addAll(appAccessRows(appAccess, busy))
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (canEdit) add(ClassicRow.Action("edit", stringResource(R.string.member_edit), ClassicRow.FILLED, onClick = onEdit))
@@ -419,14 +424,13 @@ fun MemberEditScreen(
     /** A member changing their own details: no "Active member", and the changes go for approval. */
     selfService: Boolean = false,
     /**
-     * Adding a member by hand: whether they are a new member or one from before ([fromBefore], null until
-     * answered); asked when [onFromBefore] is given, and needed before adding, so a member typed in from an
-     * old list is never counted as joining now (owner, 2026-11-02).
+     * The built-in dates (owner, 2026-11-03): when they joined (a new member's is today, changeable; a member
+     * from before gets their real date) and, for a former member, when they left. Asked when [onDates] is given.
      */
-    fromBefore: Boolean? = null,
-    onFromBefore: ((Boolean) -> Unit)? = null
+    joinedOn: String = "",
+    leftOn: String = "",
+    onDates: ((joinedOn: String, leftOn: String) -> Unit)? = null
 ) {
-    var newError by remember { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var current by rememberSaveable { mutableStateOf(existing?.current ?: true) }
     var leftReason by rememberSaveable { mutableStateOf(existing?.leftReason.orEmpty()) }
@@ -467,12 +471,11 @@ fun MemberEditScreen(
         val asked = form.inUse.filter { form.shows(it, answers) }
         asked.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { errors[field.id] = it } }
         reasonError = !current && leftReason.isEmpty()
-        newError = onFromBefore != null && fromBefore == null
         val sameName = name.trim().takeIf { !it.equals(existing?.name, ignoreCase = true) }
             ?.let { typed -> otherNames.firstOrNull { it.trim().equals(typed, ignoreCase = true) } }
         when {
             nameError != null -> nameFocus.request()
-            errors.isNotEmpty() || reasonError || newError -> {
+            errors.isNotEmpty() || reasonError -> {
                 summary = Notice(R.string.member_check_answers)
                 asked.firstOrNull { it.id in errors && it.id in focuses }?.let { focuses[it.id]?.request() }
             }
@@ -510,15 +513,9 @@ fun MemberEditScreen(
                     kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy, focus = nameFocus)
             }
         }
-        if (onFromBefore != null) {
+        if (onDates != null) {
             Section {
-                RadioChoices(
-                    label = stringResource(R.string.member_new_or_before),
-                    options = listOf("new" to stringResource(R.string.member_new), "before" to stringResource(R.string.member_from_before)),
-                    selected = when (fromBefore) { true -> "before"; false -> "new"; null -> "" },
-                    enabled = !busy,
-                    error = if (newError) stringResource(R.string.member_new_or_before_missing) else null
-                ) { onFromBefore(it == "before"); newError = false }
+                DateChoice(stringResource(R.string.member_joined_on), joinedOn.ifEmpty { null }, !busy) { onDates(it.orEmpty(), leftOn) }
             }
         }
         form.inUse.filter { form.shows(it, answers) }.forEach { field ->
@@ -556,6 +553,10 @@ fun MemberEditScreen(
                         enabled = !busy,
                         error = if (reasonError) stringResource(R.string.member_left_reason_missing) else null
                     ) { leftReason = it; reasonError = false }
+                    if (onDates != null) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DateChoice(stringResource(R.string.member_left_on), leftOn.ifEmpty { null }, !busy) { onDates(joinedOn, it.orEmpty()) }
+                    }
                 }
             }
         }

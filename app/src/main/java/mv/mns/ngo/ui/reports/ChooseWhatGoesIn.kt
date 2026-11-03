@@ -411,8 +411,7 @@ internal fun ChooseMembers(year: String, current: SectionChoices, changes: mv.mn
     val c = saver.shown
     fun named(m: mv.mns.ngo.data.ReportMember) = if (m.number.isEmpty()) m.name else "${m.number}, ${m.name}"
     val rows = buildList {
-        add(ClassicRow.Line("from", if (changes.joinedQuestion.isNotEmpty()) stringResource(R.string.choose_members_from_question, changes.joinedQuestion)
-            else stringResource(R.string.choose_members_from_history)))
+        add(ClassicRow.Line("from", stringResource(R.string.choose_members_from_dates)))
         add(ClassicRow.Heading("h-joined", pluralStringResource(R.plurals.choose_joined_in, changes.joined.size, year, changes.joined.size)))
         changes.joined.forEach { m -> add(ClassicRow.Toggle("j:" + m.id, named(m), null, "j:" + m.id !in c.leftOut) { saver.write(c.toggled("j:" + m.id, it)) }) }
         add(ClassicRow.Heading("h-left", pluralStringResource(R.plurals.choose_left_in, changes.left.size, year, changes.left.size)))

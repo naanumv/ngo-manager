@@ -27,12 +27,19 @@ data class Person(
     val current: Boolean = true,
     val listValues: Map<String, Any> = emptyMap(),
     /** Why a former member left: a ready-made reason ("@resigned"...) or one the organisation added. */
-    val leftReason: String? = null
+    val leftReason: String? = null,
+    /**
+     * When they joined and when they left ("2019-03-01", "" not known), built in for every organisation (owner,
+     * 2026-11-03): a new member's is today unless changed; a member from before gets their real date. The annual
+     * report counts joining and leaving by these, never by when a record was typed in or imported.
+     */
+    val joinedOn: String = "",
+    val leftOn: String = ""
 )
 
 /**
  * One step in a member's membership history. [change] is "joined", "left", "rejoined", "changed",
- * "imported" or "entered" (added by hand, a member from before); [reason] says why someone left.
+ * "imported" or "entered" (added by hand with a joining date in an earlier year); [reason] says why someone left.
  */
 data class MembershipEvent(val change: String, val at: Date?, val byEmail: String, val reason: String? = null, val requestedBy: String? = null)
 
@@ -102,7 +109,9 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         name = doc.getString("name").orEmpty(),
         current = doc.getString("status") != "archived",
         leftReason = doc.getString("leftReason"),
-        listValues = valuesOf(doc)
+        listValues = valuesOf(doc),
+        joinedOn = doc.getString("joinedOn").orEmpty(),
+        leftOn = doc.getString("leftOn").orEmpty()
     )
 
     /**
@@ -157,11 +166,9 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         leftReason: String? = null,
         /** The member's own email when they asked for this change themselves (approved by [actor]). */
         requestedBy: String? = null,
-        /**
-         * Adding a member who was already a member before the register was kept here (typed in from an old
-         * list): recorded as "entered", not "joined", so the annual report never counts them as new.
-         */
-        fromBefore: Boolean = false
+        /** When they joined ("" not known) and, for a former member, when they left. */
+        joinedOn: String = before?.joinedOn.orEmpty(),
+        leftOn: String = before?.leftOn.orEmpty()
     ): ActionResult = attempt(orgId, actor) {
         val reason = leftReason.takeIf { !current }
         val ref = if (before == null) people(orgId).document() else people(orgId).document(before.id)
@@ -170,7 +177,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             .filterValues { it != null }.mapValues { it.value!! }
         val listIds = form.listFields.map { it.id }.toSet()
         val change = when {
-            before == null -> if (fromBefore) "entered" else "joined"
+            // A member typed in with a joining date in an earlier year is a member from before, never new this year.
+            before == null -> if (joinedOn.isNotEmpty() && joinedOn.take(4) < Conditions.today().take(4)) "entered" else "joined"
             before.current && !current -> "left"
             !before.current && current -> "rejoined"
             else -> "changed"
@@ -206,6 +214,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 "name" to name.trim(),
                 "status" to if (current) "active" else "archived",
                 "leftReason" to reason,
+                "joinedOn" to joinedOn,
+                "leftOn" to if (current) "" else leftOn,
                 "values" to stored.filterKeys { it in listIds },
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
@@ -264,6 +274,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 batch.set(ref, mapOf(
                     "name" to row.name,
                     "status" to if (row.current) "active" else "archived",
+                    "joinedOn" to row.joinedOn,
+                    "leftOn" to if (row.current) "" else row.leftOn,
                     "values" to row.answers.filterKeys { it in listIds },
                     "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -325,8 +337,12 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         val refused = mutableListOf<ImportProblem>()
         for (update in updates) {
             val person = update.person
-            when (val result = save(orgId, form, person, update.before, person.name, person.current, update.before + update.changes,
-                everyone, actor, person.leftReason)) {
+            // The built-in dates come in the changes under their own keys, not as answers.
+            val answers = update.changes.filterKeys { it != MemberImport.JOINED && it != MemberImport.LEFT }
+            when (val result = save(orgId, form, person, update.before, person.name, person.current, update.before + answers,
+                everyone, actor, person.leftReason,
+                joinedOn = update.changes[MemberImport.JOINED] as? String ?: person.joinedOn,
+                leftOn = update.changes[MemberImport.LEFT] as? String ?: person.leftOn)) {
                 ActionResult.Done -> done++
                 is ActionResult.Problem ->
                     if (result.field == null) return ImportResult(done, refused, result.message)
@@ -387,7 +403,6 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     "nameCheck" to after.nameCheck,
                     "leaveReasons" to after.leaveReasons,
                     "categoryField" to after.categoryField,
-                    "joinedField" to after.joinedField,
                     "numberField" to after.numberField,
                     "listOrder" to after.listOrder,
                     "updatedBy" to actor.uid,
@@ -541,7 +556,6 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             nameCheck = doc.getBoolean("nameCheck") != false,
             leaveReasons = (doc.get("leaveReasons") as? List<*>).orEmpty().filterIsInstance<String>(),
             categoryField = doc.getString("categoryField"),
-            joinedField = doc.getString("joinedField"),
             numberField = doc.getString("numberField"),
             listOrder = (doc.get("listOrder") as? List<*>).orEmpty().filterIsInstance<String>())
     }
