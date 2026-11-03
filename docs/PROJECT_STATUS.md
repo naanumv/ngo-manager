@@ -1247,6 +1247,10 @@ Working name "NGO Manager"; the final visible name is still open.
          cleared: ..."), so the platform stays trustworthy.
        - Agreed (owner, 2026-11-03) for the next build: "Write similar ones as one sentence" per category (together / each
          on its own line), the section's setting as the default; main programmes told one by one, routine ones summed up.
+     Noted from the owner's test of 124 (2026-11-03): an activity with no title and the organisation's own kind reads
+       badly in the report sentence ("Held accessibility (4 Jan 2026)."). Better: use the notes' first words or say
+       "an activity on accessibility"; to fix in the next build. Also: the sorting explains joining only in the
+       checkbox help; say on the sort page that similar ones are joined when the section is filled.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
