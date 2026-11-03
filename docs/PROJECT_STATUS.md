@@ -1322,8 +1322,13 @@ Working name "NGO Manager"; the final visible name is still open.
        - Wording: "Sales, 5 givers" should not say givers: count words per direction ("5 sales"), or "5 payments".
        - Proposed: a contact can be marked "Show as a well-wisher in reports" (anonymous donor), so the name never
          appears in any report or export for outsiders, without editing words each year.
-       - Owner asked about the recognition award budget: no group of that name is in the 2026 spending; check whether
-         any approved payment names it, or whether its payments were linked to the Annual Camp budget.
+       - Checked against both import files (2026-11-03): the recognition award is the budget "Agu Vazan Kurumuge Event"
+         (plaques 15,066 + plaque fix 858.60 + hall 5,643 + dinner 19,008 = 40,575.60), split from the Buruzu payment as
+         instructed; Annual Camp 95,693.40 correct. Donations 40,364 (Sausage Sizzle 8,364 from 47 gifts, 40 givers, plus
+         Maziya 25,000, Hassan Haleem 5,000, two of 1,000); sales 1,440 (5 buyers). End balance 978,619.34 = main
+         963,575.34 + donation account 15,044, both as the bank shows. No instruction, file or app error. Only finding: the
+         Agu Vazan budget has no planned amount (planned 0, "over by 40,575.60"); the owner enters its plan and decision.
+         The Sausage Sizzle gifts already carry their event in the Budget column, so "by event" needs no retyping.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
