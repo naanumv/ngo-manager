@@ -1251,6 +1251,14 @@ Working name "NGO Manager"; the final visible name is still open.
        badly in the report sentence ("Held accessibility (4 Jan 2026)."). Better: use the notes' first words or say
        "an activity on accessibility"; to fix in the next build. Also: the sorting explains joining only in the
        checkbox help; say on the sort page that similar ones are joined when the section is filled.
+     Proposed to the owner (2026-11-03, after testing the sorting; waiting for his choice):
+       1. Category chosen when recording an activity (optional "Report area", from the report's categories, remembered by
+          kind and partner), as monitoring practice tags work at the source; the year-end sort becomes a short review.
+       2. The year-end page as a list with tick boxes: tick several, then Put under / Leave out in one step; one at a
+          time stays for those who prefer it.
+       3. A preview under each category, "In the report it reads:", live while sorting, so nothing waits for Fill.
+       4. Filling again after more sorting: say when the sorting changed since the words were filled, and offer to
+          refill (asked first, as now).
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
