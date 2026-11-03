@@ -1437,6 +1437,15 @@ Working name "NGO Manager"; the final visible name is still open.
        - Earlier years (2024, 2023...) can be imported: move the account's start to that year's opening balance and date,
          import year by year oldest first, leave out later files' "Opening balance" rows, and check each year's end
          balance against the bank before the next.
+     Proposed (owner's questions, 2026-11-03, not agreed yet):
+       - Import: names in the Budget column that are no budget yet are listed after the check, each with "Make it a budget"
+         (amount passed, dates, decision; for those who manage budgets) or "Keep as an event name"; never made silently,
+         since a budget is an authorisation and a typing slip would make a false one (accounting imports work this way:
+         unknown codes are flagged and mapped or created on the review page).
+       - Real use: approved entries are never deleted, only reversed by a correcting entry kept in the books (today an
+         approver can remove an approved entry, with a history line). Clearing test entries already stops for good with
+         "Real use starts now"; it clears only the ticked parts of that one organisation, never other organisations,
+         People with access, positions, groups, set-ups or the history.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
