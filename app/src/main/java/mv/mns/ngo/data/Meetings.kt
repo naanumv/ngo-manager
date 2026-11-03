@@ -502,16 +502,16 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         // Offline, a write would be queued silently and finish later; ask the server first.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val batch = db.batch()
-        renumber.forEach { (id, number) ->
-            batch.update(meetings(orgId, group.id).document(id), mapOf("number" to number) + stamp(actor))
-            if (id in sharedIds) batch.update(shared(orgId).document(id), mapOf("number" to number) + stamp(actor))
-        }
             .set(meetings(orgId, group.id).document(meeting.id), write(meeting) + stamp(actor))
             .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", when {
                 isNew -> "meeting.added"
                 meeting.status == Meeting.FOR_APPROVAL && meeting.approvals.isEmpty() -> "meeting.for_approval"
                 else -> "meeting.changed"
             }, group.name, listOf(meeting.date)))
+        renumber.forEach { (id, number) ->
+            batch.update(meetings(orgId, group.id).document(id), mapOf("number" to number) + stamp(actor))
+            if (id in sharedIds) batch.update(shared(orgId).document(id), mapOf("number" to number) + stamp(actor))
+        }
         if (meeting.sharedWithEveryone) batch.set(shared(orgId).document(meeting.id), writeShared(outside) + stamp(actor))
         else if (!isNew) batch.delete(shared(orgId).document(meeting.id))
         batch.commit().await()
