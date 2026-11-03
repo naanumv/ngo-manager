@@ -153,7 +153,7 @@ class FinanceTest {
     @Test
     fun aBudgetLineShowsWhatIsLeft_afterMovesAndRefunds() {
         // Food 250 per person per day for 20 people over 4 days; travel 1,000 a sponsor covered.
-        val food = BudgetLine("food", "Food", "@meals", people = 20, days = 4, each = 25000)
+        val food = BudgetLine("food", "Food", "@meals", count = 20, times = 4, each = 25000)
         val travel = BudgetLine("travel", "Travel", "@travel", amount = 100000)
         val camp = Budget("b1", "Awareness Camp 1", lines = listOf(food, travel),
             moves = listOf(BudgetMove("travel", "food", 100000, "Sponsor paid the travel", "Naanu", "2026-10-27")))
@@ -515,7 +515,7 @@ class FinanceTest {
         val camp = Budget("b1", "Camp", from = "2026-01-01")
         val table = listOf(
             listOf("Date", "Contact", "Category", "Cash in", "Cash out", "Budget"),
-            listOf("05/01/2026", "Ali", "Inaam", "", "150", "Camp"),
+            listOf("05/01/2026", "Ali", "Prizes", "", "150", "Camp"),
             listOf("06/01/2026", "Shop", "Food", "", "300", ""),
             listOf("07/01/2026", "", "Donation", "1000", "", ""),
             listOf("08/01/2026", "ali", "Refund", "150", "", ""),

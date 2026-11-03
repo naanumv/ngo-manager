@@ -167,17 +167,26 @@ data class BankHolder(val id: String, val role: String, val name: String, val me
 data class EntryLine(val amount: Long, val kind: String = "", val purpose: String = "", val budget: String = "", val budgetLine: String = "")
 
 /**
- * A line of a budget: what it is for, its kind of spending, and how much is planned. It may be
- * worked out per person and per day ([people] x [days] x [each], owner 2026-10-27: food 250 per
- * person per day), or be one amount.
+ * A line of a budget: what it is for, its kind of spending, and how much is planned: one amount, or worked out as
+ * professional budget templates do (owner, 2026-11-03: quantity x unit cost x frequency): [count] of [unit] (people,
+ * rooms, trips) at [each], [times] times ([timesUnit]: days, nights, trips), "15 rooms x 10 days x 500".
  */
-data class BudgetLine(val id: String, val name: String, val kind: String = "", val amount: Long = 0, val people: Int = 0, val days: Int = 0, val each: Long = 0) {
-    val perPerson: Boolean get() = each > 0
-    /** The planned amount: worked out when it is per person, else as given. */
-    val planned: Long get() = if (perPerson) people.toLong() * days.coerceAtLeast(1) * each else amount
+data class BudgetLine(val id: String, val name: String, val kind: String = "", val amount: Long = 0, val count: Int = 0, val times: Int = 0,
+                      val each: Long = 0, val unit: String = "", val timesUnit: String = "") {
+    val workedOut: Boolean get() = each > 0
+    /** The planned amount: worked out when it is, else as given. */
+    val planned: Long get() = if (workedOut) count.toLong() * times.coerceAtLeast(1) * each else amount
 
     companion object {
         fun newId(): String = "l" + java.util.UUID.randomUUID().toString().replace("-", "").take(8)
+        /** Ready-made words for what is counted, said in the person's language; any other word is the organisation's own. */
+        const val PEOPLE = "@people"
+        const val ROOMS = "@rooms"
+        const val TRIPS = "@trips"
+        const val DAYS = "@days"
+        const val NIGHTS = "@nights"
+        val UNITS = listOf(PEOPLE, ROOMS, TRIPS)
+        val TIMES = listOf(DAYS, NIGHTS, TRIPS)
     }
 }
 
@@ -230,8 +239,15 @@ data class Budget(
     fun planned(lineId: String): Long = (lines.firstOrNull { it.id == lineId }?.planned ?: 0) +
         moves.filter { it.to == lineId }.sumOf { it.amount } - moves.filter { it.from == lineId }.sumOf { it.amount }
 
-    /** The whole plan: the lines when it has them (moves between lines leave it unchanged), else the one total. */
-    val total: Long get() = if (lines.isEmpty()) amount else lines.sumOf { it.planned }
+    /**
+     * The whole plan: the amount passed when it is given ([amount], also with lines: professional budgets keep the
+     * authorised amount apart from how it is allocated), else the lines' sum. Moves between lines leave it unchanged.
+     */
+    val total: Long get() = if (amount > 0 || lines.isEmpty()) amount else allocated
+    /** What the lines plan together. */
+    val allocated: Long get() = lines.sumOf { it.planned }
+    /** Passed but not given to any line yet ("Not given to a line: 1,600"); 0 without lines or a passed amount. */
+    val unallocated: Long get() = if (lines.isEmpty() || amount <= 0) 0 else amount - allocated
 
     /** The year the budget belongs to: the year it starts. */
     val year: String get() = from.take(4)
@@ -342,7 +358,12 @@ data class Contact(
      */
     val member: String = "",
     /** The import that added this contact ("" for one added by hand): undoing that import removes it while nothing else names it. */
-    val importId: String = ""
+    val importId: String = "",
+    /**
+     * Shown as "A well-wisher" in every report (owner, 2026-11-03: a giver who does not want their name read out),
+     * so the name never appears there; the books themselves keep it.
+     */
+    val wellWisher: Boolean = false
 ) {
     /** "Mohamed Ahmed, 7712345, Hithadhoo": said whenever namesakes must be told apart. */
     val described: String get() = listOf(name, detail, place).filter { it.isNotBlank() }.joinToString(", ")
@@ -531,6 +552,15 @@ object FinanceMath {
      * What an event or project raised and spent, for its report: the approved entries linked to
      * [budget] (when it has one) or named [purpose]. Money in by who gave it, money out by kind.
      */
+    /** Written in reports instead of the name of a contact shown as a well-wisher ([Contact.wellWisher]). */
+    const val WELL_WISHER = "@wellwisher"
+
+    /** [entries] as reports show them: a well-wisher's name replaced by [WELL_WISHER] (the books keep the name). */
+    fun forReports(entries: List<FinanceEntry>, contacts: List<Contact>): List<FinanceEntry> {
+        val hidden = contacts.filter { it.wellWisher }.map { it.id }.toSet()
+        return if (hidden.isEmpty()) entries else entries.map { if (it.contact in hidden) it.copy(contactName = WELL_WISHER) else it }
+    }
+
     fun eventReport(entries: List<FinanceEntry>, budget: Budget?, purpose: String): EventReport {
         fun belongs(l: EntryLine) = (budget != null && l.budget == budget.id) || (purpose.isNotBlank() && l.purpose.equals(purpose, ignoreCase = true))
         val approved = entries.filter { it.status == FinanceEntry.APPROVED }
@@ -677,7 +707,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
     fun watchContacts(orgId: String): Flow<Result<List<Contact>>> = contacts(orgId).watch { s ->
         s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),
-            it.getString("member").orEmpty(), it.getString("importId").orEmpty()) }
+            it.getString("member").orEmpty(), it.getString("importId").orEmpty(), it.getBoolean("wellWisher") == true) }
             .sortedBy { it.name.lowercase() }
     }
 
@@ -953,7 +983,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     /** Changes a contact's name, detail or place (entries keep the name they were recorded with). */
     suspend fun saveContact(orgId: String, contact: Contact, actor: Actor): ActionResult = attempt(orgId, actor) {
         contacts(orgId).document(contact.id).set(mapOf("name" to contact.name.trim(), "detail" to contact.detail.trim(),
-            "place" to contact.place.trim(), "member" to contact.member, "importId" to contact.importId, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+            "place" to contact.place.trim(), "member" to contact.member, "importId" to contact.importId, "wellWisher" to contact.wellWisher,
+            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
         ActionResult.Done
     }
 
@@ -1040,7 +1071,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         fun writeBudget(b: Budget): Map<String, Any?> = mapOf(
             "name" to b.name, "kind" to b.kind, "from" to b.from, "to" to b.to,
             "lines" to b.lines.map { mapOf("id" to it.id, "name" to it.name, "kind" to it.kind, "amount" to it.amount,
-                "people" to it.people, "days" to it.days, "each" to it.each) },
+                "count" to it.count, "times" to it.times, "each" to it.each, "unit" to it.unit, "timesUnit" to it.timesUnit) },
             "moves" to b.moves.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to it.reason, "by" to it.by, "date" to it.date) },
             // The whole plan, kept flat for anyone reading the database directly.
             "total" to b.total, "amount" to b.amount, "quarters" to b.quarters,
@@ -1054,8 +1085,11 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             fun long(v: Any?) = (v as? Number)?.toLong() ?: 0L
             fun text(m: Map<*, *>, k: String) = m[k] as? String ?: ""
             return Budget(id, d["name"] as? String ?: "", d["kind"] as? String ?: Budget.EVENT, d["from"] as? String ?: "", d["to"] as? String ?: "",
+                // Lines saved before the calculation was general were "per person, per day" (people, days).
                 lines = maps("lines").map { BudgetLine(text(it, "id"), text(it, "name"), text(it, "kind"), long(it["amount"]),
-                    long(it["people"]).toInt(), long(it["days"]).toInt(), long(it["each"])) },
+                    long(it["count"] ?: it["people"]).toInt(), long(it["times"] ?: it["days"]).toInt(), long(it["each"]),
+                    text(it, "unit").ifEmpty { if (it["people"] != null && long(it["each"]) > 0) BudgetLine.PEOPLE else "" },
+                    text(it, "timesUnit").ifEmpty { if (it["days"] != null && long(it["each"]) > 0) BudgetLine.DAYS else "" }) },
                 moves = maps("moves").map { BudgetMove(text(it, "from"), text(it, "to"), long(it["amount"]), text(it, "reason"), text(it, "by"), text(it, "date")) },
                 decision = d["decision"] as? String ?: "", note = d["note"] as? String ?: "", closed = d["closed"] == true,
                 amount = long(d["amount"]), decisionMeeting = d["decisionMeeting"] as? String ?: "",

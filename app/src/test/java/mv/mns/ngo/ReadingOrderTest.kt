@@ -295,7 +295,7 @@ class ReadingOrderTest {
 
     @Test
     fun annualReportFinanceChoices() = assertNoReadingGroups {
-        mv.mns.ngo.ui.reports.ChooseFinance(mv.mns.ngo.data.SectionChoices(oneLine = setOf("@donation")), listOf("@sponsorship" to 2, "@donation" to 47),
+        mv.mns.ngo.ui.reports.ChooseFinance(mv.mns.ngo.data.SectionChoices(incomeAs = mapOf("@donation" to mv.mns.ngo.data.SectionChoices.BY_EVENT)), listOf("@sponsorship" to 2, "@donation" to 47),
             save = { mv.mns.ngo.data.ActionResult.Done }, onBack = {})
     }
 

@@ -1298,9 +1298,7 @@
     <string name="finance_transfers">Transfers</string>
     <string name="finance_refund">Refund</string>
     <string name="finance_refunds">Refunds</string>
-    <string name="finance_balance">Balance: %1$s</string>
     <string name="finance_held">Also held by the bank: %1$s</string>
-    <string name="finance_held_long">Also held by the bank: %1$s. It is still the organisation\'s money, so it is never counted as spending.</string>
     <string name="finance_after_waiting">After what is waiting is approved: %1$s</string>
     <string name="finance_account_closed">Closed</string>
     <string name="finance_all_entries">All entries</string>
@@ -1471,7 +1469,6 @@
     <string name="finance_budget_unlined">Spent for this budget without a line chosen: %1$s. Change those entries to choose a line.</string>
     <string name="finance_plan_left">planned %1$s, spent %2$s, left %3$s</string>
     <string name="finance_plan_over">planned %1$s, spent %2$s, over by %3$s</string>
-    <string name="finance_line_per_person_is">(%1$d people, %2$d days, %3$s each)</string>
     <string name="finance_move_words">%1$s moved from %2$s to %3$s</string>
     <string name="finance_report_open">Event report</string>
     <string name="finance_move">Move money between lines</string>
@@ -1485,11 +1482,7 @@
     <string name="finance_budget_decision_help">The decision that passed it, such as Board meeting 2026/03, decision 2.</string>
     <string name="finance_budget_line_name">What it is for</string>
     <string name="finance_budget_line_name_help">Such as Food, Travel, Venue.</string>
-    <string name="finance_line_per_person">Worked out per person and per day</string>
-    <string name="finance_line_per_person_help">Such as food: 20 people, 4 days, 250 each.</string>
-    <string name="finance_line_people">People</string>
-    <string name="finance_line_days">Days</string>
-    <string name="finance_line_each">Each, per person per day</string>
+    <string name="finance_line_each">Each (for one)</string>
     <string name="finance_line_worked_out">Planned: %1$s</string>
     <string name="finance_line_amount">Amount</string>
     <string name="finance_budget_line_add">Add a line</string>
@@ -2699,4 +2692,50 @@
     <string name="reports_fill_took_over">%1$s took over on %2$s.</string>
     <string name="reports_committee_not_linked">Before filling: these positions are held by someone not in the members register, so they are left out: %1$s. Link them to a member in People with access.</string>
     <string name="reports_committee_shared">Before filling: these positions that chair meetings are held by more than one person: %1$s. Check People with access.</string>
+    <string name="finance_current_balance">Current balance: %1$s</string>
+    <string name="finance_available_balance">Available balance: %1$s</string>
+    <string name="finance_held_why">The bank holds %1$s, so it is not available. It is still the organisation\'s money, never spending.</string>
+    <string name="choose_by_event">Each event with its total</string>
+    <string name="finance_well_wisher">A well-wisher</string>
+    <string name="reports_fill_not_for_event">Not for an event</string>
+    <string name="finance_contact_well_wisher">Show as a well-wisher in reports</string>
+    <string name="finance_contact_well_wisher_help">Their name never appears in reports; they are said as a well-wisher. The books keep the name.</string>
+    <plurals name="reports_fill_sales">
+        <item quantity="one">%d sale</item>
+        <item quantity="other">%d sales</item>
+    </plurals>
+    <string name="finance_line_worked">Worked out: how many, each, how many times</string>
+    <string name="finance_line_worked_help">As a proposal writes it, such as 15 rooms, 500 each, for 10 days.</string>
+    <string name="finance_line_count">How many</string>
+    <string name="finance_line_unit">Of what</string>
+    <string name="finance_line_times">How many times</string>
+    <string name="finance_line_times_help">Such as 10 days or 7 nights. Leave empty for once.</string>
+    <string name="finance_line_times_unit">Times of what</string>
+    <string name="finance_unit_other">Something else (type it)</string>
+    <string name="finance_unit_own">%1$s: your own word</string>
+    <string name="finance_budget_passed">Amount passed</string>
+    <string name="finance_budget_passed_help">The amount the board or meeting passed. The lines show how it is used and may add up to a little less. Leave empty to use the lines\' total.</string>
+    <string name="finance_lines_of_passed">The lines plan %1$s. Not given to a line: %2$s.</string>
+    <string name="finance_lines_over_passed">The lines plan %1$s, more than the %2$s passed. Lower a line, or record a change to the amount passed.</string>
+    <string name="finance_budget_not_given">Passed but not given to a line: %1$s</string>
+    <plurals name="finance_unit_people">
+        <item quantity="one">person</item>
+        <item quantity="other">people</item>
+    </plurals>
+    <plurals name="finance_unit_rooms">
+        <item quantity="one">room</item>
+        <item quantity="other">rooms</item>
+    </plurals>
+    <plurals name="finance_unit_trips">
+        <item quantity="one">trip</item>
+        <item quantity="other">trips</item>
+    </plurals>
+    <plurals name="finance_unit_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="finance_unit_nights">
+        <item quantity="one">night</item>
+        <item quantity="other">nights</item>
+    </plurals>
 </resources>

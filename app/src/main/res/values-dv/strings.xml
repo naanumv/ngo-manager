@@ -1297,9 +1297,7 @@
     <string name="finance_transfers">ޓްރާންސްފަރތައް</string>
     <string name="finance_refund">ރިފަންޑް</string>
     <string name="finance_refunds">ރިފަންޑްތައް</string>
-    <string name="finance_balance">ބެލެންސް: %1$s</string>
     <string name="finance_held">މީގެ އިތުރަށް ބޭންކުގައި ހިފަހައްޓާފައި: %1$s</string>
-    <string name="finance_held_long">މީގެ އިތުރަށް ބޭންކުގައި ހިފަހައްޓާފައި: %1$s. މިއީ ޖަމްޢިއްޔާގެ ފައިސާ، އެހެންވެ މިއީ ޚަރަދެއްގެ ގޮތުގައި ނުގުނޭނެ.</string>
     <string name="finance_after_waiting">މަޑުކުރާ ލިޔުންތައް ތަސްދީޤުކުރެވުމުން: %1$s</string>
     <string name="finance_account_closed">ބަންދުކުރެވިފައި</string>
     <string name="finance_all_entries">ހުރިހާ ލިޔުމެއް</string>
@@ -1470,7 +1468,6 @@
     <string name="finance_budget_unlined">ލައިނެއް ހޮވުމެއް ނެތި މި ބަޖެޓަށް ހޭދަކުރި: %1$s. ލައިނެއް ހޮވުމަށް އެ ލިޔުންތަކަށް ބަދަލު ގެންނަވާ.</string>
     <string name="finance_plan_left">ރޭވި %1$s، ހޭދަކުރި %2$s، ބާކީ %3$s</string>
     <string name="finance_plan_over">ރޭވި %1$s، ހޭދަކުރި %2$s، %3$s އިތުރަށް</string>
-    <string name="finance_line_per_person_is">(%1$d މީހުން، %2$d ދުވަސް، ކޮންމެ މީހަކަށް %3$s)</string>
     <string name="finance_move_words">%2$s އިން %3$s އަށް %1$s ބަދަލުކުރެވުނު</string>
     <string name="finance_report_open">ހަރަކާތުގެ ރިޕޯޓް</string>
     <string name="finance_move">ލައިންތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރުން</string>
@@ -1484,11 +1481,7 @@
     <string name="finance_budget_decision_help">ފާސްކުރި ނިންމުން، މިސާލަކަށް: ބޯޑު ބައްދަލުވުން 2026/03، ނިންމުން 2.</string>
     <string name="finance_budget_line_name">ކޮންކަމަކަށް</string>
     <string name="finance_budget_line_name_help">މިސާލަކަށް: ކެއުން، ދަތުރު، ތަން.</string>
-    <string name="finance_line_per_person">ކޮންމެ މީހަކަށް އަދި ކޮންމެ ދުވަހަކަށް ހިސާބުކޮށް</string>
-    <string name="finance_line_per_person_help">މިސާލަކަށް ކެއުން: 20 މީހުން، 4 ދުވަސް، ކޮންމެ މީހަކަށް 250.</string>
-    <string name="finance_line_people">މީހުންގެ އަދަދު</string>
-    <string name="finance_line_days">ދުވަސްތަކުގެ އަދަދު</string>
-    <string name="finance_line_each">ކޮންމެ މީހަކަށް، ކޮންމެ ދުވަހަކަށް</string>
+    <string name="finance_line_each">ކޮންމެ އެއްޗަކަށް</string>
     <string name="finance_line_worked_out">ރޭވި: %1$s</string>
     <string name="finance_line_amount">އަދަދު</string>
     <string name="finance_budget_line_add">ލައިނެއް އިތުރުކުރުމަށް</string>
@@ -2698,4 +2691,50 @@
     <string name="reports_fill_took_over">%2$s ގައި %1$s އެ މަޤާމާ ހަވާލުވިއެވެ.</string>
     <string name="reports_committee_not_linked">ފުރުމުގެ ކުރިން: މި މަޤާމުތަކުގައި ތިބީ މެންބަރުންގެ ރަޖިސްޓަރީގައި ނެތް ފަރާތްތަކެއް، އެހެންކަމުން އެމީހުން ނުހިމެނޭ: %1$s. އެކްސެސް ހުރި މީހުން ބަޔުން އެމީހުން މެންބަރަކާ ގުޅުއްވާ.</string>
     <string name="reports_committee_shared">ފުރުމުގެ ކުރިން: ޖަލްސާތަކުގެ ރިޔާސަތު ބަލަހައްޓާ މި މަޤާމުތަކުގައި ތިބީ އެކަކަށްވުރެ ގިނަ ފަރާތް: %1$s. އެކްސެސް ހުރި މީހުން ބައްލަވާ.</string>
+    <string name="finance_current_balance">ހިނގަމުންދާ ބެލެންސް: %1$s</string>
+    <string name="finance_available_balance">ބޭނުންކުރެވޭ ބެލެންސް: %1$s</string>
+    <string name="finance_held_why">ބޭންކުން %1$s ހިފަހައްޓާތީ އެ ފައިސާ ބޭނުމެއް ނުކުރެވޭނެ. އެއީ މިހާރުވެސް ޖަމްޢިއްޔާގެ ފައިސާ، ހޭދައެއް ނޫން.</string>
+    <string name="choose_by_event">ކޮންމެ އިވެންޓެއް އޭގެ ޖުމްލައާއެކު</string>
+    <string name="finance_well_wisher">ހެޔޮއެދޭ ފަރާތެއް</string>
+    <string name="reports_fill_not_for_event">އިވެންޓަކަށް ނޫން</string>
+    <string name="finance_contact_well_wisher">ރިޕޯޓުތަކުގައި ހެޔޮއެދޭ ފަރާތެއްގެ ގޮތުގައި ދައްކާ</string>
+    <string name="finance_contact_well_wisher_help">ރިޕޯޓުތަކުގައި މީނާގެ ނަން ނުފެންނާނެ؛ ހެޔޮއެދޭ ފަރާތެއް ކަމަށް ބުނެވޭނެ. ފޮތުގައި ނަން ހުންނާނެ.</string>
+    <plurals name="reports_fill_sales">
+        <item quantity="one">%d ވިއްކުން</item>
+        <item quantity="other">%d ވިއްކުން</item>
+    </plurals>
+    <string name="finance_line_worked">ހިސާބުކޮށް: ކިތައް، ކޮންމެ އެއްޗަކަށް، ކިތައް ފަހަރު</string>
+    <string name="finance_line_worked_help">ހުށަހެޅުމުގައި ލިޔާ ގޮތަށް، މިސާލަކަށް 15 ކޮޓަރި، ކޮންމެ އެއްޗަކަށް 500، 10 ދުވަހަށް.</string>
+    <string name="finance_line_count">ކިތައް</string>
+    <string name="finance_line_unit">ކޮން އެއްޗެއް</string>
+    <string name="finance_line_times">ކިތައް ފަހަރު</string>
+    <string name="finance_line_times_help">މިސާލަކަށް 10 ދުވަސް ނުވަތަ 7 ރޭ. އެއް ފަހަރަށް ނަމަ ހުސްކޮށް ބާއްވާ.</string>
+    <string name="finance_line_times_unit">ކޮން ފަހަރެއް</string>
+    <string name="finance_unit_other">އެހެން އެއްޗެއް (ލިޔުއްވާ)</string>
+    <string name="finance_unit_own">%1$s: ތިޔަބޭފުޅާގެ ބަސް</string>
+    <string name="finance_budget_passed">ފާސްކުރި އަދަދު</string>
+    <string name="finance_budget_passed_help">ބޯޑު ނުވަތަ ބައްދަލުވުމުން ފާސްކުރި އަދަދު. ލައިންތަކުން ދައްކަނީ އެ ބޭނުންކުރާ ގޮތް، އަދި އެއީ މަދުކޮށް ކުޑަ އަދަދަކަށް ވެދާނެ. ލައިންތަކުގެ ޖުމްލަ ބޭނުންކުރަން ހުސްކޮށް ބާއްވާ.</string>
+    <string name="finance_lines_of_passed">ލައިންތަކުގައި ރާވާފައި: %1$s. ލައިނަކަށް ނުދެވި: %2$s.</string>
+    <string name="finance_lines_over_passed">ލައިންތަކުގައި ރާވާފައި %1$s، މިއީ ފާސްކުރި %2$s އަށްވުރެ ގިނަ. ލައިނެއް ކުޑަކުރައްވާ، ނުވަތަ ފާސްކުރި އަދަދަށް ބަދަލެއް ލިޔުއްވާ.</string>
+    <string name="finance_budget_not_given">ފާސްކޮށް ލައިނަކަށް ނުދެވި: %1$s</string>
+    <plurals name="finance_unit_people">
+        <item quantity="one">މީހާ</item>
+        <item quantity="other">މީހުން</item>
+    </plurals>
+    <plurals name="finance_unit_rooms">
+        <item quantity="one">ކޮޓަރި</item>
+        <item quantity="other">ކޮޓަރި</item>
+    </plurals>
+    <plurals name="finance_unit_trips">
+        <item quantity="one">ދަތުރު</item>
+        <item quantity="other">ދަތުރު</item>
+    </plurals>
+    <plurals name="finance_unit_days">
+        <item quantity="one">ދުވަސް</item>
+        <item quantity="other">ދުވަސް</item>
+    </plurals>
+    <plurals name="finance_unit_nights">
+        <item quantity="one">ރޭ</item>
+        <item quantity="other">ރޭ</item>
+    </plurals>
 </resources>

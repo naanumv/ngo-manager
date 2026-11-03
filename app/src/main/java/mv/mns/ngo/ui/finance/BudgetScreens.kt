@@ -181,8 +181,10 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, canManage: Boolean, 
             add(ClassicRow.Heading("h-lines", pluralStringResource(R.plurals.finance_budget_lines, b.lines.size, b.lines.size)))
             b.lines.forEach { line ->
                 add(ClassicRow.Line(line.id, "${line.name}: " + planWords(b.planned(line.id), FinanceMath.spent(b, line.id, all)) +
-                    if (line.perPerson) " " + stringResource(R.string.finance_line_per_person_is, line.people, line.days.coerceAtLeast(1), Money.shown(line.each)) else ""))
+                    if (line.workedOut) " " + lineWorking(line) else ""))
             }
+            // The amount passed, not yet given to a line (said, so nobody invents a line to make the totals agree).
+            if (b.unallocated > 0) add(ClassicRow.Line("not-given", stringResource(R.string.finance_budget_not_given, Money.shown(b.unallocated))))
             // Spent for the budget without a line chosen: said, so it can be put right.
             val unlined = spentAll - b.lines.sumOf { FinanceMath.spent(b, it.id, all) }
             if (unlined != 0L) add(ClassicRow.Line("unlined", stringResource(R.string.finance_budget_unlined, Money.shown(unlined))))
@@ -215,8 +217,8 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, canManage: Boolean, 
 }
 
 /** A line as typed: amounts stay text until saved. */
-private data class LineInput(val id: String, val name: String, val kind: String, val amount: String, val perPerson: Boolean,
-                             val people: String, val days: String, val each: String)
+private data class LineInput(val id: String, val name: String, val kind: String, val amount: String, val workedOut: Boolean,
+                             val count: String, val times: String, val each: String, val unit: String, val timesUnit: String)
 
 /**
  * Adding or changing a budget: its name, for the year or an event, its dates, the meeting decision
@@ -254,8 +256,8 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
     var quarters by remember { mutableStateOf((start?.quarters ?: emptyList()).map { Money.typed(it) }.ifEmpty { List(4) { "" } }) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var lines by remember { mutableStateOf((start?.lines ?: emptyList()).ifEmpty { listOf(BudgetLine(BudgetLine.newId(), "")) }.map {
-        LineInput(it.id, it.name, it.kind, Money.typed(it.amount), it.perPerson, it.people.takeIf { n -> n > 0 }?.toString().orEmpty(),
-            it.days.takeIf { n -> n > 0 }?.toString().orEmpty(), Money.typed(it.each))
+        LineInput(it.id, it.name, it.kind, Money.typed(it.amount), it.workedOut, it.count.takeIf { n -> n > 0 }?.toString().orEmpty(),
+            it.times.takeIf { n -> n > 0 }?.toString().orEmpty(), Money.typed(it.each), it.unit, it.timesUnit)
     }) }
     var checked by remember { mutableStateOf(false) }
 
@@ -276,16 +278,19 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
 
     fun built(l: LineInput): BudgetLine? {
         if (l.name.isBlank()) return null
-        return if (l.perPerson) {
-            val people = l.people.trim().toIntOrNull() ?: return null
-            val days = l.days.trim().ifBlank { "1" }.toIntOrNull() ?: return null
+        return if (l.workedOut) {
+            val count = l.count.trim().toIntOrNull() ?: return null
+            val times = l.times.trim().ifBlank { "1" }.toIntOrNull() ?: return null
             val each = Money.parse(l.each) ?: return null
-            BudgetLine(l.id, l.name.trim(), l.kind, 0, people, days, each)
+            BudgetLine(l.id, l.name.trim(), l.kind, 0, count, times, each, l.unit.trim(), l.timesUnit.trim())
         } else BudgetLine(l.id, l.name.trim(), l.kind, Money.parse(l.amount.ifBlank { "0" }) ?: return null)
     }
     val made = lines.map { built(it) }
     val amountValue = Money.parse(amount.ifBlank { "0" })
-    val total = if (split) made.sumOf { it?.planned ?: 0 } else amountValue ?: 0
+    val allocated = made.sumOf { it?.planned ?: 0 }
+    // With lines, the amount passed stays the budget's total (when given); the lines say how it is used.
+    val total = if (split && (amountValue ?: 0) <= 0) allocated else amountValue ?: 0
+    val overPassed = split && (amountValue ?: 0) > 0 && allocated > (amountValue ?: 0)
     val quarterValues = quarters.map { Money.parse(it.ifBlank { "0" }) }
 
     Page(top = { FinanceHeading(start?.name ?: stringResource(R.string.finance_budget_add)) }) {
@@ -347,15 +352,25 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                     // What a line's kind does, said once where it is chosen.
                     Text(stringResource(R.string.finance_line_kind_help), style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                    CheckRow(stringResource(R.string.finance_line_per_person), stringResource(R.string.finance_line_per_person_help), l.perPerson, !busy) {
-                        changed(l.copy(perPerson = it))
+                    CheckRow(stringResource(R.string.finance_line_worked), stringResource(R.string.finance_line_worked_help), l.workedOut, !busy) {
+                        changed(l.copy(workedOut = it, unit = l.unit.ifEmpty { BudgetLine.PEOPLE }, timesUnit = l.timesUnit.ifEmpty { BudgetLine.DAYS }))
+                    }
+                    if (l.workedOut) {
+                        // How many, of what, each, how many times: as the proposal writes it ("15 rooms x 10 days x 500").
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TextInput(l.count, { changed(l.copy(count = it)) }, stringResource(R.string.finance_line_count), kind = InputKind.Number, enabled = !busy)
+                        }
+                        UnitChoice(stringResource(R.string.finance_line_unit), BudgetLine.UNITS, l.unit, !busy) { changed(l.copy(unit = it)) }
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TextInput(l.each, { changed(l.copy(each = it)) }, stringResource(R.string.finance_line_each), kind = InputKind.Number, enabled = !busy)
+                            TextInput(l.times, { changed(l.copy(times = it)) }, stringResource(R.string.finance_line_times), kind = InputKind.Number, enabled = !busy,
+                                help = stringResource(R.string.finance_line_times_help))
+                        }
+                        UnitChoice(stringResource(R.string.finance_line_times_unit), BudgetLine.TIMES, l.timesUnit, !busy) { changed(l.copy(timesUnit = it)) }
                     }
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (l.perPerson) {
-                            TextInput(l.people, { changed(l.copy(people = it)) }, stringResource(R.string.finance_line_people), kind = InputKind.Number, enabled = !busy)
-                            TextInput(l.days, { changed(l.copy(days = it)) }, stringResource(R.string.finance_line_days), kind = InputKind.Number, enabled = !busy)
-                            TextInput(l.each, { changed(l.copy(each = it)) }, stringResource(R.string.finance_line_each), kind = InputKind.Number, enabled = !busy)
-                            made[index]?.let { StatusText(stringResource(R.string.finance_line_worked_out, Money.shown(it.planned)), isError = false) }
+                        if (l.workedOut) {
+                            made[index]?.let { StatusText(stringResource(R.string.finance_line_worked_out, Money.shown(it.planned)) + " " + lineWorking(it), isError = false) }
                         } else {
                             TextInput(l.amount, { changed(l.copy(amount = it)) }, stringResource(R.string.finance_line_amount), kind = InputKind.Number, enabled = !busy)
                         }
@@ -368,9 +383,21 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                     }
                 }
             } }
-            OutlinedButton(onClick = { lines = lines + LineInput(BudgetLine.newId(), "", "", "", false, "", "", "") }, enabled = !busy,
+            OutlinedButton(onClick = { lines = lines + LineInput(BudgetLine.newId(), "", "", "", false, "", "", "", "", "") }, enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_budget_line_add)) }
-            StatusText(stringResource(R.string.finance_total_of_lines, Money.shown(total)), isError = false, Modifier.padding(horizontal = 4.dp))
+            // The amount passed, kept apart from the lines (a proposal may plan a little less than was passed).
+            Section {
+                Column(Modifier.padding(16.dp)) {
+                    TextInput(amount, { amount = it }, stringResource(R.string.finance_budget_passed), kind = InputKind.Number, enabled = !busy,
+                        help = stringResource(R.string.finance_budget_passed_help),
+                        error = if (checked && amountValue == null) stringResource(R.string.finance_error_amount) else null)
+                }
+            }
+            StatusText(when {
+                overPassed -> stringResource(R.string.finance_lines_over_passed, Money.shown(allocated), Money.shown(amountValue ?: 0))
+                (amountValue ?: 0) > 0 -> stringResource(R.string.finance_lines_of_passed, Money.shown(allocated), Money.shown((amountValue ?: 0) - allocated))
+                else -> stringResource(R.string.finance_total_of_lines, Money.shown(allocated))
+            }, isError = overPassed, Modifier.padding(horizontal = 4.dp))
         }
         if (extra > 0) StatusText(stringResource(R.string.finance_budget_needed, Money.shown(extra)), isError = true, Modifier.padding(horizontal = 4.dp))
         // A change to the whole plan of an approved budget keeps the decision that allowed it, so the budget's history reads in order.
@@ -415,14 +442,14 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
             checked = true
             val linesOk = !split || made.all { it != null }
             val quartersOk = !byQuarter || quarterValues.all { it != null }
-            if (name.isNotBlank() && linesOk && (split || amountValue != null) && quartersOk) {
+            if (name.isNotBlank() && linesOk && amountValue != null && quartersOk && !overPassed) {
                 onSave(Budget(start?.id ?: Budget.newId(), name.trim(), kind, from, to,
                     lines = if (split) made.filterNotNull() else emptyList(),
                     // Moves belong to lines; a budget planned as one total has none.
                     moves = if (split) start?.moves.orEmpty() else emptyList(),
                     decision = decision.trim(), note = note.trim(), closed = closed,
                     programme = programmes.firstOrNull { it.equals(programme.trim(), ignoreCase = true) } ?: programme.trim(),
-                    amount = if (split) 0 else amountValue ?: 0,
+                    amount = amountValue ?: 0,
                     decisionMeeting = decisionMeeting.takeIf { decision.isNotBlank() }.orEmpty(),
                     quarters = if (byQuarter) quarterValues.map { it ?: 0L } else emptyList(),
                     changes = start?.changes.orEmpty() + listOfNotNull(start?.takeIf { it.total != total }?.let {
@@ -511,7 +538,7 @@ internal fun reportLines(title: String, budget: Budget?, purpose: String, all: L
         if (r.first.isNotEmpty()) add(stringResource(R.string.finance_report_dates, Dates.shown(r.first), Dates.shown(r.last)))
         add("")
         add(stringResource(R.string.finance_report_raised, money(r.raised)))
-        r.raisedBy.forEach { (who, v) -> add("- ${who.ifBlank { stringResource(R.string.finance_contact_none) }}: ${money(v)}") }
+        r.raisedBy.forEach { (who, v) -> add("- ${giverName(who)}: ${money(v)}") }
         add("")
         add(stringResource(R.string.finance_report_spent, money(r.spent)))
         r.spentOn.forEach { (kind, v) -> add("- ${kindName(kind)}: ${money(v)}${share(v, r.spent)}") }
@@ -555,7 +582,7 @@ internal fun yearReportLines(year: String, organisation: String, accounts: List<
                 add(stringResource(R.string.finance_year_income_kinds))
                 r.incomeByKind.forEach { (kind, v) -> add("- ${kindName(kind)}: ${money(v)}${share(v, r.income)}") }
                 add(stringResource(R.string.finance_year_givers))
-                r.incomeBy.take(15).forEach { (who, v) -> add("- ${who.ifBlank { stringResource(R.string.finance_contact_none) }}: ${money(v)}") }
+                r.incomeBy.take(15).forEach { (who, v) -> add("- ${giverName(who)}: ${money(v)}") }
             }
             if (r.spendingByKind.isNotEmpty()) {
                 add("")
@@ -646,5 +673,43 @@ internal fun programmeLines(context: android.content.Context, programme: String,
                     if (spent > 0) "%.1f".format(java.util.Locale.US, v * 100.0 / spent) else "0"))
             }
         }
+    }
+}
+
+/** A giver as reports say them: a well-wisher's name never shown; nobody named said as such. */
+@Composable
+internal fun giverName(who: String): String = when {
+    who == FinanceMath.WELL_WISHER -> stringResource(R.string.finance_well_wisher)
+    who.isBlank() -> stringResource(R.string.finance_contact_none)
+    else -> who
+}
+
+/** "(15 rooms x 10 days x 500.00)": how a worked-out line came to its amount. */
+@Composable
+internal fun lineWorking(l: BudgetLine): String =
+    "(" + listOf("${l.count} ${unitName(l.unit, l.count)}", "${l.times.coerceAtLeast(1)} ${unitName(l.timesUnit, l.times.coerceAtLeast(1))}",
+        Money.shown(l.each)).joinToString(" × ") + ")"
+
+/** A ready-made unit in the person's language (plural as needed); the organisation's own word as typed. */
+@Composable
+private fun unitName(unit: String, n: Int): String = when (unit) {
+    BudgetLine.PEOPLE -> pluralStringResource(R.plurals.finance_unit_people, n)
+    BudgetLine.ROOMS -> pluralStringResource(R.plurals.finance_unit_rooms, n)
+    BudgetLine.TRIPS -> pluralStringResource(R.plurals.finance_unit_trips, n)
+    BudgetLine.DAYS -> pluralStringResource(R.plurals.finance_unit_days, n)
+    BudgetLine.NIGHTS -> pluralStringResource(R.plurals.finance_unit_nights, n)
+    else -> unit
+}
+
+/** What is counted: a ready-made word from [units], or the organisation's own typed under "Something else". */
+@Composable
+private fun UnitChoice(label: String, units: List<String>, value: String, enabled: Boolean, onChange: (String) -> Unit) {
+    val other = "+"
+    val own = value.isNotEmpty() && value !in units
+    var typing by rememberSaveable { mutableStateOf(own) }
+    DropDownChoice(label, units.map { it to unitName(it, 2) } + (other to stringResource(R.string.finance_unit_other)),
+        if (typing || own) other else value, enabled) { if (it == other) { typing = true; onChange("") } else { typing = false; onChange(it) } }
+    if (typing || own) Column(Modifier.padding(16.dp)) {
+        TextInput(if (own) value else "", onChange, stringResource(R.string.finance_unit_own, label), enabled = enabled)
     }
 }

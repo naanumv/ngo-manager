@@ -93,7 +93,7 @@ object FinanceImport {
         "travel" to "@travel", "transport" to "@travel", "food" to "@meals", "meals" to "@meals", "refreshments" to "@meals",
         "rent" to "@venue", "venue" to "@venue", "accommodation" to "@accommodation", "equipment" to "@equipment",
         "program resources" to "@supplies", "programme resources" to "@supplies", "supplies" to "@supplies", "materials" to "@supplies",
-        "inaamu" to "@prizes", "inaam" to "@prizes", "prizes" to "@prizes", "prize" to "@prizes", "salary" to "@fees", "fees" to "@fees",
+        "inaamu" to "@prizes", "prizes" to "@prizes", "prize" to "@prizes", "salary" to "@fees", "fees" to "@fees",
         "bank charges" to "@bank", "administrative" to "@admin", "administration" to "@admin", "admin" to "@admin",
         "fundrise" to "@fundraising", "fundraise" to "@fundraising", "fundraising" to "@fundraising",
         "project based" to "@projects", "projects" to "@projects", "project" to "@projects",

@@ -117,19 +117,39 @@ data class ReportCategory(val id: String, val name: String) {
  * "Choose what goes in" for one section (owner, 2026-11-02: choose, group and leave out first, then the
  * words). Which parts are used depends on the section's kind:
  * activities: [categories] in the report's order, [placed] (a sort item, see [ActivitySort], to a category
- * id or [LEFT_OUT]) and [together] (similar activities in a category written as one sentence);
+ * id or [LEFT_OUT]), [together] (similar activities in a category written as one sentence) with
+ * [categoryTogether] for categories set otherwise, and [sentences]: a sentence's own words where someone edited
+ * it (keyed by its category and group, see [sentenceKey]), with [basedOn], the app's words it was edited from,
+ * so a sentence whose activities changed afterwards is pointed out, never silently replaced;
  * meetings and members: [leftOut] (meetings, decisions or people not to mention);
- * finance: [oneLine] (kinds of money received written as one line with how many gave, instead of each
- * giver) and [groupBy] for the money spent; plans: [groupBy].
+ * finance: [incomeAs] (each kind of money received: [EACH_GIVER], [ONE_LINE] with how many gave, or
+ * [BY_EVENT]) and [groupBy] for the money spent; plans: [groupBy].
  */
 data class SectionChoices(
     val categories: List<ReportCategory> = emptyList(),
     val placed: Map<String, String> = emptyMap(),
     val together: Boolean = true,
     val leftOut: Set<String> = emptySet(),
-    val oneLine: Set<String> = emptySet(),
-    val groupBy: String = ""
+    val incomeAs: Map<String, String> = emptyMap(),
+    val groupBy: String = "",
+    val categoryTogether: Map<String, Boolean> = emptyMap(),
+    val sentences: Map<String, String> = emptyMap(),
+    val basedOn: Map<String, String> = emptyMap()
 ) {
+    /** Whether similar activities in category [id] are written as one sentence. */
+    fun togetherIn(id: String): Boolean = categoryTogether[id] ?: together
+    fun incomeShown(kind: String): String = incomeAs[kind] ?: EACH_GIVER
+
+    /** The words for a sentence the app drafted as [draft]: someone's own words when edited, else the draft. */
+    fun words(key: String, draft: String): String = sentences[key] ?: draft
+    /** A sentence edited from words the app would now write differently (its activities changed since). */
+    fun changedSince(key: String, draft: String): Boolean = key in sentences && basedOn[key] != draft
+    fun edited(key: String, words: String, draft: String): SectionChoices =
+        if (words.trim() == draft.trim()) copy(sentences = sentences - key, basedOn = basedOn - key)
+        else copy(sentences = sentences + (key to words.trim()), basedOn = basedOn + (key to draft))
+    /** Keeps the edited words and takes them as matching the app's [draft] now ("Keep my words"). */
+    fun keptAgainst(key: String, draft: String): SectionChoices = copy(basedOn = basedOn + (key to draft))
+
     /** The category an item is under; null when not sorted yet, left out, or its category was removed. */
     fun categoryOf(item: String): ReportCategory? = placed[item]?.let { id -> categories.firstOrNull { it.id == id } }
     fun isLeftOut(item: String): Boolean = placed[item] == LEFT_OUT
@@ -157,10 +177,21 @@ data class SectionChoices(
         const val BY_PROGRAMME = "programme"
         const val BY_KIND = "kind"
         const val BY_NONE = "none"
+        /** How a kind of money received is written. */
+        const val EACH_GIVER = "each"
+        const val ONE_LINE = "one"
+        const val BY_EVENT = "event"
+
+        /** A joined sentence's lasting key: its category and the group the report writes it from. */
+        fun sentenceKey(categoryId: String, groupKey: String) = "$categoryId|$groupKey"
 
         fun write(c: SectionChoices): Map<String, Any> = mapOf(
             "categories" to c.categories.map { mapOf("id" to it.id, "name" to it.name) },
-            "placed" to c.placed, "together" to c.together, "leftOut" to c.leftOut.sorted(), "oneLine" to c.oneLine.sorted(), "groupBy" to c.groupBy)
+            "placed" to c.placed, "together" to c.together, "leftOut" to c.leftOut.sorted(), "incomeAs" to c.incomeAs, "groupBy" to c.groupBy,
+            "categoryTogether" to c.categoryTogether, "sentences" to c.sentences, "basedOn" to c.basedOn)
+
+        private fun strings(value: Any?): Map<String, String> =
+            (value as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap()
 
         fun read(value: Any?): SectionChoices {
             val m = value as? Map<*, *> ?: return SectionChoices()
@@ -172,8 +203,11 @@ data class SectionChoices(
                 placed = (m["placed"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
                 together = m["together"] as? Boolean ?: true,
                 leftOut = (m["leftOut"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
-                oneLine = (m["oneLine"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
-                groupBy = m["groupBy"] as? String ?: "")
+                incomeAs = strings(m["incomeAs"]),
+                groupBy = m["groupBy"] as? String ?: "",
+                categoryTogether = (m["categoryTogether"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is Boolean) k to v else null }.toMap(),
+                sentences = strings(m["sentences"]),
+                basedOn = strings(m["basedOn"]))
         }
     }
 }

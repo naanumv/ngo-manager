@@ -173,6 +173,7 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
     var name by rememberSaveable(c.id) { mutableStateOf(c.name) }
     var detail by rememberSaveable(c.id) { mutableStateOf(c.detail) }
     var place by rememberSaveable(c.id) { mutableStateOf(c.place) }
+    var wellWisher by rememberSaveable(c.id) { mutableStateOf(c.wellWisher) }
     var confirming by rememberSaveable(c.id) { mutableStateOf(false) }
     Page(top = { FinanceHeading(c.name) }) {
         when {
@@ -187,7 +188,10 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                 TextInput(place, { place = it }, stringResource(R.string.finance_contact_place), kind = InputKind.Words, enabled = !busy)
             }
         }
-        Button(onClick = { onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim())) },
+        Section {
+            mv.mns.ngo.ui.CheckRow(stringResource(R.string.finance_contact_well_wisher), stringResource(R.string.finance_contact_well_wisher_help), wellWisher, !busy) { wellWisher = it }
+        }
+        Button(onClick = { onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim(), wellWisher = wellWisher)) },
             enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
         Text(pluralStringResource(R.plurals.finance_contact_uses, uses, uses), modifier = Modifier.padding(horizontal = 4.dp))
         if (uses == 0) {

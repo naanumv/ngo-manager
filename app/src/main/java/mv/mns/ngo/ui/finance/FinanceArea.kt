@@ -501,7 +501,7 @@ fun FinanceArea(
             val currency = all.firstOrNull { e -> e.lines.any { (b != null && it.budget == b.id) || it.purpose.equals(shown.purpose, ignoreCase = true) } }
                 ?.let { s.account(it.account)?.currency }.orEmpty()
             val title = stringResource(R.string.finance_report_title, b?.name ?: shown.purpose)
-            mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, all, currency), null, onBack = back,
+            mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, FinanceMath.forReports(all, contacts), currency), null, onBack = back,
                 backLabel = stringResource(R.string.finance_budgets_back))
         }
         Place.Mine -> {
@@ -564,7 +564,7 @@ fun FinanceArea(
             BackHandler { go(Place.Home) }
             val years = (all.map { it.date.take(4) } + today.take(4)).filter { it.length == 4 }.distinct().sortedDescending()
             mv.mns.ngo.ui.meetings.MinutesPage(stringResource(R.string.finance_year_title, shown.year),
-                yearReportLines(shown.year, membership.name.orEmpty(), sv.accounts, all), null, onBack = { go(Place.Home) },
+                yearReportLines(shown.year, membership.name.orEmpty(), sv.accounts, FinanceMath.forReports(all, contacts)), null, onBack = { go(Place.Home) },
                 first = ClassicRow.Choice("year", stringResource(R.string.finance_year), years.map { it to it }, shown.year) { place = Place.Year(it) },
                 backLabel = stringResource(R.string.finance_back))
         }
@@ -838,8 +838,9 @@ private fun FinanceHome(
                 val waitingHere = waiting.any { it.account == a.id || it.toAccount == a.id }
                 add(ClassicRow.Item(a.id, a.name, listOfNotNull(
                     accountWords(a).removePrefix(a.name).removePrefix(", ").ifBlank { null },
-                    stringResource(R.string.finance_balance, "${Money.shown(FinanceMath.shown(a, all))} ${a.currency}"),
-                    if (a.held > 0) stringResource(R.string.finance_held, "${Money.shown(a.held)} ${a.currency}") else null,
+                    // The bank's own two words (owner, 2026-11-03), the same amount when the bank holds nothing.
+                    stringResource(R.string.finance_current_balance, "${Money.shown(FinanceMath.balance(a, all))} ${a.currency}"),
+                    stringResource(R.string.finance_available_balance, "${Money.shown(FinanceMath.shown(a, all))} ${a.currency}"),
                     if (waitingHere) stringResource(R.string.finance_after_waiting, "${Money.shown(FinanceMath.shown(a, all, withWaiting = true))} ${a.currency}") else null,
                     if (a.closed) stringResource(R.string.finance_account_closed) else null
                 ).joinToString(". "), openLabel) { onAccount(a.id) })
@@ -868,8 +869,10 @@ private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<Finance
     val here = mine.filter { it.account == a.id }
     val rows = buildList {
         add(ClassicRow.Line("about", accountWords(a)))
-        add(ClassicRow.Line("balance", stringResource(R.string.finance_balance, money(FinanceMath.shown(a, all)))))
-        if (a.held > 0) add(ClassicRow.Line("held", stringResource(R.string.finance_held_long, money(a.held))))
+        // As the bank shows it: everything in the account, and what can be used (less what the bank holds).
+        add(ClassicRow.Line("balance", stringResource(R.string.finance_current_balance, money(FinanceMath.balance(a, all)))))
+        add(ClassicRow.Line("available", stringResource(R.string.finance_available_balance, money(FinanceMath.shown(a, all)))))
+        if (a.held > 0) add(ClassicRow.Line("held", stringResource(R.string.finance_held_why, money(a.held))))
         // Below zero only because what the bank holds is not covered yet: said plainly, not as a bare minus.
         if (a.held > 0 && FinanceMath.shown(a, all) < 0) add(ClassicRow.Line("held-why", stringResource(R.string.finance_held_not_covered,
             money(a.held), Dates.shown(a.openingDate.ifEmpty { Conditions.today() }))))

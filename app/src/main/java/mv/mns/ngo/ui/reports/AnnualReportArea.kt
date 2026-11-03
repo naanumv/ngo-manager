@@ -655,7 +655,11 @@ private sealed interface Filled {
 }
 
 /** The data the fillable sections use, read only for those allowed to see it (null while not read). */
-private class FillData(val activities: List<Activity>?, val entries: List<FinanceEntry>?, val settings: FinanceSettings?, val budgets: List<Budget>?)
+private class FillData(val activities: List<Activity>?, approved: List<FinanceEntry>?, val settings: FinanceSettings?, val budgets: List<Budget>?,
+                       contacts: List<mv.mns.ngo.data.Contact>?) {
+    /** The approved entries as reports show them (a well-wisher's name never appears); null until both are read. */
+    val entries: List<FinanceEntry>? = if (approved == null || contacts == null) null else mv.mns.ngo.data.FinanceMath.forReports(approved, contacts)
+}
 
 @Composable
 private fun rememberFillData(membership: Membership): FillData {
@@ -664,6 +668,7 @@ private fun rememberFillData(membership: Membership): FillData {
     var entries by remember { mutableStateOf<List<FinanceEntry>?>(null) }
     var settings by remember { mutableStateOf<FinanceSettings?>(null) }
     var budgets by remember { mutableStateOf<List<Budget>?>(null) }
+    var contacts by remember { mutableStateOf<List<mv.mns.ngo.data.Contact>?>(null) }
     val seesActivities = membership.can(Permission.ViewActivities.id)
     val seesFinance = membership.can(Permission.ViewFinance.id)
     LaunchedEffect(orgId, seesActivities) { if (seesActivities) ActivitiesSource().watchList(orgId).collect { a -> a.getOrNull()?.let { activities = it } } }
@@ -673,9 +678,10 @@ private fun rememberFillData(membership: Membership): FillData {
             launch { finance.watchEntries(orgId, approvedOnly = true).collect { a -> a.getOrNull()?.let { entries = it } } }
             launch { finance.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
             launch { finance.watchBudgets(orgId).collect { a -> a.getOrNull()?.let { budgets = it } } }
+            launch { finance.watchContacts(orgId).collect { a -> a.getOrNull()?.let { contacts = it } } }
         }
     }
-    return FillData(activities, entries, settings, budgets)
+    return remember(activities, entries, settings, budgets, contacts) { FillData(activities, entries, settings, budgets, contacts) }
 }
 
 /** The words the app offers for a section of [kind] in [year]. */
@@ -945,7 +951,7 @@ internal fun approvalLines(context: android.content.Context, meetings: List<mv.m
 
 /**
  * The year's statement as three tables (per currency): money received (the balance at the start, then
- * each kind with who gave and its total, or one line with how many gave for kinds in [c] oneLine), money
+ * each kind as [c] incomeAs chooses: each giver, one line with how many gave, or each event), money
  * spent (grouped as [c] groupBy chooses, each group with its rows and total), and the totals with the
  * balance at the end.
  */
@@ -954,6 +960,8 @@ private fun statementLines(statements: List<mv.mns.ngo.data.YearStatement>, c: m
     val byKind = c.groupBy == mv.mns.ngo.data.SectionChoices.BY_KIND
     val context = LocalContext.current
     val others = stringResource(R.string.reports_fill_others)
+    val wellWisher = stringResource(R.string.finance_well_wisher)
+    val notForEvent = stringResource(R.string.reports_fill_not_for_event)
     val otherSpending = stringResource(R.string.reports_fill_other_spending)
     val total = stringResource(R.string.reports_fill_total)
     val amount = stringResource(R.string.reports_fill_amount)
@@ -969,13 +977,22 @@ private fun statementLines(statements: List<mv.mns.ngo.data.YearStatement>, c: m
             add("${words[0]} | $amount")
             add("${words[1]} | ${money(st.opening)}")
             st.income.forEachIndexed { i, g ->
-                if (g.title in c.oneLine) {
+                // Sales are counted as sales, gifts as givers ("47 givers", "5 sales").
+                fun count(n: Int) = context.resources.getQuantityString(if (g.title == "@sales") R.plurals.reports_fill_sales else R.plurals.reports_fill_givers, n, n)
+                when (c.incomeShown(g.title)) {
                     // Many small gifts as one line: how many gave and how much ("47 givers | 2,350.00 MVR").
-                    add("${i + 1}. ${names[g.title]}, ${context.resources.getQuantityString(R.plurals.reports_fill_givers, g.rows.size, g.rows.size)} | ${money(g.total)}")
-                } else {
-                    add("${i + 1}. ${names[g.title]} | ")
-                    g.rows.forEach { (who, v) -> add("${who.ifBlank { others }} | ${money(v)}") }
-                    add("$total | ${money(g.total)}")
+                    mv.mns.ngo.data.SectionChoices.ONE_LINE -> add("${i + 1}. ${names[g.title]}, ${count(g.rows.size)} | ${money(g.total)}")
+                    // Each event with how many gave ("Sausage Sizzle, 40 givers | 8,364.00 MVR").
+                    mv.mns.ngo.data.SectionChoices.BY_EVENT -> {
+                        add("${i + 1}. ${names[g.title]} | ")
+                        g.events.forEach { e -> add("${e.name.ifBlank { notForEvent }}, ${count(e.givers)} | ${money(e.total)}") }
+                        add("$total | ${money(g.total)}")
+                    }
+                    else -> {
+                        add("${i + 1}. ${names[g.title]} | ")
+                        g.rows.forEach { (who, v) -> add("${if (who == mv.mns.ngo.data.FinanceMath.WELL_WISHER) wellWisher else who.ifBlank { others }} | ${money(v)}") }
+                        add("$total | ${money(g.total)}")
+                    }
                 }
             }
             add("")

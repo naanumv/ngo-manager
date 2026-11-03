@@ -8,10 +8,16 @@ package mv.mns.ngo.data
  * here, so the totals always add up (a hand-made report can miss a total or count a bill not yet paid).
  */
 
-/** A group of rows ("Event sponsorship": Bank of Maldives 80,137.39, Dhiraagu 30,000) and its total. */
-data class MoneyGroup(val title: String, val rows: List<Pair<String, Long>>) {
+/**
+ * A group of rows ("Event sponsorship": Bank of Maldives 80,137.39, Dhiraagu 30,000) and its total. For money
+ * received, [events]: the same money by the event or budget it was recorded for ("" none), each with how many gave.
+ */
+data class MoneyGroup(val title: String, val rows: List<Pair<String, Long>>, val events: List<EventTotal> = emptyList()) {
     val total: Long get() = rows.sumOf { it.second }
 }
+
+/** Money received for one event ("Sausage Sizzle"; "" when not recorded for one), from [givers] givers. */
+data class EventTotal(val name: String, val givers: Int, val total: Long)
 
 /** One currency's statement for a year. Group and row titles are kinds and names as stored ("@donation"; "" = not said). */
 data class YearStatement(val currency: String, val opening: Long, val income: List<MoneyGroup>, val spending: List<MoneyGroup>, val closing: Long) {
@@ -38,7 +44,10 @@ object YearStatements {
             val budgetProgramme = budgets.associate { it.id to it.programme.trim() }
             fun forWhat(l: EntryLine) = budgetName[l.budget] ?: l.purpose.trim()
             val income = lines(FinanceEntry.IN).groupBy { it.second.kind }.map { (kind, found) ->
-                MoneyGroup(kind, rows(found.map { (e, l) -> e.contactName.trim() to l.amount }))
+                val events = found.groupBy { (_, l) -> forWhat(l).lowercase() }.map { (_, same) ->
+                    EventTotal(forWhat(same.first().second), same.map { (e, _) -> e.contact.ifEmpty { e.contactName.trim().lowercase() } }.distinct().size, same.sumOf { it.second.amount })
+                }.sortedWith(compareBy<EventTotal> { it.name.isBlank() }.thenByDescending { it.total })
+                MoneyGroup(kind, rows(found.map { (e, l) -> e.contactName.trim() to l.amount }), events)
             }
             // A refund is money spent coming back: it lowers what was spent for the same thing.
             val spent = lines(FinanceEntry.OUT, FinanceEntry.REFUND)

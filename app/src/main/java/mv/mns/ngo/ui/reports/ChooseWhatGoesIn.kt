@@ -421,8 +421,8 @@ internal fun ChooseMembers(year: String, current: SectionChoices, changes: mv.mn
 }
 
 /**
- * Finance: for each kind of money received, each giver on its own line (sponsors) or one line with how
- * many gave (a sale's many small gifts); and how the money spent is grouped.
+ * Finance: for each kind of money received, each giver on its own line (sponsors), one line with how many gave
+ * (many small gifts), or each event with its total (a sausage sizzle, a chocolate day); and how the money spent is grouped.
  */
 @Composable
 internal fun ChooseFinance(current: SectionChoices, income: List<Pair<String, Int>>, save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
@@ -430,13 +430,14 @@ internal fun ChooseFinance(current: SectionChoices, income: List<Pair<String, In
     val c = saver.shown
     val each = stringResource(R.string.choose_each_giver)
     val one = stringResource(R.string.choose_one_line)
+    val byEvent = stringResource(R.string.choose_by_event)
     val rows = buildList {
         add(ClassicRow.Heading("h-in", stringResource(R.string.reports_fill_money_in)))
         if (income.isEmpty()) add(ClassicRow.Line("none-in", stringResource(R.string.choose_nothing_received)))
         income.forEach { (kind, givers) ->
             add(ClassicRow.Choice("in-$kind", pluralStringResource(R.plurals.choose_kind_givers, givers, mv.mns.ngo.ui.finance.kindName(kind), givers),
-                listOf("each" to each, "one" to one), if (kind in c.oneLine) "one" else "each") { v ->
-                saver.write(c.copy(oneLine = if (v == "one") c.oneLine + kind else c.oneLine - kind))
+                listOf(SectionChoices.EACH_GIVER to each, SectionChoices.ONE_LINE to one, SectionChoices.BY_EVENT to byEvent), c.incomeShown(kind)) { v ->
+                saver.write(c.copy(incomeAs = c.incomeAs + (kind to v)))
             })
         }
         add(ClassicRow.Heading("h-out", stringResource(R.string.reports_fill_money_out)))
