@@ -2824,7 +2824,7 @@
         <item quantity="other">Put %d activities under the areas they were recorded with</item>
     </plurals>
     <string name="tests_heading">Clear test entries</string>
-    <string name="tests_intro">Before your organisation starts real use, remove what was entered while trying the app. People with access, positions, groups and every set-up stay. The activity history is never cleared: one line in it says what was cleared. Only the owner can do this, and only until real use starts.</string>
+    <string name="tests_intro">Before your organisation starts real use, remove what was entered while trying the app. Ticking a module ticks all its parts, listed under it; untick any part you want to keep. People with access, positions, groups, the accounts and every set-up stay. The activity history is never cleared: one line in it says what was cleared. Only the owner can do this, and only until real use starts.</string>
     <string name="tests_unreadable">The entries could not be counted. Check the connection and open this page again.</string>
     <string name="tests_what">What to clear</string>
     <string name="tests_members">Members register (with suggested changes and letters)</string>
@@ -2833,7 +2833,6 @@
     <string name="tests_finance">Finance (entries, requests, budgets and contacts)</string>
     <string name="tests_reports">Annual reports</string>
     <string name="tests_past_holders">Who held a position before</string>
-    <string name="tests_count_finance">%1$d entries, %2$d requests, %3$d budgets, %4$d contacts</string>
     <string name="tests_real_use">Real use</string>
     <string name="tests_live">Real use starts now</string>
     <string name="tests_live_help">After this, test entries can never be cleared again, by anyone. Tick it with the last clearing.</string>
@@ -2959,5 +2958,48 @@
     <plurals name="history_with_entries">
         <item quantity="one">(with %1$d entry)</item>
         <item quantity="other">(with %1$d entries)</item>
+    </plurals>
+    <string name="tests_piece_member_records">Member records</string>
+    <string name="tests_piece_member_changes">Suggested changes</string>
+    <string name="tests_piece_member_letters">Letters</string>
+    <string name="tests_piece_meetings">Meetings and their votes</string>
+    <string name="tests_piece_notices">Notices</string>
+    <string name="tests_piece_entries">Entries and receipts</string>
+    <string name="tests_piece_requests">Requests for money</string>
+    <string name="tests_piece_budgets">Budgets</string>
+    <string name="tests_piece_contacts">Contacts</string>
+    <string name="tests_piece_starts">Accounts\' starting balances (the accounts stay)</string>
+    <string name="tests_nothing">Nothing to clear</string>
+    <plurals name="tests_count_changes">
+        <item quantity="one">%1$d suggested change</item>
+        <item quantity="other">%1$d suggested changes</item>
+    </plurals>
+    <plurals name="tests_count_letters">
+        <item quantity="one">%1$d letter</item>
+        <item quantity="other">%1$d letters</item>
+    </plurals>
+    <plurals name="tests_count_notices">
+        <item quantity="one">%1$d notice</item>
+        <item quantity="other">%1$d notices</item>
+    </plurals>
+    <plurals name="tests_count_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="tests_count_requests">
+        <item quantity="one">%1$d request</item>
+        <item quantity="other">%1$d requests</item>
+    </plurals>
+    <plurals name="tests_count_budgets">
+        <item quantity="one">%1$d budget</item>
+        <item quantity="other">%1$d budgets</item>
+    </plurals>
+    <plurals name="tests_count_contacts">
+        <item quantity="one">%1$d contact</item>
+        <item quantity="other">%1$d contacts</item>
+    </plurals>
+    <plurals name="tests_count_starts">
+        <item quantity="one">%1$d account\'s start, set back to empty</item>
+        <item quantity="other">%1$d accounts\' starts, set back to empty</item>
     </plurals>
 </resources>

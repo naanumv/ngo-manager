@@ -285,7 +285,7 @@ private fun AccountEditPage(
                     help = stringResource(R.string.finance_account_opening_help),
                     error = if (checked && openingValue == null) stringResource(R.string.finance_error_amount) else null)
             }
-            DateChoice(stringResource(R.string.finance_account_opening_date), openingDate, enabled = !busy) { picked -> picked?.let { openingDate = it } }
+            DateChoice(stringResource(R.string.finance_account_opening_date), openingDate.ifEmpty { null }, enabled = !busy) { picked -> picked?.let { openingDate = it } }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(held, { held = it }, stringResource(R.string.finance_account_held), kind = InputKind.Number, enabled = !busy,
                     help = stringResource(R.string.finance_account_held_help),

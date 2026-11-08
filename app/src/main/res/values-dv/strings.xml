@@ -2823,7 +2823,7 @@
         <item quantity="other">ހަރަކާތް %d، ލިޔުނުއިރު ދިން ބައިތަކުގެ ދަށަށް ލާ</item>
     </plurals>
     <string name="tests_heading">ޓެސްޓް އެންޓްރީތައް ފޮހެލުން</string>
-    <string name="tests_intro">ޖަމްޢިއްޔާގެ ހަގީގީ ބޭނުން ފެށުމުގެ ކުރިން، އެޕް ތަޖުރިބާކޮށްލިއިރު ލިޔުނު އެއްޗެހި ފޮހެލައްވާ. އެޕަށް ވަދެވޭ މީހުން، މަގާމުތައް، ގްރޫޕުތަކާއި ހުރިހާ ސެޓަޕެއް ބާކީ ހުންނާނެ. ހަރަކާތްތަކުގެ ތާރީޚު އެއްގޮތަކަށްވެސް ނުފޮހެވޭނެ: އެކަމުގައި ފޮހެލި އެއްޗެހި ބުނާ އެއް ލައިނެއް ލިޔެވޭނެ. މިކަން ކުރެވޭނީ ވެރިފަރާތަށް، ހަގީގީ ބޭނުން ފެށެންދެން.</string>
+    <string name="tests_intro">ޖަމްޢިއްޔާއިން ހަގީގީ ބޭނުން ފެށުމުގެ ކުރިން، އެޕް ތަޖުރިބާކުރަމުން ލިޔުނު ތަކެތި ފޮހެލައްވާ. މޮޑިއުލެއް ޓިކްކުރާއިރު އޭގެ ހުރިހާ ބައިތަކެއް ޓިކްވެ، އެ މޮޑިއުލުގެ ދަށުގައި ލިސްޓުވާނެ؛ ބާއްވަން ބޭނުންވާ ބައެއްގެ ޓިކް ނައްތާލައްވާ. އެކްސެސް ލިބިފައިވާ ފަރާތްތަކާއި، މަގާމުތަކާއި، ގްރޫޕުތަކާއި، އެކައުންޓުތަކާއި، ހުރިހާ ސެޓަޕެއް ބާކީ ހުންނާނެ. ހަރަކާތްތަކުގެ ތާރީޚު ދުވަހަކުވެސް ނުފޮހެވޭނެ: ފޮހެލި ތަކެތި އޭގެ އެއް ލައިނެއްގައި ބުނާނެ. މިކަން ކުރެވޭނީ ވެރިފަރާތަށް، އަދި ހަގީގީ ބޭނުން ފެށެންދެން.</string>
     <string name="tests_unreadable">އެންޓްރީތައް ގުނިނުލެވުނު. ކަނެކްޝަން ބައްލަވާފައި މި ސަފުޙާ އަލުން ހުޅުއްވާ.</string>
     <string name="tests_what">ފޮހެލާނެ އެއްޗެހި</string>
     <string name="tests_members">މެމްބަރުންގެ ރަޖިސްޓަރީ (ހުށަހެޅި ބަދަލުތަކާއި ސިޓީތަކާއެކު)</string>
@@ -2832,7 +2832,6 @@
     <string name="tests_finance">ފައިނޭންސް (އެންޓްރީ، ފައިސާ އެދުން، ބަޖެޓާއި ފަރާތްތައް)</string>
     <string name="tests_reports">އަހަރީ ރިޕޯޓުތައް</string>
     <string name="tests_past_holders">ކުރިން މަގާމު ފުރުއްވި ފަރާތްތައް</string>
-    <string name="tests_count_finance">އެންޓްރީ %1$d، އެދުން %2$d، ބަޖެޓު %3$d، ފަރާތް %4$d</string>
     <string name="tests_real_use">ހަގީގީ ބޭނުން</string>
     <string name="tests_live">ހަގީގީ ބޭނުން މިހާރު ފެށޭ</string>
     <string name="tests_live_help">މީގެ ފަހުން، އެއްވެސް މީހަކަށް ޓެސްޓް އެންޓްރީތައް ދެން ނުފޮހެވޭނެ. އެންމެ ފަހުގެ ފޮހެލުމާއެކު މިއަށް ފާހަގަ ޖައްސަވާ.</string>
@@ -2958,5 +2957,48 @@
     <plurals name="history_with_entries">
         <item quantity="one">(%1$d ލިޔުމާއެކު)</item>
         <item quantity="other">(%1$d ލިޔުމާއެކު)</item>
+    </plurals>
+    <string name="tests_piece_member_records">މެންބަރުންގެ ރެކޯޑު</string>
+    <string name="tests_piece_member_changes">ހުށަހެޅި ބަދަލުތައް</string>
+    <string name="tests_piece_member_letters">ސިޓީތައް</string>
+    <string name="tests_piece_meetings">ބައްދަލުވުންތަކާއި އޭގެ ވޯޓުތައް</string>
+    <string name="tests_piece_notices">ނޯޓިސްތައް</string>
+    <string name="tests_piece_entries">ލިޔުންތަކާއި ރަސީދުތައް</string>
+    <string name="tests_piece_requests">ފައިސާއަށް އެދުންތައް</string>
+    <string name="tests_piece_budgets">ބަޖެޓުތައް</string>
+    <string name="tests_piece_contacts">ގުޅޭ ފަރާތްތައް</string>
+    <string name="tests_piece_starts">އެކައުންޓުތަކުގެ ފެށުނު ބެލެންސް (އެކައުންޓުތައް ބާކީ ހުންނާނެ)</string>
+    <string name="tests_nothing">ފޮހެލާނެ އެއްވެސް އެއްޗެއް ނެތް</string>
+    <plurals name="tests_count_changes">
+        <item quantity="one">%1$d ހުށަހެޅި ބަދަލު</item>
+        <item quantity="other">%1$d ހުށަހެޅި ބަދަލު</item>
+    </plurals>
+    <plurals name="tests_count_letters">
+        <item quantity="one">%1$d ސިޓީ</item>
+        <item quantity="other">%1$d ސިޓީ</item>
+    </plurals>
+    <plurals name="tests_count_notices">
+        <item quantity="one">%1$d ނޯޓިސް</item>
+        <item quantity="other">%1$d ނޯޓިސް</item>
+    </plurals>
+    <plurals name="tests_count_entries">
+        <item quantity="one">%1$d ލިޔުން</item>
+        <item quantity="other">%1$d ލިޔުން</item>
+    </plurals>
+    <plurals name="tests_count_requests">
+        <item quantity="one">%1$d އެދުން</item>
+        <item quantity="other">%1$d އެދުން</item>
+    </plurals>
+    <plurals name="tests_count_budgets">
+        <item quantity="one">%1$d ބަޖެޓް</item>
+        <item quantity="other">%1$d ބަޖެޓް</item>
+    </plurals>
+    <plurals name="tests_count_contacts">
+        <item quantity="one">%1$d ގުޅޭ ފަރާތް</item>
+        <item quantity="other">%1$d ގުޅޭ ފަރާތް</item>
+    </plurals>
+    <plurals name="tests_count_starts">
+        <item quantity="one">%1$d އެކައުންޓެއްގެ ފެށުން، ހުސްކުރެވޭނެ</item>
+        <item quantity="other">%1$d އެކައުންޓުގެ ފެށުން، ހުސްކުރެވޭނެ</item>
     </plurals>
 </resources>

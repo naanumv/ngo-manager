@@ -249,18 +249,13 @@ fun historySentence(entry: HistoryEntry): String {
         "finance.linked" -> stringResource(R.string.history_finance_linked, who, about, entry.details.firstOrNull().orEmpty())
         // "members:12": what was cleared and how much, in the reader's words; "@live": real use started.
         "tests.cleared" -> {
-            // Names first (a list's joinToString cannot call for words itself).
-            val names = mapOf(
-                mv.mns.ngo.data.TestPart.MEMBERS to stringResource(R.string.tests_members),
-                mv.mns.ngo.data.TestPart.ACTIVITIES to stringResource(R.string.tests_activities),
-                mv.mns.ngo.data.TestPart.MEETINGS to stringResource(R.string.tests_meetings),
-                mv.mns.ngo.data.TestPart.FINANCE to stringResource(R.string.tests_finance),
-                mv.mns.ngo.data.TestPart.ANNUAL_REPORTS to stringResource(R.string.tests_reports),
-                mv.mns.ngo.data.TestPart.PAST_HOLDERS to stringResource(R.string.tests_past_holders))
+            // Names first (a list's joinToString cannot call for words itself): a module, or "Finance: budgets".
+            val names = mv.mns.ngo.data.TestPart.entries.associate { it.id to mv.mns.ngo.ui.home.partName(it) } +
+                mv.mns.ngo.data.TestPiece.entries.filter { it.part.pieces.size > 1 }
+                    .associate { it.id to "${mv.mns.ngo.ui.home.partName(it.part)}: ${mv.mns.ngo.ui.home.pieceName(it)}" }
             val live = stringResource(R.string.history_tests_live)
             stringResource(R.string.history_tests_cleared, who, about, entry.details.filter { it != "@live" }.joinToString(", ") { d ->
-                val name = mv.mns.ngo.data.TestPart.of(d.substringBefore(':'))?.let { names[it] } ?: d.substringBefore(':')
-                "$name ${d.substringAfter(':', "")}".trim()
+                "${names[d.substringBefore(':')] ?: d.substringBefore(':')} ${d.substringAfter(':', "")}".trim()
             }) + if ("@live" in entry.details) " $live" else ""
         }
         "finance.contact_removed" -> stringResource(R.string.history_finance_contact_removed, who, about)

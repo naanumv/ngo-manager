@@ -9,42 +9,71 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 
 /*
- * "Clear test entries" (owner, 2026-10-27 and 2026-11-03): before an organisation starts real use, its owner clears
- * what was entered while trying the app, module by module, now and in future modules. People with access, positions,
- * groups and the set-ups stay. The history is never cleared: one line in it says what was cleared and how much.
+ * "Clear test entries" (owner, 2026-10-27, 2026-11-03 and 2026-11-08): before an organisation starts real use, its
+ * owner clears what was entered while trying the app, module by module and, inside a module, part by part (all
+ * parts ticked by default). People with access, positions, groups and the set-ups stay; the accounts stay, and
+ * their starts can be reset. The history is never cleared: one line in it says what was cleared and how much.
  * Once the owner says real use has started (settings/live, written once), the database refuses any clearing.
  *
- * A new module that keeps records adds its part to [TestPart] and [TestEntriesSource.refs], so nothing is missed.
+ * A new module that keeps records adds its parts to [TestPiece] and [TestEntriesSource.refs], so nothing is missed.
  */
 
-/** One module's test entries, in the order the page lists them. */
+/** One module, in the order the page lists them. */
 enum class TestPart(val id: String) {
-    /** The members register: records, private parts, unique answers, links to app accounts, suggested changes, letters. */
     MEMBERS("members"),
     ACTIVITIES("activities"),
-    /** Every group's meetings and notices (with votes), and what they shared with everyone. */
     MEETINGS("meetings"),
-    /** Entries and receipts, requests, budgets and contacts; the accounts and their set-up stay. */
     FINANCE("finance"),
     ANNUAL_REPORTS("reports"),
-    /** Who held a position before ("served until" lines); who holds one now stays. */
     PAST_HOLDERS("pastHolders");
+
+    val pieces: List<TestPiece> get() = TestPiece.entries.filter { it.part == this }
 
     companion object {
         fun of(id: String): TestPart? = entries.firstOrNull { it.id == id }
     }
 }
 
-/** How much each part holds: the main records (members, entries...) and, for finance, its other lists. */
-data class TestCounts(val main: Map<TestPart, Int>, val financeRequests: Int = 0, val financeBudgets: Int = 0, val financeContacts: Int = 0) {
-    fun of(part: TestPart): Int = main[part] ?: 0
-    /** Everything [parts] would remove, for "This removes 45 entries for good". */
-    fun total(parts: Set<TestPart>): Int = parts.sumOf { of(it) + if (it == TestPart.FINANCE) financeRequests + financeBudgets + financeContacts else 0 }
+/** One part of a module the owner can clear on its own (a module with one part is cleared whole). */
+enum class TestPiece(val part: TestPart, val id: String) {
+    /** The register: records with their private parts, unique answers and links to app accounts. */
+    MEMBER_RECORDS(TestPart.MEMBERS, "members.records"),
+    MEMBER_CHANGES(TestPart.MEMBERS, "members.changes"),
+    /** Letters, and their numbering starts again. */
+    MEMBER_LETTERS(TestPart.MEMBERS, "members.letters"),
+    ACTIVITIES(TestPart.ACTIVITIES, "activities"),
+    /** Every group's meetings with their votes, and what they shared with everyone. */
+    MEETINGS_HELD(TestPart.MEETINGS, "meetings.meetings"),
+    MEETING_NOTICES(TestPart.MEETINGS, "meetings.notices"),
+    /** Entries and their receipts. */
+    FINANCE_ENTRIES(TestPart.FINANCE, "finance.entries"),
+    FINANCE_REQUESTS(TestPart.FINANCE, "finance.requests"),
+    FINANCE_BUDGETS(TestPart.FINANCE, "finance.budgets"),
+    FINANCE_CONTACTS(TestPart.FINANCE, "finance.contacts"),
+    /** Not removed: each account's starting balance and date are set back to empty (the accounts stay). */
+    FINANCE_STARTS(TestPart.FINANCE, "finance.starts"),
+    ANNUAL_REPORTS(TestPart.ANNUAL_REPORTS, "reports"),
+    /** Not removed: the office holders' record is rewritten without who held a position before. */
+    PAST_HOLDERS(TestPart.PAST_HOLDERS, "pastHolders");
+
+    companion object {
+        fun of(id: String): TestPiece? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** How much each part holds (accounts with a start, for [TestPiece.FINANCE_STARTS]). */
+data class TestCounts(val of: Map<TestPiece, Int>) {
+    fun of(piece: TestPiece): Int = of[piece] ?: 0
+    fun of(part: TestPart): Int = part.pieces.sumOf { of(it) }
+    /** Everything [pieces] would remove or reset, for "This removes 45 entries for good". */
+    fun total(pieces: Set<TestPiece>): Int = pieces.sumOf { of(it) }
 }
 
 class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
     private fun org(orgId: String) = "organizations/$orgId"
     private fun liveDoc(orgId: String) = db.document("${org(orgId)}/settings/live")
+    private fun financeDoc(orgId: String) = db.document("${org(orgId)}/settings/finance")
+    private fun holdersDoc(orgId: String) = db.document("${org(orgId)}/settings/officeHolders")
 
     /** When real use started ("2026-11-03"), live; null while the organisation is still trying the app. */
     fun watchLive(orgId: String): Flow<Result<String?>> = liveDoc(orgId).watch { d -> if (d.exists()) d.getString("since").orEmpty() else null }
@@ -52,82 +81,108 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
     private suspend fun ids(path: String): List<DocumentReference> = db.collection(path).get(Source.SERVER).await().documents.map { it.reference }
 
     /** Every document a part removes (read from the server, so nothing is missed by a cache). */
-    private suspend fun refs(orgId: String, part: TestPart): List<DocumentReference> {
+    private suspend fun refs(orgId: String, piece: TestPiece): List<DocumentReference> {
         val o = org(orgId)
-        return when (part) {
-            TestPart.MEMBERS -> {
+        return when (piece) {
+            TestPiece.MEMBER_RECORDS -> {
                 val people = ids("$o/people")
-                people.flatMap { ids("${it.path}/private") } + people + ids("$o/unique") + ids("$o/selfLinks") +
-                    ids("$o/changeRequests") + ids("$o/letters")
+                people.flatMap { ids("${it.path}/private") } + people + ids("$o/unique") + ids("$o/selfLinks")
             }
-            TestPart.ACTIVITIES -> ids("$o/activities")
-            TestPart.MEETINGS -> ids("$o/groups").flatMap { g ->
+            TestPiece.MEMBER_CHANGES -> ids("$o/changeRequests")
+            TestPiece.MEMBER_LETTERS -> ids("$o/letters")
+            TestPiece.ACTIVITIES -> ids("$o/activities")
+            TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->
                 val meetings = ids("${g.path}/meetings")
-                meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") } + meetings + ids("${g.path}/notices")
+                meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") } + meetings
             } + ids("$o/sharedMeetings")
-            TestPart.FINANCE -> ids("$o/receipts") + ids("$o/finance") + ids("$o/requests") + ids("$o/budgets") + ids("$o/contacts")
-            TestPart.ANNUAL_REPORTS -> ids("$o/annualReports")
-            // Not removed: the office holders' record is rewritten without its past (see [clear]).
-            TestPart.PAST_HOLDERS -> emptyList()
+            TestPiece.MEETING_NOTICES -> ids("$o/groups").flatMap { g -> ids("${g.path}/notices") }
+            TestPiece.FINANCE_ENTRIES -> ids("$o/receipts") + ids("$o/finance")
+            TestPiece.FINANCE_REQUESTS -> ids("$o/requests")
+            TestPiece.FINANCE_BUDGETS -> ids("$o/budgets")
+            TestPiece.FINANCE_CONTACTS -> ids("$o/contacts")
+            TestPiece.ANNUAL_REPORTS -> ids("$o/annualReports")
+            // Rewritten, not removed (see [clear]).
+            TestPiece.FINANCE_STARTS, TestPiece.PAST_HOLDERS -> emptyList()
         }
     }
 
     /** How much each part holds now, for the page (the owner sees the numbers before choosing). */
     suspend fun counts(orgId: String): Result<TestCounts> = runCatching {
         val o = org(orgId)
-        fun size(path: String) = db.collection(path).get(Source.SERVER)
-        val meetings = ids("$o/groups").sumOf { g -> size("${g.path}/meetings").await().size() + size("${g.path}/notices").await().size() }
-        val past = OfficeHoldersSource.read(db.document("$o/settings/officeHolders").get(Source.SERVER).await().data.orEmpty()).past.size
+        suspend fun size(path: String) = db.collection(path).get(Source.SERVER).await().size()
+        val groups = ids("$o/groups")
+        val accounts = FinanceSource.readSettings(financeDoc(orgId).get(Source.SERVER).await()).accounts
         TestCounts(mapOf(
-            TestPart.MEMBERS to size("$o/people").await().size(),
-            TestPart.ACTIVITIES to size("$o/activities").await().size(),
-            TestPart.MEETINGS to meetings,
-            TestPart.FINANCE to size("$o/finance").await().size(),
-            TestPart.ANNUAL_REPORTS to size("$o/annualReports").await().size(),
-            TestPart.PAST_HOLDERS to past),
-            financeRequests = size("$o/requests").await().size(),
-            financeBudgets = size("$o/budgets").await().size(),
-            financeContacts = size("$o/contacts").await().size())
+            TestPiece.MEMBER_RECORDS to size("$o/people"),
+            TestPiece.MEMBER_CHANGES to size("$o/changeRequests"),
+            TestPiece.MEMBER_LETTERS to size("$o/letters"),
+            TestPiece.ACTIVITIES to size("$o/activities"),
+            TestPiece.MEETINGS_HELD to groups.sumOf { size("${it.path}/meetings") },
+            TestPiece.MEETING_NOTICES to groups.sumOf { size("${it.path}/notices") },
+            TestPiece.FINANCE_ENTRIES to size("$o/finance"),
+            TestPiece.FINANCE_REQUESTS to size("$o/requests"),
+            TestPiece.FINANCE_BUDGETS to size("$o/budgets"),
+            TestPiece.FINANCE_CONTACTS to size("$o/contacts"),
+            TestPiece.FINANCE_STARTS to accounts.count { it.opening != 0L || it.openingDate.isNotEmpty() },
+            TestPiece.ANNUAL_REPORTS to size("$o/annualReports"),
+            TestPiece.PAST_HOLDERS to OfficeHoldersSource.read(holdersDoc(orgId).get(Source.SERVER).await().data.orEmpty()).past.size))
     }
 
     /**
-     * Removes [parts] for good, writes one history line ("Test entries cleared: members 12, activities 30"), and, when
-     * [startRealUse], says real use has started from [today] (clearing is then refused for good).
+     * Clears [pieces] for good (part by part, in small batches, so a part that cannot be cleared is named and the
+     * others are not held up), writes one history line ("Test entries cleared: finance entries 140, budgets 4"),
+     * and, when [startRealUse], says real use has started from [today] (clearing is then refused for good).
      */
-    suspend fun clear(orgId: String, parts: Set<TestPart>, counts: TestCounts, startRealUse: Boolean, today: String, actor: Actor): Cleared {
-        val o = org(orgId)
-        val done = mutableSetOf<TestPart>()
-        // Part by part, in small batches, so a part that cannot be cleared is named and the others are not held up.
-        for (part in TestPart.entries.filter { it in parts }) {
+    suspend fun clear(orgId: String, pieces: Set<TestPiece>, counts: TestCounts, startRealUse: Boolean, today: String, actor: Actor): Cleared {
+        val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+        val done = mutableSetOf<TestPiece>()
+        for (piece in TestPiece.entries.filter { it in pieces }) {
             try {
-                refs(orgId, part).chunked(BATCH).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
-                if (part == TestPart.MEMBERS) db.document("$o/settings/letterCounter").delete().await()
-                if (part == TestPart.PAST_HOLDERS) {
-                    val holders = OfficeHoldersSource.read(db.document("$o/settings/officeHolders").get(Source.SERVER).await().data.orEmpty())
-                    db.document("$o/settings/officeHolders").set(OfficeHoldersSource.write(holders.copy(past = emptyList())) +
-                        mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+                refs(orgId, piece).chunked(BATCH).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
+                when (piece) {
+                    TestPiece.MEMBER_LETTERS -> db.document("${org(orgId)}/settings/letterCounter").delete().await()
+                    TestPiece.FINANCE_STARTS -> {
+                        val s = FinanceSource.readSettings(financeDoc(orgId).get(Source.SERVER).await())
+                        financeDoc(orgId).set(FinanceSource.writeSettings(s.copy(accounts = s.accounts.map { it.copy(opening = 0, openingDate = "") })) + stamp).await()
+                    }
+                    TestPiece.PAST_HOLDERS -> {
+                        val holders = OfficeHoldersSource.read(holdersDoc(orgId).get(Source.SERVER).await().data.orEmpty())
+                        holdersDoc(orgId).set(OfficeHoldersSource.write(holders.copy(past = emptyList())) + stamp).await()
+                    }
+                    else -> Unit
                 }
-                done += part
+                done += piece
             } catch (error: Exception) {
-                Log.w("TestEntries", "Clearing ${part.id} failed", error)
-                record(o, done, counts, false, today, actor, orgId)
-                return Cleared(done, part, messageForDatabaseError(error))
+                Log.w("TestEntries", "Clearing ${piece.id} failed", error)
+                record(orgId, done, counts, false, today, actor)
+                return Cleared(done, piece, messageForDatabaseError(error))
             }
         }
         return try {
-            record(o, done, counts, startRealUse, today, actor, orgId)
+            record(orgId, done, counts, startRealUse, today, actor)
             Cleared(done, null, null)
         } catch (error: Exception) {
             Cleared(done, null, messageForDatabaseError(error))
         }
     }
 
-    /** The one history line for what was cleared, and real use started when asked. Nothing cleared and no start: nothing written. */
-    private suspend fun record(o: String, done: Set<TestPart>, counts: TestCounts, startRealUse: Boolean, today: String, actor: Actor, orgId: String) {
+    /**
+     * The one history line for what was cleared ("finance.budgets:4"; a module cleared whole is named once,
+     * "members:12"), and real use started when asked. Nothing cleared and no start: nothing written.
+     */
+    private suspend fun record(orgId: String, done: Set<TestPiece>, counts: TestCounts, startRealUse: Boolean, today: String, actor: Actor) {
         if (done.isEmpty() && !startRealUse) return
+        val details = TestPart.entries.flatMap { part ->
+            val cleared = part.pieces.filter { it in done }
+            when {
+                cleared.isEmpty() -> emptyList()
+                cleared.size == part.pieces.size -> listOf("${part.id}:${counts.of(part)}")
+                else -> cleared.map { "${it.id}:${counts.of(it)}" }
+            }
+        }
         db.batch().apply {
-            set(db.collection("$o/auditLog").document(), historyEntry(actor, "member", "tests.cleared", counts.total(done).toString(),
-                TestPart.entries.filter { it in done }.map { "${it.id}:${counts.of(it)}" } + listOfNotNull("@live".takeIf { startRealUse })))
+            set(db.collection("${org(orgId)}/auditLog").document(), historyEntry(actor, "member", "tests.cleared", counts.total(done).toString(),
+                details + listOfNotNull("@live".takeIf { startRealUse })))
             if (startRealUse) set(liveDoc(orgId), mapOf("since" to today, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
         }.commit().await()
     }
@@ -139,4 +194,4 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
 }
 
 /** What clearing did: the parts [cleared]; the part it stopped at ([failedAt], null: none) and why ([reason], a message). */
-data class Cleared(val cleared: Set<TestPart>, val failedAt: TestPart?, val reason: Int?)
+data class Cleared(val cleared: Set<TestPiece>, val failedAt: TestPiece?, val reason: Int?)

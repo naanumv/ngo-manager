@@ -791,13 +791,13 @@ fun ActivitySetupScreen(
 
         SectionTitle(stringResource(R.string.activity_area_setup_heading))
         Section {
-            CheckRow(stringResource(R.string.activity_area_ask), stringResource(R.string.activity_area_ask_help), settings.askArea, !busy, onAskArea)
+            CheckRow(stringResource(R.string.activity_area_ask), stringResource(R.string.activity_area_ask_help), settings.askArea, !busy, onChange = onAskArea)
         }
 
         SectionTitle(stringResource(R.string.import_heading))
         Section {
             CheckRow(stringResource(R.string.activity_import_title), stringResource(R.string.activity_import_description),
-                settings.importOn, !busy, onImportOn)
+                settings.importOn, !busy, onChange = onImportOn)
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_activities))

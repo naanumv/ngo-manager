@@ -28,6 +28,7 @@ import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.TestCounts
 import mv.mns.ngo.data.TestEntriesSource
 import mv.mns.ngo.data.TestPart
+import mv.mns.ngo.data.TestPiece
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
@@ -59,14 +60,15 @@ internal fun ClearTestsScreen(membership: Membership, actor: Actor, onBusy: (Boo
 }
 
 /**
- * Clearing test entries (owner, 2026-10-27 and 2026-11-03): each module with how much it holds, ticked by the owner;
- * then asked again with the total. People with access, positions, groups and set-ups stay; the history stays and
- * gets one line. Ticking "Real use starts now" turns clearing off for good, in the database itself.
+ * Clearing test entries (owner, 2026-10-27, 2026-11-03 and 2026-11-08): each module with how much it holds; ticking
+ * a module ticks all its parts, listed under it, and any part can be unticked. Then asked again with the total.
+ * People with access, positions, groups, set-ups and the accounts stay; the history stays and gets one line.
+ * Ticking "Real use starts now" turns clearing off for good, in the database itself.
  */
 @Composable
 internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: mv.mns.ngo.data.Cleared?,
-                            onClear: (Set<TestPart>, Boolean) -> Unit, onBack: () -> Unit) {
-    var ticked by remember { mutableStateOf(emptySet<TestPart>()) }
+                            onClear: (Set<TestPiece>, Boolean) -> Unit, onBack: () -> Unit) {
+    var ticked by remember { mutableStateOf(emptySet<TestPiece>()) }
     var live by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -76,8 +78,8 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
             busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
             result == null -> Unit
             result.failedAt != null -> StatusText(listOfNotNull(
-                if (result.cleared.isEmpty()) null else stringResource(R.string.tests_cleared_parts, result.cleared.map { partName(it) }.joinToString(", ")),
-                stringResource(R.string.tests_failed_part, partName(result.failedAt)),
+                if (result.cleared.isEmpty()) null else stringResource(R.string.tests_cleared_parts, result.cleared.map { pieceName(it) }.joinToString(", ")),
+                stringResource(R.string.tests_failed_part, pieceName(result.failedAt)),
                 result.reason?.let { stringResource(it) }).joinToString(" "), isError = true, paragraph)
             result.reason != null -> StatusText(stringResource(result.reason), isError = true, paragraph)
             else -> StatusText(stringResource(if (live) R.string.tests_cleared_live else R.string.tests_cleared), isError = false, paragraph)
@@ -91,9 +93,22 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                 SectionTitle(stringResource(R.string.tests_what))
                 Section {
                     TestPart.entries.forEach { part ->
-                        CheckRow(partName(part), partCount(part, c), part in ticked, enabled = !busy && c.of(part) + extra(part, c) > 0) { on ->
+                        val pieces = part.pieces.filter { c.of(it) > 0 }
+                        val chosen = pieces.filter { it in ticked }
+                        // The module: ticked when any of its parts is; ticking it ticks every part that holds something.
+                        CheckRow(partName(part), partCount(part, c), chosen.isNotEmpty(), enabled = !busy && pieces.isNotEmpty()) { on ->
                             sure = false
-                            ticked = if (on) ticked + part else ticked - part
+                            ticked = if (on) ticked + pieces else ticked - part.pieces.toSet()
+                        }
+                        // Its parts, right under it while it is ticked, so the owner keeps what they want.
+                        if (part.pieces.size > 1 && chosen.isNotEmpty()) {
+                            pieces.forEach { piece ->
+                                CheckRow(pieceName(piece), pieceCount(piece, c), piece in ticked, enabled = !busy,
+                                    modifier = Modifier.padding(start = 24.dp)) { on ->
+                                    sure = false
+                                    ticked = if (on) ticked + piece else ticked - piece
+                                }
+                            }
                         }
                     }
                 }
@@ -126,7 +141,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
 }
 
 @Composable
-private fun partName(part: TestPart): String = stringResource(when (part) {
+internal fun partName(part: TestPart): String = stringResource(when (part) {
     TestPart.MEMBERS -> R.string.tests_members
     TestPart.ACTIVITIES -> R.string.tests_activities
     TestPart.MEETINGS -> R.string.tests_meetings
@@ -135,18 +150,43 @@ private fun partName(part: TestPart): String = stringResource(when (part) {
     TestPart.PAST_HOLDERS -> R.string.tests_past_holders
 })
 
-/** Finance's other lists, counted with it. */
-private fun extra(part: TestPart, c: TestCounts) = if (part == TestPart.FINANCE) c.financeRequests + c.financeBudgets + c.financeContacts else 0
+/** A part's name; a module with one part is named as the module. */
+@Composable
+internal fun pieceName(piece: TestPiece): String = when (piece) {
+    TestPiece.MEMBER_RECORDS -> stringResource(R.string.tests_piece_member_records)
+    TestPiece.MEMBER_CHANGES -> stringResource(R.string.tests_piece_member_changes)
+    TestPiece.MEMBER_LETTERS -> stringResource(R.string.tests_piece_member_letters)
+    TestPiece.MEETINGS_HELD -> stringResource(R.string.tests_piece_meetings)
+    TestPiece.MEETING_NOTICES -> stringResource(R.string.tests_piece_notices)
+    TestPiece.FINANCE_ENTRIES -> stringResource(R.string.tests_piece_entries)
+    TestPiece.FINANCE_REQUESTS -> stringResource(R.string.tests_piece_requests)
+    TestPiece.FINANCE_BUDGETS -> stringResource(R.string.tests_piece_budgets)
+    TestPiece.FINANCE_CONTACTS -> stringResource(R.string.tests_piece_contacts)
+    TestPiece.FINANCE_STARTS -> stringResource(R.string.tests_piece_starts)
+    else -> partName(piece.part)
+}
+
+/** "12 members", "140 entries, 4 budgets": what the module holds, part by part. */
+@Composable
+private fun partCount(part: TestPart, c: TestCounts): String =
+    part.pieces.filter { c.of(it) > 0 }.map { pieceCount(it, c) }.joinToString(", ").ifEmpty { stringResource(R.string.tests_nothing) }
 
 @Composable
-private fun partCount(part: TestPart, c: TestCounts): String {
-    val n = c.of(part)
-    return when (part) {
-        TestPart.MEMBERS -> pluralStringResource(R.plurals.tests_count_members, n, n)
-        TestPart.ACTIVITIES -> pluralStringResource(R.plurals.tests_count_activities, n, n)
-        TestPart.MEETINGS -> pluralStringResource(R.plurals.tests_count_meetings, n, n)
-        TestPart.FINANCE -> stringResource(R.string.tests_count_finance, n, c.financeRequests, c.financeBudgets, c.financeContacts)
-        TestPart.ANNUAL_REPORTS -> pluralStringResource(R.plurals.tests_count_reports, n, n)
-        TestPart.PAST_HOLDERS -> pluralStringResource(R.plurals.tests_count_past, n, n)
+private fun pieceCount(piece: TestPiece, c: TestCounts): String {
+    val n = c.of(piece)
+    return when (piece) {
+        TestPiece.MEMBER_RECORDS -> pluralStringResource(R.plurals.tests_count_members, n, n)
+        TestPiece.MEMBER_CHANGES -> pluralStringResource(R.plurals.tests_count_changes, n, n)
+        TestPiece.MEMBER_LETTERS -> pluralStringResource(R.plurals.tests_count_letters, n, n)
+        TestPiece.ACTIVITIES -> pluralStringResource(R.plurals.tests_count_activities, n, n)
+        TestPiece.MEETINGS_HELD -> pluralStringResource(R.plurals.tests_count_meetings, n, n)
+        TestPiece.MEETING_NOTICES -> pluralStringResource(R.plurals.tests_count_notices, n, n)
+        TestPiece.FINANCE_ENTRIES -> pluralStringResource(R.plurals.tests_count_entries, n, n)
+        TestPiece.FINANCE_REQUESTS -> pluralStringResource(R.plurals.tests_count_requests, n, n)
+        TestPiece.FINANCE_BUDGETS -> pluralStringResource(R.plurals.tests_count_budgets, n, n)
+        TestPiece.FINANCE_CONTACTS -> pluralStringResource(R.plurals.tests_count_contacts, n, n)
+        TestPiece.FINANCE_STARTS -> pluralStringResource(R.plurals.tests_count_starts, n, n)
+        TestPiece.ANNUAL_REPORTS -> pluralStringResource(R.plurals.tests_count_reports, n, n)
+        TestPiece.PAST_HOLDERS -> pluralStringResource(R.plurals.tests_count_past, n, n)
     }
 }

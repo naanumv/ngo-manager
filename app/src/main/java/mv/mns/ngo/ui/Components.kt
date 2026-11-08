@@ -192,13 +192,14 @@ fun InfoRow(icon: ImageVector, text: String) {
  * checked"), with the whole row as the tap target and an optional explanation read with it.
  */
 @Composable
-fun CheckRow(title: String, description: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+fun CheckRow(title: String, description: String?, checked: Boolean, enabled: Boolean = true, modifier: Modifier = Modifier,
+             onChange: (Boolean) -> Unit) {
     // Said as its own state: when it changes, screen readers say only "Checked" or "Not checked" at once, instead of
     // reading the whole row again first (owner, 2026-11-08). Still read with the row when moving onto it.
     val state = stringResource(if (checked) R.string.state_checked else R.string.state_not_checked)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
