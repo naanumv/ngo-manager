@@ -1506,6 +1506,15 @@ Working name "NGO Manager"; the final visible name is still open.
          It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
          who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
          (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
+     NOTED 2026-11-08 (owner, after testing 129; build when he agrees):
+       - The owner's clearing (build 128) did remove the finance entries (History has its line); it looked as if
+         nothing was cleared because Finance home still showed the accounts with their balances: the accounts and
+         their starts (opening balance and date, the money the bank holds) are set-up, and set-up stays by design.
+         An account with nothing in it and 2,000 held shows -2,000 available.
+       - Clear test entries, choose within a module: tapping a module opens its parts, all ticked by default, any
+         can be unticked. Finance: entries and receipts, requests, budgets, contacts, and (new) the accounts' starts
+         (opening balance and date back to empty) or the accounts themselves. To agree with the owner: accounts
+         removed (Set up finance is done again) or only their starts reset.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
