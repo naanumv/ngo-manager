@@ -3002,4 +3002,49 @@
         <item quantity="one">%1$d account\'s start, set back to empty</item>
         <item quantity="other">%1$d accounts\' starts, set back to empty</item>
     </plurals>
+    <string name="meetings_import_problem_date">The date cannot be read: %1$s.</string>
+    <string name="meetings_import_row">Row %1$d</string>
+    <string name="meetings_import_not_in_group">No longer in the group, kept by name: %1$s</string>
+    <string name="meetings_import_heading">Import past meetings: %1$s</string>
+    <string name="meetings_import_intro">Bring in meetings recorded before the app, one row per meeting. They come in held and approved, as they were, and each keeps its row as it was written. Nobody is notified. You see each meeting as it will read before anything is saved.</string>
+    <string name="meetings_import_columns">The first row holds the column names. Only Date is needed. In Present, write names separated by commas. In Agenda and Decisions, number each item (1: ... 2: ...); each becomes its own item, and a decision\'s words such as \"proposed by Ali, seconded by Aminath\" fill who proposed and seconded it. Other columns are matched by you after Check.</string>
+    <string name="meetings_import_duplicates">Already in the app, so left out: rows %1$s.</string>
+    <string name="meetings_import_read">Read row %1$d as it will be kept</string>
+    <string name="meetings_imports_intro">Each import can be undone together: its meetings, and what they shared, are removed. Meetings recorded in the app are not touched.</string>
+    <string name="meetings_imports_none">No imports.</string>
+    <string name="meetings_imports_done_on">Imported on %1$s</string>
+    <string name="meetings_imports_undo">Undo this import</string>
+    <string name="meetings_imports_undo_yes">Yes, undo it</string>
+    <string name="meetings_imports_keep">Keep it</string>
+    <string name="meetings_imports_heading">Meeting imports: %1$s</string>
+    <string name="back_to_meetings">Back to the meetings</string>
+    <string name="meetings_imported">Meetings brought in.</string>
+    <string name="meetings_import_undone">Import undone.</string>
+    <string name="meetings_import_action">Import past meetings</string>
+    <string name="meetings_imports_action">Imports done (undo one)</string>
+    <string name="meeting_imported_short">Recorded before the app</string>
+    <string name="meeting_imported_note">Recorded before the app and brought in on %1$s, approved as it was. Its row as it was written follows.</string>
+    <string name="meeting_recorded_as">As it was written</string>
+    <string name="history_meetings_imported">%1$s brought in %3$s past meetings of %2$s.</string>
+    <string name="history_meetings_import_undone">%1$s undid an import of %3$s meetings of %2$s.</string>
+    <plurals name="meetings_import_ready">
+        <item quantity="one">%1$d meeting ready to bring in.</item>
+        <item quantity="other">%1$d meetings ready to bring in.</item>
+    </plurals>
+    <plurals name="meetings_import_agenda">
+        <item quantity="one">%1$d agenda item</item>
+        <item quantity="other">%1$d agenda items</item>
+    </plurals>
+    <plurals name="meetings_import_do">
+        <item quantity="one">Import %1$d meeting</item>
+        <item quantity="other">Import %1$d meetings</item>
+    </plurals>
+    <plurals name="meetings_imports_what">
+        <item quantity="one">%1$d meeting, %2$s to %3$s</item>
+        <item quantity="other">%1$d meetings, %2$s to %3$s</item>
+    </plurals>
+    <plurals name="meetings_imports_sure">
+        <item quantity="one">This removes %1$d meeting brought in, for good.</item>
+        <item quantity="other">This removes %1$d meetings brought in, for good.</item>
+    </plurals>
 </resources>

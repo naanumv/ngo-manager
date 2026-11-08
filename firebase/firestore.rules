@@ -374,7 +374,13 @@ service cloud.firestore {
           function notApprovingByRecording() {
             return request.resource.data.get('status', '') != 'approved'
               || (resource != null && resource.data.get('status', 'approved') == 'approved')
-              || groupAt(group).get('approval', '@most') == '@none';
+              || groupAt(group).get('approval', '@most') == '@none'
+              || (resource == null && request.resource.data.get('imported', false) == true && importsMeetings());
+          }
+          // Past meetings brought in from a file come approved as they were (owner, 2026-11-08): only those who
+          // record the group's meetings and also manage the organisation bring them in, or undo an import.
+          function importsMeetings() {
+            return meetingRoles().records && can(org, 'org.manage');
           }
           // One of those asked adds their own approval; the one that makes enough approves it.
           function approving() {
@@ -413,7 +419,7 @@ service cloud.firestore {
           // Only one created by mistake: a notice not yet held, or a record still a draft. Approved
           // minutes are never deleted.
           allow delete: if ((resource.data.get('held', true) == false || resource.data.get('status', 'approved') == 'draft')
-            && removes()) || clearingTests(org);
+            && removes()) || (resource.data.get('imported', false) == true && importsMeetings()) || clearingTests(org);
           function removes() {
             let r = meetingRoles();
             return member(org) && featureOn(org, 'meetings.record')

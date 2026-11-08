@@ -140,6 +140,7 @@ fun GroupsArea(
                     if (group.allMembers) links.entries.map { (email, member) -> GroupPerson.keyFor(member, null, "") to email } else emptyList()).toMap(),
                 actor = actor,
                 startMeeting = startMeeting,
+                canImport = membership.can(mv.mns.ngo.data.Permission.ManageOrganisation.id),
                 onBack = back
             )
         } else {

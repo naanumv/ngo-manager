@@ -113,7 +113,16 @@ data class Meeting(
     val chairOfferTo: String = "",
     val chairOfferToName: String = "",
     val chairAskedBy: String = "",
-    val chairAskedByName: String = ""
+    val chairAskedByName: String = "",
+    /**
+     * Recorded before the app and brought in from a file (owner, 2026-11-08): held and approved as it was,
+     * [importId] its import (undone together), [importedOn] the day, and [recordedAs] the row as it was
+     * written ("Agenda: 1: ..."), kept for audits. Those present no longer in the group are kept by name.
+     */
+    val imported: Boolean = false,
+    val importId: String = "",
+    val importedOn: String = "",
+    val recordedAs: List<String> = emptyList()
 ) {
     val approved: Boolean get() = status == APPROVED
 
@@ -523,6 +532,39 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     }
 
     /**
+     * Brings in past meetings ([MeetingsImport]), with what each shares with everyone ([outside]), in small batches,
+     * and one history line. No notices or alerts go out: they were held long ago.
+     */
+    suspend fun importMeetings(orgId: String, group: Group, meetings: List<Meeting>, outside: (Meeting) -> SharedMeeting, actor: Actor): ActionResult = try {
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        meetings.chunked(200).forEach { chunk ->
+            db.batch().apply {
+                chunk.forEach { m ->
+                    set(meetings(orgId, group.id).document(m.id), write(m) + stamp(actor))
+                    if (m.sharedWithEveryone) set(shared(orgId).document(m.id), writeShared(outside(m)) + stamp(actor))
+                }
+            }.commit().await()
+        }
+        db.collection("organizations/$orgId/auditLog").document().set(historyEntry(actor, "member", "meetings.imported", group.name,
+            listOf(meetings.size.toString()))).await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /** Undoes an import: its meetings and what they shared are removed, with one history line. */
+    suspend fun undoImport(orgId: String, group: Group, meetings: List<Meeting>, actor: Actor): ActionResult = try {
+        meetings.chunked(200).forEach { chunk ->
+            db.batch().apply { chunk.forEach { m -> delete(meetings(orgId, group.id).document(m.id)); delete(shared(orgId).document(m.id)) } }.commit().await()
+        }
+        db.collection("organizations/$orgId/auditLog").document().set(historyEntry(actor, "member", "meetings.import_undone", group.name,
+            listOf(meetings.size.toString()))).await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /**
      * This person approves the meeting; if theirs makes enough approvals, it is approved, and what
      * is shared with everyone ([outside], made for the approved meeting) is written with it.
      * Read and written in one step, so two people approving at once are both counted.
@@ -740,7 +782,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             "notHeld" to m.notHeld, "notHeldReason" to m.notHeldReason, "openVoteChoices" to m.openVoteChoices,
             "chairOfferTo" to m.chairOfferTo, "chairOfferToName" to m.chairOfferToName,
             "chairAskedBy" to m.chairAskedBy, "chairAskedByName" to m.chairAskedByName
-        )
+        ) + if (m.imported) mapOf("imported" to true, "importId" to m.importId, "importedOn" to m.importedOn, "recordedAs" to m.recordedAs) else emptyMap()
 
         fun writeVote(v: Vote): Map<String, Any?> = mapOf("id" to v.id, "about" to v.about, "agendaItem" to v.agendaItem,
             "proposedBy" to v.proposedBy, "secondedBy" to v.secondedBy, "secret" to v.secret, "open" to v.open,
@@ -855,7 +897,11 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
                 chairOfferTo = d["chairOfferTo"] as? String ?: "",
                 chairOfferToName = d["chairOfferToName"] as? String ?: "",
                 chairAskedBy = d["chairAskedBy"] as? String ?: "",
-                chairAskedByName = d["chairAskedByName"] as? String ?: ""
+                chairAskedByName = d["chairAskedByName"] as? String ?: "",
+                imported = d["imported"] == true,
+                importId = d["importId"] as? String ?: "",
+                importedOn = d["importedOn"] as? String ?: "",
+                recordedAs = strings(d["recordedAs"])
             )
         }
     }

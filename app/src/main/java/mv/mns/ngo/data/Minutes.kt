@@ -88,7 +88,8 @@ object Minutes {
         fun name(key: String) = names[key] ?: key
         val presentNames = meeting.present.map { name(it) }
         // Absent: those of the group not present and who sent no apologies.
-        val absentNames = names.keys.filter { it !in meeting.present && it !in meeting.apologies }.map { name(it) }
+        val absentNames = if (meeting.imported) emptyList() // the group then is not the group now
+            else names.keys.filter { it !in meeting.present && it !in meeting.apologies }.map { name(it) }
         fun one(heading: String, value: String) { if (value.isNotBlank()) add(if (heading.isBlank()) value else "$heading: $value") }
         fun many(heading: String, values: List<String>) {
             if (values.isEmpty()) return

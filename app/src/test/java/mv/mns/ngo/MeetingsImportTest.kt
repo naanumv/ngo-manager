@@ -1,0 +1,79 @@
+package mv.mns.ngo
+
+import mv.mns.ngo.data.Meeting
+import mv.mns.ngo.data.MeetingsImport
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Past meetings from old minutes sheets (owner, 2026-11-08): split, matched and built as the app keeps them. */
+class MeetingsImportTest {
+
+    @Test
+    fun numberedTextBecomesItems_andANumberInsideAnItemStaysInIt() {
+        val agenda = "Agenda. 1: Annual meeting and the committee's 6. Vana dhauru meeting dates. 2: Budget for the annual meeting."
+        assertEquals(listOf("Annual meeting and the committee's 6. Vana dhauru meeting dates.", "Budget for the annual meeting."),
+            MeetingsImport.numbered(agenda))
+        // Times inside an item do not split it; text without numbers is one item per line.
+        assertEquals(listOf("Meeting on 13 Feb at 20:45 3: no"), MeetingsImport.numbered("1: Meeting on 13 Feb at 20:45 3: no"))
+        assertEquals(listOf("First", "Second"), MeetingsImport.numbered("First\nSecond"))
+        assertEquals(emptyList<String>(), MeetingsImport.numbered("  "))
+    }
+
+    @Test
+    fun whoProposedAndSecondedIsTakenFromTheWords() {
+        assertEquals("Mohamed Saddam" to "Ahmed Nasheed",
+            MeetingsImport.proposers("40000 ge budget eh Faas kurevuneve. Mi hushaaelhumaki (Mohamed Saddam) husha alha (Ahmed Nasheed) thaaeedhu"))
+        assertEquals("Ali" to "Aminath", MeetingsImport.proposers("Budget passed, proposed by Ali, seconded by Aminath."))
+        assertEquals("" to "", MeetingsImport.proposers("Budget passed."))
+    }
+
+    @Test
+    fun timesAreReadInEveryUsualWay() {
+        assertEquals("16:41", MeetingsImport.time("4:41:00 PM"))
+        assertEquals("09:05", MeetingsImport.time("9.05 am"))
+        assertEquals("16:41", MeetingsImport.time("16:41"))
+        assertEquals("12:00", MeetingsImport.time("0.5"))
+        assertEquals(null, MeetingsImport.time("evening"))
+    }
+
+    @Test
+    fun aRowBecomesAnApprovedPastMeeting_peopleMatchedOrKeptByName() {
+        val people = listOf("m:1" to "Hussain Shareef", "m:2" to "Ali Sameem")
+        val table = listOf(
+            listOf("Timestamp", "Date", "Start time", "End time", "Present", "Agenda", "Decisions", "Remarks"),
+            listOf("4/8/2025", "27/01/2025", "4:41:00 PM", "5:03:00 PM", "Hussain Shareef, ali  sameem, Ahmed Fayaz",
+                "1: AGM date. 2: AGM budget.", "1: AGM on 13 Feb. 2: Budget 40,000 passed. Mi hushaaelhumaki (Ali Sameem) husha alha (Hussain Shareef)", "x"),
+            listOf("", "not a date", "", "", "", "", "", ""),
+            listOf("", "13/02/2025", "1:12 PM", "", "Ali Sameem", "", "1: Report passed.", ""))
+        var n = 0
+        val existing = listOf(Meeting("old", "2025-02-13", time = "13:12"))
+        val c = MeetingsImport.check(table, people, existing, "i1", "2026-11-08", Meeting.EVERYONE, newId = { "new${n++}" })
+        // The unknown column is for the person to match; the form's timestamp is left out on its own.
+        assertEquals(listOf("Remarks"), c.unknownColumns)
+        assertEquals(listOf(3), c.problems.map { it.line })
+        assertEquals(listOf(4), c.duplicates)
+        val row = c.ready.single()
+        val m = row.meeting
+        assertEquals("2025-01-27", m.date)
+        assertEquals("16:41", m.time)
+        assertEquals("17:03", m.endTime)
+        assertEquals(listOf("m:1", "m:2", "Ahmed Fayaz"), m.present)
+        assertEquals(listOf("Ahmed Fayaz"), row.notInGroup)
+        assertEquals(listOf("AGM date.", "AGM budget."), m.agenda)
+        assertEquals(1, m.decisions[1].agendaItem)
+        assertEquals("Ali Sameem", m.decisions[1].proposedBy)
+        assertEquals("Hussain Shareef", m.decisions[1].secondedBy)
+        assertTrue(m.imported && m.held && m.approved && m.official)
+        assertEquals("i1", m.importId)
+        assertTrue(m.recordedAs.contains("Start time: 4:41:00 PM"))
+        assertTrue(m.recordedAs.none { it.startsWith("Timestamp") })
+        // Matched by the person, the column is read: "Remarks" left out.
+        assertEquals(emptyList<String>(), MeetingsImport.check(table, people, existing, "i1", "2026-11-08", Meeting.EVERYONE, newId = { "x" },
+            columns = mapOf("remarks" to "")).unknownColumns)
+        // Kept when saved and read back.
+        assertEquals(m, mv.mns.ngo.data.MeetingsSource.read(m.id, mv.mns.ngo.data.MeetingsSource.write(m)))
+        // Imports done, newest first, undone together.
+        assertEquals(listOf("i1"), MeetingsImport.batches(listOf(m, existing.single())).map { it.first })
+    }
+}

@@ -642,6 +642,33 @@ describe("groups", () => {
     await assertSucceeds(batch.commit());
   });
 
+  it("past meetings come in approved only from those who record the group's meetings and manage the organisation", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [member.email, treasurer.email] }));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["meetings.record"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["meetings.record", "org.manage"] });
+    });
+    const past = (person) => ({ date: "2025-01-27", present: ["Hussain Shareef"], decisions: [{ id: "d1", text: "Budget 40,000" }],
+      status: "approved", imported: true, importId: "i1", importedOn: "2026-11-08", recordedAs: ["Date: 27/01/2025"], ...stamp(person) });
+    // Recording alone does not bring in approved minutes.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/p1`), past(member)));
+    // Recording and managing the organisation does, with what it shares, in the same step.
+    const db = as(treasurer);
+    const batch = writeBatch(db);
+    batch.set(doc(db, `organizations/${ORG}/groups/edu/meetings/p1`), past(treasurer));
+    batch.set(doc(db, `organizations/${ORG}/sharedMeetings/p1`), { groupId: "edu", groupName: "Education committee", audience: "@all",
+      date: "2025-01-27", present: ["Hussain Shareef"], total: 1, decisions: ["Budget 40,000"], approved: true, minutes: [], ...stamp(treasurer) });
+    await assertSucceeds(batch.commit());
+    // Approved minutes are never deleted, except an import being undone by those who may import.
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/p1`)));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/p1`)));
+    // A meeting recorded in the app cannot be marked imported later to skip its approval.
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m5`),
+      { date: "2026-10-27", present: [], decisions: [], status: "draft", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m5`), { status: "approved", imported: true, ...stamp(treasurer) }));
+  });
+
   it("the group's people ask for corrections in their own name, until the meeting is approved", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

@@ -42,6 +42,7 @@ import mv.mns.ngo.data.FollowUp
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Meeting
 import mv.mns.ngo.data.MeetingNotice
+import mv.mns.ngo.data.MeetingsImport
 import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.SharedMeeting
 import mv.mns.ngo.data.VoteOption
@@ -146,6 +147,8 @@ fun MeetingsArea(
     startMeeting: String? = null,
     /** key -> email of those who use the app (those present vote in a live meeting). */
     emails: Map<String, String> = emptyMap(),
+    /** Brings in past meetings from a file: those who record its meetings and manage the organisation (the rules agree). */
+    canImport: Boolean = false,
     source: MeetingsSource = MeetingsSource()
 ) {
     var state by remember { mutableStateOf<MeetingsList>(MeetingsList.Loading) }
@@ -190,7 +193,8 @@ fun MeetingsArea(
 
     fun minutesOf(m: Meeting, outside: Boolean) = Minutes.write(template, m, group.name, names, Dates::full, outside)
     /** What those outside the group get of [m]: who came by name, and once approved its shared decisions and minutes. */
-    fun outsideOf(m: Meeting) = MeetingsSource.sharedOf(m, group, m.present.mapNotNull { names[it] }, minutesOf(m, outside = true))
+    // Those present are the group's people by key; a past meeting brought in may also name people no longer in it.
+    fun outsideOf(m: Meeting) = MeetingsSource.sharedOf(m, group, m.present.mapNotNull { names[it] ?: it.takeIf { m.imported } }, minutesOf(m, outside = true))
     fun act(done: Int, action: suspend () -> ActionResult, then: () -> Unit) {
         busy = true
         notice = null
@@ -210,6 +214,33 @@ fun MeetingsArea(
         if (!isNew) m = m.afterEdit(before, rights.approvers, rights.approvalsNeeded)
         if (m.held && rights.noApproval) m = m.copy(status = Meeting.APPROVED)
         return m
+    }
+    // Importing past meetings: the import page or the imports done; the id of an import stays while its page is open.
+    var importing by remember { mutableStateOf<String?>(null) }
+    val importId = remember(importing) { java.util.UUID.randomUUID().toString().replace("-", "").take(12) }
+    when (importing) {
+        IMPORT -> {
+            BackHandler(enabled = !busy) { importing = null }
+            MeetingsImportPage(group, people, meetings, importId, today, busy, notice,
+                minutesOf = { minutesOf(it, outside = false) },
+                newId = { source.newId(orgId, group.id) },
+                onImport = { list ->
+                    // Numbered by date among the year's official meetings, unless the file gave a number.
+                    val numbered = list.sortedWith(compareBy({ it.date }, { it.time })).fold(emptyList<Meeting>()) { done, m ->
+                        done + if (m.number.isNotEmpty()) m else m.copy(number = Meeting.numbering(meetings + done, m).first)
+                    }
+                    act(R.string.meetings_imported, { source.importMeetings(orgId, group, numbered, ::outsideOf, actor) }) { importing = null }
+                },
+                onBack = { importing = null })
+            return
+        }
+        IMPORTS -> {
+            BackHandler(enabled = !busy) { importing = null }
+            MeetingImportsPage(group, MeetingsImport.batches(meetings), busy, notice,
+                onUndo = { list -> act(R.string.meetings_import_undone, { source.undoImport(orgId, group, list, actor) }) {} },
+                onBack = { importing = null })
+            return
+        }
     }
     fun closeAll() { open?.let { returnTo = it.id }; openNotice?.let { returnTo = "n-${it.id}" }; open = null; openNotice = null; form = null; correcting = false; cancelling = false }
 
@@ -362,13 +393,17 @@ fun MeetingsArea(
     @Composable
     fun row(m: Meeting): ClassicRow {
         val present = m.present.count { key -> people.any { it.first == key } }
+        // A past meeting brought in counts everyone it names, some of whom may have left the group since.
+        val presentWords = if (m.imported) pluralStringResource(R.plurals.meeting_present_only, m.present.size, m.present.size)
+            else stringResource(R.string.meeting_present_count, present, people.size)
         val detail = listOfNotNull(
             stringResource(R.string.meeting_informal).takeIf { !m.official },
             kindName(m.kind).takeIf { m.kind != Meeting.ORDINARY },
             m.place.ifBlank { null },
-            if (m.held) stringResource(R.string.meeting_present_count, present, people.size) else null,
+            if (m.held) presentWords else null,
             if (m.held) pluralStringResource(R.plurals.meeting_decisions_count, m.decisions.size, m.decisions.size) else null,
             if (m.held && !m.approved) approvalWords(m) else null,
+            stringResource(R.string.meeting_imported_short).takeIf { m.imported },
             stringResource(R.string.live_now).takeIf { m.live },
             notHeldWords(m)
         ).joinToString(". ")
@@ -397,6 +432,10 @@ fun MeetingsArea(
                 notice = null; isNew = true; form = FORM_RECORD
                 open = Meeting(source.newId(orgId, group.id), today, present = people.map { it.first }, audience = group.meetingsAudience)
             })
+        }
+        if (rights.canRecord && canImport) {
+            add(ClassicRow.Action(IMPORT, stringResource(R.string.meetings_import_action)) { notice = null; importing = IMPORT })
+            if (meetings.any { it.imported }) add(ClassicRow.Action(IMPORTS, stringResource(R.string.meetings_imports_action)) { notice = null; importing = IMPORTS })
         }
         quorumWords(group.quorum)?.let { add(ClassicRow.Line("quorum", it)) }
         // Notices not yet out: asked for by a chair, or waiting for a chair's approval.
@@ -521,9 +560,18 @@ private fun MeetingView(
             meeting.agenda.forEachIndexed { index, item -> add(ClassicRow.Line("a$index", "${index + 1}. $item")) }
         }
         if (meeting.held) {
-            add(ClassicRow.Line("present", stringResource(R.string.meeting_present_count, meeting.present.count { k -> people.any { it.first == k } }, people.size)))
+            add(ClassicRow.Line("present", if (meeting.imported) pluralStringResource(R.plurals.meeting_present_only, meeting.present.size, meeting.present.size)
+                else stringResource(R.string.meeting_present_count, meeting.present.count { k -> people.any { it.first == k } }, people.size)))
             add(ClassicRow.Line("decisions", pluralStringResource(R.plurals.meeting_decisions_count, meeting.decisions.size, meeting.decisions.size)))
             add(ClassicRow.Action("minutes", stringResource(R.string.meeting_read_minutes)) { reading = true })
+            // Brought in from the old records: said so, with the row as it was written, kept for audits.
+            if (meeting.imported) {
+                add(ClassicRow.Line("imported", stringResource(R.string.meeting_imported_note, Dates.shown(meeting.importedOn.ifEmpty { meeting.date }))))
+                if (meeting.recordedAs.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-recorded", stringResource(R.string.meeting_recorded_as)))
+                    meeting.recordedAs.forEachIndexed { i, line -> add(ClassicRow.Line("r$i", line)) }
+                }
+            }
             if (meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals) {
                 add(ClassicRow.Action("approve", stringResource(R.string.meeting_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
             }
@@ -685,6 +733,8 @@ private fun CorrectionPage(group: Group, busy: Boolean, notice: Notice?, onSend:
 private const val FORM_PLAN = "plan"
 private const val FORM_ASK = "ask"
 private const val FORM_RECORD = "record"
+private const val IMPORT = "import"
+private const val IMPORTS = "imports"
 
 /** "Chosen between options: Team A 5, Team B 3. 1 abstained. Chosen: Team A." (or a tie), in the app. */
 @Composable

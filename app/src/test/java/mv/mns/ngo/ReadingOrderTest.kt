@@ -345,6 +345,19 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun importingPastMeetings() = assertNoReadingGroups {
+        mv.mns.ngo.ui.meetings.MeetingsImportPage(mv.mns.ngo.data.Group("exec", "Executive committee"), listOf("m:1" to "Hussain Shareef"),
+            emptyList(), "i1", "2026-11-08", busy = false, notice = null, minutesOf = { emptyList() }, newId = { "x" }, onImport = {}, onBack = {})
+    }
+
+    @Test
+    fun meetingImportsToUndo() = assertNoReadingGroups {
+        val m = mv.mns.ngo.data.Meeting("p1", "2025-01-27", imported = true, importId = "i1", importedOn = "2026-11-08")
+        mv.mns.ngo.ui.meetings.MeetingImportsPage(mv.mns.ngo.data.Group("exec", "Executive committee"),
+            mv.mns.ngo.data.MeetingsImport.batches(listOf(m)), busy = false, notice = null, onUndo = {}, onBack = {})
+    }
+
+    @Test
     fun aBudgetFormAsItsParts() = assertNoReadingGroups {
         val b = mv.mns.ngo.data.Budget("b1", "Annual Camp 2026 with a long name that wraps", amount = 22_000_000, decision = "Hingaa committee 4, 2 May 2026: passed",
             lines = listOf(mv.mns.ngo.data.BudgetLine("acc", "Accommodation", "@accommodation", count = 15, times = 10, each = 50000,
