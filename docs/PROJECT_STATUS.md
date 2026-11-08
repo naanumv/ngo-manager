@@ -1202,6 +1202,12 @@ Working name "NGO Manager"; the final visible name is still open.
        - An account's page: "This year: money in 0, money out 0" reads as if nothing came in when only transfers
          did (transfers are rightly neither income nor spending). Add a line when there are any: "Moved in from
          your other accounts: 360. Moved out: 0." (owner, 2026-11-02). after that the import is part of the books and wrong entries are corrected one by one.
+     BUILT 2026-11-08, build 128: Finance home shows each account's Available balance only (the account page both, with
+       colours); a budget's page opens with its summary and actions (report, change, move, put on lines), then spending
+       by kind and label, then the lines with their payments; the budget form in parts (About the budget, Money and
+       decision, Lines; each line on its own page, focus back to it), shorter help; colours with meaning always next to
+       words (ui/theme Tones: good, warn; ClassicRow.Line tone); Settings "Light or dark" (as the phone, light, dark;
+       Display.theme); finance import reads optional Made by, Approved by, Signed by columns (internet banking or cheque).
      BUILT 2026-11-03, build 126: a label next to the budget on each part of an entry (EntryLine.label; entry form
        "Label (if you want)", chosen from labels used before or typed; import "Label" column; export column); a label's
        report gathers every part carrying it across budgets and years (Budgets page lists labels with events); a
@@ -1449,7 +1455,7 @@ Working name "NGO Manager"; the final visible name is still open.
      Fixed 2026-11-08 (owner's test of 126): a worked-out line with "How many times" empty read "x 1 day" and still
        asked "Times of what"; now empty means bought once ("10 trips x 1,340.00") and "Times of what" is asked only
        once a number of times is typed.
-     Noted (owner's test of 126, 2026-11-08), proposed, to agree before building (keep every screen simple):
+     BUILT 2026-11-08 (build 128, owner: build them all), from the owner's test of 126 (the Finance year report stays as it is):
        - Finance home: each account shows only its Available balance; the account's own page keeps both balances.
        - A budget's page: the summary (passed, spent, left), Change the budget, and spending by kind and by label at
          the top, before the long list of lines and payments (as accounting apps open a budget).
