@@ -4,9 +4,9 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-08.
 
-## LAST BUILD (2026-11-08, build 129: the clearing fix with every improvement noted while testing 128)
-Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-08 (build 129" in Next
-steps (the builds before: 128, 127, 126, 125).
+## LAST BUILD (2026-11-08, build 130: clearing by parts, removing accounts, budget name slips, importing past meetings)
+Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-08 (build 130" in Next
+steps (the builds before: 129, 128, 127, 126, 125).
 Later, still to agree (not built): account opening asking
 where held money came from, "Check against the bank", cash per person shown as one Cash line, import rows of one
 payment as one entry with parts, group tools (tasks, checklists, budget link), a question whose choices are the
@@ -1506,25 +1506,43 @@ Working name "NGO Manager"; the final visible name is still open.
          It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
          who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
          (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
+     BUILT 2026-11-08 (build 130, owner: build what was agreed, carefully):
+       - Clear test entries part by part: ticking a module ticks its parts, listed under it, any can be kept (TestPiece).
+         Finance: entries and receipts, requests, budgets, contacts, and the accounts' starts (opening balance and date
+         set back to empty; the accounts stay). Members: records, suggested changes, letters. Meetings: meetings with
+         votes, notices. The history line names parts ("Finance: budgets 4") or a module cleared whole.
+       - Set up finance, an account: "Removing this account" says what is possible: no entries, removed; before real
+         use, removed with its entries (and receipts; rules: finance.setup while trying); in real use it is closed
+         instead, and closing needs its money moved out first (balance 0).
+       - Import, "Not a budget yet": "Or is ... a budget already made, written differently?" picks an existing budget
+         for a typing slip (FinanceImport.check budgetIs).
+       - Meetings: "Import past meetings" (those who record the group's meetings and manage the organisation; rules:
+         importsMeetings). Columns Date, Start time, End time, Number, Chaired by, Present, Agenda, Decisions, Notes;
+         unknown columns matched after Check, form timestamps left out. Numbered cells split into items (only the next
+         number in order splits), "proposed by / seconded by" and "hushaelhumaki (X) husha alhaa (Y)" fill who proposed
+         and seconded; those present matched to the group's people, others kept by name. Each meeting can be read as
+         it will be kept before importing. Imported meetings: held, approved, numbered by date unless the file gives a
+         number, "Recorded before the app" with the row as it was written, shared with everyone as the group chooses
+         (so budgets can link to their decisions), no notices or alerts. "Imports done (undo one)" removes an import.
      NOTED 2026-11-08 (owner, after testing 129; build when he agrees):
        - The owner's clearing (build 128) did remove the finance entries (History has its line); it looked as if
          nothing was cleared because Finance home still showed the accounts with their balances: the accounts and
          their starts (opening balance and date, the money the bank holds) are set-up, and set-up stays by design.
          An account with nothing in it and 2,000 held shows -2,000 available.
-       - Clear test entries, choose within a module: tapping a module opens its parts, all ticked by default, any
+       - BUILT in build 130: Clear test entries, choose within a module: tapping a module opens its parts, all ticked by default, any
          can be unticked. Finance: entries and receipts, requests, budgets, contacts, and (new) the accounts' starts
          (opening balance and date back to empty) or the accounts themselves. To agree with the owner: accounts
          removed (Set up finance is done again) or only their starts reset. Owner (2026-11-08): keep the accounts and
          reset their starts.
-       - Set up finance, removing an account (owner, 2026-11-08: accounts must be removable, as a bank closes one).
+       - BUILT in build 130: Set up finance, removing an account (owner, 2026-11-08: accounts must be removable, as a bank closes one).
          Agreed (owner, 2026-11-08): an account with no entries can always be removed; before "Real use starts
          now" an account can be removed with its entries; in real use an account with entries is closed instead (its
          money moved out first, balance 0), and its history stays in past reports, as a bank keeps a closed account's
          statements. "Closed" already exists (hidden from new entries).
-       - Import, a wrong name in the Budget column (owner, 2026-11-08): besides "Make it a budget" and "Keep as an event
+       - BUILT in build 130: Import, a wrong name in the Budget column (owner, 2026-11-08): besides "Make it a budget" and "Keep as an event
          name", a third choice "It is budget ..." picks an existing budget, so a typing slip is corrected on the import
          page. (A budget's name can already be changed in its form, About; payments follow it, they are linked by id.)
-       - Importing past meetings (owner, 2026-11-08; proposed, not agreed yet): BVISM's old minutes are a Google
+       - BUILT in build 130: Importing past meetings (owner, 2026-11-08; agreed the same day): BVISM's old minutes are a Google
          Sheet, one row per meeting (date, start, end, present, agenda and decisions each in one cell as "1: ... 2:
          ..."). Proposal: "Import meetings" in a group, the same steps as the other imports (column names to copy, file
          or pasted rows, Check, Import, undo). The check splits numbered agenda and decisions into separate items,
