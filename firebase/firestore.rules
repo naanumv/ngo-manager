@@ -79,7 +79,7 @@ service cloud.firestore {
     // until the owner says real use has started (settings/live, written once, never changed or removed).
     // The history is never cleared; the app writes one line in it saying what was cleared.
     function clearingTests(org) {
-      return isOwner(org) && !trying(org);
+      return isOwner(org) && trying(org);
     }
     // Still trying the app: real use has not started (settings/live not written yet).
     function trying(org) {
