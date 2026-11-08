@@ -1514,7 +1514,13 @@ Working name "NGO Manager"; the final visible name is still open.
        - Clear test entries, choose within a module: tapping a module opens its parts, all ticked by default, any
          can be unticked. Finance: entries and receipts, requests, budgets, contacts, and (new) the accounts' starts
          (opening balance and date back to empty) or the accounts themselves. To agree with the owner: accounts
-         removed (Set up finance is done again) or only their starts reset.
+         removed (Set up finance is done again) or only their starts reset. Owner (2026-11-08): keep the accounts and
+         reset their starts.
+       - Set up finance, removing an account (owner, 2026-11-08: accounts must be removable, as a bank closes one).
+         Proposed, owner's answer pending: an account with no entries can always be removed; before "Real use starts
+         now" an account can be removed with its entries; in real use an account with entries is closed instead (its
+         money moved out first, balance 0), and its history stays in past reports, as a bank keeps a closed account's
+         statements. "Closed" already exists (hidden from new entries).
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
