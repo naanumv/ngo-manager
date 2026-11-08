@@ -80,7 +80,9 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
                          others: List<String>,
                          onBudget: (String) -> Unit, onOther: (String) -> Unit, onAdd: () -> Unit, onYear: () -> Unit, onBack: () -> Unit,
                          /** Opens a programme's report (its budgets together). */
-                         onProgramme: (String) -> Unit = {}) {
+                         onProgramme: (String) -> Unit = {},
+                         /** Making an event name already in the books a budget (those who manage budgets; null: not offered). */
+                         onMakeBudget: (() -> Unit)? = null) {
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         if (canManage) add(ClassicRow.Action("add", stringResource(R.string.finance_budget_add), ClassicRow.FILLED, onClick = onAdd))
@@ -106,6 +108,7 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
         if (others.isNotEmpty()) {
             add(ClassicRow.Heading("h-others", stringResource(R.string.finance_other_events)))
             others.forEach { p -> add(ClassicRow.Item("p-$p", p, stringResource(R.string.finance_report_open), openLabel) { onOther(p) }) }
+            onMakeBudget?.let { add(ClassicRow.Action("make-budget", stringResource(R.string.finance_make_budget_from_name), onClick = it)) }
         }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
@@ -307,12 +310,15 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                             meetings: @Composable () -> List<SharedMeeting>?,
                             onSave: (Budget) -> Unit, onCancel: () -> Unit,
                             /** Programmes used by other budgets, offered so the same name is chosen, not typed again. */
-                            programmes: List<String> = emptyList()) {
-    var name by rememberSaveable { mutableStateOf(start?.name.orEmpty()) }
-    var programme by rememberSaveable { mutableStateOf(start?.programme.orEmpty()) }
-    var kind by rememberSaveable { mutableStateOf(start?.kind ?: Budget.EVENT) }
-    var from by rememberSaveable { mutableStateOf(start?.from ?: Conditions.today()) }
-    var to by rememberSaveable { mutableStateOf(start?.to.orEmpty()) }
+                            programmes: List<String> = emptyList(),
+                            /** A new budget's first values ("Make it a budget": the event name and its payments' dates). */
+                            prefill: Budget? = null) {
+    val seed = start ?: prefill
+    var name by rememberSaveable { mutableStateOf(seed?.name.orEmpty()) }
+    var programme by rememberSaveable { mutableStateOf(seed?.programme.orEmpty()) }
+    var kind by rememberSaveable { mutableStateOf(seed?.kind ?: Budget.EVENT) }
+    var from by rememberSaveable { mutableStateOf(seed?.from?.ifEmpty { null } ?: Conditions.today()) }
+    var to by rememberSaveable { mutableStateOf(seed?.to.orEmpty()) }
     var decision by rememberSaveable { mutableStateOf(start?.decision.orEmpty()) }
     var decisionMeeting by rememberSaveable { mutableStateOf(start?.decisionMeeting.orEmpty()) }
     var note by rememberSaveable { mutableStateOf(start?.note.orEmpty()) }
@@ -861,4 +867,21 @@ private fun UnitChoice(label: String, units: List<String>, value: String, enable
     if (typing || own) Column(Modifier.padding(16.dp)) {
         TextInput(if (own) value else "", onChange, stringResource(R.string.finance_unit_own, label), enabled = enabled)
     }
+}
+
+/**
+ * Choosing an event name already in the books to make a budget of (owner, 2026-11-08): the budget form opens with the
+ * name and the dates of its payments, and once saved its past payments are linked to it.
+ */
+@Composable
+internal fun EventNamePickPage(names: List<Pair<String, Int>>, onPick: (String) -> Unit, onCancel: () -> Unit) {
+    val rows = buildList {
+        add(ClassicRow.Line("help", stringResource(R.string.finance_make_budget_pick_help)))
+        names.forEach { (name, count) ->
+            add(ClassicRow.Item("n-$name", name, pluralStringResource(R.plurals.finance_payments_count, count, count),
+                stringResource(R.string.finance_make_budget_choose)) { onPick(name) })
+        }
+        add(ClassicRow.Action("cancel", stringResource(R.string.cancel), onClick = onCancel))
+    }
+    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_make_budget_from_name)) }, rows = rows)
 }

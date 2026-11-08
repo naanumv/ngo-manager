@@ -667,6 +667,10 @@ class FinanceTest {
         val all = listOf(imp("1", id, 14 * day), imp("2", "old1", 2 * day))
         assertEquals(listOf(id), mv.mns.ngo.data.FinanceImports.undoable(all, now = 13 * day).map { it.key })
         assertEquals(emptyList<String>(), mv.mns.ngo.data.FinanceImports.undoable(all, now = 14 * day).map { it.key })
+        // As the set-up chooses: a week; not allowed; and any import, however old, while the organisation is still trying the app.
+        assertEquals(listOf(id), mv.mns.ngo.data.FinanceImports.undoable(all, days = 7, now = 14 * day).map { it.key })
+        assertEquals(emptyList<String>(), mv.mns.ngo.data.FinanceImports.undoable(all, days = 0, now = 11 * day).map { it.key })
+        assertEquals(2, mv.mns.ngo.data.FinanceImports.undoable(all, days = 0, testing = true, now = 400 * day).size)
     }
 
     @Test

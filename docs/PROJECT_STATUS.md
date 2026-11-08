@@ -2,11 +2,11 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-03.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-08.
 
-## LAST BUILD (2026-11-03, every improvement noted while testing build 124, published as one version)
-Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-03" in Next steps (the
-build before: "BUILT 2026-11-02 (the next build)").
+## LAST BUILD (2026-11-08, build 129: the clearing fix with every improvement noted while testing 128)
+Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-08 (build 129" in Next
+steps (the builds before: 128, 127, 126, 125).
 Later, still to agree (not built): account opening asking
 where held money came from, "Check against the bank", cash per person shown as one Cash line, import rows of one
 payment as one entry with parts, group tools (tasks, checklists, budget link), a question whose choices are the
@@ -1489,6 +1489,23 @@ Working name "NGO Manager"; the final visible name is still open.
          the rows link to it; "Keep as an event name" otherwise. (2) The Budgets page: an event name already in the
          books has "Make it a budget", which then links its past payments to the new budget.
        - With (1), an organisation can clear everything (budgets too) and import, making its budgets on the way.
+     BUILT 2026-11-08 (build 129, owner: build the fixes with everything noted):
+       - Fixed: "Clear test entries" removed nothing for the owner. It now clears part by part in batches of 100, and
+         says what was cleared and which part could not be, with why (TestEntriesSource.clear, rules test with 260
+         entries). Ticked boxes say their state first ("Checked", "Not checked").
+       - Set up finance, "Undoing an import": not allowed, 3 days, a week or a month (undoDays); before "Real use starts
+         now" any import can be undone however old (FinanceImports.undoable with testing).
+       - "Every payment belongs to a budget" from the year chosen in Set up finance (budgetFrom; empty: every year);
+         earlier years keep event names (import check and the entry form).
+       - "Make it a budget": on the import page ("Not a budget yet": each name with its rows and years, "Make ... a
+         budget" opens the budget form with the name and dates filled in, or "Keep ... as an event name"), and on the
+         Budgets page for an event name already in the books; saving links its payments (FinanceMath.madeBudget).
+       - Annual report, money spent by budget: a budget whose payments carry labels is split by them ("Road race 2025:
+         T-shirt fundraising"); a budget without labels reads as before.
+       - Real use: an approved entry is no longer removed; an approver cancels it with a reason ("Cancel this entry").
+         It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
+         who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
+         (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see

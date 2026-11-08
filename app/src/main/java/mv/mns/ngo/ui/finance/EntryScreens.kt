@@ -199,6 +199,7 @@ private fun statusName(status: String): String = stringResource(when (status) {
     FinanceEntry.WAITING -> R.string.finance_status_waiting
     FinanceEntry.NOT_APPROVED -> R.string.finance_status_sent_back
     FinanceEntry.REJECTED -> R.string.finance_status_rejected
+    FinanceEntry.CANCELLED -> R.string.finance_status_cancelled
     else -> R.string.finance_status_approved
 })
 
@@ -247,7 +248,7 @@ private fun EntryFilterPage(
         if (people.isNotEmpty()) add(ClassicRow.Choice("f-contact", stringResource(R.string.finance_filter_contact),
             listOf("" to any) + people.map { it.id to it.described }, filter.contact) { onFilter(filter.copy(contact = it)) })
         add(ClassicRow.Choice("f-status", stringResource(R.string.finance_filter_status), listOf("" to any) +
-            listOf(FinanceEntry.WAITING, FinanceEntry.NOT_APPROVED, FinanceEntry.REJECTED, FinanceEntry.APPROVED).map { it to statusName(it) },
+            listOf(FinanceEntry.WAITING, FinanceEntry.NOT_APPROVED, FinanceEntry.REJECTED, FinanceEntry.CANCELLED, FinanceEntry.APPROVED).map { it to statusName(it) },
             filter.status) { onFilter(filter.copy(status = it)) })
         if (budgets.isNotEmpty()) add(ClassicRow.Choice("f-budget", stringResource(R.string.finance_filter_budget),
             listOf("" to any, EntryFilter.NO_BUDGET to stringResource(R.string.finance_filter_no_budget)) + budgets.map { it.id to it.name },
@@ -278,6 +279,8 @@ internal fun EntryPage(
     onRefund: (() -> Unit)?,
     onRemove: () -> Unit,
     onBack: () -> Unit,
+    /** For approvers, on an approved entry once real use has started: cancel it with a reason instead of removing it. */
+    onCancelEntry: (() -> Unit)? = null,
     onReceipt: (() -> Unit)? = null,
     /** The budgets, so a payment waiting for approval says what is left in its budget. */
     budgets: List<mv.mns.ngo.data.Budget> = emptyList(),
@@ -305,7 +308,7 @@ internal fun EntryPage(
             FinanceEntry.WAITING -> if (needed > 1) stringResource(R.string.finance_waiting_count, e.approvals.size, needed)
                 else stringResource(R.string.finance_status_waiting)
             else -> statusWords(e).orEmpty()
-        }, error = e.status == FinanceEntry.NOT_APPROVED || e.status == FinanceEntry.REJECTED))
+        }, error = e.status in listOf(FinanceEntry.NOT_APPROVED, FinanceEntry.REJECTED, FinanceEntry.CANCELLED)))
         // Moves between budget lines it asked for (a virement): the approver hears them before approving; made on approval.
         if (e.lineMoves.isNotEmpty()) {
             val words = e.lineMoves.map { m ->
@@ -355,6 +358,7 @@ internal fun EntryPage(
         }
         if (canChange) add(ClassicRow.Action("change", stringResource(R.string.finance_change), enabled = !busy, onClick = onChange))
         onRefund?.let { add(ClassicRow.Action("refund", stringResource(R.string.finance_record_refund), enabled = !busy, onClick = it)) }
+        onCancelEntry?.let { add(ClassicRow.Action("cancel-entry", stringResource(R.string.finance_cancel_entry), ClassicRow.DANGER, enabled = !busy, onClick = it)) }
         if (canRemove) {
             if (!removing) add(ClassicRow.Action("remove", stringResource(R.string.finance_remove), enabled = !busy) { removing = true })
             else {
@@ -387,7 +391,7 @@ internal fun NotApprovePage(summary: String, busy: Boolean, notice: Notice?, wor
                     kind = InputKind.Lines, help = stringResource(R.string.finance_not_approved_reason_help), enabled = !busy)
             }
         }
-        Button(onClick = { onSend(reason) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Button(onClick = { onSend(reason) }, enabled = !busy && (words != DecisionWords.CANCEL || reason.isNotBlank()), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(words.send))
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -400,7 +404,9 @@ internal fun NotApprovePage(summary: String, busy: Boolean, notice: Notice?, wor
 internal enum class DecisionWords(val title: Int, val help: Int?, val reason: Int, val send: Int) {
     SEND_BACK(R.string.finance_send_back, R.string.finance_send_back_help, R.string.finance_send_back_reason, R.string.finance_send_back_send),
     REJECT(R.string.finance_reject, R.string.finance_reject_help, R.string.finance_reject_reason, R.string.finance_reject_send),
-    REQUEST(R.string.finance_not_approve, null, R.string.finance_not_approved_reason, R.string.finance_not_approve_send)
+    REQUEST(R.string.finance_not_approve, null, R.string.finance_not_approved_reason, R.string.finance_not_approve_send),
+    /** Cancelling an approved entry: a reason is needed (the database refuses one without). */
+    CANCEL(R.string.finance_cancel_entry, R.string.finance_cancel_entry_help, R.string.finance_cancel_entry_reason, R.string.finance_cancel_entry_send)
 }
 
 /**

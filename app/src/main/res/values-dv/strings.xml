@@ -2460,7 +2460,7 @@
     <string name="reports_fill_q4">އޮކްޓޫބަރުން ޑިސެމްބަރަށް</string>
     <string name="reports_fill_other_plans">އެހެނިހެން ރޭވުންތައް</string>
     <string name="finance_imports">ކުރެވިފައިވާ އިމްޕޯޓްތައް</string>
-    <string name="finance_imports_intro">ފާއިތުވި 3 ދުވަހު ވެއްދި ފައިލުތައް. ގޯހުން، ނުވަތަ ރަނގަޅު ނޫން އެކައުންޓަކަށް ވެއްދި ފައިލެއް މިތަނުން ބާތިލުކުރެވޭނެ: ނައްތާލެވޭނީ އެ ފަހަރު ވެއްދި އެންޓްރީތައް އެކަނި، އަތުން ލިޔުނު އެއްވެސް އެންޓްރީއެއް ނޫން. 3 ދުވަސް ފަހުން އިމްޕޯޓަކީ ފޮތުގެ ބައެއް، އަދި ގޯސް އެންޓްރީއެއް ރަނގަޅުކުރެވޭނީ ވަކިން.</string>
+    <string name="finance_imports_intro">ގޯހުން، ނުވަތަ ނުބައި އެކައުންޓަކަށް އިމްޕޯޓުކުރި ފައިލެއް މިތަނުން ބާތިލުކުރެވޭނެ: ފޮހެލެވޭނީ އެ އިމްޕޯޓުގެ އެންޓްރީތައް އެކަނި، އަތުން ލިޔެފައިވާ އެއްވެސް އެއްޗެއް ނޫން. އިމްޕޯޓެއް ބާތިލުކުރެވޭނެ މުއްދަތު ހޮވަނީ ފައިނޭންސް ސެޓަޕުންނެވެ؛ އެޕް ތަޖުރިބާކުރަމުންދާ ހިނދު ކޮންމެ އިމްޕޯޓެއްވެސް ބާތިލުކުރެވޭނެ.</string>
     <string name="finance_imports_none">އަދި އެއްވެސް އިމްޕޯޓެއް ނުކުރެވޭ.</string>
     <string name="finance_import_batch_detail">%1$s، %2$s. ލިބުނީ %3$s، ޚަރަދުވީ %4$s.</string>
     <string name="finance_import_undo">ބާތިލުކުރޭ</string>
@@ -2899,4 +2899,37 @@
     <string name="state_not_checked">ފާހަގަ ނުޖެހި</string>
     <string name="tests_cleared_parts">ފޮހެލެވިއްޖެ: %1$s.</string>
     <string name="tests_failed_part">%1$s ނުފޮހެވުނު.</string>
+    <string name="finance_budget_from_year">ކޮން އަހަރަކުން ފެށިގެން</string>
+    <string name="finance_budget_from_any">ބަޖެޓު ހުރި ކޮންމެ އަހަރެއް</string>
+    <string name="finance_undo_days">އިމްޕޯޓެއް ބާތިލުކުރުން</string>
+    <string name="finance_undo_never">ހުއްދައެއް ނެތް</string>
+    <string name="finance_undo_week">ހަފްތާއަކަށް</string>
+    <string name="finance_undo_month">މަހަކަށް</string>
+    <plurals name="finance_undo_days_n">
+        <item quantity="one">%d ދުވަހަށް</item>
+        <item quantity="other">%d ދުވަހަށް</item>
+    </plurals>
+    <string name="finance_make_budget_from_name">އިވެންޓެއްގެ ނަމެއް ބަޖެޓަކަށް ހަދާ</string>
+    <string name="finance_make_budget_pick_help">ބަޖެޓެއް ނެތް ނަމެއްގެ ދަށުގައި ފޮތުގައި ހުރި ފައިސާ ދެއްކުންތައް. އެއް ނަމެއް ހޮއްވަވާ: އޭގެ ނަމާއި ތާރީޚުތަކާއެކު ބަޖެޓުގެ ފޯމު ހުޅުވޭނެ؛ ރައްކާކުރުމުން އޭގެ ދެއްކުންތައް އެ ބަޖެޓާ ގުޅޭނެ.</string>
+    <string name="finance_make_budget_choose">ބަޖެޓަކަށް ހަދާ</string>
+    <string name="finance_import_not_budgets">އަދި ބަޖެޓެއް ނޫން</string>
+    <string name="finance_import_not_budgets_intro">ބަޖެޓު ކޮލަމުގައިވާ މި ނަންތަކަކީ ބަޖެޓެއް ނޫން. ކޮންމެ ނަމެއް ބަޖެޓަކަށް ހައްދަވާ (ނަމާއި ތާރީޚުތައް ލިޔެވިފައި ފޯމު ހުޅުވޭނެ)، ނުވަތަ އިވެންޓެއްގެ ނަމެއްގެ ގޮތުގައި ބަހައްޓަވާ. ތިޔަބޭފުޅުން ނުލައި އެއްވެސް އެއްޗެއް ނުހެދޭނެ.</string>
+    <string name="finance_import_not_budgets_view">ބަޖެޓު ކޮލަމުގައިވާ މި ނަންތަކަކީ ބަޖެޓެއް ނޫނީމާ، އެ ބެހެއްޓޭނީ އިވެންޓުގެ ނަމުގެ ގޮތުގައި. ބަޖެޓު ބަލަހައްޓާ މީހަކަށް އެ ބަޖެޓަށް ހެދޭނެ.</string>
+    <string name="finance_make_budget_named">%1$s ބަޖެޓަކަށް ހަދާ</string>
+    <string name="finance_keep_event_name">%1$s އިވެންޓެއްގެ ނަމެއްގެ ގޮތުގައި ބަހައްޓާ</string>
+    <plurals name="finance_payments_count">
+        <item quantity="one">ދެއްކުން %d</item>
+        <item quantity="other">ދެއްކުން %d</item>
+    </plurals>
+    <plurals name="finance_import_not_budget_rows">
+        <item quantity="one">%1$s: ރޯ %2$d، %3$s</item>
+        <item quantity="other">%1$s: ރޯ %2$d، %3$s</item>
+    </plurals>
+    <string name="finance_status_cancelled">ކެންސަލްކުރެވިފައި</string>
+    <string name="finance_cancel_entry">މި ލިޔުން ކެންސަލްކުރޭ</string>
+    <string name="finance_cancel_entry_help">ތަސްދީޤުކުރި ފަހުން ގޯސްކަން އެނގުނު ލިޔުމަކަށް. އެއީ ކެންސަލްކުރި ގޮތަށް، ތިޔަ ދޭ ސަބަބާއެކު ރެކޯޑުގައި ބާކީ ހުންނާނެ. އަދި އެއްވެސް ބެލެންސެއް ނުވަތަ ރިޕޯޓެއްގައި އެއްޗެއް ނުގުނޭނެ. ކުރިއަށް ދިއުމަށް ސަބަބު ލިޔުއްވާ.</string>
+    <string name="finance_cancel_entry_reason">ކެންސަލްކުރާ ސަބަބު</string>
+    <string name="finance_cancel_entry_send">ކެންސަލްކުރޭ</string>
+    <string name="finance_cancelled_done">ކެންސަލްކުރެވިއްޖެ. އެއީ ނުގުނޭނެ.</string>
+    <string name="history_finance_cancelled">%1$s ކެންސަލްކޮށްފި: %2$s.</string>
 </resources>

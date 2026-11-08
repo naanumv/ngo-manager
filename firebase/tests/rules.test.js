@@ -864,7 +864,30 @@ describe("finance", () => {
     await assertFails(updateDoc(doc(as(member), path), { status: "not_approved", notApprovedReason: "x", ...stamp(member) }));
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { status: "approved" }));
     await assertFails(deleteDoc(doc(as(treasurer), path)));
+    // In real use an approved entry is cancelled, not removed; only while trying the app is it removed.
+    await assertFails(deleteDoc(doc(as(member), path)));
+    await env.withSecurityRulesDisabled(async (c) => deleteDoc(doc(c.firestore(), `organizations/${ORG}/settings/live`)));
     await assertSucceeds(deleteDoc(doc(as(member), path)));
+  });
+
+  it("in real use an approver cancels an approved entry with a reason; it is kept and never changed again", async () => {
+    await setUp({ out: { on: true, needed: 1 } });
+    const path = `organizations/${ORG}/finance/c1`;
+    const imported = `organizations/${ORG}/finance/c2`;
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), path), entry(member, { status: "approved" }));
+      await setDoc(doc(c.firestore(), imported), entry(treasurer, { status: "approved", imported: true, importId: "i9" }));
+    });
+    // Not removed (except an import being undone), and not cancelled without why or by those who only record.
+    await assertFails(deleteDoc(doc(as(treasurer), path)));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), imported)));
+    await assertFails(updateDoc(doc(as(treasurer), path), { status: "cancelled", notApprovedReason: "", ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(member), path), { status: "cancelled", notApprovedReason: "Paid twice", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { status: "cancelled", notApprovedReason: "Paid twice", amount: 1, ...stamp(treasurer) }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { status: "cancelled", notApprovedReason: "Paid twice", ...stamp(treasurer) }));
+    // Cancelled stays cancelled: the one who recorded it cannot change it back.
+    await assertFails(updateDoc(doc(as(member), path), { status: "waiting", note: "again", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { status: "cancelled", notApprovedReason: "Other", ...stamp(treasurer) }));
   });
 
   it("those who only see finance read the approved books, not entries waiting, sent back or rejected", async () => {

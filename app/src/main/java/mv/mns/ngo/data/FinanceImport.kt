@@ -58,7 +58,12 @@ object FinanceImport {
          * Payments linked to a budget with lines whose line is not clear from the kind (several or none of it), by line
          * number -> budget id: asked row by row on the page ("Which line?"), answered or not, so an answer can be changed.
          */
-        val whichLine: Map<Int, String> = emptyMap()
+        val whichLine: Map<Int, String> = emptyMap(),
+        /**
+         * Names in the Budget column that are no budget yet (owner, 2026-11-08), with the dates of their rows, in the
+         * order first met: offered on the page as "Make it a budget" or kept as event names. Never made silently.
+         */
+        val notBudgets: Map<String, List<String>> = emptyMap()
     )
 
     /** Column names problems point to when the file has no such column (the fix page adds it to the row). */
@@ -162,7 +167,9 @@ object FinanceImport {
          * naming none of them is a problem row ("Which budget?"), as on the entry form (owner, 2026-11-02).
          * Years without budgets keep their labels.
          */
-        budgetRequired: Boolean = false
+        budgetRequired: Boolean = false,
+        /** The year the budget rule starts ("" every year with budgets). */
+        budgetFrom: String = ""
     ): Check {
         // A matched column is read under the name it was matched to.
         fun lower(row: List<String>) = row.map { cell -> cell.trim().lowercase(Locale.ROOT).let { columns[it]?.lowercase(Locale.ROOT) ?: it } }
@@ -201,6 +208,7 @@ object FinanceImport {
         val unclear = linkedSetOf<String>()
         val namesakes = linkedMapOf<Int, List<Contact>>()
         val whichLine = linkedMapOf<Int, String>()
+        val notBudgets = linkedMapOf<String, MutableList<String>>()
         val newCategories = linkedSetOf<String>()
         var skipped = start
         var opening: Pair<Long, String>? = null
@@ -281,13 +289,16 @@ object FinanceImport {
             val budgetName = cell(budget)
             val linked = budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) && it.year == day.take(4) }
                 ?: budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) }
+            if (linked == null && budgetName.isNotEmpty())
+                (notBudgets.entries.firstOrNull { it.key.equals(budgetName, ignoreCase = true) }?.value
+                    ?: mutableListOf<String>().also { notBudgets[budgetName] = it }) += day
             val name = cell(who)
             // Who paid or was paid is asked, never left blank (an anonymous gift is written as such, never invented).
             if (name.isEmpty()) {
                 problems += ImportProblem(line, R.string.finance_import_problem_contact, listOf(columnName(who).ifBlank { CONTACT_COLUMN }))
                 return@forEachIndexed
             }
-            if (budgetRequired && type == FinanceEntry.OUT && linked == null && budgets.any { it.year == day.take(4) }) {
+            if (budgetRequired && type == FinanceEntry.OUT && linked == null && day.take(4) >= budgetFrom && budgets.any { it.year == day.take(4) }) {
                 problems += ImportProblem(line, R.string.finance_import_problem_budget, listOf(columnName(budget).ifBlank { BUDGET_COLUMN }, day.take(4), budgetName.ifBlank { "-" }))
                 return@forEachIndexed
             }
@@ -368,6 +379,6 @@ object FinanceImport {
             }
         }
         return Check(ready, problems, opening, emptyList(), duplicates, unclear.toList(), namesakes, skipped,
-            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start, whichLine)
+            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start, whichLine, notBudgets)
     }
 }

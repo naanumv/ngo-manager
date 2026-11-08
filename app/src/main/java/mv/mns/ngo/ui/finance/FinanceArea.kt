@@ -56,12 +56,16 @@ private sealed interface Place {
     data class Shared(val attaching: Boolean = false) : Place
     /** Sending back for correction, or rejecting ([reject]). */
     data class NotApprove(val id: String, val reject: Boolean = false) : Place
+    data class CancelEntry(val id: String) : Place
     data class Receipt(val id: String) : Place
     data object Setup : Place
     data object Budgets : Place
     data class Budget(val id: String) : Place
     /** Adding or changing a budget; [extra]: an amount a waiting payment [forEntry] needs added to it. */
-    data class BudgetEdit(val id: String?, val extra: Long = 0, val forEntry: String? = null) : Place
+    /** [fromName]: a new budget made from that event name; its past payments are linked once it is saved. */
+    data class BudgetEdit(val id: String?, val extra: Long = 0, val forEntry: String? = null, val fromName: String? = null) : Place
+    /** Choosing an event name to make a budget of. */
+    data object MakeBudget : Place
     data class Move(val id: String) : Place
     /** Putting budget [id]'s payments that are on no line on their lines. */
     data class PlaceLines(val id: String) : Place
@@ -204,6 +208,12 @@ fun FinanceArea(
     }
     fun go(to: Place) { notice = null; place = to }
 
+    // Still trying the app (no "Real use starts now" yet): any import can be undone, and approved entries removed.
+    var testing by remember { mutableStateOf(false) }
+    LaunchedEffect(orgId) {
+        mv.mns.ngo.data.TestEntriesSource().watchLive(orgId).collect { answer -> testing = answer.isSuccess && answer.getOrNull() == null }
+    }
+
     val s = settings
     val all = entries
     if (s == null || all == null) {
@@ -242,7 +252,7 @@ fun FinanceArea(
                 onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
                 onImport = if ((canSetUp || canRecord) && s.importOn) ({ returnTo = "import"; go(Place.Import) }) else null,
                 // Undoing an import removes approved entries: those who approve money only, while importing is on, for a few days.
-                onImports = if (canApprove && s.importOn && mv.mns.ngo.data.FinanceImports.undoable(all).isNotEmpty())
+                onImports = if (canApprove && s.importOn && mv.mns.ngo.data.FinanceImports.undoable(all, s.undoDays, testing).isNotEmpty())
                     ({ returnTo = "imports"; go(Place.Imports()) }) else null,
                 onContacts = if (canRecord) ({ returnTo = "contacts"; go(Place.Contacts) }) else null,
                 onAccount = { returnTo = it; go(Place.Account(it)) },
@@ -316,10 +326,12 @@ fun FinanceArea(
                     else -> null
                 },
                 // A rejected entry stays as it was decided; it can still be removed if made by mistake.
-                canChange = canRecord && entry.status != FinanceEntry.REJECTED,
-                // Those who record remove what is not approved yet; approvers only an approved one (a wrong
-                // one would otherwise stay in the books): on a waiting one they approve, send back or reject.
-                canRemove = (canRecord && entry.status != FinanceEntry.APPROVED) || (canApprove && entry.status == FinanceEntry.APPROVED),
+                canChange = canRecord && entry.status != FinanceEntry.REJECTED && entry.status != FinanceEntry.CANCELLED,
+                // Those who record remove what is not approved yet; approvers an approved one only while trying the
+                // app (a wrong one would otherwise stay in the books): on a waiting one they approve, send back or
+                // reject. In real use an approved entry is cancelled with a reason and kept (owner, 2026-11-08).
+                canRemove = (canRecord && entry.status != FinanceEntry.APPROVED) || (canApprove && entry.status == FinanceEntry.APPROVED && testing),
+                onCancelEntry = if (canApprove && entry.status == FinanceEntry.APPROVED && !testing) ({ go(Place.CancelEntry(entry.id)) }) else null,
                 onApprove = { run(R.string.finance_approved_done, { source.approve(orgId, entry.id, s, myName, actor, about) }) {} },
                 onNotApprove = { go(Place.NotApprove(entry.id)) },
                 onReject = { go(Place.NotApprove(entry.id, reject = true)) },
@@ -351,6 +363,17 @@ fun FinanceArea(
                         { source.notApprove(orgId, entry.id, reason, actor, about, reject = shown.reject) }) {
                         place = Place.Entry(entry.id)
                     }
+                },
+                onCancel = { go(Place.Entry(shown.id)) })
+        }
+        is Place.CancelEntry -> {
+            BackHandler(enabled = !busy) { go(Place.Entry(shown.id)) }
+            val entry = all.firstOrNull { it.id == shown.id }
+            if (entry == null) { LaunchedEffect(Unit) { go(Place.Home) }; return }
+            val about = entrySummary(entry, s)
+            NotApprovePage(about, busy, notice, DecisionWords.CANCEL,
+                onSend = { reason ->
+                    run(R.string.finance_cancelled_done, { source.cancel(orgId, entry.id, reason, actor, about) }) { place = Place.Entry(entry.id) }
                 },
                 onCancel = { go(Place.Entry(shown.id)) })
         }
@@ -397,7 +420,7 @@ fun FinanceArea(
             if (shown.attaching) {
                 BackHandler(enabled = !busy) { go(Place.Shared()) }
                 // Entries a receipt can go with; rejected entries and transfers never.
-                val possible = all.filter { it.status != FinanceEntry.REJECTED && it.type != FinanceEntry.TRANSFER }
+                val possible = all.filter { it.status != FinanceEntry.REJECTED && it.status != FinanceEntry.CANCELLED && it.type != FinanceEntry.TRANSFER }
                 AttachReceiptPage(possible.filter { !it.receipt }, anyEntries = possible.isNotEmpty(), sv, busy, notice,
                     onRecordOut = { go(Place.Form(newEntry(FinanceEntry.OUT, s, today, actor, myName), shared = true)) },
                     onAttach = { e ->
@@ -425,6 +448,8 @@ fun FinanceArea(
                 onOther = { p -> returnTo = "p-$p"; go(Place.Report(null, p)) },
                 onProgramme = { p -> returnTo = "prog-$p"; go(Place.Programme(p)) },
                 onAdd = { go(Place.BudgetEdit(null)) },
+                onMakeBudget = if (canBudget && mv.mns.ngo.data.FinanceMath.eventNames(all, budgets).isNotEmpty())
+                    ({ returnTo = "make-budget"; go(Place.MakeBudget) }) else null,
                 onYear = { returnTo = "year"; go(Place.BudgetYear(today.take(4))) },
                 onBack = { go(Place.Home) })
         }
@@ -464,6 +489,11 @@ fun FinanceArea(
                 onMeeting = if (b.decisionMeeting.isNotEmpty()) ({ go(Place.BudgetMeeting(b.id, b.decisionMeeting)) }) else null,
                 onBack = { go(Place.Budgets) })
         }
+        Place.MakeBudget -> {
+            BackHandler(enabled = !busy) { go(Place.Budgets) }
+            EventNamePickPage(mv.mns.ngo.data.FinanceMath.eventNames(all, budgets),
+                onPick = { go(Place.BudgetEdit(null, fromName = it)) }, onCancel = { go(Place.Budgets) })
+        }
         is Place.BudgetEdit -> {
             val existing = shown.id?.let { id -> budgets.firstOrNull { it.id == id } }
             val back = { when {
@@ -472,10 +502,18 @@ fun FinanceArea(
                 else -> go(Place.Budgets)
             } }
             BackHandler(enabled = !busy, onBack = back)
+            // Made from an event name: its name and the dates of its payments filled in.
+            val named = shown.fromName?.let { n -> all.filter { e -> e.lines.any { it.budget.isEmpty() && it.purpose.trim().equals(n, ignoreCase = true) } }.map { it.date } }
             BudgetEditPage(existing, s, busy, notice, myName = myName, extra = shown.extra,
                 programmes = budgets.map { it.programme }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sorted(),
                 meetings = sharedMeetings,
-                onSave = { b -> run(R.string.finance_saved, { source.saveBudget(orgId, b, actor, if (existing == null) "budget.added" else "budget.changed") }) {
+                prefill = shown.fromName?.let { n -> Budget(Budget.newId(), n, from = named.orEmpty().minOrNull().orEmpty(), to = named.orEmpty().maxOrNull().orEmpty()) },
+                onSave = { b -> run(R.string.finance_saved, {
+                    val saved = source.saveBudget(orgId, b, actor, if (existing == null) "budget.added" else "budget.changed")
+                    // Its past payments, linked to it (only the parts of that name).
+                    val linking = shown.fromName?.let { mv.mns.ngo.data.FinanceMath.madeBudget(all, it, b) }.orEmpty()
+                    if (saved is ActionResult.Problem || linking.isEmpty()) saved else source.linkToBudget(orgId, linking, b, actor)
+                }) {
                     // Increased for a waiting payment: back to it, to approve it now.
                     if (shown.forEntry != null) place = Place.Entry(shown.forEntry) else { returnTo = b.id; place = Place.Budget(b.id) }
                 } },
@@ -546,6 +584,12 @@ fun FinanceArea(
             BackHandler(enabled = !busy) { go(Place.Home) }
             FinanceImportPage(s, actor.email, myName, busy, notice, canSetStart = canSetUp, all = all, budgets = budgets, contacts = contacts,
                 members = members.map { it.copy(id = it.member) }, canBudget = canBudget,
+                budgetForm = if (canBudget) ({ prefill, close ->
+                    BudgetEditPage(null, s, busy, notice, myName = myName, meetings = sharedMeetings, prefill = prefill,
+                        programmes = budgets.map { it.programme }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sorted(),
+                        onSave = { b -> run(R.string.finance_saved, { source.saveBudget(orgId, b, actor, "budget.added") }) { close() } },
+                        onCancel = close)
+                }) else null,
                 onImport = { rows, startAccount, moves ->
                     run(R.string.finance_imported, {
                         // The account's starting balance first, from the file's opening line, then the entries.
@@ -563,7 +607,7 @@ fun FinanceArea(
                 onBack = { go(Place.Home) })
         }
         is Place.Imports -> {
-            val batches = mv.mns.ngo.data.FinanceImports.undoable(all)
+            val batches = mv.mns.ngo.data.FinanceImports.undoable(all, s.undoDays, testing)
             val undoing = shown.key?.let { k -> batches.firstOrNull { it.key == k } }
             if (undoing == null) {
                 BackHandler(enabled = !busy) { go(Place.Home) }
@@ -788,6 +832,8 @@ internal fun statusWords(e: FinanceEntry): String? = when (e.status) {
     FinanceEntry.NOT_APPROVED -> listOf(stringResource(R.string.finance_status_sent_back), e.notApprovedReason)
         .filter { it.isNotBlank() }.joinToString(": ")
     FinanceEntry.REJECTED -> listOf(stringResource(R.string.finance_status_rejected), e.notApprovedReason)
+        .filter { it.isNotBlank() }.joinToString(": ")
+    FinanceEntry.CANCELLED -> listOf(stringResource(R.string.finance_status_cancelled), e.notApprovedReason)
         .filter { it.isNotBlank() }.joinToString(": ")
     else -> null
 }

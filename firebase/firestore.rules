@@ -79,7 +79,11 @@ service cloud.firestore {
     // until the owner says real use has started (settings/live, written once, never changed or removed).
     // The history is never cleared; the app writes one line in it saying what was cleared.
     function clearingTests(org) {
-      return isOwner(org) && !exists(/databases/$(database)/documents/organizations/$(org)/settings/live);
+      return isOwner(org) && !trying(org);
+    }
+    // Still trying the app: real use has not started (settings/live not written yet).
+    function trying(org) {
+      return !exists(/databases/$(database)/documents/organizations/$(org)/settings/live);
     }
 
     // Whether the platform gave the organisation the feature a permission belongs to (Members
@@ -610,6 +614,13 @@ service cloud.firestore {
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receipt', 'updatedBy', 'updatedAt'])
             && request.resource.data.receipt == true && can(org, 'finance.record');
         }
+        // Cancelling an approved entry (owner, 2026-11-08): kept with why, never counted or changed again.
+        function cancelling() {
+          return resource.data.status == 'approved' && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'updatedBy', 'updatedAt'])
+            && request.resource.data.notApprovedReason is string && request.resource.data.notApprovedReason.size() > 0
+            && can(org, 'finance.approve');
+        }
         function linkingBudget() {
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lines', 'updatedBy', 'updatedAt'])
             && resource.data.type in ['out', 'refund']
@@ -625,12 +636,15 @@ service cloud.firestore {
         // (validEntry: an entry paying an approved request counts at once, within what was approved.)
         // Changing an entry sends it back for approval when the rule says so (validEntry), and keeps who recorded it.
         allow update: if stamped()
-          && (approving() || notApproving() || linkingBudget() || attachingReceipt()
-              || (request.resource.data.recordedBy == resource.data.recordedBy && resource.data.status != 'rejected'
+          && (approving() || notApproving() || cancelling() || linkingBudget() || attachingReceipt()
+              || (request.resource.data.recordedBy == resource.data.recordedBy && !(resource.data.status in ['rejected', 'cancelled'])
                   && can(org, 'finance.record') && validEntry()));
-        // Made by mistake: removed by those who record while it is not approved; an approved one
-        // only by someone who approves money. The history says who removed it.
-        allow delete: if (can(org, 'finance.record') && resource.data.status != 'approved') || can(org, 'finance.approve') || clearingTests(org);
+        // Made by mistake: removed by those who record while it is not approved; an approved one only by
+        // someone who approves money, and once real use has started only an imported one (undoing an
+        // import): any other is cancelled instead (owner, 2026-11-08). The history says who removed it.
+        allow delete: if (can(org, 'finance.record') && resource.data.status != 'approved')
+          || (can(org, 'finance.approve') && (resource.data.status != 'approved' || resource.data.get('imported', false) == true || trying(org)))
+          || clearingTests(org);
       }
       // Asking for money before spending it: a request to pay, an advance, or paying someone back.
       // Asked for by those who may ask (in their own name) or record; seen by them and by those

@@ -205,7 +205,7 @@ internal fun EntryForm(
     val total = parsed.sumOf { it ?: 0L }
     val differentCurrency = type == FinanceEntry.TRANSFER && from != null && to != null && from.currency != to.currency
     // Payments must name their budget when the organisation works so (Set up finance); money in never needs one.
-    val needsBudget = s.budgetRequired && type == FinanceEntry.OUT && budgets.isNotEmpty()
+    val needsBudget = s.budgetRequired && type == FinanceEntry.OUT && budgets.isNotEmpty() && date.take(4) >= s.budgetFrom
 
     fun problems(): List<Int> = buildList {
         if (from == null) add(R.string.finance_error_account)

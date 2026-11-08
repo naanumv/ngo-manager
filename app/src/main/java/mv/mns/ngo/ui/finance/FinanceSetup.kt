@@ -159,6 +159,13 @@ internal fun FinanceSetupArea(
         add(ClassicRow.Heading("h-budgets", stringResource(R.string.finance_setup_budgets)))
         add(ClassicRow.Toggle("budget-required", stringResource(R.string.finance_budget_required), stringResource(R.string.finance_budget_required_help),
             s.budgetRequired, !busy) { onSave(s.copy(budgetRequired = it), "") })
+        // From which year: earlier years keep event names next to the budgets their decisions passed.
+        if (s.budgetRequired) {
+            val thisYear = Conditions.today().take(4).toInt()
+            add(ClassicRow.Choice("budget-from", stringResource(R.string.finance_budget_from_year),
+                listOf("" to stringResource(R.string.finance_budget_from_any)) + (thisYear + 1 downTo thisYear - 5).map { it.toString() to it.toString() },
+                s.budgetFrom) { onSave(s.copy(budgetFrom = it), "") })
+        }
         add(ClassicRow.Heading("h-approval", stringResource(R.string.finance_setup_approval)))
         approvalItems.forEach { (type, title) ->
             add(ClassicRow.Item(type, stringResource(title), ruleWords(s.ruleFor(type)), openLabel) { part = type })
@@ -188,6 +195,13 @@ internal fun FinanceSetupArea(
         add(ClassicRow.Heading("h-import", stringResource(R.string.finance_import)))
         add(ClassicRow.Toggle("import-on", stringResource(R.string.finance_import_on), stringResource(R.string.finance_import_on_help),
             s.importOn, !busy) { onSave(s.copy(importOn = it), "") })
+        if (s.importOn) add(ClassicRow.Choice("undo-days", stringResource(R.string.finance_undo_days),
+            mv.mns.ngo.data.FinanceImports.UNDO_CHOICES.map { d -> d.toString() to when (d) {
+                0 -> stringResource(R.string.finance_undo_never)
+                7 -> stringResource(R.string.finance_undo_week)
+                30 -> stringResource(R.string.finance_undo_month)
+                else -> pluralStringResource(R.plurals.finance_undo_days_n, d, d)
+            } }, s.undoDays.toString()) { onSave(s.copy(undoDays = it.toInt()), "") })
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_setup)) }, rows = rows, focusId = backFrom)
@@ -418,7 +432,12 @@ internal fun FinanceImportPage(
     canBudget: Boolean = false,
     /** The rows, the account's start from the file, and the moves between lines chosen here: (budget id, move). */
     onImport: (List<mv.mns.ngo.data.FinanceImport.Row>, FinanceAccount?, List<Pair<String, mv.mns.ngo.data.BudgetMove>>) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /**
+     * The budget form, opened from "Make it a budget" with the name and dates filled in, then back to this page (null:
+     * this person may not make budgets). Saved, the rows naming it link to it when checked again.
+     */
+    budgetForm: (@Composable (mv.mns.ngo.data.Budget, () -> Unit) -> Unit)? = null
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -457,12 +476,22 @@ internal fun FinanceImportPage(
     var lineIs by remember { mutableStateOf(mapOf<Int, String>()) }
     // Lines the import takes over, covered from another line of the same budget: "budget/line" -> the line it comes from.
     var coverFrom by remember { mutableStateOf(mapOf<String, String>()) }
+    // A budget being made from a name in the Budget column, and the names kept as event names.
+    var making by remember { mutableStateOf<mv.mns.ngo.data.Budget?>(null) }
+    var keptAsNames by remember { mutableStateOf(setOf<String>()) }
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
-            members = members, accounts = s.accounts, columns = cols, whoIs = who, lineIs = lineIs, budgetRequired = s.budgetRequired)
+            members = members, accounts = s.accounts, columns = cols, whoIs = who, lineIs = lineIs, budgetRequired = s.budgetRequired, budgetFrom = s.budgetFrom)
     }
     val check = checked(matched, columnsMatched)
+    making?.let { prefill ->
+        if (budgetForm != null) {
+            BackHandler { making = null }
+            budgetForm(prefill) { making = null }
+            return
+        }
+    }
     // Every old category that matches no kind by name, and every unknown column, still listed once matched.
     val unmatched = checked(emptyMap(), columnsMatched)?.newCategories.orEmpty()
     val unknownColumns = checked(matched, emptyMap())?.unknownColumns.orEmpty()
@@ -602,6 +631,34 @@ internal fun FinanceImportPage(
                         }
                     }
                     if (c.unclearNames.isNotEmpty()) StatusText(stringResource(R.string.finance_import_unclear, c.unclearNames.joinToString(", ")), isError = false, paragraph)
+                }
+                // Names in the Budget column that are no budget yet: made a budget here, or kept as event names.
+                val notBudgets = c.notBudgets.filterKeys { it !in keptAsNames }
+                if (notBudgets.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.finance_import_not_budgets))
+                    Text(stringResource(if (budgetForm != null) R.string.finance_import_not_budgets_intro else R.string.finance_import_not_budgets_view),
+                        style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            notBudgets.forEach { (name, days) ->
+                                val years = days.map { it.take(4) }.distinct().sorted().joinToString(", ")
+                                Text(pluralStringResource(R.plurals.finance_import_not_budget_rows, days.size, name, days.size, years),
+                                    style = MaterialTheme.typography.bodyLarge)
+                                if (budgetForm != null) {
+                                    OutlinedButton(onClick = {
+                                        making = mv.mns.ngo.data.Budget(mv.mns.ngo.data.Budget.newId(), name, from = days.min(), to = days.max())
+                                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                        Text(stringResource(R.string.finance_make_budget_named, name))
+                                    }
+                                    TextButton(onClick = { keptAsNames = keptAsNames + name }, enabled = !busy,
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.finance_keep_event_name, name))
+                                    }
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                        }
+                    }
                 }
                 // Payments whose line is not clear from their kind: which line each goes to, asked row by row.
                 if (c.whichLine.isNotEmpty()) {

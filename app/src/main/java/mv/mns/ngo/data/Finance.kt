@@ -108,6 +108,13 @@ data class FinanceSettings(
      */
     val budgetRequired: Boolean = true,
     /**
+     * The year the budget rule starts ("" every year that has budgets; owner, 2026-11-08): earlier years may hold the
+     * budgets their decisions passed while their other payments keep event names.
+     */
+    val budgetFrom: String = "",
+    /** Days an import can be undone ([FinanceImports.UNDO_CHOICES]; 0: not allowed). */
+    val undoDays: Int = FinanceImports.UNDO_DAYS,
+    /**
      * Who does what in the bank (agreed with the owner 2026-11-02), an optional part of Finance, off by default:
      * the people in each bank role ([BankHolder]) and the rule the deciding meeting set ([bankRule], said as a
      * reminder on a payment, never blocking: the bank itself decides what it lets through).
@@ -350,6 +357,11 @@ data class FinanceEntry(
         const val NOT_APPROVED = "not_approved"
         /** Rejected by an approver: it should not be in the books. Kept, said as rejected, never counted or changed. */
         const val REJECTED = "rejected"
+        /**
+         * Cancelled after it was approved (owner, 2026-11-08): once real use has started an approved entry is not
+         * removed; it is kept with why it was cancelled, never counted or changed again (the history says who).
+         */
+        const val CANCELLED = "cancelled"
     }
 }
 
@@ -561,6 +573,25 @@ object FinanceMath {
         budget.lines.size == 1 -> budget.lines.first().id
         else -> budget.lines.filter { it.kind.isNotEmpty() && it.kind == kind }.singleOrNull()?.id.orEmpty()
     }
+
+    /**
+     * Payments named [name] (an event name, no budget) put on the new [budget] made from it: only their parts of that
+     * name, each on the line its kind gives ([lineOf]). Money in keeps the name, which its report goes by.
+     */
+    fun madeBudget(entries: List<FinanceEntry>, name: String, budget: Budget): List<FinanceEntry> =
+        entries.filter { e -> (e.type == FinanceEntry.OUT || e.type == FinanceEntry.REFUND) && e.lines.size <= MOST_LINES_TO_LINK &&
+            e.lines.any { it.budget.isEmpty() && it.purpose.trim().equals(name.trim(), ignoreCase = true) } }
+            .map { e -> e.copy(lines = e.lines.map { l ->
+                if (l.budget.isEmpty() && l.purpose.trim().equals(name.trim(), ignoreCase = true)) l.copy(budget = budget.id, purpose = budget.name, budgetLine = lineOf(budget, l.kind))
+                else l
+            }) }
+
+    /** Event names in the books with no budget of their own (not labels), with how many payments name them. */
+    fun eventNames(entries: List<FinanceEntry>, budgets: List<Budget>): List<Pair<String, Int>> =
+        entries.filter { it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND }
+            .flatMap { e -> e.lines.filter { it.budget.isEmpty() && it.purpose.isNotBlank() }.map { it.purpose.trim() to e.id } }
+            .groupBy({ it.first.lowercase() }, { it }).map { (_, list) -> list.first().first to list.map { it.second }.distinct().size }
+            .filter { (n, _) -> budgets.none { it.name.trim().equals(n, ignoreCase = true) } }.sortedBy { it.first.lowercase() }
 
     /** A line an import would take over its plan: by how much once [adding] is in the books. */
     data class OverLine(val budget: Budget, val line: BudgetLine, val over: Long)
@@ -928,6 +959,15 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /** Cancels an approved entry with [reason]: kept on record, no longer counted (see [FinanceEntry.CANCELLED]). */
+    suspend fun cancel(orgId: String, entryId: String, reason: String, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .update(entries(orgId).document(entryId), mapOf("status" to FinanceEntry.CANCELLED, "notApprovedReason" to reason.trim()) + stamp(actor))
+            .set(history(orgId), historyEntry(actor, "member", "finance.cancelled", about, listOf(reason.trim())))
+            .commit().await()
+        ActionResult.Done
+    }
+
     /** Attaches a receipt photo to an entry that had none (a receipt shared into the app); nothing else changes. */
     suspend fun attachReceipt(orgId: String, entryId: String, receipt: ByteArray, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
         db.batch()
@@ -1175,6 +1215,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "notOwn" to s.notOwn,
             "requestsOn" to s.requestsOn, "advancesOn" to s.advancesOn, "claimsOn" to s.claimsOn,
             "approveRequest" to writeRule(s.approveRequest), "importOn" to s.importOn,
+            "budgetFrom" to s.budgetFrom, "undoDays" to s.undoDays,
             "fields" to FormFields.toStored(s.questions.fields), "budgetRequired" to s.budgetRequired,
             "bankRolesOn" to s.bankRolesOn, "bankRule" to s.bankRule,
             "bankHolders" to s.bankHolders.map { h -> mapOf("id" to h.id, "role" to h.role, "name" to h.name, "member" to h.member, "contact" to h.contact,
@@ -1202,6 +1243,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 importOn = d["importOn"] == true,
                 questions = MemberForm(FormFields.fromStored(d["fields"])),
                 budgetRequired = d["budgetRequired"] != false,
+                budgetFrom = d["budgetFrom"] as? String ?: "",
+                undoDays = (d["undoDays"] as? Number)?.toInt()?.takeIf { it in FinanceImports.UNDO_CHOICES } ?: FinanceImports.UNDO_DAYS,
                 bankRolesOn = d["bankRolesOn"] == true, bankRule = d["bankRule"] as? String ?: "",
                 bankHolders = (d["bankHolders"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { h ->
                     fun t(k: String) = h[k] as? String ?: ""

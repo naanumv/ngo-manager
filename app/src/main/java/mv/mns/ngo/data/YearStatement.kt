@@ -29,7 +29,7 @@ object YearStatements {
     /**
      * Approved entries of [year], one statement per currency of the [accounts]. Transfers between own accounts are neither.
      * [spendBy] groups the money spent ("Choose what goes in", owner 2026-11-02): by budget or label
-     * ([SectionChoices.BY_BUDGET], the default), by programme (a budget's programme, else the budget or label), or by
+     * ([SectionChoices.BY_BUDGET], the default; a budget's labelled payments in parts of their own), by programme (a budget's programme, else the budget or label), or by
      * kind ([SectionChoices.BY_KIND]: each kind's title is the kind, its rows what it was spent for).
      */
     fun of(year: String, accounts: List<FinanceAccount>, entries: List<FinanceEntry>, budgets: List<Budget>,
@@ -59,9 +59,14 @@ object YearStatements {
                 SectionChoices.BY_PROGRAMME -> spent.groupBy { (_, l) -> budgetProgramme[l.budget]?.takeIf { it.isNotEmpty() } ?: forWhat(l) }.map { (what, found) ->
                     MoneyGroup(what, rows(found.map { (e, l) -> l.kind to signed(e, l) }))
                 }
-                else -> spent.groupBy { (_, l) -> forWhat(l) }.map { (what, found) ->
-                    MoneyGroup(what, rows(found.map { (e, l) -> l.kind to signed(e, l) }))
-                }
+                // A budget whose payments carry labels is told in parts, as the hand-made 2025 report did (owner, 2026-11-08):
+                // "Road race 2025" (the race) and "Road race 2025: T-shirt fundraising"; without labels, as before.
+                else -> spent.groupBy { (_, l) -> forWhat(l) to if (l.budget.isNotEmpty() || l.purpose.isNotBlank()) l.label.trim() else "" }
+                    .map { (key, found) ->
+                        val (what, label) = key
+                        MoneyGroup(if (label.isEmpty()) what else if (what.isEmpty()) label else "$what: $label",
+                            rows(found.map { (e, l) -> l.kind to signed(e, l) }))
+                    }
             }
             YearStatement(currency, r.opening, ordered(income), ordered(spending), r.closing)
         }

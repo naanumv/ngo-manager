@@ -2461,7 +2461,7 @@
     <string name="reports_fill_q4">October to December</string>
     <string name="reports_fill_other_plans">Other plans</string>
     <string name="finance_imports">Imports done</string>
-    <string name="finance_imports_intro">Imports of the last 3 days. A file imported by mistake, or into the wrong account, can be undone here: only that import\'s entries are removed, nothing recorded by hand. After 3 days an import is part of the books, and a wrong entry is corrected on its own.</string>
+    <string name="finance_imports_intro">A file imported by mistake, or into the wrong account, can be undone here: only that import\'s entries are removed, nothing recorded by hand. How long an import can be undone is chosen in Set up finance; while you are still trying the app, any import can be undone.</string>
     <string name="finance_imports_none">No imports yet.</string>
     <string name="finance_import_batch_detail">%1$s, by %2$s. In %3$s, out %4$s.</string>
     <string name="finance_import_undo">Undo</string>
@@ -2900,4 +2900,37 @@
     <string name="state_not_checked">Not checked</string>
     <string name="tests_cleared_parts">Cleared: %1$s.</string>
     <string name="tests_failed_part">%1$s could not be cleared.</string>
+    <string name="finance_budget_from_year">From which year</string>
+    <string name="finance_budget_from_any">Every year that has budgets</string>
+    <string name="finance_undo_days">Undoing an import</string>
+    <string name="finance_undo_never">Not allowed</string>
+    <string name="finance_undo_week">For a week</string>
+    <string name="finance_undo_month">For a month</string>
+    <plurals name="finance_undo_days_n">
+        <item quantity="one">For %d day</item>
+        <item quantity="other">For %d days</item>
+    </plurals>
+    <string name="finance_make_budget_from_name">Make an event name a budget</string>
+    <string name="finance_make_budget_pick_help">Payments already in the books under a name with no budget. Choose one: the budget form opens with its name and dates; once saved, its payments are linked to it.</string>
+    <string name="finance_make_budget_choose">Make it a budget</string>
+    <string name="finance_import_not_budgets">Not a budget yet</string>
+    <string name="finance_import_not_budgets_intro">These names in the Budget column are not budgets. Make each a budget (its form opens with the name and dates filled in), or keep it as an event name. Nothing is made without you.</string>
+    <string name="finance_import_not_budgets_view">These names in the Budget column are not budgets, so they are kept as event names. Someone who manages budgets can make them budgets.</string>
+    <string name="finance_make_budget_named">Make %1$s a budget</string>
+    <string name="finance_keep_event_name">Keep %1$s as an event name</string>
+    <plurals name="finance_payments_count">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <plurals name="finance_import_not_budget_rows">
+        <item quantity="one">%1$s: %2$d row, %3$s</item>
+        <item quantity="other">%1$s: %2$d rows, %3$s</item>
+    </plurals>
+    <string name="finance_status_cancelled">Cancelled</string>
+    <string name="finance_cancel_entry">Cancel this entry</string>
+    <string name="finance_cancel_entry_help">For an approved entry that turned out to be wrong. It stays on record as cancelled, with your reason, and no longer counts in any balance or report. Write the reason to continue.</string>
+    <string name="finance_cancel_entry_reason">Why it is cancelled</string>
+    <string name="finance_cancel_entry_send">Cancel it</string>
+    <string name="finance_cancelled_done">Cancelled. It will not count.</string>
+    <string name="history_finance_cancelled">%1$s cancelled: %2$s.</string>
 </resources>

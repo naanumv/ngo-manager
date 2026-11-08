@@ -329,6 +329,22 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun aCancelledEntryAndCancellingOne() = assertNoReadingGroups {
+        val e = mv.mns.ngo.data.FinanceEntry("e1", mv.mns.ngo.data.FinanceEntry.OUT, "2026-06-18", "main",
+            listOf(mv.mns.ngo.data.EntryLine(150000, "@meals", "")), status = mv.mns.ngo.data.FinanceEntry.CANCELLED,
+            notApprovedReason = "Paid twice by mistake, the bank returned it")
+        mv.mns.ngo.ui.finance.EntryPage(e, mv.mns.ngo.data.FinanceSettings(), listOf(e), busy = false, notice = null, canApprove = true,
+            whyNotMe = null, canChange = false, canRemove = false, onApprove = {}, onNotApprove = {}, onReject = {}, onChange = {},
+            onRefund = null, onRemove = {}, onBack = {}, onCancelEntry = {})
+    }
+
+    @Test
+    fun cancellingAnEntryWithItsReason() = assertNoReadingGroups {
+        mv.mns.ngo.ui.finance.NotApprovePage("Money out 1,500.00, 18 June 2026", false, null, mv.mns.ngo.ui.finance.DecisionWords.CANCEL,
+            onSend = {}, onCancel = {})
+    }
+
+    @Test
     fun aBudgetFormAsItsParts() = assertNoReadingGroups {
         val b = mv.mns.ngo.data.Budget("b1", "Annual Camp 2026 with a long name that wraps", amount = 22_000_000, decision = "Hingaa committee 4, 2 May 2026: passed",
             lines = listOf(mv.mns.ngo.data.BudgetLine("acc", "Accommodation", "@accommodation", count = 15, times = 10, each = 50000,
