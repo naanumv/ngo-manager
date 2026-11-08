@@ -859,8 +859,7 @@ private fun FinanceHome(
                 val waitingHere = waiting.any { it.account == a.id || it.toAccount == a.id }
                 add(ClassicRow.Item(a.id, a.name, listOfNotNull(
                     accountWords(a).removePrefix(a.name).removePrefix(", ").ifBlank { null },
-                    // The bank's own two words (owner, 2026-11-03), the same amount when the bank holds nothing.
-                    stringResource(R.string.finance_current_balance, "${Money.shown(FinanceMath.balance(a, all))} ${a.currency}"),
+                    // What can be used, on the list (owner, 2026-11-08); the account's page has both of the bank's balances.
                     stringResource(R.string.finance_available_balance, "${Money.shown(FinanceMath.shown(a, all))} ${a.currency}"),
                     if (waitingHere) stringResource(R.string.finance_after_waiting, "${Money.shown(FinanceMath.shown(a, all, withWaiting = true))} ${a.currency}") else null,
                     if (a.closed) stringResource(R.string.finance_account_closed) else null
@@ -892,8 +891,8 @@ private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<Finance
         add(ClassicRow.Line("about", accountWords(a)))
         // As the bank shows it: everything in the account, and what can be used (less what the bank holds).
         add(ClassicRow.Line("balance", stringResource(R.string.finance_current_balance, money(FinanceMath.balance(a, all)))))
-        add(ClassicRow.Line("available", stringResource(R.string.finance_available_balance, money(FinanceMath.shown(a, all)))))
-        if (a.held > 0) add(ClassicRow.Line("held", stringResource(R.string.finance_held_why, money(a.held))))
+        add(ClassicRow.Line("available", stringResource(R.string.finance_available_balance, money(FinanceMath.shown(a, all))), tone = ClassicRow.GOOD))
+        if (a.held > 0) add(ClassicRow.Line("held", stringResource(R.string.finance_held_why, money(a.held)), tone = ClassicRow.WARN))
         // Below zero only because what the bank holds is not covered yet: said plainly, not as a bare minus.
         if (a.held > 0 && FinanceMath.shown(a, all) < 0) add(ClassicRow.Line("held-why", stringResource(R.string.finance_held_not_covered,
             money(a.held), Dates.shown(a.openingDate.ifEmpty { Conditions.today() }))))

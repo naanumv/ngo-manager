@@ -59,8 +59,12 @@ sealed interface ClassicRow {
     /** A section title, said as a heading. */
     data class Heading(override val id: String, val text: String) : ClassicRow
 
-    /** A line of text. [error]: in the error colour; [live]: said when it appears or changes. */
-    data class Line(override val id: String, val text: String, val error: Boolean = false, val live: Boolean = false) : ClassicRow
+    /**
+     * A line of text. [error]: in the error colour; [live]: said when it appears or changes; [tone]: a colour carrying
+     * meaning ([GOOD] money to use, [WARN] money held), always next to words saying the same.
+     */
+    data class Line(override val id: String, val text: String, val error: Boolean = false, val live: Boolean = false,
+                    val tone: Int = PLAIN) : ClassicRow
 
     /** An entry: [line], then [detail] (smaller), read as one; [onClick] opens or acts on it. */
     data class Item(
@@ -117,6 +121,10 @@ sealed interface ClassicRow {
     ) : ClassicRow
 
     companion object {
+        /** [Line.tone]: no meaning colour; money that can be used (green); money held or to look at (amber). */
+        const val PLAIN = 0
+        const val GOOD = 1
+        const val WARN = 2
         const val OUTLINED = 0
         const val FILLED = 1
         const val DANGER = 2
@@ -153,7 +161,8 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
 /** The colours and sizes a list's rows are drawn with, taken from the app's theme and settings. */
 private data class Look(
     val text: Int, val dim: Int, val error: Int, val primary: Int, val onPrimary: Int, val outline: Int,
-    val danger: Int, val onDanger: Int, val scale: Float, val change: String, val notChosen: String, val cancel: String
+    val danger: Int, val onDanger: Int, val scale: Float, val change: String, val notChosen: String, val cancel: String,
+    val good: Int = text, val warn: Int = text
 )
 
 @Composable
@@ -162,7 +171,8 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
     val look = Look(
         c.onBackground.toArgb(), c.onSurfaceVariant.toArgb(), c.error.toArgb(), c.primary.toArgb(), c.onPrimary.toArgb(),
         c.outline.toArgb(), c.error.toArgb(), c.onError.toArgb(), Display.textScale,
-        stringResource(R.string.choice_change), stringResource(R.string.field_not_chosen), stringResource(R.string.cancel)
+        stringResource(R.string.choice_change), stringResource(R.string.field_not_chosen), stringResource(R.string.cancel),
+        mv.mns.ngo.ui.theme.Tones.good().toArgb(), mv.mns.ngo.ui.theme.Tones.warn().toArgb()
     )
     val background = c.background.toArgb()
     val divider = c.outlineVariant.toArgb()
@@ -276,7 +286,12 @@ private class RowsAdapter : BaseAdapter() {
             }
             is ClassicRow.Line -> (convertView as? TextView ?: textView(context)).apply {
                 same(this, row.text, look)
-                setTextColor(if (row.error) look.error else look.dim)
+                setTextColor(when {
+                    row.error -> look.error
+                    row.tone == ClassicRow.GOOD -> look.good
+                    row.tone == ClassicRow.WARN -> look.warn
+                    else -> look.dim
+                })
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 ViewCompat.setAccessibilityLiveRegion(this,
                     if (row.live) ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE else ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE)

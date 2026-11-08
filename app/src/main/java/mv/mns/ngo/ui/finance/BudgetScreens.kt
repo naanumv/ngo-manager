@@ -14,7 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -169,6 +169,10 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, 
     val paid = FinanceMath.sorted(all.filter { e -> e.status == FinanceEntry.APPROVED && (e.type == FinanceEntry.OUT || e.type == FinanceEntry.REFUND) &&
         e.lines.any { it.budget == b.id } })
     val open = stringResource(R.string.org_open)
+    val spentAll = FinanceMath.spent(b, all)
+    val lineIds = b.lines.map { it.id }.toSet()
+    val loose = paid.filter { e -> e.lines.any { it.budget == b.id && it.budgetLine !in lineIds } }
+    // The summary and what can be done first, as accounting apps open a budget; the long lists after (owner, 2026-11-08).
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
@@ -180,34 +184,25 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, 
             b.decision.ifBlank { null }?.let { stringResource(R.string.finance_budget_decision_is, it) },
             if (b.closed) stringResource(R.string.finance_budget_closed) else null
         ).joinToString(". ")))
-        onMeeting?.let { add(ClassicRow.Action("meeting", stringResource(R.string.finance_open_meeting), onClick = it)) }
-        val spentAll = FinanceMath.spent(b, all)
-        add(ClassicRow.Line("total", stringResource(R.string.finance_budget_total, planWords(b.total, spentAll))))
+        if (b.note.isNotBlank()) add(ClassicRow.Line("note", b.note))
+        add(ClassicRow.Line("total", stringResource(R.string.finance_budget_total, planWords(b.total, spentAll)),
+            error = spentAll > b.total && b.total > 0, tone = ClassicRow.GOOD))
         if (b.quarters.any { it > 0 }) add(ClassicRow.Line("quarters", stringResource(R.string.finance_year_quarters, quarterWords(b.quarters))))
+        // The amount passed, not yet given to a line (said, so nobody invents a line to make the totals agree).
+        if (b.unallocated > 0) add(ClassicRow.Line("not-given", stringResource(R.string.finance_budget_not_given, Money.shown(b.unallocated))))
         if (b.lines.isNotEmpty()) {
-            add(ClassicRow.Heading("h-lines", pluralStringResource(R.plurals.finance_budget_lines, b.lines.size, b.lines.size)))
-            b.lines.forEach { line ->
-                add(ClassicRow.Heading(line.id, "${line.name}: " + planWords(b.planned(line.id), FinanceMath.spent(b, line.id, all)) +
-                    if (line.workedOut) " " + lineWorking(line) else ""))
-                val on = paid.filter { e -> e.lines.any { it.budget == b.id && it.budgetLine == line.id } }
-                if (on.isEmpty()) add(ClassicRow.Line("${line.id}-none", stringResource(R.string.finance_line_no_payments)))
-                on.forEach { e -> "${line.id}/${e.id}".let { row -> add(ClassicRow.Item(row, entrySentence(e, s, withStatus = false), null, open) { onEntry(row, e.id) }) } }
-            }
-            // Payments of the budget on no line (or on a line since removed): listed, and put on their lines in one step.
-            val lineIds = b.lines.map { it.id }.toSet()
-            val loose = paid.filter { e -> e.lines.any { it.budget == b.id && it.budgetLine !in lineIds } }
-            if (loose.isNotEmpty()) {
-                add(ClassicRow.Heading("h-loose", pluralStringResource(R.plurals.finance_budget_no_line, loose.size, loose.size)))
-                loose.forEach { e -> "loose/${e.id}".let { row -> add(ClassicRow.Item(row, entrySentence(e, s, withStatus = false), null, open) { onEntry(row, e.id) }) } }
-                if (canManage && FinanceMath.withoutLine(b, all).isNotEmpty())
-                    add(ClassicRow.Action("place", stringResource(R.string.finance_place_payments), enabled = !busy, onClick = onPlace))
-            }
-            // The amount passed, not yet given to a line (said, so nobody invents a line to make the totals agree).
-            if (b.unallocated > 0) add(ClassicRow.Line("not-given", stringResource(R.string.finance_budget_not_given, Money.shown(b.unallocated))))
             // Spent for the budget without a line chosen: said, so it can be put right.
             val unlined = spentAll - b.lines.sumOf { FinanceMath.spent(b, it.id, all) }
-            if (unlined != 0L) add(ClassicRow.Line("unlined", stringResource(R.string.finance_budget_unlined, Money.shown(unlined))))
+            if (unlined != 0L) add(ClassicRow.Line("unlined", stringResource(R.string.finance_budget_unlined, Money.shown(unlined)), tone = ClassicRow.WARN))
         }
+        add(ClassicRow.Action("report", stringResource(R.string.finance_report_open), ClassicRow.FILLED, onClick = onReport))
+        if (canManage) {
+            add(ClassicRow.Action("change", stringResource(R.string.finance_budget_change), enabled = !busy, onClick = onChange))
+            if (b.lines.size > 1) add(ClassicRow.Action("move", stringResource(R.string.finance_move), enabled = !busy, onClick = onMove))
+            if (loose.isNotEmpty() && FinanceMath.withoutLine(b, all).isNotEmpty())
+                add(ClassicRow.Action("place", stringResource(R.string.finance_place_payments), enabled = !busy, onClick = onPlace))
+        }
+        onMeeting?.let { add(ClassicRow.Action("meeting", stringResource(R.string.finance_open_meeting), onClick = it)) }
         // Spent by kind, and by label when its payments carry any: one decision paying for two things shows each
         // (Road race 2025: the race, and the t-shirts labelled "T-shirt fundraising").
         val byKind = FinanceMath.spentBy(b, all) { it.kind }
@@ -219,6 +214,22 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, 
         if (byLabel.any { it.first.isNotEmpty() }) {
             add(ClassicRow.Heading("h-labels", stringResource(R.string.finance_spent_by_label)))
             byLabel.forEach { (l, n) -> add(ClassicRow.Line("label-$l", "${l.ifEmpty { stringResource(R.string.finance_label_none) }}: ${Money.shown(n)}")) }
+        }
+        // Each line with what it planned, spent and has left, and its payments under it (each opens the entry).
+        if (b.lines.isNotEmpty()) {
+            add(ClassicRow.Heading("h-lines", pluralStringResource(R.plurals.finance_budget_lines, b.lines.size, b.lines.size)))
+            b.lines.forEach { line ->
+                add(ClassicRow.Heading(line.id, "${line.name}: " + planWords(b.planned(line.id), FinanceMath.spent(b, line.id, all)) +
+                    if (line.workedOut) " " + lineWorking(line) else ""))
+                val on = paid.filter { e -> e.lines.any { it.budget == b.id && it.budgetLine == line.id } }
+                if (on.isEmpty()) add(ClassicRow.Line("${line.id}-none", stringResource(R.string.finance_line_no_payments)))
+                on.forEach { e -> "${line.id}/${e.id}".let { row -> add(ClassicRow.Item(row, entrySentence(e, s, withStatus = false), null, open) { onEntry(row, e.id) }) } }
+            }
+            // Payments of the budget on no line (or on a line since removed).
+            if (loose.isNotEmpty()) {
+                add(ClassicRow.Heading("h-loose", pluralStringResource(R.plurals.finance_budget_no_line, loose.size, loose.size)))
+                loose.forEach { e -> "loose/${e.id}".let { row -> add(ClassicRow.Item(row, entrySentence(e, s, withStatus = false), null, open) { onEntry(row, e.id) }) } }
+            }
         }
         // A budget of one total: its payments, each opening the entry (as lines list theirs).
         if (b.lines.isEmpty() && paid.isNotEmpty()) {
@@ -240,12 +251,6 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, 
                 add(ClassicRow.Line("move-$index", listOf(Dates.shown(m.date), stringResource(R.string.finance_move_words, Money.shown(m.amount), from, to),
                     m.reason, m.by).filter { it.isNotBlank() }.joinToString(". ")))
             }
-        }
-        if (b.note.isNotBlank()) add(ClassicRow.Line("note", b.note))
-        add(ClassicRow.Action("report", stringResource(R.string.finance_report_open), ClassicRow.FILLED, onClick = onReport))
-        if (canManage) {
-            if (b.lines.size > 1) add(ClassicRow.Action("move", stringResource(R.string.finance_move), enabled = !busy, onClick = onMove))
-            add(ClassicRow.Action("change", stringResource(R.string.finance_budget_change), enabled = !busy, onClick = onChange))
         }
         add(ClassicRow.Action("back", stringResource(R.string.finance_budgets_back), onClick = onBack))
     }
@@ -288,9 +293,9 @@ private data class LineInput(val id: String, val name: String, val kind: String,
                              val count: String, val times: String, val each: String, val unit: String, val timesUnit: String)
 
 /**
- * Adding or changing a budget: its name, for the year or an event, its dates, the meeting decision
- * that passed it (chosen from a shared meeting, or typed), and the plan: one total, or lines (one
- * amount or worked out per person and per day); optionally what is planned for each quarter.
+ * Adding or changing a budget, in parts like Set up a group (owner, 2026-11-08): About (name, for the year or an
+ * event, dates, description, programme), Money (one total or lines, the amount passed, the meeting decision that
+ * passed it, quarters) and Lines (each line on its own page: one amount, or worked out as the proposal writes it).
  */
 @Composable
 internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, notice: Notice?,
@@ -327,6 +332,9 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
             it.times.takeIf { n -> n > 0 }?.toString().orEmpty(), Money.typed(it.each), it.unit, it.timesUnit)
     }) }
     var checked by remember { mutableStateOf(false) }
+    // The part open (null: the short page of parts). A new budget starts with About; back from a part, focus returns to it.
+    var part by rememberSaveable { mutableStateOf<String?>(if (start == null) PART_ABOUT else null) }
+    var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
 
     if (picking) {
         BackHandler { picking = false }
@@ -360,55 +368,69 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
     val total = if (split && (amountValue ?: 0) <= 0) allocated else amountValue ?: 0
     val overPassed = split && (amountValue ?: 0) > 0 && allocated > (amountValue ?: 0)
     val quarterValues = quarters.map { Money.parse(it.ifBlank { "0" }) }
+    val linesOk = !split || made.all { it != null }
+    val quartersOk = !byQuarter || quarterValues.all { it != null }
+    val linesWords = when {
+        overPassed -> stringResource(R.string.finance_lines_over_passed, Money.shown(allocated), Money.shown(amountValue ?: 0))
+        (amountValue ?: 0) > 0 -> stringResource(R.string.finance_lines_of_passed, Money.shown(allocated), Money.shown((amountValue ?: 0) - allocated))
+        else -> stringResource(R.string.finance_total_of_lines, Money.shown(allocated))
+    }
+    val heading = start?.name ?: stringResource(R.string.finance_budget_add)
 
-    Page(top = { FinanceHeading(start?.name ?: stringResource(R.string.finance_budget_add)) }) {
-        notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
-        Section {
-            Column(Modifier.padding(16.dp)) {
-                TextInput(name, { name = it }, stringResource(R.string.finance_budget_name), kind = InputKind.Words, enabled = !busy,
-                    help = stringResource(R.string.finance_budget_name_help),
-                    error = if (checked && name.isBlank()) stringResource(R.string.finance_error_budget_name) else null)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DropDownChoice(stringResource(R.string.finance_budget_kind), listOf(Budget.EVENT to stringResource(R.string.finance_budget_event),
-                Budget.ANNUAL to stringResource(R.string.finance_budget_annual)), kind, !busy) { kind = it }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DateChoice(stringResource(R.string.finance_budget_from), from, enabled = !busy) { picked -> picked?.let { from = it } }
-            DateChoice(stringResource(R.string.finance_budget_to), to.ifEmpty { null }, enabled = !busy) { picked -> to = picked.orEmpty() }
+    fun save() {
+        checked = true
+        // Something to put right: its part opens, so the field is found at once.
+        when {
+            name.isBlank() -> part = PART_ABOUT
+            amountValue == null || !quartersOk || overPassed -> part = PART_MONEY
+            !linesOk -> part = PART_LINES
+            else -> onSave(Budget(start?.id ?: Budget.newId(), name.trim(), kind, from, to,
+                lines = if (split) made.filterNotNull() else emptyList(),
+                // Moves belong to lines; a budget planned as one total has none.
+                moves = if (split) start?.moves.orEmpty() else emptyList(),
+                decision = decision.trim(), note = note.trim(), closed = closed,
+                programme = programmes.firstOrNull { it.equals(programme.trim(), ignoreCase = true) } ?: programme.trim(),
+                amount = amountValue ?: 0,
+                decisionMeeting = decisionMeeting.takeIf { decision.isNotBlank() }.orEmpty(),
+                quarters = if (byQuarter) quarterValues.map { it ?: 0L } else emptyList(),
+                changes = start?.changes.orEmpty() + listOfNotNull(start?.takeIf { it.total != total }?.let {
+                    BudgetChange(Conditions.today(), myName, it.total, total, changeWords.trim(), changeMeeting.takeIf { changeWords.isNotBlank() }.orEmpty())
+                })))
         }
-        Section {
-            ChoiceButton(stringResource(R.string.finance_budget_meeting),
-                if (decisionMeeting.isNotEmpty()) decision else stringResource(R.string.field_not_chosen), !busy, error = null) { pickingFor = "approval"; picking = true }
-            Column(Modifier.padding(16.dp)) {
-                TextInput(decision, { decision = it }, stringResource(R.string.finance_budget_decision), enabled = !busy,
-                    help = stringResource(R.string.finance_budget_decision_help))
-            }
-        }
-        // The programme it belongs to: one used before, or a new one typed.
-        Section {
-            if (programmes.isNotEmpty()) DropDownChoice(stringResource(R.string.finance_programme_choose),
-                listOf("" to stringResource(R.string.finance_programme_none)) + programmes.map { it to it },
-                programmes.firstOrNull { it.equals(programme.trim(), ignoreCase = true) } ?: "", !busy) { programme = it }
-            Column(Modifier.padding(16.dp)) {
-                TextInput(programme, { programme = it }, stringResource(R.string.finance_programme), kind = InputKind.Words, enabled = !busy,
-                    help = stringResource(R.string.finance_programme_help))
-            }
-        }
-        Section {
-            DropDownChoice(stringResource(R.string.finance_budget_plan_how), listOf("total" to stringResource(R.string.finance_budget_one_total),
-                "lines" to stringResource(R.string.finance_budget_by_lines)), if (split) "lines" else "total", !busy) { split = it == "lines" }
-            if (!split) {
-                Column(Modifier.padding(16.dp)) {
-                    TextInput(amount, { amount = it }, stringResource(R.string.finance_budget_amount), kind = InputKind.Number, enabled = !busy,
-                        help = stringResource(R.string.finance_budget_amount_help),
-                        error = if (checked && amountValue == null) stringResource(R.string.finance_error_amount) else null)
+    }
+    val done = { backFrom = part; part = null }
+
+    when (val open = part) {
+        null -> Unit
+        PART_LINES -> {
+            BackHandler(onBack = done)
+            // Each line as one row saying what it plans; it opens on its own page (owner, 2026-11-08).
+            val rows = buildList {
+                add(ClassicRow.Line("status", linesWords, error = overPassed, live = true))
+                lines.forEachIndexed { index, l ->
+                    add(ClassicRow.Item(l.id, l.name.ifBlank { stringResource(R.string.finance_line_heading, index + 1) },
+                        made[index]?.let { m -> Money.shown(m.planned) + if (m.workedOut) " " + lineWorking(m) else "" }
+                            ?: stringResource(R.string.finance_line_incomplete), stringResource(R.string.org_open)) { backFrom = l.id; part = PART_LINE + l.id })
                 }
+                add(ClassicRow.Action("add-line", stringResource(R.string.finance_budget_line_add), enabled = !busy) {
+                    val added = LineInput(BudgetLine.newId(), "", "", "", false, "", "", "", "", "")
+                    lines = lines + added
+                    part = PART_LINE + added.id
+                })
+                add(ClassicRow.Action("done", stringResource(R.string.finance_part_done), ClassicRow.FILLED, onClick = done))
             }
+            ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_part_lines)) }, rows = rows,
+                focusId = backFrom?.takeIf { id -> lines.any { it.id == id } })
+            return
         }
-        if (split) {
-            lines.forEachIndexed { index, l -> key(l.id) {
-                fun changed(n: LineInput) { lines = lines.map { if (it.id == l.id) n else it } }
-                SectionTitle(stringResource(R.string.finance_line_heading, index + 1))
+        else -> if (open.startsWith(PART_LINE)) {
+            val l = lines.firstOrNull { it.id == open.removePrefix(PART_LINE) }
+            val index = lines.indexOf(l)
+            val backToLines = { backFrom = l?.id; part = PART_LINES }
+            BackHandler(onBack = backToLines)
+            if (l == null) { LaunchedEffect(Unit) { backToLines() }; return }
+            fun changed(n: LineInput) { lines = lines.map { if (it.id == l.id) n else it } }
+            Page(top = { FinanceHeading(l.name.ifBlank { stringResource(R.string.finance_line_heading, index + 1) }) }) {
                 Section {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         TextInput(l.name, { changed(l.copy(name = it)) }, stringResource(R.string.finance_budget_line_name), enabled = !busy,
@@ -417,9 +439,10 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                     }
                     DropDownChoice(stringResource(R.string.finance_kind), listOf("" to stringResource(R.string.finance_no_kind)) +
                         s.offeredSpendingKinds.map { it to kindName(it) }, l.kind, !busy) { changed(l.copy(kind = it)) }
-                    // What a line's kind does, said once where it is chosen.
-                    Text(stringResource(R.string.finance_line_kind_help), style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    Text(stringResource(R.string.finance_line_kind_help), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                }
+                Section {
                     CheckRow(stringResource(R.string.finance_line_worked), stringResource(R.string.finance_line_worked_help), l.workedOut, !busy) {
                         changed(l.copy(workedOut = it, unit = l.unit.ifEmpty { BudgetLine.PEOPLE }, timesUnit = l.timesUnit.ifEmpty { BudgetLine.DAYS }))
                     }
@@ -447,90 +470,145 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                         }
                         if (checked && l.name.isNotBlank() && made[index] == null) StatusText(stringResource(R.string.finance_error_amount), isError = true)
                     }
-                    if (lines.size > 1 && !busy) {
-                        TextButton(onClick = { lines = lines.filter { it.id != l.id } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.finance_line_remove, index + 1))
+                }
+                Button(onClick = backToLines, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_part_done)) }
+                if (lines.size > 1 && !busy) {
+                    TextButton(onClick = { lines = lines.filter { it.id != l.id }; backFrom = null; part = PART_LINES },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.finance_line_remove_this))
+                    }
+                }
+            }
+            return
+        } else {
+            BackHandler(onBack = done)
+            Page(top = { FinanceHeading(stringResource(if (open == PART_ABOUT) R.string.finance_part_about else R.string.finance_part_money)) }) {
+                if (open == PART_ABOUT) {
+                    Section {
+                        Column(Modifier.padding(16.dp)) {
+                            TextInput(name, { name = it }, stringResource(R.string.finance_budget_name), kind = InputKind.Words, enabled = !busy,
+                                help = stringResource(R.string.finance_budget_name_help),
+                                error = if (checked && name.isBlank()) stringResource(R.string.finance_error_budget_name) else null)
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropDownChoice(stringResource(R.string.finance_budget_kind), listOf(Budget.EVENT to stringResource(R.string.finance_budget_event),
+                            Budget.ANNUAL to stringResource(R.string.finance_budget_annual)), kind, !busy) { kind = it }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DateChoice(stringResource(R.string.finance_budget_from), from, enabled = !busy) { picked -> picked?.let { from = it } }
+                        DateChoice(stringResource(R.string.finance_budget_to), to.ifEmpty { null }, enabled = !busy) { picked -> to = picked.orEmpty() }
+                    }
+                    Section {
+                        Column(Modifier.padding(16.dp)) {
+                            // What the budget is for, in as many words as needed: its own place, never a line's name.
+                            TextInput(note, { note = it }, stringResource(R.string.finance_budget_description), kind = InputKind.Lines, enabled = !busy,
+                                help = stringResource(R.string.finance_budget_description_help))
+                        }
+                    }
+                    // The programme it belongs to: one used before, or a new one typed.
+                    Section {
+                        if (programmes.isNotEmpty()) DropDownChoice(stringResource(R.string.finance_programme_choose),
+                            listOf("" to stringResource(R.string.finance_programme_none)) + programmes.map { it to it },
+                            programmes.firstOrNull { it.equals(programme.trim(), ignoreCase = true) } ?: "", !busy) { programme = it }
+                        Column(Modifier.padding(16.dp)) {
+                            TextInput(programme, { programme = it }, stringResource(R.string.finance_programme), kind = InputKind.Words, enabled = !busy,
+                                help = stringResource(R.string.finance_programme_help))
+                        }
+                    }
+                    if (start != null) Section {
+                        CheckRow(stringResource(R.string.finance_budget_closed_check), stringResource(R.string.finance_budget_closed_help), closed, !busy) { closed = it }
+                    }
+                } else {
+                    Section {
+                        DropDownChoice(stringResource(R.string.finance_budget_plan_how), listOf("total" to stringResource(R.string.finance_budget_one_total),
+                            "lines" to stringResource(R.string.finance_budget_by_lines)), if (split) "lines" else "total", !busy) { split = it == "lines" }
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // One total: the amount set aside. With lines: the amount passed, kept apart from the lines.
+                            TextInput(amount, { amount = it }, stringResource(if (split) R.string.finance_budget_passed else R.string.finance_budget_amount),
+                                kind = InputKind.Number, enabled = !busy,
+                                help = stringResource(if (split) R.string.finance_budget_passed_help else R.string.finance_budget_amount_help),
+                                error = if (checked && amountValue == null) stringResource(R.string.finance_error_amount) else null)
+                            if (split) StatusText(linesWords, isError = overPassed)
+                        }
+                    }
+                    if (extra > 0) StatusText(stringResource(R.string.finance_budget_needed, Money.shown(extra)), isError = true, Modifier.padding(horizontal = 4.dp))
+                    Section {
+                        ChoiceButton(stringResource(R.string.finance_budget_meeting),
+                            if (decisionMeeting.isNotEmpty()) decision else stringResource(R.string.field_not_chosen), !busy, error = null) { pickingFor = "approval"; picking = true }
+                        Column(Modifier.padding(16.dp)) {
+                            TextInput(decision, { decision = it }, stringResource(R.string.finance_budget_decision), enabled = !busy,
+                                help = stringResource(R.string.finance_budget_decision_help))
+                        }
+                    }
+                    // A change to the whole plan of an approved budget keeps the decision that allowed it, so the budget's history reads in order.
+                    if (start != null && total != start.total) {
+                        Section {
+                            ChoiceButton(stringResource(R.string.finance_change_meeting),
+                                if (changeMeeting.isNotEmpty()) changeWords else stringResource(R.string.field_not_chosen), !busy, error = null) {
+                                pickingFor = "change"; picking = true
+                            }
+                            Column(Modifier.padding(16.dp)) {
+                                TextInput(changeWords, { changeWords = it }, stringResource(R.string.finance_change_reason), enabled = !busy,
+                                    help = stringResource(R.string.finance_change_reason_help))
+                            }
+                        }
+                    }
+                    Section {
+                        CheckRow(stringResource(R.string.finance_budget_quarters_check), stringResource(R.string.finance_budget_quarters_help), byQuarter, !busy) { byQuarter = it }
+                        if (byQuarter) {
+                            val names = quarterNames()
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                quarters.forEachIndexed { q, typed ->
+                                    TextInput(typed, { v -> quarters = quarters.mapIndexed { i, old -> if (i == q) v else old } }, names[q],
+                                        kind = InputKind.Number, enabled = !busy,
+                                        error = if (checked && quarterValues[q] == null) stringResource(R.string.finance_error_amount) else null)
+                                }
+                                val sum = quarterValues.sumOf { it ?: 0L }
+                                // A reminder, never a block: plans can change during the year.
+                                StatusText(if (sum == total) stringResource(R.string.finance_quarters_match)
+                                    else stringResource(R.string.finance_quarters_sum, Money.shown(sum), Money.shown(total)), isError = false)
+                            }
                         }
                     }
                 }
-            } }
-            OutlinedButton(onClick = { lines = lines + LineInput(BudgetLine.newId(), "", "", "", false, "", "", "", "", "") }, enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_budget_line_add)) }
-            // The amount passed, kept apart from the lines (a proposal may plan a little less than was passed).
-            Section {
-                Column(Modifier.padding(16.dp)) {
-                    TextInput(amount, { amount = it }, stringResource(R.string.finance_budget_passed), kind = InputKind.Number, enabled = !busy,
-                        help = stringResource(R.string.finance_budget_passed_help),
-                        error = if (checked && amountValue == null) stringResource(R.string.finance_error_amount) else null)
-                }
+                Button(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_part_done)) }
             }
-            StatusText(when {
-                overPassed -> stringResource(R.string.finance_lines_over_passed, Money.shown(allocated), Money.shown(amountValue ?: 0))
-                (amountValue ?: 0) > 0 -> stringResource(R.string.finance_lines_of_passed, Money.shown(allocated), Money.shown((amountValue ?: 0) - allocated))
-                else -> stringResource(R.string.finance_total_of_lines, Money.shown(allocated))
-            }, isError = overPassed, Modifier.padding(horizontal = 4.dp))
+            return
         }
-        if (extra > 0) StatusText(stringResource(R.string.finance_budget_needed, Money.shown(extra)), isError = true, Modifier.padding(horizontal = 4.dp))
-        // A change to the whole plan of an approved budget keeps the decision that allowed it, so the budget's history reads in order.
-        if (start != null && total != start.total) {
-            Section {
-                ChoiceButton(stringResource(R.string.finance_change_meeting),
-                    if (changeMeeting.isNotEmpty()) changeWords else stringResource(R.string.field_not_chosen), !busy, error = null) {
-                    pickingFor = "change"; picking = true
-                }
-                Column(Modifier.padding(16.dp)) {
-                    TextInput(changeWords, { changeWords = it }, stringResource(R.string.finance_change_reason), enabled = !busy,
-                        help = stringResource(R.string.finance_change_reason_help))
-                }
-            }
-        }
-        Section {
-            CheckRow(stringResource(R.string.finance_budget_quarters_check), stringResource(R.string.finance_budget_quarters_help), byQuarter, !busy) { byQuarter = it }
-            if (byQuarter) {
-                val names = quarterNames()
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    quarters.forEachIndexed { q, typed ->
-                        TextInput(typed, { v -> quarters = quarters.mapIndexed { i, old -> if (i == q) v else old } }, names[q],
-                            kind = InputKind.Number, enabled = !busy,
-                            error = if (checked && quarterValues[q] == null) stringResource(R.string.finance_error_amount) else null)
-                    }
-                    val sum = quarterValues.sumOf { it ?: 0L }
-                    // A reminder, never a block: plans can change during the year.
-                    StatusText(if (sum == total) stringResource(R.string.finance_quarters_match)
-                        else stringResource(R.string.finance_quarters_sum, Money.shown(sum), Money.shown(total)), isError = false)
-                }
-            }
-        }
-        Section {
-            Column(Modifier.padding(16.dp)) {
-                // What the budget is for, in as many words as needed: its own place, never a line's name.
-                TextInput(note, { note = it }, stringResource(R.string.finance_budget_description), kind = InputKind.Lines, enabled = !busy,
-                    help = stringResource(R.string.finance_budget_description_help))
-            }
-            if (start != null) CheckRow(stringResource(R.string.finance_budget_closed_check), stringResource(R.string.finance_budget_closed_help), closed, !busy) { closed = it }
-        }
-        Button(onClick = {
-            checked = true
-            val linesOk = !split || made.all { it != null }
-            val quartersOk = !byQuarter || quarterValues.all { it != null }
-            if (name.isNotBlank() && linesOk && amountValue != null && quartersOk && !overPassed) {
-                onSave(Budget(start?.id ?: Budget.newId(), name.trim(), kind, from, to,
-                    lines = if (split) made.filterNotNull() else emptyList(),
-                    // Moves belong to lines; a budget planned as one total has none.
-                    moves = if (split) start?.moves.orEmpty() else emptyList(),
-                    decision = decision.trim(), note = note.trim(), closed = closed,
-                    programme = programmes.firstOrNull { it.equals(programme.trim(), ignoreCase = true) } ?: programme.trim(),
-                    amount = amountValue ?: 0,
-                    decisionMeeting = decisionMeeting.takeIf { decision.isNotBlank() }.orEmpty(),
-                    quarters = if (byQuarter) quarterValues.map { it ?: 0L } else emptyList(),
-                    changes = start?.changes.orEmpty() + listOfNotNull(start?.takeIf { it.total != total }?.let {
-                        BudgetChange(Conditions.today(), myName, it.total, total, changeWords.trim(), changeMeeting.takeIf { changeWords.isNotBlank() }.orEmpty())
-                    })))
-            }
-        }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
-        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
+
+    // The budget as a short page of its parts, each saying what it holds, then Save (as Set up a group does).
+    val openLabel = stringResource(R.string.org_open)
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        add(ClassicRow.Item(PART_ABOUT, stringResource(R.string.finance_part_about), listOfNotNull(
+            name.ifBlank { null },
+            stringResource(if (kind == Budget.ANNUAL) R.string.finance_budget_annual else R.string.finance_budget_event),
+            if (from.isNotEmpty() || to.isNotEmpty()) stringResource(R.string.finance_budget_dates, Dates.shown(from), Dates.shown(to)) else null,
+            programme.trim().ifBlank { null },
+            if (closed) stringResource(R.string.finance_budget_closed) else null
+        ).joinToString(". "), openLabel) { part = PART_ABOUT })
+        add(ClassicRow.Item(PART_MONEY, stringResource(R.string.finance_part_money), listOfNotNull(
+            stringResource(if (split) R.string.finance_budget_by_lines else R.string.finance_budget_one_total),
+            (amountValue ?: 0).takeIf { it > 0 }?.let { stringResource(if (split) R.string.finance_part_passed_is else R.string.finance_part_amount_is, Money.shown(it)) },
+            decision.trim().ifBlank { null }?.let { stringResource(R.string.finance_budget_decision_is, it) }
+        ).joinToString(". "), openLabel) { part = PART_MONEY })
+        if (split) add(ClassicRow.Item(PART_LINES, stringResource(R.string.finance_part_lines),
+            pluralStringResource(R.plurals.finance_budget_lines, lines.size, lines.size) + ". " + linesWords, openLabel) { part = PART_LINES })
+        if (extra > 0) add(ClassicRow.Line("extra", stringResource(R.string.finance_budget_needed, Money.shown(extra)), error = true))
+        add(ClassicRow.Action("save", stringResource(R.string.finance_save), ClassicRow.FILLED, enabled = !busy) { save() })
+        add(ClassicRow.Action("cancel", stringResource(R.string.cancel), enabled = !busy, onClick = onCancel))
+    }
+    ClassicPage(top = { FinanceHeading(heading) }, rows = rows, focusId = backFrom)
 }
+
+private const val PART_ABOUT = "about"
+private const val PART_MONEY = "money"
+private const val PART_LINES = "lines"
+/** A line's own page: PART_LINE + the line's id. */
+private const val PART_LINE = "line:"
 
 /**
  * Choosing the meeting decision that approved a budget: each decision of the approved meetings

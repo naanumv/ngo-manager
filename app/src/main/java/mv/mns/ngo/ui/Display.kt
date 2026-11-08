@@ -8,7 +8,8 @@ import androidx.compose.runtime.setValue
 
 /**
  * How the app looks for each person, on this phone (Settings -> Accessibility): a text size on top
- * of the phone's own, and high contrast. Kept on the phone only; screens follow at once.
+ * of the phone's own, high contrast, and light or dark (as the phone by default). Kept on the phone
+ * only; screens follow at once.
  */
 object Display {
     /** Normal, Large, Larger, Largest: multiplied with the phone's own text size. */
@@ -18,6 +19,13 @@ object Display {
         private set
     var highContrast by mutableStateOf(false)
         private set
+    /** Light or dark: [AS_PHONE] (the phone's own setting), [LIGHT] or [DARK]. */
+    var theme by mutableStateOf(AS_PHONE)
+        private set
+
+    const val AS_PHONE = ""
+    const val LIGHT = "light"
+    const val DARK = "dark"
 
     private const val PREFS = "display"
 
@@ -25,6 +33,12 @@ object Display {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         textScale = prefs.getFloat("textScale", 1f).takeIf { it in TEXT_SCALES } ?: 1f
         highContrast = prefs.getBoolean("highContrast", false)
+        theme = prefs.getString("theme", AS_PHONE)?.takeIf { it in listOf(AS_PHONE, LIGHT, DARK) } ?: AS_PHONE
+    }
+
+    fun setTheme(context: Context, chosen: String) {
+        theme = chosen
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("theme", chosen).apply()
     }
 
     fun setTextScale(context: Context, scale: Float) {

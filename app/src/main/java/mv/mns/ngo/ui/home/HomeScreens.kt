@@ -420,7 +420,7 @@ internal fun PageHeading(text: String) {
 
 /**
  * The person's own settings on this phone, in sections that grow with the app: Accessibility
- * (text size on top of the phone's, high contrast) and Language. Each change applies at once.
+ * (text size on top of the phone's, light or dark, high contrast) and Language. Each change applies at once.
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null) {
@@ -435,6 +435,12 @@ fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null) {
                     .map { (scale, name) -> scale.toString() to stringResource(name) },
                 Display.textScale.toString()
             ) { Display.setTextScale(context, it.toFloat()) }
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // Light or dark: as the phone by default, or chosen here for this app only.
+            DropDownChoice(stringResource(R.string.settings_theme), listOf(
+                Display.AS_PHONE to stringResource(R.string.settings_theme_phone),
+                Display.LIGHT to stringResource(R.string.settings_theme_light),
+                Display.DARK to stringResource(R.string.settings_theme_dark)), Display.theme) { Display.setTheme(context, it) }
             androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CheckRow(stringResource(R.string.settings_high_contrast), stringResource(R.string.settings_high_contrast_description),
                 Display.highContrast) { Display.setHighContrast(context, it) }

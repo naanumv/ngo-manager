@@ -2055,7 +2055,7 @@
     <string name="finance_budget_by_lines">Split into lines</string>
     <string name="finance_budget_amount">Planned amount</string>
     <string name="finance_budget_amount_help">The whole amount set aside, such as what you may need for running costs this year.</string>
-    <string name="finance_line_kind_help">When a payment of this kind is recorded for this budget, it is linked to this line. It does not limit the kinds you can choose.</string>
+    <string name="finance_line_kind_help">Payments of this kind go on this line by themselves.</string>
     <string name="finance_budget_quarters_check">Plan it by quarter</string>
     <string name="finance_budget_quarters_help">How much is planned for each quarter, for next year\'s plans in the annual report.</string>
     <string name="finance_quarter_1">January to March</string>
@@ -2705,7 +2705,7 @@
         <item quantity="other">%d sales</item>
     </plurals>
     <string name="finance_line_worked">Worked out: how many, each, how many times</string>
-    <string name="finance_line_worked_help">As a proposal writes it, such as 15 rooms, 500 each, for 10 days.</string>
+    <string name="finance_line_worked_help">Such as 15 rooms, 500 each, for 10 days.</string>
     <string name="finance_line_count">How many</string>
     <string name="finance_line_unit">Of what</string>
     <string name="finance_line_times">How many times</string>
@@ -2714,7 +2714,7 @@
     <string name="finance_unit_other">Something else (type it)</string>
     <string name="finance_unit_own">%1$s: your own word</string>
     <string name="finance_budget_passed">Amount passed</string>
-    <string name="finance_budget_passed_help">The amount the board or meeting passed. The lines show how it is used and may add up to a little less. Leave empty to use the lines\' total.</string>
+    <string name="finance_budget_passed_help">As the board or meeting passed it. Empty: the lines\' total.</string>
     <string name="finance_lines_of_passed">The lines plan %1$s. Not given to a line: %2$s.</string>
     <string name="finance_lines_over_passed">The lines plan %1$s, more than the %2$s passed. Lower a line, or record a change to the amount passed.</string>
     <string name="finance_budget_not_given">Passed but not given to a line: %1$s</string>
@@ -2884,4 +2884,16 @@
     <string name="finance_kind_none">Kind not said</string>
     <string name="finance_spent_by_kind">Spent by kind</string>
     <string name="finance_spent_by_label">Spent by label</string>
+    <string name="settings_theme">Light or dark</string>
+    <string name="settings_theme_phone">As the phone</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="finance_part_about">About the budget</string>
+    <string name="finance_part_money">Money and decision</string>
+    <string name="finance_part_lines">Lines</string>
+    <string name="finance_part_done">Done</string>
+    <string name="finance_part_passed_is">Passed: %1$s</string>
+    <string name="finance_part_amount_is">Amount: %1$s</string>
+    <string name="finance_line_incomplete">Not finished: open it to fill in the amount.</string>
+    <string name="finance_line_remove_this">Remove this line</string>
 </resources>

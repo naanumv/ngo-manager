@@ -2054,7 +2054,7 @@
     <string name="finance_budget_by_lines">ބައިތަކަށް ބަހާލައިގެން</string>
     <string name="finance_budget_amount">ރޭވި އަދަދު</string>
     <string name="finance_budget_amount_help">ވަކިކުރެވިފައިވާ ފުރިހަމަ އަދަދު، މިސާލަކަށް މި އަހަރުގެ އާންމު ޚަރަދުތަކަށް ބޭނުންވެދާނެ އަދަދު.</string>
-    <string name="finance_line_kind_help">މި ބަޖެޓަށް މި ބާވަތުގެ ފައިސާ ދެއްކުމެއް ލިޔުމުން، އެއީ މި ބައިގައި ހިމެނޭނެ. ހޮވޭނެ ބާވަތްތައް މިއީ ހަނިކުރާ އެއްޗެއް ނޫން.</string>
+    <string name="finance_line_kind_help">މި ބާވަތުގެ ފައިސާ ދެއްކުންތައް އަމިއްލައަށް މި ލައިނަށް ދާނެ.</string>
     <string name="finance_budget_quarters_check">ކްއާޓަރުތަކަށް ބަހާލައިގެން ރޭވުން</string>
     <string name="finance_budget_quarters_help">ކޮންމެ ކްއާޓަރަކަށް ރޭވި އަދަދު. މިއީ އަހަރީ ރިޕޯޓުގެ "އަންނަ އަހަރުގެ ރޭވުންތައް" އަށް.</string>
     <string name="finance_quarter_1">ޖަނަވަރީން މާޗަށް</string>
@@ -2704,7 +2704,7 @@
         <item quantity="other">%d ވިއްކުން</item>
     </plurals>
     <string name="finance_line_worked">ހިސާބުކޮށް: ކިތައް، ކޮންމެ އެއްޗަކަށް، ކިތައް ފަހަރު</string>
-    <string name="finance_line_worked_help">ހުށަހެޅުމުގައި ލިޔާ ގޮތަށް، މިސާލަކަށް 15 ކޮޓަރި، ކޮންމެ އެއްޗަކަށް 500، 10 ދުވަހަށް.</string>
+    <string name="finance_line_worked_help">މިސާލަކަށް 15 ކޮޓަރި، ކޮންމެ އެއްޗަކަށް 500، 10 ދުވަހަށް.</string>
     <string name="finance_line_count">ކިތައް</string>
     <string name="finance_line_unit">ކޮން އެއްޗެއް</string>
     <string name="finance_line_times">ކިތައް ފަހަރު</string>
@@ -2713,7 +2713,7 @@
     <string name="finance_unit_other">އެހެން އެއްޗެއް (ލިޔުއްވާ)</string>
     <string name="finance_unit_own">%1$s: ތިޔަބޭފުޅާގެ ބަސް</string>
     <string name="finance_budget_passed">ފާސްކުރި އަދަދު</string>
-    <string name="finance_budget_passed_help">ބޯޑު ނުވަތަ ބައްދަލުވުމުން ފާސްކުރި އަދަދު. ލައިންތަކުން ދައްކަނީ އެ ބޭނުންކުރާ ގޮތް، އަދި އެއީ މަދުކޮށް ކުޑަ އަދަދަކަށް ވެދާނެ. ލައިންތަކުގެ ޖުމްލަ ބޭނުންކުރަން ހުސްކޮށް ބާއްވާ.</string>
+    <string name="finance_budget_passed_help">ބޯޑު ނުވަތަ ބައްދަލުވުމުން ފާސްކުރި ގޮތަށް. ހުސްނަމަ: ލައިންތަކުގެ ޖުމްލަ.</string>
     <string name="finance_lines_of_passed">ލައިންތަކުގައި ރާވާފައި: %1$s. ލައިނަކަށް ނުދެވި: %2$s.</string>
     <string name="finance_lines_over_passed">ލައިންތަކުގައި ރާވާފައި %1$s، މިއީ ފާސްކުރި %2$s އަށްވުރެ ގިނަ. ލައިނެއް ކުޑަކުރައްވާ، ނުވަތަ ފާސްކުރި އަދަދަށް ބަދަލެއް ލިޔުއްވާ.</string>
     <string name="finance_budget_not_given">ފާސްކޮށް ލައިނަކަށް ނުދެވި: %1$s</string>
@@ -2883,4 +2883,16 @@
     <string name="finance_kind_none">ބާވަތް ނުބުނެ</string>
     <string name="finance_spent_by_kind">ބާވަތުގެ ގޮތުން ހޭދަވި</string>
     <string name="finance_spent_by_label">ލޭބަލްގެ ގޮތުން ހޭދަވި</string>
+    <string name="settings_theme">އަލި ނުވަތަ އަނދިރި</string>
+    <string name="settings_theme_phone">ފޯނުގައިވާ ގޮތަށް</string>
+    <string name="settings_theme_light">އަލި</string>
+    <string name="settings_theme_dark">އަނދިރި</string>
+    <string name="finance_part_about">ބަޖެޓާ ބެހޭ</string>
+    <string name="finance_part_money">ފައިސާ އަދި ނިންމުން</string>
+    <string name="finance_part_lines">ލައިންތައް</string>
+    <string name="finance_part_done">ނިމިއްޖެ</string>
+    <string name="finance_part_passed_is">ފާސްކުރި: %1$s</string>
+    <string name="finance_part_amount_is">އަދަދު: %1$s</string>
+    <string name="finance_line_incomplete">ނުނިމޭ: އަދަދު ލިޔުއްވުމަށް ހުޅުއްވާ.</string>
+    <string name="finance_line_remove_this">މި ލައިން ނައްތާލާ</string>
 </resources>

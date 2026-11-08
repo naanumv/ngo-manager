@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import mv.mns.ngo.ui.Display
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 // One brand palette for every screen. All text colours keep at least 4.5:1 contrast with
 // their background (WCAG AA), in light and dark. Cards sit on a tinted page so they stand
@@ -80,7 +81,11 @@ private val DarkHighContrast = Dark.copy(
  * text size on top of the phone's (Display.textScale).
  */
 @Composable
-fun NgoTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun NgoTheme(dark: Boolean = when (Display.theme) {
+    Display.LIGHT -> false
+    Display.DARK -> true
+    else -> isSystemInDarkTheme()
+}, content: @Composable () -> Unit) {
     val colors = when {
         Display.highContrast && dark -> DarkHighContrast
         Display.highContrast -> LightHighContrast
@@ -90,5 +95,31 @@ fun NgoTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> U
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * Display.textScale)) {
         MaterialTheme(colorScheme = colors, content = content)
+    }
+}
+
+/**
+ * Colours that carry meaning (owner, 2026-11-08), always next to words saying the same, never alone: [good] for
+ * money that can be used or a plan with money left, [warn] for money held or something to look at. Each keeps at
+ * least 4.5:1 contrast with the page, in light, dark and high contrast.
+ */
+object Tones {
+    @Composable
+    private fun dark() = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+    @Composable
+    fun good(): Color = when {
+        Display.highContrast && dark() -> Color(0xFF9CF0B2)
+        Display.highContrast -> Color(0xFF0B4F22)
+        dark() -> Color(0xFF7DDC98)
+        else -> Color(0xFF1B6B35)
+    }
+
+    @Composable
+    fun warn(): Color = when {
+        Display.highContrast && dark() -> Color(0xFFFFD08A)
+        Display.highContrast -> Color(0xFF6B3A00)
+        dark() -> Color(0xFFFFB95C)
+        else -> Color(0xFF8A5100)
     }
 }

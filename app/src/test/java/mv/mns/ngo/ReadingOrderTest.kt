@@ -329,6 +329,15 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun aBudgetFormAsItsParts() = assertNoReadingGroups {
+        val b = mv.mns.ngo.data.Budget("b1", "Annual Camp 2026 with a long name that wraps", amount = 22_000_000, decision = "Hingaa committee 4, 2 May 2026: passed",
+            lines = listOf(mv.mns.ngo.data.BudgetLine("acc", "Accommodation", "@accommodation", count = 15, times = 10, each = 50000,
+                unit = mv.mns.ngo.data.BudgetLine.ROOMS, timesUnit = mv.mns.ngo.data.BudgetLine.DAYS)))
+        mv.mns.ngo.ui.finance.BudgetEditPage(b, mv.mns.ngo.data.FinanceSettings(), busy = false, notice = null, meetings = { emptyList() },
+            onSave = {}, onCancel = {})
+    }
+
+    @Test
     fun puttingPaymentsOnTheirLines() = assertNoReadingGroups {
         val b = mv.mns.ngo.data.Budget("b1", "Annual Camp", lines = listOf(mv.mns.ngo.data.BudgetLine("food", "Meals", "@meals"),
             mv.mns.ngo.data.BudgetLine("close", "Closing ceremony")))

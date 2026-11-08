@@ -228,6 +228,23 @@ class FinanceTest {
     }
 
     @Test
+    fun whoActedInTheBankIsReadWhenTheFileSaysIt() {
+        val table = listOf(
+            listOf("Date", "Contact", "Category", "Cash out", "Made by", "Approved by", "Signed by"),
+            listOf("05/01/2026", "Taxi", "Travel", "150", "Mohamed Ali Saeed", "Hussain Shareef, Abdulla Ziyau", ""),
+            listOf("06/01/2026", "Cafe", "Food", "300", "", "", "Hussain Shareef; Mariyam Shiuna"),
+            listOf("07/01/2026", "Shop", "Food", "90", "", "", ""))
+        val e = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu").ready.map { it.entry }
+        assertEquals(FinanceEntry.BANK_ONLINE, e[0].bankPaid)
+        assertEquals("Mohamed Ali Saeed", e[0].bankMadeBy)
+        assertEquals(listOf("Hussain Shareef", "Abdulla Ziyau"), e[0].bankApprovedBy)
+        assertEquals(FinanceEntry.BANK_CHEQUE, e[1].bankPaid)
+        assertEquals(listOf("Hussain Shareef", "Mariyam Shiuna"), e[1].bankSignedBy)
+        // Not given: nothing is guessed.
+        assertEquals("", e[2].bankPaid)
+    }
+
+    @Test
     fun aPaymentGoesToItsLineOnlyWhenThatIsClear() {
         val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Meals", "@meals"), BudgetLine("dinner", "Closing dinner", "@meals"),
             BudgetLine("travel", "Travel", "@travel")))

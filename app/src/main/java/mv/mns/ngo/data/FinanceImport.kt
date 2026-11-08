@@ -66,7 +66,8 @@ object FinanceImport {
     const val BUDGET_COLUMN = "Budget"
 
     /** What a column can be matched to on the page (the names it is read by). */
-    val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Label", "Reference", "Other account")
+    val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Label", "Reference", "Other account",
+        "Made by", "Approved by", "Signed by")
 
     private val DATE = listOf("date", "day")
     private val IN = listOf("cash in", "in", "credit", "money in", "received", "income")
@@ -77,6 +78,13 @@ object FinanceImport {
     private val REFERENCE = listOf("reference", "ref", "ref no", "reference number")
     private val MODE = listOf("mode", "payment mode", "method", "paid by", "how paid")
     private val BUDGET = listOf("budget", "event", "project", "event or project")
+    /**
+     * Who acted in the bank (owner, 2026-11-08), optional: in internet banking who made the transfer and who approved
+     * it, for a cheque who signed it. Several names are separated by commas.
+     */
+    private val MADE_BY = listOf("made by", "transferred by", "maker")
+    private val APPROVED_BY = listOf("approved by", "approver", "approvers")
+    private val SIGNED_BY = listOf("signed by", "signatories", "cheque signed by")
     /** What a row belongs to across budgets and years ("T-shirt fundraising"), next to its budget. */
     private val LABEL = listOf("label", "tag", "campaign")
     /** The organisation's other account in a transfer between its own accounts (its name or number). */
@@ -175,10 +183,14 @@ object FinanceImport {
         val mode = column(MODE)
         val budget = column(BUDGET)
         val labelAt = column(LABEL)
+        val madeByAt = column(MADE_BY)
+        val approvedByAt = column(APPROVED_BY)
+        val signedByAt = column(SIGNED_BY)
         val other = column(OTHER_ACCOUNT)
         val asked = MemberImport.byDependency(questions).map { it to column(listOf(it.label.trim().lowercase(Locale.ROOT))) }.filter { it.second >= 0 }
         // Columns read by nothing: listed, so the person matches them (never guessed) or leaves them out.
-        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + LABEL + NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
+        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + LABEL + MADE_BY + APPROVED_BY + SIGNED_BY +
+            NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
         val unknownColumns = table.getOrNull(start).orEmpty().map { it.trim() }
             .filter { it.isNotEmpty() && it.lowercase(Locale.ROOT) !in known && columns[it.lowercase(Locale.ROOT)] == null }
         val missing = listOfNotNull("Date".takeIf { date < 0 }, "Cash in / Cash out".takeIf { money < 0 && spent < 0 })
@@ -322,6 +334,18 @@ object FinanceImport {
                 lines = listOf(line0),
                 contact = contact, contactName = name, reference = cell(reference), note = text,
                 status = FinanceEntry.APPROVED, recordedBy = actor.email, recordedByName = actorName, imported = true)
+                .let { e ->
+                    // Who acted in the bank, when given: a maker or approvers mean internet banking, signers a cheque.
+                    fun names(at: Int) = cell(at).split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+                    val madeBy = cell(madeByAt)
+                    val approvedBy = names(approvedByAt)
+                    val signedBy = names(signedByAt)
+                    when {
+                        signedBy.isNotEmpty() -> e.copy(bankPaid = FinanceEntry.BANK_CHEQUE, bankSignedBy = signedBy)
+                        madeBy.isNotEmpty() || approvedBy.isNotEmpty() -> e.copy(bankPaid = FinanceEntry.BANK_ONLINE, bankMadeBy = madeBy, bankApprovedBy = approvedBy)
+                        else -> e
+                    }
+                }
             // Answers to the organisation's own questions, read like the member import reads its fields.
             val answers = mutableMapOf<String, Any>()
             var unreadable = false
