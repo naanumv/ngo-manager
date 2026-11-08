@@ -1472,6 +1472,12 @@ Working name "NGO Manager"; the final visible name is still open.
        Answered, not bugs: "Since you last looked: 1 rejected" stays on Home until "Your money entries" is opened (kept
        per phone, so it is never missed); "Closed" on a budget only stops it being offered for new payments (its
        report stays; untick to reopen).
+     Proposed (owner's question, 2026-11-08): "Imports done (undo one)" is hidden after 3 days (decided 2026-11-02), so
+       BVISM's imports of 2-3 Nov can no longer be undone, and "Clear test entries" for finance would also remove the
+       budgets. Proposed: before "Real use starts now", any import can be undone however old (the 3 days only in real
+       use). Re-importing a changed file never changes entries already in the books: a row is the same when account,
+       date, amount and remark match (transfers: both accounts, date, amount); same rows are left out, so a changed
+       budget, label, kind or contact is not applied; a changed remark, date or amount is imported as a new entry.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
