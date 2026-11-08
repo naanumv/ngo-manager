@@ -347,7 +347,8 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
         if (l.name.isBlank()) return null
         return if (l.workedOut) {
             val count = l.count.trim().toIntOrNull() ?: return null
-            val times = l.times.trim().ifBlank { "1" }.toIntOrNull() ?: return null
+            // Empty: bought once ("10 trips x 1,340"); kept as 0 so the working does not say "x 1 day".
+            val times = l.times.trim().ifBlank { "0" }.toIntOrNull() ?: return null
             val each = Money.parse(l.each) ?: return null
             BudgetLine(l.id, l.name.trim(), l.kind, 0, count, times, each, l.unit.trim(), l.timesUnit.trim())
         } else BudgetLine(l.id, l.name.trim(), l.kind, Money.parse(l.amount.ifBlank { "0" }) ?: return null)
@@ -433,7 +434,10 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                             TextInput(l.times, { changed(l.copy(times = it)) }, stringResource(R.string.finance_line_times), kind = InputKind.Number, enabled = !busy,
                                 help = stringResource(R.string.finance_line_times_help))
                         }
-                        UnitChoice(stringResource(R.string.finance_line_times_unit), BudgetLine.TIMES, l.timesUnit, !busy) { changed(l.copy(timesUnit = it)) }
+                        // Asked only once there is a number of times: an empty one means bought once.
+                        if (l.times.isNotBlank()) UnitChoice(stringResource(R.string.finance_line_times_unit), BudgetLine.TIMES, l.timesUnit, !busy) {
+                            changed(l.copy(timesUnit = it))
+                        }
                     }
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (l.workedOut) {
@@ -754,7 +758,7 @@ internal fun giverName(who: String): String = when {
 /** "(15 rooms x 10 days x 500.00)": how a worked-out line came to its amount. */
 @Composable
 internal fun lineWorking(l: BudgetLine): String =
-    "(" + listOf("${l.count} ${unitName(l.unit, l.count)}", "${l.times.coerceAtLeast(1)} ${unitName(l.timesUnit, l.times.coerceAtLeast(1))}",
+    "(" + listOfNotNull("${l.count} ${unitName(l.unit, l.count)}", if (l.times > 0) "${l.times} ${unitName(l.timesUnit, l.times)}" else null,
         Money.shown(l.each)).joinToString(" × ") + ")"
 
 /** A ready-made unit in the person's language (plural as needed); the organisation's own word as typed. */

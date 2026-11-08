@@ -1446,6 +1446,26 @@ Working name "NGO Manager"; the final visible name is still open.
          approver can remove an approved entry, with a history line). Clearing test entries already stops for good with
          "Real use starts now"; it clears only the ticked parts of that one organisation, never other organisations,
          People with access, positions, groups, set-ups or the history.
+     Fixed 2026-11-08 (owner's test of 126): a worked-out line with "How many times" empty read "x 1 day" and still
+       asked "Times of what"; now empty means bought once ("10 trips x 1,340.00") and "Times of what" is asked only
+       once a number of times is typed.
+     Noted (owner's test of 126, 2026-11-08), proposed, to agree before building (keep every screen simple):
+       - Finance home: each account shows only its Available balance; the account's own page keeps both balances.
+       - A budget's page: the summary (passed, spent, left), Change the budget, and spending by kind and by label at
+         the top, before the long list of lines and payments (as accounting apps open a budget).
+       - The budget form in sections, like Set up meetings: About (name, description, programme, dates), Money (amount
+         passed, decision, quarters), Lines (a list; each line opens its own page to add or change it).
+       - Look: colours that carry meaning, always with words too (Available green, held amber, over budget red); a
+         theme choice in Settings (as the phone, light, dark, high contrast); shorter help under fields (the rest behind
+         a "More about this" button), slightly more compact fields. TalkBack reading unchanged.
+       - Finance import: optional columns for who made, approved or signed a bank payment (internet banking, cheque),
+         read when the account asks for them; past rows may leave them empty.
+       - Finance's "Annual financial report" and the annual report's finance section both use the same year
+         statement; to agree whether Finance keeps its own (the treasurer's working view, any year, any time) or links
+         to the annual report's section instead.
+       Answered, not bugs: "Since you last looked: 1 rejected" stays on Home until "Your money entries" is opened (kept
+       per phone, so it is never missed); "Closed" on a budget only stops it being offered for new payments (its
+       report stays; untick to reopen).
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
