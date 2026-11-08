@@ -103,7 +103,7 @@ fun MembersSetupScreen(
         // The full name is fixed (every feature finds a member by it); only how repeats are handled is the organisation's choice.
         Section {
             CheckRow(stringResource(R.string.setup_name_check_title), stringResource(R.string.setup_name_check_description),
-                form.nameCheck, !busy, onNameCheck)
+                form.nameCheck, !busy, onChange = onNameCheck)
         }
         FieldRows(form, busy, focusField, onField, onMove)
         Button(onClick = { onField(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -204,7 +204,7 @@ fun MembersSetupScreen(
         SectionTitle(stringResource(R.string.import_heading))
         Section {
             CheckRow(stringResource(R.string.setup_import_title), stringResource(R.string.setup_import_description),
-                form.importOn, !busy, onImportOn)
+                form.importOn, !busy, onChange = onImportOn)
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_members))
