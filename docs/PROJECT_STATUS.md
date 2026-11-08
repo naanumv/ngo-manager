@@ -1524,6 +1524,15 @@ Working name "NGO Manager"; the final visible name is still open.
        - Import, a wrong name in the Budget column (owner, 2026-11-08): besides "Make it a budget" and "Keep as an event
          name", a third choice "It is budget ..." picks an existing budget, so a typing slip is corrected on the import
          page. (A budget's name can already be changed in its form, About; payments follow it, they are linked by id.)
+       - Importing past meetings (owner, 2026-11-08; proposed, not agreed yet): BVISM's old minutes are a Google
+         Sheet, one row per meeting (date, start, end, present, agenda and decisions each in one cell as "1: ... 2:
+         ..."). Proposal: "Import meetings" in a group, the same steps as the other imports (column names to copy, file
+         or pasted rows, Check, Import, undo). The check splits numbered agenda and decisions into separate items,
+         takes "proposed by (X) seconded by (Y)" out of a decision, matches names to members (unknown names kept as
+         written, for past committee members), and shows each meeting as it will read so it is confirmed or fixed
+         first. Imported meetings are held and approved, marked "recorded before the app", keep the original cell
+         text as recorded, send no notices or alerts, and read, report and link to budgets like any other meeting.
+         Live meetings are not touched (a separate write of the same meeting record; rules and tests).
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
