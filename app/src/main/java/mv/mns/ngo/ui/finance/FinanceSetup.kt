@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -63,7 +64,11 @@ internal fun FinanceSetupArea(
     contacts: List<mv.mns.ngo.data.Contact> = emptyList(),
     members: List<mv.mns.ngo.data.Contact> = emptyList(),
     /** The meetings shared with everyone, to choose the decision behind a bank role from. */
-    meetings: (@Composable () -> List<mv.mns.ngo.data.SharedMeeting>?)? = null
+    meetings: (@Composable () -> List<mv.mns.ngo.data.SharedMeeting>?)? = null,
+    /** Still trying the app (real use not started): an account with entries can be removed with them. */
+    trying: Boolean = false,
+    /** Removes an account (the set-up without it) and the ids of its entries removed with it. */
+    onRemoveAccount: ((FinanceSettings, FinanceAccount, List<String>) -> Unit)? = null
 ) {
     var part by rememberSaveable { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
@@ -75,13 +80,21 @@ internal fun FinanceSetupArea(
         when {
             open == NEW_ACCOUNT || open.startsWith(ACCOUNT) -> {
                 val existing = s.accounts.firstOrNull { ACCOUNT + it.id == open }
-                AccountEditPage(existing, s.accounts.filter { it.id != existing?.id }, used = all.any { it.account == existing?.id || it.toAccount == existing?.id },
+                val its = existing?.let { a -> all.filter { it.account == a.id || it.toAccount == a.id } }.orEmpty()
+                AccountEditPage(existing, s.accounts.filter { it.id != existing?.id }, used = its.isNotEmpty(),
                     busy, notice,
                     onSave = { a ->
                         onSave(s.copy(accounts = if (existing == null) s.accounts + a else s.accounts.map { if (it.id == a.id) a else it }), a.name)
                         backFrom = ACCOUNT + a.id; part = null
                     },
-                    onCancel = done)
+                    onCancel = done,
+                    entries = its.size,
+                    balance = existing?.let { mv.mns.ngo.data.FinanceMath.balance(it, all) } ?: 0L,
+                    trying = trying,
+                    onRemove = if (existing != null && onRemoveAccount != null && (its.isEmpty() || trying)) ({
+                        onRemoveAccount(s.copy(accounts = s.accounts.filter { it.id != existing.id }), existing, its.map { it.id })
+                        backFrom = NEW_ACCOUNT; part = null
+                    }) else null)
             }
             open == BANK -> BankRolesPage(s, busy, notice, questionFocus,
                 onHolder = { id, role -> questionFocus = id; part = BANK_HOLDER + role + ":" + id.orEmpty() },
@@ -223,9 +236,16 @@ private fun AccountEditPage(
     busy: Boolean,
     notice: Notice?,
     onSave: (FinanceAccount) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /** How many entries use it, and its balance: an account with money in it is closed only once that is moved out. */
+    entries: Int = 0,
+    balance: Long = 0,
+    trying: Boolean = false,
+    /** Offered when it has no entries, or while trying the app (then its entries go with it). */
+    onRemove: (() -> Unit)? = null
 ) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
+    var removing by remember { mutableStateOf(false) }
     var cash by rememberSaveable { mutableStateOf(existing?.cash ?: false) }
     var bank by rememberSaveable { mutableStateOf(existing?.bank.orEmpty()) }
     var number by rememberSaveable { mutableStateOf(existing?.number.orEmpty()) }
@@ -272,18 +292,47 @@ private fun AccountEditPage(
                     error = if (checked && heldValue == null) stringResource(R.string.finance_error_amount) else null)
             }
         }
+        // Closing keeps its history in past reports; its money is moved out first, as a bank closes an account at 0.
+        val stillHolds = existing != null && closed && !existing.closed && balance != 0L
         if (existing != null) {
             Section { CheckRow(stringResource(R.string.finance_account_closed_check), stringResource(R.string.finance_account_closed_help), closed, !busy) { closed = it } }
+            if (stillHolds) StatusText(stringResource(R.string.finance_account_close_move_first, "${Money.shown(balance)} $currency".trim()), isError = true,
+                Modifier.padding(horizontal = 4.dp))
         }
         if (used) StatusText(stringResource(R.string.finance_account_used), isError = false, Modifier.padding(horizontal = 4.dp))
         Button(onClick = {
             checked = true
-            if (nameError == null && openingValue != null && heldValue != null) {
+            if (nameError == null && openingValue != null && heldValue != null && !stillHolds) {
                 onSave(FinanceAccount(existing?.id ?: FinanceAccount.newId(), name.trim(), cash, if (cash) "" else bank.trim(), if (cash) "" else number.trim(),
                     currency, openingValue, openingDate, heldValue, closed))
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+        if (existing != null) {
+            SectionTitle(stringResource(R.string.finance_account_remove_heading))
+            // What removing means here, said before the button: no entries; with its entries while trying; else close it.
+            Text(when {
+                entries == 0 -> stringResource(R.string.finance_account_remove_empty)
+                trying -> pluralStringResource(R.plurals.finance_account_remove_trying, entries, entries)
+                else -> pluralStringResource(R.plurals.finance_account_remove_close, entries, entries)
+            }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+            if (onRemove != null) {
+                if (!removing) {
+                    OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(if (entries == 0) stringResource(R.string.finance_account_remove, existing.name)
+                            else pluralStringResource(R.plurals.finance_account_remove_with, entries, existing.name, entries))
+                    }
+                } else {
+                    StatusText(stringResource(R.string.finance_account_remove_sure, existing.name), isError = true, Modifier.padding(horizontal = 4.dp))
+                    Button(onClick = { removing = false; onRemove() }, enabled = !busy,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_account_remove_yes)) }
+                    OutlinedButton(onClick = { removing = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.finance_account_remove_keep))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -479,10 +528,12 @@ internal fun FinanceImportPage(
     // A budget being made from a name in the Budget column, and the names kept as event names.
     var making by remember { mutableStateOf<mv.mns.ngo.data.Budget?>(null) }
     var keptAsNames by remember { mutableStateOf(setOf<String>()) }
+    // Names that are an existing budget written differently: the name (lower case) -> that budget.
+    var budgetIs by remember { mutableStateOf(mapOf<String, String>()) }
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
-            members = members, accounts = s.accounts, columns = cols, whoIs = who, lineIs = lineIs, budgetRequired = s.budgetRequired, budgetFrom = s.budgetFrom)
+            members = members, accounts = s.accounts, columns = cols, whoIs = who, lineIs = lineIs, budgetRequired = s.budgetRequired, budgetFrom = s.budgetFrom, budgetIs = budgetIs)
     }
     val check = checked(matched, columnsMatched)
     making?.let { prefill ->
@@ -654,6 +705,14 @@ internal fun FinanceImportPage(
                                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                         Text(stringResource(R.string.finance_keep_event_name, name))
                                     }
+                                }
+                                // A typing slip: the name is one of the budgets already made, chosen here (never guessed).
+                                if (budgets.isNotEmpty()) {
+                                    DropDownChoice(stringResource(R.string.finance_import_budget_is, name),
+                                        listOf("" to stringResource(R.string.finance_import_budget_is_none)) +
+                                            budgets.sortedWith(compareByDescending<mv.mns.ngo.data.Budget> { it.year }.thenBy { it.name.lowercase() })
+                                                .map { it.id to listOf(it.name, it.year).filter { p -> p.isNotBlank() }.joinToString(", ") },
+                                        "", !busy) { chosen -> if (chosen.isNotEmpty()) budgetIs = budgetIs + (name.lowercase() to chosen) }
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }

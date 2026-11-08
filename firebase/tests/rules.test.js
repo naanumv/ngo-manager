@@ -1032,6 +1032,22 @@ describe("finance", () => {
       updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.setup"] }));
     await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/finance`), { accounts: [], ...stamp(member) }));
   });
+
+  it("those who set up finance remove an account with its entries only while trying the app", async () => {
+    await setUp(null);
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.setup"] });
+      await setDoc(doc(db, `organizations/${ORG}/finance/r1`), entry(treasurer, { account: "old" }));
+      await setDoc(doc(db, `organizations/${ORG}/receipts/r1`), { data: Bytes.fromUint8Array(new Uint8Array([1])), ...stamp(treasurer) });
+    });
+    // In real use (settings/live), an approved entry stays: the account is closed instead.
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/finance/r1`)));
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/receipts/r1`)));
+    await env.withSecurityRulesDisabled(async (c) => deleteDoc(doc(c.firestore(), `organizations/${ORG}/settings/live`)));
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/finance/r1`)));
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/receipts/r1`)));
+  });
 });
 
 describe("who may sign in", () => {

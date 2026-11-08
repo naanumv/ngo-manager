@@ -644,6 +644,8 @@ service cloud.firestore {
         // import): any other is cancelled instead (owner, 2026-11-08). The history says who removed it.
         allow delete: if (can(org, 'finance.record') && resource.data.status != 'approved')
           || (can(org, 'finance.approve') && (resource.data.status != 'approved' || resource.data.get('imported', false) == true || trying(org)))
+          // While trying the app, those who set up finance remove an account together with its entries (owner, 2026-11-08).
+          || (can(org, 'finance.setup') && trying(org))
           || clearingTests(org);
       }
       // Asking for money before spending it: a request to pay, an advance, or paying someone back.
@@ -719,7 +721,7 @@ service cloud.firestore {
         allow read: if can(org, 'finance.view');
         allow create, update: if stamped() && can(org, 'finance.record')
           && request.resource.data.data is bytes && request.resource.data.data.size() < 900000;
-        allow delete: if can(org, 'finance.record') || clearingTests(org);
+        allow delete: if can(org, 'finance.record') || (can(org, 'finance.setup') && trying(org)) || clearingTests(org);
       }
       // The annual report, one per year (its own format kept with it): read by those who see reports,
       // written by those who make them; never deleted (test ones cleared before real use).

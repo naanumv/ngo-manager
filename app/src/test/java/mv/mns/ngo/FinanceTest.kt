@@ -228,6 +228,23 @@ class FinanceTest {
     }
 
     @Test
+    fun aMistypedBudgetNameIsSaidToBeTheBudgetItMeans() {
+        val quran = Budget("q1", "Quran recording project", from = "2020-07-11", amount = 32_000_000)
+        val table = listOf(
+            listOf("Date", "Contact", "Category", "Cash in", "Cash out", "Budget"),
+            listOf("17/11/2025", "Sobah Studio", "Projects", "", "9000", "Quran recording"))
+        fun check(budgetIs: Map<String, String>) = mv.mns.ngo.data.FinanceImport.check(table, "main",
+            mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", budgets = listOf(quran), budgetIs = budgetIs)
+        // Not the budget's name: listed as not a budget yet, never guessed.
+        assertEquals(listOf("Quran recording"), check(emptyMap()).notBudgets.keys.toList())
+        assertEquals("", check(emptyMap()).ready.single().entry.lines.single().budget)
+        // Said on the page to be that budget: linked, and no longer listed.
+        val c = check(mapOf("quran recording" to "q1"))
+        assertEquals("q1", c.ready.single().entry.lines.single().budget)
+        assertTrue(c.notBudgets.isEmpty())
+    }
+
+    @Test
     fun whoActedInTheBankIsReadWhenTheFileSaysIt() {
         val table = listOf(
             listOf("Date", "Contact", "Category", "Cash out", "Made by", "Approved by", "Signed by"),

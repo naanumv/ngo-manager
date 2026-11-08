@@ -719,6 +719,8 @@ fun FinanceArea(
             BackHandler(enabled = !busy) { go(Place.Home) }
             FinanceSetupArea(s, all, busy, notice, contacts = contacts, members = members, meetings = sharedMeetings,
                 onSave = { after, change -> run(R.string.access_saved, { source.saveSettings(orgId, after, actor, change) }) {} },
+                trying = testing,
+                onRemoveAccount = { after, account, ids -> run(R.string.finance_account_removed, { source.removeAccount(orgId, after, account, ids, actor) }) {} },
                 onBack = { go(Place.Home) })
         }
     }

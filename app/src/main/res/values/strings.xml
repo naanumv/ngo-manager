@@ -2933,4 +2933,31 @@
     <string name="finance_cancel_entry_send">Cancel it</string>
     <string name="finance_cancelled_done">Cancelled. It will not count.</string>
     <string name="history_finance_cancelled">%1$s cancelled: %2$s.</string>
+    <string name="finance_import_budget_is">Or is %1$s a budget already made, written differently?</string>
+    <string name="finance_import_budget_is_none">Not one of them</string>
+    <string name="finance_account_close_move_first">Move its money out first: it still has %1$s. An account is closed once it holds nothing, as a bank closes one.</string>
+    <string name="finance_account_remove_heading">Removing this account</string>
+    <string name="finance_account_remove_empty">No entries use this account, so it can be removed.</string>
+    <string name="finance_account_remove">Remove %1$s</string>
+    <string name="finance_account_remove_sure">Remove %1$s for good? This cannot be undone.</string>
+    <string name="finance_account_remove_yes">Yes, remove it</string>
+    <string name="finance_account_remove_keep">Keep it</string>
+    <string name="finance_account_removed">Account removed.</string>
+    <string name="history_finance_account_removed">%1$s removed the account %2$s.</string>
+    <plurals name="finance_account_remove_trying">
+        <item quantity="one">This account has %1$d entry. Real use has not started yet, so it can be removed together with it.</item>
+        <item quantity="other">This account has %1$d entries. Real use has not started yet, so it can be removed together with them.</item>
+    </plurals>
+    <plurals name="finance_account_remove_close">
+        <item quantity="one">This account has %1$d entry, so it is not removed: its history stays in past reports. Close it instead with \"This account is closed\", once its money is moved out.</item>
+        <item quantity="other">This account has %1$d entries, so it is not removed: its history stays in past reports. Close it instead with \"This account is closed\", once its money is moved out.</item>
+    </plurals>
+    <plurals name="finance_account_remove_with">
+        <item quantity="one">Remove %1$s with its %2$d entry</item>
+        <item quantity="other">Remove %1$s with its %2$d entries</item>
+    </plurals>
+    <plurals name="history_with_entries">
+        <item quantity="one">(with %1$d entry)</item>
+        <item quantity="other">(with %1$d entries)</item>
+    </plurals>
 </resources>

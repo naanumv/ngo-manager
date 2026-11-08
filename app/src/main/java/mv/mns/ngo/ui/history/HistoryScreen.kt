@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -226,6 +227,8 @@ fun historySentence(entry: HistoryEntry): String {
             entry.details.firstOrNull()?.let { " " + stringResource(R.string.history_reason, it) }.orEmpty()
         "finance.rejected" -> stringResource(R.string.history_finance_rejected, who, about) +
             entry.details.firstOrNull()?.let { " " + stringResource(R.string.history_reason, it) }.orEmpty()
+        "finance.account.removed" -> stringResource(R.string.history_finance_account_removed, who, about) +
+            entry.details.firstOrNull()?.toIntOrNull()?.takeIf { it > 0 }?.let { " " + pluralStringResource(R.plurals.history_with_entries, it, it) }.orEmpty()
         "finance.cancelled" -> stringResource(R.string.history_finance_cancelled, who, about) +
             entry.details.firstOrNull()?.let { " " + stringResource(R.string.history_reason, it) }.orEmpty()
         "finance.removed" -> stringResource(R.string.history_finance_removed, who, about)

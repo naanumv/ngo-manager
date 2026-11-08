@@ -169,7 +169,12 @@ object FinanceImport {
          */
         budgetRequired: Boolean = false,
         /** The year the budget rule starts ("" every year with budgets). */
-        budgetFrom: String = ""
+        budgetFrom: String = "",
+        /**
+         * Names in the Budget column the person said are an existing budget (a typing slip, owner 2026-11-08):
+         * the name as written (lower case) -> that budget's id.
+         */
+        budgetIs: Map<String, String> = emptyMap()
     ): Check {
         // A matched column is read under the name it was matched to.
         fun lower(row: List<String>) = row.map { cell -> cell.trim().lowercase(Locale.ROOT).let { columns[it]?.lowercase(Locale.ROOT) ?: it } }
@@ -287,7 +292,8 @@ object FinanceImport {
             if (known == null && ownKind.isNotEmpty()) newCategories += cell(kind)
             val paidIn = if (cashAccount != null && cell(mode).lowercase(Locale.ROOT) == "cash") cashAccount else account
             val budgetName = cell(budget)
-            val linked = budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) && it.year == day.take(4) }
+            val linked = budgetIs[budgetName.lowercase(Locale.ROOT)]?.let { id -> budgets.firstOrNull { it.id == id } }
+                ?: budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) && it.year == day.take(4) }
                 ?: budgets.firstOrNull { it.name.equals(budgetName, ignoreCase = true) }
             if (linked == null && budgetName.isNotEmpty())
                 (notBudgets.entries.firstOrNull { it.key.equals(budgetName, ignoreCase = true) }?.value

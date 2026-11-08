@@ -1086,6 +1086,23 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /** Saves the finance set-up, said in the history. */
+    /**
+     * Removes [account] from the set-up ([after] is the set-up without it), and while trying the app also its
+     * [entryIds] with their receipts (owner, 2026-11-08): in small batches, then one history line. In real use an
+     * account with entries is closed instead, so its history stays in past reports.
+     */
+    suspend fun removeAccount(orgId: String, after: FinanceSettings, account: FinanceAccount, entryIds: List<String>, actor: Actor): ActionResult =
+        attempt(orgId, actor) {
+            entryIds.chunked(200).forEach { chunk ->
+                db.batch().apply { chunk.forEach { id -> delete(entries(orgId).document(id)); delete(receipts(orgId).document(id)) } }.commit().await()
+            }
+            db.batch()
+                .set(settingsDoc(orgId), writeSettings(after) + stamp(actor))
+                .set(history(orgId), historyEntry(actor, "member", "finance.account.removed", account.name, listOf(entryIds.size.toString())))
+                .commit().await()
+            ActionResult.Done
+        }
+
     suspend fun saveSettings(orgId: String, settings: FinanceSettings, actor: Actor, change: String): ActionResult = attempt(orgId, actor) {
         db.batch()
             .set(settingsDoc(orgId), writeSettings(settings) + stamp(actor))
