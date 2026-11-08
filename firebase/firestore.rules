@@ -374,13 +374,13 @@ service cloud.firestore {
           function notApprovingByRecording() {
             return request.resource.data.get('status', '') != 'approved'
               || (resource != null && resource.data.get('status', 'approved') == 'approved')
-              || groupAt(group).get('approval', '@most') == '@none'
-              || (resource == null && request.resource.data.get('imported', false) == true && importsMeetings());
+              || groupAt(group).get('approval', '@most') == '@none';
           }
           // Past meetings brought in from a file come approved as they were (owner, 2026-11-08): only those who
           // record the group's meetings and also manage the organisation bring them in, or undo an import.
+          // Checked on its own path (managing first, the cheaper test), so the rule stays within its limits.
           function importsMeetings() {
-            return meetingRoles().records && can(org, 'org.manage');
+            return can(org, 'org.manage') && member(org) && featureOn(org, 'meetings.record') && meetingRoles().records;
           }
           // One of those asked adds their own approval; the one that makes enough approves it.
           function approving() {
@@ -411,7 +411,9 @@ service cloud.firestore {
               && (r.records || (r.plans && request.resource.data.held == false
                     && (resource == null || resource.data.get('held', true) == false)));
           }
-          allow create: if stamped() && validMeeting() && notApprovingByRecording() && writes();
+          allow create: if stamped() && validMeeting()
+            && ((request.resource.data.get('imported', false) == true && importsMeetings())
+                || (notApprovingByRecording() && writes()));
           // Approving and asking for corrections first: they are cheap to rule out for a recording.
           allow update: if stamped()
             && (((approving() || askingCorrection()) && member(org) && featureOn(org, 'meetings.record') && inGroup(group))
