@@ -116,8 +116,9 @@ describe("clearing test entries before real use", () => {
       }
     });
     for (let start = 0; start < paths.length; start += 100) {
-      const batch = writeBatch(as(owner));
-      paths.slice(start, start + 100).forEach((p) => batch.delete(doc(as(owner), p)));
+      const db = as(owner);
+      const batch = writeBatch(db);
+      paths.slice(start, start + 100).forEach((p) => batch.delete(doc(db, p)));
       await assertSucceeds(batch.commit());
     }
   });
