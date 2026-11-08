@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui
 
+import mv.mns.ngo.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 
 // Shared building blocks, so every screen behaves the same for TalkBack and large text.
@@ -191,12 +193,16 @@ fun InfoRow(icon: ImageVector, text: String) {
  */
 @Composable
 fun CheckRow(title: String, description: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    // Said as its own state: when it changes, screen readers say only "Checked" or "Not checked" at once, instead of
+    // reading the whole row again first (owner, 2026-11-08). Still read with the row when moving onto it.
+    val state = stringResource(if (checked) R.string.state_checked else R.string.state_not_checked)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
+            .semantics { stateDescription = state }
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)

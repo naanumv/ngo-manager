@@ -2896,4 +2896,8 @@
     <string name="finance_part_amount_is">Amount: %1$s</string>
     <string name="finance_line_incomplete">Not finished: open it to fill in the amount.</string>
     <string name="finance_line_remove_this">Remove this line</string>
+    <string name="state_checked">Checked</string>
+    <string name="state_not_checked">Not checked</string>
+    <string name="tests_cleared_parts">Cleared: %1$s.</string>
+    <string name="tests_failed_part">%1$s could not be cleared.</string>
 </resources>

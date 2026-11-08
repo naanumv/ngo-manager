@@ -91,6 +91,37 @@ describe("clearing test entries before real use", () => {
     await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/settings/letterCounter`)));
   });
 
+  it("the owner clears a whole module in batches, as the app does (finance: entries, receipts, requests, budgets, contacts)", async () => {
+    await notLive();
+    const paths = [];
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      for (let i = 0; i < 260; i++) {
+        const p = `organizations/${ORG}/finance/e${i}`;
+        paths.push(p);
+        await setDoc(doc(db, p), { type: "out", date: "2026-06-23", account: "main", amount: 100, lines: [{ amount: 100 }], status: "approved",
+          imported: true, importId: "i1", recordedBy: "treasurer@bvism.mv", updatedBy: "seed", updatedAt: new Date() });
+      }
+      for (const [col, data] of [
+        ["receipts", { data: Bytes.fromUint8Array(new Uint8Array([1, 2, 3])) }],
+        ["requests", { kind: "request", by: "member@bvism.mv", status: "approved", amount: 100, lines: [], approvals: [] }],
+        ["budgets", { name: "Camp", lines: [] }],
+        ["contacts", { name: "Buruzu catering", importId: "i1" }],
+      ]) {
+        for (let i = 0; i < 40; i++) {
+          const p = `organizations/${ORG}/${col}/x${i}`;
+          paths.push(p);
+          await setDoc(doc(db, p), { ...data, updatedBy: "seed", updatedAt: new Date() });
+        }
+      }
+    });
+    for (let start = 0; start < paths.length; start += 100) {
+      const batch = writeBatch(as(owner));
+      paths.slice(start, start + 100).forEach((p) => batch.delete(doc(as(owner), p)));
+      await assertSucceeds(batch.commit());
+    }
+  });
+
   it("nobody but the owner clears them, and other settings are never removed", async () => {
     await notLive();
     await env.withSecurityRulesDisabled((c) =>

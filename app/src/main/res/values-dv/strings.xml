@@ -2895,4 +2895,8 @@
     <string name="finance_part_amount_is">އަދަދު: %1$s</string>
     <string name="finance_line_incomplete">ނުނިމޭ: އަދަދު ލިޔުއްވުމަށް ހުޅުއްވާ.</string>
     <string name="finance_line_remove_this">މި ލައިން ނައްތާލާ</string>
+    <string name="state_checked">ފާހަގަ ޖެހިފައި</string>
+    <string name="state_not_checked">ފާހަގަ ނުޖެހި</string>
+    <string name="tests_cleared_parts">ފޮހެލެވިއްޖެ: %1$s.</string>
+    <string name="tests_failed_part">%1$s ނުފޮހެވުނު.</string>
 </resources>

@@ -22,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
-import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Membership
@@ -43,7 +42,7 @@ internal fun ClearTestsScreen(membership: Membership, actor: Actor, onBusy: (Boo
     var counts by remember { mutableStateOf<Result<TestCounts>?>(null) }
     var reading by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<ActionResult?>(null) }
+    var result by remember { mutableStateOf<mv.mns.ngo.data.Cleared?>(null) }
     LaunchedEffect(reading) { counts = null; counts = source.counts(membership.orgId) }
     ClearTestsPage(counts, busy, result,
         onClear = { parts, live ->
@@ -65,17 +64,23 @@ internal fun ClearTestsScreen(membership: Membership, actor: Actor, onBusy: (Boo
  * gets one line. Ticking "Real use starts now" turns clearing off for good, in the database itself.
  */
 @Composable
-internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: ActionResult?,
+internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: mv.mns.ngo.data.Cleared?,
                             onClear: (Set<TestPart>, Boolean) -> Unit, onBack: () -> Unit) {
     var ticked by remember { mutableStateOf(emptySet<TestPart>()) }
     var live by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
     val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { PageHeading(stringResource(R.string.tests_heading)) }) {
+        // What happened, said at once (a live line): what was cleared, and the part it stopped at with the reason.
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
-            result is ActionResult.Problem -> StatusText(stringResource(result.message), isError = true, paragraph)
-            result == ActionResult.Done -> StatusText(stringResource(if (live) R.string.tests_cleared_live else R.string.tests_cleared), isError = false, paragraph)
+            result == null -> Unit
+            result.failedAt != null -> StatusText(listOfNotNull(
+                if (result.cleared.isEmpty()) null else stringResource(R.string.tests_cleared_parts, result.cleared.map { partName(it) }.joinToString(", ")),
+                stringResource(R.string.tests_failed_part, partName(result.failedAt)),
+                result.reason?.let { stringResource(it) }).joinToString(" "), isError = true, paragraph)
+            result.reason != null -> StatusText(stringResource(result.reason), isError = true, paragraph)
+            else -> StatusText(stringResource(if (live) R.string.tests_cleared_live else R.string.tests_cleared), isError = false, paragraph)
         }
         Text(stringResource(R.string.tests_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         val c = counts?.getOrNull()

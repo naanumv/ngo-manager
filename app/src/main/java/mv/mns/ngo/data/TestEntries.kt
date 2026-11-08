@@ -1,5 +1,6 @@
 package mv.mns.ngo.data
 
+import android.util.Log
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -93,25 +94,49 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
      * Removes [parts] for good, writes one history line ("Test entries cleared: members 12, activities 30"), and, when
      * [startRealUse], says real use has started from [today] (clearing is then refused for good).
      */
-    suspend fun clear(orgId: String, parts: Set<TestPart>, counts: TestCounts, startRealUse: Boolean, today: String, actor: Actor): ActionResult = try {
-        db.document("${org(orgId)}/accounts/${actor.email}").get(Source.SERVER).await()
+    suspend fun clear(orgId: String, parts: Set<TestPart>, counts: TestCounts, startRealUse: Boolean, today: String, actor: Actor): Cleared {
         val o = org(orgId)
-        val gone = parts.flatMap { refs(orgId, it) }
-        gone.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
-        db.batch().apply {
-            // Test letters gone: their numbers start again at 1.
-            if (TestPart.MEMBERS in parts) delete(db.document("$o/settings/letterCounter"))
-            if (TestPart.PAST_HOLDERS in parts) {
-                val holders = OfficeHoldersSource.read(db.document("$o/settings/officeHolders").get(Source.SERVER).await().data.orEmpty())
-                set(db.document("$o/settings/officeHolders"), OfficeHoldersSource.write(holders.copy(past = emptyList())) +
-                    mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+        val done = mutableSetOf<TestPart>()
+        // Part by part, in small batches, so a part that cannot be cleared is named and the others are not held up.
+        for (part in TestPart.entries.filter { it in parts }) {
+            try {
+                refs(orgId, part).chunked(BATCH).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
+                if (part == TestPart.MEMBERS) db.document("$o/settings/letterCounter").delete().await()
+                if (part == TestPart.PAST_HOLDERS) {
+                    val holders = OfficeHoldersSource.read(db.document("$o/settings/officeHolders").get(Source.SERVER).await().data.orEmpty())
+                    db.document("$o/settings/officeHolders").set(OfficeHoldersSource.write(holders.copy(past = emptyList())) +
+                        mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+                }
+                done += part
+            } catch (error: Exception) {
+                Log.w("TestEntries", "Clearing ${part.id} failed", error)
+                record(o, done, counts, false, today, actor, orgId)
+                return Cleared(done, part, messageForDatabaseError(error))
             }
-            set(db.collection("$o/auditLog").document(), historyEntry(actor, "member", "tests.cleared", counts.total(parts).toString(),
-                TestPart.entries.filter { it in parts }.map { "${it.id}:${counts.of(it)}" } + listOfNotNull("@live".takeIf { startRealUse })))
+        }
+        return try {
+            record(o, done, counts, startRealUse, today, actor, orgId)
+            Cleared(done, null, null)
+        } catch (error: Exception) {
+            Cleared(done, null, messageForDatabaseError(error))
+        }
+    }
+
+    /** The one history line for what was cleared, and real use started when asked. Nothing cleared and no start: nothing written. */
+    private suspend fun record(o: String, done: Set<TestPart>, counts: TestCounts, startRealUse: Boolean, today: String, actor: Actor, orgId: String) {
+        if (done.isEmpty() && !startRealUse) return
+        db.batch().apply {
+            set(db.collection("$o/auditLog").document(), historyEntry(actor, "member", "tests.cleared", counts.total(done).toString(),
+                TestPart.entries.filter { it in done }.map { "${it.id}:${counts.of(it)}" } + listOfNotNull("@live".takeIf { startRealUse })))
             if (startRealUse) set(liveDoc(orgId), mapOf("since" to today, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
         }.commit().await()
-        ActionResult.Done
-    } catch (error: Exception) {
-        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    private companion object {
+        /** Deletes per batch: small, so the database's checks per request stay well within its limits. */
+        const val BATCH = 100
     }
 }
+
+/** What clearing did: the parts [cleared]; the part it stopped at ([failedAt], null: none) and why ([reason], a message). */
+data class Cleared(val cleared: Set<TestPart>, val failedAt: TestPart?, val reason: Int?)
