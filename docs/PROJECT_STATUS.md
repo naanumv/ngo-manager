@@ -1478,6 +1478,17 @@ Working name "NGO Manager"; the final visible name is still open.
        use). Re-importing a changed file never changes entries already in the books: a row is the same when account,
        date, amount and remark match (transfers: both accounts, date, amount); same rows are left out, so a changed
        budget, label, kind or contact is not applied; a changed remark, date or amount is imported as a new entry.
+     Agreed in principle (owner, 2026-11-08), NOT to build until he says:
+       - Set up finance, "Undoing an import": allowed or not; for how long (3 days, a week, a month); before "Real use
+         starts now" any import can always be undone. Replaces the fixed 3 days.
+       - "Every payment belongs to a budget" stays a choice in Set up finance (many small NGOs keep no budgets), with
+         "from the year": years before it keep event names.
+       - "Make it a budget" in two places: (1) the import page, after the check and before importing: names in the
+         Budget column that are no budget yet are listed (with how many rows, their years); "Make it a budget" opens
+         the whole budget form with the name and dates filled in (amount passed, decision and lines added there), then
+         the rows link to it; "Keep as an event name" otherwise. (2) The Budgets page: an event name already in the
+         books has "Make it a budget", which then links its past payments to the new budget.
+       - With (1), an organisation can clear everything (budgets too) and import, making its budgets on the way.
      Working rule (owner, 2026-11-02): when he asks a question and a bug or improvement is noticed, note it
        here instead of building; build the collected notes when he asks.
      Later (owner, 2026-11-02): each organisation's own connections, set up in the app by its admins (see
