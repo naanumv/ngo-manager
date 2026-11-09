@@ -149,7 +149,9 @@ fun ActivityImportScreen(
                 fixing = null
                 runCheck(shownTable.mapIndexed { i, row -> if (i == fixLine - 1) cells else row }, fixed = fixLine)
             },
-            onCancel = { fixing = null; focusLine = fixLine }
+            onCancel = { fixing = null; focusLine = fixLine },
+            dateColumns = rowHeader.indices.filter { i -> rowHeader[i].trim().lowercase() in listOf("date", "day") ||
+                settings.form.inUse.any { it.type == mv.mns.ngo.data.FieldType.Date && it.label.trim().equals(rowHeader[i].trim(), ignoreCase = true) } }.toSet()
         ) {
             if (unclear.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.import_fix_who))

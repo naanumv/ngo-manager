@@ -170,7 +170,8 @@ fun ImportScreen(
                 fixing = null
                 runCheck(shownTable.mapIndexed { i, row -> if (i == fixLine - 1) cells else row }, fixed = fixLine)
             },
-            onCancel = { fixing = null; focusLine = fixLine }
+            onCancel = { fixing = null; focusLine = fixLine },
+            dateColumns = header.indices.filter { i -> form.inUse.any { it.type == mv.mns.ngo.data.FieldType.Date && it.label.trim().equals(header[i].trim(), ignoreCase = true) } }.toSet()
         ) {
             if (sameName) {
                 Section {

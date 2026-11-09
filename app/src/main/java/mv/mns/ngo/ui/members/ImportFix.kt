@@ -102,6 +102,12 @@ internal fun ColumnMatches(unused: List<String>, targets: List<String>, enabled:
     }
 }
 
+/** An Excel day count ("45704") as the date it is ("16/02/2025", read back the same way); anything else as written. */
+internal fun readableDate(cell: String): String =
+    if (Regex("^\\d{5}(\\.\\d+)?$").matches(cell.trim()))
+        mv.mns.ngo.data.MemberImport.date(cell)?.split('-')?.let { (y, m, d) -> "$d/$m/$y" } ?: cell
+    else cell
+
 /**
  * One row of the table as a small form: its problems at the top, then each column by name, typed
  * or chosen. Focus starts on the first column with a problem. [extra]: what only this kind of
@@ -116,10 +122,14 @@ internal fun RowFixPage(
     inputFor: (Int) -> FixInput,
     onSave: (List<String>) -> Unit,
     onCancel: () -> Unit,
+    /** Columns holding a date: an Excel file keeps a date as a day count (45704), shown here as the date it is. */
+    dateColumns: Set<Int> = emptySet(),
     extra: @Composable ColumnScope.() -> Unit = {}
 ) {
     BackHandler(onBack = onCancel)
-    val values = remember(line) { mutableStateListOf(*header.indices.map { cells.getOrNull(it).orEmpty() }.toTypedArray()) }
+    val values = remember(line) {
+        mutableStateListOf(*header.indices.map { i -> cells.getOrNull(i).orEmpty().let { if (i in dateColumns) readableDate(it) else it } }.toTypedArray())
+    }
     // The column a problem is about: problems name it first (a question's name or the column's).
     val troubled = problems.mapNotNull { p -> p.args.firstOrNull()?.let { name -> header.indexOfFirst { it.equals(name, ignoreCase = true) } } }
         .filter { it >= 0 }.toSet()

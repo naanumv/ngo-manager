@@ -228,6 +228,14 @@ class FinanceTest {
     }
 
     @Test
+    fun anExcelDayIsShownAsItsDateWhenFixingARow() {
+        // Excel keeps 16 Feb 2025 as 45704; the fix form shows the date, and it reads back as the same day.
+        assertEquals("16/02/2025", mv.mns.ngo.ui.members.readableDate("45704"))
+        assertEquals("2025-02-16", mv.mns.ngo.data.FinanceImport.date(mv.mns.ngo.ui.members.readableDate("45704")))
+        assertEquals("13 Feb 2025", mv.mns.ngo.ui.members.readableDate("13 Feb 2025"))
+    }
+
+    @Test
     fun aMistypedBudgetNameIsSaidToBeTheBudgetItMeans() {
         val quran = Budget("q1", "Quran recording project", from = "2020-07-11", amount = 32_000_000)
         val table = listOf(

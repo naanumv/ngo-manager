@@ -586,7 +586,8 @@ internal fun FinanceImportPage(
                 focusLine = check.problems.map { it.line }.distinct().firstOrNull { it > fixingRow }
                 fixing = null
             },
-            onCancel = { focusLine = fixingRow; fixing = null })
+            onCancel = { focusLine = fixingRow; fixing = null },
+            dateColumns = header.indices.filter { header[it].trim().lowercase() in listOf("date", "day") }.toSet())
         return
     }
     Page(top = { FinanceHeading(stringResource(R.string.finance_import)) }) {
