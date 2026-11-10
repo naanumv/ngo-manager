@@ -682,6 +682,30 @@ class FinanceTest {
     }
 
     @Test
+    fun aPaymentNamingABudgetNotMadeYetWaitsForIt_insteadOfAskingToBeFixed() {
+        // The owner made the AGM budget from the import page; the quiz is not a budget yet (owner, 2026-11-10).
+        val agm = Budget("b1", "AGM and election 2025", from = "2025-01-27", amount = 4_000_000)
+        val table = listOf(
+            listOf("Date", "Contact", "Category", "Cash in", "Cash out", "Budget"),
+            listOf("13/02/2025", "Maldivian", "Travel", "", "1358", "AGM and election 2025"),
+            listOf("05/04/2025", "Ali", "Prizes", "", "500", "Roadha quiz 1446"),
+            listOf("05/04/2025", "Ali", "Prizes", "", "600", ""))
+        fun check(kept: Set<String> = emptySet(), budgets: List<Budget> = listOf(agm)) = mv.mns.ngo.data.FinanceImport.check(table, "main",
+            mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", budgets = budgets, budgetRequired = true, keptAsNames = kept)
+        val c = check()
+        // Waiting, listed to be made a budget, and not a row to fix; a payment with no budget at all is still asked.
+        assertEquals(listOf(3), c.waitingForBudget)
+        assertEquals(listOf("Roadha quiz 1446"), c.notBudgets.keys.toList())
+        assertEquals(listOf(4), c.problems.map { it.line })
+        assertEquals(listOf(2), c.ready.map { it.line })
+        // Kept as an event name while every payment needs a budget: then asked which budget.
+        assertEquals(listOf(3, 4), check(kept = setOf("roadha quiz 1446")).problems.map { it.line })
+        // Once made, it comes in.
+        val quiz = Budget("b2", "Roadha quiz 1446", from = "2025-02-13", amount = 500_000)
+        assertEquals(listOf(2, 3), check(budgets = listOf(agm, quiz)).ready.map { it.line })
+    }
+
+    @Test
     fun onlyRecentImportsCanBeUndone_andAnImportKeepsItsTime() {
         val day = 24L * 60 * 60 * 1000
         val id = mv.mns.ngo.data.FinanceImports.newId(now = 10 * day)

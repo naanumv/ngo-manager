@@ -3047,4 +3047,8 @@
         <item quantity="one">This removes %1$d meeting brought in, for good.</item>
         <item quantity="other">This removes %1$d meetings brought in, for good.</item>
     </plurals>
+    <plurals name="finance_import_waiting_budget">
+        <item quantity="one">%1$d payment must belong to a budget not made yet. Make its name a budget here, or choose the budget it is; it comes in then.</item>
+        <item quantity="other">%1$d payments must belong to a budget not made yet. Make each name a budget here, or choose the budget it is; they come in then.</item>
+    </plurals>
 </resources>

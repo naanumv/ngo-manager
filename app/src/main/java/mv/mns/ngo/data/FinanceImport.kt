@@ -63,7 +63,12 @@ object FinanceImport {
          * Names in the Budget column that are no budget yet (owner, 2026-11-08), with the dates of their rows, in the
          * order first met: offered on the page as "Make it a budget" or kept as event names. Never made silently.
          */
-        val notBudgets: Map<String, List<String>> = emptyMap()
+        val notBudgets: Map<String, List<String>> = emptyMap(),
+        /**
+         * Payments that must belong to a budget and name one not made yet (owner, 2026-11-10): not a problem to fix row
+         * by row, but waiting until their name is made a budget, or said to be one, on the page; not imported till then.
+         */
+        val waitingForBudget: List<Int> = emptyList()
     )
 
     /** Column names problems point to when the file has no such column (the fix page adds it to the row). */
@@ -174,7 +179,9 @@ object FinanceImport {
          * Names in the Budget column the person said are an existing budget (a typing slip, owner 2026-11-08):
          * the name as written (lower case) -> that budget's id.
          */
-        budgetIs: Map<String, String> = emptyMap()
+        budgetIs: Map<String, String> = emptyMap(),
+        /** Names the person chose to keep as event names (lower case): with a budget required, such a payment needs one. */
+        keptAsNames: Set<String> = emptySet()
     ): Check {
         // A matched column is read under the name it was matched to.
         fun lower(row: List<String>) = row.map { cell -> cell.trim().lowercase(Locale.ROOT).let { columns[it]?.lowercase(Locale.ROOT) ?: it } }
@@ -214,6 +221,7 @@ object FinanceImport {
         val namesakes = linkedMapOf<Int, List<Contact>>()
         val whichLine = linkedMapOf<Int, String>()
         val notBudgets = linkedMapOf<String, MutableList<String>>()
+        val waiting = mutableListOf<Int>()
         val newCategories = linkedSetOf<String>()
         var skipped = start
         var opening: Pair<Long, String>? = null
@@ -304,7 +312,15 @@ object FinanceImport {
                 problems += ImportProblem(line, R.string.finance_import_problem_contact, listOf(columnName(who).ifBlank { CONTACT_COLUMN }))
                 return@forEachIndexed
             }
-            if (budgetRequired && type == FinanceEntry.OUT && linked == null && day.take(4) >= budgetFrom && budgets.any { it.year == day.take(4) }) {
+            // A year without any budget yet keeps its names as labels (as before); once it has one, every payment needs one.
+            val needsBudget = budgetRequired && type == FinanceEntry.OUT && linked == null && day.take(4) >= budgetFrom &&
+                budgets.any { it.year == day.take(4) }
+            // A name not made a budget yet waits for it (made on the page), instead of every row asking to be fixed.
+            if (needsBudget && budgetName.isNotEmpty() && budgetName.lowercase(Locale.ROOT) !in keptAsNames) {
+                waiting += line
+                return@forEachIndexed
+            }
+            if (needsBudget) {
                 problems += ImportProblem(line, R.string.finance_import_problem_budget, listOf(columnName(budget).ifBlank { BUDGET_COLUMN }, day.take(4), budgetName.ifBlank { "-" }))
                 return@forEachIndexed
             }
@@ -385,6 +401,6 @@ object FinanceImport {
             }
         }
         return Check(ready, problems, opening, emptyList(), duplicates, unclear.toList(), namesakes, skipped,
-            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start, whichLine, notBudgets)
+            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start, whichLine, notBudgets, waiting)
     }
 }

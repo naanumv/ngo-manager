@@ -533,7 +533,8 @@ internal fun FinanceImportPage(
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
-            members = members, accounts = s.accounts, columns = cols, whoIs = who, lineIs = lineIs, budgetRequired = s.budgetRequired, budgetFrom = s.budgetFrom, budgetIs = budgetIs)
+            members = members, accounts = s.accounts, columns = cols, whoIs = who, lineIs = lineIs, budgetRequired = s.budgetRequired, budgetFrom = s.budgetFrom, budgetIs = budgetIs,
+            keptAsNames = keptAsNames.map { it.lowercase() }.toSet())
     }
     val check = checked(matched, columnsMatched)
     making?.let { prefill ->
@@ -647,6 +648,45 @@ internal fun FinanceImportPage(
                 val outTotal = c.ready.filter { it.entry.type == FinanceEntry.OUT }.sumOf { it.entry.amount }
                 StatusText(stringResource(R.string.finance_import_ready, c.ready.size, "${Money.shown(inTotal)} $cur".trim(), "${Money.shown(outTotal)} $cur".trim()),
                     isError = false, paragraph)
+                // Names in the Budget column that are no budget yet: made a budget here, or kept as event names.
+                val notBudgets = c.notBudgets.filterKeys { it !in keptAsNames }
+                if (notBudgets.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.finance_import_not_budgets))
+                    Text(stringResource(if (budgetForm != null) R.string.finance_import_not_budgets_intro else R.string.finance_import_not_budgets_view),
+                        style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                    // Payments that must belong to a budget wait for theirs to be made; said so they are not missed.
+                    if (c.waitingForBudget.isNotEmpty()) StatusText(pluralStringResource(R.plurals.finance_import_waiting_budget,
+                        c.waitingForBudget.size, c.waitingForBudget.size), isError = true, paragraph)
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            notBudgets.forEach { (name, days) ->
+                                val years = days.map { it.take(4) }.distinct().sorted().joinToString(", ")
+                                Text(pluralStringResource(R.plurals.finance_import_not_budget_rows, days.size, name, days.size, years),
+                                    style = MaterialTheme.typography.bodyLarge)
+                                if (budgetForm != null) {
+                                    OutlinedButton(onClick = {
+                                        making = mv.mns.ngo.data.Budget(mv.mns.ngo.data.Budget.newId(), name, from = days.min(), to = days.max())
+                                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                        Text(stringResource(R.string.finance_make_budget_named, name))
+                                    }
+                                    TextButton(onClick = { keptAsNames = keptAsNames + name }, enabled = !busy,
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.finance_keep_event_name, name))
+                                    }
+                                }
+                                // A typing slip: the name is one of the budgets already made, chosen here (never guessed).
+                                if (budgets.isNotEmpty()) {
+                                    DropDownChoice(stringResource(R.string.finance_import_budget_is, name),
+                                        listOf("" to stringResource(R.string.finance_import_budget_is_none)) +
+                                            budgets.sortedWith(compareByDescending<mv.mns.ngo.data.Budget> { it.year }.thenBy { it.name.lowercase() })
+                                                .map { it.id to listOf(it.name, it.year).filter { p -> p.isNotBlank() }.joinToString(", ") },
+                                        "", !busy) { chosen -> if (chosen.isNotEmpty()) budgetIs = budgetIs + (name.lowercase() to chosen) }
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                        }
+                    }
+                }
                 // Each problem row with "Fix row N": fixed here, never by editing the file again.
                 if (c.problems.isNotEmpty()) {
                     StatusText(pluralStringResource(R.plurals.finance_import_problem_rows, c.problems.map { it.line }.distinct().size,
@@ -683,42 +723,6 @@ internal fun FinanceImportPage(
                         }
                     }
                     if (c.unclearNames.isNotEmpty()) StatusText(stringResource(R.string.finance_import_unclear, c.unclearNames.joinToString(", ")), isError = false, paragraph)
-                }
-                // Names in the Budget column that are no budget yet: made a budget here, or kept as event names.
-                val notBudgets = c.notBudgets.filterKeys { it !in keptAsNames }
-                if (notBudgets.isNotEmpty()) {
-                    SectionTitle(stringResource(R.string.finance_import_not_budgets))
-                    Text(stringResource(if (budgetForm != null) R.string.finance_import_not_budgets_intro else R.string.finance_import_not_budgets_view),
-                        style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
-                    Section {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            notBudgets.forEach { (name, days) ->
-                                val years = days.map { it.take(4) }.distinct().sorted().joinToString(", ")
-                                Text(pluralStringResource(R.plurals.finance_import_not_budget_rows, days.size, name, days.size, years),
-                                    style = MaterialTheme.typography.bodyLarge)
-                                if (budgetForm != null) {
-                                    OutlinedButton(onClick = {
-                                        making = mv.mns.ngo.data.Budget(mv.mns.ngo.data.Budget.newId(), name, from = days.min(), to = days.max())
-                                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                                        Text(stringResource(R.string.finance_make_budget_named, name))
-                                    }
-                                    TextButton(onClick = { keptAsNames = keptAsNames + name }, enabled = !busy,
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                        Text(stringResource(R.string.finance_keep_event_name, name))
-                                    }
-                                }
-                                // A typing slip: the name is one of the budgets already made, chosen here (never guessed).
-                                if (budgets.isNotEmpty()) {
-                                    DropDownChoice(stringResource(R.string.finance_import_budget_is, name),
-                                        listOf("" to stringResource(R.string.finance_import_budget_is_none)) +
-                                            budgets.sortedWith(compareByDescending<mv.mns.ngo.data.Budget> { it.year }.thenBy { it.name.lowercase() })
-                                                .map { it.id to listOf(it.name, it.year).filter { p -> p.isNotBlank() }.joinToString(", ") },
-                                        "", !busy) { chosen -> if (chosen.isNotEmpty()) budgetIs = budgetIs + (name.lowercase() to chosen) }
-                                }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            }
-                        }
-                    }
                 }
                 // Payments whose line is not clear from their kind: which line each goes to, asked row by row.
                 if (c.whichLine.isNotEmpty()) {
