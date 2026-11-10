@@ -65,6 +65,46 @@ class FinanceTest {
     }
 
     @Test
+    fun rowsOfOnePayment_sameDayPersonAndReference_areOneEntryInParts() {
+        // Owner, 2026-11-10: one transfer paid a Hifz class prize and an Arabic class prize; one bill paid a hall and a dinner.
+        val table = listOf(
+            listOf("Date", "Remark", "Contact", "Category", "Cash out", "Reference"),
+            listOf("02/02/2026", "Arabic class batch one, 1st place", "Hassan Ali", "Prizes and awards", "1500", "FT26033"),
+            listOf("02/02/2026", "Hifz class, 2nd place", "Hassan Ali", "Prizes and awards", "1000", "FT26033"),
+            listOf("02/02/2026", "Arabic class batch two, 1st place", "Ameeliya Zakariyyaa", "Prizes and awards", "1500", "FT26034"),
+            // Same reference, another person: not the same payment.
+            listOf("02/02/2026", "Hifz class, 1st place", "Saalima Ali", "Prizes and awards", "1500", "FT26033"),
+            // No reference: never joined.
+            listOf("02/02/2026", "Taxi", "Hassan Ali", "Travel", "100", ""),
+            listOf("02/02/2026", "Taxi back", "Hassan Ali", "Travel", "100", ""))
+        fun check(existing: List<FinanceEntry> = emptyList()) = mv.mns.ngo.data.FinanceImport.check(table, "main",
+            mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", existing = existing)
+        val c = check()
+        assertEquals(listOf(listOf(2, 3)), c.joined)
+        assertEquals(5, c.ready.size)
+        val prize = c.ready.first().entry
+        assertEquals(listOf(150_000L, 100_000L), prize.lines.map { it.amount })
+        assertEquals(250_000L, prize.amount)
+        assertEquals("Arabic class batch one, 1st place; Hifz class, 2nd place", prize.note)
+        // Imported again: the joined payment is already in the books, left out like any other.
+        val again = check(existing = listOf(prize.copy(id = "e1")))
+        assertEquals(listOf(2, 3), again.duplicates)
+        assertEquals(emptyList<List<Int>>(), again.joined)
+    }
+
+    @Test
+    fun aPartOfAPaymentWaitsWhileItsOtherPartNeedsFixing() {
+        val table = listOf(
+            listOf("Date", "Remark", "Contact", "Category", "Cash out", "Reference"),
+            listOf("02/02/2026", "Arabic class, 1st place", "Hassan Ali", "Prizes and awards", "1500", "FT26033"),
+            listOf("02/02/2026", "Hifz class, 2nd place", "Hassan Ali", "Prizes and awards", "", "FT26033"))
+        val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu")
+        assertEquals(emptyList<Any>(), c.ready)
+        assertEquals(listOf(2, 3), c.problems.map { it.line }.sorted())
+        assertEquals(listOf("3"), c.problems.first { it.line == 2 }.args)
+    }
+
+    @Test
     fun importTotals_countATransferByItsDirection() {
         // Owner, 2026-11-10: the main account's 2,000 and 360 moved to the donation account were read as money in.
         fun row(e: FinanceEntry) = mv.mns.ngo.data.FinanceImport.Row(2, e)

@@ -1524,6 +1524,12 @@ Working name "NGO Manager"; the final visible name is still open.
          register" registers the organisation with the requester as first owner in the same step (rules check
          the owner is the request's email); "Decline" needs a reason, which the requester reads, and they may
          send it again. Platform history: organisation.request.declined. Rules: orgRequests/{uid}.
+       - One payment in several rows (owner: one transfer for a Hifz and an Arabic class prize; one bill for a hall
+         and a dinner): rows of the same day, account, person and reference (never an empty one), money in or out,
+         are saved as one entry in parts, each part with its own amount, kind, budget and line; the remarks are put
+         together. The page says which rows were joined. A part whose other part still needs fixing waits with it
+         (never saved in pieces); imported again, the joined payment is a duplicate. In the app, one entry is split
+         by hand with "Split: add another line" (already there).
        - Setup for the owner (Firebase console): the "Password reset" email's words, so it reads as choosing a
          password; the password rule (at least 8 characters).
      FIXED 2026-11-10 (build 136, owner: main account file checked as "Money in 461,630.39, Money out 347,340.71"):

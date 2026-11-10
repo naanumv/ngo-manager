@@ -3119,4 +3119,9 @@
         <item quantity="one">Request to register (%d)</item>
         <item quantity="other">Requests to register (%d)</item>
     </plurals>
+    <plurals name="finance_import_joined">
+        <item quantity="one">%1$d payment written in several rows (same day, person and reference) is saved as one entry in parts: rows %2$s.</item>
+        <item quantity="other">%1$d payments written in several rows (same day, person and reference) are each saved as one entry in parts: rows %2$s.</item>
+    </plurals>
+    <string name="finance_import_problem_part">Part of the same payment as row %1$s (same day, person and reference). Fix row %1$s, and this row comes in with it.</string>
 </resources>

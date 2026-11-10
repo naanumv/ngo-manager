@@ -68,7 +68,13 @@ object FinanceImport {
          * Payments that must belong to a budget and name one not made yet (owner, 2026-11-10): not a problem to fix row
          * by row, but waiting until their name is made a budget, or said to be one, on the page; not imported till then.
          */
-        val waitingForBudget: List<Int> = emptyList()
+        val waitingForBudget: List<Int> = emptyList(),
+        /**
+         * One payment written as several rows (owner, 2026-11-10: one transfer for a Hifz and an Arabic class prize, or
+         * one bill for a camp and a dinner): rows of the same day, account, person and reference, each with its own
+         * amount, kind and budget, saved as one entry in parts, as the bank shows it. Each list: its row numbers.
+         */
+        val joined: List<List<Int>> = emptyList()
     )
 
     /** Column names problems point to when the file has no such column (the fix page adds it to the row). */
@@ -128,6 +134,26 @@ object FinanceImport {
             else -> moneyIn += e.amount
         }
         return moneyIn to moneyOut
+    }
+
+    /**
+     * Rows that are parts of one payment, joined (see [Check.joined]): money in or out (not transfers or refunds) with
+     * the same day, account, person and reference, the reference never empty, so rows are joined only when the file
+     * says they belong together. The first row's place and details are kept; the remarks are put together.
+     */
+    internal fun joinParts(rows: List<Row>): Pair<List<Row>, List<List<Int>>> {
+        fun key(e: FinanceEntry) = if (e.type !in listOf(FinanceEntry.IN, FinanceEntry.OUT) || e.reference.isBlank()) null
+            else listOf(e.type, e.account, e.date, e.contactName.trim().lowercase(Locale.ROOT), e.reference.trim().lowercase(Locale.ROOT))
+        val groups = rows.groupBy { key(it.entry) ?: it.line }.values.filter { it.size > 1 }
+        if (groups.isEmpty()) return rows to emptyList()
+        val first = groups.associateBy { it.first().line }
+        val later = groups.flatMap { it.drop(1) }.map { it.line }.toSet()
+        val result = rows.filter { it.line !in later }.map { r ->
+            val parts = first[r.line] ?: return@map r
+            r.copy(entry = r.entry.copy(lines = parts.flatMap { it.entry.lines },
+                note = parts.map { it.entry.note.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("; ")))
+        }
+        return result to groups.map { g -> g.map { it.line } }
     }
 
     /** A kind written as a word ("Prizes and awards", "Food"): the organisation's names first, then the usual words. */
@@ -420,7 +446,23 @@ object FinanceImport {
                 else -> ready += Row(line, withAnswers, member, newContact)
             }
         }
-        return Check(ready, problems, opening, emptyList(), duplicates, unclear.toList(), namesakes, skipped,
-            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start, whichLine, notBudgets, waiting)
+        // A part of a payment whose other part still needs fixing (or waits for its budget) waits with it, so a
+        // payment is never saved in pieces.
+        fun partKey(line: Int): String? = table.getOrNull(line - 1)?.let { cells ->
+            fun c(i: Int) = if (i >= 0) cells.getOrNull(i)?.trim()?.lowercase(Locale.ROOT).orEmpty() else ""
+            if (c(reference).isEmpty()) null else listOf(c(date), c(who), c(reference)).joinToString("|")
+        }
+        val unfinished = (problems.map { it.line } + waiting).mapNotNull { l -> partKey(l)?.let { it to l } }.toMap()
+        ready.filter { partKey(it.line) in unfinished }.forEach { r ->
+            problems += ImportProblem(r.line, R.string.finance_import_problem_part, listOf(unfinished.getValue(partKey(r.line)!!).toString()))
+            ready.remove(r)
+        }
+        val (payments, joined) = joinParts(ready)
+        // A payment imported before in parts is in the books as one entry: left out like any other.
+        val (again, fresh) = payments.partition { r -> r.line in joined.flatten() && same(r.entry) in inBooks }
+        again.forEach { r -> duplicates += joined.first { r.line in it } }
+        return Check(fresh, problems, opening, emptyList(), duplicates.sorted(), unclear.toList(), namesakes, skipped,
+            newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start, whichLine, notBudgets, waiting,
+            joined = joined - again.map { r -> joined.first { r.line in it } }.toSet())
     }
 }

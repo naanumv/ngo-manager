@@ -3,11 +3,11 @@ package mv.mns.ngo
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import mv.mns.ngo.data.OrgRequest
 import mv.mns.ngo.data.RegisteredOrganisation
 import mv.mns.ngo.ui.platform.OrgRequestsSection
@@ -28,7 +28,8 @@ class OrgRequestsTest {
 
     private val asked = OrgRequest("u1", "head@deaf.mv", "Deaf Society", "T/2012/01/01", "Aishath Ali", "7771234")
     private val calls = mutableListOf<String>()
-    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+    // The section sits on the platform page, which scrolls; here it is shown alone, so nothing to scroll.
+    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
 
     private fun showRequests(existing: List<RegisteredOrganisation> = emptyList()) = compose.setContent {
         NgoTheme {
@@ -42,8 +43,8 @@ class OrgRequestsTest {
     @Test
     fun theAdminSeesWhoAsksAndHowToReachThem_andApproves() {
         showRequests()
-        compose.onNodeWithText("From Aishath Ali, head@deaf.mv", substring = true).assertExists()
-        compose.onNodeWithText("Phone: 7771234", substring = true).assertExists()
+        // Read as one item: who asks, for which organisation, and how to reach them.
+        compose.onNode(hasContentDescription("Deaf Society. From Aishath Ali, head@deaf.mv. Phone: 7771234", substring = true)).assertExists()
         tap("Approve and register")
         assertEquals(listOf("approve:u1"), calls)
     }

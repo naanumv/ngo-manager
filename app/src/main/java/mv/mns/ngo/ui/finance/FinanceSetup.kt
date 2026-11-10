@@ -698,6 +698,8 @@ internal fun FinanceImportPage(
                 if (c.beforeStart.isNotEmpty()) StatusText(stringResource(R.string.finance_import_before_start, c.beforeStart.joinToString(", ")),
                     isError = true, paragraph)
                 if (c.duplicates.isNotEmpty()) StatusText(stringResource(R.string.finance_import_duplicates, c.duplicates.joinToString(", ")), isError = false, paragraph)
+                if (c.joined.isNotEmpty()) StatusText(pluralStringResource(R.plurals.finance_import_joined, c.joined.size, c.joined.size,
+                    c.joined.joinToString("; ") { rows -> rows.joinToString(", ") }), isError = false, paragraph)
                 // Names several people share: who each one is, chosen here before importing (as the activities import asks).
                 if (c.namesakes.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.finance_import_who_heading))
