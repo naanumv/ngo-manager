@@ -39,6 +39,35 @@ class ReceiptReadingTest {
     }
 
     @Test
+    fun aBmlReceipt_aRemarkOverSeveralLinesIsOneNote_andTheLogoAndFooterAreLeftOut() {
+        // As the phone read the owner's BML receipt (2026-11-10): the labels' column first, then the values; the
+        // sail logo read as "4"; the remark on four lines, the bank's name below it.
+        val receipt = listOf(
+            Line("Status", 57, 600, 160, 640), Line("Reference", 57, 740, 225, 780), Line("Transaction date", 57, 880, 337, 920),
+            Line("From", 57, 1020, 142, 1060), Line("To", 57, 1160, 95, 1200), Line("Amount", 57, 1300, 187, 1340),
+            Line("Remarks", 57, 1537, 202, 1577), Line("4", 415, 60, 555, 195), Line("Transfer BML", 372, 260, 596, 300),
+            Line("MVR 700.00", 270, 380, 700, 450), Line("SUCCESS", 702, 595, 912, 645), Line("BLAZ331897547693", 462, 735, 912, 785),
+            Line("10/11/2026 14:12", 530, 875, 912, 925), Line("7703700617001", 551, 1015, 912, 1065),
+            Line("7730000152737", 551, 1155, 912, 1205), Line("MVR 700.00", 646, 1295, 912, 1345),
+            Line("bvism awareness camp 3 ge", 312, 1440, 912, 1485), Line("Bank of Maldives", 331, 1940, 639, 1980),
+            Line("2 team nembaraku practise", 335, 1503, 912, 1548), Line("session ah aumah male", 419, 1566, 912, 1611),
+            Line("aumuge kharadhu", 528, 1629, 912, 1674))
+        val found = ReceiptReading.read(receipt)
+        val remark = "bvism awareness camp 3 ge 2 team nembaraku practise session ah aumah male aumuge kharadhu"
+        assertEquals(listOf(remark), found.remarks)
+        assertEquals(listOf("2026-11-10"), found.dates)
+        assertEquals(listOf(70_000L), found.amounts)
+        assertEquals(listOf("BLAZ331897547693"), found.references)
+        // Account numbers are not people.
+        assertTrue(found.to.isEmpty() && found.from.isEmpty())
+        // Read out as the receipt shows it: each label with its value, the bank's name last.
+        val text = ReceiptReading.readable(receipt)
+        assertEquals("Status: SUCCESS", text.first { it.startsWith("Status") })
+        assertEquals("Remarks: $remark", text.first { it.startsWith("Remarks") })
+        assertEquals("Bank of Maldives", text.last())
+    }
+
+    @Test
     fun twoAmountsAreBothOffered_andAccountNumbersAreNeverAmounts() {
         val found = ReceiptReading.read(listOf(Line("Amount MVR 1,500.00"), Line("Fee MVR 10.00"), Line("Savings MVR 7730000000017")))
         assertEquals(listOf(150_000L, 1_000L), found.amounts)

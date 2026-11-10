@@ -1535,6 +1535,15 @@ Branding is kept as organisation data, so both use the same code.
          name, a new contact when nobody has it, left to choose when several or a member; the amount only while
          the entry has one part. Nothing saved until the entry is saved. The whole text is listed line by line.
        - The receipt page: "Read the text on the receipt", for those who cannot see the photo.
+     FIXED 2026-11-10 (build 139, owner tested a BML receipt in build 138):
+       - Stuck on "What the receipt says": Fill and Back did nothing. Cause: the receipt part leaves the screen while
+         the preview shows, so it forgot it had already read the shared receipt, read it again on coming back and
+         reopened the preview. The form now keeps that it was read (once per form).
+       - Note "4", remarks missing: the BML receipt has a labels' column and a values' column; "Remarks" was not
+         paired with its four lines, and the next line read (the sail logo, read as "4") was taken. Now a value line
+         belongs to the nearest label on its left, and lines running on are joined (a footer further down is not).
+       - "Bank of Maldives" inside the remarks in the text listed: it was the engine's reading order; now it is
+         listed as the receipt shows it, each label with its value ("Remarks: ..."), other lines row by row.
      BUILT 2026-11-10 (build 137, owner: "the smartest and the secure professional way"): clearer sign-in.
        - Sign-in screen: Google, then email and password; "Create account" and "Forgot your password?" became one
          "First time with this email, or forgot your password? Get a link to choose one". The app makes the

@@ -95,6 +95,8 @@ internal fun EntryForm(
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     // What the receipt says, shown to confirm before it fills the form (owner, 2026-11-10).
     var readFound by remember { mutableStateOf<Pair<mv.mns.ngo.data.ReceiptReading.Found, List<String>>?>(null) }
+    // A shared receipt is read once, when the form opens; never again on coming back from the preview.
+    var autoReadDone by rememberSaveable { mutableStateOf(false) }
     var checked by remember { mutableStateOf(false) }
     // Moves between budget lines this payment asks for, to cover a part bigger than its line has left.
     var lineMoves by remember { mutableStateOf(start.lineMoves) }
@@ -398,7 +400,8 @@ internal fun EntryForm(
         if (type != FinanceEntry.TRANSFER) {
             SectionTitle(stringResource(R.string.finance_receipt))
             ReceiptPicker(start.receipt, receipt, !busy, onChange = { receipt = it },
-                onRead = { found, text -> readFound = found to text }, autoRead = startReceipt != null && start.id.isEmpty())
+                onRead = { found, text -> readFound = found to text },
+                autoRead = startReceipt != null && start.id.isEmpty() && !autoReadDone, onAutoRead = { autoReadDone = true })
         }
         // Said before saving, so nobody is surprised that it does not count yet.
         StatusText(if (over > 0) stringResource(R.string.finance_will_wait_over, "${Money.shown(over)} ${from?.currency.orEmpty()}".trim())

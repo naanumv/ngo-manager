@@ -56,11 +56,9 @@ object ReceiptReading {
     fun read(lines: List<Line>): Found {
         val clean = lines.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() }
         val byField = mutableMapOf<Field, MutableList<String>>()
-        val labelLines = mutableSetOf<Int>()
         clean.forEachIndexed { i, line ->
             val (field, rest) = labelOf(line.text) ?: return@forEachIndexed
-            labelLines += i
-            val value = rest.ifEmpty { valueBeside(clean, i)?.let { clean[it].text }.orEmpty() }
+            val value = rest.ifEmpty { valueLines(clean, i).joinToString(" ") { clean[it].text } }
             if (value.isNotEmpty()) byField.getOrPut(field) { mutableListOf() } += value
         }
         val all = clean.map { it.text }
@@ -98,15 +96,61 @@ object ReceiptReading {
         return null
     }
 
-    /** The value of the label at [i] when written apart: on the same row to its right, else the line just below it. */
-    private fun valueBeside(lines: List<Line>, i: Int): Int? {
+    /**
+     * The lines holding the value of the label at [i] when it is written apart (owner, 2026-11-10: on a BML receipt
+     * the labels are one column and the values another, and a remark runs over several lines). A line belongs to
+     * the label in the labels' column nearest to it, on its right; of those, the lines running on from the one
+     * nearest the label are kept, so a footer further down is not taken. Without places (a plain list), the line
+     * after the label.
+     */
+    private fun valueLines(lines: List<Line>, i: Int): List<Int> {
         val label = lines[i]
-        if (label.right > 0) {
-            lines.indices.filter { j -> j != i && labelOf(lines[j].text) == null && lines[j].left >= label.right - label.height &&
-                kotlin.math.abs(lines[j].middle - label.middle) <= label.height / 2 + 2 }
-                .minByOrNull { lines[it].left }?.let { return it }
+        if (label.right <= 0) return listOf(i + 1).filter { it < lines.size && labelOf(lines[it].text) == null }
+        val column = lines.filter { kotlin.math.abs(it.left - label.left) <= 2 * label.height }
+        val mine = lines.indices.filter { j ->
+            val l = lines[j]
+            j != i && l !in column && l.left >= label.right - label.height &&
+                column.minByOrNull { kotlin.math.abs(it.middle - l.middle) } === label
+        }.sortedBy { lines[it].top }
+        val seed = mine.minByOrNull { kotlin.math.abs(lines[it].middle - label.middle) } ?: return emptyList()
+        // Running on: no wider gap than one and a half lines between one line and the next.
+        fun near(a: Line, b: Line) = b.top - a.bottom <= a.height * 3 / 2
+        val at = mine.indexOf(seed)
+        var first = at
+        var last = at
+        while (first > 0 && near(lines[mine[first - 1]], lines[mine[first]])) first--
+        while (last < mine.size - 1 && near(lines[mine[last]], lines[mine[last + 1]])) last++
+        return mine.subList(first, last + 1)
+    }
+
+    /**
+     * The receipt's text as people see it, for reading out (owner, 2026-11-10: the engine's own order mixed the
+     * footer into the remarks): top to bottom, each label with its value ("Remarks: ..."), other lines row by row.
+     */
+    fun readable(lines: List<Line>): List<String> {
+        val clean = lines.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() }
+        if (clean.none { it.right > 0 }) return clean.map { it.text }
+        val used = mutableSetOf<Int>()
+        val items = mutableListOf<Pair<Int, String>>()
+        // The labels' column: where the labels the app knows are, so others there (Status) are labels too.
+        val known = clean.filter { labelOf(it.text)?.second?.isEmpty() == true && it.right > 0 }
+        val column = clean.indices.filter { j -> known.any { k -> kotlin.math.abs(k.left - clean[j].left) <= 2 * k.height } }.toSet()
+        for (i in column.sortedBy { clean[it].middle }) {
+            val value = valueLines(clean, i).filter { it !in used && it !in column }
+            used += i
+            used += value
+            items += clean[i].middle to (if (value.isEmpty()) clean[i].text else "${clean[i].text}: " + value.joinToString(" ") { clean[it].text })
         }
-        return (i + 1).takeIf { it < lines.size && labelOf(lines[it].text) == null }
+        // The rest, row by row (lines whose middles are within half a line of each other), left to right.
+        val rest = clean.indices.filter { it !in used }.sortedBy { clean[it].middle }
+        var row = mutableListOf<Int>()
+        fun flush() { if (row.isNotEmpty()) items += clean[row.first()].middle to row.sortedBy { clean[it].left }.joinToString(" ") { clean[it].text }; row = mutableListOf() }
+        for (j in rest) {
+            if (row.isNotEmpty() && kotlin.math.abs(clean[j].middle - clean[row.first()].middle) > clean[row.first()].height / 2) flush()
+            row += j
+        }
+        flush()
+        return items.sortedBy { it.first }.map { it.second }
     }
 
     /** A date in [text] in any usual way ("02/02/2026 17:05", "2 Feb 2026", "Feb 02, 2026", "2026-02-02"), stored form. */

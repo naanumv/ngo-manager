@@ -96,29 +96,31 @@ sealed interface ReceiptChange {
  */
 @Composable
 internal fun ReceiptPicker(hadOne: Boolean, change: ReceiptChange?, enabled: Boolean, onChange: (ReceiptChange?) -> Unit,
-                           onRead: ((ReceiptReading.Found, List<String>) -> Unit)? = null, autoRead: Boolean = false) {
+                           onRead: ((ReceiptReading.Found, List<String>) -> Unit)? = null, autoRead: Boolean = false,
+                           onAutoRead: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var working by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf(false) }
     var readProblem by remember { mutableStateOf<Int?>(null) }
-    var autoReadDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     fun readIt(bytes: ByteArray) {
         val done = onRead ?: return
         reading = true
         readProblem = null
         scope.launch {
             when (val result = ReceiptText.read(bytes)) {
-                is ReceiptText.Result.Read -> done(ReceiptReading.read(result.lines), result.lines.map { it.text })
+                is ReceiptText.Result.Read -> done(ReceiptReading.read(result.lines), ReceiptReading.readable(result.lines))
                 is ReceiptText.Result.Problem -> readProblem = result.message
             }
             reading = false
         }
     }
+    // Once per form (the form keeps that it was done: this part leaves the screen while the preview is shown, and
+    // reading again on coming back kept reopening the preview, owner, 2026-11-10).
     LaunchedEffect(Unit) {
         val bytes = (change as? ReceiptChange.New)?.bytes
-        if (autoRead && !autoReadDone && bytes != null) { autoReadDone = true; readIt(bytes) }
+        if (autoRead && bytes != null) { onAutoRead(); readIt(bytes) }
     }
     fun use(uri: Uri?) {
         if (uri == null) return
@@ -187,7 +189,7 @@ internal fun ReceiptPage(orgId: String, entryId: String, title: String, source: 
                         readProblem = null
                         scope.launch {
                             when (val result = ReceiptText.read(b)) {
-                                is ReceiptText.Result.Read -> text = result.lines.map { it.text }
+                                is ReceiptText.Result.Read -> text = ReceiptReading.readable(result.lines)
                                 is ReceiptText.Result.Problem -> readProblem = result.message
                             }
                             reading = false
