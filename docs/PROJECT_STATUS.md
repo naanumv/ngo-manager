@@ -1787,6 +1787,9 @@ Working name "NGO Manager"; the final visible name is still open.
        or a number; a held meeting says whether it was met), and follow-ups (what, who, by when,
        done), with the open ones listed at the top of the group's meetings.
      Still to come for meetings: sharing minutes as a document; reminders as notifications.
+     Idea (owner, 2026-11-10, to design later): in the annual report's plan for next year, suggestions rather
+       than a copy: activities held every year (Roadha quiz, classes, camp) offered with what they cost last
+       time, to choose from and adjust.
      Idea (owner, 2026-11-10, not agreed yet): while planning a meeting, a line under the time says who has
        something else then (another group's meeting, later a class), private where the planner may not see
        that group, never blocking; "Find a time that suits everyone" offers free times. Owner's answers:
