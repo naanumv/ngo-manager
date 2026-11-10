@@ -1787,6 +1787,10 @@ Working name "NGO Manager"; the final visible name is still open.
        or a number; a held meeting says whether it was met), and follow-ups (what, who, by when,
        done), with the open ones listed at the top of the group's meetings.
      Still to come for meetings: sharing minutes as a document; reminders as notifications.
+     Idea (owner, 2026-11-10, not agreed yet): while planning a meeting, a line under the time says who has
+       something else then (another group's meeting, later a class), private where the planner may not see
+       that group, never blocking; "Find a time that suits everyone" offers free times. Details to agree
+       first: names or counts, length of a meeting with no end time, whether trips count.
    Proposed (owner raised 2026-10-26, to agree): (1) refuse an unregistered Google account before
      it is signed in, with a lookup by email that cannot be listed; (2) the Google sign-in screen's
      app name, logo, privacy policy and terms links are set in Google Cloud (OAuth branding) with a
