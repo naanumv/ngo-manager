@@ -3123,4 +3123,20 @@
         <item quantity="other">އެއް ދުވަހު، އެއް މީހަކަށް، އެއް ރެފަރެންސްގައި ގިނަ ރޯތަކުގައި ލިޔެވިފައިވާ %1$d ފައިސާ ދެއްކުން، ކޮންމެ އެއްޗެއް ބައިތަކަކަށް ބެހިގެން އެއް އެންޓްރީއެއްގެ ގޮތުގައި ރައްކާކުރެވޭނެ: ރޯ %2$s.</item>
     </plurals>
     <string name="finance_import_problem_part">ރޯ %1$s ގެ ފައިސާ ދެއްކުމުގެ ބައެއް (އެއް ދުވަސް، އެއް މީހާ، އެއް ރެފަރެންސް). ރޯ %1$s ރަނގަޅުކުރައްވާ، މި ރޯ ވެސް އެއާއެކު ވަދެއްޖޭނެ.</string>
+    <string name="finance_read_button">ރަސީދުން ފޯމު ފުރާ</string>
+    <string name="finance_read_working">ރަސީދު ކިޔަނީ…</string>
+    <string name="finance_read_heading">ރަސީދުގައި ލިޔެވިފައިވާ ގޮތް</string>
+    <string name="finance_read_intro">ފޯމަށް ލާން ބޭނުންވާ އެއްޗެހި ފާހަގަކުރައްވާ. ފޯމުގައި ހުރިހާ އެއްޗެއް ބަދަލުކުރެވޭނެ، އަދި އެންޓްރީ ރައްކާ ނުކުރާހާ ހިނދަކު އެއްވެސް އެއްޗެއް ރައްކާއެއް ނުކުރެވޭނެ.</string>
+    <string name="finance_read_none_found">ފޯމަށް ބޭނުންވާ އެއްވެސް އެއްޗެއް މި ރަސީދުން ނުފެނުނު. ރަސީދުގެ ލިޔުން ތިރީގައި.</string>
+    <string name="finance_read_amount">އަދަދު</string>
+    <string name="finance_read_amount_parts">މި އެންޓްރީ ބަހާލެވިފައިވަނީ ގިނަ ބައިތަކަށް: ކޮންމެ ބައެއްގެ އަދަދު ފޯމުގައި ލިޔުއްވާ.</string>
+    <string name="finance_read_paid_to">ދެއްކީ</string>
+    <string name="finance_read_from">ލިބުނީ</string>
+    <string name="finance_read_which">ކޮން %1$s</string>
+    <string name="finance_read_fill">ފޯމު ފުރާ</string>
+    <string name="finance_read_all_text">ރަސީދުގައިވާ ހުރިހާ ލިޔުމެއް</string>
+    <string name="finance_read_text_button">ރަސީދުގައިވާ ލިޔުން ކިޔާ</string>
+    <string name="finance_read_nothing">މި ފޮޓޯގައި އެއްވެސް ލިޔުމެއް ނުކިޔެވުނު. ރަސީދުގެ ސާފު ސްކްރީންޝޮޓެއް އެންމެ ރަނގަޅަށް ކިޔެވޭ.</string>
+    <string name="finance_read_not_ready">ކިޔުމުގެ ޒަރީޢާ މި ފޯނުގައި އަދި ތައްޔާރުކުރަނީ. އިންޓަނެޓް ހުޅުވާލައިގެން، މިނެޓު ކޮޅަކުން އަލުން ބައްލަވާ.</string>
+    <string name="finance_read_failed">ރަސީދު ނުކިޔެވުނު. އަލުން ބައްލަވާ، ނުވަތަ ފޯމު އަމިއްލައަށް ފުރުއްވާ.</string>
 </resources>

@@ -1511,6 +1511,19 @@ Working name "NGO Manager"; the final visible name is still open.
          It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
          who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
          (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
+     BUILT 2026-11-10 (build 138, owner: "enter records within a few seconds"): reading receipts.
+       - Google's text recognition from Google Play services (play-services-mlkit-text-recognition; the model is
+         fetched by Play services at install, manifest com.google.mlkit.vision.DEPENDENCIES=ocr; a few hundred KB
+         instead of 4 MB built in). Read on the phone; English letters and digits (Thaana is not read).
+       - data/ReceiptReading.kt understands the text: labels as banks write them (BML, MIB, Fahipay), a label's
+         value on the same line, beside it (by place on the picture) or below; dates in every usual way; amounts
+         (account numbers never), currency, references (also FT... anywhere), who it was to or from, remarks.
+       - Entry form: a new receipt photo offers "Fill the form from the receipt"; a receipt shared into the app is
+         read at once. "What the receipt says": each value a tick box (ticks remembered per phone), a choice when
+         the receipt shows two; "Fill the form" fills only what is ticked; the person: the one contact of that
+         name, a new contact when nobody has it, left to choose when several or a member; the amount only while
+         the entry has one part. Nothing saved until the entry is saved. The whole text is listed line by line.
+       - The receipt page: "Read the text on the receipt", for those who cannot see the photo.
      BUILT 2026-11-10 (build 137, owner: "the smartest and the secure professional way"): clearer sign-in.
        - Sign-in screen: Google, then email and password; "Create account" and "Forgot your password?" became one
          "First time with this email, or forgot your password? Get a link to choose one". The app makes the

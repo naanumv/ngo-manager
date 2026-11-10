@@ -3124,4 +3124,20 @@
         <item quantity="other">%1$d payments written in several rows (same day, person and reference) are each saved as one entry in parts: rows %2$s.</item>
     </plurals>
     <string name="finance_import_problem_part">Part of the same payment as row %1$s (same day, person and reference). Fix row %1$s, and this row comes in with it.</string>
+    <string name="finance_read_button">Fill the form from the receipt</string>
+    <string name="finance_read_working">Reading the receipt…</string>
+    <string name="finance_read_heading">What the receipt says</string>
+    <string name="finance_read_intro">Tick what to put in the form. You can still change everything in the form, and nothing is saved until you save the entry.</string>
+    <string name="finance_read_none_found">Nothing the form needs was found on this receipt. Its text is below.</string>
+    <string name="finance_read_amount">Amount</string>
+    <string name="finance_read_amount_parts">This entry is in several parts: type each part\'s amount in the form.</string>
+    <string name="finance_read_paid_to">Paid to</string>
+    <string name="finance_read_from">Received from</string>
+    <string name="finance_read_which">Which %1$s</string>
+    <string name="finance_read_fill">Fill the form</string>
+    <string name="finance_read_all_text">All the text on the receipt</string>
+    <string name="finance_read_text_button">Read the text on the receipt</string>
+    <string name="finance_read_nothing">No text could be read on this picture. A clear screenshot of the receipt reads best.</string>
+    <string name="finance_read_not_ready">The reading tool is still being set up on this phone. Please try again in a few minutes, with the internet on.</string>
+    <string name="finance_read_failed">The receipt could not be read. Please try again, or fill the form yourself.</string>
 </resources>

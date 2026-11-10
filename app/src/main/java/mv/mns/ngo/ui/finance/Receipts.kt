@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,8 +31,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mv.mns.ngo.R
 import mv.mns.ngo.data.FinanceSource
+import mv.mns.ngo.data.ReceiptReading
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -87,14 +90,36 @@ sealed interface ReceiptChange {
 
 /**
  * The receipt part of an entry form: whether there is one, and buttons to take a photo of it,
- * choose one (a screenshot of the bank's transfer receipt, for example), or take it off.
+ * choose one (a screenshot of the bank's transfer receipt, for example), or take it off. A new photo can fill
+ * the form ([onRead], owner, 2026-11-10): its text is read on the phone and what it says is shown to confirm;
+ * [autoRead]: a receipt shared into the app is read at once, so recording takes seconds.
  */
 @Composable
-internal fun ReceiptPicker(hadOne: Boolean, change: ReceiptChange?, enabled: Boolean, onChange: (ReceiptChange?) -> Unit) {
+internal fun ReceiptPicker(hadOne: Boolean, change: ReceiptChange?, enabled: Boolean, onChange: (ReceiptChange?) -> Unit,
+                           onRead: ((ReceiptReading.Found, List<String>) -> Unit)? = null, autoRead: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var working by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(false) }
+    var readProblem by remember { mutableStateOf<Int?>(null) }
+    var autoReadDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    fun readIt(bytes: ByteArray) {
+        val done = onRead ?: return
+        reading = true
+        readProblem = null
+        scope.launch {
+            when (val result = ReceiptText.read(bytes)) {
+                is ReceiptText.Result.Read -> done(ReceiptReading.read(result.lines), result.lines.map { it.text })
+                is ReceiptText.Result.Problem -> readProblem = result.message
+            }
+            reading = false
+        }
+    }
+    LaunchedEffect(Unit) {
+        val bytes = (change as? ReceiptChange.New)?.bytes
+        if (autoRead && !autoReadDone && bytes != null) { autoReadDone = true; readIt(bytes) }
+    }
     fun use(uri: Uri?) {
         if (uri == null) return
         working = true
@@ -112,11 +137,18 @@ internal fun ReceiptPicker(hadOne: Boolean, change: ReceiptChange?, enabled: Boo
     Section {
         StatusText(stringResource(when {
             working -> R.string.finance_receipt_working
+            reading -> R.string.finance_read_working
             failed -> R.string.finance_receipt_failed
+            readProblem != null -> readProblem!!
             change is ReceiptChange.New -> R.string.finance_receipt_added
             has -> R.string.finance_receipt_kept
             else -> R.string.finance_receipt_none
-        }), isError = failed, Modifier.padding(16.dp))
+        }), isError = failed || readProblem != null, Modifier.padding(16.dp))
+        val newPhoto = (change as? ReceiptChange.New)?.bytes
+        if (onRead != null && newPhoto != null) {
+            Button(onClick = { readIt(newPhoto) }, enabled = enabled && !working && !reading,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp)) { Text(stringResource(R.string.finance_read_button)) }
+        }
         OutlinedButton(onClick = { runCatching { take.launch(ReceiptImage.uriOf(context, cameraFile)) } }, enabled = enabled && !working,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp)) { Text(stringResource(R.string.finance_receipt_take)) }
         OutlinedButton(onClick = { choose.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = enabled && !working,
@@ -134,6 +166,11 @@ internal fun ReceiptPage(orgId: String, entryId: String, title: String, source: 
     val context = LocalContext.current
     var bytes by remember { mutableStateOf<ByteArray?>(null) }
     var failed by remember { mutableStateOf(false) }
+    // The receipt's own words, read on the phone, so a blind person hears what the photo says (owner, 2026-11-10).
+    var text by remember { mutableStateOf<List<String>?>(null) }
+    var reading by remember { mutableStateOf(false) }
+    var readProblem by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(entryId) { source.receipt(orgId, entryId).fold({ bytes = it }, { failed = true }) }
     Page(top = { FinanceHeading(stringResource(R.string.finance_receipt)) }) {
         StatusText(title, isError = false, Modifier.padding(horizontal = 4.dp))
@@ -144,6 +181,30 @@ internal fun ReceiptPage(orgId: String, entryId: String, title: String, source: 
             else -> {
                 val image = remember(b) { BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }
                 image?.let { Image(it, contentDescription = stringResource(R.string.finance_receipt_photo), modifier = Modifier.fillMaxWidth()) }
+                if (text == null) {
+                    OutlinedButton(onClick = {
+                        reading = true
+                        readProblem = null
+                        scope.launch {
+                            when (val result = ReceiptText.read(b)) {
+                                is ReceiptText.Result.Read -> text = result.lines.map { it.text }
+                                is ReceiptText.Result.Problem -> readProblem = result.message
+                            }
+                            reading = false
+                        }
+                    }, enabled = !reading, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_read_text_button)) }
+                }
+                when {
+                    reading -> StatusText(stringResource(R.string.finance_read_working), isError = false, Modifier.padding(horizontal = 4.dp))
+                    readProblem != null -> StatusText(stringResource(readProblem!!), isError = true, Modifier.padding(horizontal = 4.dp))
+                }
+                text?.let { lines ->
+                    SectionTitle(stringResource(R.string.finance_read_all_text))
+                    // One line each, so a screen reader can go through the receipt line by line.
+                    Section { androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
+                        lines.forEach { Text(it, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge) }
+                    } }
+                }
                 OutlinedButton(onClick = {
                     runCatching {
                         val file = File(File(context.cacheDir, "shared").apply { mkdirs() }, "receipt-$entryId.jpg").apply { writeBytes(b) }

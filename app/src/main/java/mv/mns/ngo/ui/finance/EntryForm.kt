@@ -93,6 +93,8 @@ internal fun EntryForm(
         LineDraft(Money.typed(it.amount), it.kind, it.purpose, it.budget, it.budgetLine, it.label)
     }) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    // What the receipt says, shown to confirm before it fills the form (owner, 2026-11-10).
+    var readFound by remember { mutableStateOf<Pair<mv.mns.ngo.data.ReceiptReading.Found, List<String>>?>(null) }
     var checked by remember { mutableStateOf(false) }
     // Moves between budget lines this payment asks for, to cover a part bigger than its line has left.
     var lineMoves by remember { mutableStateOf(start.lineMoves) }
@@ -141,6 +143,28 @@ internal fun EntryForm(
                 onCancel = { picking = null })
             return
         }
+    }
+    readFound?.let { (found, text) ->
+        BackHandler { readFound = null }
+        ReceiptFillPage(found, text, moneyOut = type != FinanceEntry.IN, oneAmount = lines.size == 1,
+            onFill = { fill ->
+                fill.date?.let { date = it }
+                fill.reference?.let { reference = it }
+                fill.remark?.let { note = it }
+                fill.amount?.let { a -> lines = lines.mapIndexed { i, l -> if (i == 0) l.copy(amount = Money.typed(a)) else l } }
+                fill.person?.let { name ->
+                    // The contact when exactly one has that name; nobody of that name becomes a new contact the form
+                    // shows (and the person can change). Several, or a member of the register: left to choose, never guessed.
+                    fun named(list: List<Contact>) = list.filter { it.name.trim().equals(name.trim(), ignoreCase = true) }
+                    val sameContacts = named(contacts)
+                    val sameMembers = named(members)
+                    if (sameContacts.size == 1 && sameMembers.isEmpty()) { contactId = sameContacts.single().id; newContact = null }
+                    else if (sameContacts.isEmpty() && sameMembers.isEmpty()) { newContact = Contact(newContactId(), name); contactId = "" }
+                }
+                readFound = null
+            },
+            onCancel = { readFound = null })
+        return
     }
     // Choosing who, or the event or project, or a long list of choices, on a page of its own.
     picking?.takeIf { it.startsWith(PICK_FIELD) }?.let { form.field(it.removePrefix(PICK_FIELD)) }?.let { field ->
@@ -373,7 +397,8 @@ internal fun EntryForm(
         // A transfer between the organisation's own accounts needs no receipt.
         if (type != FinanceEntry.TRANSFER) {
             SectionTitle(stringResource(R.string.finance_receipt))
-            ReceiptPicker(start.receipt, receipt, !busy) { receipt = it }
+            ReceiptPicker(start.receipt, receipt, !busy, onChange = { receipt = it },
+                onRead = { found, text -> readFound = found to text }, autoRead = startReceipt != null && start.id.isEmpty())
         }
         // Said before saving, so nobody is surprised that it does not count yet.
         StatusText(if (over > 0) stringResource(R.string.finance_will_wait_over, "${Money.shown(over)} ${from?.currency.orEmpty()}".trim())

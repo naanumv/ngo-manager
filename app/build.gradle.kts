@@ -92,6 +92,9 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-messaging")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    // Reading receipts on the phone (owner, 2026-11-10): Google's text recognition from Google Play services, so the
+    // app grows by a few hundred KB instead of the 4 MB of a built-in model; it works offline once on the phone.
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     // Google's current way to sign in with a Google account (the account picker sheet).
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")

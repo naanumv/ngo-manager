@@ -45,6 +45,10 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="important" />
+        <!-- Google Play services fetches the receipt-reading model when the app is installed, not at the first receipt. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr" />
 
         <!-- Shares an export (Excel or CSV) with another app, such as WhatsApp or email, without any
              storage permission: the other app may read just that file. -->
