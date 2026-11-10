@@ -1506,6 +1506,10 @@ Working name "NGO Manager"; the final visible name is still open.
          It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
          who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
          (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
+     CHANGED 2026-11-10 (build 135, owner: "no need of different sections"): one Finance "Import" page with "What to
+       import": Entries (the default) or Budgets. Both follow the same "Allow importing" switch; Budgets is offered to
+       those who manage budgets, Entries to those who record money once there is an account (someone with only one of
+       these sees no choice). The separate "Import budgets from a file" on the Budgets page is removed.
      BUILT 2026-11-10 (build 134, owner agreed: "I don't have to create the budgets myself"): Budgets, "Import budgets
        from a file" (BudgetsImport): one row per budget (Budget, For Event/Year, From, To, Amount passed, Passed by,
        Description, Jan-Mar..Oct-Dec), a line on its own row (the budget's name again or empty under it; Line, Kind, Line
