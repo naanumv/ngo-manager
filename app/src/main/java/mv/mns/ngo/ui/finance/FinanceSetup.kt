@@ -710,7 +710,7 @@ internal fun FinanceImportPage(
                             c.namesakes.forEach { (line, people) ->
                                 val key = line
                                 // The whole row first, so it is clear which entry this is.
-                                val row = c.ready.firstOrNull { it.line == line }?.entry
+                                val row = c.row(line)
                                 val name = row?.contactName.orEmpty()
                                 if (row != null) Text(stringResource(R.string.finance_import_who_row, line, mv.mns.ngo.ui.Dates.shown(row.date),
                                     "${Money.shown(row.amount)} ${a?.currency.orEmpty()}".trim(), row.note.ifBlank { "-" }),
@@ -736,7 +736,7 @@ internal fun FinanceImportPage(
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             c.whichLine.forEach { (line, budgetId) ->
                                 val b = budgets.firstOrNull { it.id == budgetId } ?: return@forEach
-                                val row = c.ready.firstOrNull { it.line == line }?.entry
+                                val row = c.row(line)
                                 if (row != null) Text(stringResource(R.string.finance_import_who_row, line, mv.mns.ngo.ui.Dates.shown(row.date),
                                     "${Money.shown(row.amount)} ${a?.currency.orEmpty()}".trim(), row.note.ifBlank { "-" }),
                                     style = MaterialTheme.typography.bodyLarge)

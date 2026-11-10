@@ -86,6 +86,9 @@ class FinanceTest {
         assertEquals(listOf(150_000L, 100_000L), prize.lines.map { it.amount })
         assertEquals(250_000L, prize.amount)
         assertEquals("Arabic class batch one, 1st place; Hifz class, 2nd place", prize.note)
+        // Each part can still be named in a question about it (its own date, amount and remark).
+        assertEquals(100_000L, c.row(3)?.amount)
+        assertEquals("Hifz class, 2nd place", c.row(3)?.note)
         // Imported again: the joined payment is already in the books, left out like any other.
         val again = check(existing = listOf(prize.copy(id = "e1")))
         assertEquals(listOf(2, 3), again.duplicates)
@@ -644,6 +647,17 @@ class FinanceTest {
         assertEquals(setOf("a1", "r1"), m.decided.map { it.id }.toSet())
         assertEquals(listOf("w1"), m.waiting.map { it.id })
         assertTrue(mv.mns.ngo.data.MyMoney.of(emptyList(), emptyList(), 0).isEmpty)
+    }
+
+    @Test
+    fun aJoinedPaymentAsksWhoOnce_onItsFirstRow() {
+        // Owner, 2026-11-11: the second part's "Who is it?" showed no name, date or amount.
+        val table = listOf(listOf("Date", "Contact", "Cash out", "Reference", "Remark"),
+            listOf("05/04/2025", "Aminath Ali", "500", "One transfer", "Hifz 3rd"), listOf("05/04/2025", "Aminath Ali", "500", "One transfer", "Arabic 3rd"))
+        val members = listOf(Contact("p1", "Aminath Ali", "Hithadhoo", member = "p1"), Contact("p2", "Aminath Ali", "Gan", member = "p2"))
+        val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", members = members)
+        assertEquals(listOf(listOf(2, 3)), c.joined)
+        assertEquals(setOf(2), c.namesakes.keys)
     }
 
     @Test

@@ -74,8 +74,16 @@ object FinanceImport {
          * one bill for a camp and a dinner): rows of the same day, account, person and reference, each with its own
          * amount, kind and budget, saved as one entry in parts, as the bank shows it. Each list: its row numbers.
          */
-        val joined: List<List<Int>> = emptyList()
-    )
+        val joined: List<List<Int>> = emptyList(),
+        /**
+         * Each row of a joined payment as it was on its own, so a question about one part ("Which line?") can say
+         * which part it is (owner, 2026-11-10: the second part's question showed no date or amount).
+         */
+        val parts: Map<Int, FinanceEntry> = emptyMap()
+    ) {
+        /** Row [line] as written: its entry, or its part of a joined payment. */
+        fun row(line: Int): FinanceEntry? = ready.firstOrNull { it.line == line }?.entry ?: parts[line]
+    }
 
     /** Column names problems point to when the file has no such column (the fix page adds it to the row). */
     const val CONTACT_COLUMN = "Contact"
@@ -458,11 +466,14 @@ object FinanceImport {
             ready.remove(r)
         }
         val (payments, joined) = joinParts(ready)
+        val parts = ready.filter { r -> joined.any { r.line in it } }.associate { it.line to it.entry }
+        // The person of a joined payment is asked once, on its first row: the others are the same person.
+        val laterParts = joined.flatMap { it.drop(1) }.toSet()
         // A payment imported before in parts is in the books as one entry: left out like any other.
         val (again, fresh) = payments.partition { r -> r.line in joined.flatten() && same(r.entry) in inBooks }
         again.forEach { r -> duplicates += joined.first { r.line in it } }
-        return Check(fresh, problems, opening, emptyList(), duplicates.sorted(), unclear.toList(), namesakes, skipped,
+        return Check(fresh, problems, opening, emptyList(), duplicates.sorted(), unclear.toList(), namesakes.filterKeys { it !in laterParts }, skipped,
             newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start, whichLine, notBudgets, waiting,
-            joined = joined - again.map { r -> joined.first { r.line in it } }.toSet())
+            joined = joined - again.map { r -> joined.first { r.line in it } }.toSet(), parts = parts)
     }
 }

@@ -1554,6 +1554,10 @@ Branding is kept as organisation data, so both use the same code.
          whole only (never after a comma or inside a date), and a minus (money out) is ignored for the amount.
        - The value labelled "Reference" is offered before a "Transaction ID"; a piece of a longer reference is not
          offered twice; "Post date" is a date label.
+     FIXED 2026-11-11 (build 142, owner importing the main account file): a joined payment asked "Who is it?" for its
+       second part too, with no name, date or amount ("Row 29: is"). The person is asked once, on the first row (the
+       parts are the same person); a question about a part ("Which line?") names that part's own date, amount and
+       remark (Check.parts, Check.row).
      BUILT 2026-11-10 (build 137, owner: "the smartest and the secure professional way"): clearer sign-in.
        - Sign-in screen: Google, then email and password; "Create account" and "Forgot your password?" became one
          "First time with this email, or forgot your password? Get a link to choose one". The app makes the
