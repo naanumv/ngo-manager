@@ -1791,8 +1791,9 @@ Working name "NGO Manager"; the final visible name is still open.
        something else then (another group's meeting, later a class), private where the planner may not see
        that group, never blocking; "Find a time that suits everyone" offers free times. Owner's answers:
        names when 5 or fewer are busy, else how many; a meeting with no end time counts for 30 minutes
-       (Claude suggested the group's usual length from its past meetings instead: to agree). Trips and
-       events cannot count yet: activities are recorded after they happen, with one date.
+       Agreed 2026-11-10: a meeting with no end time lasts the group's usual length (from its past meetings'
+       start and end), 1 hour when it has none. Trips and events count once activities can be planned
+       ahead with their days and the members going (agreed as the way, to build later).
    Proposed (owner raised 2026-10-26, to agree): (1) refuse an unregistered Google account before
      it is signed in, with a lookup by email that cannot be listed; (2) the Google sign-in screen's
      app name, logo, privacy policy and terms links are set in Google Cloud (OAuth branding) with a
