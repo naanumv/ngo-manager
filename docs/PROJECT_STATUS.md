@@ -17,7 +17,16 @@ A native Android app (Kotlin, Jetpack Compose) that runs a whole NGO in one plac
 positions and committees, finance, activities, meetings and voting, classes, notices, policies,
 tasks, letters and reports. A platform for many NGOs; BVISM is the first organisation.
 Full design: the "NGO Management App — Design" document in Claude (living plan).
-Working name "NGO Manager"; the final visible name is still open.
+Working name "NGO Manager"; the final visible name is still open (owner raised it again 2026-11-10). Changing it
+later is only display text in a few places, listed so none is missed: the app's name (strings app_name, both
+languages), the Firebase project's public-facing name and email sender name (Authentication, Templates), and the
+Google sign-in screen's app name (Google Cloud, OAuth branding). Hidden names stay as they are, since users never
+see them and changing them would break things: the package ID mv.mns.ngo (fixed for good), the Firebase project
+ID ngo-manager-9af98, and the repository name.
+Branding (agreed 2026-10-27, design document): each organisation's own name, logo and colour inside the app after
+sign-in, for everyone; a separate branded app for one NGO (its own name and icon on the phone, same system
+underneath) possible later as a premium option, since each needs its own listing, signing key and updates.
+Branding is kept as organisation data, so both use the same code.
 
 ## Agreed decisions
 - Services: Firebase (Firestore database, Authentication, Cloud Messaging), Render for background
