@@ -1506,6 +1506,12 @@ Working name "NGO Manager"; the final visible name is still open.
          It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
          who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
          (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
+     BUILT 2026-11-10 (build 134, owner agreed: "I don't have to create the budgets myself"): Budgets, "Import budgets
+       from a file" (BudgetsImport): one row per budget (Budget, For Event/Year, From, To, Amount passed, Passed by,
+       Description, Jan-Mar..Oct-Dec), a line on its own row (the budget's name again or empty under it; Line, Kind, Line
+       amount, or How many, Of what, Each, How many times, Times of what). Checked first: rows that cannot be read are
+       listed with why, budgets already made (same name and year) are left as they are, each budget read in one sentence.
+       One history line. Making a budget by hand is unchanged. BVISM's 29 budgets for 2024-2026 prepared as such a file.
      FIXED 2026-11-10 (build 133, owner: two lines added, "Lines: 3"): a budget split into lines started with a
        ready-made empty line, so "Add a line" twice made three, and the empty one stopped saving. A new budget now
        starts with no line, and a line left wholly empty is no line (not saved, never blocks saving).
