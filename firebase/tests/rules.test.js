@@ -402,6 +402,54 @@ describe("access management", () => {
   });
 });
 
+describe("asking to register a new organisation", () => {
+  const asks = (extra = {}) => ({ email: stranger.email, name: "Deaf Society", registration: "T/2012/01/01",
+    ownerName: "Aishath Ali", phone: "7771234", notes: "", status: "waiting", sentAt: serverTimestamp(), ...extra });
+
+  it("someone signed in with a confirmed email sends one request under their own account, and reads only their own", async () => {
+    await assertSucceeds(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks()));
+    await assertSucceeds(getDoc(doc(as(stranger), `orgRequests/${stranger.uid}`)));
+    await assertFails(getDoc(doc(as(member), `orgRequests/${stranger.uid}`)));
+    await assertFails(getDocs(collection(as(stranger), "orgRequests")));
+    // Not for someone else, not with another email, not unconfirmed, not signed out, not approved by themselves.
+    await assertFails(setDoc(doc(as(stranger), `orgRequests/${member.uid}`), asks()));
+    await assertFails(setDoc(doc(as(member), `orgRequests/${member.uid}`), asks()));
+    await assertFails(setDoc(doc(as({ ...stranger, uid: "u_x", email_verified: false }), "orgRequests/u_x"), asks()));
+    await assertFails(setDoc(doc(nobody(), "orgRequests/u_y"), asks()));
+    await assertFails(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks({ status: "approved" })));
+    await assertFails(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks({ name: "" })));
+    await assertFails(deleteDoc(doc(as(stranger), `orgRequests/${stranger.uid}`)));
+  });
+
+  it("the platform admin approves it together with registering the organisation, its owner being the request's email", async () => {
+    await assertSucceeds(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks()));
+    await assertSucceeds(getDocs(collection(as(platform), "orgRequests")));
+    const db = as(platform);
+    const wrong = writeBatch(db);
+    wrong.set(doc(db, "organizations/org_deaf"), { name: "Deaf Society", status: "active", modules: [], firstOwner: "someone@else.mv", ...stamp(platform) });
+    wrong.update(doc(db, `orgRequests/${stranger.uid}`), { status: "approved", orgId: "org_deaf", decidedBy: platform.uid, decidedAt: serverTimestamp() });
+    await assertFails(wrong.commit());
+    const right = writeBatch(db);
+    right.set(doc(db, "organizations/org_deaf"), { name: "Deaf Society", status: "active", modules: [], firstOwner: stranger.email, ...stamp(platform) });
+    right.update(doc(db, `orgRequests/${stranger.uid}`), { status: "approved", orgId: "org_deaf", decidedBy: platform.uid, decidedAt: serverTimestamp() });
+    await assertSucceeds(right.commit());
+    // Answered once: not changed again, and the requester cannot send it again over an approval.
+    await assertFails(updateDoc(doc(db, `orgRequests/${stranger.uid}`), { status: "declined", reason: "x", decidedBy: platform.uid, decidedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks()));
+  });
+
+  it("a decline says why; the requester may then send it again, and only the platform admin answers", async () => {
+    await assertSucceeds(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks()));
+    await assertFails(updateDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), { status: "declined", reason: "x", decidedBy: stranger.uid, decidedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as(platform), `orgRequests/${stranger.uid}`), { status: "declined", reason: "", decidedBy: platform.uid, decidedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(as(platform), `orgRequests/${stranger.uid}`),
+      { status: "declined", reason: "Please give the registration number.", decidedBy: platform.uid, decidedAt: serverTimestamp() }));
+    // While waiting it cannot be changed by the requester; after a decline it can be sent again.
+    await assertSucceeds(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks({ registration: "T/2012/01/09" })));
+    await assertFails(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks({ registration: "T/2012/01/10" })));
+  });
+});
+
 describe("platform admin", () => {
   it("can register an organisation and invite its first owner", async () => {
     const db = as(platform);

@@ -71,6 +71,8 @@ class MainActivity : AppCompatActivity() {
         var busy by remember { mutableStateOf(false) }
         var notice by remember { mutableStateOf<Notice?>(null) }
         val scope = rememberCoroutineScope()
+        // Signed in from "Register a new organisation": the request form, not "not registered".
+        var registering by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
         DisposableEffect(Unit) {
             val stop = auth.watch { person = it }
@@ -109,6 +111,13 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 )
+                mv.mns.ngo.ui.welcome.RegisterOrganisationSection(busy) {
+                    registering = true
+                    perform {
+                        auth.signInWithGoogle(this@MainActivity, getString(R.string.default_web_client_id), forRequest = true)
+                            .also { if (it != AuthResult.Done) registering = false }
+                    }
+                }
             }
             !current.emailConfirmed -> ConfirmEmailScreen(
                 person = current,
@@ -133,7 +142,8 @@ class MainActivity : AppCompatActivity() {
                 access = access,
                 people = people,
                 history = history,
-                onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } },
+                onSignOut = { scope.launch { auth.signOut(this@MainActivity); registering = false; notice = null } },
+                registering = registering,
                 onPasswordLink = { auth.sendPasswordLink(this@MainActivity, current.email) },
                 onNotRegistered = { email ->
                     scope.launch { auth.signOut(this@MainActivity); notice = Notice(R.string.signed_out_not_registered, args = listOf(email)) }

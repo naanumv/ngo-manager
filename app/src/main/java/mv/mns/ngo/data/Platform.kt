@@ -64,8 +64,12 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             .sortedBy { it.name.lowercase() }
     }
 
-    /** Registers the organisation, its public name and its first owner together: all or nothing. */
-    suspend fun register(name: String, ownerEmail: String, actor: Actor): ActionResult = attempt(actor) {
+    /**
+     * Registers the organisation, its public name and its first owner together: all or nothing. From a [request]
+     * (owner, 2026-11-10), the request is approved in the same step, so it never says approved without the
+     * organisation, nor the other way round.
+     */
+    suspend fun register(name: String, ownerEmail: String, actor: Actor, request: OrgRequest? = null): ActionResult = attempt(actor) {
         val owner = RegisterInput.cleanOwner(ownerEmail)
         val org = db.collection("organizations").document()
         db.batch()
@@ -89,6 +93,21 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             .set(org.collection("auditLog").document(), historyEntry(actor, "platform", "organisation.registered", owner))
             .also { SignInList.add(it, org.id, owner, db) }
             .set(log(), historyEntry(actor, "platform", "organisation.registered", name.trim(), listOf(owner)))
+            .also { batch ->
+                if (request != null) batch.update(db.document("orgRequests/${request.uid}"), mapOf(
+                    "status" to OrgRequest.APPROVED, "orgId" to org.id,
+                    "decidedBy" to actor.uid, "decidedAt" to FieldValue.serverTimestamp()))
+            }
+            .commit().await()
+    }
+
+    /** Declines a request to register, saying why (the requester reads it and may send it again). */
+    suspend fun decline(request: OrgRequest, reason: String, actor: Actor): ActionResult = attempt(actor) {
+        db.batch()
+            .update(db.document("orgRequests/${request.uid}"), mapOf(
+                "status" to OrgRequest.DECLINED, "reason" to reason.trim(),
+                "decidedBy" to actor.uid, "decidedAt" to FieldValue.serverTimestamp()))
+            .set(log(), historyEntry(actor, "platform", "organisation.request.declined", request.name, listOf(request.email, reason.trim())))
             .commit().await()
     }
 

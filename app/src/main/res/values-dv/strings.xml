@@ -55,7 +55,7 @@
     <!-- Your organisations -->
     <string name="orgs_heading">ތިބާގެ ޖަމްޢިއްޔާތައް</string>
     <string name="orgs_looking">ތިބާގެ ޖަމްޢިއްޔާތައް ހޯދަނީ…</string>
-    <string name="signed_out_not_registered">%1$s އެއްވެސް ޖަމްޢިއްޔާއެއްގައި ރަޖިސްޓަރީ ކޮށްފައި ނުވާތީ ސައިން އިން ނުކުރެވުނު. މިއީ ގޯހެއްނަމަ، މި އީމެއިލް އިތުރުކޮށްދިނުމަށް ތިބާގެ ޖަމްޢިއްޔާގެ އެޑްމިނަށް އެދިވަޑައިގަންނަވާ. އައު ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރުމަށް، ޕްލެޓްފޯމް އެޑްމިނާ ގުޅުއްވާ.</string>
+    <string name="signed_out_not_registered">%1$s އެއްވެސް ޖަމްޢިއްޔާއެއްގައި ރަޖިސްޓަރީ ކޮށްފައި ނުވާތީ ސައިން އިން ނުކުރެވުނު. މިއީ ގޯހެއްނަމަ، މި އީމެއިލް އިތުރުކޮށްދިނުމަށް ތިބާގެ ޖަމްޢިއްޔާގެ އެޑްމިނަށް އެދިވަޑައިގަންނަވާ. އައު ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރުމަށް، ތިރީގައިވާ \"އައު ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީކުރުން\" ބޭނުންކުރައްވާ.</string>
     <string name="check_again">އަލުން ބަލާ</string>
     <string name="org_unnamed">ޖަމްޢިއްޔާއެއް</string>
     <string name="org_role">ތިބާގެ ދައުރު: %1$s</string>
@@ -3082,4 +3082,40 @@
     <string name="account_ways_password">ތިބާ ސައިން އިން ކުރައްވަނީ އީމެއިލް އާއި ޕާސްވޯޑުން.</string>
     <string name="account_set_password">ޕާސްވޯޑެއް ހެދުން</string>
     <string name="account_change_password">ޕާސްވޯޑު ބަދަލުކުރުން</string>
+    <string name="org_request_heading">އައު ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީކުރުން</string>
+    <string name="org_request_intro">އެޕްގައި އަދި ނެތް ޖަމްޢިއްޔާއެއްގެ ވެރިޔާއަށް. ވެރިޔާގެ ގޫގުލް އެކައުންޓުން ސައިން އިން ކޮށް އެދުން ފޮނުއްވާ. ޕްލެޓްފޯމް އެޑްމިން އެ އެދުމަށް ބައްލަވާނެ.</string>
+    <string name="org_request_start">ގޫގުލް އިން ފަށާ</string>
+    <string name="org_request_form_intro">%1$s ވާނީ ޖަމްޢިއްޔާގެ ވެރިޔާއަށް. ޖަމްޢިއްޔާގެ މަޢުލޫމާތު ދެއްވާ. ޕްލެޓްފޯމް އެޑްމިން ތިބާގެ އެދުމަށް ބައްލަވާނެ.</string>
+    <string name="org_request_name">ޖަމްޢިއްޔާގެ ނަން</string>
+    <string name="org_request_registration_label">ރަޖިސްޓަރީ ނަންބަރު، ރަޖިސްޓަރީ ކޮށްފައިވާނަމަ</string>
+    <string name="org_request_registration_help">ރަޖިސްޓަރީގައި ލިޔެވިފައިވާ ގޮތަށް، މިސާލަކަށް T/2010/12/08.</string>
+    <string name="org_request_owner_name">ތިބާގެ ފުރިހަމަ ނަން</string>
+    <string name="org_request_phone_label">ފޯނު ނަންބަރު</string>
+    <string name="org_request_notes">ޕްލެޓްފޯމް އެޑްމިން ދެނެވޮޑިގަންނަވަން ޖެހޭ އެހެން އެއްޗެއް (ބޭނުންނަމަ)</string>
+    <string name="org_request_send">އެދުން ފޮނުވާ</string>
+    <string name="org_request_waiting_heading">ތިބާގެ އެދުން ހުރީ ބަލަން</string>
+    <string name="org_request_waiting_body">%1$s ރަޖިސްޓަރީކުރުމަށް ތިބާ އެދުނީ ފޮނުވިއްޖެ. ޕްލެޓްފޯމް އެޑްމިން އެއަށް ބައްލަވާނެ. ހުއްދަ ލިބުމާއެކު ތިބާގެ ޖަމްޢިއްޔާ މިތަނުން އަމިއްލައަށް ހުޅުވޭނެ.</string>
+    <string name="org_request_declined_heading">ތިބާގެ އެދުމަށް ހުއްދަ ނުލިބުނު</string>
+    <string name="org_request_declined_body">%1$s ރަޖިސްޓަރީކުރުމަށް ތިބާ އެދުނުމަށް ހުއްދަ ނުލިބުނު. ދެއްވި ސަބަބު: %2$s</string>
+    <string name="org_request_send_again">ބަދަލުކޮށް އަލުން ފޮނުވާ</string>
+    <string name="org_request_approved_heading">ތިބާގެ އެދުމަށް ހުއްދަ ލިބިއްޖެ</string>
+    <string name="org_request_approved_body">%1$s ރަޖިސްޓަރީ ކުރެވިއްޖެ. ކުޑަ ވަގުތުކޮޅަކުން ހުޅުވޭނެ.</string>
+    <string name="org_request_error_owner_name">ތިބާގެ ފުރިހަމަ ނަން ލިޔުއްވާ.</string>
+    <string name="org_request_error_phone">ފޯނު ނަންބަރެއް ލިޔުއްވާ.</string>
+    <string name="org_request_error_reason">ސަބަބު ލިޔުއްވާ، އެއީ އެ ބޭފުޅުންނަށް ރަނގަޅުކުރެވޭނެ ގޮތަށް.</string>
+    <string name="org_request_from">%1$s، %2$s</string>
+    <string name="org_request_phone">ފޯނު: %1$s</string>
+    <string name="org_request_registration">ރަޖިސްޓަރީ ނަންބަރު: %1$s</string>
+    <string name="org_request_sent_on">ފޮނުވި ތާރީޚު: %1$s</string>
+    <string name="org_request_reason_label">ހުއްދަ ނުދެވޭ ސަބަބު (މިއީ އެ ބޭފުޅުން ކިޔާނެ އެއްޗެއް)</string>
+    <string name="org_request_decline_send">މި ސަބަބާއެކު ނުބަލައިގަނެވޭ ކަމަށް ބުނާ</string>
+    <string name="org_request_decline">ނުބަލައިގަނެވޭ</string>
+    <string name="org_request_approve">ހުއްދަދީ ރަޖިސްޓަރީކުރޭ</string>
+    <string name="org_request_approved">ހުއްދަ ދެވިއްޖެ: ޖަމްޢިއްޔާ ރަޖިސްޓަރީ ކުރެވިއްޖެ، އަދި ވެރިޔާއަށް ސައިން އިން ކުރެވޭނެ.</string>
+    <string name="org_request_declined">ނުބަލައިގަނެވޭ ކަމަށް ބުނެވިއްޖެ. ސަބަބު އެ ބޭފުޅުންނަށް ފެންނާނެ.</string>
+    <string name="platform_log_request_declined">%3$s ގެ ފަރާތުން %2$s ރަޖިސްޓަރީކުރުމަށް އެދުނުމަށް %1$s ހުއްދަ ނުދެއްވި: %4$s</string>
+    <plurals name="org_requests_heading">
+        <item quantity="one">ރަޖިސްޓަރީކުރުމަށް އެދުން (%d)</item>
+        <item quantity="other">ރަޖިސްޓަރީކުރުމަށް އެދުންތައް (%d)</item>
+    </plurals>
 </resources>

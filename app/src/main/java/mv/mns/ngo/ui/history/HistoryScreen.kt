@@ -154,6 +154,8 @@ internal fun platformSentence(entry: HistoryEntry): String {
     val about = entry.about.orEmpty()
     return when (entry.action) {
         "organisation.registered" -> stringResource(R.string.platform_log_registered, who, about, entry.details.firstOrNull().orEmpty())
+        "organisation.request.declined" -> stringResource(R.string.platform_log_request_declined, who, about,
+            entry.details.getOrNull(0).orEmpty(), entry.details.getOrNull(1).orEmpty())
         "organisation.paused" -> stringResource(R.string.platform_log_paused, who, about)
         "organisation.resumed" -> stringResource(R.string.platform_log_resumed, who, about)
         "organisation.features" -> stringResource(R.string.platform_log_features, who, about,

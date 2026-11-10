@@ -67,8 +67,12 @@ class Auth(
         return { auth.removeAuthStateListener(listener) }
     }
 
-    /** Shows Google's account picker, then signs in with the chosen account. */
-    suspend fun signInWithGoogle(activity: Activity, webClientId: String): AuthResult = attempt {
+    /**
+     * Shows Google's account picker, then signs in with the chosen account. [forRequest]: to ask for a new
+     * organisation (owner, 2026-11-10), so an account no organisation added yet is let in; it reaches only its
+     * own request until the platform admin approves it.
+     */
+    suspend fun signInWithGoogle(activity: Activity, webClientId: String, forRequest: Boolean = false): AuthResult = attempt {
         val option = GetSignInWithGoogleOption.Builder(webClientId).build()
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
         val credential = try {
@@ -82,7 +86,7 @@ class Auth(
             credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) return@attempt AuthResult.Problem(R.string.error_google_failed)
         val google = GoogleIdTokenCredential.createFrom(credential.data)
-        refused(google.id)?.let { problem ->
+        if (!forRequest) refused(google.id)?.let { problem ->
             // Forgets the choice, so the next try asks which account to use.
             runCatching { CredentialManager.create(activity).clearCredentialState(ClearCredentialStateRequest()) }
             return@attempt problem

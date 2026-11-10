@@ -23,7 +23,10 @@ Working name "NGO Manager"; the final visible name is still open.
 - Services: Firebase (Firestore database, Authentication, Cloud Messaging), Render for background
   jobs, GitHub for builds and updates (same update-without-Play system as MNS TTS).
 - Sign-in: invite-only; Google sign-in or email and password; email must be confirmed; account
-  linked to the member record by email. Admins never see passwords and cannot act as someone else
+  linked to the member record by email. Google and a password are one account (Firebase keeps one per
+  email). No "Create account": the first time with an email, a forgotten password, and adding a password
+  to a Google account are one emailed link to choose a password (2026-11-10). A new organisation's owner
+  asks from the sign-in screen (signed in with Google) and the platform admin approves or declines. Admins never see passwords and cannot act as someone else
   ("View as" preview, permission check screen and test accounts instead).
 - Platform admin (developer) registers organisations but cannot see their data without a
   temporary grant from the organisation owner.
@@ -125,9 +128,11 @@ Working name "NGO Manager"; the final visible name is still open.
 ## Code map (app/src/main/java/mv/mns/ngo)
 - MainActivity.kt — single activity; picks Welcome / Confirm email / signed-in area from the sign-in state.
 - auth/Auth.kt — Firebase sign-in (Google via Credential Manager, email and password, confirmation,
-  password reset, sign out) and plain-language error messages.
+  the link to choose a password, sign out) and plain-language error messages.
 - auth/SignInInput.kt — checks typed email and password before sending.
-- ui/welcome/SignInSection.kt — sign-in form; ui/account/AccountScreens.kt — confirm email.
+- ui/welcome/SignInSection.kt — sign-in form; ui/welcome/OrgRequestScreens.kt — asking to register a new
+  organisation and its answer; ui/platform/OrgRequestsSection.kt — the platform admin's answer;
+  data/OrgRequests.kt — the requests; ui/account/AccountScreens.kt — confirm email.
 - data/MyOrganisations.kt — finds the organisations that registered the person's email (always asks
   the server, so offline is never mistaken for "not registered"); names come from directory/{org}.
 - ui/home/SignedInArea.kt — after sign-in: opens the only organisation (or the last one opened)
@@ -1506,6 +1511,21 @@ Working name "NGO Manager"; the final visible name is still open.
          It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
          who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
          (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
+     BUILT 2026-11-10 (build 137, owner: "the smartest and the secure professional way"): clearer sign-in.
+       - Sign-in screen: Google, then email and password; "Create account" and "Forgot your password?" became one
+         "First time with this email, or forgot your password? Get a link to choose one". The app makes the
+         account if there is none (a random password nobody knows, on a separate connection so the phone stays
+         signed out) and Firebase emails its link; using it proves the email.
+       - Menu, Account: "You sign in with Google / Google, or your email and password / your email and password",
+         and "Set a password" (Google only) or "Change your password": the same link, to the person's own email.
+       - "Register a new organisation" on the sign-in screen: the future owner signs in with Google (let in for
+         this only), fills in the organisation's name, registration number, their name, phone and notes, and sees
+         "waiting", then the answer, live. The platform page lists waiting requests first: "Approve and
+         register" registers the organisation with the requester as first owner in the same step (rules check
+         the owner is the request's email); "Decline" needs a reason, which the requester reads, and they may
+         send it again. Platform history: organisation.request.declined. Rules: orgRequests/{uid}.
+       - Setup for the owner (Firebase console): the "Password reset" email's words, so it reads as choosing a
+         password; the password rule (at least 8 characters).
      FIXED 2026-11-10 (build 136, owner: main account file checked as "Money in 461,630.39, Money out 347,340.71"):
        the line before Import counted every transfer as money in, so 2,000 and 360 moved to the donation account
        showed as money in. A transfer now counts by its direction (FinanceImport.totals). The saved entries were

@@ -16,6 +16,8 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.HistorySource
+import mv.mns.ngo.data.OrgRequest
+import mv.mns.ngo.data.OrgRequestsSource
 import mv.mns.ngo.data.PlatformSource
 import mv.mns.ngo.data.SignInList
 import mv.mns.ngo.data.messageForDatabaseError
@@ -30,13 +32,16 @@ fun PlatformArea(
     actor: Actor,
     onBack: () -> Unit,
     history: HistorySource = HistorySource(),
-    signInList: SignInList = SignInList()
+    signInList: SignInList = SignInList(),
+    requestsSource: OrgRequestsSource = OrgRequestsSource()
 ) {
     var organisations by remember { mutableStateOf<PlatformList>(PlatformList.Loading) }
     var busy by remember { mutableStateOf(false) }
     // Each result is shown next to what it is about: registering, or the list of organisations.
     var registerNotice by remember { mutableStateOf<Notice?>(null) }
     var listNotice by remember { mutableStateOf<Notice?>(null) }
+    var requestNotice by remember { mutableStateOf<Notice?>(null) }
+    var requests by remember { mutableStateOf<List<OrgRequest>>(emptyList()) }
     var reload by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
@@ -49,10 +54,15 @@ fun PlatformArea(
         }
     }
 
+    LaunchedEffect(reload) {
+        requestsSource.watchWaiting().collect { answer -> answer.fold({ requests = it }, { requestNotice = Notice(messageForDatabaseError(it)) }) }
+    }
+
     fun run(success: Int, show: (Notice?) -> Unit, action: suspend () -> ActionResult, onDone: () -> Unit = {}) {
         busy = true
         registerNotice = null
         listNotice = null
+        requestNotice = null
         scope.launch {
             show(when (val result = action()) {
                 ActionResult.Done -> { onDone(); Notice(success, isError = false) }
@@ -130,6 +140,10 @@ fun PlatformArea(
                 { source.setPaused(org, paused, actor) })
         },
         onReload = { organisations = PlatformList.Loading; reload++ },
+        requests = requests,
+        requestNotice = requestNotice,
+        onApprove = { r -> run(R.string.org_request_approved, { requestNotice = it }, { source.register(r.name, r.email, actor, request = r) }) },
+        onDecline = { r, reason -> run(R.string.org_request_declined, { requestNotice = it }, { source.decline(r, reason, actor) }) },
         onBack = onBack,
         onFeatures = { listNotice = null; featuresOf = it.id },
         onAdmins = { listNotice = null; adminsOpen = true },

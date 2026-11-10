@@ -395,6 +395,23 @@ class ReadingOrderTest {
     @Test
     fun menu() = assertNoReadingGroups { MenuScreen(person, onSignOut = {}, onBack = {}, onPasswordLink = { mv.mns.ngo.auth.AuthResult.Done }) }
 
+    private val asked = mv.mns.ngo.data.OrgRequest("u1", "head@deaf.mv", "Deaf Society", ownerName = "Aishath Ali", phone = "7771234")
+
+    @Test
+    fun registerANewOrganisation_onTheSignInScreen() = assertNoReadingGroups { mv.mns.ngo.ui.welcome.RegisterOrganisationSection(busy = false) {} }
+
+    @Test
+    fun aRequestDeclined_saysWhyAndOffersToSendAgain() = assertNoReadingGroups {
+        mv.mns.ngo.ui.welcome.OrgRequestAnswer(asked.copy(status = "declined", reason = "No number"), onSendAgain = {}, onSignOut = {})
+    }
+
+    @Test
+    fun requestsOnThePlatformPage() = assertNoReadingGroups {
+        androidx.compose.foundation.layout.Column {
+            mv.mns.ngo.ui.platform.OrgRequestsSection(listOf(asked), emptyList(), busy = false, notice = null, onApprove = {}, onDecline = { _, _ -> })
+        }
+    }
+
     @Test
     fun formerMembersByReason() = assertNoReadingGroups {
         MembersListScreen(form, MembersList.Loaded(listOf(Person("p1", "Ali", current = false, leftReason = "@resigned"),

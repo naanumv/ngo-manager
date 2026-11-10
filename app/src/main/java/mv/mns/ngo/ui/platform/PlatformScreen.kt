@@ -74,7 +74,12 @@ fun PlatformScreen(
     backFrom: String? = null,
     /** Whether accounts no organisation added are refused before signing in; null while unknown. */
     refusing: Boolean? = null,
-    onRefusing: (Boolean) -> Unit = {}
+    onRefusing: (Boolean) -> Unit = {},
+    /** Requests to register a new organisation, waiting for an answer. */
+    requests: List<mv.mns.ngo.data.OrgRequest> = emptyList(),
+    requestNotice: Notice? = null,
+    onApprove: (mv.mns.ngo.data.OrgRequest) -> Unit = {},
+    onDecline: (mv.mns.ngo.data.OrgRequest, String) -> Unit = { _, _ -> }
 ) {
     var confirmPause by remember { mutableStateOf<RegisteredOrganisation?>(null) }
     val adminsFocus = remember { FocusRequester() }
@@ -93,6 +98,9 @@ fun PlatformScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
+
+        // Requests first: someone is waiting for them.
+        OrgRequestsSection(requests, existing, busy, requestNotice, onApprove, onDecline)
 
         // The platform's own pages first, so they are found without going through every organisation.
         OutlinedButton(onClick = onAdmins, enabled = !busy,

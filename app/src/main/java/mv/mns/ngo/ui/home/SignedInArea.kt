@@ -53,6 +53,8 @@ fun SignedInArea(
     people: PeopleSource,
     history: HistorySource,
     onSignOut: () -> Unit,
+    /** Signed in from "Register a new organisation" (owner, 2026-11-10): no organisation yet shows the request form. */
+    registering: Boolean = false,
     /** Emails this person a link to set or change their password (Menu, Account). */
     onPasswordLink: suspend () -> mv.mns.ngo.auth.AuthResult,
     /** The account is not registered with any organisation: sign it out and say so. */
@@ -62,11 +64,13 @@ fun SignedInArea(
     inbox: InboxSource = InboxSource(self),
     positionsSource: mv.mns.ngo.data.PositionsSource = mv.mns.ngo.data.PositionsSource(),
     groupsSource: mv.mns.ngo.data.GroupsSource = mv.mns.ngo.data.GroupsSource(),
-    meetingsSource: mv.mns.ngo.data.MeetingsSource = mv.mns.ngo.data.MeetingsSource()
+    meetingsSource: mv.mns.ngo.data.MeetingsSource = mv.mns.ngo.data.MeetingsSource(),
+    requests: mv.mns.ngo.data.OrgRequestsSource = mv.mns.ngo.data.OrgRequestsSource()
 ) {
     val context = LocalContext.current
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     var state by remember { mutableStateOf<MyOrganisations>(MyOrganisations.Loading) }
+    var asking by remember { mutableStateOf(false) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var inPlatform by rememberSaveable { mutableStateOf(false) }
@@ -106,7 +110,14 @@ fun SignedInArea(
     LaunchedEffect(person.email, attempt) {
         state = MyOrganisations.Loading
         source.watch(person.email).collect { result ->
-            if (MyOrganisations.notRegistered(result)) { onNotRegistered(person.email); return@collect }
+            if (MyOrganisations.notRegistered(result)) {
+                // In no organisation: asking for one (now, or a request sent before) stays; anyone else is signed out.
+                asking = registering || runCatching { requests.hasMine(person.uid) }.getOrDefault(false)
+                if (!asking) { onNotRegistered(person.email); return@collect }
+                state = result
+                return@collect
+            }
+            asking = false
             state = result
             if (!autoOpenDone && result is MyOrganisations.Found) {
                 opened = MyOrganisations.autoOpen(result.list, prefs.getString(LAST_OPENED, null))
@@ -186,7 +197,9 @@ fun SignedInArea(
                 moneySeen = Seen.moneySince(context, current.orgId)).collect { waiting = it }
         }
     }
-    if (scrollTest) {
+    if (asking) {
+        mv.mns.ngo.ui.welcome.OrgRequestArea(person, onSignOut, requests)
+    } else if (scrollTest) {
         mv.mns.ngo.ui.ScrollTestScreen(onBack = { scrollTest = false })
     } else if (features && current != null) {
         BackHandler(enabled = !featureBusy) { features = false }

@@ -56,7 +56,7 @@
     <!-- Your organisations -->
     <string name="orgs_heading">Your organisations</string>
     <string name="orgs_looking">Looking for your organisations…</string>
-    <string name="signed_out_not_registered">%1$s isn\'t registered with any organisation, so you weren\'t signed in. If this is a mistake, ask your organisation\'s admin to add this email. To register a new organisation, contact the platform admin.</string>
+    <string name="signed_out_not_registered">%1$s isn\'t registered with any organisation, so you weren\'t signed in. If this is a mistake, ask your organisation\'s admin to add this email. To register a new organisation, use \"Register a new organisation\" below.</string>
     <string name="check_again">Check again</string>
     <string name="org_unnamed">An organisation</string>
     <string name="org_role">Your role: %1$s</string>
@@ -3083,4 +3083,40 @@
     <string name="account_ways_password">You sign in with your email and password.</string>
     <string name="account_set_password">Set a password</string>
     <string name="account_change_password">Change your password</string>
+    <string name="org_request_heading">Register a new organisation</string>
+    <string name="org_request_intro">For the owner of an organisation that is not in the app yet. Sign in with the owner\'s Google account and send a request; the platform admin will look at it.</string>
+    <string name="org_request_start">Start with Google</string>
+    <string name="org_request_form_intro">%1$s will be the organisation\'s owner. Tell us about the organisation, and the platform admin will look at your request.</string>
+    <string name="org_request_name">Organisation\'s name</string>
+    <string name="org_request_registration_label">Registration number, if registered</string>
+    <string name="org_request_registration_help">As written on its registration, for example T/2010/12/08.</string>
+    <string name="org_request_owner_name">Your full name</string>
+    <string name="org_request_phone_label">Phone number</string>
+    <string name="org_request_notes">Anything else the platform admin should know (optional)</string>
+    <string name="org_request_send">Send the request</string>
+    <string name="org_request_waiting_heading">Your request is waiting</string>
+    <string name="org_request_waiting_body">Your request to register %1$s has been sent. The platform admin will look at it. When it is approved, your organisation opens here by itself.</string>
+    <string name="org_request_declined_heading">Your request was not approved</string>
+    <string name="org_request_declined_body">Your request to register %1$s was not approved. The reason given: %2$s</string>
+    <string name="org_request_send_again">Change it and send again</string>
+    <string name="org_request_approved_heading">Your request was approved</string>
+    <string name="org_request_approved_body">%1$s is registered. It opens in a moment.</string>
+    <string name="org_request_error_owner_name">Please enter your full name.</string>
+    <string name="org_request_error_phone">Please enter a phone number.</string>
+    <string name="org_request_error_reason">Please say why, so they can put it right.</string>
+    <string name="org_request_from">From %1$s, %2$s</string>
+    <string name="org_request_phone">Phone: %1$s</string>
+    <string name="org_request_registration">Registration number: %1$s</string>
+    <string name="org_request_sent_on">Sent on %1$s</string>
+    <string name="org_request_reason_label">Why it is not approved (they will read this)</string>
+    <string name="org_request_decline_send">Decline with this reason</string>
+    <string name="org_request_decline">Decline</string>
+    <string name="org_request_approve">Approve and register</string>
+    <string name="org_request_approved">Approved: the organisation is registered, and its owner can sign in.</string>
+    <string name="org_request_declined">Declined. They can read why.</string>
+    <string name="platform_log_request_declined">%1$s declined the request to register %2$s from %3$s: %4$s</string>
+    <plurals name="org_requests_heading">
+        <item quantity="one">Request to register (%d)</item>
+        <item quantity="other">Requests to register (%d)</item>
+    </plurals>
 </resources>
