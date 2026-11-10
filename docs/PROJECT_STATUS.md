@@ -1506,6 +1506,10 @@ Working name "NGO Manager"; the final visible name is still open.
          It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
          who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
          (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
+     FIXED 2026-11-10 (build 136, owner: main account file checked as "Money in 461,630.39, Money out 347,340.71"):
+       the line before Import counted every transfer as money in, so 2,000 and 360 moved to the donation account
+       showed as money in. A transfer now counts by its direction (FinanceImport.totals). The saved entries were
+       always right; only that line was wrong.
      CHANGED 2026-11-10 (build 135, owner: "no need of different sections"): one Finance "Import" page with "What to
        import": Entries (the default) or Budgets. Both follow the same "Allow importing" switch; Budgets is offered to
        those who manage budgets, Entries to those who record money once there is an account (someone with only one of
