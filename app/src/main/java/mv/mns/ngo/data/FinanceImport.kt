@@ -113,7 +113,23 @@ object FinanceImport {
     /** Rows looked at for the column names, so title lines above them are skipped. */
     private const val HEADER_SEARCH = 20
 
-    /** The old app's categories as the app's own kinds; any other stays the organisation's own kind. */
+    /**
+     * Money into and out of [account] in the rows read, for the line before Import (owner, 2026-11-10: a transfer to
+     * the donation account was counted as money in). A transfer counts by its direction: out of this account is
+     * money out, into it is money in (what arrived, between currencies).
+     */
+    fun totals(rows: List<Row>, account: String): Pair<Long, Long> {
+        var moneyIn = 0L
+        var moneyOut = 0L
+        for (e in rows.map { it.entry }) when {
+            e.type == FinanceEntry.OUT -> moneyOut += e.amount
+            e.type == FinanceEntry.TRANSFER && e.account == account -> moneyOut += e.amount
+            e.type == FinanceEntry.TRANSFER -> moneyIn += e.arrived
+            else -> moneyIn += e.amount
+        }
+        return moneyIn to moneyOut
+    }
+
     /** A kind written as a word ("Prizes and awards", "Food"): the organisation's names first, then the usual words. */
     fun kindOf(word: String, kindNames: Map<String, String>): String? =
         word.trim().lowercase(Locale.ROOT).let { kindNames[it] ?: KINDS[it] }

@@ -647,8 +647,7 @@ internal fun FinanceImportPage(
                 StatusText(stringResource(R.string.finance_import_missing, c.missing.joinToString(", ")), isError = true, paragraph)
             } else {
                 val cur = a?.currency.orEmpty()
-                val inTotal = c.ready.filter { it.entry.type != FinanceEntry.OUT }.sumOf { it.entry.amount }
-                val outTotal = c.ready.filter { it.entry.type == FinanceEntry.OUT }.sumOf { it.entry.amount }
+                val (inTotal, outTotal) = mv.mns.ngo.data.FinanceImport.totals(c.ready, account)
                 StatusText(stringResource(R.string.finance_import_ready, c.ready.size, "${Money.shown(inTotal)} $cur".trim(), "${Money.shown(outTotal)} $cur".trim()),
                     isError = false, paragraph)
                 // Names in the Budget column that are no budget yet: made a budget here, or kept as event names.

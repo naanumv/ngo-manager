@@ -65,6 +65,19 @@ class FinanceTest {
     }
 
     @Test
+    fun importTotals_countATransferByItsDirection() {
+        // Owner, 2026-11-10: the main account's 2,000 and 360 moved to the donation account were read as money in.
+        fun row(e: FinanceEntry) = mv.mns.ngo.data.FinanceImport.Row(2, e)
+        val rows = listOf(
+            row(entry("i", FinanceEntry.IN, "1800", kind = "@refund")),
+            row(entry("o", FinanceEntry.OUT, "700")),
+            row(entry("t1", FinanceEntry.TRANSFER, "2000", kind = "", to = "second")),
+            row(entry("t2", FinanceEntry.TRANSFER, "360", kind = "", to = "second")),
+            row(entry("t3", FinanceEntry.TRANSFER, "50", account = "second", kind = "", to = "main")))
+        assertEquals(185_000L to 306_000L, mv.mns.ngo.data.FinanceImport.totals(rows, "main"))
+    }
+
+    @Test
     fun aTransferMovesMoney_andWhatTheBankHoldsIsLeftOutOfTheBalanceButNeverSpent() {
         // BVISM's second account (owner, 2026-10-27): 2,000 moved in and held by the bank, then T-shirt sales.
         val entries = listOf(
