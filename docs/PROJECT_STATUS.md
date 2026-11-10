@@ -1506,6 +1506,12 @@ Working name "NGO Manager"; the final visible name is still open.
          It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
          who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
          (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
+     FIXED 2026-11-10 (build 132, owner: after making one budget from the import page, 57 rows asked to be fixed and
+       no second budget could be made): with "Every payment belongs to a budget", a payment naming a budget not made
+       yet was a problem row (once its year had one budget), so "Not a budget yet" sat far below them and the fix form
+       only offered budgets already made. Now such a payment waits for its budget (Check.waitingForBudget): not a row
+       to fix, said in "Not a budget yet", which comes before the rows to fix; it comes in once made or said to be one.
+       Kept as an event name, it is asked which budget, as before; a year without budgets keeps its labels.
      FIXED 2026-11-09 (build 131): fixing an imported row showed an Excel date as its day count (45704); the fix form now
        shows it as the date (16/02/2025), which reads back as the same day (RowFixPage dateColumns; finance, members,
        activities).
