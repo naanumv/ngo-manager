@@ -293,7 +293,10 @@ internal fun PlacePaymentsPage(b: Budget, all: List<FinanceEntry>, s: FinanceSet
 
 /** A line as typed: amounts stay text until saved. */
 private data class LineInput(val id: String, val name: String, val kind: String, val amount: String, val workedOut: Boolean,
-                             val count: String, val times: String, val each: String, val unit: String, val timesUnit: String)
+                             val count: String, val times: String, val each: String, val unit: String, val timesUnit: String) {
+    /** Nothing written in it: added and left, so it is no line. */
+    fun isEmpty() = name.isBlank() && amount.isBlank() && count.isBlank() && each.isBlank() && times.isBlank()
+}
 
 /**
  * Adding or changing a budget, in parts like Set up a group (owner, 2026-11-08): About (name, for the year or an
@@ -333,7 +336,8 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
     var byQuarter by rememberSaveable { mutableStateOf(start?.quarters?.isNotEmpty() ?: false) }
     var quarters by remember { mutableStateOf((start?.quarters ?: emptyList()).map { Money.typed(it) }.ifEmpty { List(4) { "" } }) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    var lines by remember { mutableStateOf((start?.lines ?: emptyList()).ifEmpty { listOf(BudgetLine(BudgetLine.newId(), "")) }.map {
+    // A new budget starts with no line: each is added with "Add a line" (a ready-made empty one made a line too many).
+    var lines by remember { mutableStateOf((start?.lines ?: emptyList()).map {
         LineInput(it.id, it.name, it.kind, Money.typed(it.amount), it.workedOut, it.count.takeIf { n -> n > 0 }?.toString().orEmpty(),
             it.times.takeIf { n -> n > 0 }?.toString().orEmpty(), Money.typed(it.each), it.unit, it.timesUnit)
     }) }
@@ -374,7 +378,8 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
     val total = if (split && (amountValue ?: 0) <= 0) allocated else amountValue ?: 0
     val overPassed = split && (amountValue ?: 0) > 0 && allocated > (amountValue ?: 0)
     val quarterValues = quarters.map { Money.parse(it.ifBlank { "0" }) }
-    val linesOk = !split || made.all { it != null }
+    // A line left wholly empty is no line (it is not saved), so it never stops the budget from being saved.
+    val linesOk = !split || made.zip(lines).all { (m, l) -> m != null || l.isEmpty() }
     val quartersOk = !byQuarter || quarterValues.all { it != null }
     val linesWords = when {
         overPassed -> stringResource(R.string.finance_lines_over_passed, Money.shown(allocated), Money.shown(amountValue ?: 0))

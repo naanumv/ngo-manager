@@ -1506,6 +1506,9 @@ Working name "NGO Manager"; the final visible name is still open.
          It stays on record as Cancelled with the reason, never counts and is never changed again; the history says
          who. Removing an approved entry stays possible only before "Real use starts now", and for undoing an import
          (rules: cancelling(), trying()). Chosen instead of a reversing entry: simpler, and the books stay clean.
+     FIXED 2026-11-10 (build 133, owner: two lines added, "Lines: 3"): a budget split into lines started with a
+       ready-made empty line, so "Add a line" twice made three, and the empty one stopped saving. A new budget now
+       starts with no line, and a line left wholly empty is no line (not saved, never blocks saving).
      FIXED 2026-11-10 (build 132, owner: after making one budget from the import page, 57 rows asked to be fixed and
        no second budget could be made): with "Every payment belongs to a budget", a payment naming a budget not made
        yet was a problem row (once its year had one budget), so "Not a budget yet" sat far below them and the fix form
