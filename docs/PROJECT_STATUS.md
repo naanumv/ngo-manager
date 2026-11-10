@@ -1549,6 +1549,11 @@ Branding is kept as organisation data, so both use the same code.
          lines are now grouped into blocks running on, and the block (not each line) goes to its label.
        - The reference read in two pieces on one row ("BLAZ3888849" "17976") kept only the first: the pieces of a
          reference are now joined (a reference has no spaces).
+     FIXED 2026-11-10 (build 141, owner's BML receipt from the account history):
+       - "MVR -3,100.00" read as 100.00: a number with a minus was skipped and its end taken. Numbers are now taken
+         whole only (never after a comma or inside a date), and a minus (money out) is ignored for the amount.
+       - The value labelled "Reference" is offered before a "Transaction ID"; a piece of a longer reference is not
+         offered twice; "Post date" is a date label.
      BUILT 2026-11-10 (build 137, owner: "the smartest and the secure professional way"): clearer sign-in.
        - Sign-in screen: Google, then email and password; "Create account" and "Forgot your password?" became one
          "First time with this email, or forgot your password? Get a link to choose one". The app makes the

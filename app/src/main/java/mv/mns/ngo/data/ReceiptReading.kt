@@ -37,7 +37,7 @@ object ReceiptReading {
 
     /** Labels as banks write them (lower case, longest first so "transaction date" wins over "date"). */
     private val LABELS: List<Pair<String, Field>> = listOf(
-        "transaction date" to Field.DATE, "transfer date" to Field.DATE, "value date" to Field.DATE, "date & time" to Field.DATE,
+        "transaction date" to Field.DATE, "transfer date" to Field.DATE, "post date" to Field.DATE, "posting date" to Field.DATE, "value date" to Field.DATE, "date & time" to Field.DATE,
         "date and time" to Field.DATE, "date" to Field.DATE,
         "transfer amount" to Field.AMOUNT, "amount paid" to Field.AMOUNT, "total amount" to Field.AMOUNT, "amount" to Field.AMOUNT,
         "transaction reference" to Field.REFERENCE, "reference number" to Field.REFERENCE, "reference no" to Field.REFERENCE,
@@ -56,11 +56,16 @@ object ReceiptReading {
     fun read(lines: List<Line>): Found {
         val clean = lines.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() }
         val byField = mutableMapOf<Field, MutableList<String>>()
+        // References: what a receipt calls "Reference" first, then transaction IDs and the like (owner, 2026-11-10).
+        val referenceFirst = mutableListOf<String>()
         clean.forEachIndexed { i, line ->
             val (field, rest) = labelOf(line.text) ?: return@forEachIndexed
             val value = rest.ifEmpty { valueLines(clean, i).joinToString(" ") { clean[it].text } }
-            if (value.isNotEmpty()) byField.getOrPut(field) { mutableListOf() } += value
+            if (value.isEmpty()) return@forEachIndexed
+            if (field == Field.REFERENCE && line.text.lowercase(Locale.ROOT).startsWith("ref")) referenceFirst += value
+            else byField.getOrPut(field) { mutableListOf() } += value
         }
+        byField[Field.REFERENCE] = (referenceFirst + byField[Field.REFERENCE].orEmpty()).toMutableList()
         val all = clean.map { it.text }
         // Labelled values first; then the same kinds of value anywhere on the receipt, in case a label was misread.
         val labelledDates = byField[Field.DATE].orEmpty().mapNotNull { dateIn(it) }
@@ -75,6 +80,8 @@ object ReceiptReading {
         } +
             all.flatMap { Regex("\\bFT[0-9A-Z]{6,}\\b").findAll(it).map { m -> m.value }.toList() })
             .filter { it.length >= 4 && it.any(Char::isDigit) }.distinct()
+            // A piece of a longer one (FT26312QLVWK of FT26312QLVWK\B26) is the same reference.
+            .let { all -> all.filter { r -> all.none { other -> other != r && other.contains(r) } } }
         return Found(
             dates = dates,
             amounts = amounts,
@@ -188,10 +195,14 @@ object ReceiptReading {
         return null
     }
 
-    /** The amount in [text] ("MVR 1,500.00", "1500", "Rf 1,500"), in hundredths; null when none or zero. */
+    /**
+     * The amount in [text] ("MVR 1,500.00", "1500", "Rf 1,500", "MVR -3,100.00"), in hundredths; null when none or
+     * zero. A minus sign is how a bank shows money going out: the amount is the same (the form says in or out). A
+     * number is only taken whole, never its end ("100.00" of "3,100.00"), and never part of a date or time.
+     */
     fun amountIn(text: String): Long? {
-        val m = Regex("(?<![\\d/.:-])(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d{1,2})?(?![\\d/:-])").findAll(text)
-            .map { it.value }
+        val m = Regex("(?<![\\d,./:-])-?((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d{1,2})?)(?![\\d,/:-])").findAll(text)
+            .map { it.groupValues[1] }
             // Account and phone numbers are long runs of digits, never amounts.
             .filter { it.substringBefore('.').replace(",", "").length <= 9 }
             .filter { it.contains('.') || it.contains(',') || CURRENCIES.any { c -> text.contains(c, ignoreCase = true) } }

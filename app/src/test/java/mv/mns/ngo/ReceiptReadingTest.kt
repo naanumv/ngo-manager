@@ -92,6 +92,34 @@ class ReceiptReadingTest {
     }
 
     @Test
+    fun aBmlStatementReceipt_minusAmount_referenceBeforeTransactionId_andPostDate() {
+        // The owner's third BML receipt (2026-11-10), the kind saved from the account's history.
+        val receipt = listOf(
+            Line("Status", 45, 462, 121, 492), Line("Transaction ID", 45, 566, 224, 596), Line("Post date", 45, 670, 162, 700),
+            Line("Transaction date", 45, 774, 255, 804), Line("From", 45, 878, 108, 908), Line("Reference", 45, 982, 169, 1012),
+            Line("Amount", 45, 1085, 140, 1115), Line("Description", 45, 1189, 186, 1219), Line("4", 304, 45, 416, 158),
+            Line("Transfer successful", 246, 208, 476, 238), Line("3,100.00", 255, 300, 466, 355), Line("MVR", 322, 365, 398, 400),
+            Line("SUCCESS", 523, 457, 675, 497), Line("FT26312QLVWK\\B26", 338, 561, 675, 601), Line("08/11/2026", 497, 665, 675, 705),
+            Line("08/11/2026", 497, 769, 675, 809), Line("7703700617001", 416, 873, 675, 913), Line("BLAZ61619", 350, 977, 520, 1017),
+            Line("1391527", 525, 978, 675, 1016), Line("MVR -3,100.00", 440, 1080, 675, 1120),
+            Line("08-11-2026 13-16-23", 327, 1184, 675, 1222), Line("FATHIMATH ZIHNA", 369, 1229, 675, 1267),
+            Line("Internet Banking", 420, 1272, 675, 1310), Line("Bank of Maldives", 246, 1510, 475, 1543))
+        val found = ReceiptReading.read(receipt)
+        assertEquals(310_000L, found.amounts.first())
+        assertTrue(100_00L !in found.amounts)
+        assertEquals(listOf("BLAZ616191391527", "FT26312QLVWK\\B26"), found.references)
+        assertEquals(listOf("2026-11-08"), found.dates)
+        assertEquals(listOf("08-11-2026 13-16-23 FATHIMATH ZIHNA Internet Banking"), found.remarks)
+    }
+
+    @Test
+    fun amountsAreTakenWhole() {
+        assertEquals(310_000L, ReceiptReading.amountIn("MVR -3,100.00"))
+        assertEquals(150_000L, ReceiptReading.amountIn("Rf 1,500"))
+        assertEquals(null, ReceiptReading.amountIn("08/11/2026"))
+    }
+
+    @Test
     fun twoAmountsAreBothOffered_andAccountNumbersAreNeverAmounts() {
         val found = ReceiptReading.read(listOf(Line("Amount MVR 1,500.00"), Line("Fee MVR 10.00"), Line("Savings MVR 7730000000017")))
         assertEquals(listOf(150_000L, 1_000L), found.amounts)
