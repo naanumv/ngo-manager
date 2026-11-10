@@ -1555,7 +1555,11 @@ Branding is kept as organisation data, so both use the same code.
          (never saved in pieces); imported again, the joined payment is a duplicate. In the app, one entry is split
          by hand with "Split: add another line" (already there).
        - Setup for the owner (Firebase console): the "Password reset" email's words, so it reads as choosing a
-         password; the password rule (at least 8 characters).
+         password; the password rule (at least 8 characters). Tried 2026-11-10: Firebase refused saving any
+         template ("Email template updates are currently unavailable for this project. For assistance, contact
+         Firebase support"), so the default "Reset your password" email is sent for now (it works; the app's own
+         message says what the link is for). Options: ask Firebase support; or send our own emails from the
+         helper server (Firebase makes the link, an email service sends our wording): to decide.
      FIXED 2026-11-10 (build 136, owner: main account file checked as "Money in 461,630.39, Money out 347,340.71"):
        the line before Import counted every transfer as money in, so 2,000 and 360 moved to the donation account
        showed as money in. A transfer now counts by its direction (FinanceImport.totals). The saved entries were
