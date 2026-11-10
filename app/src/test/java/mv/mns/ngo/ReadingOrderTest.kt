@@ -345,6 +345,11 @@ class ReadingOrderTest {
     }
 
     @Test
+    fun importingBudgets() = assertNoReadingGroups {
+        mv.mns.ngo.ui.finance.BudgetsImportPage(emptyList(), emptyMap(), busy = false, notice = null, onImport = {}, onBack = {})
+    }
+
+    @Test
     fun importingPastMeetings() = assertNoReadingGroups {
         mv.mns.ngo.ui.meetings.MeetingsImportPage(mv.mns.ngo.data.Group("exec", "Executive committee"), listOf("m:1" to "Hussain Shareef"),
             emptyList(), "i1", "2026-11-08", busy = false, notice = null, minutesOf = { emptyList() }, newId = { "x" }, onImport = {}, onBack = {})

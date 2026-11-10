@@ -876,6 +876,15 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     fun watchBudgets(orgId: String): Flow<Result<List<Budget>>> = budgets(orgId).watch { s -> s.documents.map { readBudget(it.id, it.data.orEmpty()) } }
 
     /** Adds or changes a budget (its lines, or a move between lines), said in the history. */
+    /** Makes [made] budgets brought in from a file ([BudgetsImport]), in small batches, with one history line. */
+    suspend fun importBudgets(orgId: String, made: List<Budget>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        made.chunked(400).forEach { chunk ->
+            db.batch().apply { chunk.forEach { set(budgets(orgId).document(it.id), writeBudget(it) + stamp(actor)) } }.commit().await()
+        }
+        history(orgId).set(historyEntry(actor, "member", "finance.budgets.imported", made.size.toString())).await()
+        ActionResult.Done
+    }
+
     suspend fun saveBudget(orgId: String, budget: Budget, actor: Actor, action: String): ActionResult = attempt(orgId, actor) {
         db.batch()
             .set(budgets(orgId).document(budget.id), writeBudget(budget) + stamp(actor))

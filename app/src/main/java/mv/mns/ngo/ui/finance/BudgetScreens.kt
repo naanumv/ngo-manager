@@ -82,10 +82,13 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
                          /** Opens a programme's report (its budgets together). */
                          onProgramme: (String) -> Unit = {},
                          /** Making an event name already in the books a budget (those who manage budgets; null: not offered). */
-                         onMakeBudget: (() -> Unit)? = null) {
+                         onMakeBudget: (() -> Unit)? = null,
+                         /** Making many budgets from a file (those who manage budgets; null: not offered). */
+                         onImport: (() -> Unit)? = null) {
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         if (canManage) add(ClassicRow.Action("add", stringResource(R.string.finance_budget_add), ClassicRow.FILLED, onClick = onAdd))
+        onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.budgets_import_action), onClick = it)) }
         if (budgets.isNotEmpty()) add(ClassicRow.Action("year", stringResource(R.string.finance_budgets_year), onClick = onYear))
         if (budgets.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_budgets_none)))
         // Programmes first: each a series of budgets reported together.

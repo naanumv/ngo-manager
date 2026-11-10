@@ -114,6 +114,10 @@ object FinanceImport {
     private const val HEADER_SEARCH = 20
 
     /** The old app's categories as the app's own kinds; any other stays the organisation's own kind. */
+    /** A kind written as a word ("Prizes and awards", "Food"): the organisation's names first, then the usual words. */
+    fun kindOf(word: String, kindNames: Map<String, String>): String? =
+        word.trim().lowercase(Locale.ROOT).let { kindNames[it] ?: KINDS[it] }
+
     private val KINDS = mapOf(
         "travel" to "@travel", "transport" to "@travel", "food" to "@meals", "meals" to "@meals", "refreshments" to "@meals",
         "rent" to "@venue", "venue" to "@venue", "accommodation" to "@accommodation", "equipment" to "@equipment",

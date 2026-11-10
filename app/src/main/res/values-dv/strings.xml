@@ -3050,4 +3050,35 @@
         <item quantity="one">%1$d ފައިސާ ދެއްކުމެއް، އަދި ނުހެދޭ ބަޖެޓަކަށް ނިސްބަތްވާން ޖެހޭ. އޭގެ ނަމުން މިތާނގައި ބަޖެޓެއް ހައްދަވާ، ނުވަތަ އެއީ ކޮން ބަޖެޓެއްކަން ހޮވާ؛ އޭރުން އެ ވަދެގެންދާނެ.</item>
         <item quantity="other">%1$d ފައިސާ ދެއްކުމެއް، އަދި ނުހެދޭ ބަޖެޓުތަކަށް ނިސްބަތްވާން ޖެހޭ. ކޮންމެ ނަމަކުން މިތާނގައި ބަޖެޓެއް ހައްދަވާ، ނުވަތަ އެއީ ކޮން ބަޖެޓެއްކަން ހޮވާ؛ އޭރުން އެ ވަދެގެންދާނެ.</item>
     </plurals>
+    <string name="budgets_import_action">ފައިލަކުން ބަޖެޓުތައް އިމްޕޯޓުކުރޭ</string>
+    <string name="budgets_import_heading">ބަޖެޓުތައް އިމްޕޯޓުކުރުން</string>
+    <string name="budgets_import_intro">ކޮންމެ ބަޖެޓަކަށް އެއް ރޯ ގޮތުން، އޭގެ ލައިނުތަކާއެކު، ގިނަ ބަޖެޓުތަކެއް އެއްފަހަރާ ހައްދަވާ. ކުރިން ހަދާފައިވާ ބަޖެޓުތައް އޮތް ގޮތަށް ބާކީ ހުންނާނެ. ކޮންމެ ބަޖެޓެއް ވެސް ފަހުން ހުޅުވައި ބަދަލުކުރެވޭނެ، އަދި ކުރިންވެސް ހެދި ގޮތަށް އަތުން ހެދޭނެ.</string>
+    <string name="budgets_import_columns">ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް ހުރެއްޖެ؛ ބޭނުންވަނީ ހަމައެކަނި Budget. For: Event ނުވަތަ Year. ތާރީޚުތައް 13/02/2025 ގެ ގޮތަށް. ލައިނެއްވަނީ އޭގެ އަމިއްލަ ރޯގައެވެ: ބަޖެޓުގެ ނަން އަލުން ލިޔުއްވާ (ނުވަތަ އޭގެ ދަށުގައި Budget ހުސްކޮށް ބާއްވާ)، ދެން Line، Kind، އަދި Line amount ނުވަތަ How many، Of what، Each، How many times އަދި Times of what.</string>
+    <string name="budgets_import_already">ކުރިން ހަދާފައި، އޮތް ގޮތަށް ބާކީ ހުރި: %1$s.</string>
+    <string name="budgets_import_from">%1$s އިން</string>
+    <string name="budgets_import_quarters">ކުއާޓަރު ގޮތުން: %1$s</string>
+    <string name="budgets_imported">ބަޖެޓުތައް ހެދިއްޖެ.</string>
+    <string name="budgets_import_problem_name">ބަޖެޓުގެ ނަމެއް ނެތް.</string>
+    <string name="budgets_import_problem_line_budget">މި ލައިނުގެ ބަޖެޓް، %1$s، ފައިލުގައި ނެތް.</string>
+    <string name="budgets_import_problem_kind">މި ބާވަތެއް ނޭނގެ: %1$s. ޖަމްޢިއްޔާގެ ބާވަތްތަކުން އެއް ބާވަތެއް ލިޔުއްވާ.</string>
+    <string name="budgets_import_problem_line_amount">%1$s ލައިނުގައި އަދަދެއް ނެތް، ނުވަތަ ނަންބަރެއް ކިޔޭކަށް ނެތް.</string>
+    <string name="budgets_import_problem_date">ތާރީޚެއް ކިޔޭކަށް ނެތް: %1$s.</string>
+    <string name="budgets_import_problem_amount">%1$s ގެ އަދަދެއް ކިޔޭކަށް ނެތް.</string>
+    <string name="budgets_import_problem_twice">%1$s ފައިލުގައި ދެފަހަރު ލިޔެވިފައި.</string>
+    <plurals name="budgets_import_ready">
+        <item quantity="one">ހެދުމަށް %1$d ބަޖެޓެއް ތައްޔާރު.</item>
+        <item quantity="other">ހެދުމަށް %1$d ބަޖެޓް ތައްޔާރު.</item>
+    </plurals>
+    <plurals name="budgets_import_lines">
+        <item quantity="one">%1$d ލައިނެއް، %2$s ރާވައިފައި</item>
+        <item quantity="other">%1$d ލައިން، %2$s ރާވައިފައި</item>
+    </plurals>
+    <plurals name="budgets_import_do">
+        <item quantity="one">%1$d ބަޖެޓެއް ހަދާ</item>
+        <item quantity="other">%1$d ބަޖެޓް ހަދާ</item>
+    </plurals>
+    <plurals name="history_budgets_imported">
+        <item quantity="one">%1$s، ފައިލަކުން %2$d ބަޖެޓެއް ހަދައިފި.</item>
+        <item quantity="other">%1$s، ފައިލަކުން %2$d ބަޖެޓް ހަދައިފި.</item>
+    </plurals>
 </resources>

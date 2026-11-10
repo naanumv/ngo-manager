@@ -3051,4 +3051,35 @@
         <item quantity="one">%1$d payment must belong to a budget not made yet. Make its name a budget here, or choose the budget it is; it comes in then.</item>
         <item quantity="other">%1$d payments must belong to a budget not made yet. Make each name a budget here, or choose the budget it is; they come in then.</item>
     </plurals>
+    <string name="budgets_import_action">Import budgets from a file</string>
+    <string name="budgets_import_heading">Import budgets</string>
+    <string name="budgets_import_intro">Make many budgets at once, one row per budget, with their lines. Budgets already made are left as they are. Every budget can still be opened and changed afterwards, and made by hand as before.</string>
+    <string name="budgets_import_columns">The first row holds the column names; only Budget is needed. For: Event or Year. Dates as 13/02/2025. A line is its own row: write the budget\'s name again (or leave Budget empty under it), then Line, Kind, and either Line amount, or How many, Of what, Each, How many times and Times of what.</string>
+    <string name="budgets_import_already">Already made, left as they are: %1$s.</string>
+    <string name="budgets_import_from">from %1$s</string>
+    <string name="budgets_import_quarters">By quarter: %1$s</string>
+    <string name="budgets_imported">Budgets made.</string>
+    <string name="budgets_import_problem_name">No budget name.</string>
+    <string name="budgets_import_problem_line_budget">This line\'s budget, %1$s, is not in the file.</string>
+    <string name="budgets_import_problem_kind">The kind is not known: %1$s. Write one of the organisation\'s kinds.</string>
+    <string name="budgets_import_problem_line_amount">The line %1$s has no amount, or a number cannot be read.</string>
+    <string name="budgets_import_problem_date">A date cannot be read: %1$s.</string>
+    <string name="budgets_import_problem_amount">An amount of %1$s cannot be read.</string>
+    <string name="budgets_import_problem_twice">%1$s is written twice in the file.</string>
+    <plurals name="budgets_import_ready">
+        <item quantity="one">%1$d budget ready to make.</item>
+        <item quantity="other">%1$d budgets ready to make.</item>
+    </plurals>
+    <plurals name="budgets_import_lines">
+        <item quantity="one">%1$d line, planning %2$s</item>
+        <item quantity="other">%1$d lines, planning %2$s</item>
+    </plurals>
+    <plurals name="budgets_import_do">
+        <item quantity="one">Make %1$d budget</item>
+        <item quantity="other">Make %1$d budgets</item>
+    </plurals>
+    <plurals name="history_budgets_imported">
+        <item quantity="one">%1$s made %2$d budget from a file.</item>
+        <item quantity="other">%1$s made %2$d budgets from a file.</item>
+    </plurals>
 </resources>

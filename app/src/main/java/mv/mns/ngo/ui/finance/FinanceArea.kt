@@ -66,6 +66,7 @@ private sealed interface Place {
     data class BudgetEdit(val id: String?, val extra: Long = 0, val forEntry: String? = null, val fromName: String? = null) : Place
     /** Choosing an event name to make a budget of. */
     data object MakeBudget : Place
+    data object BudgetsImport : Place
     data class Move(val id: String) : Place
     /** Putting budget [id]'s payments that are on no line on their lines. */
     data class PlaceLines(val id: String) : Place
@@ -450,8 +451,15 @@ fun FinanceArea(
                 onAdd = { go(Place.BudgetEdit(null)) },
                 onMakeBudget = if (canBudget && mv.mns.ngo.data.FinanceMath.eventNames(all, budgets).isNotEmpty())
                     ({ returnTo = "make-budget"; go(Place.MakeBudget) }) else null,
+                onImport = if (canBudget) ({ returnTo = "import"; go(Place.BudgetsImport) }) else null,
                 onYear = { returnTo = "year"; go(Place.BudgetYear(today.take(4))) },
                 onBack = { go(Place.Home) })
+        }
+        Place.BudgetsImport -> {
+            val kindNames = s.offeredSpendingKinds.associateBy { kindName(it).lowercase() }
+            BudgetsImportPage(budgets, kindNames, busy, notice,
+                onImport = { made -> run(R.string.budgets_imported, { source.importBudgets(orgId, made, actor) }) { place = Place.Budgets } },
+                onBack = { go(Place.Budgets) })
         }
         is Place.BudgetYear -> {
             BackHandler { go(Place.Budgets) }

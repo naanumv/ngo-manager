@@ -227,6 +227,7 @@ fun historySentence(entry: HistoryEntry): String {
             entry.details.firstOrNull()?.let { " " + stringResource(R.string.history_reason, it) }.orEmpty()
         "finance.rejected" -> stringResource(R.string.history_finance_rejected, who, about) +
             entry.details.firstOrNull()?.let { " " + stringResource(R.string.history_reason, it) }.orEmpty()
+        "finance.budgets.imported" -> pluralStringResource(R.plurals.history_budgets_imported, about.toIntOrNull() ?: 0, who, about.toIntOrNull() ?: 0)
         "meetings.imported" -> stringResource(R.string.history_meetings_imported, who, about, entry.details.firstOrNull().orEmpty())
         "meetings.import_undone" -> stringResource(R.string.history_meetings_import_undone, who, about, entry.details.firstOrNull().orEmpty())
         "finance.account.removed" -> stringResource(R.string.history_finance_account_removed, who, about) +
