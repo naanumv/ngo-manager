@@ -69,7 +69,10 @@ object ReceiptReading {
         val amounts = amountTexts.mapNotNull { amountIn(it) }.distinct()
         val currency = amountTexts.firstNotNullOfOrNull { text -> CURRENCIES.firstOrNull { Regex("\\b$it\\b", RegexOption.IGNORE_CASE).containsMatchIn(text) } }
             ?.let { if (it == "RF" || it == "MRF") "MVR" else it }.orEmpty()
-        val references = (byField[Field.REFERENCE].orEmpty().map { it.substringBefore(' ').trim() } +
+        val references = (byField[Field.REFERENCE].orEmpty().map { ref ->
+            // A reference has no spaces: pieces the engine read apart ("BLAZ3888849 17976") are one.
+            if (ref.matches(Regex("[A-Za-z0-9 ]{4,60}"))) ref.replace(" ", "") else ref.substringBefore(' ').trim()
+        } +
             all.flatMap { Regex("\\bFT[0-9A-Z]{6,}\\b").findAll(it).map { m -> m.value }.toList() })
             .filter { it.length >= 4 && it.any(Char::isDigit) }.distinct()
         return Found(
@@ -98,29 +101,49 @@ object ReceiptReading {
 
     /**
      * The lines holding the value of the label at [i] when it is written apart (owner, 2026-11-10: on a BML receipt
-     * the labels are one column and the values another, and a remark runs over several lines). A line belongs to
-     * the label in the labels' column nearest to it, on its right; of those, the lines running on from the one
-     * nearest the label are kept, so a footer further down is not taken. Without places (a plain list), the line
-     * after the label.
+     * the labels are one column and the values another, and a remark runs over several lines). The values' lines
+     * are grouped into blocks of lines running on (no gap wider than one and a half lines, and never two lines each
+     * level with a different label); a block belongs to the label level with one of its lines, or else whose middle
+     * falls within the block (a remark of seven lines is centred on its label, so its first line is nearer the label
+     * above: the block decides, not the line). Without places (a plain list), the line after the label.
      */
     private fun valueLines(lines: List<Line>, i: Int): List<Int> {
         val label = lines[i]
         if (label.right <= 0) return listOf(i + 1).filter { it < lines.size && labelOf(lines[it].text) == null }
-        val column = lines.filter { kotlin.math.abs(it.left - label.left) <= 2 * label.height }
-        val mine = lines.indices.filter { j ->
-            val l = lines[j]
-            j != i && l !in column && l.left >= label.right - label.height &&
-                column.minByOrNull { kotlin.math.abs(it.middle - l.middle) } === label
-        }.sortedBy { lines[it].top }
-        val seed = mine.minByOrNull { kotlin.math.abs(lines[it].middle - label.middle) } ?: return emptyList()
-        // Running on: no wider gap than one and a half lines between one line and the next.
-        fun near(a: Line, b: Line) = b.top - a.bottom <= a.height * 3 / 2
-        val at = mine.indexOf(seed)
-        var first = at
-        var last = at
-        while (first > 0 && near(lines[mine[first - 1]], lines[mine[first]])) first--
-        while (last < mine.size - 1 && near(lines[mine[last]], lines[mine[last + 1]])) last++
-        return mine.subList(first, last + 1)
+        val column = lines.indices.filter { kotlin.math.abs(lines[it].left - label.left) <= 2 * label.height }
+        val values = lines.indices.filter { it !in column && lines[it].left >= label.right - label.height }.sortedBy { lines[it].top }
+        // The label level with a line: its middle within the line's height.
+        fun level(j: Int): Int? = column.filter { c -> lines[c].middle in lines[j].top..lines[j].bottom }
+            .minByOrNull { c -> kotlin.math.abs(lines[c].middle - lines[j].middle) }
+        val blocks = mutableListOf<MutableList<Int>>()
+        for (j in values) {
+            val last = blocks.lastOrNull()?.last()
+            val apart = last == null || lines[j].top - lines[last].bottom > lines[last].height * 3 / 2 ||
+                (level(last) != null && level(j) != null && level(last) != level(j))
+            if (apart) blocks += mutableListOf(j) else blocks.last() += j
+        }
+        val mine = blocks.firstOrNull { b ->
+            val levels = b.mapNotNull { level(it) }.distinct()
+            if (levels.isNotEmpty()) levels == listOf(i)
+            else {
+                val range = lines[b.first()].top - label.height / 2..lines[b.last()].bottom + label.height / 2
+                column.filter { lines[it].middle in range }.minByOrNull { c ->
+                    kotlin.math.abs(lines[c].middle - (lines[b.first()].top + lines[b.last()].bottom) / 2)
+                } == i
+            }
+        } ?: return emptyList()
+        return inRows(lines, mine)
+    }
+
+    /** [indices] in reading order: row by row (middles within half a line), left to right in a row. */
+    private fun inRows(lines: List<Line>, indices: List<Int>): List<Int> {
+        val rows = mutableListOf<MutableList<Int>>()
+        for (j in indices.sortedBy { lines[it].middle }) {
+            val row = rows.lastOrNull()
+            if (row != null && kotlin.math.abs(lines[j].middle - lines[row.first()].middle) <= lines[row.first()].height / 2) row += j
+            else rows += mutableListOf(j)
+        }
+        return rows.flatMap { row -> row.sortedBy { lines[it].left } }
     }
 
     /**

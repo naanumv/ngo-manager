@@ -68,6 +68,30 @@ class ReceiptReadingTest {
     }
 
     @Test
+    fun aRemarkOfSevenLines_allOfItIsTheNote_andAReferenceReadInTwoPiecesIsOne() {
+        // The owner's second BML receipt (2026-11-10): the remark's first line is nearer "Amount" than "Remarks",
+        // and the reference was read as "BLAZ3888849" and "17976".
+        val receipt = listOf(
+            Line("Status", 45, 465, 121, 495), Line("Reference", 45, 571, 169, 601), Line("Transaction date", 45, 678, 255, 708),
+            Line("From", 45, 785, 108, 815), Line("To", 45, 892, 73, 922), Line("Amount", 45, 999, 140, 1029),
+            Line("Remarks", 45, 1240, 154, 1270), Line("4", 304, 45, 416, 158), Line("Transfer BML", 278, 208, 440, 238),
+            Line("MVR 700.00", 204, 300, 516, 355), Line("SUCCESS", 523, 460, 675, 500), Line("BLAZ3888849", 349, 565, 560, 605),
+            Line("17976", 565, 566, 675, 604), Line("20/07/2026 12:49", 399, 672, 675, 712), Line("7703700617001", 416, 780, 675, 818),
+            Line("7701240005001", 416, 886, 675, 926), Line("MVR 700.00", 483, 993, 675, 1033),
+            Line("bvism awareness camp 1 2026", 201, 1100, 675, 1138), Line("ge team members thakuge", 268, 1145, 675, 1183),
+            Line("therein event ah dhiumah male", 201, 1190, 675, 1228), Line("annan jehey 5 faraaiythakuge", 222, 1235, 675, 1273),
+            Line("therein membareh real king", 256, 1280, 675, 1318), Line("loanch gai f nilandhooin male", 218, 1325, 675, 1363),
+            Line("aumuge kharadhu.,", 384, 1370, 675, 1408), Line("Bank of Maldives", 246, 1615, 475, 1648))
+        val found = ReceiptReading.read(receipt)
+        assertEquals(listOf("bvism awareness camp 1 2026 ge team members thakuge therein event ah dhiumah male annan jehey 5 " +
+            "faraaiythakuge therein membareh real king loanch gai f nilandhooin male aumuge kharadhu.,"), found.remarks)
+        assertEquals(listOf("BLAZ388884917976"), found.references)
+        assertEquals(listOf(70_000L), found.amounts)
+        assertEquals(listOf("2026-07-20"), found.dates)
+        assertEquals("Amount: MVR 700.00", ReceiptReading.readable(receipt).first { it.startsWith("Amount") })
+    }
+
+    @Test
     fun twoAmountsAreBothOffered_andAccountNumbersAreNeverAmounts() {
         val found = ReceiptReading.read(listOf(Line("Amount MVR 1,500.00"), Line("Fee MVR 10.00"), Line("Savings MVR 7730000000017")))
         assertEquals(listOf(150_000L, 1_000L), found.amounts)

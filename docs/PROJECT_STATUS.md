@@ -1544,6 +1544,11 @@ Branding is kept as organisation data, so both use the same code.
          belongs to the nearest label on its left, and lines running on are joined (a footer further down is not).
        - "Bank of Maldives" inside the remarks in the text listed: it was the engine's reading order; now it is
          listed as the receipt shows it, each label with its value ("Remarks: ..."), other lines row by row.
+     FIXED 2026-11-10 (build 140, owner's second BML receipt):
+       - A remark of seven lines lost its first line: centred on its label, that line was nearer "Amount". Value
+         lines are now grouped into blocks running on, and the block (not each line) goes to its label.
+       - The reference read in two pieces on one row ("BLAZ3888849" "17976") kept only the first: the pieces of a
+         reference are now joined (a reference has no spaces).
      BUILT 2026-11-10 (build 137, owner: "the smartest and the secure professional way"): clearer sign-in.
        - Sign-in screen: Google, then email and password; "Create account" and "Forgot your password?" became one
          "First time with this email, or forgot your password? Get a link to choose one". The app makes the
