@@ -345,8 +345,10 @@ class ReadingOrderTest {
     }
 
     @Test
-    fun importingBudgets() = assertNoReadingGroups {
-        mv.mns.ngo.ui.finance.BudgetsImportPage(emptyList(), emptyMap(), busy = false, notice = null, onImport = {}, onBack = {})
+    fun importingBudgets_chosenOnTheImportPage() = assertNoReadingGroups {
+        val choices = listOf(mv.mns.ngo.ui.finance.ImportWhat.ENTRIES, mv.mns.ngo.ui.finance.ImportWhat.BUDGETS)
+        mv.mns.ngo.ui.finance.BudgetsImportPage(emptyList(), emptyMap(), busy = false, notice = null,
+            chooser = { mv.mns.ngo.ui.finance.ImportWhatChoice(choices[1], choices, enabled = true) {} }, onImport = {}, onBack = {})
     }
 
     @Test

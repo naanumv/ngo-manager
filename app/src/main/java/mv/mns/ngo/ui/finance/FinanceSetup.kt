@@ -486,7 +486,9 @@ internal fun FinanceImportPage(
      * The budget form, opened from "Make it a budget" with the name and dates filled in, then back to this page (null:
      * this person may not make budgets). Saved, the rows naming it link to it when checked again.
      */
-    budgetForm: (@Composable (mv.mns.ngo.data.Budget, () -> Unit) -> Unit)? = null
+    budgetForm: (@Composable (mv.mns.ngo.data.Budget, () -> Unit) -> Unit)? = null,
+    /** "What to import" (entries or budgets), at the top of the page, for those who may import both. */
+    chooser: @Composable () -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -593,6 +595,7 @@ internal fun FinanceImportPage(
     }
     Page(top = { FinanceHeading(stringResource(R.string.finance_import)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
+        chooser()
         Text(stringResource(R.string.finance_import_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         SectionTitle(stringResource(R.string.import_prepare_heading))
         Text(stringResource(R.string.finance_import_columns), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)

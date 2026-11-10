@@ -34,6 +34,7 @@ import mv.mns.ngo.data.Money
 import mv.mns.ngo.data.Table
 import mv.mns.ngo.data.Xlsx
 import mv.mns.ngo.ui.Dates
+import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
@@ -43,14 +44,26 @@ import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
 
+/** What the one import page brings in (owner, 2026-11-10): entries by default, or budgets. */
+internal enum class ImportWhat { ENTRIES, BUDGETS }
+
+/** "What to import", at the top of the import page; shown only when this person may import both. */
+@Composable
+internal fun ImportWhatChoice(selected: ImportWhat, choices: List<ImportWhat>, enabled: Boolean, onSelect: (ImportWhat) -> Unit) {
+    DropDownChoice(stringResource(R.string.import_what), choices.map { it.name to stringResource(when (it) {
+        ImportWhat.ENTRIES -> R.string.import_what_entries
+        ImportWhat.BUDGETS -> R.string.import_what_budgets
+    }) }, selected.name, enabled = enabled) { onSelect(ImportWhat.valueOf(it)) }
+}
+
 /**
- * Importing budgets (owner, 2026-11-10), with the same steps as the other imports: the column names to copy, a file
+ * Importing budgets (owner, 2026-11-10), chosen on the import page, with the same steps as the other imports: the column names to copy, a file
  * or pasted rows, Check, each budget in one sentence, then Import. Budgets already made are left as they are; each
  * made budget can still be opened and changed by hand afterwards.
  */
 @Composable
 internal fun BudgetsImportPage(existing: List<Budget>, kindNames: Map<String, String>, busy: Boolean, notice: Notice?,
-                               onImport: (List<Budget>) -> Unit, onBack: () -> Unit) {
+                               chooser: @Composable () -> Unit = {}, onImport: (List<Budget>) -> Unit, onBack: () -> Unit) {
     BackHandler(enabled = !busy, onBack = onBack)
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -72,8 +85,9 @@ internal fun BudgetsImportPage(existing: List<Budget>, kindNames: Map<String, St
     // The ids stay while the page is open, so checking again makes the same budgets.
     val check = remember(table, existing) { table?.let { BudgetsImport.check(it, existing, kindNames) } }
     val paragraph = Modifier.padding(horizontal = 4.dp)
-    Page(top = { FinanceHeading(stringResource(R.string.budgets_import_heading)) }) {
+    Page(top = { FinanceHeading(stringResource(R.string.finance_import)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
+        chooser()
         Text(stringResource(R.string.budgets_import_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         SectionTitle(stringResource(R.string.import_prepare_heading))
         Text(stringResource(R.string.budgets_import_columns), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)

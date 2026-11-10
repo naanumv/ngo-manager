@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -66,7 +67,6 @@ private sealed interface Place {
     data class BudgetEdit(val id: String?, val extra: Long = 0, val forEntry: String? = null, val fromName: String? = null) : Place
     /** Choosing an event name to make a budget of. */
     data object MakeBudget : Place
-    data object BudgetsImport : Place
     data class Move(val id: String) : Place
     /** Putting budget [id]'s payments that are on no line on their lines. */
     data class PlaceLines(val id: String) : Place
@@ -137,6 +137,9 @@ fun FinanceArea(
     val canExport = membership.can(Permission.ExportFinance.id) || canRecord
     // Asking is its own permission (owner, 2026-11-01): recording money does not include it.
     val canAsk = membership.can(Permission.AskForMoney.id)
+    // Importing entries: as recording money (or setting up finance, for an account's start).
+    val canEntriesImport = canSetUp || canRecord
+    var importWhat by rememberSaveable { mutableStateOf(ImportWhat.ENTRIES) }
     var requests by remember { mutableStateOf<List<MoneyRequest>>(emptyList()) }
     var budgets by remember { mutableStateOf<List<Budget>>(emptyList()) }
     var settings by remember { mutableStateOf<FinanceSettings?>(null) }
@@ -251,7 +254,8 @@ fun FinanceArea(
                 onRequests = { status -> returnTo = "requests-$status"; go(Place.Requests(status)) },
                 onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
                 onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
-                onImport = if ((canSetUp || canRecord) && s.importOn) ({ returnTo = "import"; go(Place.Import) }) else null,
+                // One import page: entries (into an account, so only once there is one) and, for those who make budgets, budgets.
+                onImport = if (s.importOn && ((canEntriesImport && s.accounts.isNotEmpty()) || canBudget)) ({ returnTo = "import"; go(Place.Import) }) else null,
                 // Undoing an import removes approved entries: those who approve money only, while importing is on, for a few days.
                 onImports = if (canApprove && s.importOn && mv.mns.ngo.data.FinanceImports.undoable(all, s.undoDays, testing).isNotEmpty())
                     ({ returnTo = "imports"; go(Place.Imports()) }) else null,
@@ -451,15 +455,8 @@ fun FinanceArea(
                 onAdd = { go(Place.BudgetEdit(null)) },
                 onMakeBudget = if (canBudget && mv.mns.ngo.data.FinanceMath.eventNames(all, budgets).isNotEmpty())
                     ({ returnTo = "make-budget"; go(Place.MakeBudget) }) else null,
-                onImport = if (canBudget) ({ returnTo = "import"; go(Place.BudgetsImport) }) else null,
                 onYear = { returnTo = "year"; go(Place.BudgetYear(today.take(4))) },
                 onBack = { go(Place.Home) })
-        }
-        Place.BudgetsImport -> {
-            val kindNames = s.offeredSpendingKinds.associateBy { kindName(it).lowercase() }
-            BudgetsImportPage(budgets, kindNames, busy, notice,
-                onImport = { made -> run(R.string.budgets_imported, { source.importBudgets(orgId, made, actor) }) { place = Place.Budgets } },
-                onBack = { go(Place.Budgets) })
         }
         is Place.BudgetYear -> {
             BackHandler { go(Place.Budgets) }
@@ -589,30 +586,40 @@ fun FinanceArea(
                 onCancel = { go(Place.Contacts) })
         }
         Place.Import -> {
-            BackHandler(enabled = !busy) { go(Place.Home) }
-            FinanceImportPage(s, actor.email, myName, busy, notice, canSetStart = canSetUp, all = all, budgets = budgets, contacts = contacts,
-                members = members.map { it.copy(id = it.member) }, canBudget = canBudget,
-                budgetForm = if (canBudget) ({ prefill, close ->
-                    BudgetEditPage(null, s, busy, notice, myName = myName, meetings = sharedMeetings, prefill = prefill,
-                        programmes = budgets.map { it.programme }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sorted(),
-                        onSave = { b -> run(R.string.finance_saved, { source.saveBudget(orgId, b, actor, "budget.added") }) { close() } },
-                        onCancel = close)
-                }) else null,
-                onImport = { rows, startAccount, moves ->
-                    run(R.string.finance_imported, {
-                        // The account's starting balance first, from the file's opening line, then the entries.
-                        val started = startAccount?.let { a ->
-                            source.saveSettings(orgId, s.copy(accounts = s.accounts.map { if (it.id == a.id) a else it }), actor, a.name)
-                        } ?: ActionResult.Done
-                        val imported = if (started is ActionResult.Problem) started else source.importEntries(orgId, rows, contacts, actor)
-                        // Then the lines it took over, covered from other lines as chosen on the page.
-                        if (imported is ActionResult.Problem) imported else moves.groupBy({ it.first }, { it.second }).entries.fold(imported) { done, (budgetId, made) ->
-                            val b = budgets.firstOrNull { it.id == budgetId }
-                            if (done is ActionResult.Problem || b == null) done else source.saveBudget(orgId, b.copy(moves = b.moves + made), actor, "budget.moved")
-                        }
-                    }) { place = Place.Home }
-                },
-                onBack = { go(Place.Home) })
+            // What to import, on the page itself (owner, 2026-11-10): entries unless this person may only make budgets.
+            val choices = listOfNotNull(ImportWhat.ENTRIES.takeIf { canEntriesImport && s.accounts.isNotEmpty() }, ImportWhat.BUDGETS.takeIf { canBudget })
+            val what = importWhat.takeIf { it in choices } ?: choices.first()
+            val chooser: @Composable () -> Unit = { if (choices.size > 1) ImportWhatChoice(what, choices, enabled = !busy) { importWhat = it } }
+            if (what == ImportWhat.BUDGETS) {
+                BudgetsImportPage(budgets, s.offeredSpendingKinds.associateBy { kindName(it).lowercase() }, busy, notice, chooser = chooser,
+                    onImport = { made -> run(R.string.budgets_imported, { source.importBudgets(orgId, made, actor) }) { returnTo = null; place = Place.Budgets } },
+                    onBack = { go(Place.Home) })
+            } else {
+                BackHandler(enabled = !busy) { go(Place.Home) }
+                FinanceImportPage(s, actor.email, myName, busy, notice, canSetStart = canSetUp, all = all, budgets = budgets, contacts = contacts,
+                    members = members.map { it.copy(id = it.member) }, canBudget = canBudget, chooser = chooser,
+                    budgetForm = if (canBudget) ({ prefill, close ->
+                        BudgetEditPage(null, s, busy, notice, myName = myName, meetings = sharedMeetings, prefill = prefill,
+                            programmes = budgets.map { it.programme }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sorted(),
+                            onSave = { b -> run(R.string.finance_saved, { source.saveBudget(orgId, b, actor, "budget.added") }) { close() } },
+                            onCancel = close)
+                    }) else null,
+                    onImport = { rows, startAccount, moves ->
+                        run(R.string.finance_imported, {
+                            // The account's starting balance first, from the file's opening line, then the entries.
+                            val started = startAccount?.let { a ->
+                                source.saveSettings(orgId, s.copy(accounts = s.accounts.map { if (it.id == a.id) a else it }), actor, a.name)
+                            } ?: ActionResult.Done
+                            val imported = if (started is ActionResult.Problem) started else source.importEntries(orgId, rows, contacts, actor)
+                            // Then the lines it took over, covered from other lines as chosen on the page.
+                            if (imported is ActionResult.Problem) imported else moves.groupBy({ it.first }, { it.second }).entries.fold(imported) { done, (budgetId, made) ->
+                                val b = budgets.firstOrNull { it.id == budgetId }
+                                if (done is ActionResult.Problem || b == null) done else source.saveBudget(orgId, b.copy(moves = b.moves + made), actor, "budget.moved")
+                            }
+                        }) { place = Place.Home }
+                    },
+                    onBack = { go(Place.Home) })
+            }
         }
         is Place.Imports -> {
             val batches = mv.mns.ngo.data.FinanceImports.undoable(all, s.undoDays, testing)
@@ -928,7 +935,7 @@ private fun FinanceHome(
             if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests_all)) { onRequests("") })
         }
         onContacts?.let { add(ClassicRow.Action("contacts", stringResource(R.string.finance_contacts), onClick = it)) }
-        if (s.accounts.isNotEmpty()) onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.finance_import), onClick = it)) }
+        onImport?.let { add(ClassicRow.Action("import", stringResource(R.string.finance_import), onClick = it)) }
         onImports?.let { add(ClassicRow.Action("imports", stringResource(R.string.finance_imports), onClick = it)) }
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.finance_setup), if (s.accounts.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED, onClick = onSetup))
         add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))

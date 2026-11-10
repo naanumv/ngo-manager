@@ -1581,7 +1581,7 @@
     <string name="finance_receipt_photo">Photo of the receipt</string>
     <string name="finance_receipt_share">Share the receipt</string>
     <string name="finance_back_to_entry">Back to the entry</string>
-    <string name="finance_import">Import entries</string>
+    <string name="finance_import">Import</string>
     <string name="finance_import_missing">The file needs these columns: %1$s.</string>
     <string name="finance_import_ready">%1$d entries read. Money in: %2$s. Money out: %3$s.</string>
     <string name="finance_import_opening">Use the opening balance of %1$s on %2$s as this account\'s start</string>
@@ -2044,8 +2044,8 @@
     <string name="finance_record_out">Record money out</string>
     <string name="finance_record_in">Record money in</string>
     <string name="finance_record_transfer">Record a transfer</string>
-    <string name="finance_import_on">Allow importing entries</string>
-    <string name="finance_import_on_help">Adds Import entries to Finance for those who record money, for entries kept before the app, such as an old cash book.</string>
+    <string name="finance_import_on">Allow importing</string>
+    <string name="finance_import_on_help">Adds Import to Finance, for what was kept before the app: entries, such as an old cash book, for those who record money, and budgets, for those who manage budgets.</string>
     <string name="finance_import_intro">Add entries kept before the app, such as an old cash book. Nothing is saved until you check the table and press Import.</string>
     <string name="finance_import_columns">The first row holds the column names: Date, then Cash in or Cash out, or both. If you want, also Remark, Contact, Category, Mode (Cash puts the row in the cash account), Budget (a budget\'s name links the entry to it) and Reference. Title lines above the column names are fine. A transfer between your own accounts (or cash taken from the bank): Category Transfer (or ATM), and the other account\'s name in Other account.</string>
     <string name="finance_import_rows">One row per entry. Dates like 20/10/2026. Imported entries count as approved, because they are past records.</string>
@@ -3051,8 +3051,6 @@
         <item quantity="one">%1$d payment must belong to a budget not made yet. Make its name a budget here, or choose the budget it is; it comes in then.</item>
         <item quantity="other">%1$d payments must belong to a budget not made yet. Make each name a budget here, or choose the budget it is; they come in then.</item>
     </plurals>
-    <string name="budgets_import_action">Import budgets from a file</string>
-    <string name="budgets_import_heading">Import budgets</string>
     <string name="budgets_import_intro">Make many budgets at once, one row per budget, with their lines. Budgets already made are left as they are. Every budget can still be opened and changed afterwards, and made by hand as before.</string>
     <string name="budgets_import_columns">The first row holds the column names; only Budget is needed. For: Event or Year. Dates as 13/02/2025. A line is its own row: write the budget\'s name again (or leave Budget empty under it), then Line, Kind, and either Line amount, or How many, Of what, Each, How many times and Times of what.</string>
     <string name="budgets_import_already">Already made, left as they are: %1$s.</string>
@@ -3082,4 +3080,7 @@
         <item quantity="one">%1$s made %2$d budget from a file.</item>
         <item quantity="other">%1$s made %2$d budgets from a file.</item>
     </plurals>
+    <string name="import_what">What to import</string>
+    <string name="import_what_entries">Entries</string>
+    <string name="import_what_budgets">Budgets</string>
 </resources>

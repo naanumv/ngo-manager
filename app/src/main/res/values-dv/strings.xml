@@ -1580,7 +1580,7 @@
     <string name="finance_receipt_photo">ރަސީދުގެ ފޮޓޯ</string>
     <string name="finance_receipt_share">ރަސީދު ފޮނުވުމަށް</string>
     <string name="finance_back_to_entry">ލިޔުމަށް އެނބުރި</string>
-    <string name="finance_import">ލިޔުންތައް އިމްޕޯޓްކުރުން</string>
+    <string name="finance_import">އިމްޕޯޓުކުރުން</string>
     <string name="finance_import_missing">ފައިލުގައި މި ކޮލަމްތައް ހުންނަން ޖެހޭ: %1$s.</string>
     <string name="finance_import_ready">%1$d ލިޔުން ކިޔިއްޖެ. ލިބުނު ފައިސާ: %2$s. ހޭދަކުރި ފައިސާ: %3$s.</string>
     <string name="finance_import_opening">%2$s ގެ %1$s، މި އެކައުންޓުގެ ފެށުމުގެ ބެލެންސްގެ ގޮތުގައި ބޭނުންކުރުން</string>
@@ -2043,8 +2043,8 @@
     <string name="finance_record_out">ހޭދަކުރި ފައިސާ ލިޔުން</string>
     <string name="finance_record_in">ލިބުނު ފައިސާ ލިޔުން</string>
     <string name="finance_record_transfer">ޓްރާންސްފަރއެއް ލިޔުން</string>
-    <string name="finance_import_on">ލިޔުންތައް އިމްޕޯޓްކުރުމުގެ ފުރުޞަތު ދިނުން</string>
-    <string name="finance_import_on_help">ފައިސާ ލިޔުއްވާ ބޭފުޅުންނަށް ފައިނޭންސްގައި "ލިޔުންތައް އިމްޕޯޓްކުރުން" އިތުރުކުރޭ. މިއީ އެޕުގެ ކުރިން ލިޔެފައިވާ ލިޔުންތަކަށް، މިސާލަކަށް ކުރީގެ ކޭޝް ބުކެއް.</string>
+    <string name="finance_import_on">އިމްޕޯޓުކުރުމުގެ ފުރުޞަތު ދިނުން</string>
+    <string name="finance_import_on_help">ފައިނޭންސްގައި \"އިމްޕޯޓުކުރުން\" އިތުރުކުރޭ. މިއީ އެޕުގެ ކުރިން ބެލެހެއްޓި އެއްޗެހި ވައްދާލުމަށް: ފައިސާ ލިޔުއްވާ ބޭފުޅުންނަށް ލިޔުންތައް، މިސާލަކަށް ކުރީގެ ކޭޝް ބުކެއް، އަދި ބަޖެޓު ބަލަހައްޓަވާ ބޭފުޅުންނަށް ބަޖެޓުތައް.</string>
     <string name="finance_import_intro">އެޕުގެ ކުރިން ލިޔެފައިވާ ލިޔުންތައް އިތުރުކުރައްވާ، މިސާލަކަށް ކުރީގެ ކޭޝް ބުކެއް. ޓޭބަލް ޗެކްކޮށް "އިމްޕޯޓް" އަށް ފިއްތަވާހާ ހިނދަކު އެއްވެސް އެއްޗެއް ސޭވެއް ނުކުރެވޭނެ.</string>
     <string name="finance_import_columns">ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް: Date، އޭގެ ފަހުން Cash in ނުވަތަ Cash out، ނުވަތަ ދެކޮޅުވެސް. ބޭނުންފުޅުނަމަ، Remark، Contact، Category، Mode (Cash ލިޔުއްވައިފިނަމަ ރޯ ވަންނާނީ ނަގުދު ފައިސާގެ އެކައުންޓަށް)، Budget (ބަޖެޓެއްގެ ނަން ލިޔުއްވައިފިނަމަ ލިޔުން އެ ބަޖެޓާ ގުޅޭނެ) އަދި Reference. ކޮލަމްގެ ނަންތަކުގެ މަތީގައި ސުރުޚީގެ ލައިންތައް ހުރުމަކީ މައްސަލައެއް ނޫން. އަމިއްލަ އެކައުންޓުތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރުން (ނުވަތަ ބޭންކުން ނަގުދު ނެގުން): Category ގައި Transfer (ނުވަތަ ATM)، އަދި Other account ގައި އަނެއް އެކައުންޓުގެ ނަން.</string>
     <string name="finance_import_rows">ކޮންމެ ލިޔުމަކަށް އެއް ރޯ. ތާރީޚު ލިޔުއްވާނީ 20/10/2026 ފަދައިން. އިމްޕޯޓްކުރާ ލިޔުންތައް ކުރީގެ ރެކޯޑުތަކަށްވާތީ، ތަސްދީޤުކުރެވިފައިވާ ގޮތަށް ގުނޭނެ.</string>
@@ -3050,8 +3050,6 @@
         <item quantity="one">%1$d ފައިސާ ދެއްކުމެއް، އަދި ނުހެދޭ ބަޖެޓަކަށް ނިސްބަތްވާން ޖެހޭ. އޭގެ ނަމުން މިތާނގައި ބަޖެޓެއް ހައްދަވާ، ނުވަތަ އެއީ ކޮން ބަޖެޓެއްކަން ހޮވާ؛ އޭރުން އެ ވަދެގެންދާނެ.</item>
         <item quantity="other">%1$d ފައިސާ ދެއްކުމެއް، އަދި ނުހެދޭ ބަޖެޓުތަކަށް ނިސްބަތްވާން ޖެހޭ. ކޮންމެ ނަމަކުން މިތާނގައި ބަޖެޓެއް ހައްދަވާ، ނުވަތަ އެއީ ކޮން ބަޖެޓެއްކަން ހޮވާ؛ އޭރުން އެ ވަދެގެންދާނެ.</item>
     </plurals>
-    <string name="budgets_import_action">ފައިލަކުން ބަޖެޓުތައް އިމްޕޯޓުކުރޭ</string>
-    <string name="budgets_import_heading">ބަޖެޓުތައް އިމްޕޯޓުކުރުން</string>
     <string name="budgets_import_intro">ކޮންމެ ބަޖެޓަކަށް އެއް ރޯ ގޮތުން، އޭގެ ލައިނުތަކާއެކު، ގިނަ ބަޖެޓުތަކެއް އެއްފަހަރާ ހައްދަވާ. ކުރިން ހަދާފައިވާ ބަޖެޓުތައް އޮތް ގޮތަށް ބާކީ ހުންނާނެ. ކޮންމެ ބަޖެޓެއް ވެސް ފަހުން ހުޅުވައި ބަދަލުކުރެވޭނެ، އަދި ކުރިންވެސް ހެދި ގޮތަށް އަތުން ހެދޭނެ.</string>
     <string name="budgets_import_columns">ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް ހުރެއްޖެ؛ ބޭނުންވަނީ ހަމައެކަނި Budget. For: Event ނުވަތަ Year. ތާރީޚުތައް 13/02/2025 ގެ ގޮތަށް. ލައިނެއްވަނީ އޭގެ އަމިއްލަ ރޯގައެވެ: ބަޖެޓުގެ ނަން އަލުން ލިޔުއްވާ (ނުވަތަ އޭގެ ދަށުގައި Budget ހުސްކޮށް ބާއްވާ)، ދެން Line، Kind، އަދި Line amount ނުވަތަ How many، Of what، Each، How many times އަދި Times of what.</string>
     <string name="budgets_import_already">ކުރިން ހަދާފައި، އޮތް ގޮތަށް ބާކީ ހުރި: %1$s.</string>
@@ -3081,4 +3079,7 @@
         <item quantity="one">%1$s، ފައިލަކުން %2$d ބަޖެޓެއް ހަދައިފި.</item>
         <item quantity="other">%1$s، ފައިލަކުން %2$d ބަޖެޓް ހަދައިފި.</item>
     </plurals>
+    <string name="import_what">އިމްޕޯޓުކުރާނީ ކޮންއެއްޗެއް</string>
+    <string name="import_what_entries">ލިޔުންތައް</string>
+    <string name="import_what_budgets">ބަޖެޓުތައް</string>
 </resources>
