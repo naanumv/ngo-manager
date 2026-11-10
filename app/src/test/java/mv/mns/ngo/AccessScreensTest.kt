@@ -179,6 +179,26 @@ class AccessScreensTest {
         assertEquals(1, out)
     }
 
+    @Test
+    fun theMenuSaysHowYouSignIn_andGoogleOnlyCanSetAPassword() {
+        var asked = 0
+        val google = SignedInPerson("x@bvism.mv", null, emailConfirmed = true, withGoogle = true)
+        compose.setContent { NgoTheme { MenuScreen(google, onSignOut = {}, onBack = {}, onPasswordLink = { asked++; mv.mns.ngo.auth.AuthResult.Done }) } }
+        compose.onNodeWithText("You sign in with Google.").assertExists()
+        tap("Set a password")
+        compose.waitForIdle()
+        assertEquals(1, asked)
+        compose.onNodeWithText("We have sent a link to x@bvism.mv", substring = true).assertExists()
+    }
+
+    @Test
+    fun withAPasswordTheMenuOffersToChangeIt() {
+        val both = SignedInPerson("x@bvism.mv", null, emailConfirmed = true, withGoogle = true, withPassword = true)
+        compose.setContent { NgoTheme { MenuScreen(both, onSignOut = {}, onBack = {}, onPasswordLink = { mv.mns.ngo.auth.AuthResult.Done }) } }
+        compose.onNodeWithText("You sign in with Google, or with your email and password.").assertExists()
+        compose.onNode(hasText("Change your password") and hasClickAction()).assertExists()
+    }
+
     private val treasurerPosition = Position("pos_t", "Treasurer", listOf("people.view", "audit.view"))
 
     @Test

@@ -19,21 +19,14 @@
     <!-- Sign in -->
     <string name="continue_with_google">Continue with Google</string>
     <string name="sign_in_heading">Sign in</string>
-    <string name="sign_in_intro">Use the email your organisation registered for you. Google is quickest: one tap, no password.</string>
+    <string name="sign_in_intro">Use the email your organisation added for you. Google is quickest: one tap, no password.</string>
     <string name="email_heading_sign_in">Sign in with email and password</string>
-    <string name="email_heading_create">Create an account with your email</string>
     <string name="email_label">Email</string>
     <string name="password_label">Password</string>
-    <string name="new_password_label">Choose a password (at least 8 characters)</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
     <string name="sign_in_button">Sign in</string>
-    <string name="create_account_button">Create account</string>
-    <string name="forgot_password">Forgot your password?</string>
-    <string name="switch_to_create">New here? Create an account</string>
-    <string name="switch_to_sign_in">Already have an account? Sign in</string>
     <string name="working">Please wait…</string>
-    <string name="reset_sent">If an account uses this email, we have sent it a link to choose a new password.</string>
 
     <string name="error_email_missing">Please enter your email.</string>
     <string name="error_email_invalid">This email doesn\'t look right. Please check it.</string>
@@ -3083,4 +3076,11 @@
     <string name="import_what">What to import</string>
     <string name="import_what_entries">Entries</string>
     <string name="import_what_budgets">Budgets</string>
+    <string name="password_link">First time with this email, or forgot your password? Get a link to choose one</string>
+    <string name="password_link_sent">We have sent a link to %1$s. Open it to choose your password, then sign in with your email and that password. If you don\'t see it, check your spam folder too.</string>
+    <string name="account_ways_google">You sign in with Google.</string>
+    <string name="account_ways_both">You sign in with Google, or with your email and password.</string>
+    <string name="account_ways_password">You sign in with your email and password.</string>
+    <string name="account_set_password">Set a password</string>
+    <string name="account_change_password">Change your password</string>
 </resources>

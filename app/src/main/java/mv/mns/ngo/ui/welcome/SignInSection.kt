@@ -33,10 +33,11 @@ import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.TextInput
 
 /**
- * Sign in or create an account: Google first (one tap), email and password below, each under its
- * own heading.
+ * Sign in: Google first (one tap), email and password below, each under its own heading. Nothing is
+ * registered here (an organisation adds the email first): the first time with an email, and a forgotten
+ * password, are one link to choose a password ([onPasswordLink], owner, 2026-11-10).
  * Typing mistakes are explained under the field and focus moves to the first one, so TalkBack
- * reads it at once. [notice] is the result from the server (wrong password, email sent...).
+ * reads it at once. [notice] is the result from the server (wrong password, link sent...).
  */
 @Composable
 fun SignInSection(
@@ -44,10 +45,8 @@ fun SignInSection(
     notice: Notice?,
     onGoogle: () -> Unit,
     onSignIn: (email: String, password: String) -> Unit,
-    onCreateAccount: (email: String, password: String) -> Unit,
-    onForgotPassword: (email: String) -> Unit
+    onPasswordLink: (email: String) -> Unit
 ) {
-    var creating by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     // The password is never saved with the screen state, so it cannot outlive the screen.
     var password by remember { mutableStateOf("") }
@@ -59,11 +58,10 @@ fun SignInSection(
 
     fun submit() {
         emailError = SignInInput.emailProblem(email)
-        passwordError = if (creating) SignInInput.newPasswordProblem(password) else SignInInput.passwordProblem(password)
+        passwordError = SignInInput.passwordProblem(password)
         when {
             emailError != null -> emailFocus.request()
             passwordError != null -> passwordFocus.request()
-            creating -> onCreateAccount(email, password)
             else -> onSignIn(email, password)
         }
     }
@@ -86,7 +84,7 @@ fun SignInSection(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
-                stringResource(if (creating) R.string.email_heading_create else R.string.email_heading_sign_in),
+                stringResource(R.string.email_heading_sign_in),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() }
             )
@@ -107,7 +105,7 @@ fun SignInSection(
             TextInput(
                 value = password,
                 onValueChange = { password = it; passwordError = null },
-                label = stringResource(if (creating) R.string.new_password_label else R.string.password_label),
+                label = stringResource(R.string.password_label),
                 kind = InputKind.Password,
                 error = passwordError?.let { stringResource(it) },
                 enabled = !busy,
@@ -126,7 +124,7 @@ fun SignInSection(
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) {
-                Text(stringResource(if (creating) R.string.create_account_button else R.string.sign_in_button))
+                Text(stringResource(R.string.sign_in_button))
             }
 
             val status = when {
@@ -136,23 +134,16 @@ fun SignInSection(
             }
             if (status != null) StatusText(status, isError = notice?.isError == true && !busy)
 
-            if (!creating) {
-                TextButton(
-                    onClick = {
-                        emailError = SignInInput.emailProblem(email)
-                        if (emailError != null) emailFocus.request() else onForgotPassword(email)
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text(stringResource(R.string.forgot_password)) }
-            }
+            // Only the email is needed for the link: a typed password is not checked or sent.
             OutlinedButton(
-                onClick = { creating = !creating; passwordError = null },
+                onClick = {
+                    emailError = SignInInput.emailProblem(email)
+                    passwordError = null
+                    if (emailError != null) emailFocus.request() else onPasswordLink(email)
+                },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            ) {
-                Text(stringResource(if (creating) R.string.switch_to_sign_in else R.string.switch_to_create))
-            }
+            ) { Text(stringResource(R.string.password_link)) }
         }
     }
 }

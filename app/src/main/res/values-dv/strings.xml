@@ -18,21 +18,14 @@
     <!-- Sign in -->
     <string name="continue_with_google">ގޫގުލް އެކައުންޓުން ވަދެލާ</string>
     <string name="sign_in_heading">ސައިން އިން</string>
-    <string name="sign_in_intro">ތިބާގެ ޖަމްޢިއްޔާއިން ތިބާއަށް ރަޖިސްޓަރީ ކުރި އީމެއިލް ބޭނުންކުރައްވާ. އެންމެ ފަސޭހައީ ގޫގުލް: އެއް ފިއްތުމުން، ޕާސްވޯޑެއް ނުލާ.</string>
+    <string name="sign_in_intro">ތިބާގެ ޖަމްޢިއްޔާއިން ތިބާއަށް އިތުރުކުރި އީމެއިލް ބޭނުންކުރައްވާ. އެންމެ ފަސޭހައީ ގޫގުލް: އެއް ފިއްތުމުން، ޕާސްވޯޑެއް ނުލާ.</string>
     <string name="email_heading_sign_in">އީމެއިލާއި ޕާސްވޯޑުން ސައިން އިން</string>
-    <string name="email_heading_create">އީމެއިލުން އެކައުންޓެއް ހެދުން</string>
     <string name="email_label">އީމެއިލް</string>
     <string name="password_label">ޕާސްވޯޑް</string>
-    <string name="new_password_label">ޕާސްވޯޑެއް ހަދާ (މަދުވެގެން 8 އަކުރު)</string>
     <string name="show_password">ޕާސްވޯޑު ދައްކާ</string>
     <string name="hide_password">ޕާސްވޯޑު ފޮރުވާ</string>
     <string name="sign_in_button">ސައިން އިން</string>
-    <string name="create_account_button">އެކައުންޓް ހަދާ</string>
-    <string name="forgot_password">ޕާސްވޯޑް ހަނދާން ނެތިއްޖެތަ؟</string>
-    <string name="switch_to_create">އާ މީހެއްތަ؟ އެކައުންޓެއް ހަދާ</string>
-    <string name="switch_to_sign_in">އެކައުންޓް އޮތްތަ؟ ސައިން އިން ކުރޭ</string>
     <string name="working">މަޑުކޮށްލައްވާ…</string>
-    <string name="reset_sent">މި އީމެއިލް ބޭނުންކުރާ އެކައުންޓެއް އޮތްނަމަ، އާ ޕާސްވޯޑެއް ހެދުމަށް ލިންކެއް ފޮނުވައިފީމު.</string>
 
     <string name="error_email_missing">އީމެއިލް ލިޔުއްވާ.</string>
     <string name="error_email_invalid">މި އީމެއިލް ރަނގަޅެއް ނޫން ހެން ހީވޭ. ބައްލަވާލައްވާ.</string>
@@ -3082,4 +3075,11 @@
     <string name="import_what">އިމްޕޯޓުކުރާނީ ކޮންއެއްޗެއް</string>
     <string name="import_what_entries">ލިޔުންތައް</string>
     <string name="import_what_budgets">ބަޖެޓުތައް</string>
+    <string name="password_link">ފުރަތަމަ ފަހަރަށް މި އީމެއިލް ބޭނުންކުރަނީތަ، ނުވަތަ ޕާސްވޯޑު ހަނދާން ނެތީތަ؟ ޕާސްވޯޑެއް ހެދުމަށް ލިންކެއް ހޯއްދަވާ</string>
+    <string name="password_link_sent">%1$s އަށް ލިންކެއް ފޮނުވައިފީމު. އެ ލިންކް ހުޅުއްވައި ޕާސްވޯޑެއް ހައްދަވާ، ދެން އީމެއިލް އާއި އެ ޕާސްވޯޑުން ސައިން އިން ކުރައްވާ. ނުފެނިއްޖެނަމަ ސްޕޭމް ފޯލްޑަރު ވެސް ބައްލަވާ.</string>
+    <string name="account_ways_google">ތިބާ ސައިން އިން ކުރައްވަނީ ގޫގުލް އިން.</string>
+    <string name="account_ways_both">ތިބާ ސައިން އިން ކުރައްވަނީ ގޫގުލް އިން، ނުވަތަ އީމެއިލް އާއި ޕާސްވޯޑުން.</string>
+    <string name="account_ways_password">ތިބާ ސައިން އިން ކުރައްވަނީ އީމެއިލް އާއި ޕާސްވޯޑުން.</string>
+    <string name="account_set_password">ޕާސްވޯޑެއް ހެދުން</string>
+    <string name="account_change_password">ޕާސްވޯޑު ބަދަލުކުރުން</string>
 </resources>

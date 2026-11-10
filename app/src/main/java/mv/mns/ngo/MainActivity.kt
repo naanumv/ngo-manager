@@ -102,9 +102,11 @@ class MainActivity : AppCompatActivity() {
                     notice = notice,
                     onGoogle = { perform { auth.signInWithGoogle(this@MainActivity, getString(R.string.default_web_client_id)) } },
                     onSignIn = { email, password -> perform { auth.signInWithEmail(email, password) } },
-                    onCreateAccount = { email, password -> perform { auth.createAccount(email, password) } },
-                    onForgotPassword = { email ->
-                        perform(onDone = Notice(R.string.reset_sent, isError = false)) { auth.sendPasswordReset(email) }
+                    onPasswordLink = { email ->
+                        val sentTo = mv.mns.ngo.auth.SignInInput.cleanEmail(email)
+                        perform(onDone = Notice(R.string.password_link_sent, isError = false, args = listOf(sentTo))) {
+                            auth.sendPasswordLink(this@MainActivity, email)
+                        }
                     }
                 )
             }
@@ -132,6 +134,7 @@ class MainActivity : AppCompatActivity() {
                 people = people,
                 history = history,
                 onSignOut = { scope.launch { auth.signOut(this@MainActivity); notice = null } },
+                onPasswordLink = { auth.sendPasswordLink(this@MainActivity, current.email) },
                 onNotRegistered = { email ->
                     scope.launch { auth.signOut(this@MainActivity); notice = Notice(R.string.signed_out_not_registered, args = listOf(email)) }
                 }

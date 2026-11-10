@@ -43,8 +43,7 @@ class SignInScreensTest {
                         notice = notice,
                         onGoogle = { calls += "google" },
                         onSignIn = { e, p -> calls += "signIn:$e:$p" },
-                        onCreateAccount = { e, p -> calls += "create:$e:$p" },
-                        onForgotPassword = { e -> calls += "reset:$e" }
+                        onPasswordLink = { e -> calls += "link:$e" }
                     )
                 }
             }
@@ -67,8 +66,8 @@ class SignInScreensTest {
         compose.onNode(hasText("Sign in") and isHeading).assertExists()
         compose.onNode(hasText("Sign in with email and password") and isHeading).assertExists()
         compose.onNodeWithText("Or use your email").assertDoesNotExist()
-        tap("New here? Create an account")
-        compose.onNode(hasText("Create an account with your email") and isHeading).assertExists()
+        // Nothing is registered here: no "Create account" to mistake for registering.
+        compose.onNodeWithText("Create account", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -119,23 +118,21 @@ class SignInScreensTest {
     }
 
     @Test
-    fun newAccountNeedsALongerPassword() {
+    fun theFirstTimeAndAForgottenPasswordAreOneLink_needingOnlyTheEmail() {
+        val link = "First time with this email, or forgot your password? Get a link to choose one"
         showSignIn()
-        tap("New here? Create an account")
-        compose.type("Email", "aminath@bvism.mv")
-        compose.type("Choose a password (at least 8 characters)", "short")
-        tap("Create account")
-        assertEquals("Please use at least 8 characters.",
-            compose.field("Choose a password (at least 8 characters)").forScreenReaders().error)
+        tap(link)
+        assertEquals("Please enter your email.", compose.field("Email").forScreenReaders().error)
         assertEquals(emptyList<String>(), calls)
+        compose.type("Email", "aminath@bvism.mv")
+        tap(link)
+        assertEquals(listOf("link:aminath@bvism.mv"), calls)
     }
 
     @Test
-    fun forgotPasswordUsesTheTypedEmail() {
-        showSignIn()
-        compose.type("Email", "aminath@bvism.mv")
-        tap("Forgot your password?")
-        assertEquals(listOf("reset:aminath@bvism.mv"), calls)
+    fun theLinkSaysWhereItWent() {
+        showSignIn(notice = Notice(R.string.password_link_sent, isError = false, args = listOf("aminath@bvism.mv")))
+        compose.onNodeWithText("We have sent a link to aminath@bvism.mv", substring = true).assertExists()
     }
 
     @Test

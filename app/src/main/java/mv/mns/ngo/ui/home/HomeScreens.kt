@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -30,6 +31,8 @@ import mv.mns.ngo.Languages
 import mv.mns.ngo.R
 import mv.mns.ngo.ui.spoken
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.auth.AuthResult
+import kotlinx.coroutines.launch
 import mv.mns.ngo.data.Feature
 import mv.mns.ngo.ui.LanguageChoice
 import mv.mns.ngo.ui.CheckRow
@@ -360,8 +363,13 @@ fun MenuScreen(
     /** The organisation's features and asking for more, for people who manage the organisation. */
     onFeatures: (() -> Unit)? = null,
     /** Clearing what was entered while trying the app: for the owner, until real use has started. */
-    onClearTests: (() -> Unit)? = null
+    onClearTests: (() -> Unit)? = null,
+    /** Emails a link to set a password (Google only) or change it (owner, 2026-11-10); null: not offered. */
+    onPasswordLink: (suspend () -> AuthResult)? = null
 ) {
+    val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    var passwordNotice by remember { mutableStateOf<Notice?>(null) }
     Page {
         PageHeading(stringResource(R.string.menu_heading))
         SignedInAs(person)
@@ -400,6 +408,37 @@ fun MenuScreen(
             }
         }
         SectionTitle(stringResource(R.string.menu_account_heading))
+        // How this account signs in; Google and the password are the same account (one per email).
+        Text(
+            stringResource(when {
+                person.withGoogle && person.withPassword -> R.string.account_ways_both
+                person.withGoogle -> R.string.account_ways_google
+                else -> R.string.account_ways_password
+            }),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        if (onPasswordLink != null) {
+            OutlinedButton(
+                onClick = {
+                    sending = true
+                    passwordNotice = null
+                    scope.launch {
+                        passwordNotice = when (val result = onPasswordLink()) {
+                            is AuthResult.Problem -> Notice(result.message, args = result.args)
+                            else -> Notice(R.string.password_link_sent, isError = false, args = listOf(person.email))
+                        }
+                        sending = false
+                    }
+                },
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            ) { Text(stringResource(if (person.withPassword) R.string.account_change_password else R.string.account_set_password)) }
+            when {
+                sending -> StatusText(stringResource(R.string.working), isError = false)
+                passwordNotice != null -> passwordNotice?.let { StatusText(it.spoken(), it.isError) }
+            }
+        }
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.sign_out))
         }

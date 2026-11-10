@@ -53,6 +53,8 @@ fun SignedInArea(
     people: PeopleSource,
     history: HistorySource,
     onSignOut: () -> Unit,
+    /** Emails this person a link to set or change their password (Menu, Account). */
+    onPasswordLink: suspend () -> mv.mns.ngo.auth.AuthResult,
     /** The account is not registered with any organisation: sign it out and say so. */
     onNotRegistered: (email: String) -> Unit,
     activities: ActivitiesSource = ActivitiesSource(),
@@ -214,7 +216,7 @@ fun SignedInArea(
         })
     } else if (menu) {
         BackHandler { menu = false; backFromMenu = true }
-        MenuScreen(person, onSignOut = onSignOut, onBack = { menu = false; backFromMenu = true }, membership = current,
+        MenuScreen(person, onSignOut = onSignOut, onPasswordLink = onPasswordLink, onBack = { menu = false; backFromMenu = true }, membership = current,
             // My details belongs to Members: only while the organisation has it.
             onMyDetails = if (mine != null && current?.has(mv.mns.ngo.data.Feature.Members) == true) ({ myDetails = true }) else null,
             onSettings = { settings = true },

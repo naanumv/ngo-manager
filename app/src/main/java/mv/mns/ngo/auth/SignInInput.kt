@@ -8,8 +8,6 @@ import mv.mns.ngo.R
  */
 object SignInInput {
 
-    const val MIN_PASSWORD_LENGTH = 8
-
     // Deliberately simple: something@something.something, no spaces. Firebase does the real check.
     private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 
@@ -24,11 +22,4 @@ object SignInInput {
     /** For signing in: any password the account already has is accepted. */
     fun passwordProblem(password: String): Int? =
         if (password.isEmpty()) R.string.error_password_missing else null
-
-    /** For a new account: long enough to be safe. */
-    fun newPasswordProblem(password: String): Int? = when {
-        password.isEmpty() -> R.string.error_password_missing
-        password.length < MIN_PASSWORD_LENGTH -> R.string.error_password_short
-        else -> null
-    }
 }

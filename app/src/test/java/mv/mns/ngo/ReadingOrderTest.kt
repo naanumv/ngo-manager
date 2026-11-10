@@ -115,7 +115,7 @@ class ReadingOrderTest {
 
     @Test
     fun welcomeAndSignIn() = assertNoReadingGroups {
-        WelcomeScreen("0.1.1", "en", {}) { SignInSection(false, null, {}, { _, _ -> }, { _, _ -> }, {}) }
+        WelcomeScreen("0.1.1", "en", {}) { SignInSection(false, null, {}, { _, _ -> }, {}) }
     }
 
     @Test
@@ -393,7 +393,7 @@ class ReadingOrderTest {
     fun settings() = assertNoReadingGroups { mv.mns.ngo.ui.home.SettingsScreen(onBack = {}) }
 
     @Test
-    fun menu() = assertNoReadingGroups { MenuScreen(person, onSignOut = {}, onBack = {}) }
+    fun menu() = assertNoReadingGroups { MenuScreen(person, onSignOut = {}, onBack = {}, onPasswordLink = { mv.mns.ngo.auth.AuthResult.Done }) }
 
     @Test
     fun formerMembersByReason() = assertNoReadingGroups {
