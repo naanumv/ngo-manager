@@ -81,8 +81,11 @@ object FinanceImport {
          */
         val parts: Map<Int, FinanceEntry> = emptyMap()
     ) {
-        /** Row [line] as written: its entry, or its part of a joined payment. */
-        fun row(line: Int): FinanceEntry? = ready.firstOrNull { it.line == line }?.entry ?: parts[line]
+        /**
+         * Row [line] as written: its own part when it is part of a joined payment (owner, 2026-11-11: the first row's
+         * question showed the whole payment, 2,500, not its part, 1,500), else its entry.
+         */
+        fun row(line: Int): FinanceEntry? = parts[line] ?: ready.firstOrNull { it.line == line }?.entry
     }
 
     /** Column names problems point to when the file has no such column (the fix page adds it to the row). */
