@@ -8,8 +8,8 @@ import androidx.compose.runtime.setValue
 
 /**
  * How the app looks for each person, on this phone (Settings -> Accessibility): a text size on top
- * of the phone's own, high contrast, and light or dark (as the phone by default). Kept on the phone
- * only; screens follow at once.
+ * of the phone's own, high contrast, light or dark (as the phone by default), and whether long
+ * sections start open. Kept on the phone only; screens follow at once.
  */
 object Display {
     /** Normal, Large, Larger, Largest: multiplied with the phone's own text size. */
@@ -21,6 +21,9 @@ object Display {
         private set
     /** Light or dark: [AS_PHONE] (the phone's own setting), [LIGHT] or [DARK]. */
     var theme by mutableStateOf(AS_PHONE)
+        private set
+    /** Whether long sections (a member's money, activities, attendance) start open; closed unless chosen (owner, 2026-11-11). */
+    var sectionsOpen by mutableStateOf(false)
         private set
 
     const val AS_PHONE = ""
@@ -34,6 +37,12 @@ object Display {
         textScale = prefs.getFloat("textScale", 1f).takeIf { it in TEXT_SCALES } ?: 1f
         highContrast = prefs.getBoolean("highContrast", false)
         theme = prefs.getString("theme", AS_PHONE)?.takeIf { it in listOf(AS_PHONE, LIGHT, DARK) } ?: AS_PHONE
+        sectionsOpen = prefs.getBoolean("sectionsOpen", false)
+    }
+
+    fun setSectionsOpen(context: Context, open: Boolean) {
+        sectionsOpen = open
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("sectionsOpen", open).apply()
     }
 
     fun setTheme(context: Context, chosen: String) {

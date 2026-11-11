@@ -214,7 +214,7 @@ Branding is kept as organisation data, so both use the same code.
 ## Next steps
 0. Agreed 2026-11-11 (owner: build each in a smart, professional way that suits any NGO), in this order:
    a. Attendance: BUILT (build 149). Owner will comment more after using it.
-   b. Own settings: choose and order Home's tools (hide unused ones); notifications for each part of the app,
+   b. BUILT (build 150). Own settings: choose and order Home's tools (hide unused ones); notifications for each part of the app,
       with quiet hours; long sections open or closed. Important alerts cannot be turned off (a meeting of one's
       group announced, moved or cancelled; account safety); quiet hours hold ordinary notices, but urgent ones
       (today's meeting cancelled, a meeting starting within the hour) still come.
@@ -1601,6 +1601,17 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-11 (build 150, owner: "users own preferred settings and customizations"): own settings, on this phone.
+       - Settings, Choose notifications: "These always come" (a meeting of one's group announced, a meeting starting
+         now: no switch); each part on or off (money waiting for approval, answers to one's entries and requests,
+         meetings to record, member details, features asked); quiet hours (from and until, every half hour): ordinary
+         notifications come without sound, a meeting starting now or announced for today still sounds. Decided on the
+         phone when a notification arrives (data/NotifyRules.kt); nothing about these choices leaves the phone. The
+         phone's own settings for Important and Updates stay one button away.
+       - Settings, Arrange Home: each tool to show or hide, and "Move ... up" (the focus stays on the tool moved). A
+         hidden tool is only off Home; what the person may do is unchanged. New tools appear after the arranged ones.
+       - Settings, Accessibility, "Open long sections at once": a member's money, activities and attendance (and a
+         contact's money) start open instead of closed.
      BUILT 2026-11-11 (build 149, owner: "each person ... committee leaders ... who manages the organisation"):
        attendance (data/Attendance.kt, ui/meetings/AttendanceScreens.kt).
        - A group's meetings, "Attendance" (once it has an official meeting held): its leaders (those who record, plan

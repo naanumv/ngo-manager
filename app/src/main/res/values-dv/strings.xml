@@ -3214,4 +3214,30 @@
         <item quantity="other">ކޮންމެ ބައްދަލުވުމެއް (%d)</item>
     </plurals>
     <string name="menu_back">މެނިއުއަށް އެނބުރި</string>
+    <string name="settings_sections_open">ދިގު ބައިތައް ފަށާއިރަށް ހުޅުވާ</string>
+    <string name="settings_sections_open_description">މެންބަރެއްގެ ފައިސާ، ހަރަކާތްތަކާއި ހާޒިރީ ފެށޭނީ ހުޅުވިފައި، ޚުލާޞާ އެކަނި ނުދައްކައި.</string>
+    <string name="settings_home">ހޯމް</string>
+    <string name="home_arrange">ހޯމް ތަރުތީބުކުރުން</string>
+    <string name="home_arrange_about">ހޯމްގައި ދައްކާނެ ޓޫލްތަކާއި އެތަކެތީގެ ތަރުތީބު ހޮވާ. ފޮރުވާ ޓޫލެއް ނަގާލެވެނީ ހޯމުން އެކަންޏެވެ: ތިބާއަށް ކުރެވޭ ކަންތައްތަކަށް ބަދަލެއް ނާދެއެވެ.</string>
+    <string name="home_arrange_show">%1$s ހޯމްގައި ދައްކާ</string>
+    <string name="home_arrange_up">%1$s މައްޗަށް</string>
+    <string name="settings_back">ސެޓިންގްސްއަށް އެނބުރި</string>
+    <string name="notify_choose">ނޮޓިފިކޭޝަންތައް ހޮވުން</string>
+    <string name="notify_always">މިއީ އަބަދުވެސް ލިބޭނެ ނޮޓިފިކޭޝަންތަކެވެ، ދޫނުވެދާނެހެން: ތިބާގެ ގްރޫޕުގެ ބައްދަލުވުމެއް އިޢުލާނުކުރުމާއި، ބައްދަލުވުމެއް މިހާރު ފެށުން.</string>
+    <string name="notify_your_choice">ތިބާގެ އިޚްތިޔާރު</string>
+    <string name="notify_part_money_waiting">ތިބާގެ ފާސްކުރުމަށް އިންތިޒާރުކުރާ ފައިސާ</string>
+    <string name="notify_part_money_waiting_about">ތިބާ ފާސްކުރާ ލިޔުންތަކާއި ފައިސާއަށް އެދުންތައް. މިތަކެތި ހޯމްގައިވެސް ތިބާއަށް އިންތިޒާރުކުރާނެ.</string>
+    <string name="notify_part_money_answers">ތިބާގެ ލިޔުންތަކާއި އެދުންތަކަށް ޖަވާބު</string>
+    <string name="notify_part_money_answers_about">ތިބާ ލިޔުއްވި ނުވަތަ އެދުނު ފައިސާ ފާސްވުން، ނުވަތަ ފާސްނުވުން.</string>
+    <string name="notify_part_meetings_to_record">ލިޔަންޖެހޭ ބައްދަލުވުންތައް</string>
+    <string name="notify_part_meetings_to_record_about">ރާވާފައިވާ ބައްދަލުވުމެއްގެ ދުވަސް ފަހަނައަޅައި ދިޔަނަމަވެސް އަދި ލިޔެފައި ނުވާނަމަ.</string>
+    <string name="notify_part_member_changes">މެންބަރުންގެ މަޢުލޫމާތު</string>
+    <string name="notify_part_member_changes_about">މެންބަރުން އެމީހުންގެ މަޢުލޫމާތަށް ހުށަހަޅާ ބަދަލުތަކާއި، ތިބާ ހުށަހެޅި ބަދަލުތަކަށް ޖަވާބު.</string>
+    <string name="notify_part_features">އެދިފައިވާ ފީޗަރުތައް</string>
+    <string name="notify_part_features_about">ޖަމްޢިއްޔާއެއް ފީޗަރަކަށް އެދުން (ޕްލެޓްފޯމްގެ އެޑްމިނުންނަށް).</string>
+    <string name="notify_quiet_heading">ހިމޭން ގަޑިތައް</string>
+    <string name="notify_quiet">ހިމޭން ގަޑިތައް ބޭނުންކުރުން</string>
+    <string name="notify_quiet_about">މި ގަޑިތަކުގެ ދެމެދު ނޮޓިފިކޭޝަންތައް ލިބޭނީ އަޑެއް ނުވަތަ ތުރުތުރެއް ނެތިއެވެ. މިހާރު ފަށާ ބައްދަލުވުމެއް، ނުވަތަ މިއަދަށް އިޢުލާނުކުރި ބައްދަލުވުމެއްގެ އަޑު އިވޭނެއެވެ.</string>
+    <string name="notify_quiet_from">ފެށޭ ގަޑި</string>
+    <string name="notify_quiet_to">ނިމޭ ގަޑި</string>
 </resources>

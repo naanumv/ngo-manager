@@ -15,8 +15,10 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.FinanceEntry
 import mv.mns.ngo.data.Money
+import mv.mns.ngo.data.NotifyRules
 import mv.mns.ngo.data.Push
 import mv.mns.ngo.ui.Dates
 
@@ -27,7 +29,8 @@ import mv.mns.ngo.ui.Dates
  * Two kinds, as the owner asked (2026-11-01): Important (sound and vibration: approvals waiting,
  * answers to one's own entries and requests, meetings planned or started, features asked) and
  * Updates (quiet: member details to check, answers to suggested changes, meetings to record). Both are Android's own
- * notification categories, so each person can change or turn off each one in the phone's settings.
+ * notification categories, so each person can change or turn off each one in the phone's settings. On top of that,
+ * each person chooses in the app which parts they hear about, and quiet hours ([NotifyRules], owner, 2026-11-11).
  */
 object Notifications {
     const val IMPORTANT = "important"
@@ -139,11 +142,36 @@ object Notifications {
     }
 }
 
+/** This person's notification choices on this phone (Settings, Notifications; see [NotifyRules]). */
+object NotifyChoices {
+    private const val PREFS = "notify"
+
+    fun load(context: Context): NotifyRules.Choices {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val off = p.getStringSet("off", emptySet()).orEmpty().mapNotNull { name -> NotifyRules.Part.entries.firstOrNull { it.name == name } }.toSet()
+        return NotifyRules.Choices(off, p.getBoolean("quietOn", false), p.getString("quietFrom", null) ?: "22:00", p.getString("quietTo", null) ?: "07:00")
+    }
+
+    fun save(context: Context, choices: NotifyRules.Choices) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putStringSet("off", choices.off.map { it.name }.toSet())
+            .putBoolean("quietOn", choices.quietOn).putString("quietFrom", choices.quietFrom).putString("quietTo", choices.quietTo)
+            .apply()
+    }
+}
+
 /** Receives messages from Firebase Cloud Messaging, and keeps this phone's address up to date. */
 class NotificationService : FirebaseMessagingService() {
     override fun onNewToken(token: String) = Push.register(token)
 
     override fun onMessageReceived(message: RemoteMessage) {
-        Notifications.words(this, message.data)?.let { Notifications.show(this, it) }
+        val shown = Notifications.words(this, message.data) ?: return
+        val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(java.util.Date())
+        when (NotifyRules.how(message.data["kind"].orEmpty(), message.data["date"].orEmpty(), shown.channel == Notifications.IMPORTANT,
+            NotifyChoices.load(this), now, Conditions.today())) {
+            NotifyRules.How.NOT_SHOWN -> Unit
+            NotifyRules.How.QUIET -> Notifications.show(this, shown.copy(channel = Notifications.QUIET))
+            NotifyRules.How.LOUD -> Notifications.show(this, shown)
+        }
     }
 }

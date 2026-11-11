@@ -186,7 +186,7 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
         if (c.member.isNotEmpty()) Text(stringResource(R.string.finance_contact_member_help), modifier = Modifier.padding(horizontal = 4.dp))
         // Their money first, as a summary; each entry when opened (owner, 2026-11-11), as on a member's page.
         if (money.isNotEmpty()) {
-            var showMoney by rememberSaveable(c.id) { mutableStateOf(false) }
+            var showMoney by rememberSaveable(c.id) { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
             SectionTitle(pluralStringResource(R.plurals.member_money_heading, money.size, money.size))
             moneySummary?.let { Text(it, modifier = Modifier.padding(horizontal = 4.dp)) }
             OutlinedButton(onClick = { showMoney = !showMoney }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

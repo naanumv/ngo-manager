@@ -133,14 +133,15 @@ sealed interface ClassicRow {
 
 /**
  * A page whose [top] (heading and main action, Compose) stays in place, with [rows] below it in
- * Android's own list. [focusId]: the row focus returns to (for example the member just closed).
+ * Android's own list. [focusId]: the row focus returns to (for example the member just closed);
+ * [focusTurn]: changed to move the focus there again to the same row (a tool moved twice in a row).
  *
  * Live lines at the start of [rows] ("Working...", "Saved", an error) are status lines: they are
  * shown in the fixed top, still read out when they change, so saving a setting does not add and
  * remove a row above the list, which would make Android redraw every row.
  */
 @Composable
-fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>, focusId: String? = null) {
+fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>, focusId: String? = null, focusTurn: Int = 0) {
     val status = rows.takeWhile { it is ClassicRow.Line && it.live }.filterIsInstance<ClassicRow.Line>()
     val listRows = if (status.isEmpty()) rows else rows.drop(status.size)
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -154,7 +155,7 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
                 status.forEach { StatusText(it.text, it.error) }
             }
         }
-        ClassicList(listRows, focusId, Modifier.fillMaxWidth().weight(1f))
+        ClassicList(listRows, focusId, Modifier.fillMaxWidth().weight(1f), focusTurn)
     }
 }
 
@@ -166,7 +167,7 @@ private data class Look(
 )
 
 @Composable
-fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modifier = Modifier) {
+fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modifier = Modifier, focusTurn: Int = 0) {
     val c = MaterialTheme.colorScheme
     val look = Look(
         c.onBackground.toArgb(), c.onSurfaceVariant.toArgb(), c.error.toArgb(), c.primary.toArgb(), c.onPrimary.toArgb(),
@@ -194,10 +195,11 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
             list.dividerHeight = 1
             (list.adapter as RowsAdapter).show(rows, look, list)
             // Focus back on the row the person came from, once per return.
-            if (focusId != null && list.tag != focusId) {
+            val target = focusId?.let { "$it|$focusTurn" }
+            if (target != null && list.tag != target) {
                 val position = rows.indexOfFirst { it.id == focusId }
                 if (position >= 0) {
-                    list.tag = focusId
+                    list.tag = target
                     list.setSelection(position)
                     list.post {
                         list.getChildAt(position - list.firstVisiblePosition)

@@ -222,7 +222,8 @@ fun SignedInArea(
         ClearTestsScreen(current, actor, onBusy = { testsBusy = it }, onBack = { clearingTests = false })
     } else if (settings) {
         BackHandler { settings = false }
-        SettingsScreen(onBack = { settings = false }, onScrollTest = { scrollTest = true })
+        SettingsScreen(onBack = { settings = false }, onScrollTest = { scrollTest = true },
+            homeTools = current?.let { m -> toolsFor(m) {} })
     } else if (myDetails && current != null && mine != null) {
         MyDetailsArea(self, people, current, actor, mine, onBack = {
             myDetails = false
@@ -290,7 +291,8 @@ fun SignedInArea(
             onSwitch = if (canSwitch) backToList else null,
             onMenu = { backFromMenu = false; menu = true },
             focusMenu = backFromMenu,
-            tools = toolsFor(current) { backFromTool = null; groupsStart = null; tool = it },
+            // In this person's order, without the ones they hid (Settings, Arrange Home).
+            tools = HomeLayout.apply(toolsFor(current) { backFromTool = null; groupsStart = null; tool = it }),
             // Live first, under its own heading: started on another day, its date is said.
             liveNow = coming.filter { it.meeting.live }.map { c ->
                 val m = c.meeting

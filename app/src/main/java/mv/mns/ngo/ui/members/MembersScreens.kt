@@ -238,10 +238,11 @@ fun MemberDetailsScreen(
     onService: (() -> Unit)? = null
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    // Long lists start closed, each with its summary (owner, 2026-11-11: "before opening the section, the summary").
-    var showActivities by rememberSaveable { mutableStateOf(false) }
-    var showMoney by rememberSaveable { mutableStateOf(false) }
-    var showAttendance by rememberSaveable { mutableStateOf(false) }
+    // Long lists start closed, each with its summary (owner, 2026-11-11: "before opening the section, the summary"),
+    // or open when the person chose so in Settings.
+    var showActivities by rememberSaveable { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
+    var showMoney by rememberSaveable { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
+    var showAttendance by rememberSaveable { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
     var attendanceYear by rememberSaveable { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
     val rows = buildList {

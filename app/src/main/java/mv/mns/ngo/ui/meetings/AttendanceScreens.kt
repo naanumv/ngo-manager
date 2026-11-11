@@ -81,7 +81,7 @@ internal fun GroupAttendancePage(groupName: String, meetings: List<Meeting>, sti
     val years = Attendance.years(meetings)
     var year by rememberSaveable { mutableStateOf(startYear(years)) }
     var person by rememberSaveable { mutableStateOf<String?>(null) }
-    var showMeetings by rememberSaveable { mutableStateOf(false) }
+    var showMeetings by rememberSaveable { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     val shown = Attendance.of(meetings, year)
     val records = if (seesAll) Attendance.records(stints, shown) else emptyList()
@@ -208,7 +208,7 @@ internal fun MyAttendanceArea(membership: Membership, email: String, name: Strin
     }
     val groups = rememberAttendance(membership, email, person?.name ?: name, email, memberId, person, leadingOnly = false)
     var year by rememberSaveable { mutableStateOf<String?>(null) }
-    var shown by rememberSaveable { mutableStateOf(false) }
+    var shown by rememberSaveable { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
     BackHandler(onBack = onBack)
     ClassicPage(top = { Heading(stringResource(R.string.attendance_mine_heading)) }, rows =
         attendanceRows(null, groups, year, { year = it }, shown, { shown = it }) +

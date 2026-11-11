@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -466,11 +467,18 @@ internal fun PageHeading(text: String) {
 
 /**
  * The person's own settings on this phone, in sections that grow with the app: Accessibility
- * (text size on top of the phone's, light or dark, high contrast) and Language. Each change applies at once.
+ * (text size on top of the phone's, light or dark, high contrast, long sections open or closed), Home (its tools'
+ * order, and which to show: [homeTools], those this person may use; null with no organisation open), Notifications
+ * and Language. Each change applies at once.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null) {
+fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null, homeTools: List<HomeTool>? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    var inside by rememberSaveable { mutableStateOf<String?>(null) }
+    when (inside) {
+        INSIDE_NOTIFICATIONS -> { NotificationChoicesPage(onBack = { inside = null }); return }
+        INSIDE_HOME -> if (homeTools != null) { HomeArrangePage(homeTools, onBack = { inside = null }); return }
+    }
     Page {
         PageHeading(stringResource(R.string.settings_heading))
         SectionTitle(stringResource(R.string.settings_accessibility))
@@ -490,6 +498,15 @@ fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null) {
             androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CheckRow(stringResource(R.string.settings_high_contrast), stringResource(R.string.settings_high_contrast_description),
                 Display.highContrast) { Display.setHighContrast(context, it) }
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            CheckRow(stringResource(R.string.settings_sections_open), stringResource(R.string.settings_sections_open_description),
+                Display.sectionsOpen) { Display.setSectionsOpen(context, it) }
+        }
+        if (homeTools != null) {
+            SectionTitle(stringResource(R.string.settings_home))
+            OutlinedButton(onClick = { inside = INSIDE_HOME }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.home_arrange))
+            }
         }
         if (onScrollTest != null) {
             OutlinedButton(onClick = onScrollTest, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -497,13 +514,8 @@ fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null) {
             }
         }
         SectionTitle(stringResource(R.string.settings_notifications))
-        Section {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.settings_notifications_help), style = MaterialTheme.typography.bodyLarge)
-                OutlinedButton(onClick = { mv.mns.ngo.Notifications.openSettings(context) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.settings_notifications_open))
-                }
-            }
+        OutlinedButton(onClick = { inside = INSIDE_NOTIFICATIONS }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.notify_choose))
         }
         SectionTitle(stringResource(R.string.language_heading))
         LanguageChoice(Languages.current(), Languages::select)
@@ -562,3 +574,6 @@ fun FeaturesScreen(membership: Membership, asked: List<String>, busy: Boolean, n
         }
     }
 }
+
+private const val INSIDE_NOTIFICATIONS = "notifications"
+private const val INSIDE_HOME = "home"
