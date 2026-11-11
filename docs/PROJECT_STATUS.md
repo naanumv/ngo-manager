@@ -1884,8 +1884,13 @@ Branding is kept as organisation data, so both use the same code.
          then: ..." by meeting; a meeting of all members: "Everyone has something else then". Nothing is blocked.
          "Find a time that suits everyone": the 3 free half-hours that day nearest the time chosen (08:00 to
          22:00), each a button that takes it.
-       - Still to come (agreed): on Home, a person's own two meetings at the same time; trips and events, once
-         activities can be planned ahead.
+       - Still to come (agreed 2026-11-11): on Home, a short note on a person's own meeting when another of theirs
+         is at the same time (no new section: Home stays neat); activities planned ahead with their days and the
+         members going (owner: "fine if professionally practised"), then trips and events count as busy.
+     Decision waiting (2026-11-11): our own emails (Firebase makes the link on the helper server, an email service
+       sends our words). Options checked: Brevo free plan about 300 emails a day; Resend free 3,000 a month, 100 a
+       day, needs our own domain. Good delivery needs our own domain (a yearly cost), so it waits for the final name.
+     docs/DATABASE.md: a map of the database for developers (2026-11-11, owner asked how it is organised).
      Idea (owner, 2026-11-10, to design later): in the annual report's plan for next year, suggestions rather
        than a copy: activities held every year (Roadha quiz, classes, camp) offered with what they cost last
        time, to choose from and adjust.
