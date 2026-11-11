@@ -212,6 +212,29 @@ Branding is kept as organisation data, so both use the same code.
   (Render setting NGO_GITHUB_TOKEN: Actions read-only on ngo-manager).
 
 ## Next steps
+0. Agreed 2026-11-11 (owner: build each in a smart, professional way that suits any NGO), in this order:
+   a. Attendance: BUILT (build 149). Owner will comment more after using it.
+   b. Own settings: choose and order Home's tools (hide unused ones); notifications for each part of the app,
+      with quiet hours; long sections open or closed. Important alerts cannot be turned off (a meeting of one's
+      group announced, moved or cancelled; account safety); quiet hours hold ordinary notices, but urgent ones
+      (today's meeting cancelled, a meeting starting within the hour) still come.
+   c. Annual report: next year's plan suggestions (activities held every year, with what they cost last time).
+   d. The full story of a decision: under a decision, the budget it passed, its payments and the activity that
+      followed; the annual report can then write "Decided on 3 March, held on 5 April, spent 4,100". A decision
+      with nothing behind it stays a decision.
+   e. Decisions become tasks only when someone must act: an optional "Someone needs to do this" (who, by when),
+      with reminders. A plain decision is not a task.
+   f. A member's timeline (joined, groups, attendance, activities, payments, letters; sections optional), and
+      official letters from it: a reference letter for one event, for all they took part in, or a statement of
+      what was paid to them.
+   g. A notice board / notes, and documents and policies: designed fresh (owner will not describe the old system
+      first, so it is not copied).
+   Later (owner, 2026-11-11): membership fees with renewal reminders; donors and thank-you letters; a register of
+   what the organisation owns linked to the payment that bought it; event sign-up; messages to all members or a
+   group. Join dates (at least the year) from the annual reports 2011-2025, once 2025-2026 are set up; the app
+   will then need "joined in 2021" when only the year is known.
+   Play Protect: ask the owner for the exact words shown when installing; register for Android developer
+   verification once the final app name is chosen (global in 2027).
 1. Feedback from a low vision tester (large font + third-party app): pending.
 2. Test sign-in and "Your organisations" on a phone (Google, email with confirmation, forgot password).
 3. Owner adds his platform admin email in the Firebase console (platformAdmins/{email}, lower case),
