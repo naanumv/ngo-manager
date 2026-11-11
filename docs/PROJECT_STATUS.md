@@ -1558,6 +1558,13 @@ Branding is kept as organisation data, so both use the same code.
        second part too, with no name, date or amount ("Row 29: is"). The person is asked once, on the first row (the
        parts are the same person); a question about a part ("Which line?") names that part's own date, amount and
        remark (Check.parts, Check.row).
+     FIXED 2026-11-11 (build 143): with all "Who is it?" answered, the page still said "Not answered yet ... Aminath
+       Ali": her payments' second parts are not asked (build 142) but were counted as unanswered. A later part now
+       takes the answer given on its payment's first row.
+     File fix 2026-11-11 (my mistake, owner caught it): splitting the prize payments I had rewritten their remarks and
+       put the second parts next to the first, which moved every later row number. Rebuilt from the helper's file:
+       remarks exactly as in the old book, row numbers unchanged, the second parts at the end (rows 195-199); checked
+       cell by cell (only 14 Budget cells, 5 amounts and 10 References differ, all agreed).
      BUILT 2026-11-10 (build 137, owner: "the smartest and the secure professional way"): clearer sign-in.
        - Sign-in screen: Google, then email and password; "Create account" and "Forgot your password?" became one
          "First time with this email, or forgot your password? Get a link to choose one". The app makes the

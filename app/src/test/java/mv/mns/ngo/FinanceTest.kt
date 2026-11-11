@@ -658,6 +658,11 @@ class FinanceTest {
         val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", members = members)
         assertEquals(listOf(listOf(2, 3)), c.joined)
         assertEquals(setOf(2), c.namesakes.keys)
+        // Answered on the first row: the whole payment is hers, and nothing is left "not answered".
+        val answered = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            members = members, whoIs = mapOf(2 to mv.mns.ngo.data.FinanceImport.AS_MEMBER + "p2"))
+        assertEquals(emptyList<String>(), answered.unclearNames)
+        assertEquals("p2", answered.ready.single().member)
     }
 
     @Test

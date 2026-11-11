@@ -290,6 +290,19 @@ object FinanceImport {
             accounts.firstOrNull { it.name.trim().lowercase(Locale.ROOT) == w } ?: accounts.firstOrNull { it.number.isNotBlank() && w.contains(it.number.trim()) }
         }
         val inBooks = existing.map { same(it) }.toSet()
+        // Rows that are parts of one payment (same day, person and reference, see [joinParts]): known by their cells.
+        fun partKey(line: Int): String? = table.getOrNull(line - 1)?.let { cells ->
+            fun c(i: Int) = if (i >= 0) cells.getOrNull(i)?.trim()?.lowercase(Locale.ROOT).orEmpty() else ""
+            if (c(reference).isEmpty()) null else listOf(c(date), c(who), c(reference)).joinToString("|")
+        }
+        // Who it is is asked once per payment, on its first row; its other parts take that answer (owner, 2026-11-11:
+        // a part never asked was still listed as not answered).
+        val firstOfPayment = mutableMapOf<String, Int>()
+        val answers: Map<Int, String> = whoIs + (start + 2..table.size).mapNotNull { line ->
+            val key = partKey(line) ?: return@mapNotNull null
+            val first = firstOfPayment.getOrPut(key) { line }
+            if (first == line) null else whoIs[first]?.let { line to it }
+        }
         table.drop(start + 1).forEachIndexed { index, cells ->
             val line = start + index + 2
             fun cell(i: Int) = if (i >= 0) cells.getOrNull(i)?.trim().orEmpty() else ""
@@ -384,7 +397,7 @@ object FinanceImport {
             val namedMembers = membersByName[name.lowercase(Locale.ROOT)].orEmpty().filter { m -> namedContacts.none { it.member == m.member } }
             val people = namedContacts.size + namedMembers.size
             // Several people with the name: never guessed; the page asks who it is (or it stays unlinked).
-            val answer: String? = if (people > 1) whoIs[line] else null
+            val answer: String? = if (people > 1) answers[line] else null
             if (people > 1) {
                 namesakes[line] = namedContacts + namedMembers
                 if (answer == null) unclear += name
@@ -456,10 +469,6 @@ object FinanceImport {
         }
         // A part of a payment whose other part still needs fixing (or waits for its budget) waits with it, so a
         // payment is never saved in pieces.
-        fun partKey(line: Int): String? = table.getOrNull(line - 1)?.let { cells ->
-            fun c(i: Int) = if (i >= 0) cells.getOrNull(i)?.trim()?.lowercase(Locale.ROOT).orEmpty() else ""
-            if (c(reference).isEmpty()) null else listOf(c(date), c(who), c(reference)).joinToString("|")
-        }
         val unfinished = (problems.map { it.line } + waiting).mapNotNull { l -> partKey(l)?.let { it to l } }.toMap()
         ready.filter { partKey(it.line) in unfinished }.forEach { r ->
             problems += ImportProblem(r.line, R.string.finance_import_problem_part, listOf(unfinished.getValue(partKey(r.line)!!).toString()))
