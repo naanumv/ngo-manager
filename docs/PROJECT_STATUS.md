@@ -1601,6 +1601,11 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     FIXED 2026-11-11 (build 152): in "Which line?", a part's note followed the row's remark with no full stop
+       ("... 1 vana inaamu Part 2 of 2 of one payment"), so the remark's own numbers ("batch 2 - 1 vana": batch 2,
+       first prize) read like part numbers. A full stop now ends the remark. Rows that are single payments (27 to
+       29: the Arabic class batch 2 prizes) rightly have no part note; parts come only from the general rule (same
+       date, account, contact and reference), nothing written for these rows.
      BUILT 2026-11-11 (build 151, owner's idea of 2026-11-10): next year's plan from what is held every year
        (data/PlanSuggestions.kt). A budget held in two or more past years, matched by its name without years
        ("Roadha quiz 1445" and "1446" are one), and not planned for next year, is offered in Finance, Budgets,

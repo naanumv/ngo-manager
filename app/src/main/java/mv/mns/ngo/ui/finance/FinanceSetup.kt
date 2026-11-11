@@ -747,7 +747,10 @@ internal fun FinanceImportPage(
                                 }
                                 val part = payment?.let { rows -> stringResource(R.string.finance_import_part_of, rows.indexOf(line) + 1, rows.size,
                                     rows.filter { it != line }.joinToString(", ")) }
-                                if (about != null) Text(listOfNotNull(about, part).joinToString(" "), style = MaterialTheme.typography.bodyLarge)
+                                // The row's own words end with a full stop before the part, so the remark's numbers ("batch 1 - 1
+                                // vana") are not read as the part's (owner, 2026-11-11: it read "inaamu Part 2 of 2").
+                                if (about != null) Text(if (part == null) about else "${about.trimEnd().let { if (it.endsWith(".")) it else "$it." }} $part",
+                                    style = MaterialTheme.typography.bodyLarge)
                                 DropDownChoice(stringResource(R.string.finance_import_line_is_row, line, b.name),
                                     listOf("" to stringResource(R.string.finance_import_line_none)) + b.lines.map { it.id to it.name },
                                     lineIs[line] ?: "", !busy) { chosen -> lineIs = if (chosen.isEmpty()) lineIs - line else lineIs + (line to chosen) }
