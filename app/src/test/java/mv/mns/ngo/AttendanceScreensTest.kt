@@ -42,7 +42,8 @@ class AttendanceScreensTest {
         assertFalse(rows.any { it.endsWith("2 of 2 present (100%)") })
         compose.tapRow("Show each meeting")
         assertTrue(compose.classicRows().any { it.endsWith("2 of 2 present (100%)") })
-        compose.tapRow("Ali")
+        // The entry reads as one: the name, then its line.
+        compose.tapRow("Ali. Present at")
         val person = compose.classicRows()
         assertTrue(person.toString(), person.contains("Present at 1 of 4 meetings (25%). Apologies for 1, absent without notice from 2."))
         compose.tapRow("Back to attendance")
