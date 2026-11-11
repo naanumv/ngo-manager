@@ -388,6 +388,8 @@ class FinanceTest {
             listOf("05/04/2025", "Ali", "Prizes", "1500", "Hifz and Arabic classes", "arabic class"),
             listOf("05/04/2025", "Aminath", "Prizes", "1000", "Hifz and Arabic classes", ""),
             listOf("05/04/2025", "Hawwa", "Prizes", "500", "Hifz and Arabic classes", "Quran class"))
+        val withMoneyIn = table.map { it.toMutableList() }.also { it[0].add(4, "Cash in"); it.drop(1).forEach { r -> r.add(4, "") } } +
+            listOf(listOf("06/04/2025", "Bank", "Sponsorship", "", "2000", "Hifz and Arabic classes", "Arabic class"))
         val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", budgets = listOf(classes))
         assertEquals(listOf("arabic", ""), c.ready.map { it.entry.lines[0].budgetLine })
         // Left empty: asked on the page, as before.
@@ -396,6 +398,10 @@ class FinanceTest {
         val p = c.problems.single()
         assertEquals(4, p.line)
         assertEquals(listOf("Budget line", "Quran class", "Hifz and Arabic classes", "Hifz class, Arabic class"), p.args)
+        // Money in is raised for the budget, not a line: a line written for it is not read.
+        val sponsor = mv.mns.ngo.data.FinanceImport.check(withMoneyIn, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", budgets = listOf(classes))
+            .ready.single { it.entry.type == FinanceEntry.IN }
+        assertEquals("", sponsor.entry.lines[0].budgetLine)
     }
 
     @Test

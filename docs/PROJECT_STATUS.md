@@ -1603,7 +1603,7 @@ Branding is kept as organisation data, so both use the same code.
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
      BUILT 2026-11-11 (build 153, owner: "by entering the lines in the import file ... not a guess"): a "Budget line"
        column (also "Line", "Budget item") in the finance import. Written: the payment goes on that line of its budget
-       (by the line's name, any capitals). Empty: as before, the line of the row's category, else "Which line?". A
+       (by the line's name, any capitals; payments only: money in is raised for the budget, not a line). Empty: as before, the line of the row's category, else "Which line?". A
        name the budget has not: the row is shown to be put right, with the budget's lines. Since 2026-11-03 the
        import has put a payment on the one line of its category by itself (the Agu Vazan budget's lines were of
        different kinds, so nothing was asked); it asks only when two lines share the kind (Hifz class and Arabic class

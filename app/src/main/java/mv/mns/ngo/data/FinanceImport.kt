@@ -404,8 +404,9 @@ object FinanceImport {
                 problems += ImportProblem(line, R.string.finance_import_problem_budget, listOf(columnName(budget).ifBlank { BUDGET_COLUMN }, day.take(4), budgetName.ifBlank { "-" }))
                 return@forEachIndexed
             }
-            // The line written for it, by name; a name the budget does not have is shown to be put right, never guessed.
-            val writtenLine = cell(lineAt).trim()
+            // The line written for a payment, by name; a name the budget does not have is shown to be put right, never
+            // guessed. Money in is raised for the budget as a whole, not a line, so a line written for it is not read.
+            val writtenLine = cell(lineAt).trim().takeIf { type == FinanceEntry.OUT }.orEmpty()
             val lineWritten = if (linked == null || writtenLine.isEmpty()) null
                 else linked.lines.firstOrNull { it.name.trim().equals(writtenLine, ignoreCase = true) }
             if (linked != null && writtenLine.isNotEmpty() && lineWritten == null) {
