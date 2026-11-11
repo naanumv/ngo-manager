@@ -31,6 +31,21 @@ class FinanceTest {
         FinanceEntry(id, type, date, account, listOf(EntryLine(Money.parse(amount)!!, kind)), toAccount = to, status = status)
 
     @Test
+    fun aPersonsTotalsCountOnlyApprovedEntries_eachCurrencyApart() {
+        val usd = FinanceAccount("usd", "Dollar account", currency = "USD")
+        val currency = mapOf("main" to "MVR", "usd" to "USD")
+        val theirs = listOf(entry("a", FinanceEntry.OUT, "1000"), entry("b", FinanceEntry.OUT, "500"),
+            entry("c", FinanceEntry.IN, "200"), entry("d", FinanceEntry.REFUND, "50"),
+            entry("e", FinanceEntry.OUT, "10", account = usd.id),
+            // Waiting for approval: may still change, so not counted.
+            entry("f", FinanceEntry.OUT, "999", status = FinanceEntry.WAITING))
+        val (paid, received) = FinanceMath.personTotals(theirs) { currency.getValue(it) }
+        assertEquals(mapOf("MVR" to 150000L, "USD" to 1000L), paid)
+        assertEquals(mapOf("MVR" to 25000L), received)
+        assertEquals(emptyMap<String, Long>() to emptyMap<String, Long>(), FinanceMath.personTotals(emptyList()) { "MVR" })
+    }
+
+    @Test
     fun amountsAreKeptExactly_andReadAsTyped() {
         assertEquals(123450L, Money.parse("1,234.5"))
         assertEquals(15050L, Money.parse("150.50"))

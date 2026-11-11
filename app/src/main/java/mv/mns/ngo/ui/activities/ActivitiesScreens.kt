@@ -841,10 +841,15 @@ internal fun Heading(text: String) {
  * ("12 Oct 2026, Workshop: We held it, with Elections Commission"), as rows of the member's page.
  */
 @Composable
-internal fun memberActivityRows(activities: List<Activity>, settings: ActivitySettings): List<ClassicRow> = buildList {
+internal fun memberActivityRows(activities: List<Activity>, settings: ActivitySettings, shown: Boolean = true,
+                                onShow: (Boolean) -> Unit = {}): List<ClassicRow> = buildList {
     add(ClassicRow.Heading("h-activities", pluralStringResource(R.plurals.member_activities, activities.size, activities.size)))
     if (activities.isEmpty()) add(ClassicRow.Line("activities-none", stringResource(R.string.member_activities_none)))
-    ActivityRules.sorted(activities).forEach { activity ->
+    // A long list starts closed under its count (owner, 2026-11-11), opened with one button.
+    else add(ClassicRow.Action("activities-show", stringResource(if (shown) R.string.section_hide_activities else R.string.section_show_activities)) {
+        onShow(!shown)
+    })
+    if (shown) ActivityRules.sorted(activities).forEach { activity ->
         val (first, second) = summaryLines(activity, settings)
         add(ClassicRow.Item("a-" + activity.id, first, second))
     }

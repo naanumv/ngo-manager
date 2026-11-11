@@ -3155,4 +3155,12 @@
         <item quantity="other">%1$d މީހުންނަށް އެވަގުތު އެހެން ކަމެއް އޮތް: %2$s.</item>
     </plurals>
     <string name="finance_import_part_of">އެއް ފައިސާ ދެއްކުމުގެ %2$d ބައިން %1$d ވަނަ ބައި، ރޯ %3$s އާއެކު.</string>
+    <string name="section_show_entries">ކޮންމެ ލިޔުމެއް ދައްކާ</string>
+    <string name="section_hide_entries">ލިޔުންތައް ފޮރުވާ</string>
+    <string name="section_show_activities">ކޮންމެ ހަރަކާތެއް ދައްކާ</string>
+    <string name="section_hide_activities">ހަރަކާތްތައް ފޮރުވާ</string>
+    <string name="money_paid_to_them">އެމީހަކަށް ދެއްކި: %1$s.</string>
+    <string name="money_received_from_them">އެމީހަކުން ލިބުނު: %1$s.</string>
+    <string name="money_none_approved">އަދި އެއްވެސް ލިޔުމެއް ފާސްކޮށްފައެއް ނުވޭ.</string>
+    <string name="finance_contact_details">އެމީހުންގެ މަޢުލޫމާތު</string>
 </resources>

@@ -1570,6 +1570,14 @@ Branding is kept as organisation data, so both use the same code.
        instead of the whole payment (1,000), because both questions used the same row. Now "Who is it?" shows the
        whole payment (Check.payment) and "Which line?" each part (Check.part). Nothing was saved wrongly.
      Not wanted (owner, 2026-11-11: "could be not stable"): choosing a budget line from words in the remark.
+     BUILT 2026-11-11 (build 147, owner: "before opening the section, we can see the summary, the total amounts"):
+       profiles in sections.
+       - A member's page: "Money paid to them or from them" says the totals first ("Paid to them: 1,500.00 MVR.
+         Received from them: 200.00 MVR."), then "Show each entry" opens the entries; "Hide the entries" closes them.
+         Activities likewise: the count, then "Show each activity". Both start closed.
+       - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
+       - Totals count approved entries only (a waiting one may still change; it is listed, marked waiting); money out
+         to them is "paid", money in and refunds from them "received"; each currency apart (FinanceMath.personTotals).
      File fix 2026-11-11 (my mistake, owner caught it): splitting the prize payments I had rewritten their remarks and
        put the second parts next to the first, which moved every later row number. Rebuilt from the helper's file:
        remarks exactly as in the old book, row numbers unchanged, the second parts at the end (rows 195-199); checked

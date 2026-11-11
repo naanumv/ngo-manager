@@ -577,13 +577,16 @@ fun FinanceArea(
         }
         is Place.OneContact -> {
             val c = contacts.firstOrNull { it.id == shown.id }
+            // Newest first, as the entries list.
+            val theirs = all.filter { it.contact == shown.id }.sortedByDescending { it.date }
             BackHandler(enabled = !busy) { go(Place.Contacts) }
             // Removed (by this person or someone else): back to the list.
             if (c == null) LaunchedEffect(shown.id) { go(Place.Contacts) }
             else ContactEditPage(c, usesOf(c, all, requests), busy, notice,
                 onSave = { after -> run(R.string.finance_contact_saved, { source.saveContact(orgId, after, actor) }) { place = Place.Contacts } },
                 onRemove = { run(R.string.finance_contact_removed, { source.removeContact(orgId, c, actor) }) { returnTo = null; place = Place.Contacts } },
-                onCancel = { go(Place.Contacts) })
+                onCancel = { go(Place.Contacts) },
+                money = theirs.map { e -> e.id to entrySentence(e, s) }, moneySummary = moneySummary(theirs, s))
         }
         Place.Import -> {
             // What to import, on the page itself (owner, 2026-11-10): entries unless this person may only make budgets.
@@ -816,6 +819,20 @@ internal fun entrySentence(e: FinanceEntry, s: FinanceSettings, withStatus: Bool
         if (e.receipt) stringResource(R.string.finance_receipt_attached) else null
     )
     return parts.joinToString(". ")
+}
+
+/**
+ * A person's or business's money in one line, for their page: "Paid to them: 3,000.00 MVR. Received from them: 500.00
+ * MVR." (approved entries; each currency on its own), or that none is approved yet.
+ */
+@Composable
+internal fun moneySummary(entries: List<FinanceEntry>, s: FinanceSettings): String {
+    val (paid, received) = FinanceMath.personTotals(entries) { s.account(it)?.currency.orEmpty() }
+    fun words(m: Map<String, Long>) = m.entries.joinToString(", ") { (c, v) -> "${Money.shown(v)} $c".trim() }
+    return listOfNotNull(
+        paid.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.money_paid_to_them, words(it)) },
+        received.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.money_received_from_them, words(it)) }
+    ).joinToString(" ").ifEmpty { stringResource(R.string.money_none_approved) }
 }
 
 /** What the entry did, without the date: "Paid Ever Fresh 150.00 MVR from Main account". */

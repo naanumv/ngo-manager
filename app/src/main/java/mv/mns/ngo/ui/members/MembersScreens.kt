@@ -226,6 +226,8 @@ fun MemberDetailsScreen(
     activitySettings: mv.mns.ngo.data.ActivitySettings = mv.mns.ngo.data.ActivitySettings(),
     /** Money paid to or received from this member (entry id, its sentence); null when this person may not see finance. */
     money: List<Pair<String, String>>? = null,
+    /** The money in one line ("Paid to them: 3,000.00 MVR. Received from them: 500.00 MVR."), shown before the entries. */
+    moneySummary: String? = null,
     /** Whether the member can use the app; null when this person may not see access. */
     appAccess: AppAccess? = null,
     /** What Back says when the page was opened from somewhere else (People with access). */
@@ -234,6 +236,9 @@ fun MemberDetailsScreen(
     onService: (() -> Unit)? = null
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    // Long lists start closed, each with its summary (owner, 2026-11-11: "before opening the section, the summary").
+    var showActivities by rememberSaveable { mutableStateOf(false) }
+    var showMoney by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val rows = buildList {
         add(ClassicRow.Line("status",
@@ -266,11 +271,15 @@ fun MemberDetailsScreen(
                 addAll(historyRows(details.details.history))
             }
         }
-        if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities, activitySettings))
+        if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities, activitySettings, showActivities) { showActivities = it })
         // Paid to them or received from them (a contact linked to their record); said only when there is some.
         if (!money.isNullOrEmpty()) {
             add(ClassicRow.Heading("h-money", pluralStringResource(R.plurals.member_money_heading, money.size, money.size)))
-            money.forEach { (id, words) -> add(ClassicRow.Line("money-$id", words)) }
+            moneySummary?.let { add(ClassicRow.Line("money-summary", it)) }
+            add(ClassicRow.Action("money-show", stringResource(if (showMoney) R.string.section_hide_entries else R.string.section_show_entries)) {
+                showMoney = !showMoney
+            })
+            if (showMoney) money.forEach { (id, words) -> add(ClassicRow.Line("money-$id", words)) }
         }
         if (onDelete != null) {
             if (!confirmingDelete) {

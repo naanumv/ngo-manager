@@ -3156,4 +3156,12 @@
         <item quantity="other">%1$d people have something else then: %2$s.</item>
     </plurals>
     <string name="finance_import_part_of">Part %1$d of %2$d of one payment, with row %3$s.</string>
+    <string name="section_show_entries">Show each entry</string>
+    <string name="section_hide_entries">Hide the entries</string>
+    <string name="section_show_activities">Show each activity</string>
+    <string name="section_hide_activities">Hide the activities</string>
+    <string name="money_paid_to_them">Paid to them: %1$s.</string>
+    <string name="money_received_from_them">Received from them: %1$s.</string>
+    <string name="money_none_approved">No entry approved yet.</string>
+    <string name="finance_contact_details">Their details</string>
 </resources>

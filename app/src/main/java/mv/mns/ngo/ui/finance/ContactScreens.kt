@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
@@ -169,7 +171,8 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
  * recorded with. "Remove, added by mistake" only while no entry or request names them.
  */
 @Composable
-internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notice?, onSave: (Contact) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit) {
+internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notice?, onSave: (Contact) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit,
+                             money: List<Pair<String, String>> = emptyList(), moneySummary: String? = null) {
     var name by rememberSaveable(c.id) { mutableStateOf(c.name) }
     var detail by rememberSaveable(c.id) { mutableStateOf(c.detail) }
     var place by rememberSaveable(c.id) { mutableStateOf(c.place) }
@@ -181,6 +184,17 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
         if (c.member.isNotEmpty()) Text(stringResource(R.string.finance_contact_member_help), modifier = Modifier.padding(horizontal = 4.dp))
+        // Their money first, as a summary; each entry when opened (owner, 2026-11-11), as on a member's page.
+        if (money.isNotEmpty()) {
+            var showMoney by rememberSaveable(c.id) { mutableStateOf(false) }
+            SectionTitle(pluralStringResource(R.plurals.member_money_heading, money.size, money.size))
+            moneySummary?.let { Text(it, modifier = Modifier.padding(horizontal = 4.dp)) }
+            OutlinedButton(onClick = { showMoney = !showMoney }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(if (showMoney) R.string.section_hide_entries else R.string.section_show_entries))
+            }
+            if (showMoney) money.forEach { (id, words) -> Text(words, modifier = Modifier.padding(horizontal = 4.dp).testTag("money-$id")) }
+            SectionTitle(stringResource(R.string.finance_contact_details))
+        }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(name, { name = it }, stringResource(R.string.finance_contact_name), kind = InputKind.Words, enabled = !busy)

@@ -433,6 +433,18 @@ data class MoneyRequest(
 /** Pure rules for finance, apart from the database so they can be tested. */
 object FinanceMath {
     /**
+     * What one person or business was paid and gave (owner, 2026-11-11: the totals on their page before the entries),
+     * per currency, approved entries only (waiting ones may still change): paid = money out to them; received = money
+     * in from them and refunds they gave back.
+     */
+    fun personTotals(entries: List<FinanceEntry>, currencyOf: (String) -> String): Pair<Map<String, Long>, Map<String, Long>> {
+        val approved = entries.filter { it.status == FinanceEntry.APPROVED }
+        fun sum(types: Set<String>) = approved.filter { it.type in types }.groupBy { currencyOf(it.account) }
+            .mapValues { (_, list) -> list.sumOf { it.amount } }.filterValues { it != 0L }
+        return sum(setOf(FinanceEntry.OUT)) to sum(setOf(FinanceEntry.IN, FinanceEntry.REFUND))
+    }
+
+    /**
      * [account]'s balance from its opening: everything approved since its opening date (and what
      * waits too when [withWaiting]). The bank's own figure leaves out what it holds ([shown]).
      */

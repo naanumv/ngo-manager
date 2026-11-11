@@ -383,6 +383,7 @@ fun MembersArea(
                 activities = memberActivities,
                 activitySettings = activitySettings,
                 money = financeSettings?.let { fs -> memberMoney?.map { e -> e.id to mv.mns.ngo.ui.finance.entrySentence(e, fs) } },
+                moneySummary = financeSettings?.let { fs -> memberMoney?.let { mv.mns.ngo.ui.finance.moneySummary(it, fs) } },
                 appAccess = appAccess,
                 backText = if (fromAccess) stringResource(R.string.back_to_people) else null,
                 onService = if (canSeeDetails) ({
