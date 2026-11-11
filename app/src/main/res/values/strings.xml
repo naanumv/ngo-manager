@@ -3155,4 +3155,5 @@
         <item quantity="one">%1$d person has something else then: %2$s.</item>
         <item quantity="other">%1$d people have something else then: %2$s.</item>
     </plurals>
+    <string name="finance_import_part_of">Part %1$d of %2$d of one payment, with row %3$s.</string>
 </resources>

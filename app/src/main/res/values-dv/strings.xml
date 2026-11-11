@@ -3154,4 +3154,5 @@
         <item quantity="one">%1$d މީހަކަށް އެވަގުތު އެހެން ކަމެއް އޮތް: %2$s.</item>
         <item quantity="other">%1$d މީހުންނަށް އެވަގުތު އެހެން ކަމެއް އޮތް: %2$s.</item>
     </plurals>
+    <string name="finance_import_part_of">އެއް ފައިސާ ދެއްކުމުގެ %2$d ބައިން %1$d ވަނަ ބައި، ރޯ %3$s އާއެކު.</string>
 </resources>

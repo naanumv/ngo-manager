@@ -734,12 +734,20 @@ internal fun FinanceImportPage(
                     Text(stringResource(R.string.finance_import_line_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
                     Section {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            c.whichLine.forEach { (line, budgetId) ->
+                            // The parts of one payment next to each other (owner, 2026-11-11: a second part written at the end of
+                            // the file was asked about far from its first), each saying which part it is.
+                            c.whichLine.entries.sortedWith(compareBy({ (line, _) -> c.joined.firstOrNull { line in it }?.first() ?: line }, { it.key }))
+                                .forEach { (line, budgetId) ->
                                 val b = budgets.firstOrNull { it.id == budgetId } ?: return@forEach
                                 val row = c.row(line)
-                                if (row != null) Text(stringResource(R.string.finance_import_who_row, line, mv.mns.ngo.ui.Dates.shown(row.date),
-                                    "${Money.shown(row.amount)} ${a?.currency.orEmpty()}".trim(), row.note.ifBlank { "-" }),
-                                    style = MaterialTheme.typography.bodyLarge)
+                                val payment = c.joined.firstOrNull { line in it }
+                                val about = row?.let {
+                                    stringResource(R.string.finance_import_who_row, line, mv.mns.ngo.ui.Dates.shown(it.date),
+                                        "${Money.shown(it.amount)} ${a?.currency.orEmpty()}".trim(), it.note.ifBlank { "-" })
+                                }
+                                val part = payment?.let { rows -> stringResource(R.string.finance_import_part_of, rows.indexOf(line) + 1, rows.size,
+                                    rows.filter { it != line }.joinToString(", ")) }
+                                if (about != null) Text(listOfNotNull(about, part).joinToString(" "), style = MaterialTheme.typography.bodyLarge)
                                 DropDownChoice(stringResource(R.string.finance_import_line_is_row, line, b.name),
                                     listOf("" to stringResource(R.string.finance_import_line_none)) + b.lines.map { it.id to it.name },
                                     lineIs[line] ?: "", !busy) { chosen -> lineIs = if (chosen.isEmpty()) lineIs - line else lineIs + (line to chosen) }

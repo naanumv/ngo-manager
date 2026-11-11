@@ -1563,6 +1563,9 @@ Branding is kept as organisation data, so both use the same code.
        takes the answer given on its payment's first row.
      FIXED 2026-11-11 (build 144): "Which line?" on the first row of a joined payment showed the whole payment
        (2,500) instead of that row's part (1,500); it now shows the row's own part. The import itself was right.
+     CHANGED 2026-11-11 (build 145, owner: "those two should be near each other"): in "Which line?", the parts of
+       one payment are asked next to each other (the second part follows its first, wherever it is in the file),
+       each saying "Part 2 of 2 of one payment, with row 24."
      File fix 2026-11-11 (my mistake, owner caught it): splitting the prize payments I had rewritten their remarks and
        put the second parts next to the first, which moved every later row number. Rebuilt from the helper's file:
        remarks exactly as in the old book, row numbers unchanged, the second parts at the end (rows 195-199); checked
