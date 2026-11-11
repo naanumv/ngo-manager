@@ -167,7 +167,8 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val reportContext = LocalContext.current
             SectionPage(r, s, canEdit, busy, notice, fillFor(s, r.year, r.choices(s.id), membership, fill, read),
                 draft = drafts[draftKey], onDraft = { drafts = drafts + (draftKey to it) },
-                warning = (read as? SectionRead.Committee)?.let { committeeWarning(reportContext, it.year) },
+                warning = (read as? SectionRead.Committee)?.let { committeeWarning(reportContext, it.year) }
+                    ?: plansWarning(reportContext, s, r.year, fill, membership),
                 choose = if (canEdit) chooseSummary(s, r.choices(s.id), inYear, read, membership) else null,
                 focusChoose = backFromChoose,
                 onChoose = { backFromChoose = false; go(Place.Choose(r.year, s.id)) },
@@ -909,6 +910,19 @@ internal fun committeeWords(context: android.content.Context, cy: mv.mns.ngo.dat
         cy.others.forEachIndexed { i, seat -> add(seatLine(i, seat)) }
         add("")
     }
+}
+
+/**
+ * For next year's plans: what is held every year but not planned for that year yet (see [PlanSuggestions]), so
+ * nothing is forgotten; Finance, Budgets makes their budgets. Null for other sections, or when all are planned.
+ */
+private fun plansWarning(context: android.content.Context, s: ReportSection, year: String, d: FillData, membership: Membership): String? {
+    if (s.kind != ReportKind.PLANS || !membership.can(Permission.ViewFinance.id)) return null
+    val budgets = d.budgets ?: return null
+    val entries = d.entries ?: return null
+    val next = ((year.toIntOrNull() ?: return null) + 1).toString()
+    val missing = mv.mns.ngo.data.PlanSuggestions.of(budgets, entries, next)
+    return if (missing.isEmpty()) null else context.getString(R.string.reports_plans_missing, next, missing.joinToString(", ") { it.last.name })
 }
 
 /** What needs putting right before the committee section is filled; null when nothing. */

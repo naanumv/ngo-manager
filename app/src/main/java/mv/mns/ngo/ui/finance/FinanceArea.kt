@@ -38,6 +38,7 @@ import mv.mns.ngo.data.FinanceSource
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.Money
 import mv.mns.ngo.data.Permission
+import mv.mns.ngo.data.PlanSuggestions
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -64,9 +65,13 @@ private sealed interface Place {
     data class Budget(val id: String) : Place
     /** Adding or changing a budget; [extra]: an amount a waiting payment [forEntry] needs added to it. */
     /** [fromName]: a new budget made from that event name; its past payments are linked once it is saved. */
-    data class BudgetEdit(val id: String?, val extra: Long = 0, val forEntry: String? = null, val fromName: String? = null) : Place
+    data class BudgetEdit(val id: String?, val extra: Long = 0, val forEntry: String? = null, val fromName: String? = null,
+                          /** Started from a suggestion for next year ([PlanSuggestions.Suggestion.key]). */
+                          val suggestion: String? = null) : Place
     /** Choosing an event name to make a budget of. */
     data object MakeBudget : Place
+    /** Next year's plan: activities held every year, not planned yet (see [PlanSuggestions]). */
+    data object Suggestions : Place
     data class Move(val id: String) : Place
     /** Putting budget [id]'s payments that are on no line on their lines. */
     data class PlaceLines(val id: String) : Place
@@ -231,6 +236,9 @@ fun FinanceArea(
     val today = Conditions.today()
     val context = LocalContext.current
     val currency = s.openAccounts.firstOrNull()?.currency ?: "MVR"
+    // Next year's plan: what is held every year and not planned yet (owner, 2026-11-10).
+    val nextYear = ((today.take(4).toIntOrNull() ?: 0) + 1).toString()
+    val suggestions = remember(budgets, all, nextYear) { PlanSuggestions.of(budgets, all, nextYear) }
     // Each advance given is its own place in the books (the money the person holds), so what was
     // given, spent and given back is recorded like any account (owner, 2026-10-27).
     val advances = requests.filter { it.kind == MoneyRequest.ADVANCE && (it.status == FinanceEntry.APPROVED || it.status == MoneyRequest.CLOSED) }
@@ -456,7 +464,16 @@ fun FinanceArea(
                 onMakeBudget = if (canBudget && mv.mns.ngo.data.FinanceMath.eventNames(all, budgets).isNotEmpty())
                     ({ returnTo = "make-budget"; go(Place.MakeBudget) }) else null,
                 onYear = { returnTo = "year"; go(Place.BudgetYear(today.take(4))) },
+                suggestions = if (canBudget) suggestions.size else 0,
+                nextYear = nextYear,
+                onSuggestions = { returnTo = "suggestions"; go(Place.Suggestions) },
                 onBack = { go(Place.Home) })
+        }
+        Place.Suggestions -> {
+            BackHandler { go(Place.Budgets) }
+            PlanSuggestionsPage(nextYear, suggestions, s.openAccounts.firstOrNull()?.currency.orEmpty(), returnTo,
+                onPick = { key -> returnTo = "s-$key"; go(Place.BudgetEdit(null, suggestion = key)) },
+                onBack = { go(Place.Budgets) })
         }
         is Place.BudgetYear -> {
             BackHandler { go(Place.Budgets) }
@@ -504,15 +521,19 @@ fun FinanceArea(
             val back = { when {
                 shown.forEntry != null -> go(Place.Entry(shown.forEntry))
                 existing != null -> go(Place.Budget(existing.id))
+                shown.suggestion != null -> go(Place.Suggestions)
                 else -> go(Place.Budgets)
             } }
+            val suggested = shown.suggestion?.let { key -> suggestions.firstOrNull { it.key == key } }
             BackHandler(enabled = !busy, onBack = back)
             // Made from an event name: its name and the dates of its payments filled in.
             val named = shown.fromName?.let { n -> all.filter { e -> e.lines.any { it.budget.isEmpty() && it.purpose.trim().equals(n, ignoreCase = true) } }.map { it.date } }
             BudgetEditPage(existing, s, busy, notice, myName = myName, extra = shown.extra,
                 programmes = budgets.map { it.programme }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sorted(),
                 meetings = sharedMeetings,
-                prefill = shown.fromName?.let { n -> Budget(Budget.newId(), n, from = named.orEmpty().minOrNull().orEmpty(), to = named.orEmpty().maxOrNull().orEmpty()) },
+                prefill = shown.fromName?.let { n -> Budget(Budget.newId(), n, from = named.orEmpty().minOrNull().orEmpty(), to = named.orEmpty().maxOrNull().orEmpty()) }
+                    ?: suggested?.let { sg -> PlanSuggestions.budgetFor(sg, nextYear, Budget.newId()).copy(note = stringResource(R.string.plan_suggestion_note,
+                        sg.last.name, sg.last.year, "${Money.shown(sg.spent)} ${s.openAccounts.firstOrNull()?.currency.orEmpty()}".trim())) },
                 onSave = { b -> run(R.string.finance_saved, {
                     val saved = source.saveBudget(orgId, b, actor, if (existing == null) "budget.added" else "budget.changed")
                     // Its past payments, linked to it (only the parts of that name).

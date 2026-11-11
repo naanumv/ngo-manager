@@ -3240,4 +3240,15 @@
     <string name="notify_quiet_about">މި ގަޑިތަކުގެ ދެމެދު ނޮޓިފިކޭޝަންތައް ލިބޭނީ އަޑެއް ނުވަތަ ތުރުތުރެއް ނެތިއެވެ. މިހާރު ފަށާ ބައްދަލުވުމެއް، ނުވަތަ މިއަދަށް އިޢުލާނުކުރި ބައްދަލުވުމެއްގެ އަޑު އިވޭނެއެވެ.</string>
     <string name="notify_quiet_from">ފެށޭ ގަޑި</string>
     <string name="notify_quiet_to">ނިމޭ ގަޑި</string>
+    <string name="plan_suggestions_heading">%1$s ގެ ރޭވުން</string>
+    <string name="plan_suggestions_about">ކުރީގެ ދެ އަހަރު ނުވަތަ އެއަށްވުރެ ގިނަ އަހަރު ބޭއްވި، އަދި %1$s އަށް ރާވާފައި ނުވާ ހަރަކާތްތައް. އެއް ހަރަކާތެއް ހޮވައިގެން، ފަހުން ބޭއްވިއިރުގެ މަޢުލޫމާތު ފުރިފައިވާ %1$s ގެ ބަޖެޓެއް ހަދާ، ބަދަލުކޮށް ރައްކާކުރެވޭނެ.</string>
+    <string name="plan_suggestions_none">ކޮންމެ އަހަރަކު ބާއްވާ ހުރިހާ ކަމެއް %1$s އަށް ރާވާފައި ވޭ.</string>
+    <string name="plan_suggestion_detail">ބޭއްވި އަހަރުތައް: %1$s. ފަހުން، %2$s: ހަރަދުވީ %3$s (ރާވާފައިވީ %4$s).</string>
+    <string name="plan_suggestion_use">ރާވާ</string>
+    <string name="plan_suggestion_note">%1$s (%2$s) ގެ މައްޗަށް، އޭރު ހަރަދުވީ %3$s.</string>
+    <string name="reports_plans_missing">ކޮންމެ އަހަރަކު ބާއްވާ، އެކަމަކު %1$s އަށް އަދި ރާވާފައި ނުވާ: %2$s. ފައިނޭންސް، ބަޖެޓްތައް، %1$s ގެ ރޭވުމުން އެތަކެތީގެ ބަޖެޓް ހެދޭނެ.</string>
+    <plurals name="plan_suggestions_open">
+        <item quantity="one">%1$s ގެ ރޭވުން: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
+        <item quantity="other">%1$s ގެ ރޭވުން: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
+    </plurals>
 </resources>

@@ -33,6 +33,7 @@ import mv.mns.ngo.data.FinanceEntry
 import mv.mns.ngo.data.FinanceMath
 import mv.mns.ngo.data.FinanceSettings
 import mv.mns.ngo.data.Money
+import mv.mns.ngo.data.PlanSuggestions
 import mv.mns.ngo.data.SharedMeeting
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ChoiceButton
@@ -82,10 +83,14 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
                          /** Opens a programme's report (its budgets together). */
                          onProgramme: (String) -> Unit = {},
                          /** Making an event name already in the books a budget (those who manage budgets; null: not offered). */
-                         onMakeBudget: (() -> Unit)? = null) {
+                         onMakeBudget: (() -> Unit)? = null,
+                         /** How many activities held every year are not planned for [nextYear] yet (0: not offered). */
+                         suggestions: Int = 0, nextYear: String = "", onSuggestions: () -> Unit = {}) {
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         if (canManage) add(ClassicRow.Action("add", stringResource(R.string.finance_budget_add), ClassicRow.FILLED, onClick = onAdd))
+        if (suggestions > 0) add(ClassicRow.Action("suggestions",
+            pluralStringResource(R.plurals.plan_suggestions_open, suggestions, nextYear, suggestions), onClick = onSuggestions))
         if (budgets.isNotEmpty()) add(ClassicRow.Action("year", stringResource(R.string.finance_budgets_year), onClick = onYear))
         if (budgets.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_budgets_none)))
         // Programmes first: each a series of budgets reported together.
@@ -113,6 +118,27 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_budgets_and_reports)) }, rows = rows, focusId = returnTo)
+}
+
+/**
+ * Finance, Budgets, "Plan 2027": the activities held every year that are not planned yet, each with the years it was
+ * held and what it cost last time; one opens a new budget for next year already filled in, to adjust and save.
+ */
+@Composable
+internal fun PlanSuggestionsPage(year: String, suggestions: List<PlanSuggestions.Suggestion>, currency: String, returnTo: String?,
+                                 onPick: (String) -> Unit, onBack: () -> Unit) {
+    val rows = buildList {
+        add(ClassicRow.Line("about", stringResource(R.string.plan_suggestions_about, year)))
+        if (suggestions.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.plan_suggestions_none, year)))
+        suggestions.forEach { s ->
+            val spent = "${Money.shown(s.spent)} $currency".trim()
+            val planned = "${Money.shown(s.last.total)} $currency".trim()
+            add(ClassicRow.Item("s-${s.key}", s.last.name, stringResource(R.string.plan_suggestion_detail, s.years.joinToString(", "), s.last.year, spent, planned),
+                stringResource(R.string.plan_suggestion_use)) { onPick(s.key) })
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.finance_budgets_back), onClick = onBack))
+    }
+    ClassicPage(top = { FinanceHeading(stringResource(R.string.plan_suggestions_heading, year)) }, rows = rows, focusId = returnTo)
 }
 
 /** The four quarters' names, in order. */
@@ -314,7 +340,10 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
                             onSave: (Budget) -> Unit, onCancel: () -> Unit,
                             /** Programmes used by other budgets, offered so the same name is chosen, not typed again. */
                             programmes: List<String> = emptyList(),
-                            /** A new budget's first values ("Make it a budget": the event name and its payments' dates). */
+                            /**
+                             * A new budget's first values: "Make it a budget" (the event name and its payments' dates), or a
+                             * suggestion for next year (also its amount, quarter and a note of what it cost last time).
+                             */
                             prefill: Budget? = null) {
     val seed = start ?: prefill
     var name by rememberSaveable { mutableStateOf(seed?.name.orEmpty()) }
@@ -324,17 +353,17 @@ internal fun BudgetEditPage(start: Budget?, s: FinanceSettings, busy: Boolean, n
     var to by rememberSaveable { mutableStateOf(seed?.to.orEmpty()) }
     var decision by rememberSaveable { mutableStateOf(start?.decision.orEmpty()) }
     var decisionMeeting by rememberSaveable { mutableStateOf(start?.decisionMeeting.orEmpty()) }
-    var note by rememberSaveable { mutableStateOf(start?.note.orEmpty()) }
+    var note by rememberSaveable { mutableStateOf(seed?.note.orEmpty()) }
     var closed by rememberSaveable { mutableStateOf(start?.closed ?: false) }
     // A new budget starts as one total, the simplest; lines are there for those who plan in detail.
     var split by rememberSaveable { mutableStateOf(start?.lines?.isNotEmpty() ?: false) }
     // Opened to cover a payment over the budget: a one-total budget already has the shortfall added.
-    var amount by rememberSaveable { mutableStateOf(Money.typed((start?.amount ?: 0) + if (start != null && start.lines.isEmpty()) extra else 0)) }
+    var amount by rememberSaveable { mutableStateOf(Money.typed((start?.amount ?: prefill?.amount ?: 0) + if (start != null && start.lines.isEmpty()) extra else 0)) }
     var changeWords by rememberSaveable { mutableStateOf("") }
     var changeMeeting by rememberSaveable { mutableStateOf("") }
     var pickingFor by rememberSaveable { mutableStateOf("approval") }
-    var byQuarter by rememberSaveable { mutableStateOf(start?.quarters?.isNotEmpty() ?: false) }
-    var quarters by remember { mutableStateOf((start?.quarters ?: emptyList()).map { Money.typed(it) }.ifEmpty { List(4) { "" } }) }
+    var byQuarter by rememberSaveable { mutableStateOf(seed?.quarters?.isNotEmpty() ?: false) }
+    var quarters by remember { mutableStateOf((seed?.quarters ?: emptyList()).map { Money.typed(it) }.ifEmpty { List(4) { "" } }) }
     var picking by rememberSaveable { mutableStateOf(false) }
     // A new budget starts with no line: each is added with "Add a line" (a ready-made empty one made a line too many).
     var lines by remember { mutableStateOf((start?.lines ?: emptyList()).map {

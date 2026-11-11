@@ -218,7 +218,7 @@ Branding is kept as organisation data, so both use the same code.
       with quiet hours; long sections open or closed. Important alerts cannot be turned off (a meeting of one's
       group announced, moved or cancelled; account safety); quiet hours hold ordinary notices, but urgent ones
       (today's meeting cancelled, a meeting starting within the hour) still come.
-   c. Annual report: next year's plan suggestions (activities held every year, with what they cost last time).
+   c. BUILT (build 151). Annual report: next year's plan suggestions (activities held every year, with what they cost last time).
    d. The full story of a decision: under a decision, the budget it passed, its payments and the activity that
       followed; the annual report can then write "Decided on 3 March, held on 5 April, spent 4,100". A decision
       with nothing behind it stays a decision.
@@ -1601,6 +1601,14 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-11 (build 151, owner's idea of 2026-11-10): next year's plan from what is held every year
+       (data/PlanSuggestions.kt). A budget held in two or more past years, matched by its name without years
+       ("Roadha quiz 1445" and "1446" are one), and not planned for next year, is offered in Finance, Budgets,
+       "Plan 2027: 2 activities held every year", with the years held and what it spent last time (approved, less
+       refunds) and planned. "Plan it" opens a new budget for next year filled in: the name and dates moved on by the
+       years (also a Hijri year in the name), the same programme and kind, one total of last time's spending (what was
+       planned when nothing was spent) in the quarter it was held, and a note of what it is based on; adjusted, then
+       saved as usual. The annual report's plans section warns what is held every year but not planned yet.
      BUILT 2026-11-11 (build 150, owner: "users own preferred settings and customizations"): own settings, on this phone.
        - Settings, Choose notifications: "These always come" (a meeting of one's group announced, a meeting starting
          now: no switch); each part on or off (money waiting for approval, answers to one's entries and requests,
