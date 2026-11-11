@@ -3163,4 +3163,56 @@
     <string name="money_paid_to_them">Paid to them: %1$s.</string>
     <string name="money_received_from_them">Received from them: %1$s.</string>
     <string name="finance_contact_details">Their details</string>
+    <string name="attendance_action">Attendance</string>
+    <string name="attendance_heading">Attendance: %1$s</string>
+    <string name="attendance_year">Year</string>
+    <string name="attendance_every_year">Every year</string>
+    <string name="attendance_none">No meetings were held in this time.</string>
+    <string name="attendance_none_any">No meetings to count yet.</string>
+    <string name="attendance_yours">Your attendance</string>
+    <string name="attendance_not_in">You were not in this group at any of its meetings in this time.</string>
+    <string name="attendance_stands_out">What stands out</string>
+    <string name="attendance_most">Present most: %1$s.</string>
+    <string name="attendance_name_of">%1$s, at %2$d of %3$d</string>
+    <string name="attendance_best">Best attended: %1$s, %2$d of %3$d present (%4$d%%).</string>
+    <string name="attendance_lowest">Least attended: %1$s, %2$d of %3$d present (%4$d%%).</string>
+    <string name="attendance_missing">%1$s has not been at the last %2$d meetings.</string>
+    <string name="attendance_fair">Each person is counted only for the meetings held while they were in the group.</string>
+    <string name="attendance_show_meetings">Show each meeting</string>
+    <string name="attendance_hide_meetings">Hide the meetings</string>
+    <string name="attendance_mark_present">present</string>
+    <string name="attendance_mark_late">present, came late</string>
+    <string name="attendance_mark_apologies">absent, sent apologies</string>
+    <string name="attendance_mark_absent">absent</string>
+    <string name="attendance_line">%1$s: %2$s</string>
+    <string name="attendance_turnout">%1$s: %2$d of %3$d present (%4$d%%)</string>
+    <string name="attendance_group">%1$s: %2$s</string>
+    <string name="attendance_back">Back to attendance</string>
+    <string name="attendance_mine_heading">My attendance</string>
+    <string name="attendance_member_heading">Attendance at meetings</string>
+    <plurals name="attendance_present_of">
+        <item quantity="one">Present at %1$d of %2$d meeting (%3$d%%).</item>
+        <item quantity="other">Present at %1$d of %2$d meetings (%3$d%%).</item>
+    </plurals>
+    <plurals name="attendance_apologies">
+        <item quantity="one">Apologies for %d</item>
+        <item quantity="other">Apologies for %d</item>
+    </plurals>
+    <plurals name="attendance_absent">
+        <item quantity="one">absent without notice from %d</item>
+        <item quantity="other">absent without notice from %d</item>
+    </plurals>
+    <plurals name="attendance_late">
+        <item quantity="one">late to %d</item>
+        <item quantity="other">late to %d</item>
+    </plurals>
+    <plurals name="attendance_people">
+        <item quantity="one">Each person (%d)</item>
+        <item quantity="other">Each person (%d)</item>
+    </plurals>
+    <plurals name="attendance_meetings">
+        <item quantity="one">Each meeting (%d)</item>
+        <item quantity="other">Each meeting (%d)</item>
+    </plurals>
+    <string name="menu_back">Back to the menu</string>
 </resources>

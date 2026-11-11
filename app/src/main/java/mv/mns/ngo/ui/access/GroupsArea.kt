@@ -99,6 +99,9 @@ fun GroupsArea(
     LaunchedEffect(orgId) { if (canSeeAccess) people.watchLinks(orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
     LaunchedEffect(orgId) { positionsSource.watchList(orgId).collect { answer -> answer.getOrNull()?.let { positions = it } } }
     LaunchedEffect(orgId) { holdersSource.watchAll(orgId).collect { answer -> answer.getOrNull()?.let { holders = it } } }
+    // This person's own member record, so their attendance in a group of all members is found (owner, 2026-11-11).
+    var myMember by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(orgId) { mv.mns.ngo.data.SelfServiceSource().watchMyMember(orgId, actor.email).collect { answer -> myMember = answer.getOrNull() } }
 
     val all = groups
     if (all == null) {
@@ -125,6 +128,7 @@ fun GroupsArea(
         val back = if (start != null && startMeeting != null) onBack else ({ inside = null; startMeeting = null; groupFocus = FOCUS_MEETINGS })
         if (group.seesWork(me, all)) {
             val holding = byPosition(group)
+            val rights = meetingRights(group, holding, membership, actor.email, me)
             mv.mns.ngo.ui.meetings.MeetingsArea(
                 orgId = orgId,
                 group = group,
@@ -133,7 +137,7 @@ fun GroupsArea(
                         .map { GroupPerson.keyFor(it.id, null, it.name) to it.name }
                     else group.people.map { it.key to it.name } +
                         holding.map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.name },
-                rights = meetingRights(group, holding, membership, actor.email, me),
+                rights = rights,
                 // Who uses the app among those who can be marked present, so those present can vote.
                 emails = (group.people.mapNotNull { p -> p.email?.let { p.key to it } } +
                     holding.map { h -> GroupPerson.keyFor(h.memberId, h.email, h.name) to h.email } +
@@ -142,6 +146,9 @@ fun GroupsArea(
                 startMeeting = startMeeting,
                 canImport = membership.can(mv.mns.ngo.data.Permission.ManageOrganisation.id),
                 otherGroups = all.filter { it.id != group.id && !it.closed },
+                stints = mv.mns.ngo.data.Attendance.stintsOf(group, holders, register.takeIf { canListMembers }),
+                myKeys = mv.mns.ngo.data.Attendance.myKeys(group, holders, actor.email, myMember),
+                seesAllAttendance = mv.mns.ngo.ui.meetings.seesAllAttendance(rights, membership),
                 onBack = back
             )
         } else {

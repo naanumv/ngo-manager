@@ -228,6 +228,8 @@ fun MemberDetailsScreen(
     money: List<Pair<String, String>>? = null,
     /** The money in one line ("Paid to them: 3,000.00 MVR. Received from them: 500.00 MVR."), shown before the entries. */
     moneySummary: String? = null,
+    /** Their attendance at meetings, group by group; null when this person sees none of it. */
+    attendance: List<mv.mns.ngo.ui.meetings.GroupAttendance>? = null,
     /** Whether the member can use the app; null when this person may not see access. */
     appAccess: AppAccess? = null,
     /** What Back says when the page was opened from somewhere else (People with access). */
@@ -239,6 +241,8 @@ fun MemberDetailsScreen(
     // Long lists start closed, each with its summary (owner, 2026-11-11: "before opening the section, the summary").
     var showActivities by rememberSaveable { mutableStateOf(false) }
     var showMoney by rememberSaveable { mutableStateOf(false) }
+    var showAttendance by rememberSaveable { mutableStateOf(false) }
+    var attendanceYear by rememberSaveable { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
     val rows = buildList {
         add(ClassicRow.Line("status",
@@ -271,6 +275,8 @@ fun MemberDetailsScreen(
                 addAll(historyRows(details.details.history))
             }
         }
+        if (attendance != null) addAll(mv.mns.ngo.ui.meetings.attendanceRows(stringResource(R.string.attendance_member_heading), attendance,
+            attendanceYear, { attendanceYear = it }, showAttendance, { showAttendance = it }))
         if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities, activitySettings, showActivities) { showActivities = it })
         // Paid to them or received from them (a contact linked to their record); said only when there is some.
         if (!money.isNullOrEmpty()) {

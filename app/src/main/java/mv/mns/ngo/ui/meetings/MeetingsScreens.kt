@@ -151,6 +151,11 @@ fun MeetingsArea(
     canImport: Boolean = false,
     /** The organisation's other groups, whose planned meetings a new one is checked against (see [Clashes]). */
     otherGroups: List<Group> = emptyList(),
+    /** Who was in the group when, for attendance (see [Attendance.stintsOf]); this person's own keys in it. */
+    stints: List<mv.mns.ngo.data.Attendance.Stint> = emptyList(),
+    myKeys: Set<String> = emptySet(),
+    /** Sees everyone's attendance (its leaders and those overseeing it), not only their own. */
+    seesAllAttendance: Boolean = false,
     source: MeetingsSource = MeetingsSource()
 ) {
     var state by remember { mutableStateOf<MeetingsList>(MeetingsList.Loading) }
@@ -252,6 +257,12 @@ fun MeetingsArea(
                 onBack = { importing = null })
             return
         }
+    }
+    var attendance by rememberSaveable { mutableStateOf(false) }
+    if (attendance) {
+        GroupAttendancePage(group.name, meetings, stints, myKeys, rights.myName, seesAllAttendance,
+            onBack = { attendance = false; returnTo = ATTENDANCE })
+        return
     }
     fun closeAll() { open?.let { returnTo = it.id }; openNotice?.let { returnTo = "n-${it.id}" }; open = null; openNotice = null; form = null; correcting = false; cancelling = false }
 
@@ -449,6 +460,9 @@ fun MeetingsArea(
             if (meetings.any { it.imported }) add(ClassicRow.Action(IMPORTS, stringResource(R.string.meetings_imports_action)) { notice = null; importing = IMPORTS })
         }
         quorumWords(group.quorum)?.let { add(ClassicRow.Line("quorum", it)) }
+        if (meetings.any { mv.mns.ngo.data.Attendance.counts(it) }) {
+            add(ClassicRow.Action(ATTENDANCE, stringResource(R.string.attendance_action)) { notice = null; attendance = true })
+        }
         // Notices not yet out: asked for by a chair, or waiting for a chair's approval.
         if (notices.isNotEmpty()) {
             add(ClassicRow.Heading("h-notices", pluralStringResource(R.plurals.meeting_notices_count, notices.size, notices.size)))
@@ -745,6 +759,7 @@ private const val FORM_PLAN = "plan"
 private const val FORM_ASK = "ask"
 private const val FORM_RECORD = "record"
 private const val IMPORT = "import"
+private const val ATTENDANCE = "attendance"
 private const val IMPORTS = "imports"
 
 /** "Chosen between options: Team A 5, Team B 3. 1 abstained. Chosen: Team A." (or a tie), in the app. */

@@ -384,6 +384,10 @@ fun MembersArea(
                 activitySettings = activitySettings,
                 money = financeSettings?.let { fs -> memberMoney?.map { e -> e.id to mv.mns.ngo.ui.finance.entrySentence(e, fs) } },
                 moneySummary = financeSettings?.let { fs -> memberMoney?.let { mv.mns.ngo.ui.finance.moneySummary(it, fs) } },
+                // Their attendance in the groups whose whole attendance this person sees (owner, 2026-11-11); none: not shown.
+                attendance = if (!membership.has(mv.mns.ngo.data.Feature.Meetings)) null
+                    else mv.mns.ngo.ui.meetings.rememberAttendance(membership, actor.email, shown.person.name, null, shown.person.id, shown.person,
+                        leadingOnly = true)?.takeIf { it.isNotEmpty() },
                 appAccess = appAccess,
                 backText = if (fromAccess) stringResource(R.string.back_to_people) else null,
                 onService = if (canSeeDetails) ({

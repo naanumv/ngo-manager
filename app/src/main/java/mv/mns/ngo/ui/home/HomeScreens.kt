@@ -359,6 +359,8 @@ fun MenuScreen(
     membership: Membership? = null,
     /** Opens the person's own member record, when one is linked to their email. */
     onMyDetails: (() -> Unit)? = null,
+    /** This person's attendance at their groups' meetings (owner, 2026-11-11), while the organisation has Meetings. */
+    onMyAttendance: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
     /** The organisation's features and asking for more, for people who manage the organisation. */
     onFeatures: (() -> Unit)? = null,
@@ -395,6 +397,11 @@ fun MenuScreen(
         if (onMyDetails != null) {
             OutlinedButton(onClick = onMyDetails, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.my_details_heading))
+            }
+        }
+        if (onMyAttendance != null) {
+            OutlinedButton(onClick = onMyAttendance, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.attendance_mine_heading))
             }
         }
         if (onFeatures != null) {

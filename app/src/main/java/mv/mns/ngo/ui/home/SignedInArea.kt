@@ -87,6 +87,7 @@ fun SignedInArea(
     // The member record linked to this person's email in the open organisation, for "My details".
     var myMember by remember { mutableStateOf<String?>(null) }
     var myDetails by rememberSaveable { mutableStateOf(false) }
+    var myAttendance by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     // The scrolling test (Settings -> Accessibility), while the cause of heavy scrolling is found.
     var scrollTest by rememberSaveable { mutableStateOf(false) }
@@ -188,7 +189,7 @@ fun SignedInArea(
     val today = mv.mns.ngo.data.Conditions.today()
     val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
     val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST)
-    val onHome = current != null && tool == null && !menu && !myDetails && !settings
+    val onHome = current != null && tool == null && !menu && !myDetails && !myAttendance && !settings
     // Live while Home is open: a new suggestion, or an answer to one's own, appears at once.
     LaunchedEffect(current, mine, onHome) {
         if (current != null && onHome) {
@@ -227,11 +228,14 @@ fun SignedInArea(
             myDetails = false
             if (detailsFromHome) { detailsFromHome = false; backFromTool = WAITING_DECIDED }
         })
+    } else if (myAttendance && current != null) {
+        mv.mns.ngo.ui.meetings.MyAttendanceArea(current, actor.email, person.name?.ifBlank { null } ?: actor.email, mine, onBack = { myAttendance = false })
     } else if (menu) {
         BackHandler { menu = false; backFromMenu = true }
         MenuScreen(person, onSignOut = onSignOut, onPasswordLink = onPasswordLink, onBack = { menu = false; backFromMenu = true }, membership = current,
             // My details belongs to Members: only while the organisation has it.
             onMyDetails = if (mine != null && current?.has(mv.mns.ngo.data.Feature.Members) == true) ({ myDetails = true }) else null,
+            onMyAttendance = if (current?.has(mv.mns.ngo.data.Feature.Meetings) == true) ({ myAttendance = true }) else null,
             onSettings = { settings = true },
             onFeatures = if (current?.can(Permission.ManageOrganisation.id) == true) ({ featureNotice = null; features = true }) else null,
             // Only the owner, and only until real use has started.

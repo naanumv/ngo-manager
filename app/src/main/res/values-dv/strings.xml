@@ -3162,4 +3162,56 @@
     <string name="money_paid_to_them">އެމީހަކަށް ދެއްކި: %1$s.</string>
     <string name="money_received_from_them">އެމީހަކުން ލިބުނު: %1$s.</string>
     <string name="finance_contact_details">އެމީހުންގެ މަޢުލޫމާތު</string>
+    <string name="attendance_action">ހާޒިރީ</string>
+    <string name="attendance_heading">ހާޒިރީ: %1$s</string>
+    <string name="attendance_year">އަހަރު</string>
+    <string name="attendance_every_year">ހުރިހާ އަހަރެއް</string>
+    <string name="attendance_none">މި މުއްދަތުގައި އެއްވެސް ބައްދަލުވުމެއް ބޭއްވިފައެއް ނުވޭ.</string>
+    <string name="attendance_none_any">ގުނާނެ ބައްދަލުވުމެއް އަދި ނެތް.</string>
+    <string name="attendance_yours">ތިބާގެ ހާޒިރީ</string>
+    <string name="attendance_not_in">މި މުއްދަތުގައި ބޭއްވި ބައްދަލުވުންތަކުގެ ވަގުތު ތިބާ މި ގްރޫޕުގައި ނުހުރެއެވެ.</string>
+    <string name="attendance_stands_out">ފާހަގަކުރެވޭ ކަންތައް</string>
+    <string name="attendance_most">އެންމެ ގިނައިން ހާޒިރުވީ: %1$s.</string>
+    <string name="attendance_name_of">%1$s، %3$d ގެ ތެރެއިން %2$d ގައި</string>
+    <string name="attendance_best">އެންމެ ގިނަ ބަޔަކު ހާޒިރުވި: %1$s، %3$d ގެ ތެރެއިން %2$d ހާޒިރު (%4$d%%).</string>
+    <string name="attendance_lowest">އެންމެ މަދު ބަޔަކު ހާޒިރުވި: %1$s، %3$d ގެ ތެރެއިން %2$d ހާޒިރު (%4$d%%).</string>
+    <string name="attendance_missing">%1$s ވަނީ ފަހުގެ %2$d ބައްދަލުވުމުގައި ހާޒިރުނުވެ.</string>
+    <string name="attendance_fair">ކޮންމެ މީހަކަށް ގުނެނީ، އެމީހަކު ގްރޫޕުގައި ހުރިއިރު ބޭއްވި ބައްދަލުވުންތައް އެކަންޏެވެ.</string>
+    <string name="attendance_show_meetings">ކޮންމެ ބައްދަލުވުމެއް ދައްކާ</string>
+    <string name="attendance_hide_meetings">ބައްދަލުވުންތައް ފޮރުވާ</string>
+    <string name="attendance_mark_present">ހާޒިރު</string>
+    <string name="attendance_mark_late">ހާޒިރު، ލަސްވެގެން</string>
+    <string name="attendance_mark_apologies">ހާޒިރުނުވި، ޢުޒުރު ދަންނަވާފައި</string>
+    <string name="attendance_mark_absent">ހާޒިރުނުވި</string>
+    <string name="attendance_line">%1$s: %2$s</string>
+    <string name="attendance_turnout">%1$s: %3$d ގެ ތެރެއިން %2$d ހާޒިރު (%4$d%%)</string>
+    <string name="attendance_group">%1$s: %2$s</string>
+    <string name="attendance_back">ހާޒިރީއަށް</string>
+    <string name="attendance_mine_heading">އަޅުގަނޑުގެ ހާޒިރީ</string>
+    <string name="attendance_member_heading">ބައްދަލުވުންތަކުގެ ހާޒިރީ</string>
+    <plurals name="attendance_present_of">
+        <item quantity="one">ބައްދަލުވުން %2$d ގެ ތެރެއިން %1$d ގައި ހާޒިރުވި (%3$d%%).</item>
+        <item quantity="other">ބައްދަލުވުން %2$d ގެ ތެރެއިން %1$d ގައި ހާޒިރުވި (%3$d%%).</item>
+    </plurals>
+    <plurals name="attendance_apologies">
+        <item quantity="one">%d ގައި ޢުޒުރު ދަންނަވާފައި</item>
+        <item quantity="other">%d ގައި ޢުޒުރު ދަންނަވާފައި</item>
+    </plurals>
+    <plurals name="attendance_absent">
+        <item quantity="one">%d ގައި ނުދަންނަވާ ހާޒިރުނުވި</item>
+        <item quantity="other">%d ގައި ނުދަންނަވާ ހާޒިރުނުވި</item>
+    </plurals>
+    <plurals name="attendance_late">
+        <item quantity="one">%d ގައި ލަސްވެގެން</item>
+        <item quantity="other">%d ގައި ލަސްވެގެން</item>
+    </plurals>
+    <plurals name="attendance_people">
+        <item quantity="one">ކޮންމެ މީހަކު (%d)</item>
+        <item quantity="other">ކޮންމެ މީހަކު (%d)</item>
+    </plurals>
+    <plurals name="attendance_meetings">
+        <item quantity="one">ކޮންމެ ބައްދަލުވުމެއް (%d)</item>
+        <item quantity="other">ކޮންމެ ބައްދަލުވުމެއް (%d)</item>
+    </plurals>
+    <string name="menu_back">މެނިއުއަށް އެނބުރި</string>
 </resources>

@@ -1578,6 +1578,21 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-11 (build 149, owner: "each person ... committee leaders ... who manages the organisation"):
+       attendance (data/Attendance.kt, ui/meetings/AttendanceScreens.kt).
+       - A group's meetings, "Attendance" (once it has an official meeting held): its leaders (those who record, plan
+         or chair its meetings), those overseeing it from outside, and those managing the organisation see "What
+         stands out" (present most; best and least attended meeting; who has not been at the last 3 meetings), then
+         each person ("Present at 9 of 12 meetings (75%). Apologies for 2, absent without notice from 1."), opening to
+         each meeting, and each meeting's turnout ("7 of 9 present (78%)") when opened. Anyone else in the group sees
+         only their own. A year to choose (this year first), or every year.
+       - Menu, "My attendance": the same for oneself in every group one is in.
+       - A member's page, "Attendance at meetings": for the groups whose whole attendance the viewer sees; closed,
+         each group's line first, "Show each meeting" to open.
+       - Fair: a meeting counts for someone only while they were in the group (joined it, left it, held its position,
+         or the register's joining and leaving days in a group of all members), or when it marks them present or
+         sending apologies (meetings brought in from a file). Only official held meetings count. Facts only: no scores.
+       - Nothing new in the database: worked out from meetings each person may already read.
      CHANGED 2026-11-11 (build 148, owner: "something which is not approved ... why should it go to the members?"):
        a member's and a contact's page list approved entries only, for everyone, as Finance's totals do; a waiting
        entry stays in Finance until approved (build 147 listed it, marked waiting, for those who approve).
