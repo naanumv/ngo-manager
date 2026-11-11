@@ -1601,6 +1601,13 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-11 (build 153, owner: "by entering the lines in the import file ... not a guess"): a "Budget line"
+       column (also "Line", "Budget item") in the finance import. Written: the payment goes on that line of its budget
+       (by the line's name, any capitals). Empty: as before, the line of the row's category, else "Which line?". A
+       name the budget has not: the row is shown to be put right, with the budget's lines. Since 2026-11-03 the
+       import has put a payment on the one line of its category by itself (the Agu Vazan budget's lines were of
+       different kinds, so nothing was asked); it asks only when two lines share the kind (Hifz class and Arabic class
+       are both prizes) or none has it.
      FIXED 2026-11-11 (build 152): in "Which line?", a part's note followed the row's remark with no full stop
        ("... 1 vana inaamu Part 2 of 2 of one payment"), so the remark's own numbers ("batch 2 - 1 vana": batch 2,
        first prize) read like part numbers. A full stop now ends the remark. Rows that are single payments (27 to

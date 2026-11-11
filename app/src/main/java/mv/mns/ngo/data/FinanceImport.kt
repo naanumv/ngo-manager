@@ -12,7 +12,8 @@ import java.util.Locale
  *
  * Smarter since build 115 (owner's test of 114): the header row is found by itself (exports often
  * start with title lines), repeated headers and total lines are skipped; "Mode" cash sends a row
- * to the cash account; a "Budget" column links the entry to that budget; a name used by one
+ * to the cash account; a "Budget" column links the entry to that budget, and a "Budget line" column to its line
+ * (owner, 2026-11-11: written, not guessed; else the line of the row's category, else asked); a name used by one
  * contact is linked to it, a name several contacts share is never guessed (kept as written and
  * listed); rows already in the books (same account, date, amount and remark) are left out.
  */
@@ -99,7 +100,7 @@ object FinanceImport {
     const val BUDGET_COLUMN = "Budget"
 
     /** What a column can be matched to on the page (the names it is read by). */
-    val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Label", "Reference", "Other account",
+    val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Budget line", "Label", "Reference", "Other account",
         "Made by", "Approved by", "Signed by")
 
     private val DATE = listOf("date", "day")
@@ -111,6 +112,8 @@ object FinanceImport {
     private val REFERENCE = listOf("reference", "ref", "ref no", "reference number")
     private val MODE = listOf("mode", "payment mode", "method", "paid by", "how paid")
     private val BUDGET = listOf("budget", "event", "project", "event or project")
+    /** Which line of its budget a payment is ("Arabic class"), by the line's name. */
+    private val BUDGET_LINE = listOf("budget line", "line", "budget item")
     /**
      * Who acted in the bank (owner, 2026-11-08), optional: in internet banking who made the transfer and who approved
      * it, for a cheque who signed it. Several names are separated by commas.
@@ -264,6 +267,7 @@ object FinanceImport {
         val reference = column(REFERENCE)
         val mode = column(MODE)
         val budget = column(BUDGET)
+        val lineAt = column(BUDGET_LINE)
         val labelAt = column(LABEL)
         val madeByAt = column(MADE_BY)
         val approvedByAt = column(APPROVED_BY)
@@ -271,7 +275,7 @@ object FinanceImport {
         val other = column(OTHER_ACCOUNT)
         val asked = MemberImport.byDependency(questions).map { it to column(listOf(it.label.trim().lowercase(Locale.ROOT))) }.filter { it.second >= 0 }
         // Columns read by nothing: listed, so the person matches them (never guessed) or leaves them out.
-        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + LABEL + MADE_BY + APPROVED_BY + SIGNED_BY +
+        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + BUDGET_LINE + LABEL + MADE_BY + APPROVED_BY + SIGNED_BY +
             NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
         val unknownColumns = table.getOrNull(start).orEmpty().map { it.trim() }
             .filter { it.isNotEmpty() && it.lowercase(Locale.ROOT) !in known && columns[it.lowercase(Locale.ROOT)] == null }
@@ -400,6 +404,15 @@ object FinanceImport {
                 problems += ImportProblem(line, R.string.finance_import_problem_budget, listOf(columnName(budget).ifBlank { BUDGET_COLUMN }, day.take(4), budgetName.ifBlank { "-" }))
                 return@forEachIndexed
             }
+            // The line written for it, by name; a name the budget does not have is shown to be put right, never guessed.
+            val writtenLine = cell(lineAt).trim()
+            val lineWritten = if (linked == null || writtenLine.isEmpty()) null
+                else linked.lines.firstOrNull { it.name.trim().equals(writtenLine, ignoreCase = true) }
+            if (linked != null && writtenLine.isNotEmpty() && lineWritten == null) {
+                problems += ImportProblem(line, R.string.finance_import_problem_line,
+                    listOf(columnName(lineAt), writtenLine, linked.name, linked.lines.joinToString(", ") { it.name }.ifBlank { "-" }))
+                return@forEachIndexed
+            }
             // Who it is: a contact, or a member of the register (a contact already linked to a member is that member).
             // Exactly one person with the name is linked; several are never guessed.
             val namedContacts = byName[name.lowercase(Locale.ROOT)].orEmpty()
@@ -431,8 +444,8 @@ object FinanceImport {
                 EntryLine(inAmount, reversed.kind, purpose = reversed.purpose, budget = reversed.budget, budgetLine = reversed.budgetLine,
                     label = cell(labelAt).ifEmpty { reversed.label })
                 else (ownKind.ifEmpty { reversed?.kind.orEmpty() }).let { k ->
-                    // The line of the kind; when that is not clear, the one chosen on the page (never guessed).
-                    val clear = linked?.let { FinanceMath.lineOf(it, k, type) }.orEmpty()
+                    // The line written for it; else the line of the kind; when that is not clear, the one chosen on the page (never guessed).
+                    val clear = lineWritten?.id ?: linked?.let { FinanceMath.lineOf(it, k, type) }.orEmpty()
                     if (linked != null && type != FinanceEntry.IN && linked.lines.isNotEmpty() && clear.isEmpty()) whichLine[line] = linked.id
                     val chosen = clear.ifEmpty { lineIs[line]?.takeIf { id -> linked?.lines?.any { it.id == id } == true }.orEmpty() }
                     EntryLine(if (type == FinanceEntry.OUT) outAmount else inAmount, k,

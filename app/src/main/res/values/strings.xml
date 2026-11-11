@@ -3252,4 +3252,5 @@
         <item quantity="one">Plan %1$s: %2$d activity held every year</item>
         <item quantity="other">Plan %1$s: %2$d activities held every year</item>
     </plurals>
+    <string name="finance_import_problem_line">%1$s: %2$s. The budget %3$s has no line of that name; its lines are: %4$s. Write one of them, or leave it empty to choose on this page.</string>
 </resources>

@@ -380,6 +380,25 @@ class FinanceTest {
     }
 
     @Test
+    fun aBudgetLineWrittenInTheFileIsTaken_andANameTheBudgetHasNotIsShown() {
+        // Two lines of one kind: without the column, both rows would be asked "Which line?".
+        val classes = Budget("b1", "Hifz and Arabic classes", lines = listOf(BudgetLine("hifz", "Hifz class", "@prizes"), BudgetLine("arabic", "Arabic class", "@prizes")))
+        val table = listOf(
+            listOf("Date", "Contact", "Category", "Cash out", "Budget", "Budget line"),
+            listOf("05/04/2025", "Ali", "Prizes", "1500", "Hifz and Arabic classes", "arabic class"),
+            listOf("05/04/2025", "Aminath", "Prizes", "1000", "Hifz and Arabic classes", ""),
+            listOf("05/04/2025", "Hawwa", "Prizes", "500", "Hifz and Arabic classes", "Quran class"))
+        val c = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu", budgets = listOf(classes))
+        assertEquals(listOf("arabic", ""), c.ready.map { it.entry.lines[0].budgetLine })
+        // Left empty: asked on the page, as before.
+        assertEquals(mapOf(3 to "b1"), c.whichLine)
+        // A line the budget does not have: shown to be put right, with the lines it has.
+        val p = c.problems.single()
+        assertEquals(4, p.line)
+        assertEquals(listOf("Budget line", "Quran class", "Hifz and Arabic classes", "Hifz class, Arabic class"), p.args)
+    }
+
+    @Test
     fun paymentsOnNoLineArePutOnTheirLinesInOneStep() {
         val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Meals", "@meals"), BudgetLine("travel", "Travel", "@travel")))
         val taxi = FinanceEntry("1", FinanceEntry.OUT, "2026-06-01", "main", listOf(EntryLine(15000, "@travel", "Camp", "b1", "")))
