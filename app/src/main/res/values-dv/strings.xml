@@ -3161,6 +3161,5 @@
     <string name="section_hide_activities">ހަރަކާތްތައް ފޮރުވާ</string>
     <string name="money_paid_to_them">އެމީހަކަށް ދެއްކި: %1$s.</string>
     <string name="money_received_from_them">އެމީހަކުން ލިބުނު: %1$s.</string>
-    <string name="money_none_approved">އަދި އެއްވެސް ލިޔުމެއް ފާސްކޮށްފައެއް ނުވޭ.</string>
     <string name="finance_contact_details">އެމީހުންގެ މަޢުލޫމާތު</string>
 </resources>

@@ -79,28 +79,30 @@ class ProfileSectionsTest {
         compose.setContent {
             NgoTheme {
                 ContactEditPage(ali, theirs.size, busy = false, notice = null, onSave = {}, onRemove = {}, onCancel = {},
-                    money = theirs.map { it.id to entrySentence(it, settings) }, moneySummary = moneySummary(theirs, settings))
+                    money = theirs.filter { it.status == FinanceEntry.APPROVED }.map { it.id to entrySentence(it, settings) },
+                    moneySummary = moneySummary(theirs, settings))
             }
         }
-        // The waiting payment is listed but not yet in the totals.
+        // Finance gives the page approved entries only; the totals leave out a waiting one all the same.
         compose.onNodeWithText("Paid to them: 1,500.00 MVR. Received from them: 200.00 MVR.").assertExists()
         compose.onNodeWithText("Ali Shop 1,000.00 MVR", substring = true).assertDoesNotExist()
         compose.onNode(hasText("Show each entry") and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("Ali Shop 1,000.00 MVR", substring = true).assertExists()
-        compose.onNodeWithText("Ali Shop 75.00 MVR", substring = true).assertExists()
+        compose.onNodeWithText("Ali Shop 500.00 MVR", substring = true).assertExists()
         compose.onNode(hasText("Hide the entries") and hasClickAction()).performScrollTo().performClick()
-        compose.onNodeWithText("Ali Shop 75.00 MVR", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Ali Shop 500.00 MVR", substring = true).assertDoesNotExist()
     }
 
     @Test
-    fun withNothingApprovedTheSummarySaysSo() {
+    fun onlyTheSideWithMoneyIsSaid() {
+        val paidOnly = theirs.filter { it.type == FinanceEntry.OUT && it.status == FinanceEntry.APPROVED }
         compose.setContent {
             NgoTheme {
-                val waiting = listOf(entry("e4", FinanceEntry.OUT, "75", FinanceEntry.WAITING))
-                ContactEditPage(ali, 1, busy = false, notice = null, onSave = {}, onRemove = {}, onCancel = {},
-                    money = waiting.map { it.id to entrySentence(it, settings) }, moneySummary = moneySummary(waiting, settings))
+                ContactEditPage(ali, paidOnly.size, busy = false, notice = null, onSave = {}, onRemove = {}, onCancel = {},
+                    money = paidOnly.map { it.id to entrySentence(it, settings) }, moneySummary = moneySummary(paidOnly, settings))
             }
         }
-        compose.onNodeWithText("No entry approved yet.").assertExists()
+        compose.onNodeWithText("Paid to them: 1,500.00 MVR.").assertExists()
+        compose.onNodeWithText("Received from them", substring = true).assertDoesNotExist()
     }
 }

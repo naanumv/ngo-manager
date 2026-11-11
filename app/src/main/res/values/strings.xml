@@ -3162,6 +3162,5 @@
     <string name="section_hide_activities">Hide the activities</string>
     <string name="money_paid_to_them">Paid to them: %1$s.</string>
     <string name="money_received_from_them">Received from them: %1$s.</string>
-    <string name="money_none_approved">No entry approved yet.</string>
     <string name="finance_contact_details">Their details</string>
 </resources>

@@ -1576,8 +1576,11 @@ Branding is kept as organisation data, so both use the same code.
          Received from them: 200.00 MVR."), then "Show each entry" opens the entries; "Hide the entries" closes them.
          Activities likewise: the count, then "Show each activity". Both start closed.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
-       - Totals count approved entries only (a waiting one may still change; it is listed, marked waiting); money out
-         to them is "paid", money in and refunds from them "received"; each currency apart (FinanceMath.personTotals).
+       - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
+         (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     CHANGED 2026-11-11 (build 148, owner: "something which is not approved ... why should it go to the members?"):
+       a member's and a contact's page list approved entries only, for everyone, as Finance's totals do; a waiting
+       entry stays in Finance until approved (build 147 listed it, marked waiting, for those who approve).
      File fix 2026-11-11 (my mistake, owner caught it): splitting the prize payments I had rewritten their remarks and
        put the second parts next to the first, which moved every later row number. Rebuilt from the helper's file:
        remarks exactly as in the old book, row numbers unchanged, the second parts at the end (rows 195-199); checked

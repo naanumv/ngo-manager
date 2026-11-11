@@ -577,8 +577,8 @@ fun FinanceArea(
         }
         is Place.OneContact -> {
             val c = contacts.firstOrNull { it.id == shown.id }
-            // Newest first, as the entries list.
-            val theirs = all.filter { it.contact == shown.id }.sortedByDescending { it.date }
+            // Approved only, newest first (owner, 2026-11-11: a waiting entry belongs to Finance until approved).
+            val theirs = all.filter { it.contact == shown.id && it.status == FinanceEntry.APPROVED }.sortedByDescending { it.date }
             BackHandler(enabled = !busy) { go(Place.Contacts) }
             // Removed (by this person or someone else): back to the list.
             if (c == null) LaunchedEffect(shown.id) { go(Place.Contacts) }
@@ -823,16 +823,17 @@ internal fun entrySentence(e: FinanceEntry, s: FinanceSettings, withStatus: Bool
 
 /**
  * A person's or business's money in one line, for their page: "Paid to them: 3,000.00 MVR. Received from them: 500.00
- * MVR." (approved entries; each currency on its own), or that none is approved yet.
+ * MVR." (approved entries; each currency on its own). A side with nothing is not said (owner, 2026-11-11: no zeros);
+ * null when there is nothing at all, as the page then has no money section.
  */
 @Composable
-internal fun moneySummary(entries: List<FinanceEntry>, s: FinanceSettings): String {
+internal fun moneySummary(entries: List<FinanceEntry>, s: FinanceSettings): String? {
     val (paid, received) = FinanceMath.personTotals(entries) { s.account(it)?.currency.orEmpty() }
     fun words(m: Map<String, Long>) = m.entries.joinToString(", ") { (c, v) -> "${Money.shown(v)} $c".trim() }
     return listOfNotNull(
         paid.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.money_paid_to_them, words(it)) },
         received.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.money_received_from_them, words(it)) }
-    ).joinToString(" ").ifEmpty { stringResource(R.string.money_none_approved) }
+    ).joinToString(" ").ifEmpty { null }
 }
 
 /** What the entry did, without the date: "Paid Ever Fresh 150.00 MVR from Main account". */

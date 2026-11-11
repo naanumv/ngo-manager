@@ -787,10 +787,11 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
     /**
      * The money paid to or received from a member of the register, live: entries naming a contact
-     * linked to their record (owner, 2026-11-01). Newest first.
+     * linked to their record (owner, 2026-11-01). Approved only (owner, 2026-11-11: a waiting entry belongs to
+     * Finance until approved). Newest first.
      */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun watchForMember(orgId: String, memberId: String, approvedOnly: Boolean = false): Flow<Result<List<FinanceEntry>>> =
+    fun watchForMember(orgId: String, memberId: String): Flow<Result<List<FinanceEntry>>> =
         contacts(orgId).whereEqualTo("member", memberId).watch { s -> s.documents.map { it.id } }
             .flatMapLatest { found ->
                 val ids = found.getOrNull()
@@ -799,7 +800,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     ids.isEmpty() -> kotlinx.coroutines.flow.flowOf(Result.success(emptyList()))
                     // A member is one or a few contacts; "in" takes up to 30.
                     else -> entries(orgId).whereIn("contact", ids.take(30))
-                        .let { q -> if (approvedOnly) q.whereEqualTo("status", FinanceEntry.APPROVED) else q }.watch { s ->
+                        .whereEqualTo("status", FinanceEntry.APPROVED).watch { s ->
                         FinanceMath.sorted(s.documents.map { read(it.id, it.data.orEmpty()) })
                     }
                 }
