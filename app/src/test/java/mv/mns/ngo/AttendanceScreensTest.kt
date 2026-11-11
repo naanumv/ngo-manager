@@ -6,7 +6,6 @@ import mv.mns.ngo.data.Attendance.Stint
 import mv.mns.ngo.data.Meeting
 import mv.mns.ngo.ui.meetings.GroupAttendancePage
 import mv.mns.ngo.ui.theme.NgoTheme
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -44,8 +43,8 @@ class AttendanceScreensTest {
         compose.tapRow("Show each meeting")
         assertTrue(compose.classicRows().any { it.endsWith("2 of 2 present (100%)") })
         compose.tapRow("Ali")
-        assertEquals(true, compose.classicRows().contains(
-            "Present at 1 of 4 meetings (25%). Apologies for 1, absent without notice from 2."))
+        val person = compose.classicRows()
+        assertTrue(person.toString(), person.contains("Present at 1 of 4 meetings (25%). Apologies for 1, absent without notice from 2."))
         compose.tapRow("Back to attendance")
         assertTrue(compose.classicRows().contains("Each person (2)"))
     }
