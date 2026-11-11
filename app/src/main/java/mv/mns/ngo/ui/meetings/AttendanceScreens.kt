@@ -98,7 +98,7 @@ internal fun GroupAttendancePage(groupName: String, meetings: List<Meeting>, sti
     }
     BackHandler(onBack = onBack)
     val rows = buildList {
-        if (years.isNotEmpty()) add(yearChoice(years, year) { year = it })
+        if (years.isNotEmpty()) add(yearChoice(years, year, { year = it }))
         if (shown.none { Attendance.counts(it) }) add(ClassicRow.Line("none", stringResource(R.string.attendance_none)))
         else if (!seesAll) {
             val mine = Attendance.record(myKeys, myName, stints, shown)
@@ -110,7 +110,7 @@ internal fun GroupAttendancePage(groupName: String, meetings: List<Meeting>, sti
             val summary = Attendance.summary(records, turnouts)
             add(ClassicRow.Heading("h-notes", stringResource(R.string.attendance_stands_out)))
             if (summary.mostPresent.isNotEmpty()) add(ClassicRow.Line("most", stringResource(R.string.attendance_most,
-                summary.mostPresent.joinToString("; ") { stringResource(R.string.attendance_name_of, it.name, it.present, it.counted) })))
+                summary.mostPresent.map { stringResource(R.string.attendance_name_of, it.name, it.present, it.counted) }.joinToString("; "))))
             summary.best?.let { add(ClassicRow.Line("best", stringResource(R.string.attendance_best, meetingName(it.meeting), it.present, it.of, it.percent))) }
             summary.lowest?.let { add(ClassicRow.Line("lowest", stringResource(R.string.attendance_lowest, meetingName(it.meeting), it.present, it.of, it.percent))) }
             summary.missing.forEach { add(ClassicRow.Line("missing-${it.key}", stringResource(R.string.attendance_missing, it.name, it.missedInARow))) }
