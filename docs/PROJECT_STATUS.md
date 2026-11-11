@@ -1871,6 +1871,21 @@ Branding is kept as organisation data, so both use the same code.
        or a number; a held meeting says whether it was met), and follow-ups (what, who, by when,
        done), with the open ones listed at the top of the group's meetings.
      Still to come for meetings: sharing minutes as a document; reminders as notifications.
+     BUILT 2026-11-11 (build 144, agreed 2026-11-10): clashes while planning a meeting.
+       - Each meeting planned in a group (announced to it, not held yet, with a time) keeps a record of its time:
+         groups/{group}/busy/{meeting} = date, from, until, people's keys, everyone (a group of all members). Written
+         with the meeting (save, announce), removed when held, given no time or removed; read by everyone in the
+         organisation; written by those who plan or record the group's meetings (rules, tests). Cleared with test
+         meetings.
+       - A meeting with no end time lasts the group's usual length: the middle of its held meetings' lengths, 1 hour
+         when it has none (data/Clashes.kt).
+       - Planning: under the time, a line read out as it changes: "Everyone is free then", or "Busy then: Ali
+         (Education committee meeting, 20:00 to 21:00)" for up to 5 people, else "8 people have something else
+         then: ..." by meeting; a meeting of all members: "Everyone has something else then". Nothing is blocked.
+         "Find a time that suits everyone": the 3 free half-hours that day nearest the time chosen (08:00 to
+         22:00), each a button that takes it.
+       - Still to come (agreed): on Home, a person's own two meetings at the same time; trips and events, once
+         activities can be planned ahead.
      Idea (owner, 2026-11-10, to design later): in the annual report's plan for next year, suggestions rather
        than a copy: activities held every year (Roadha quiz, classes, camp) offered with what they cost last
        time, to choose from and adjust.

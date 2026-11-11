@@ -507,7 +507,9 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
      */
     suspend fun save(orgId: String, group: Group, meeting: Meeting, isNew: Boolean, outside: SharedMeeting, actor: Actor,
                      /** Other meetings of the year whose number follows from this one's date (see [Meeting.numbering]), with whether each is shared. */
-                     renumber: Map<String, String> = emptyMap(), sharedIds: Set<String> = emptySet()): ActionResult = try {
+                     renumber: Map<String, String> = emptyMap(), sharedIds: Set<String> = emptySet(),
+                     /** Whose time it takes while planned (see [Clashes]); null: none (held, or no time yet). */
+                     busy: Clashes.Busy? = null): ActionResult = try {
         // Offline, a write would be queued silently and finish later; ask the server first.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val batch = db.batch()
@@ -523,6 +525,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         }
         if (meeting.sharedWithEveryone) batch.set(shared(orgId).document(meeting.id), writeShared(outside) + stamp(actor))
         else if (!isNew) batch.delete(shared(orgId).document(meeting.id))
+        keepBusy(batch, orgId, group.id, meeting.id, busy, actor)
         batch.commit().await()
         // A meeting planned straight away (not held yet): the group's people hear of it.
         if (isNew && !meeting.held) Push.tell(orgId, Push.MEETING, group.id, meeting.id)
@@ -685,6 +688,7 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         db.batch()
             .delete(meetings(orgId, group.id).document(meeting.id))
             .delete(shared(orgId).document(meeting.id))
+            .delete(busyOf(orgId, group.id).document(meeting.id))
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "meeting.removed", group.name, listOf(meeting.date)))
             .commit().await()
@@ -694,6 +698,32 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     }
 
     private fun notices(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/notices")
+
+    /** A group's planned meetings' times (see [Clashes]): readable by everyone in the organisation, nothing else in them. */
+    private fun busyOf(orgId: String, groupId: String) = db.collection("organizations/$orgId/groups/$groupId/busy")
+
+    /** Writes [busy] for meeting [meetingId], or takes its record away when it no longer takes anyone's time (held, no time). */
+    private fun keepBusy(batch: com.google.firebase.firestore.WriteBatch, orgId: String, groupId: String, meetingId: String,
+                         busy: Clashes.Busy?, actor: Actor) {
+        val doc = busyOf(orgId, groupId).document(meetingId)
+        if (busy == null) batch.delete(doc)
+        else batch.set(doc, mapOf("date" to busy.date, "from" to busy.from, "until" to busy.until, "people" to busy.people,
+            "everyone" to busy.everyone) + stamp(actor))
+    }
+
+    /**
+     * Planned meetings of [groupIds] from [today] on, for checking a new one against (read from the server once, when
+     * planning): a group whose records cannot be read is left out, never failing the planning.
+     */
+    suspend fun busyTimes(orgId: String, groupIds: List<String>, today: String): List<Clashes.Busy> = groupIds.flatMap { groupId ->
+        runCatching {
+            busyOf(orgId, groupId).whereGreaterThanOrEqualTo("date", today).get(Source.SERVER).await().documents.map { d ->
+                @Suppress("UNCHECKED_CAST")
+                Clashes.Busy(groupId, d.id, d.getString("date").orEmpty(), d.getString("from").orEmpty(), d.getString("until").orEmpty(),
+                    (d.get("people") as? List<String>).orEmpty(), d.getBoolean("everyone") == true)
+            }
+        }.getOrDefault(emptyList())
+    }
 
     /** Notices not yet out to the group, live: for its planners and chairs only. */
     fun watchNotices(orgId: String, groupId: String): Flow<Result<List<MeetingNotice>>> = notices(orgId, groupId).watch { snapshot ->
@@ -714,10 +744,11 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     }
 
     /** Sends [meeting] out to the group as its notice; the notice it came from (if any) goes, in the same step. */
-    suspend fun announce(orgId: String, group: Group, meeting: Meeting, actor: Actor): ActionResult = try {
+    suspend fun announce(orgId: String, group: Group, meeting: Meeting, actor: Actor, busy: Clashes.Busy? = null): ActionResult = try {
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         db.batch()
             .set(meetings(orgId, group.id).document(meeting.id), write(meeting) + stamp(actor))
+            .also { keepBusy(it, orgId, group.id, meeting.id, busy, actor) }
             .delete(notices(orgId, group.id).document(meeting.id))
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", "meeting.announced", group.name, listOf(meeting.date)))

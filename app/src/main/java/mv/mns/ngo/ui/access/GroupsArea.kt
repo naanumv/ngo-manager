@@ -141,6 +141,7 @@ fun GroupsArea(
                 actor = actor,
                 startMeeting = startMeeting,
                 canImport = membership.can(mv.mns.ngo.data.Permission.ManageOrganisation.id),
+                otherGroups = all.filter { it.id != group.id && !it.closed },
                 onBack = back
             )
         } else {

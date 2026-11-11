@@ -612,6 +612,24 @@ describe("groups", () => {
     await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m2`)));
   });
 
+  it("a planned meeting's time is read by everyone in the organisation, and kept only by those who plan or record it", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [member.email] }));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["meetings.record"] });
+    });
+    const busy = { date: "2026-12-01", from: "20:00", until: "21:00", people: ["m:p1"], everyone: false };
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/busy/m1`), { ...busy, ...stamp(member) }));
+    // Everyone in the organisation sees it, to plan around it; strangers do not.
+    await assertSucceeds(getDocs(collection(as(treasurer), `organizations/${ORG}/groups/edu/busy`)));
+    await assertFails(getDocs(collection(as(stranger), `organizations/${ORG}/groups/edu/busy`)));
+    // Only a date, two times and keys: nothing else rides along; not written by those outside the group's work.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/busy/m2`), { ...busy, agenda: ["x"], ...stamp(member) }));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/busy/m3`), { ...busy, ...stamp(treasurer) }));
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/busy/m1`)));
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/groups/edu/busy/m1`)));
+  });
+
   it("in a group of all members, everyone in the organisation sees its meetings; strangers do not", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();

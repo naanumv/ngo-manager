@@ -3140,4 +3140,19 @@
     <string name="finance_read_nothing">No text could be read on this picture. A clear screenshot of the receipt reads best.</string>
     <string name="finance_read_not_ready">The reading tool is still being set up on this phone. Please try again in a few minutes, with the internet on.</string>
     <string name="finance_read_failed">The receipt could not be read. Please try again, or fill the form yourself.</string>
+    <string name="clash_free">Everyone is free then.</string>
+    <string name="clash_everyone">Everyone has something else then: %1$s meeting, %2$s to %3$s.</string>
+    <string name="clash_person">%1$s (%2$s meeting, %3$s to %4$s)</string>
+    <string name="clash_meeting">%1$s meeting, %2$s to %3$s: %4$d</string>
+    <string name="clash_find">Find a time that suits everyone</string>
+    <string name="clash_none_free">No time that day suits everyone. Try another day.</string>
+    <string name="clash_take">Take %1$s</string>
+    <plurals name="clash_named">
+        <item quantity="one">Busy then: %1$s.</item>
+        <item quantity="other">Busy then: %1$s.</item>
+    </plurals>
+    <plurals name="clash_counted">
+        <item quantity="one">%1$d person has something else then: %2$s.</item>
+        <item quantity="other">%1$d people have something else then: %2$s.</item>
+    </plurals>
 </resources>

@@ -149,6 +149,8 @@ fun MeetingsArea(
     emails: Map<String, String> = emptyMap(),
     /** Brings in past meetings from a file: those who record its meetings and manage the organisation (the rules agree). */
     canImport: Boolean = false,
+    /** The organisation's other groups, whose planned meetings a new one is checked against (see [Clashes]). */
+    otherGroups: List<Group> = emptyList(),
     source: MeetingsSource = MeetingsSource()
 ) {
     var state by remember { mutableStateOf<MeetingsList>(MeetingsList.Loading) }
@@ -181,6 +183,15 @@ fun MeetingsArea(
         if (rights.canPlan || rights.isChair) source.watchNotices(orgId, group.id).collect { answer -> answer.getOrNull()?.let { notices = it } }
     }
     val meetings = (state as? MeetingsList.Loaded)?.list.orEmpty()
+    // Planned meetings of every group from today on, read when this opens (and after each change): whose time they take.
+    var plannedTimes by remember { mutableStateOf<List<mv.mns.ngo.data.Clashes.Busy>>(emptyList()) }
+    LaunchedEffect(group.id, reload) { plannedTimes = source.busyTimes(orgId, otherGroups.map { it.id } + group.id, today) }
+    val usual = mv.mns.ngo.data.Clashes.usualLength(meetings)
+    /** Whose time [m] takes while planned: the group's people (everyone, in a group of all members). */
+    fun busyOf(m: Meeting) = mv.mns.ngo.data.Clashes.of(group.id, m, people.map { it.first }, group.allMembers, usual)
+    val clashCheck = ClashCheck(plannedTimes, names, (otherGroups + group).associate { it.id to it.name }) { d, tm ->
+        busyOf(Meeting(open?.id ?: openNotice?.id ?: "", d, tm, held = false))
+    }
     // The meeting asked for from Home, opened once the list has come.
     var pending by remember { mutableStateOf(startMeeting) }
     // Opened from Home: Back from that meeting goes straight back to Home (owner, 2026-11-02).
@@ -256,7 +267,7 @@ fun MeetingsArea(
         if (form == null) {
             BackHandler(enabled = !busy) { closeAll() }
             NoticeView(n, group, rights, busy, notice,
-                onApprove = { act(R.string.meeting_announced, { source.announce(orgId, group, n.meeting, actor) }) { closeAll() } },
+                onApprove = { act(R.string.meeting_announced, { source.announce(orgId, group, n.meeting, actor, busyOf(n.meeting)) }) { closeAll() } },
                 onChange = { notice = null; form = if (n.state == MeetingNotice.ASKED && rights.isChair && !rights.canPlan) FORM_ASK else FORM_PLAN },
                 onDrop = { act(R.string.meeting_notice_dropped, { source.dropNotice(orgId, group, n, actor) }) { closeAll() } },
                 onBack = { closeAll() })
@@ -266,7 +277,7 @@ fun MeetingsArea(
         key(n.id, form) {
             val asking = form == FORM_ASK
             // Announced as the chair asked, or by a chair, it needs no approval again.
-            MeetingPage(n.meeting, group, people, rights, form ?: FORM_PLAN,
+            MeetingPage(n.meeting, group, people, rights, form ?: FORM_PLAN, clashCheck = clashCheck,
                 stringResource(if (asking) R.string.meeting_ask_send else R.string.meeting_announce), busy, notice,
                 onSave = { edited ->
                     when {
@@ -274,7 +285,7 @@ fun MeetingsArea(
                         group.noticeApproval && !rights.isChair && !MeetingNotice.keepsAsked(edited, n.asked) ->
                             act(R.string.meeting_notice_waiting, { source.saveNotice(orgId, group,
                                 n.copy(state = MeetingNotice.WAITING, meeting = edited, preparedBy = rights.myName), actor) }) { closeAll() }
-                        else -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor) }) { closeAll() }
+                        else -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor, busyOf(edited)) }) { closeAll() }
                     }
                 },
                 onSend = null, minutesOf = { minutesOf(it, outside = false) }, onBack = { form = null })
@@ -344,7 +355,7 @@ fun MeetingsArea(
             val planningNew = isNew && form == FORM_PLAN
             // A new notice that needs a chair's approval waits for it; otherwise it goes out at once.
             val needsApproval = planningNew && group.noticeApproval && !rights.isChair
-            MeetingPage(meeting, group, people, rights, form ?: FORM_RECORD,
+            MeetingPage(meeting, group, people, rights, form ?: FORM_RECORD, clashCheck = clashCheck,
                 stringResource(when {
                     needsApproval -> R.string.meeting_send_to_chairs
                     planningNew -> R.string.meeting_announce
@@ -354,11 +365,11 @@ fun MeetingsArea(
                     when {
                         needsApproval -> act(R.string.meeting_notice_waiting, { source.saveNotice(orgId, group,
                             MeetingNotice(edited.id, MeetingNotice.WAITING, edited, preparedBy = rights.myName), actor) }) { closeAll() }
-                        planningNew -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor) }) { closeAll() }
+                        planningNew -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor, busyOf(edited)) }) { closeAll() }
                         else -> {
                             val saved = prepared(edited, meeting)
                             act(R.string.meeting_saved, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
-                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet()) }) {
+                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved)) }) {
                                 isNew = false; form = null; open = saved
                             }
                         }
@@ -370,7 +381,7 @@ fun MeetingsArea(
                         val saved = prepared(edited, meeting).copy(status = Meeting.FOR_APPROVAL, approvers = rights.approvers,
                             approvalsNeeded = rights.approvalsNeeded, approvals = emptyList())
                         act(R.string.meeting_sent, { source.save(orgId, group, saved, isNew, outsideOf(saved), actor,
-                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet()) }) {
+                                Meeting.numbering(meetings, saved).second, meetings.filter { it.sharedWithEveryone }.map { it.id }.toSet(), busyOf(saved)) }) {
                             isNew = false; form = null; open = saved
                         }
                     }
@@ -772,6 +783,8 @@ private fun MeetingPage(
     people: List<Pair<String, String>>,
     rights: MeetingRights,
     mode: String,
+    /** Who has something else at the time chosen, while planning (null: not checked). */
+    clashCheck: ClashCheck? = null,
     saveLabel: String,
     busy: Boolean,
     notice: Notice?,
@@ -897,6 +910,7 @@ private fun MeetingPage(
             // Picked on the clock; a meeting is called for a time.
             TimeChoice(stringResource(if (held) R.string.meeting_began else R.string.meeting_time), time.ifBlank { null }, edit,
                 error = if (timeError) stringResource(R.string.error_meeting_time) else null) { time = it.orEmpty(); timeError = false }
+            if (!held && clashCheck != null && date.isNotEmpty()) ClashLine(clashCheck, date, time, edit) { time = it; timeError = false }
             if (held) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 TimeChoice(stringResource(R.string.meeting_ended), endTime.ifBlank { null }, edit) { endTime = it.orEmpty() }

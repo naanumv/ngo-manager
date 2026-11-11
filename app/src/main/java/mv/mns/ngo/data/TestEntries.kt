@@ -42,7 +42,7 @@ enum class TestPiece(val part: TestPart, val id: String) {
     /** Letters, and their numbering starts again. */
     MEMBER_LETTERS(TestPart.MEMBERS, "members.letters"),
     ACTIVITIES(TestPart.ACTIVITIES, "activities"),
-    /** Every group's meetings with their votes, and what they shared with everyone. */
+    /** Every group's meetings with their votes and planned times, and what they shared with everyone. */
     MEETINGS_HELD(TestPart.MEETINGS, "meetings.meetings"),
     MEETING_NOTICES(TestPart.MEETINGS, "meetings.notices"),
     /** Entries and their receipts. */
@@ -93,7 +93,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.ACTIVITIES -> ids("$o/activities")
             TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->
                 val meetings = ids("${g.path}/meetings")
-                meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") } + meetings
+                meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") } + meetings + ids("${g.path}/busy")
             } + ids("$o/sharedMeetings")
             TestPiece.MEETING_NOTICES -> ids("$o/groups").flatMap { g -> ids("${g.path}/notices") }
             TestPiece.FINANCE_ENTRIES -> ids("$o/receipts") + ids("$o/finance")

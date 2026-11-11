@@ -3139,4 +3139,19 @@
     <string name="finance_read_nothing">މި ފޮޓޯގައި އެއްވެސް ލިޔުމެއް ނުކިޔެވުނު. ރަސީދުގެ ސާފު ސްކްރީންޝޮޓެއް އެންމެ ރަނގަޅަށް ކިޔެވޭ.</string>
     <string name="finance_read_not_ready">ކިޔުމުގެ ޒަރީޢާ މި ފޯނުގައި އަދި ތައްޔާރުކުރަނީ. އިންޓަނެޓް ހުޅުވާލައިގެން، މިނެޓު ކޮޅަކުން އަލުން ބައްލަވާ.</string>
     <string name="finance_read_failed">ރަސީދު ނުކިޔެވުނު. އަލުން ބައްލަވާ، ނުވަތަ ފޯމު އަމިއްލައަށް ފުރުއްވާ.</string>
+    <string name="clash_free">އެވަގުތު ހުރިހާ އެންމެން ފަރުވާތެރި.</string>
+    <string name="clash_everyone">އެވަގުތު ހުރިހާ އެންމެނަށް އެހެން ކަމެއް އޮތް: %1$s ގެ ބައްދަލުވުން، %2$s އިން %3$s އަށް.</string>
+    <string name="clash_person">%1$s (%2$s ގެ ބައްދަލުވުން، %3$s އިން %4$s އަށް)</string>
+    <string name="clash_meeting">%1$s ގެ ބައްދަލުވުން، %2$s އިން %3$s އަށް: %4$d</string>
+    <string name="clash_find">ހުރިހާ އެންމެނަށް ކަނޑައެޅޭ ވަގުތެއް ހޯދާ</string>
+    <string name="clash_none_free">އެ ދުވަހު ހުރިހާ އެންމެނަށް ކަނޑައެޅޭ ވަގުތެއް ނެތް. އެހެން ދުވަހެއް ބައްލަވާ.</string>
+    <string name="clash_take">%1$s ހޮވާ</string>
+    <plurals name="clash_named">
+        <item quantity="one">އެވަގުތު ފަރުވާތެރި ނޫން: %1$s.</item>
+        <item quantity="other">އެވަގުތު ފަރުވާތެރި ނޫން: %1$s.</item>
+    </plurals>
+    <plurals name="clash_counted">
+        <item quantity="one">%1$d މީހަކަށް އެވަގުތު އެހެން ކަމެއް އޮތް: %2$s.</item>
+        <item quantity="other">%1$d މީހުންނަށް އެވަގުތު އެހެން ކަމެއް އޮތް: %2$s.</item>
+    </plurals>
 </resources>

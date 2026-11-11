@@ -354,6 +354,25 @@ service cloud.firestore {
           return member(org) && featureOn(org, 'meetings.record') && (r.plans || r.chairs);
         }
 
+        // -- When the group's planned meetings take whose time (owner, 2026-11-10: seeing clashes while planning): read
+        //    by everyone in the organisation, written with the meeting by those who plan or record it. Only a date, two
+        //    times and people's keys: the meeting itself stays with the group. --
+        match /busy/{meeting} {
+          function validBusy() {
+            let d = request.resource.data;
+            return d.keys().hasOnly(['date', 'from', 'until', 'people', 'everyone', 'updatedBy', 'updatedAt'])
+              && d.date is string && d.from is string && d.until is string && d.people is list && d.people.size() <= 1000
+              && d.everyone is bool;
+          }
+          function keepsBusy() {
+            let r = meetingRoles();
+            return member(org) && featureOn(org, 'meetings.record') && (r.records || r.plans);
+          }
+          allow read: if member(org);
+          allow create, update: if stamped() && validBusy() && keepsBusy();
+          allow delete: if keepsBusy() || clearingTests(org);
+        }
+
         // -- Notices not yet out to the group: asked for by a chair, or waiting for a chair's
         //    approval. Only its planners and chairs see them. --
         match /notices/{notice} {
