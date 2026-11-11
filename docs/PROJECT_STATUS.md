@@ -1566,6 +1566,9 @@ Branding is kept as organisation data, so both use the same code.
      CHANGED 2026-11-11 (build 145, owner: "those two should be near each other"): in "Which line?", the parts of
        one payment are asked next to each other (the second part follows its first, wherever it is in the file),
        each saying "Part 2 of 2 of one payment, with row 24."
+     FIXED 2026-11-11 (build 146; my mistake in build 144): "Who is it?" showed a part (500) of a joined payment
+       instead of the whole payment (1,000), because both questions used the same row. Now "Who is it?" shows the
+       whole payment (Check.payment) and "Which line?" each part (Check.part). Nothing was saved wrongly.
      Not wanted (owner, 2026-11-11: "could be not stable"): choosing a budget line from words in the remark.
      File fix 2026-11-11 (my mistake, owner caught it): splitting the prize payments I had rewritten their remarks and
        put the second parts next to the first, which moved every later row number. Rebuilt from the helper's file:

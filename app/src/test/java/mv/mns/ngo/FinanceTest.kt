@@ -87,9 +87,11 @@ class FinanceTest {
         assertEquals(250_000L, prize.amount)
         assertEquals("Arabic class batch one, 1st place; Hifz class, 2nd place", prize.note)
         // Each part can still be named in a question about it (its own date, amount and remark).
-        assertEquals(150_000L, c.row(2)?.amount)
-        assertEquals(100_000L, c.row(3)?.amount)
-        assertEquals("Hifz class, 2nd place", c.row(3)?.note)
+        // "Which line?" is about each part; "Who is it?" about the whole payment.
+        assertEquals(150_000L, c.part(2)?.amount)
+        assertEquals(100_000L, c.part(3)?.amount)
+        assertEquals("Hifz class, 2nd place", c.part(3)?.note)
+        assertEquals(250_000L, c.payment(2)?.amount)
         // Imported again: the joined payment is already in the books, left out like any other.
         val again = check(existing = listOf(prize.copy(id = "e1")))
         assertEquals(listOf(2, 3), again.duplicates)
