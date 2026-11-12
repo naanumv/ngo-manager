@@ -1601,6 +1601,17 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-12 (build 158, owner: notice board, "every paragraph ... separately focusable", phone numbers
+       to call): the notice board (a feature, "Notice board", turned on per organisation; permission "Post notices").
+       - Home: "Notices" lists new notices not read yet (up to 5), first after "Waiting for you"; Home's tools have
+         "Notice board". The board: pinned first, then the newest; each says who posted it, when, and "New" until read.
+       - A notice: who posted it and when (changed, last day); each line of its text on its own; after each line, what
+         it has to tap: "Call 7553755", "Write to ...", "Open www..." (data/Notices.kt NoticeText: 7 to 15 digits, not a
+         date or an amount). "Share or copy the notice". Opening it marks it read (reads/{email}, once).
+       - Those who post: "Post a notice" (title, text one paragraph a line, keep at the top, last day on the board),
+         change, take it down (asked first), "Read by N" with who and when, and past notices.
+       - Every post, change and removal is in the history. A phone notification for new notices is to follow (the
+         notification server needs the new event).
      BUILT 2026-11-12 (build 157, owner: "adding the position as a monitor for that group"): a group's "Who sees
        its work" also takes organisation positions ("Also seen by whoever holds"): whoever holds one sees the group's
        work while they hold it; when the holder changes, so does who sees it. Kept flat on the group (monitorPositions)

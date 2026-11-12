@@ -92,7 +92,7 @@ service cloud.firestore {
     function featureOn(org, permission) {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports']) || features == null || area in features;
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices']) || features == null || area in features;
     }
 
     // Owners can do everything in their organisation; others only what their permissions list says;
@@ -766,6 +766,26 @@ service cloud.firestore {
         // One added by mistake (the app offers it only while no entry or request names them), or added by an
         // import an approver undoes (undoing an import is for those who approve money).
         allow delete: if can(org, 'finance.record') || (can(org, 'finance.approve') && resource.data.get('importId', '') != '') || clearingTests(org);
+      }
+
+      // -- The notice board: read by everyone in the organisation while it has the notice board; posted, changed and
+      //    taken down by those who may post notices. Each reader marks their own read, once; whoever may post sees who read. --
+      match /notices/{notice} {
+        function validNotice() {
+          let n = request.resource.data;
+          return n.title is string && n.title.size() > 0 && n.text is string && n.text.size() > 0
+            && n.pinned is bool && n.until is string && n.postedOn is string && stamped();
+        }
+        allow read: if member(org) && featureOn(org, 'notices.read');
+        allow create, update: if can(org, 'notices.post') && validNotice();
+        allow delete: if can(org, 'notices.post') || clearingTests(org);
+        match /reads/{reader} {
+          allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
+          allow create: if member(org) && featureOn(org, 'notices.read') && reader == myEmail()
+            && request.resource.data.name is string && request.resource.data.on is string && request.resource.data.at == request.time;
+          allow update: if false;
+          allow delete: if can(org, 'notices.post') || clearingTests(org);
+        }
       }
 
       match /auditLog/{entry} {

@@ -8,7 +8,7 @@ The rule of thumb: **everything of one organisation lives inside that organisati
 group (committee, team, General Assembly) lives inside that group's folder.** A new kind of record gets its own
 folder next to the records it belongs with, never a second copy of them.
 
-Last updated: 2026-11-11.
+Last updated: 2026-11-12.
 
 ## One folder per organisation: `organizations/{org}`
 
@@ -31,6 +31,7 @@ The organisation's file holds its name, its modules and its first owner.
 | `budgets/{budget}` | Budgets with their lines |
 | `contacts/{contact}` | People and businesses money is paid to or received from |
 | `annualReports/{year}` | Annual reports |
+| `notices/{notice}` | The notice board's notices; `reads/{email}` inside each says who has read it (since 2026-11-12) |
 | `settings/{name}` | The organisation's set-ups (finance, members, live use, letter numbers, office holders) |
 | `auditLog/{entry}` | History: who did what and when; never changed or removed |
 

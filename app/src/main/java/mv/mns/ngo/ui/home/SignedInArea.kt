@@ -88,6 +88,8 @@ fun SignedInArea(
     var myMember by remember { mutableStateOf<String?>(null) }
     var myDetails by rememberSaveable { mutableStateOf(false) }
     var myAttendance by rememberSaveable { mutableStateOf(false) }
+    // A notice opened from Home's "Notices" (then Back returns to Home).
+    var noticeStart by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
     // The scrolling test (Settings -> Accessibility), while the cause of heavy scrolling is found.
     var scrollTest by rememberSaveable { mutableStateOf(false) }
@@ -176,6 +178,14 @@ fun SignedInArea(
         if (!m.has(mv.mns.ngo.data.Feature.Meetings)) return@LaunchedEffect
         meetingsSource.watchLatestShared(m.orgId, MAX_LATEST.toLong()).collect { answer -> answer.getOrNull()?.let { sharedLatest = it } }
     }
+    // The notice board's notices on the board now, for Home's new ones (owner, 2026-11-12).
+    var boardNotices by remember { mutableStateOf<List<mv.mns.ngo.data.BoardNotice>>(emptyList()) }
+    LaunchedEffect(current?.orgId) {
+        boardNotices = emptyList()
+        val m = current ?: return@LaunchedEffect
+        if (!m.has(mv.mns.ngo.data.Feature.Notices)) return@LaunchedEffect
+        mv.mns.ngo.data.NoticesSource().watch(m.orgId).collect { answer -> answer.getOrNull()?.let { boardNotices = it } }
+    }
     // Whether real use has started (then test entries can no longer be cleared); read for the owner only.
     var liveSince by remember { mutableStateOf<String?>(null) }
     var clearingTests by remember { mutableStateOf(false) }
@@ -189,6 +199,10 @@ fun SignedInArea(
     val today = mv.mns.ngo.data.Conditions.today()
     val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
     val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST)
+    val onBoard = boardNotices.filter { it.current(today) }.take(MAX_NOTICES)
+    val noticesRead = current?.let { mv.mns.ngo.ui.notices.rememberReads(it.orgId, onBoard.map { n -> n.id }, actor.email) }.orEmpty()
+    // Not read yet: known not read (while it is being found out, it is not said new).
+    val newNotices = onBoard.filter { noticesRead[it.id] == false }
     val onHome = current != null && tool == null && !menu && !myDetails && !myAttendance && !settings
     // Live while Home is open: a new suggestion, or an answer to one's own, appears at once.
     LaunchedEffect(current, mine, onHome) {
@@ -263,6 +277,13 @@ fun SignedInArea(
         key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart) }
     } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ViewReports.id)) {
         mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = leaveTool)
+    } else if (current != null && tool == TOOL_NOTICES && current.has(mv.mns.ngo.data.Feature.Notices)) {
+        // From Home's "Notices", the notice opens first, and Back returns to Home.
+        key(noticeStart) {
+            mv.mns.ngo.ui.notices.NoticesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
+                canPost = current.can(Permission.PostNotices.id), startAt = noticeStart,
+                onBack = { if (noticeStart != null) { backFromTool = "notice_$noticeStart"; noticeStart = null; tool = null } else leaveTool() })
+        }
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
     } else if (inPlatform && found?.platformAdmin == true) {
@@ -318,6 +339,12 @@ fun SignedInArea(
                     else stringResource(R.string.meeting_minutes_to_follow)
                 ).joinToString(". ")) { backFromTool = null; groupsStart = l.groupId to l.meetingId; tool = TOOL_GROUPS }
             },
+            // New notices, not read yet, under their own heading (owner, 2026-11-12: the notice board).
+            notices = newNotices.map { n ->
+                HomeLink("notice_${n.id}", n.title, mv.mns.ngo.ui.notices.aboutWords(n, false)) {
+                    backFromTool = null; noticeStart = n.id; tool = TOOL_NOTICES
+                }
+            },
             focusTool = backFromTool,
             myPosition = myPosition,
             myGroups = myGroups,
@@ -369,6 +396,9 @@ private const val TOOL_FINANCE = "finance"
 private const val TOOL_HISTORY = "history"
 private const val TOOL_REPORTS = "reports"
 private const val TOOL_GROUPS = "groups"
+private const val TOOL_NOTICES = "notices"
+// Home says at most this many new notices; the board has them all.
+private const val MAX_NOTICES = 5
 // Home lists the next few meetings and the latest held; the rest are in each group's meetings.
 private const val MAX_COMING = 5
 private const val MAX_LATEST = 5
@@ -414,6 +444,7 @@ private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = bu
     // Everyone sees the organisation's committees and teams, who is in them, and what they share.
     add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
     if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
+    if (m.has(mv.mns.ngo.data.Feature.Notices)) add(HomeTool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail) { open(TOOL_NOTICES) })
 }
 
 /** Home opens [orgId] next time it starts (a tapped notification about that organisation). */

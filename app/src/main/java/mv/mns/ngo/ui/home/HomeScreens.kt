@@ -183,11 +183,15 @@ fun OrganisationHomeScreen(
     /** Meetings being held now, under their own heading (owner, 2026-10-31: not "Coming up"). */
     liveNow: List<HomeLink> = emptyList(),
     /** The latest meetings held: of this person's groups, and those shared with everyone. */
-    latest: List<HomeLink> = emptyList()
+    latest: List<HomeLink> = emptyList(),
+    /** New notices on the notice board, not read yet. */
+    notices: List<HomeLink> = emptyList()
 ) {
     // Back from something opened here that is now done (the item has gone): focus goes to the
     // Menu just above, instead of being lost.
-    val itemGone = HomeWaiting.wasDone(focusTool, waiting)
+    val itemGone = HomeWaiting.wasDone(focusTool, waiting) ||
+        // A new notice read is no longer new, so it has left Home too.
+        (focusTool?.startsWith("notice_") == true && notices.none { it.id == focusTool })
     // The heading and the menu stay at the top while the page scrolls (owner, 2026-11-12), reachable at once from
     // anywhere on Home; the rest scrolls under them.
     Page(top = {
@@ -202,6 +206,10 @@ fun OrganisationHomeScreen(
                 AdminEntry(title = item.title, detail = item.detail, focusHere = focusTool == item.id, onClick = item.onOpen)
                 }
             }
+        }
+        if (notices.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.home_notices))
+            notices.forEach { item -> key(item.id) { AdminEntry(title = item.title, detail = item.detail, focusHere = focusTool == item.id, onClick = item.onOpen) } }
         }
         if (liveNow.isNotEmpty()) {
             SectionTitle(stringResource(R.string.live_now))

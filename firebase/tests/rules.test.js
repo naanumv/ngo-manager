@@ -1272,6 +1272,43 @@ describe("phones for notifications", () => {
   });
 });
 
+describe("notice board", () => {
+  const notice = { title: "AGM on 20 Dec", text: "Venue: Alunthila\nCall 7553755", pinned: false, until: "", postedOn: "2026-11-12",
+    postedBy: owner.email, postedByName: "Owner", changedOn: "" };
+  const path = `organizations/${ORG}/notices/n1`;
+
+  it("those who may post notices post them; everyone in the organisation reads them; strangers do not", async () => {
+    await assertSucceeds(setDoc(doc(as(owner), path), { ...notice, ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/notices/n2`), { ...notice, ...stamp(member) }));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      { permissions: ["notices.post"] }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/notices/n2`), { ...notice, ...stamp(member) }));
+    await assertSucceeds(getDoc(doc(as(treasurer), path)));
+    await assertFails(getDoc(doc(as(stranger), path)));
+    // A notice needs its title and text.
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/notices/n3`), { ...notice, title: "", ...stamp(owner) }));
+  });
+
+  it("each reader marks their own read once; only those who post see who read", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), notice));
+    const read = { name: "Treasurer", on: "2026-11-12", at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/reads/${treasurer.email}`), read));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/reads/${member.email}`), read));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/reads/${treasurer.email}`), { ...read, name: "Changed" }));
+    await assertSucceeds(getDoc(doc(as(treasurer), `${path}/reads/${treasurer.email}`)));
+    await assertFails(getDocs(collection(as(member), `${path}/reads`)));
+    await assertSucceeds(getDocs(collection(as(owner), `${path}/reads`)));
+  });
+
+  it("without the notice board, nobody reads notices", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), path), notice);
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people"] });
+    });
+    await assertFails(getDoc(doc(as(treasurer), path)));
+  });
+});
+
 describe("annual report", () => {
   it("those who see reports read them, those who make them write, nobody deletes", async () => {
     await env.withSecurityRulesDisabled(async (c) => {

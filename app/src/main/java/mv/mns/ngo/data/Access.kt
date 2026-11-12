@@ -41,6 +41,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     /** The annual report (owner, 2026-11-02): read each year's report; make it (write, fill, set the format). */
     ViewReports("reports.view", PermissionArea.Reports, R.string.perm_reports_view_title, R.string.perm_reports_view_description),
     EditReports("reports.edit", PermissionArea.Reports, R.string.perm_reports_edit_title, R.string.perm_reports_edit_description),
+    PostNotices("notices.post", PermissionArea.Notices, R.string.perm_notices_post_title, R.string.perm_notices_post_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
     ManageGroups("groups.manage", PermissionArea.Access, R.string.perm_groups_title, R.string.perm_groups_description),
@@ -90,6 +91,7 @@ enum class PermissionArea(val title: Int) {
     Meetings(R.string.perm_area_meetings),
     Finance(R.string.perm_area_finance),
     Reports(R.string.perm_area_reports),
+    Notices(R.string.perm_area_notices),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)
 }
