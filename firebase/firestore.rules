@@ -813,6 +813,41 @@ service cloud.firestore {
           allow update: if false;
           allow delete: if can(org, 'notices.post') || clearingTests(org);
         }
+        // -- Responses (owner, 2026-11-12): each person sends and changes only their own, only while the notice asks
+        //    for them; only those who post notices read everyone's. A new response is counted in the same step, and
+        //    a notice taking only a few never takes more. --
+        function responding() {
+          return get(/databases/$(database)/documents/organizations/$(org)/notices/$(notice)).data.get('responding', null);
+        }
+        function countPath() {
+          return /databases/$(database)/documents/organizations/$(org)/notices/$(notice)/count/total;
+        }
+        function myResponsePath() {
+          return /databases/$(database)/documents/organizations/$(org)/notices/$(notice)/responses/$(myEmail());
+        }
+        function validResponse() {
+          let r = request.resource.data;
+          return r.name is string && r.record is list && r.record.size() <= 100 && r.values is map && r.on is string
+            && r.changedOn is string && r.at == request.time;
+        }
+        match /responses/{reader} {
+          allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
+          allow create: if member(org) && featureOn(org, 'notices.read') && reader == myEmail() && responding() != null
+            && validResponse()
+            && getAfter(countPath()).data.n == (exists(countPath()) ? get(countPath()).data.n : 0) + 1
+            && (responding().most == 0 || getAfter(countPath()).data.n <= responding().most);
+          allow update: if member(org) && featureOn(org, 'notices.read') && reader == myEmail() && responding() != null
+            && validResponse() && request.resource.data.on == resource.data.on;
+          allow delete: if can(org, 'notices.post') || clearingTests(org);
+        }
+        match /count/{name} {
+          allow read: if member(org) && featureOn(org, 'notices.read');
+          allow create: if name == 'total' && member(org) && request.resource.data.keys().hasOnly(['n'])
+            && request.resource.data.n == 1 && existsAfter(myResponsePath()) && !exists(myResponsePath());
+          allow update: if name == 'total' && member(org) && request.resource.data.keys().hasOnly(['n'])
+            && request.resource.data.n == resource.data.n + 1 && existsAfter(myResponsePath()) && !exists(myResponsePath());
+          allow delete: if can(org, 'notices.post') || clearingTests(org);
+        }
       }
 
       // -- Policies: everyone in the organisation reads the version in force and those before; those who manage

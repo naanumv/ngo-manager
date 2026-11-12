@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
+import mv.mns.ngo.R
 import java.util.Locale
 
 /*
@@ -27,7 +28,9 @@ data class BoardNotice(
     val postedOn: String = "",
     val pinned: Boolean = false,
     val until: String = "",
-    val changedOn: String = ""
+    val changedOn: String = "",
+    /** People are asked to respond (null: they are not). */
+    val responding: Responding? = null
 ) {
     /** On the board on [today]: not past its last day. */
     fun current(today: String): Boolean = until.isEmpty() || until >= today
@@ -36,6 +39,34 @@ data class BoardNotice(
         fun newId(): String = FirebaseFirestore.getInstance().collection("x").document().id
     }
 }
+
+/**
+ * Asking people to respond to a notice (owner, 2026-11-12: a form that fills in what the member record already says).
+ * [fromRecord]: the member form's fields filled in from each responder's own record, as it is when they respond;
+ * [questions]: asked for this notice only; [closesOn]: the last day to respond ("" none); [most]: how many responses
+ * it takes (0: no limit; the database counts them, so it is never passed).
+ */
+data class Responding(
+    val fromRecord: List<String> = emptyList(),
+    val questions: List<FormField> = emptyList(),
+    val closesOn: String = "",
+    val most: Int = 0
+) {
+    /** Whether new responses are taken on [today] with [count] already in. */
+    fun open(today: String, count: Int): Boolean = (closesOn.isEmpty() || closesOn >= today) && (most == 0 || count < most)
+
+    /** Whether a response already sent can still be changed on [today]: until the last day. */
+    fun changeable(today: String): Boolean = closesOn.isEmpty() || closesOn >= today
+
+    val form: MemberForm get() = MemberForm(questions)
+}
+
+/**
+ * Someone's response: [record] the member record's answers as they were then (label -> as shown), [values] the
+ * answers to the notice's own questions by field id.
+ */
+data class NoticeResponse(val email: String, val name: String, val record: List<Pair<String, String>>, val values: Map<String, Any>,
+                          val on: String, val changedOn: String = "")
 
 /** Who has read a notice, and when ("2026-11-12"). */
 data class NoticeRead(val email: String, val name: String, val on: String)
@@ -79,14 +110,17 @@ object NoticeText {
 
 /** Checks for the notice form. Returns a text resource, or null when fine. */
 object NoticeInput {
-    fun titleProblem(title: String): Int? = if (title.isBlank()) mv.mns.ngo.R.string.notice_error_title else null
-    fun textProblem(text: String): Int? = if (text.isBlank()) mv.mns.ngo.R.string.notice_error_text else null
+    fun titleProblem(title: String): Int? = if (title.isBlank()) R.string.notice_error_title else null
+    fun textProblem(text: String): Int? = if (text.isBlank()) R.string.notice_error_text else null
 }
 
 /** Reads and posts notices; each post, change and removal is said in the organisation's history. */
 class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
     private fun notices(orgId: String) = db.collection("organizations/$orgId/notices")
     private fun reads(orgId: String, id: String) = notices(orgId).document(id).collection("reads")
+    private fun responses(orgId: String, id: String) = notices(orgId).document(id).collection("responses")
+    // How many have responded, kept by the database rules so a notice taking a few is never passed.
+    private fun count(orgId: String, id: String) = notices(orgId).document(id).collection("count").document("total")
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
 
     /** Every notice, live: pinned first, then the newest. */
@@ -100,6 +134,43 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     /** Who has read notice [id] (for whoever may post), first readers first. */
     fun watchReads(orgId: String, id: String): Flow<Result<List<NoticeRead>>> = reads(orgId, id).watch { s ->
         s.documents.map { NoticeRead(it.id, it.getString("name").orEmpty(), it.getString("on").orEmpty()) }.sortedBy { it.on }
+    }
+
+    /** How many have responded to notice [id], live (everyone may read the number). */
+    fun watchCount(orgId: String, id: String): Flow<Result<Int>> = count(orgId, id).watch { (it.getLong("n") ?: 0L).toInt() }
+
+    /** [email]'s own response to notice [id], or null. */
+    fun watchMyResponse(orgId: String, id: String, email: String): Flow<Result<NoticeResponse?>> =
+        responses(orgId, id).document(email).watch { if (it.exists()) readResponse(it.id, it.data.orEmpty()) else null }
+
+    /** Everyone's responses to notice [id] (for whoever may post), first first. */
+    fun watchResponses(orgId: String, id: String): Flow<Result<List<NoticeResponse>>> = responses(orgId, id).watch { s ->
+        s.documents.map { readResponse(it.id, it.data.orEmpty()) }.sortedBy { it.on }
+    }
+
+    /**
+     * [actor]'s response sent, or changed when they had sent one. A new one is counted in the same step, so that when
+     * the notice takes only a few, the last place goes to one person only.
+     */
+    suspend fun respond(orgId: String, n: BoardNotice, response: NoticeResponse, actor: Actor, today: String): ActionResult = attempt(orgId, actor) {
+        val doc = responses(orgId, n.id).document(actor.email)
+        val counter = count(orgId, n.id)
+        db.runTransaction<ActionResult> { t ->
+            val before = t.get(doc)
+            val counted = t.get(counter)
+            val fields = mapOf("name" to response.name, "record" to response.record.map { (label, value) -> mapOf("label" to label, "value" to value) },
+                "values" to response.values, "at" to FieldValue.serverTimestamp())
+            if (before.exists()) {
+                if (n.responding?.changeable(today) != true) return@runTransaction ActionResult.Problem(R.string.notice_respond_closed)
+                t.update(doc, fields + mapOf("changedOn" to today))
+            } else {
+                val now = (counted.getLong("n") ?: 0L).toInt()
+                if (n.responding?.open(today, now) != true) return@runTransaction ActionResult.Problem(R.string.notice_respond_closed)
+                t.set(doc, fields + mapOf("on" to today, "changedOn" to ""))
+                t.set(counter, mapOf("n" to now + 1))
+            }
+            ActionResult.Done
+        }.await()
     }
 
     /** Marks notice [id] read by [actor] ([name] as said to whoever posted it), once. */
@@ -119,11 +190,12 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
-    /** Takes [notice] off the board for good, with who read it. */
+    /** Takes [notice] off the board for good, with who read it and the responses. */
     suspend fun remove(orgId: String, notice: BoardNotice, actor: Actor): ActionResult = attempt(orgId, actor) {
-        val read = reads(orgId, notice.id).get().await().documents
+        val read = reads(orgId, notice.id).get().await().documents + responses(orgId, notice.id).get().await().documents
         db.batch().apply {
             read.forEach { delete(it.reference) }
+            delete(count(orgId, notice.id))
             delete(notices(orgId).document(notice.id))
             set(history(orgId), historyEntry(actor, "member", "notice.removed", notice.title))
         }.commit().await()
@@ -142,9 +214,21 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         /** Pinned first, then the newest posted. */
         val ORDER: Comparator<BoardNotice> = compareByDescending<BoardNotice> { it.pinned }.thenByDescending { it.postedOn }.thenByDescending { it.id }
 
-        fun write(n: BoardNotice): Map<String, Any> = mapOf(
+        fun write(n: BoardNotice): Map<String, Any?> = mapOf(
             "title" to n.title.trim(), "text" to n.text.trim(), "postedBy" to n.postedBy.lowercase(Locale.ROOT),
-            "postedByName" to n.postedByName, "postedOn" to n.postedOn, "pinned" to n.pinned, "until" to n.until, "changedOn" to n.changedOn
+            "postedByName" to n.postedByName, "postedOn" to n.postedOn, "pinned" to n.pinned, "until" to n.until, "changedOn" to n.changedOn,
+            "responding" to n.responding?.let { r ->
+                mapOf("fromRecord" to r.fromRecord, "questions" to FormFields.toStored(r.questions), "closesOn" to r.closesOn, "most" to r.most)
+            }
+        )
+
+        fun readResponse(email: String, d: Map<String, Any?>) = NoticeResponse(
+            email = email,
+            name = d["name"] as? String ?: "",
+            record = (d["record"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { (it["label"] as? String).orEmpty() to (it["value"] as? String).orEmpty() },
+            values = (d["values"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }.toMap(),
+            on = d["on"] as? String ?: "",
+            changedOn = d["changedOn"] as? String ?: ""
         )
 
         fun read(id: String, d: Map<String, Any?>) = BoardNotice(
@@ -156,7 +240,11 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             postedOn = d["postedOn"] as? String ?: "",
             pinned = d["pinned"] == true,
             until = d["until"] as? String ?: "",
-            changedOn = d["changedOn"] as? String ?: ""
+            changedOn = d["changedOn"] as? String ?: "",
+            responding = (d["responding"] as? Map<*, *>)?.let { r ->
+                Responding((r["fromRecord"] as? List<*>).orEmpty().filterIsInstance<String>(), FormFields.fromStored(r["questions"]),
+                    r["closesOn"] as? String ?: "", (r["most"] as? Number)?.toInt() ?: 0)
+            }
         )
     }
 }

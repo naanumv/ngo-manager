@@ -1300,6 +1300,42 @@ describe("notice board", () => {
     await assertSucceeds(getDocs(collection(as(owner), `${path}/reads`)));
   });
 
+  it("each person sends their own response, counted, and a notice taking a few never takes more", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path),
+      { ...notice, responding: { fromRecord: [], questions: [], closesOn: "", most: 1 } }));
+    const response = { name: "Someone", record: [], values: { q1: "Yes" }, on: "2026-11-12", changedOn: "", at: serverTimestamp() };
+    const respond = (person) => {
+      const b = writeBatch(as(person));
+      b.set(doc(as(person), `${path}/responses/${person.email}`), response);
+      return b;
+    };
+    // Not counted: refused.
+    await assertFails(respond(member).commit());
+    const first = respond(member);
+    first.set(doc(as(member), `${path}/count/total`), { n: 1 });
+    await assertSucceeds(first.commit());
+    // The one place is taken.
+    const second = respond(treasurer);
+    second.set(doc(as(treasurer), `${path}/count/total`), { n: 2 });
+    await assertFails(second.commit());
+    // Counting without responding, or for someone else, is refused.
+    await assertFails(setDoc(doc(as(treasurer), `${path}/count/total`), { n: 2 }));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/responses/${member.email}`), response));
+    // One's own response is changed, and read only by its writer and those who post.
+    await assertSucceeds(updateDoc(doc(as(member), `${path}/responses/${member.email}`), { values: { q1: "No" }, changedOn: "2026-11-13", at: serverTimestamp() }));
+    await assertFails(getDoc(doc(as(treasurer), `${path}/responses/${member.email}`)));
+    await assertSucceeds(getDocs(collection(as(owner), `${path}/responses`)));
+    await assertSucceeds(getDoc(doc(as(treasurer), `${path}/count/total`)));
+  });
+
+  it("a notice that does not ask for responses takes none", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), notice));
+    const b = writeBatch(as(member));
+    b.set(doc(as(member), `${path}/responses/${member.email}`), { name: "M", record: [], values: {}, on: "2026-11-12", changedOn: "", at: serverTimestamp() });
+    b.set(doc(as(member), `${path}/count/total`), { n: 1 });
+    await assertFails(b.commit());
+  });
+
   it("without the notice board, nobody reads notices", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       await setDoc(doc(c.firestore(), path), notice);

@@ -3451,4 +3451,5 @@
     <string name="meetings_export_file">%1$s, meetings to import again, %2$s.xlsx</string>
     <string name="activity_export">Export the activities to import again (a backup)</string>
     <string name="activity_export_file">Activities to import again, %1$s.xlsx</string>
+    <string name="notice_respond_closed">Responses to this notice are closed, so nothing was sent.</string>
 </resources>
