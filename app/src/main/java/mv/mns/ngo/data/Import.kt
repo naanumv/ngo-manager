@@ -388,6 +388,36 @@ data class ActivityImportCheck(val ready: List<ActivityRow>, val problems: List<
  * cell are separated by ";" (or ","); the organisation's own questions are checked like the form.
  */
 object ActivityImport {
+    /** The kinds and ways of taking part as written in English sheets (lower case), besides the app's own words. */
+    val ENGLISH_KINDS = mapOf(
+        "meeting" to "@meeting", "workshop" to "@workshop", "training" to "@training", "awareness programme" to "@awareness",
+        "awareness" to "@awareness", "event" to "@event", "visit" to "@visit", "other" to "@other"
+    )
+    val ENGLISH_INVOLVEMENT = mapOf(
+        "we held it" to Activity.HELD, "held" to Activity.HELD, "we attended" to Activity.ATTENDED, "attended" to Activity.ATTENDED,
+        "we took part" to Activity.TOOK_PART, "took part" to Activity.TOOK_PART
+    )
+    /** The columns in English, as [asFile] writes them (the import reads them, and the app's own words too). */
+    val ENGLISH_COLUMNS = listOf("Date", "Kind of activity", "How we were involved", "Partners", "Place", "Members who took part",
+        "Guests from outside", "Part of a series", "Short title", "Notes")
+
+    /**
+     * [activities] as a file this import reads back (owner, 2026-11-12: a backup, or moving to another organisation),
+     * oldest first, with the organisation's own questions ([form]) after the usual columns. Several partners, members
+     * or guests in one cell are separated by "; ". What the import does not read stays out: the report area.
+     */
+    fun asFile(activities: List<Activity>, form: MemberForm): List<List<String>> {
+        val kindWord = ENGLISH_KINDS.entries.distinctBy { it.value }.associate { it.value to it.key.replaceFirstChar { c -> c.uppercase() } }
+        val involvementWord = mapOf(Activity.HELD to "We held it", Activity.ATTENDED to "We attended", Activity.TOOK_PART to "We took part")
+        val questions = form.inUse
+        val rows = activities.sortedWith(compareBy<Activity> { it.date }.thenBy { it.title.lowercase(Locale.ROOT) }).map { a ->
+            listOf(a.date, kindWord[a.kind] ?: a.kind, involvementWord[a.involvement] ?: a.involvement, a.partners.joinToString("; "), a.place,
+                a.members.joinToString("; ") { it.name }, a.guests.joinToString("; "), a.series, a.title, a.notes) +
+                questions.map { FinanceImport.answerText(a.values[it.id]) }
+        }
+        return listOf(ENGLISH_COLUMNS + questions.map { it.label }) + rows
+    }
+
     private fun split(cell: String): List<String> = cell.split(';', ',').map { it.trim() }.filter { it.isNotEmpty() }
 
     fun check(

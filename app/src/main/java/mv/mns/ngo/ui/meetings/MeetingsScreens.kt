@@ -177,6 +177,7 @@ fun MeetingsArea(
     val today = Conditions.today()
     val template = minutesTemplateOf(group.minutesTemplate, group.offerAbstain)
     val names = people.toMap()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     LaunchedEffect(group.id, reload) {
         source.watchList(orgId, group.id).collect { answer ->
@@ -458,6 +459,11 @@ fun MeetingsArea(
         if (rights.canRecord && canImport) {
             add(ClassicRow.Action(IMPORT, stringResource(R.string.meetings_import_action)) { notice = null; importing = IMPORT })
             if (meetings.any { it.imported }) add(ClassicRow.Action(IMPORTS, stringResource(R.string.meetings_imports_action)) { notice = null; importing = IMPORTS })
+            // Whoever may import the group's meetings may also export them to import again (owner, 2026-11-12).
+            if (meetings.any { it.held }) add(ClassicRow.Action("export", stringResource(R.string.meetings_export)) {
+                notice = mv.mns.ngo.ui.ShareFile.table(context, MeetingsImport.asFile(meetings) { key -> names[key] ?: key }, "Meetings",
+                    context.getString(R.string.meetings_export_file, group.name, today))
+            })
         }
         quorumWords(group.quorum)?.let { add(ClassicRow.Line("quorum", it)) }
         if (meetings.any { mv.mns.ngo.data.Attendance.counts(it) }) {

@@ -26,6 +26,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Budget
+import mv.mns.ngo.data.BudgetsImport
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Contact
 import mv.mns.ngo.data.EntryLine
@@ -462,6 +463,8 @@ fun FinanceArea(
         }
         Place.Budgets -> {
             BackHandler { go(Place.Home) }
+            // The lines' kinds in the organisation's words, for the file to import again.
+            val lineKinds = budgets.flatMap { b -> b.lines.map { it.kind } }.filter { it.isNotEmpty() }.distinct().associateWith { kindName(it) }
             BudgetsPage(budgets, all, canBudget, returnTo,
                 // Events, projects and labels without a budget of their own: each has a report across budgets and years.
                 others = (FinanceMath.purposes(all) + FinanceMath.labels(all)).distinctBy { it.lowercase() }
@@ -476,6 +479,16 @@ fun FinanceArea(
                 suggestions = if (canBudget) suggestions.size else 0,
                 nextYear = nextYear,
                 onSuggestions = { returnTo = "suggestions"; go(Place.Suggestions) },
+                onExport = if (!canBudget) null else ({
+                    busy = true
+                    notice = null
+                    scope.launch {
+                        notice = mv.mns.ngo.ui.ShareFile.table(context, BudgetsImport.asFile(budgets) { lineKinds[it].orEmpty() }, "Budgets",
+                            context.getString(R.string.finance_budgets_export_file, today))
+                        busy = false
+                    }
+                }),
+                busy = busy, notice = notice,
                 onBack = { go(Place.Home) })
         }
         Place.Suggestions -> {

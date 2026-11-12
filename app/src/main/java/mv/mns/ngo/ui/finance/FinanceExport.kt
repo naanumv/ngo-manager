@@ -1,7 +1,6 @@
 package mv.mns.ngo.ui.finance
 
 import android.content.Context
-import android.content.Intent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mv.mns.ngo.R
@@ -9,8 +8,8 @@ import mv.mns.ngo.data.FinanceEntry
 import mv.mns.ngo.data.FinanceSource
 import mv.mns.ngo.data.Xlsx
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.ShareFile
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -26,15 +25,9 @@ internal object FinanceExport {
     suspend fun share(context: Context, orgId: String, table: List<List<String>>, withReceipt: List<FinanceEntry>, auditPack: Boolean,
                       today: String, source: FinanceSource, name: String? = null): Notice? = runCatching {
         val xlsx = Xlsx.write(table, "Entries")
-        val (bytes, fileName, type) = if (!auditPack) Triple(xlsx, name ?: "Finance entries $today.xlsx", XLSX_TYPE)
+        val (bytes, fileName, type) = if (!auditPack) Triple(xlsx, name ?: "Finance entries $today.xlsx", ShareFile.XLSX)
         else Triple(withContext(Dispatchers.IO) { pack(orgId, xlsx, withReceipt, source) }, "Audit pack $today.zip", "application/zip")
-        val folder = File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-        val file = File(folder, fileName.replace(Regex("[\\\\/:*?\"<>|]"), " ")).apply { writeBytes(bytes) }
-        val send = Intent(Intent.ACTION_SEND).setType(type)
-            .putExtra(Intent.EXTRA_STREAM, ReceiptImage.uriOf(context, file))
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        null
+        ShareFile.share(context, bytes, fileName, type)
     }.getOrElse { Notice(R.string.export_failed) }
 
     /** The table and every receipt that could be read; one that could not is left out rather than stopping the pack. */
@@ -51,5 +44,4 @@ internal object FinanceExport {
         return out.toByteArray()
     }
 
-    private const val XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 }

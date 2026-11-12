@@ -3044,7 +3044,7 @@
         <item quantity="other">%1$d payments must belong to a budget not made yet. Make each name a budget here, or choose the budget it is; they come in then.</item>
     </plurals>
     <string name="budgets_import_intro">Make many budgets at once, one row per budget, with their lines. Budgets already made are left as they are. Every budget can still be opened and changed afterwards, and made by hand as before.</string>
-    <string name="budgets_import_columns">The first row holds the column names; only Budget is needed. For: Event or Year. Dates as 13/02/2025. A line is its own row: write the budget\'s name again (or leave Budget empty under it), then Line, Kind, and either Line amount, or How many, Of what, Each, How many times and Times of what.</string>
+    <string name="budgets_import_columns">The first row holds the column names; only Budget is needed. For: Event or Year. Dates as 13/02/2025. Programme, if the budget belongs to one. A line is its own row: write the budget\'s name again (or leave Budget empty under it), then Line, Kind, and either Line amount, or How many, Of what, Each, How many times and Times of what.</string>
     <string name="budgets_import_already">Already made, left as they are: %1$s.</string>
     <string name="budgets_import_from">from %1$s</string>
     <string name="budgets_import_quarters">By quarter: %1$s</string>
@@ -3445,4 +3445,10 @@
     <string name="note_for_meeting">For the meeting %1$s.</string>
     <string name="note_written_by">Written by %1$s.</string>
     <string name="note_on">%1$s.</string>
+    <string name="finance_budgets_export">Export the budgets to import again (a backup)</string>
+    <string name="finance_budgets_export_file">Budgets to import again, %1$s.xlsx</string>
+    <string name="meetings_export">Export the meetings to import again (a backup)</string>
+    <string name="meetings_export_file">%1$s, meetings to import again, %2$s.xlsx</string>
+    <string name="activity_export">Export the activities to import again (a backup)</string>
+    <string name="activity_export_file">Activities to import again, %1$s.xlsx</string>
 </resources>

@@ -85,9 +85,15 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
                          /** Making an event name already in the books a budget (those who manage budgets; null: not offered). */
                          onMakeBudget: (() -> Unit)? = null,
                          /** How many activities held every year are not planned for [nextYear] yet (0: not offered). */
-                         suggestions: Int = 0, nextYear: String = "", onSuggestions: () -> Unit = {}) {
+                         suggestions: Int = 0, nextYear: String = "", onSuggestions: () -> Unit = {},
+                         /** The budgets as a file to import again (those who may import budgets; null: not offered). */
+                         onExport: (() -> Unit)? = null, busy: Boolean = false, notice: Notice? = null) {
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
         if (canManage) add(ClassicRow.Action("add", stringResource(R.string.finance_budget_add), ClassicRow.FILLED, onClick = onAdd))
         if (suggestions > 0) add(ClassicRow.Action("suggestions",
             pluralStringResource(R.plurals.plan_suggestions_open, suggestions, nextYear, suggestions), onClick = onSuggestions))
@@ -115,6 +121,7 @@ internal fun BudgetsPage(budgets: List<Budget>, all: List<FinanceEntry>, canMana
             others.forEach { p -> add(ClassicRow.Item("p-$p", p, stringResource(R.string.finance_report_open), openLabel) { onOther(p) }) }
             onMakeBudget?.let { add(ClassicRow.Action("make-budget", stringResource(R.string.finance_make_budget_from_name), onClick = it)) }
         }
+        if (onExport != null && budgets.isNotEmpty()) add(ClassicRow.Action("export", stringResource(R.string.finance_budgets_export), enabled = !busy, onClick = onExport))
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_budgets_and_reports)) }, rows = rows, focusId = returnTo)

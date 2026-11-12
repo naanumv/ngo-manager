@@ -1,5 +1,6 @@
 package mv.mns.ngo
 
+import mv.mns.ngo.data.Decision
 import mv.mns.ngo.data.Meeting
 import mv.mns.ngo.data.MeetingsImport
 import org.junit.Assert.assertEquals
@@ -75,5 +76,28 @@ class MeetingsImportTest {
         assertEquals(m, mv.mns.ngo.data.MeetingsSource.read(m.id, mv.mns.ngo.data.MeetingsSource.write(m)))
         // Imports done, newest first, undone together.
         assertEquals(listOf("i1"), MeetingsImport.batches(listOf(m, existing.single())).map { it.first })
+    }
+
+    @Test
+    fun meetingsExportedComeBackWithTheirAgendaDecisionsAndPeople() {
+        val people = listOf("m:1" to "Hussain Shareef", "m:2" to "Ali Sameem")
+        val held = Meeting("a", "2025-01-27", time = "16:41", endTime = "17:03", number = "2025/01", chair = "Hussain Shareef",
+            present = listOf("m:1", "m:2", "Ahmed Fayaz"), agenda = listOf("AGM date.", "AGM budget."), minutes = "Closed at 5.",
+            decisions = listOf(Decision("d1", "AGM on 13 Feb.", agendaItem = 0),
+                Decision("d2", "Budget 40,000 passed.", agendaItem = 1, proposedBy = "Ali Sameem", secondedBy = "Hussain Shareef")))
+        val planned = Meeting("b", "2025-03-01", held = false, agenda = listOf("Not yet"))
+        val file = MeetingsImport.asFile(listOf(planned, held)) { key -> people.firstOrNull { it.first == key }?.second ?: key }
+        assertEquals(2, file.size)
+        val back = MeetingsImport.check(file, people, emptyList(), "i", "2026-11-12", Meeting.EVERYONE, newId = { "x" })
+        assertEquals(emptyList<Any>(), back.problems + back.unknownColumns)
+        val m = back.ready.single().meeting
+        assertEquals(listOf(held.date, held.time, held.endTime, held.number, held.chair, held.minutes), listOf(m.date, m.time, m.endTime, m.number, m.chair, m.minutes))
+        assertEquals(held.present, m.present)
+        assertEquals(held.agenda, m.agenda)
+        assertEquals(listOf(0, 1), m.decisions.map { it.agendaItem })
+        assertEquals("Ali Sameem" to "Hussain Shareef", m.decisions[1].proposedBy to m.decisions[1].secondedBy)
+        assertEquals("AGM on 13 Feb.", m.decisions[0].text)
+        // Already in the group: not brought in twice.
+        assertEquals(listOf(2), MeetingsImport.check(file, people, listOf(held), "i", "2026-11-12", Meeting.EVERYONE, newId = { "x" }).duplicates)
     }
 }

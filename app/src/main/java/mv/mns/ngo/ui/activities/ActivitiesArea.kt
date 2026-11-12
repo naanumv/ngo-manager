@@ -89,6 +89,7 @@ fun ActivitiesArea(
     }
 
     val all = (state as? ActivitiesList.Loaded)?.list.orEmpty()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit) {
         busy = true
@@ -116,7 +117,11 @@ fun ActivitiesArea(
                 onBack = onBack,
                 onReport = if (membership.can(Permission.ReportActivities.id)) ({ go(Place.Report) }) else null,
                 onImport = if (canEdit && settings.importOn) ({ importResult = null; go(Place.Import) }) else null,
-                settings = settings
+                settings = settings,
+                onExport = if (canEdit && settings.importOn) ({
+                    notice = mv.mns.ngo.ui.ShareFile.table(context, mv.mns.ngo.data.ActivityImport.asFile(all, settings.form), "Activities",
+                        context.getString(R.string.activity_export_file, mv.mns.ngo.data.Conditions.today()))
+                }) else null
             )
         }
         is Place.Details -> {

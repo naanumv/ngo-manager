@@ -3043,7 +3043,7 @@
         <item quantity="other">%1$d ފައިސާ ދެއްކުމެއް، އަދި ނުހެދޭ ބަޖެޓުތަކަށް ނިސްބަތްވާން ޖެހޭ. ކޮންމެ ނަމަކުން މިތާނގައި ބަޖެޓެއް ހައްދަވާ، ނުވަތަ އެއީ ކޮން ބަޖެޓެއްކަން ހޮވާ؛ އޭރުން އެ ވަދެގެންދާނެ.</item>
     </plurals>
     <string name="budgets_import_intro">ކޮންމެ ބަޖެޓަކަށް އެއް ރޯ ގޮތުން، އޭގެ ލައިނުތަކާއެކު، ގިނަ ބަޖެޓުތަކެއް އެއްފަހަރާ ހައްދަވާ. ކުރިން ހަދާފައިވާ ބަޖެޓުތައް އޮތް ގޮތަށް ބާކީ ހުންނާނެ. ކޮންމެ ބަޖެޓެއް ވެސް ފަހުން ހުޅުވައި ބަދަލުކުރެވޭނެ، އަދި ކުރިންވެސް ހެދި ގޮތަށް އަތުން ހެދޭނެ.</string>
-    <string name="budgets_import_columns">ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް ހުރެއްޖެ؛ ބޭނުންވަނީ ހަމައެކަނި Budget. For: Event ނުވަތަ Year. ތާރީޚުތައް 13/02/2025 ގެ ގޮތަށް. ލައިނެއްވަނީ އޭގެ އަމިއްލަ ރޯގައެވެ: ބަޖެޓުގެ ނަން އަލުން ލިޔުއްވާ (ނުވަތަ އޭގެ ދަށުގައި Budget ހުސްކޮށް ބާއްވާ)، ދެން Line، Kind، އަދި Line amount ނުވަތަ How many، Of what، Each، How many times އަދި Times of what.</string>
+    <string name="budgets_import_columns">ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް ހުރެއްޖެ؛ ބޭނުންވަނީ ހަމައެކަނި Budget. For: Event ނުވަތަ Year. ތާރީޚުތައް 13/02/2025 ގެ ގޮތަށް. ބަޖެޓަކީ ޕްރޮގްރާމެއްގެ ބައެއްނަމަ، Programme. ލައިނެއްވަނީ އޭގެ އަމިއްލަ ރޯގައެވެ: ބަޖެޓުގެ ނަން އަލުން ލިޔުއްވާ (ނުވަތަ އޭގެ ދަށުގައި Budget ހުސްކޮށް ބާއްވާ)، ދެން Line، Kind، އަދި Line amount ނުވަތަ How many، Of what، Each، How many times އަދި Times of what.</string>
     <string name="budgets_import_already">ކުރިން ހަދާފައި، އޮތް ގޮތަށް ބާކީ ހުރި: %1$s.</string>
     <string name="budgets_import_from">%1$s އިން</string>
     <string name="budgets_import_quarters">ކުއާޓަރު ގޮތުން: %1$s</string>
@@ -3444,4 +3444,10 @@
     <string name="note_for_meeting">%1$s ބައްދަލުވުމަށް.</string>
     <string name="note_written_by">ލިޔުނީ %1$s.</string>
     <string name="note_on">%1$s.</string>
+    <string name="finance_budgets_export">ބަޖެޓުތައް އަލުން އިމްޕޯޓުކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓުކުރޭ (ބެކަޕެއް)</string>
+    <string name="finance_budgets_export_file">އަލުން އިމްޕޯޓުކުރާނެ ބަޖެޓުތައް، %1$s.xlsx</string>
+    <string name="meetings_export">ބައްދަލުވުންތައް އަލުން އިމްޕޯޓުކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓުކުރޭ (ބެކަޕެއް)</string>
+    <string name="meetings_export_file">%1$s، އަލުން އިމްޕޯޓުކުރާނެ ބައްދަލުވުންތައް، %2$s.xlsx</string>
+    <string name="activity_export">ހަރަކާތްތައް އަލުން އިމްޕޯޓުކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓުކުރޭ (ބެކަޕެއް)</string>
+    <string name="activity_export_file">އަލުން އިމްޕޯޓުކުރާނެ ހަރަކާތްތައް، %1$s.xlsx</string>
 </resources>

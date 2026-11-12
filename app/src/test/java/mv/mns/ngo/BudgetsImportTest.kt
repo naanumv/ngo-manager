@@ -60,4 +60,26 @@ class BudgetsImportTest {
         assertEquals(listOf(3, 4, 6, 7, 8, 9), c.problems.map { it.line })
         assertEquals(listOf("Budget"), BudgetsImport.check(listOf(listOf("Name")), emptyList(), emptyMap()).missing)
     }
+
+    @Test
+    fun budgetsExportedComeBackTheSame() {
+        val budgets = listOf(
+            Budget("b1", "Camp 2026", Budget.EVENT, "2026-06-16", "2026-06-18", amount = 22_000_000, decision = "Board, 2 Jan 2026",
+                note = "For members", programme = "Awareness", quarters = listOf(0, 22_000_000, 0, 0), lines = listOf(
+                    BudgetLine("l1", "Rooms", "@accommodation", count = 15, times = 10, each = 50_000, unit = BudgetLine.ROOMS, timesUnit = BudgetLine.DAYS),
+                    BudgetLine("l2", "Prizes", "@prizes", amount = 300_000),
+                    BudgetLine("l3", "Hall", "", amount = 120_050))),
+            Budget("b2", "Office 2026", Budget.ANNUAL, "2026-01-01", "2026-12-31", amount = 1_000_000))
+        val names = mapOf("@accommodation" to "Accommodation", "@prizes" to "Prizes and awards")
+        val file = BudgetsImport.asFile(budgets, { names.getValue(it) })
+        val back = BudgetsImport.check(file, emptyList(), names.entries.associate { it.value.lowercase() to it.key }).let {
+            assertEquals(emptyList<Any>(), it.problems)
+            it.ready
+        }
+        // The same budgets, apart from the ids made on import.
+        fun same(b: Budget) = b.copy(id = "", lines = b.lines.map { it.copy(id = "") })
+        assertEquals(budgets.map(::same), back.map(::same))
+        // Already there: left as it is, never made twice.
+        assertEquals(listOf("Camp 2026", "Office 2026"), BudgetsImport.check(file, budgets, emptyMap()).alreadyMade)
+    }
 }

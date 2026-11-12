@@ -164,7 +164,9 @@ fun ActivitiesListScreen(
     /** Shown only while the organisation allows importing, to people who may record activities. */
     onImport: (() -> Unit)? = null,
     /** What each row shows, as the organisation chose. */
-    settings: ActivitySettings = ActivitySettings()
+    settings: ActivitySettings = ActivitySettings(),
+    /** Every activity as a file to import again, offered with [onImport] (owner, 2026-11-12). */
+    onExport: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which year is shown: this year unless the person chooses another, or all years.
@@ -175,6 +177,7 @@ fun ActivitiesListScreen(
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         // Tools come before the list, so they are found without going through every row.
         if (onImport != null) add(ClassicRow.Action("import", stringResource(R.string.activity_import_heading), onClick = onImport))
+        if (onExport != null && hasActivities) add(ClassicRow.Action("export", stringResource(R.string.activity_export), onClick = onExport))
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.activity_setup_heading), onClick = onKinds))
         when (state) {
             ActivitiesList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))

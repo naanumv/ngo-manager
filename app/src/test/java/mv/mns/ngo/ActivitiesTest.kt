@@ -241,6 +241,26 @@ class ActivitiesTest {
     }
 
     @Test
+    fun activitiesExportedComeBackTheSame() {
+        val people = listOf(Person("p1", "Aminath Ali"), Person("p2", "Hassan Ali"))
+        val topic = mv.mns.ngo.data.FormField("topic", "Topic", mv.mns.ngo.data.FieldType.Text)
+        val form = mv.mns.ngo.data.MemberForm(listOf(topic))
+        val held = Activity("", "2026-01-03", "@workshop", Activity.HELD, title = "Braille", partners = listOf("Police", "Council"), place = "Malé",
+            members = listOf(ActivityMember("p1", "Aminath Ali"), ActivityMember("p2", "Hassan Ali")), guests = listOf("A guest"),
+            series = "Braille classes", notes = "Went well", values = mapOf("topic" to "Reading"))
+        val visit = Activity("", "2025-12-01", "Sports day", Activity.TOOK_PART)
+        val file = mv.mns.ngo.data.ActivityImport.asFile(listOf(held, visit), form)
+        val english = mv.mns.ngo.data.ActivityColumns(
+            date = setOf("date"), kind = setOf("kind of activity"), involvement = setOf("how we were involved"), partners = setOf("partners"),
+            place = setOf("place"), members = setOf("members who took part"), guests = setOf("guests from outside"), series = setOf("part of a series"),
+            title = setOf("short title"), notes = setOf("notes"),
+            kindWords = mv.mns.ngo.data.ActivityImport.ENGLISH_KINDS, involvementWords = mv.mns.ngo.data.ActivityImport.ENGLISH_INVOLVEMENT)
+        val back = mv.mns.ngo.data.ActivityImport.check(ActivitySettings(form = form, kinds = listOf("Sports day")), file, people, english)
+        assertEquals(emptyList<Any>(), back.problems + back.unusedColumns)
+        assertEquals(listOf(visit, held), back.ready.map { it.activity })
+    }
+
+    @Test
     fun aTableWithoutDatesOrKindsIsRefusedAsAWhole() {
         val result = mv.mns.ngo.data.ActivityImport.check(settings, mv.mns.ngo.data.Table.parse("Title\nSomething"), members, columns)
         assertEquals(listOf("date", "kind"), result.missingColumns)

@@ -48,15 +48,6 @@ import mv.mns.ngo.ui.members.FixInput
 import mv.mns.ngo.ui.members.RowFixPage
 
 /** English names that are always understood, whatever language the app is in. */
-private val ENGLISH_KINDS = mapOf(
-    "meeting" to "@meeting", "workshop" to "@workshop", "training" to "@training", "awareness programme" to "@awareness",
-    "awareness" to "@awareness", "event" to "@event", "visit" to "@visit", "other" to "@other"
-)
-private val ENGLISH_INVOLVEMENT = mapOf(
-    "we held it" to Activity.HELD, "held" to Activity.HELD, "we attended" to Activity.ATTENDED, "attended" to Activity.ATTENDED,
-    "we took part" to Activity.TOOK_PART, "took part" to Activity.TOOK_PART
-)
-
 /**
  * Importing activities from a spreadsheet (turned on in Set up activities): the column names to
  * copy, an Excel or CSV file or pasted rows, a check that lists every problem by row, then the
@@ -99,8 +90,8 @@ fun ActivityImportScreen(
         series = names(R.string.activity_series, "part of a series", "series"),
         title = names(R.string.activity_title, "short title", "title"),
         notes = names(R.string.activity_notes, "notes"),
-        kindWords = ENGLISH_KINDS + settings.allKinds.associateBy { kindName(it).lowercase() },
-        involvementWords = ENGLISH_INVOLVEMENT + Activity.INVOLVEMENTS.associateBy { involvementWords(it).lowercase() }
+        kindWords = ActivityImport.ENGLISH_KINDS + settings.allKinds.associateBy { kindName(it).lowercase() },
+        involvementWords = ActivityImport.ENGLISH_INVOLVEMENT + Activity.INVOLVEMENTS.associateBy { involvementWords(it).lowercase() }
     )
     val header = listOf(R.string.activity_date, R.string.activity_kind, R.string.activity_involvement, R.string.activity_partners,
         R.string.activity_place, R.string.activity_members, R.string.activity_guests, R.string.activity_series,

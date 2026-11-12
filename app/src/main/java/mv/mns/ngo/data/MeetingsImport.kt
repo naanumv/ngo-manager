@@ -181,6 +181,26 @@ object MeetingsImport {
         return "%02d:%02d".format(Locale.ROOT, hour, minute)
     }
 
+    /**
+     * The group's held meetings as a file this import reads back (owner, 2026-11-12: a backup, or moving to another
+     * organisation), oldest first. [nameOf]: a person's name by their key (someone kept by name is their own key).
+     * Agenda and decisions are numbered "1: ... 2: ..."; who proposed and seconded is added to a decision when its
+     * words do not already say it. What a file cannot hold stays out: lateness and apologies, votes, follow-ups.
+     */
+    fun asFile(meetings: List<Meeting>, nameOf: (String) -> String): List<List<String>> {
+        fun numberedCell(items: List<String>) = items.mapIndexed { i, t -> "${i + 1}: $t" }.joinToString("\n")
+        val rows = meetings.filter { it.held }.sortedWith(compareBy({ it.date }, { it.time })).map { m ->
+            val decisions = m.decisions.map { d ->
+                val by = listOfNotNull(d.proposedBy.ifBlank { null }?.let { "proposed by $it" }, d.secondedBy.ifBlank { null }?.let { "seconded by $it" })
+                if (by.isEmpty() || proposers(d.text) != ("" to "")) d.text
+                else d.text + " (" + by.joinToString(", ") + ")"
+            }
+            listOf(m.date, m.time, m.endTime, m.number, m.chair, m.present.joinToString(", ") { nameOf(it) },
+                numberedCell(m.agenda), numberedCell(decisions), m.minutes)
+        }
+        return listOf(COLUMN_NAMES) + rows
+    }
+
     /** Imports done in [meetings], newest first: id, the day it was done, and its meetings. */
     fun batches(meetings: List<Meeting>): List<Triple<String, String, List<Meeting>>> =
         meetings.filter { it.imported && it.importId.isNotEmpty() }.groupBy { it.importId }

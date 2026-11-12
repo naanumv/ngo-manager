@@ -29,10 +29,12 @@ object BudgetsImport {
     const val EACH = "Each"
     const val TIMES = "How many times"
     const val TIMES_UNIT = "Times of what"
+    /** Optional (owner, 2026-11-12: export to import again): the programme the budget belongs to. */
+    const val PROGRAMME = "Programme"
 
     /** The columns it reads, in the order shown and copied. */
     val COLUMN_NAMES = listOf(BUDGET, FOR, FROM, TO, AMOUNT, PASSED_BY, DESCRIPTION, Q1, Q2, Q3, Q4,
-        LINE, KIND, LINE_AMOUNT, COUNT, UNIT, EACH, TIMES, TIMES_UNIT)
+        LINE, KIND, LINE_AMOUNT, COUNT, UNIT, EACH, TIMES, TIMES_UNIT, PROGRAMME)
 
     data class Check(
         val ready: List<Budget>,
@@ -108,9 +110,33 @@ object BudgetsImport {
             val forWhat = cell(FOR).lowercase(Locale.ROOT)
             made[name] = Budget(id = newId(), name = name, kind = if ("year" in forWhat || "annual" in forWhat) Budget.ANNUAL else Budget.EVENT,
                 from = from, to = to, amount = amount, decision = cell(PASSED_BY), note = cell(DESCRIPTION),
-                quarters = quarters.filterNotNull().takeIf { q -> q.any { it > 0 } }.orEmpty())
+                quarters = quarters.filterNotNull().takeIf { q -> q.any { it > 0 } }.orEmpty(), programme = cell(PROGRAMME))
         }
         return Check(made.values.toList(), problems, emptyList(), alreadyMade.toList())
+    }
+
+    /**
+     * [budgets] as a file this import reads back (owner, 2026-11-12: a backup, or moving to another organisation): a row
+     * per budget, then a row per line under it. [kindName]: a kind's name as the organisation calls it. What a file
+     * cannot hold stays out: moves between lines and later changes (the amounts passed are as now), and whether closed.
+     */
+    fun asFile(budgets: List<Budget>, kindName: (String) -> String): List<List<String>> {
+        fun row(vararg cells: Pair<String, String>): List<String> = COLUMN_NAMES.map { c -> cells.firstOrNull { it.first == c }?.second.orEmpty() }
+        fun word(unit: String) = unit.removePrefix("@")
+        val rows = budgets.sortedWith(compareBy<Budget> { it.from }.thenBy { it.name.lowercase(Locale.ROOT) }).flatMap { b ->
+            val quarters = b.quarters.takeIf { it.size == 4 }.orEmpty()
+            listOf(row(BUDGET to b.name, FOR to if (b.kind == Budget.ANNUAL) "Year" else "Event", FROM to b.from, TO to b.to,
+                AMOUNT to Money.typed(b.amount), PASSED_BY to b.decision, DESCRIPTION to b.note, PROGRAMME to b.programme,
+                Q1 to Money.typed(quarters.getOrElse(0) { 0 }), Q2 to Money.typed(quarters.getOrElse(1) { 0 }),
+                Q3 to Money.typed(quarters.getOrElse(2) { 0 }), Q4 to Money.typed(quarters.getOrElse(3) { 0 }))) +
+                b.lines.map { l ->
+                    val kind = if (l.kind.isEmpty()) "" else kindName(l.kind)
+                    if (l.workedOut) row(LINE to l.name, KIND to kind, COUNT to "${l.count}", UNIT to word(l.unit), EACH to Money.typed(l.each),
+                        TIMES to if (l.times > 0) "${l.times}" else "", TIMES_UNIT to if (l.times > 0) word(l.timesUnit) else "")
+                    else row(LINE to l.name, KIND to kind, LINE_AMOUNT to Money.typed(l.amount))
+                }
+        }
+        return listOf(COLUMN_NAMES) + rows
     }
 
     /** "people", "rooms", "days"...: the ready-made word; any other is kept as written (the organisation's own). */
