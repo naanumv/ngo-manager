@@ -65,11 +65,13 @@ fun MyOrganisationsScreen(
     onMenu: () -> Unit,
     focusMenu: Boolean = false
 ) {
-    Page {
+    // The heading and the menu stay at the top while the page scrolls, like the menu in Gmail or Telegram
+    // (owner, 2026-11-12: "the menu button to be visible on the top ... not in the scrollable part").
+    Page(top = {
         PageHeading(stringResource(R.string.orgs_heading))
-        SignedInAs(person)
-        // At the top, like the menu in Gmail or Telegram: language, signing out and later settings.
         MenuButton(onMenu, focusMenu)
+    }) {
+        SignedInAs(person)
         if (state is MyOrganisations.Found && state.platformAdmin) {
             PlatformEntry(focusHere = returnTo == PLATFORM, onPlatform)
         }
@@ -186,10 +188,13 @@ fun OrganisationHomeScreen(
     // Back from something opened here that is now done (the item has gone): focus goes to the
     // Menu just above, instead of being lost.
     val itemGone = HomeWaiting.wasDone(focusTool, waiting)
-    Page {
+    // The heading and the menu stay at the top while the page scrolls (owner, 2026-11-12), reachable at once from
+    // anywhere on Home; the rest scrolls under them.
+    Page(top = {
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
-        SignedInAs(person)
         MenuButton(onMenu, focusMenu || itemGone)
+    }) {
+        SignedInAs(person)
         NotificationsOffer()
         if (!waiting.isNullOrEmpty()) {
             SectionTitle(stringResource(R.string.inbox_heading))
@@ -215,11 +220,6 @@ fun OrganisationHomeScreen(
                 Text(stringResource(R.string.org_role, roleText(membership.owner)), style = MaterialTheme.typography.bodyLarge)
                 if (myPosition != null) Text(stringResource(R.string.org_my_position, myPosition), style = MaterialTheme.typography.bodyLarge)
                 if (myGroups.isNotEmpty()) Text(stringResource(R.string.org_my_groups, myGroups.joinToString(", ")), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.org_home_coming),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
         if (tools.isNotEmpty()) {

@@ -70,7 +70,6 @@
     <string name="org_paused">މި ޖަމްޢިއްޔާ މިވަގުތު ހުއްޓާލެވިފައި.</string>
     <string name="org_open">ހުޅުވާ</string>
     <string name="org_switch">އެހެން ޖަމްޢިއްޔާއަކަށް ބަދަލުވާ</string>
-    <string name="org_home_coming">މެމްބަރުން، ބައްދަލުވުންތައް، ފައިނޭންސް އަދި އިތުރު ކަންކަން މަރުހަލާވާރުކޮށް މިތާ ފެންނާނެ.</string>
 
     <!-- Platform (only for platform admins) -->
     <string name="platform_heading">ޕްލެޓްފޯމް</string>

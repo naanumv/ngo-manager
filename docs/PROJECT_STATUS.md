@@ -1601,6 +1601,9 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     CHANGED 2026-11-12 (build 156, owner: "the menu button to be visible on the top ... like Telegram and Gmail"):
+       Home and Your organisations keep their heading and Menu in the fixed top part; the rest scrolls under them.
+       Removed Home's early line "Members, meetings, finance and more will appear here, step by step" (they have).
      BUILT 2026-11-12 (build 155, owner: "export ... just like we import the same file ... like a backup ... to migrate"):
        Finance, Entries, "Export <account> to import again (a backup)" (FinanceImport.asFile): one account's approved
        entries shown, in the import's own columns (Date, Remark, Contact, Category, Cash in, Cash out, Budget, Budget

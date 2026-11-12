@@ -452,7 +452,9 @@ class ReadingOrderTest {
     @Test
     fun eachTextOnTheHomeIsThereOnce() {
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {}) } }
-        compose.onAllNodesWithText("Members, meetings, finance and more will appear here, step by step.")
-            .assertCountEquals(1)
+        compose.onAllNodesWithText("Menu").assertCountEquals(1)
+        // The menu stays at the top while Home scrolls (owner, 2026-11-12): it is not inside the scrolling part.
+        compose.onNode(androidx.compose.ui.test.hasText("Menu") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasScrollAction()))
+            .assertDoesNotExist()
     }
 }

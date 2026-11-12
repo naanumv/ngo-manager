@@ -71,7 +71,6 @@
     <string name="org_paused">This organisation is paused for now.</string>
     <string name="org_open">Open</string>
     <string name="org_switch">Switch organisation</string>
-    <string name="org_home_coming">Members, meetings, finance and more will appear here, step by step.</string>
 
     <!-- Platform (only for platform admins) -->
     <string name="platform_heading">Platform</string>
