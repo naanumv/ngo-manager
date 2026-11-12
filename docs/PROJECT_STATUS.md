@@ -1601,6 +1601,18 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-12 (build 155, owner: "export ... just like we import the same file ... like a backup ... to migrate"):
+       Finance, Entries, "Export <account> to import again (a backup)" (FinanceImport.asFile): one account's approved
+       entries shown, in the import's own columns (Date, Remark, Contact, Category, Cash in, Cash out, Budget, Budget
+       line, Label, Reference, Other account, Made by, Approved by, Signed by, Entry, then the organisation's own
+       questions), so importing it gives the same entries back: budgets and lines by name, labels, contacts by name, a
+       payment in parts as one (the new "Entry" column: rows with the same Entry are one payment, whatever their
+       reference), a transfer from this account's side, refunds, answers to the own questions. Showing every period:
+       the account's opening balance is the first row. Imported into the same books, every row is left out as already
+       there (tested both ways). Not in the file (kept by the app, not by an import): approval history, who recorded,
+       receipts (the audit pack has them), entries not approved yet (said on the page), budgets themselves and moves
+       between their lines (budgets are not cleared with entries; an export of budgets in their import's format is next).
+       With several accounts, one is chosen in the filter, as an import goes into one account.
      BUILT 2026-11-11 (build 153, owner: "by entering the lines in the import file ... not a guess"): a "Budget line"
        column (also "Line", "Budget item") in the finance import. Written: the payment goes on that line of its budget
        (by the line's name, any capitals; payments only: money in is raised for the budget, not a line). Empty: as before, the line of the row's category, else "Which line?". A

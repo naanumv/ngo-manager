@@ -304,6 +304,15 @@ fun FinanceArea(
                         busy = false
                     }
                 },
+                onExportForImport = if (!canExport) null else { table, accountName ->
+                    busy = true
+                    notice = null
+                    scope.launch {
+                        notice = FinanceExport.share(context, orgId, table, emptyList(), false, today, source,
+                            name = context.getString(R.string.finance_export_for_import_file, accountName, today))
+                        busy = false
+                    }
+                },
                 onLink = if (canBudget) ({ returnTo = "link"; go(Place.Link(shown.filter)) }) else null)
         }
         is Place.Link -> {

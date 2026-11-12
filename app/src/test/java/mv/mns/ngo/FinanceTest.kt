@@ -380,6 +380,42 @@ class FinanceTest {
     }
 
     @Test
+    fun anExportToImportAgainComesBackTheSame_andIsLeftOutWhenAlreadyInTheBooks() {
+        val main = FinanceAccount("main", "Main account", opening = 85_470_566, openingDate = "2025-01-01")
+        val gifts = FinanceAccount("gifts", "Donation account")
+        val accounts = listOf(main, gifts)
+        val classes = Budget("b1", "Hifz and Arabic classes", lines = listOf(BudgetLine("hifz", "Hifz class", "@prizes"), BudgetLine("arabic", "Arabic class", "@prizes")))
+        val shop = mv.mns.ngo.data.FormField("q1", "Shop", mv.mns.ngo.data.FieldType.Text)
+        fun out(id: String, date: String, lines: List<EntryLine>, who: String = "Ali", ref: String = "", status: String = FinanceEntry.APPROVED) =
+            FinanceEntry(id, FinanceEntry.OUT, date, "main", lines, contactName = who, reference = ref, note = "Prizes $id", status = status)
+        val books = listOf(
+            out("e1", "2025-04-05", listOf(EntryLine(150_000, "@prizes", budget = "b1", budgetLine = "arabic", label = "Classes"))),
+            // One payment in two parts, with no reference: the Entry column keeps it one.
+            out("e2", "2025-04-05", listOf(EntryLine(150_000, "@prizes", budget = "b1", budgetLine = "hifz"),
+                EntryLine(100_000, "@prizes", budget = "b1", budgetLine = "arabic")), who = "Firasha Ali"),
+            FinanceEntry("e3", FinanceEntry.IN, "2025-05-01", "main", listOf(EntryLine(3_000_000, "@sponsorship", purpose = "Road race")),
+                contactName = "Dhiraagu", note = "Sponsor", values = mapOf("q1" to "Male")),
+            FinanceEntry("e4", FinanceEntry.TRANSFER, "2025-10-20", "main", listOf(EntryLine(200_000)), toAccount = "gifts", note = "Moved"),
+            // Not approved yet: left out, as an import saves entries approved.
+            out("e5", "2025-06-01", listOf(EntryLine(5_000, "@travel")), status = FinanceEntry.WAITING))
+        val names = mapOf("@prizes" to "Prizes and awards", "@sponsorship" to "Sponsorship", "@travel" to "Travel and transport")
+        val file = mv.mns.ngo.data.FinanceImport.asFile(main, accounts, books, listOf(classes), listOf(shop), { names.getValue(it) }, opening = true)
+        assertEquals(listOf("2025-01-01", "Opening balance", "", "", "854705.66"), file[1].take(5))
+        fun import(existing: List<FinanceEntry>) = mv.mns.ngo.data.FinanceImport.check(file, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            existing = existing, budgets = listOf(classes), questions = mv.mns.ngo.data.MemberForm(listOf(shop)),
+            kindNames = names.entries.associate { (k, v) -> v.lowercase() to k }, accounts = accounts)
+        val c = import(emptyList())
+        assertEquals(85_470_566L to "2025-01-01", c.opening)
+        assertEquals(emptyList<Any>(), c.problems)
+        assertEquals(emptyMap<Int, String>(), c.whichLine)
+        fun essence(e: FinanceEntry) = listOf(e.type, e.date, e.account, e.toAccount, e.contactName, e.reference, e.note, e.values,
+            e.lines.map { listOf(it.amount, it.kind, it.budget, it.budgetLine, it.label, it.purpose) })
+        assertEquals(books.filter { it.status == FinanceEntry.APPROVED }.map(::essence), c.ready.map { essence(it.entry) })
+        // Imported again into the same books: every entry is already there.
+        assertEquals(emptyList<Any>(), import(books).ready)
+    }
+
+    @Test
     fun aBudgetLineWrittenInTheFileIsTaken_andANameTheBudgetHasNotIsShown() {
         // Two lines of one kind: without the column, both rows would be asked "Which line?".
         val classes = Budget("b1", "Hifz and Arabic classes", lines = listOf(BudgetLine("hifz", "Hifz class", "@prizes"), BudgetLine("arabic", "Arabic class", "@prizes")))

@@ -113,6 +113,11 @@ internal fun EntriesPage(
     notice: Notice? = null,
     /** Exporting the entries shown as an Excel table, alone or (true) with their receipts (an audit pack). */
     onExport: ((List<List<String>>, Boolean) -> Unit)? = null,
+    /**
+     * Exporting one account's entries shown as a file the import reads back the same (owner, 2026-11-12: a backup, a
+     * move, a copy to check), with the account's name for the file's.
+     */
+    onExportForImport: ((List<List<String>>, String) -> Unit)? = null,
     busy: Boolean = false
 ) {
     var filtering by rememberSaveable { mutableStateOf(false) }
@@ -135,6 +140,20 @@ internal fun EntriesPage(
         if (shown.isNotEmpty() && onExport != null) {
             add(ClassicRow.Action("export", stringResource(R.string.finance_export_excel), enabled = !busy) { onExport(table, false) })
             if (shown.any { it.receipt }) add(ClassicRow.Action("audit", stringResource(R.string.finance_audit_pack), enabled = !busy) { onExport(table, true) })
+        }
+        if (shown.isNotEmpty() && onExportForImport != null) {
+            // One account's file, as an import goes into one account: the one chosen, or the only one there is.
+            val account = s.account(filter.account) ?: s.accounts.singleOrNull()
+            if (account == null) add(ClassicRow.Line("for-import-choose", stringResource(R.string.finance_export_for_import_choose)))
+            else {
+                val names = shown.flatMap { e -> e.lines.map { it.kind } }.filter { it.isNotEmpty() }.distinct().associateWith { kindName(it) }
+                val left = shown.count { (it.account == account.id || it.toAccount == account.id) && it.status != FinanceEntry.APPROVED }
+                add(ClassicRow.Action("for-import", stringResource(R.string.finance_export_for_import, account.name), enabled = !busy) {
+                    onExportForImport(mv.mns.ngo.data.FinanceImport.asFile(account, s.accounts, shown, budgets, s.questions.fields,
+                        { names[it] ?: it }, opening = filter.period == EntryFilter.PERIOD_ALL), account.name)
+                })
+                if (left > 0) add(ClassicRow.Line("for-import-left", pluralStringResource(R.plurals.finance_export_for_import_left, left, left)))
+            }
         }
         if (onLink != null && budgets.isNotEmpty() && shown.any { it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND }) {
             add(ClassicRow.Action("link", stringResource(R.string.finance_link_entries), onClick = onLink))

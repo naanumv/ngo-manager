@@ -3252,4 +3252,11 @@
         <item quantity="other">%1$s ގެ ރޭވުން: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
     </plurals>
     <string name="finance_import_problem_line">%1$s: %2$s. %3$s ބަޖެޓުގައި އެ ނަމުގައި ލައިނެއް ނެތް؛ އޭގެ ލައިންތަކަކީ: %4$s. އޭގެ ތެރެއިން އެއްޗެއް ލިޔުއްވާ، ނުވަތަ މި ޞަފްޙާގައި ހޮވުމަށް ހުސްކޮށް ބަހައްޓަވާ.</string>
+    <string name="finance_export_for_import">%1$s އަނބުރާ އިމްޕޯޓް ކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓް ކުރުން (ބެކަޕެއް)</string>
+    <string name="finance_export_for_import_file">%1$s, entries to import again, %2$s.xlsx</string>
+    <string name="finance_export_for_import_choose">އަނބުރާ އިމްޕޯޓް ކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓް ކުރުމަށް ފިލްޓަރުން އެއް އެކައުންޓެއް ހޮވާ: އިމްޕޯޓެއް ވަދެނީ އެއް އެކައުންޓަކަށެވެ.</string>
+    <plurals name="finance_export_for_import_left">
+        <item quantity="one">އަދި ފާސްނުކުރާ %d ލިޔުން ހިމެނިފައެއް ނުވޭ، އިމްޕޯޓުން ލިޔުންތައް ރައްކާކުރަނީ ފާސްކޮށްގެން ކަމުން.</item>
+        <item quantity="other">އަދި ފާސްނުކުރާ %d ލިޔުން ހިމެނިފައެއް ނުވޭ، އިމްޕޯޓުން ލިޔުންތައް ރައްކާކުރަނީ ފާސްކޮށްގެން ކަމުން.</item>
+    </plurals>
 </resources>

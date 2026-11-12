@@ -22,14 +22,14 @@ import java.util.zip.ZipOutputStream
  */
 internal object FinanceExport {
 
-    /** Shares the export; a notice when it could not be made, null when the share sheet opened. */
+    /** Shares the export ([name]: the file's own, else "Finance entries" and the day); a notice when it could not be made, null when the share sheet opened. */
     suspend fun share(context: Context, orgId: String, table: List<List<String>>, withReceipt: List<FinanceEntry>, auditPack: Boolean,
-                      today: String, source: FinanceSource): Notice? = runCatching {
+                      today: String, source: FinanceSource, name: String? = null): Notice? = runCatching {
         val xlsx = Xlsx.write(table, "Entries")
-        val (bytes, name, type) = if (!auditPack) Triple(xlsx, "Finance entries $today.xlsx", XLSX_TYPE)
+        val (bytes, fileName, type) = if (!auditPack) Triple(xlsx, name ?: "Finance entries $today.xlsx", XLSX_TYPE)
         else Triple(withContext(Dispatchers.IO) { pack(orgId, xlsx, withReceipt, source) }, "Audit pack $today.zip", "application/zip")
         val folder = File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-        val file = File(folder, name).apply { writeBytes(bytes) }
+        val file = File(folder, fileName.replace(Regex("[\\\\/:*?\"<>|]"), " ")).apply { writeBytes(bytes) }
         val send = Intent(Intent.ACTION_SEND).setType(type)
             .putExtra(Intent.EXTRA_STREAM, ReceiptImage.uriOf(context, file))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

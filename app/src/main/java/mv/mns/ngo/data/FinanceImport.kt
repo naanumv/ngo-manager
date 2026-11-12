@@ -20,7 +20,8 @@ import java.util.Locale
 object FinanceImport {
 
     /** A row ready to import; [member]: the member of the register it names (a contact linked to them is made). */
-    data class Row(val line: Int, val entry: FinanceEntry, val member: String = "", val newContact: Boolean = false)
+    /** [group]: the file's Entry cell; rows with the same one are one payment (see [joinParts]). */
+    data class Row(val line: Int, val entry: FinanceEntry, val member: String = "", val newContact: Boolean = false, val group: String = "")
 
     /** How a shared name was answered on the page: one contact, one member, or someone new. */
     const val NEW_PERSON = "new"
@@ -101,7 +102,7 @@ object FinanceImport {
 
     /** What a column can be matched to on the page (the names it is read by). */
     val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Budget line", "Label", "Reference", "Other account",
-        "Made by", "Approved by", "Signed by")
+        "Made by", "Approved by", "Signed by", "Entry")
 
     private val DATE = listOf("date", "day")
     private val IN = listOf("cash in", "in", "credit", "money in", "received", "income")
@@ -114,6 +115,8 @@ object FinanceImport {
     private val BUDGET = listOf("budget", "event", "project", "event or project")
     /** Which line of its budget a payment is ("Arabic class"), by the line's name. */
     private val BUDGET_LINE = listOf("budget line", "line", "budget item")
+    /** Which payment a row is part of: rows with the same Entry are one payment in parts (an export to import again). */
+    private val ENTRY = listOf("entry", "entry id", "payment")
     /**
      * Who acted in the bank (owner, 2026-11-08), optional: in internet banking who made the transfer and who approved
      * it, for a cheque who signed it. Several names are separated by commas.
@@ -158,13 +161,21 @@ object FinanceImport {
 
     /**
      * Rows that are parts of one payment, joined (see [Check.joined]): money in or out (not transfers or refunds) with
-     * the same day, account, person and reference, the reference never empty, so rows are joined only when the file
-     * says they belong together. The first row's place and details are kept; the remarks are put together.
+     * the same day, account, person and reference, the reference never empty, or the same Entry (an export to import
+     * again), so rows are joined only when the file says they belong together. The first row's place and details are
+     * kept; the remarks are put together.
      */
     internal fun joinParts(rows: List<Row>): Pair<List<Row>, List<List<Int>>> {
-        fun key(e: FinanceEntry) = if (e.type !in listOf(FinanceEntry.IN, FinanceEntry.OUT) || e.reference.isBlank()) null
-            else listOf(e.type, e.account, e.date, e.contactName.trim().lowercase(Locale.ROOT), e.reference.trim().lowercase(Locale.ROOT))
-        val groups = rows.groupBy { key(it.entry) ?: it.line }.values.filter { it.size > 1 }
+        fun key(r: Row): Any? = r.entry.let { e ->
+            when {
+                e.type !in listOf(FinanceEntry.IN, FinanceEntry.OUT) -> null
+                // Written as one payment (an export's Entry column): its rows, whatever their reference.
+                r.group.isNotBlank() -> listOf("entry", e.type, e.account, r.group.trim().lowercase(Locale.ROOT))
+                e.reference.isBlank() -> null
+                else -> listOf(e.type, e.account, e.date, e.contactName.trim().lowercase(Locale.ROOT), e.reference.trim().lowercase(Locale.ROOT))
+            }
+        }
+        val groups = rows.groupBy { key(it) ?: it.line }.values.filter { it.size > 1 }
         if (groups.isEmpty()) return rows to emptyList()
         val first = groups.associateBy { it.first().line }
         val later = groups.flatMap { it.drop(1) }.map { it.line }.toSet()
@@ -174,6 +185,51 @@ object FinanceImport {
                 note = parts.map { it.entry.note.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("; ")))
         }
         return result to groups.map { g -> g.map { it.line } }
+    }
+
+    /**
+     * One account's entries as a file this import reads back the same (owner, 2026-11-12: a backup, a move to a new
+     * system, or a copy to check): the columns of [COLUMN_NAMES], then the organisation's [questions]. Approved
+     * entries only, as an import saves entries approved. A payment in parts is one row a part with the same Entry, so
+     * it comes back as one payment; a transfer is written from this account's side, once. With [opening], the
+     * account's opening balance is the first row. [kindName] says a kind as people see it ("Travel and transport").
+     */
+    fun asFile(account: FinanceAccount, accounts: List<FinanceAccount>, entries: List<FinanceEntry>, budgets: List<Budget>,
+               questions: List<FormField>, kindName: (String) -> String, opening: Boolean): List<List<String>> {
+        val header = COLUMN_NAMES.filter { it != "Mode" } + questions.map { it.label }
+        val first = if (opening && account.openingDate.isNotEmpty() && account.opening > 0)
+            listOf(listOf(account.openingDate, "Opening balance", "", "", Money.typed(account.opening)) + List(header.size - 5) { "" })
+            else emptyList()
+        fun nameOf(id: String) = accounts.firstOrNull { it.id == id }?.name.orEmpty()
+        val mine = entries.filter { it.status == FinanceEntry.APPROVED && (it.account == account.id || it.toAccount == account.id) }
+            .sortedWith(compareBy<FinanceEntry> { it.date }.thenBy { it.id })
+        val rows = mine.flatMap { e ->
+            val answers = questions.map { answerText(e.values[it.id]) }
+            val bank = listOf(e.bankMadeBy, e.bankApprovedBy.joinToString(", "), e.bankSignedBy.joinToString(", "))
+            if (e.type == FinanceEntry.TRANSFER) {
+                val out = e.account == account.id
+                return@flatMap listOf(listOf(e.date, e.note, "", "Transfer", if (out) "" else Money.typed(e.amount), if (out) Money.typed(e.amount) else "",
+                    "", "", "", e.reference, nameOf(if (out) e.toAccount else e.account)) + bank + e.id + answers)
+            }
+            e.lines.map { l ->
+                val b = budgets.firstOrNull { it.id == l.budget }
+                val amount = Money.typed(l.amount)
+                listOf(e.date, e.note, e.contactName, if (e.type == FinanceEntry.REFUND) "Refund" else if (l.kind.isEmpty()) "" else kindName(l.kind),
+                    if (e.type == FinanceEntry.OUT) "" else amount, if (e.type == FinanceEntry.OUT) amount else "",
+                    b?.name ?: l.purpose, b?.lines?.firstOrNull { it.id == l.budgetLine }?.name.orEmpty(), l.label, e.reference, "") + bank + e.id + answers
+            }
+        }
+        return listOf(header) + first + rows
+    }
+
+    /** An answer as a cell the import reads back: Yes or No, a plain number, choices with commas, a date as 2026-11-12. */
+    internal fun answerText(value: Any?): String = when (value) {
+        null -> ""
+        is Boolean -> if (value) "Yes" else "No"
+        is Double -> if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+        is Number -> value.toString()
+        is List<*> -> value.filterIsInstance<String>().joinToString(", ")
+        else -> value.toString()
     }
 
     /** A kind written as a word ("Prizes and awards", "Food"): the organisation's names first, then the usual words. */
@@ -268,6 +324,7 @@ object FinanceImport {
         val mode = column(MODE)
         val budget = column(BUDGET)
         val lineAt = column(BUDGET_LINE)
+        val entryAt = column(ENTRY)
         val labelAt = column(LABEL)
         val madeByAt = column(MADE_BY)
         val approvedByAt = column(APPROVED_BY)
@@ -275,7 +332,7 @@ object FinanceImport {
         val other = column(OTHER_ACCOUNT)
         val asked = MemberImport.byDependency(questions).map { it to column(listOf(it.label.trim().lowercase(Locale.ROOT))) }.filter { it.second >= 0 }
         // Columns read by nothing: listed, so the person matches them (never guessed) or leaves them out.
-        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + BUDGET_LINE + LABEL + MADE_BY + APPROVED_BY + SIGNED_BY +
+        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + BUDGET_LINE + ENTRY + LABEL + MADE_BY + APPROVED_BY + SIGNED_BY +
             NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
         val unknownColumns = table.getOrNull(start).orEmpty().map { it.trim() }
             .filter { it.isNotEmpty() && it.lowercase(Locale.ROOT) !in known && columns[it.lowercase(Locale.ROOT)] == null }
@@ -306,7 +363,11 @@ object FinanceImport {
         // Rows that are parts of one payment (same day, person and reference, see [joinParts]): known by their cells.
         fun partKey(line: Int): String? = table.getOrNull(line - 1)?.let { cells ->
             fun c(i: Int) = if (i >= 0) cells.getOrNull(i)?.trim()?.lowercase(Locale.ROOT).orEmpty() else ""
-            if (c(reference).isEmpty()) null else listOf(c(date), c(who), c(reference)).joinToString("|")
+            when {
+                c(entryAt).isNotEmpty() -> "entry|" + c(entryAt)
+                c(reference).isEmpty() -> null
+                else -> listOf(c(date), c(who), c(reference)).joinToString("|")
+            }
         }
         // Who it is is asked once per payment, on its first row; its other parts take that answer (owner, 2026-11-11:
         // a part never asked was still listed as not answered).
@@ -487,7 +548,7 @@ object FinanceImport {
             when {
                 startOf.isNotEmpty() && day < startOf -> beforeStart += line
                 same(entry) in inBooks -> duplicates += line
-                else -> ready += Row(line, withAnswers, member, newContact)
+                else -> ready += Row(line, withAnswers, member, newContact, cell(entryAt))
             }
         }
         // A part of a payment whose other part still needs fixing (or waits for its budget) waits with it, so a

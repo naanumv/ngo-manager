@@ -3253,4 +3253,11 @@
         <item quantity="other">Plan %1$s: %2$d activities held every year</item>
     </plurals>
     <string name="finance_import_problem_line">%1$s: %2$s. The budget %3$s has no line of that name; its lines are: %4$s. Write one of them, or leave it empty to choose on this page.</string>
+    <string name="finance_export_for_import">Export %1$s to import again (a backup)</string>
+    <string name="finance_export_for_import_file">%1$s, entries to import again, %2$s.xlsx</string>
+    <string name="finance_export_for_import_choose">To export entries to import again, choose one account in the filter: an import goes into one account.</string>
+    <plurals name="finance_export_for_import_left">
+        <item quantity="one">%d entry not approved yet is left out, as an import saves entries as approved.</item>
+        <item quantity="other">%d entries not approved yet are left out, as an import saves entries as approved.</item>
+    </plurals>
 </resources>
