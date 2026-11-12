@@ -85,6 +85,12 @@ class GroupsTest {
         assertTrue(report.seesWork(sara, all))
         assertFalse(report.seesWork(ali, all))
         assertTrue(report.copy(monitors = listOf("ali@bvism.mv")).seesWork(ali, all))
+        // By position (owner, 2026-11-12): whoever holds it, and only while they hold it.
+        val president = ali.copy(position = "president")
+        assertTrue(report.copy(monitorPositions = listOf("president")).seesWork(president, all))
+        assertFalse(report.copy(monitorPositions = listOf("president")).seesWork(ali.copy(position = "treasurer"), all))
+        val saved = mv.mns.ngo.data.GroupsSource.read("r", mv.mns.ngo.data.GroupsSource.write(report.copy(monitorPositions = listOf("president")), emptyList()))
+        assertEquals(listOf("president"), saved.monitorPositions)
         assertTrue(report.copy(shareWithParent = true).seesWork(ali, all))
         assertFalse(report.seesWork(boss, all))
     }

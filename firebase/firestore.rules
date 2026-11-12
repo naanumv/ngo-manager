@@ -305,7 +305,7 @@ service cloud.firestore {
         function validGroup() {
           let g = request.resource.data;
           return g.name is string && g.name.size() > 0
-            && g.emails is list && g.monitors is list && g.permissions is list && g.reach is list
+            && g.emails is list && g.monitors is list && g.get('monitorPositions', []) is list && g.permissions is list && g.reach is list
             && g.get('orgPositions', []) is list
             && g.permissions.hasOnly(g.reach)
             && (g.parent == null || (g.parent != group && g.reach.hasOnly(groupAt(g.parent).reach)))
@@ -317,13 +317,14 @@ service cloud.firestore {
           && (can(org, 'org.manage') || (managesUnder(resource.data.parent) && managesUnder(request.resource.data.parent)));
         allow delete: if false;
 
-        // The group's own work: its people see it, its monitors, and the group above when the
+        // The group's own work: its people see it, its monitors (by name, or holding a position chosen), and the group above when the
         // group shares its work with it. Nobody else, not even those who run the organisation,
         // unless they are made monitors.
         function seesWork() {
           let g = groupAt(group);
           return member(org)
             && (inGroup(group) || myEmail() in g.monitors
+                || get(accountPath(org)).data.get('position', '') in g.get('monitorPositions', [])
                 || (g.get('shareWithParent', false) == true && g.parent != null && inGroup(g.parent)));
         }
 

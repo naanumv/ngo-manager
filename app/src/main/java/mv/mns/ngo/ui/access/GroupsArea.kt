@@ -211,6 +211,7 @@ fun GroupsArea(
             },
             onCancel = cancel,
             orgPositions = positions.filter { p -> all.none { it.id != group?.id && p.id in it.orgPositions } },
+            allPositions = positions,
             // As a value, not a function, so the form is redrawn when the holders arrive.
             holders = holders.now,
             meetingsOn = meetingsOn,

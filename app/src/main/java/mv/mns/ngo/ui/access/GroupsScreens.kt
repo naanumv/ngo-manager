@@ -130,7 +130,8 @@ data class GroupCandidate(val key: String, val name: String, val memberId: Strin
  * top, set up by none (for those who manage the whole organisation); [limit]: what the group
  * above can reach (null at the top). [people]: who can be added; [watchers]: who may be made a monitor.
  * [orgPositions]: the organisation's positions this group may use (not used by another group),
- * and [holders] who holds which: they are in the group by holding it.
+ * and [holders] who holds which: they are in the group by holding it. [allPositions]: every organisation position,
+ * whose holders may be made monitors.
  */
 @Composable
 fun GroupPage(
@@ -147,6 +148,7 @@ fun GroupPage(
     onCancel: () -> Unit,
     orgPositions: List<Position> = emptyList(),
     holders: List<OfficeHolder> = emptyList(),
+    allPositions: List<Position> = emptyList(),
     today: String = Conditions.today(),
     /** Whether the organisation has Meetings (then how they run is set here). */
     meetingsOn: Boolean = false,
@@ -474,14 +476,25 @@ fun GroupPage(
                                 draft = draft.copy(monitors = watchers.map { it.first }.filter { it in picked })
                             }
                         }
+                        // By position (owner, 2026-11-12): whoever holds it sees the work, and when the holder changes, so
+                        // does who sees it, with nobody to update by hand.
+                        if (allPositions.isNotEmpty()) {
+                            if (watchers.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            MultiDropDownChoice(stringResource(R.string.group_monitor_positions), allPositions.map { it.id to it.name },
+                                draft.monitorPositions.toSet(), enabled = edit) { picked ->
+                                draft = draft.copy(monitorPositions = allPositions.map { it.id }.filter { it in picked })
+                            }
+                            Text(stringResource(R.string.group_monitor_positions_help), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        }
                         // Only a group set up by another can share with it; a top group has nobody above.
                         if (draft.parent != null) {
-                            if (watchers.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            if (watchers.isNotEmpty() || allPositions.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             CheckRow(stringResource(R.string.group_share_title), stringResource(R.string.group_share_help), draft.shareWithParent, edit) {
                                 draft = draft.copy(shareWithParent = it)
                             }
                         }
-                        if (watchers.isEmpty() && draft.parent == null) {
+                        if (watchers.isEmpty() && allPositions.isEmpty() && draft.parent == null) {
                             Text(stringResource(R.string.group_privacy_nothing), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
                         }
                     }
@@ -548,7 +561,9 @@ fun GroupPage(
             ).joinToString(". ").ifEmpty { null }, openLabel) { part = PART_MEETINGS })
         }
         add(ClassicRow.Item(PART_PRIVACY, stringResource(R.string.group_part_privacy),
-            pluralStringResource(R.plurals.group_monitors_count, draft.monitors.size, draft.monitors.size), openLabel) { part = PART_PRIVACY })
+            listOfNotNull(pluralStringResource(R.plurals.group_monitors_count, draft.monitors.size, draft.monitors.size),
+                draft.monitorPositions.mapNotNull { id -> allPositions.firstOrNull { it.id == id }?.name }.joinToString(", ").ifEmpty { null }
+                    ?.let { stringResource(R.string.group_monitor_positions_summary, it) }).joinToString(". "), openLabel) { part = PART_PRIVACY })
         if (existing != null) {
             add(ClassicRow.Item(PART_TERM, stringResource(R.string.group_part_term),
                 if (draft.termStartedOn.isEmpty()) stringResource(R.string.group_term_none) else stringResource(R.string.group_term_since, Dates.shown(draft.termStartedOn)),

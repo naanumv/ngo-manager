@@ -3259,4 +3259,7 @@
         <item quantity="one">%d entry not approved yet is left out, as an import saves entries as approved.</item>
         <item quantity="other">%d entries not approved yet are left out, as an import saves entries as approved.</item>
     </plurals>
+    <string name="group_monitor_positions">Also seen by whoever holds</string>
+    <string name="group_monitor_positions_help">Whoever holds one of these positions sees the group\'s work while they hold it. When the holder changes, the new holder sees it, with nothing to change here. Anyone with access to the app can also be chosen by name above.</string>
+    <string name="group_monitor_positions_summary">Also whoever holds: %1$s</string>
 </resources>

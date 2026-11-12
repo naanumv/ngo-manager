@@ -64,6 +64,11 @@ data class Group(
     val people: List<GroupPerson> = emptyList(),
     /** Emails of people who may see the group's work without being in it (a president monitoring). */
     val monitors: List<String> = emptyList(),
+    /**
+     * Organisation positions whose holders see this group's work, whoever holds them (owner, 2026-11-12: "adding
+     * the positions as monitors"): when the holder changes, so does who sees it.
+     */
+    val monitorPositions: List<String> = emptyList(),
     val shareWithParent: Boolean = false,
     /**
      * Organisation positions ([Position.id]) whose holders are in this group by holding them (a
@@ -152,11 +157,12 @@ data class Group(
     }
 
     /**
-     * Whether [me] sees this group's work (meetings, decisions): its people, its monitors, and the
+     * Whether [me] sees this group's work (meetings, decisions): its people, its monitors (by name or by the position
+     * they hold), and the
      * group above when this group shares its work with it. Mirrors the database rules.
      */
     fun seesWork(me: AccessEntry, all: List<Group>): Boolean =
-        includes(me) || me.email in monitors ||
+        includes(me) || me.email in monitors || (me.position != null && me.position in monitorPositions) ||
             (shareWithParent && all.firstOrNull { it.id == parent }?.includes(me) == true)
 
     /** [person] taken out of the group today ([today] "2026-10-26"), kept among the past people. */
@@ -338,7 +344,8 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
             },
             // Kept flat for the database rules: who is in it, who may see its work, and its reach.
-            "emails" to g.emails, "monitors" to g.monitors, "shareWithParent" to g.shareWithParent, "reach" to g.reach(orgPositions)
+            "emails" to g.emails, "monitors" to g.monitors, "monitorPositions" to g.monitorPositions, "shareWithParent" to g.shareWithParent,
+            "reach" to g.reach(orgPositions)
         )
 
         fun read(id: String, d: Map<String, Any?>): Group {
@@ -364,6 +371,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     }
                 },
                 monitors = strings(d["monitors"]),
+                monitorPositions = strings(d["monitorPositions"]),
                 shareWithParent = d["shareWithParent"] == true,
                 orgPositions = strings(d["orgPositions"]),
                 allMembers = d["allMembers"] == true,
