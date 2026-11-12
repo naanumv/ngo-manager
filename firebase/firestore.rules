@@ -92,7 +92,7 @@ service cloud.firestore {
     function featureOn(org, permission) {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices']) || features == null || area in features;
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies']) || features == null || area in features;
     }
 
     // Owners can do everything in their organisation; others only what their permissions list says;
@@ -785,6 +785,39 @@ service cloud.firestore {
             && request.resource.data.name is string && request.resource.data.on is string && request.resource.data.at == request.time;
           allow update: if false;
           allow delete: if can(org, 'notices.post') || clearingTests(org);
+        }
+      }
+
+      // -- Policies: everyone in the organisation reads the version in force and those before; those who manage
+      //    policies keep a draft nobody else reads, and publish it as the next version. Each member confirms their
+      //    own reading. --
+      match /policies/{policy} {
+        function validPolicy() {
+          let p = request.resource.data;
+          return p.title is string && p.title.size() > 0 && p.about is string && p.ackRequired is bool
+            && p.version is int && p.text is string && stamped();
+        }
+        // Members read only what is published; a policy not published yet is seen only by those who manage policies.
+        allow read: if can(org, 'policies.manage') || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0);
+        allow create, update: if can(org, 'policies.manage') && validPolicy();
+        allow delete: if can(org, 'policies.manage') || clearingTests(org);
+        match /draft/{part} {
+          allow read, write: if can(org, 'policies.manage');
+          allow delete: if clearingTests(org);
+        }
+        match /versions/{number} {
+          allow read: if member(org) && featureOn(org, 'policies.read');
+          allow create: if can(org, 'policies.manage') && request.resource.data.text is string && stamped();
+          allow update: if false;
+          allow delete: if can(org, 'policies.manage') || clearingTests(org);
+        }
+        match /acks/{reader} {
+          allow read: if can(org, 'policies.manage') || (member(org) && reader == myEmail());
+          allow create, update: if member(org) && featureOn(org, 'policies.read') && reader == myEmail()
+            && request.resource.data.email == myEmail() && request.resource.data.version is int
+            && request.resource.data.version == get(/databases/$(database)/documents/organizations/$(org)/policies/$(policy)).data.version
+            && request.resource.data.at == request.time;
+          allow delete: if can(org, 'policies.manage') || clearingTests(org);
         }
       }
 

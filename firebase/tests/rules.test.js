@@ -1309,6 +1309,59 @@ describe("notice board", () => {
   });
 });
 
+describe("policies", () => {
+  const policy = { title: "Rules of the society", about: "", ackRequired: true, version: 1, text: "1. One\n2. Two",
+    effectiveOn: "2026-11-12", approvedBy: "", reviewOn: "", publishedOn: "2026-11-12", publishedByName: "Owner" };
+  const path = `organizations/${ORG}/policies/p1`;
+  const ack = (person, version) => ({ email: person.email, name: "Someone", version, on: "2026-11-12", at: serverTimestamp() });
+
+  it("those who manage policies write them; everyone reads what is published; a policy not published yet only they see", async () => {
+    await assertSucceeds(setDoc(doc(as(owner), path), { ...policy, ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/policies/p2`), { ...policy, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/policies/p3`), { ...policy, title: "", ...stamp(owner) }));
+    await assertSucceeds(getDoc(doc(as(member), path)));
+    await assertFails(getDoc(doc(as(stranger), path)));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/policies/p4`), { ...policy, version: 0, text: "", ...stamp(owner) }));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/policies/p4`)));
+    await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/policies/p4`)));
+    // Members list only the published ones, as the app asks.
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/policies`), where("version", ">", 0))));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/policies`)));
+  });
+
+  it("the draft is seen only by those who manage; versions are kept and never changed", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), policy));
+    await assertSucceeds(setDoc(doc(as(owner), `${path}/draft/current`), { text: "1. One changed", changedOn: "2026-11-12", changedByName: "Owner",
+      email: owner.email, ...stamp(owner) }));
+    await assertFails(getDoc(doc(as(member), `${path}/draft/current`)));
+    await assertFails(setDoc(doc(as(member), `${path}/draft/current`), { text: "x" }));
+    const version = { version: 1, text: "1. One", effectiveOn: "2026-11-12", approvedBy: "", publishedOn: "2026-11-12" };
+    await assertSucceeds(setDoc(doc(as(owner), `${path}/versions/1`), { ...version, ...stamp(owner) }));
+    await assertSucceeds(getDoc(doc(as(member), `${path}/versions/1`)));
+    await assertFails(setDoc(doc(as(owner), `${path}/versions/1`), { ...version, text: "changed", ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(member), `${path}/versions/2`), { ...version, version: 2, ...stamp(member) }));
+  });
+
+  it("each member confirms only for themselves, and only the version in force; only those who manage see everyone's", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), policy));
+    await assertSucceeds(setDoc(doc(as(member), `${path}/acks/${member.email}`), ack(member, 1)));
+    await assertFails(setDoc(doc(as(member), `${path}/acks/${treasurer.email}`), ack(treasurer, 1)));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/acks/${treasurer.email}`), ack(treasurer, 2)));
+    await assertSucceeds(getDoc(doc(as(member), `${path}/acks/${member.email}`)));
+    await assertFails(getDoc(doc(as(treasurer), `${path}/acks/${member.email}`)));
+    await assertFails(getDocs(collection(as(member), `${path}/acks`)));
+    await assertSucceeds(getDocs(collection(as(owner), `${path}/acks`)));
+  });
+
+  it("without policies turned on, members read none", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), path), policy);
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people"] });
+    });
+    await assertFails(getDoc(doc(as(member), path)));
+  });
+});
+
 describe("annual report", () => {
   it("those who see reports read them, those who make them write, nobody deletes", async () => {
     await env.withSecurityRulesDisabled(async (c) => {

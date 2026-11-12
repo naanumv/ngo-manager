@@ -15,7 +15,8 @@ enum class Feature(val id: String, val title: Int, val description: Int) {
     Meetings("meetings", R.string.feature_meetings, R.string.feature_meetings_description),
     Finance("finance", R.string.feature_finance, R.string.feature_finance_description),
     Reports("reports", R.string.feature_reports, R.string.feature_reports_description),
-    Notices("notices", R.string.feature_notices, R.string.feature_notices_description);
+    Notices("notices", R.string.feature_notices, R.string.feature_notices_description),
+    Policies("policies", R.string.feature_policies, R.string.feature_policies_description);
 
     companion object {
         fun byId(id: String): Feature? = entries.firstOrNull { it.id == id }
