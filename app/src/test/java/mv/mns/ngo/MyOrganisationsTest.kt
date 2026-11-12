@@ -129,7 +129,8 @@ class MyOrganisationsTest {
         compose.onNode(hasText("BVISM") and isHeading).assertExists()
         compose.onNodeWithText("Your role: Owner").assertExists()
         compose.onNodeWithText("Switch organisation").performScrollTo().performClick()
-        compose.onNodeWithText("Menu").performScrollTo().performClick()
+        // At the top, outside the scrolling part: no scrolling to it.
+        compose.onNodeWithText("Menu").performClick()
         assertEquals(listOf("switch", "menu"), calls)
     }
 
