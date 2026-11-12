@@ -808,8 +808,12 @@ internal fun LinkEntriesPage(entries: List<FinanceEntry>, budgets: List<Budget>,
                              onLink: (Budget, List<FinanceEntry>) -> Unit, onCancel: () -> Unit) {
     var budgetId by rememberSaveable { mutableStateOf(budgets.firstOrNull()?.id.orEmpty()) }
     var lineId by rememberSaveable { mutableStateOf(BY_KIND) }
+    // A payment already linked to another budget moves only when asked (owner, 2026-11-12), never by the way.
+    var moveOthers by rememberSaveable { mutableStateOf(false) }
     val b = budgets.firstOrNull { it.id == budgetId }
-    val linked = b?.let { budget -> entries.mapNotNull { FinanceMath.linked(it, budget, lineId.takeIf { id -> id != BY_KIND }) } }.orEmpty()
+    val elsewhere = entries.filter { e -> (e.type == FinanceEntry.OUT || e.type == FinanceEntry.REFUND) && e.lines.any { it.budget.isNotEmpty() && it.budget != budgetId } }
+    val linked = b?.let { budget -> entries.filter { moveOthers || it !in elsewhere }
+        .mapNotNull { FinanceMath.linked(it, budget, lineId.takeIf { id -> id != BY_KIND }) } }.orEmpty()
     val tooBig = entries.count { (it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND) && it.lines.size > FinanceMath.MOST_LINES_TO_LINK }
     Page(top = { FinanceHeading(stringResource(R.string.finance_link_entries)) }) {
         notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
@@ -821,6 +825,10 @@ internal fun LinkEntriesPage(entries: List<FinanceEntry>, budgets: List<Budget>,
                 DropDownChoice(stringResource(R.string.finance_link_line), listOf(BY_KIND to stringResource(R.string.finance_link_by_kind)) +
                     b.lines.map { it.id to it.name }, lineId, !busy) { lineId = it }
             }
+        }
+        if (elsewhere.isNotEmpty()) Section {
+            CheckRow(pluralStringResource(R.plurals.finance_link_move_others, elsewhere.size, elsewhere.size),
+                stringResource(R.string.finance_link_move_others_help), moveOthers, !busy) { moveOthers = it }
         }
         if (tooBig > 0) StatusText(stringResource(R.string.finance_link_too_many_lines, tooBig), isError = true, Modifier.padding(horizontal = 4.dp))
         Button(onClick = { if (b != null && linked.isNotEmpty()) onLink(b, linked) }, enabled = !busy && b != null && linked.isNotEmpty(),

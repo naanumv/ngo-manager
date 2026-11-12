@@ -155,7 +155,9 @@ internal fun EntriesPage(
                 if (left > 0) add(ClassicRow.Line("for-import-left", pluralStringResource(R.plurals.finance_export_for_import_left, left, left)))
             }
         }
-        if (onLink != null && budgets.isNotEmpty() && shown.any { it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND }) {
+        // Only once the list is narrowed by budget (not linked, or one budget's), as it was made for: on the whole list
+        // it offered to link every payment at once (owner, 2026-11-12: "Link 96 payments" from all entries).
+        if (onLink != null && filter.budget.isNotEmpty() && budgets.isNotEmpty() && shown.any { it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND }) {
             add(ClassicRow.Action("link", stringResource(R.string.finance_link_entries), onClick = onLink))
         }
         shown.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, stringResource(R.string.org_open)) { onEntry(e.id) }) }

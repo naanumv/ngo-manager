@@ -2073,7 +2073,7 @@
     <string name="finance_over_after">This takes %1$s over its plan by %2$s. You can still save it.</string>
     <string name="finance_budget_state">%1$s: %2$s</string>
     <string name="finance_link_entries">Link these payments to a budget</string>
-    <string name="finance_link_help">Only payments and money given back are linked. One already linked to another budget moves to this one.</string>
+    <string name="finance_link_help">Only payments and money given back are linked. Those already linked to another budget stay there, unless you choose to move them.</string>
     <string name="finance_link_budget">Budget</string>
     <string name="finance_link_line">Line</string>
     <string name="finance_link_by_kind">The line of each payment\'s kind</string>
@@ -3318,5 +3318,10 @@
     <plurals name="notice_reads_heading">
         <item quantity="one">Read by %d person</item>
         <item quantity="other">Read by %d people</item>
+    </plurals>
+    <string name="finance_link_move_others_help">Off: they stay with their budget, and only the others are linked.</string>
+    <plurals name="finance_link_move_others">
+        <item quantity="one">Also move the %d payment already linked to another budget</item>
+        <item quantity="other">Also move the %d payments already linked to other budgets</item>
     </plurals>
 </resources>

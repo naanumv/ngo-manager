@@ -1601,6 +1601,11 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     FIXED 2026-11-12 (build 159, owner's screenshot: "Link 96 payments" on the whole list of entries): "Link these
+       payments to a budget" is offered only once the entries are narrowed by Budget (not linked, or one budget's), as
+       it was made for (2026-11-01); and payments already linked to another budget are no longer moved by the way:
+       "Also move the N payments already linked to other budgets" asks first (off). Before, linking from the whole
+       list would have moved every payment of every budget into the one chosen.
      BUILT 2026-11-12 (build 158, owner: notice board, "every paragraph ... separately focusable", phone numbers
        to call): the notice board (a feature, "Notice board", turned on per organisation; permission "Post notices").
        - Home: "Notices" lists new notices not read yet (up to 5), first after "Waiting for you"; Home's tools have

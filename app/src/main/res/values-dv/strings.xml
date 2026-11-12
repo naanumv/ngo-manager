@@ -2072,7 +2072,7 @@
     <string name="finance_over_after">މިއާއެކު %1$s، ރޭވި އަދަދަށްވުރެ %2$s އިތުރުވާނެ. ނަމަވެސް ސޭވްކުރެވޭނެ.</string>
     <string name="finance_budget_state">%1$s: %2$s</string>
     <string name="finance_link_entries">މި ފައިސާ ދެއްކުންތައް ބަޖެޓަކާ ގުޅުވުން</string>
-    <string name="finance_link_help">ގުޅުވޭނީ ފައިސާ ދެއްކުންތަކާއި އަނބުރާ ލިބުނު ފައިސާ އެކަނި. އެހެން ބަޖެޓަކާ ގުޅިފައިވާ އެއްޗެއް މި ބަޖެޓަށް ބަދަލުވާނެ.</string>
+    <string name="finance_link_help">ގުޅުވޭނީ ފައިސާ ދެއްކުންތަކާއި އަނބުރާ ލިބުނު ފައިސާ އެކަނި. އެހެން ބަޖެޓަކާ ގުޅިފައިވާ ފައިސާ އެ ބަޖެޓުގައި ހުންނާނެ، ބަދަލުކުރަން ހޮވައިފިނަމަ ނޫނީ.</string>
     <string name="finance_link_budget">ބަޖެޓް</string>
     <string name="finance_link_line">ބައި</string>
     <string name="finance_link_by_kind">ކޮންމެ ފައިސާ ދެއްކުމެއްގެ ބާވަތުގެ ބައި</string>
@@ -3317,5 +3317,10 @@
     <plurals name="notice_reads_heading">
         <item quantity="one">%d މީހަކު ކިޔައިފި</item>
         <item quantity="other">%d މީހަކު ކިޔައިފި</item>
+    </plurals>
+    <string name="finance_link_move_others_help">ނުހޮވައިފިނަމަ: އެއީ އެ ބަޖެޓުގައި ހުންނާނެ، އަދި ގުޅުވޭނީ އެހެންތައް އެކަނި.</string>
+    <plurals name="finance_link_move_others">
+        <item quantity="one">އެހެން ބަޖެޓަކާ ގުޅިފައިވާ %d ފައިސާވެސް ބަދަލުކުރޭ</item>
+        <item quantity="other">އެހެން ބަޖެޓްތަކާ ގުޅިފައިވާ %d ފައިސާވެސް ބަދަލުކުރޭ</item>
     </plurals>
 </resources>
