@@ -32,6 +32,8 @@ The organisation's file holds its name, its modules and its first owner.
 | `contacts/{contact}` | People and businesses money is paid to or received from |
 | `annualReports/{year}` | Annual reports |
 | `notices/{notice}` | The notice board's notices; `reads/{email}` inside each says who has read it (since 2026-11-12) |
+| `policies/{policy}` | Policies and rules: the version in force; `draft/current` (only those who manage policies), `versions/{n}` (kept, never changed) and `acks/{email}` (each member's own confirmation of reading) inside each (since 2026-11-12) |
+| `myNotes/{note}` | Each person's own notes, read only by their writer, not even an owner (since 2026-11-12) |
 | `settings/{name}` | The organisation's set-ups (finance, members, live use, letter numbers, office holders) |
 | `auditLog/{entry}` | History: who did what and when; never changed or removed |
 
@@ -45,6 +47,7 @@ The group's file holds its name, people, positions and meeting set-up.
 | `meetings/{meeting}/voters`, `ballots` | Votes in a live meeting (who voted kept apart from what they chose) | The group |
 | `notices/{notice}` | Meeting notices not out yet (waiting for a chair) | Its planners and chairs |
 | `busy/{meeting}` | Only the date, the times and whose time a planned meeting takes (since 2026-11-11) | Everyone in the organisation |
+| `notes/{note}` | The group's notes, some for one of its meetings; only the writer changes one (since 2026-11-12) | The group |
 
 Why `busy` is its own folder next to `meetings`, and not inside it: a meeting's agenda and minutes are private to
 its group, but when it is should be known to everyone planning another meeting. So the time sits apart, like a

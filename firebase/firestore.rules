@@ -92,7 +92,7 @@ service cloud.firestore {
     function featureOn(org, permission) {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies']) || features == null || area in features;
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes']) || features == null || area in features;
     }
 
     // Owners can do everything in their organisation; others only what their permissions list says;
@@ -287,6 +287,23 @@ service cloud.firestore {
       //    organisation change any group; with groups.manage, people in a group change the groups
       //    it set up, never their own group or one above. A group never reaches more in the app
       //    than the group above it. Groups are closed, never deleted, so their record stays. --
+      // A note: a title or some text, the writer's email, and the meeting it is for, if any.
+      function validNote() {
+        let n = request.resource.data;
+        return n.title is string && n.text is string && (n.title.size() > 0 || n.text.size() > 0)
+          && n.title.size() <= 300 && n.text.size() <= 100000
+          && n.author is string && n.authorName is string && n.meetingGroup is string && n.meetingId is string
+          && n.meetingName is string && stamped();
+      }
+
+      // Each person's own notes (owner, 2026-11-12): nobody else reads them, not even an owner.
+      match /myNotes/{note} {
+        allow read: if member(org) && resource.data.author == myEmail();
+        allow create: if member(org) && featureOn(org, 'notes.read') && validNote() && request.resource.data.author == myEmail();
+        allow update: if member(org) && resource.data.author == myEmail() && validNote() && request.resource.data.author == myEmail();
+        allow delete: if (member(org) && resource.data.author == myEmail()) || clearingTests(org);
+      }
+
       match /groups/{group} {
         function groupAt(id) {
           return get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
@@ -383,6 +400,16 @@ service cloud.firestore {
 
         // -- Meetings: planned (notices) by its planners; recorded by those above; approved by
         //    those the group's set-up names; the group's people ask for corrections before approval. --
+        // The group's notes (owner, 2026-11-12): everyone in the group reads them; only the writer changes or removes one.
+        match /notes/{note} {
+          allow read: if inGroup(group) && featureOn(org, 'notes.read');
+          allow create: if member(org) && inGroup(group) && featureOn(org, 'notes.read') && validNote()
+            && request.resource.data.author == myEmail();
+          allow update: if member(org) && inGroup(group) && resource.data.author == myEmail() && validNote()
+            && request.resource.data.author == myEmail();
+          allow delete: if (member(org) && resource.data.author == myEmail()) || clearingTests(org);
+        }
+
         match /meetings/{meeting} {
           function validMeeting() {
             return request.resource.data.date is string && request.resource.data.present is list

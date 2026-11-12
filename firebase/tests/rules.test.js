@@ -1362,6 +1362,47 @@ describe("policies", () => {
   });
 });
 
+describe("notes", () => {
+  const group = (name, extra = {}) => ({ name, purpose: "", parent: null, ancestors: [], temporary: false, endsOn: "", closed: false,
+    permissions: [], positions: [], people: [], emails: [], monitors: [], shareWithParent: false, reach: [], ...extra });
+  const note = (person) => ({ title: "Ideas", text: "Ask the council for a hall", author: person.email, authorName: "Someone",
+    meetingGroup: "", meetingId: "", meetingName: "", writtenOn: "2026-11-12", changedOn: "", ...stamp(person) });
+
+  it("my notes are seen and changed only by me, not even by an owner", async () => {
+    const path = `organizations/${ORG}/myNotes/n1`;
+    await assertSucceeds(setDoc(doc(as(member), path), note(member)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/myNotes/n2`), note(treasurer)));
+    await assertSucceeds(getDoc(doc(as(member), path)));
+    await assertFails(getDoc(doc(as(owner), path)));
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/myNotes`), where("author", "==", member.email))));
+    await assertFails(getDocs(collection(as(owner), `organizations/${ORG}/myNotes`)));
+    await assertFails(updateDoc(doc(as(owner), path), { text: "changed", ...stamp(owner) }));
+    await assertFails(deleteDoc(doc(as(owner), path)));
+    // A note is never empty, and stays its writer's.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/myNotes/n3`), { ...note(member), title: "", text: "" }));
+    await assertFails(updateDoc(doc(as(member), path), { author: owner.email, ...stamp(member) }));
+    await assertSucceeds(deleteDoc(doc(as(member), path)));
+  });
+
+  it("a group's notes are read by everyone in the group and changed only by their writer", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/groups/board`),
+      group("Board", { emails: [member.email, treasurer.email] })));
+    const path = `organizations/${ORG}/groups/board/notes/n1`;
+    await assertSucceeds(setDoc(doc(as(member), path), note(member)));
+    await assertSucceeds(getDoc(doc(as(treasurer), path)));
+    await assertFails(getDoc(doc(as(owner), path)));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/groups/board/notes/n2`), note(owner)));
+    await assertFails(updateDoc(doc(as(treasurer), path), { text: "changed", ...stamp(treasurer) }));
+    await assertFails(deleteDoc(doc(as(treasurer), path)));
+    await assertSucceeds(updateDoc(doc(as(member), path), { text: "changed", ...stamp(member) }));
+  });
+
+  it("without notes turned on, nobody writes new ones", async () => {
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people"] }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/myNotes/n1`), note(member)));
+  });
+});
+
 describe("annual report", () => {
   it("those who see reports read them, those who make them write, nobody deletes", async () => {
     await env.withSecurityRulesDisabled(async (c) => {

@@ -287,6 +287,8 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_POLICIES && current.has(mv.mns.ngo.data.Feature.Policies)) {
         mv.mns.ngo.ui.policies.PoliciesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
             canManage = current.can(Permission.ManagePolicies.id), onBack = leaveTool)
+    } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
+        mv.mns.ngo.ui.notes.NotesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email, groupsOfMine, onBack = leaveTool)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
     } else if (inPlatform && found?.platformAdmin == true) {
@@ -401,6 +403,7 @@ private const val TOOL_REPORTS = "reports"
 private const val TOOL_GROUPS = "groups"
 private const val TOOL_NOTICES = "notices"
 private const val TOOL_POLICIES = "policies"
+private const val TOOL_NOTES = "notes"
 // Home says at most this many new notices; the board has them all.
 private const val MAX_NOTICES = 5
 // Home lists the next few meetings and the latest held; the rest are in each group's meetings.
@@ -450,6 +453,7 @@ private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = bu
     if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
     if (m.has(mv.mns.ngo.data.Feature.Notices)) add(HomeTool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail) { open(TOOL_NOTICES) })
     if (m.has(mv.mns.ngo.data.Feature.Policies)) add(HomeTool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail) { open(TOOL_POLICIES) })
+    if (m.has(mv.mns.ngo.data.Feature.Notes)) add(HomeTool(TOOL_NOTES, R.string.notes_heading, R.string.notes_entry_detail) { open(TOOL_NOTES) })
 }
 
 /** Home opens [orgId] next time it starts (a tapped notification about that organisation). */
