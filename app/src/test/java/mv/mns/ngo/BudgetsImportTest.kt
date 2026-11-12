@@ -78,8 +78,9 @@ class BudgetsImportTest {
         }
         // The same budgets, apart from the ids made on import.
         fun same(b: Budget) = b.copy(id = "", lines = b.lines.map { it.copy(id = "") })
-        assertEquals(budgets.map(::same), back.map(::same))
+        // The file lists them oldest first.
+        assertEquals(budgets.sortedBy { it.from }.map(::same), back.map(::same))
         // Already there: left as it is, never made twice.
-        assertEquals(listOf("Camp 2026", "Office 2026"), BudgetsImport.check(file, budgets, emptyMap()).alreadyMade)
+        assertEquals(listOf("Office 2026", "Camp 2026"), BudgetsImport.check(file, budgets, emptyMap()).alreadyMade)
     }
 }
