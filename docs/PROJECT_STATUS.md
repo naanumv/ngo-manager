@@ -4,7 +4,7 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-08.
 
-## LAST BUILD (2026-11-08, build 130: clearing by parts, removing accounts, budget name slips, importing past meetings)
+## LAST BUILD (2026-11-12, build 159: policies, notes, export to import again, linking payments fixed)
 Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-08 (build 130" in Next
 steps (the builds before: 129, 128, 127, 126, 125).
 Later, still to agree (not built): account opening asking
@@ -1601,6 +1601,25 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-12 (build 159, owner: policies "like a world map", one point changed at a time; notes; export
+       to import again):
+       - Policies (feature "Policies", permission "Manage policies"): a policy opens as its top parts; each part opens
+         to what is inside it. Levels come from the text itself (data/PolicyText.kt: chapters, parts, sections,
+         1. 1.1 (1) (a) (i) A. (ހ), bullets, Dhivehi "1 ވަނަ ބާބު"; numbering starting again deeper goes deeper).
+         Changing a part replaces exactly its own lines (tests for the old "apple/ball" mistake); add a part after,
+         remove one, or paste the whole text with how it was read. The draft is seen only by those who manage
+         policies (database rules too, also a policy not published yet); it is saved only if nobody changed it since
+         it was opened. Publish as the next version (in force from, passed by, review on); every version is kept.
+         Members may be asked to confirm "I have read and understood"; managers see who confirmed which version.
+         Share a part with its place, or the whole policy.
+       - Notes (feature "Notes"): My notes (only the writer reads them, not even an owner) and each group's notes
+         (everyone in the group reads; only the writer changes). A note can be for a meeting.
+       - Export to import again (a backup), offered to whoever may import: budgets (Budgets page; the import gained an
+         optional Programme column), a group's meetings (with the import), activities (with the import). Each file is
+         read back by its own import (tests). Left out, as a file cannot hold them: moves between lines and later
+         changes of a budget, lateness and apologies at meetings, an activity's report area.
+       - Responses on notices: kept and counted by the database (a notice taking a few never takes more); the
+         screens to ask for and send responses are next.
      FIXED 2026-11-12 (build 159, owner's screenshot: "Link 96 payments" on the whole list of entries): "Link these
        payments to a budget" is offered only once the entries are narrowed by Budget (not linked, or one budget's), as
        it was made for (2026-11-01); and payments already linked to another budget are no longer moved by the way:
