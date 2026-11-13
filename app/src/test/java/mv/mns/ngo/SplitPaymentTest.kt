@@ -2,7 +2,6 @@ package mv.mns.ngo
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import mv.mns.ngo.data.Budget
 import mv.mns.ngo.data.BudgetLine
 import mv.mns.ngo.data.EntryLine
@@ -11,6 +10,7 @@ import mv.mns.ngo.data.FinanceSettings
 import mv.mns.ngo.ui.finance.BudgetPage
 import mv.mns.ngo.ui.finance.EntryPage
 import mv.mns.ngo.ui.theme.NgoTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,8 +38,9 @@ class SplitPaymentTest {
                     onEntry = { _, _ -> }, onPlace = {}, onChange = {}, onMove = {}, onReport = {}, onMeeting = null, onBack = {})
             }
         }
-        compose.onNodeWithText("Of it, 1,500.00 is on this line.", substring = true).assertExists()
-        compose.onNodeWithText("Of it, 1,000.00 is on this line.", substring = true).assertExists()
+        val rows = compose.classicRows()
+        assertTrue(rows.toString(), rows.any { it.contains("Of it, 1,500.00 is on this line.") })
+        assertTrue(rows.toString(), rows.any { it.contains("Of it, 1,000.00 is on this line.") })
     }
 
     @Test
@@ -51,7 +52,8 @@ class SplitPaymentTest {
                     onRemove = {}, onBack = {}, budgets = listOf(classes))
             }
         }
-        compose.onNodeWithText("Classes, line Hifz class", substring = true).assertExists()
-        compose.onNodeWithText("Classes, line Arabic class", substring = true).assertExists()
+        val rows = compose.classicRows()
+        assertTrue(rows.toString(), rows.any { it.contains("1,500.00, Classes, line Hifz class") })
+        assertTrue(rows.toString(), rows.any { it.contains("1,000.00, Classes, line Arabic class") })
     }
 }
