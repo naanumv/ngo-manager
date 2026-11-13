@@ -358,11 +358,17 @@ internal fun EntryPage(
             add(ClassicRow.Action("not-approve", stringResource(R.string.finance_send_back), enabled = !busy, onClick = onNotApprove))
             add(ClassicRow.Action("reject", stringResource(R.string.finance_reject), enabled = !busy, onClick = onReject))
         } else whyNotMe?.let { add(ClassicRow.Line("not-mine", stringResource(it))) }
+        // Where the money went in the budgets (owner, 2026-11-13: one payment split between the Hifz and Arabic
+        // classes): a single part says its budget and line (one waiting says it above, with what is left); a payment
+        // in parts says each part's.
+        if (e.type != FinanceEntry.TRANSFER && e.lines.size == 1 && budgetLines.isEmpty()) budgetPlace(e.lines.single(), budgets)?.let {
+            add(ClassicRow.Line("budget-place", stringResource(R.string.finance_entry_budget_is, it)))
+        }
         if (e.lines.size > 1) {
             add(ClassicRow.Heading("h-lines", pluralStringResource(R.plurals.finance_lines, e.lines.size, e.lines.size)))
             e.lines.forEachIndexed { index, line ->
-                add(ClassicRow.Line("line-$index", listOf("${Money.shown(line.amount)} $currency".trim(), kindName(line.kind), line.purpose, line.label)
-                    .filter { it.isNotBlank() }.joinToString(", ")))
+                add(ClassicRow.Line("line-$index", listOfNotNull("${Money.shown(line.amount)} $currency".trim(), kindName(line.kind), line.purpose, line.label,
+                    budgetPlace(line, budgets)).filter { it.isNotBlank() }.joinToString(", ")))
             }
         }
         e.refundOf.takeIf { it.isNotEmpty() }?.let { id -> all.firstOrNull { it.id == id } }?.let { paid ->
@@ -460,4 +466,12 @@ internal fun exportTable(list: List<FinanceEntry>, s: FinanceSettings, budgets: 
                 if (e.receipt) yes else "") + answers
         }
     }
+}
+
+/** "Awareness Trip 1, line Return travel" for a part of a payment, or the budget alone; null when on no budget. */
+@Composable
+private fun budgetPlace(line: mv.mns.ngo.data.EntryLine, budgets: List<mv.mns.ngo.data.Budget>): String? {
+    val b = budgets.firstOrNull { it.id == line.budget } ?: return null
+    val onLine = b.lines.firstOrNull { it.id == line.budgetLine }
+    return if (onLine == null) b.name else stringResource(R.string.finance_budget_and_line, b.name, onLine.name)
 }

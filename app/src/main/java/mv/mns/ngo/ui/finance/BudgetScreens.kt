@@ -259,7 +259,12 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, 
                     if (line.workedOut) " " + lineWorking(line) else ""))
                 val on = paid.filter { e -> e.lines.any { it.budget == b.id && it.budgetLine == line.id } }
                 if (on.isEmpty()) add(ClassicRow.Line("${line.id}-none", stringResource(R.string.finance_line_no_payments)))
-                on.forEach { e -> "${line.id}/${e.id}".let { row -> add(ClassicRow.Item(row, entrySentence(e, s, withStatus = false), null, open) { onEntry(row, e.id) }) } }
+                on.forEach { e ->
+                    // A payment in parts: how much of it is on this line, as the line counts only that.
+                    val here = e.lines.filter { it.budget == b.id && it.budgetLine == line.id }.sumOf { it.amount }
+                    val part = if (e.lines.size > 1) " " + stringResource(R.string.finance_line_part_of, Money.shown(here)) else ""
+                    "${line.id}/${e.id}".let { row -> add(ClassicRow.Item(row, entrySentence(e, s, withStatus = false) + part, null, open) { onEntry(row, e.id) }) }
+                }
             }
             // Payments of the budget on no line (or on a line since removed).
             if (loose.isNotEmpty()) {

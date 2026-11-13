@@ -3451,4 +3451,7 @@
     <string name="activity_export">ހަރަކާތްތައް އަލުން އިމްޕޯޓުކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓުކުރޭ (ބެކަޕެއް)</string>
     <string name="activity_export_file">އަލުން އިމްޕޯޓުކުރާނެ ހަރަކާތްތައް، %1$s.xlsx</string>
     <string name="notice_respond_closed">މި ނޯޓިހަށް ޖަވާބުދިނުން ބަންދުކޮށްފައިވާތީ، އެއްވެސް އެއްޗެއް ނުފޮނުވުނު.</string>
+    <string name="finance_entry_budget_is">ބަޖެޓް: %1$s</string>
+    <string name="finance_budget_and_line">%1$s، %2$s ލައިން</string>
+    <string name="finance_line_part_of">މީގެ ތެރެއިން %1$s ވަނީ މި ލައިނުގައި.</string>
 </resources>

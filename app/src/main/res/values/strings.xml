@@ -3452,4 +3452,7 @@
     <string name="activity_export">Export the activities to import again (a backup)</string>
     <string name="activity_export_file">Activities to import again, %1$s.xlsx</string>
     <string name="notice_respond_closed">Responses to this notice are closed, so nothing was sent.</string>
+    <string name="finance_entry_budget_is">Budget: %1$s</string>
+    <string name="finance_budget_and_line">%1$s, line %2$s</string>
+    <string name="finance_line_part_of">Of it, %1$s is on this line.</string>
 </resources>
