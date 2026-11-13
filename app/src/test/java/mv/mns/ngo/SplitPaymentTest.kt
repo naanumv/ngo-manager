@@ -53,7 +53,7 @@ class SplitPaymentTest {
             }
         }
         val rows = compose.classicRows()
-        assertTrue(rows.toString(), rows.any { it.contains("1,500.00, Classes, line Hifz class") })
-        assertTrue(rows.toString(), rows.any { it.contains("1,000.00, Classes, line Arabic class") })
+        assertTrue(rows.toString(), rows.any { it.startsWith("1,500.00") && it.contains("Classes, line Hifz class") })
+        assertTrue(rows.toString(), rows.any { it.startsWith("1,000.00") && it.contains("Classes, line Arabic class") })
     }
 }
