@@ -2011,7 +2011,6 @@
     <string name="feature_finance_description">Accounts and balances, money in and out, approvals, and reports.</string>
     <string name="platform_features_line">Features: %1$s. %2$sChange</string>
     <string name="platform_asked_for">Asked for: %1$s. </string>
-    <string name="platform_all_features">every feature</string>
     <string name="platform_no_features">none yet</string>
     <string name="platform_features_intro">Tick the features this organisation uses. People with access, history and its own settings are always there. A feature taken away hides it for everyone there; nothing recorded is deleted.</string>
     <string name="platform_feature_asked">They asked for this.</string>

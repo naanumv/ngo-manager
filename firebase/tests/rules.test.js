@@ -1237,8 +1237,13 @@ describe("history and personal settings", () => {
     await assertFails(setDoc(doc(as(owner), "secrets/x"), { a: 1 }));
   });
 
-  it("a feature the platform has not given cannot be used, even by an owner; no list means every feature", async () => {
+  it("a feature the platform has not given cannot be used, even by an owner; no list means the first features only", async () => {
     await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/activities/a1`)));
+    // Features added later wait to be given, even with no list (owner, 2026-11-14).
+    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/notices/n1`)));
+    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/policies/p1`)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/myNotes/n1`), { title: "x", text: "", author: member.email, authorName: "",
+      meetingGroup: "", meetingId: "", meetingName: "", writtenOn: "", changedOn: "", ...stamp(member) }));
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people"] }));
     await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/activities/a1`)));
     await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/people/p1`)));
@@ -1273,6 +1278,11 @@ describe("phones for notifications", () => {
 });
 
 describe("notice board", () => {
+  // The platform gave this organisation the feature (a feature added later is off until given).
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`),
+      { features: ["people", "activities", "meetings", "finance", "reports", "notices"] }));
+  });
   const notice = { title: "AGM on 20 Dec", text: "Venue: Alunthila\nCall 7553755", pinned: false, until: "", postedOn: "2026-11-12",
     postedBy: owner.email, postedByName: "Owner", changedOn: "" };
   const path = `organizations/${ORG}/notices/n1`;
@@ -1345,6 +1355,11 @@ describe("notice board", () => {
 });
 
 describe("policies", () => {
+  // The platform gave this organisation the feature (a feature added later is off until given).
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`),
+      { features: ["people", "activities", "meetings", "finance", "reports", "policies"] }));
+  });
   const policy = { title: "Rules of the society", about: "", ackRequired: true, version: 1, text: "1. One\n2. Two",
     effectiveOn: "2026-11-12", approvedBy: "", reviewOn: "", publishedOn: "2026-11-12", publishedByName: "Owner" };
   const path = `organizations/${ORG}/policies/p1`;
@@ -1398,6 +1413,11 @@ describe("policies", () => {
 });
 
 describe("notes", () => {
+  // The platform gave this organisation the feature (a feature added later is off until given).
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`),
+      { features: ["people", "activities", "meetings", "finance", "reports", "notes"] }));
+  });
   const group = (name, extra = {}) => ({ name, purpose: "", parent: null, ancestors: [], temporary: false, endsOn: "", closed: false,
     permissions: [], positions: [], people: [], emails: [], monitors: [], shareWithParent: false, reach: [], ...extra });
   const note = (person) => ({ title: "Ideas", text: "Ask the council for a hall", author: person.email, authorName: "Someone",

@@ -92,7 +92,10 @@ service cloud.firestore {
     function featureOn(org, permission) {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes']) || features == null || area in features;
+      // Not chosen by the platform yet: only the first features (Feature.FROM_THE_START); newer ones wait to be given.
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes'])
+        || (features == null && area in ['people', 'activities', 'meetings', 'finance', 'reports'])
+        || (features != null && area in features);
     }
 
     // Owners can do everything in their organisation; others only what their permissions list says;

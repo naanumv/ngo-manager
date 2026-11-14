@@ -22,10 +22,20 @@ enum class Feature(val id: String, val title: Int, val description: Int) {
     companion object {
         fun byId(id: String): Feature? = entries.firstOrNull { it.id == id }
 
-        /** Whether [permission] belongs to a feature in [features] (null: the organisation has every feature). */
+        /**
+         * What an organisation whose features the platform has not chosen yet has: the features there were before
+         * features could be chosen. Any feature added later is off until the platform gives it (owner, 2026-11-14:
+         * the notice board and policies appeared at BVISM without being turned on). Same list in the database rules.
+         */
+        val FROM_THE_START = listOf(Members, Activities, Meetings, Finance, Reports).map { it.id }
+
+        /** The features an organisation has: [features] as the platform chose them, or [FROM_THE_START] when it has not. */
+        fun given(features: List<String>?): List<String> = features ?: FROM_THE_START
+
+        /** Whether [permission] belongs to a feature the organisation has (always, when it belongs to no feature). */
         fun allows(features: List<String>?, permission: String): Boolean {
             val area = permission.substringBefore('.')
-            return features == null || entries.none { it.id == area } || area in features
+            return entries.none { it.id == area } || area in given(features)
         }
     }
 }

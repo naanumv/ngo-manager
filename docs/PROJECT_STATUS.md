@@ -1601,6 +1601,13 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     FIXED 2026-11-14 (owner: the notice board and policies appeared at BVISM without being turned on). Cause: an
+       organisation whose features the platform never chose (no list) had every feature, so each new feature
+       appeared by itself. Now no list means only the first features (Members, Activities, Meetings, Finance,
+       Reports: Feature.FROM_THE_START, the same list in the rules' featureOn); any feature added later is off
+       until the platform gives it, and the organisation can ask for it (Menu, Features).
+     BUILT 2026-11-13 (build 160): a payment in parts says each part's budget and line; on a budget, how much of
+       it is on that line.
      BUILT 2026-11-12 (build 159, owner: policies "like a world map", one point changed at a time; notes; export
        to import again):
        - Policies (feature "Policies", permission "Manage policies"): a policy opens as its top parts; each part opens

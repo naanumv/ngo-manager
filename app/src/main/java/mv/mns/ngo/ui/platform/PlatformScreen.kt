@@ -298,17 +298,16 @@ private fun OrganisationRows(
     }
 }
 
-/** "Members, Activities", or "every feature" when the organisation has them all. */
+/** "Members, Activities": what the organisation has (before the platform chooses, the first ones; see [mv.mns.ngo.data.Feature.given]). */
 @Composable
 internal fun featureNames(features: List<String>?): String =
-    if (features == null) stringResource(R.string.platform_all_features)
-    else features.mapNotNull { mv.mns.ngo.data.Feature.byId(it) }.map { stringResource(it.title) }.joinToString(", ")
+    mv.mns.ngo.data.Feature.given(features).mapNotNull { mv.mns.ngo.data.Feature.byId(it) }.map { stringResource(it.title) }.joinToString(", ")
         .ifEmpty { stringResource(R.string.platform_no_features) }
 
 /** The features one organisation has, each a tick box; saving gives exactly those. */
 @Composable
 fun OrganisationFeaturesScreen(org: RegisteredOrganisation, busy: Boolean, notice: Notice?, onSave: (List<String>) -> Unit, onBack: () -> Unit) {
-    var chosen by remember(org.id) { mutableStateOf(org.features ?: mv.mns.ngo.data.Feature.entries.map { it.id }) }
+    var chosen by remember(org.id) { mutableStateOf(mv.mns.ngo.data.Feature.given(org.features)) }
     Page(top = { Text(org.name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }) }) {
         Text(stringResource(R.string.platform_features_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         Section {

@@ -2010,7 +2010,6 @@
     <string name="feature_finance_description">އެކައުންޓްތަކާއި ބެލެންސް، ލިބޭ ފައިސާއާއި ހޭދަކުރާ ފައިސާ، ތަސްދީޤުތަކާއި ރިޕޯޓްތައް.</string>
     <string name="platform_features_line">ފީޗަރުތައް: %1$s. %2$sބަދަލުކުރައްވާ</string>
     <string name="platform_asked_for">އެދިފައިވަނީ: %1$s. </string>
-    <string name="platform_all_features">ހުރިހާ ފީޗަރެއް</string>
     <string name="platform_no_features">އަދި އެއްވެސް ނެތް</string>
     <string name="platform_features_intro">މި ޖަމްޢިއްޔާ ބޭނުންކުރާ ފީޗަރުތައް ޓިކް ކުރައްވާ. އެކްސެސް ލިބިފައިވާ މީހުން، ތާރީޚު އަދި އަމިއްލަ ސެޓިންގްސް އަބަދުވެސް ހުންނާނެ. ފީޗަރެއް ނަގައިފިނަމަ އެތަނުގައި ހުރިހާ މީހުންނަށް ފޮރުވިގެންދާނެ؛ ރެކޯޑު ކުރެވިފައިވާ އެއްވެސް އެއްޗެއް ނުފޮހެވޭނެ.</string>
     <string name="platform_feature_asked">މިއަށް އެދިފައިވޭ.</string>

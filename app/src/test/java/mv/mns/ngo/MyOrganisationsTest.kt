@@ -147,7 +147,13 @@ class MyOrganisationsTest {
         assertEquals(false, owner.can("activities.view"))
         // Always there: people with access, history, the organisation's settings.
         assertEquals(true, owner.can("access.manage"))
-        // No list: every feature (organisations from before features could be chosen).
-        assertEquals(true, owner.copy(features = null).can("activities.view"))
+        // No list (the platform has not chosen yet): the first features; those added later wait to be given (owner, 2026-11-14).
+        val unchosen = owner.copy(features = null)
+        assertEquals(true, unchosen.can("activities.view"))
+        assertEquals(true, unchosen.has(mv.mns.ngo.data.Feature.Finance))
+        assertEquals(false, unchosen.can("notices.post"))
+        assertEquals(false, unchosen.has(mv.mns.ngo.data.Feature.Notices))
+        assertEquals(false, unchosen.has(mv.mns.ngo.data.Feature.Policies))
+        assertEquals(false, unchosen.has(mv.mns.ngo.data.Feature.Notes))
     }
 }

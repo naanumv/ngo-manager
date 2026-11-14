@@ -31,7 +31,7 @@ data class Membership(
     /** Mirrors can() in the database rules, which make the real decision. */
     fun can(permission: String): Boolean = (owner || permission in permissions) && Feature.allows(features, permission)
 
-    fun has(feature: Feature): Boolean = features == null || feature.id in features
+    fun has(feature: Feature): Boolean = feature.id in Feature.given(features)
 
     enum class Status {
         /** Access is on and the organisation is active: it can be opened. */
