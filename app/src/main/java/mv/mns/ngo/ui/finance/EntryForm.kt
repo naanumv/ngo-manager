@@ -411,6 +411,10 @@ internal fun EntryForm(
                     else -> stringResource(R.string.finance_split_more, money(-left), money(whole))
                 }, isError = left != null && left != 0L, Modifier.padding(horizontal = 4.dp))
             }
+            // The bill rule: said while recording, so the bill is added on the payment's page after saving.
+            if (type == FinanceEntry.OUT && s.billOver > 0 && total > s.billOver) StatusText(
+                stringResource(R.string.finance_needs_bill_form, "${Money.shown(s.billOver)} ${from?.currency.orEmpty()}".trim()),
+                isError = false, Modifier.padding(horizontal = 4.dp))
         }
         if (differentCurrency) {
             Section {

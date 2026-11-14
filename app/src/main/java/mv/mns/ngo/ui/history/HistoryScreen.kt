@@ -245,6 +245,8 @@ fun historySentence(entry: HistoryEntry): String {
         "policy.published" -> stringResource(R.string.history_policy_published, who, about, entry.details.firstOrNull().orEmpty())
         "policy.removed" -> stringResource(R.string.history_policy_removed, who, about)
         "finance.receipt_added" -> stringResource(R.string.history_finance_receipt_added, who, about)
+        "finance.document_added" -> stringResource(R.string.history_finance_document_added, who, about)
+        "finance.document_removed" -> stringResource(R.string.history_finance_document_removed, who, about)
         "report.started" -> stringResource(R.string.history_report_started, who, about)
         "report.format" -> stringResource(R.string.history_report_format, who)
         "report.section" -> stringResource(R.string.history_report_section, who, entry.details.firstOrNull().orEmpty(), about)

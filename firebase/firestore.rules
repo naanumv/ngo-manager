@@ -87,8 +87,7 @@ service cloud.firestore {
     }
 
     // Whether the platform gave the organisation the feature a permission belongs to (Members
-    // "people", Activities "activities"). No list at all means every feature (organisations
-    // registered before features could be chosen keep everything).
+    // "people", Activities "activities"). No list at all (not chosen yet) means the first five features only.
     function featureOn(org, permission) {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
@@ -780,6 +779,44 @@ service cloud.firestore {
         allow create, update: if stamped() && can(org, 'finance.record')
           && request.resource.data.data is bytes && request.resource.data.data.size() < 900000;
         allow delete: if can(org, 'finance.record') || (can(org, 'finance.setup') && trying(org)) || clearingTests(org);
+      }
+      // The papers behind payments and requests (owner, 2026-11-14): bills, transfer slips, quotations; a photo or a
+      // PDF in pieces under 1 MB. Those who see finance read them; those who record add and remove them. Whoever asked
+      // for money sees and adds the papers of their own request (requestBy is checked against the request), and
+      // takes them off while it still waits. A paper is never changed: removed and added again.
+      match /documents/{document} {
+        function requestOf(id) {
+          return get(/databases/$(database)/documents/organizations/$(org)/requests/$(id)).data;
+        }
+        function asker(d) {
+          return d.request != '' && d.requestBy == myEmail() && requestOf(d.request).by == myEmail();
+        }
+        function validDocument() {
+          let d = request.resource.data;
+          return d.kind in ['bill', 'slip', 'quotation', 'other'] && d.type in ['image/jpeg', 'application/pdf']
+            && d.name is string && d.name.size() <= 200 && d.size is int && d.size > 0 && d.size <= 5000000
+            && d.pieces is int && d.pieces >= 1 && d.pieces <= 7 && d.entry is string && d.request is string
+            && (d.entry == '') != (d.request == '') && d.requestBy is string && d.addedByName is string
+            && d.addedOn is string && stamped();
+        }
+        allow read: if can(org, 'finance.view') || (member(org) && resource.data.requestBy == myEmail());
+        allow create: if member(org) && featureOn(org, 'finance.view') && validDocument()
+          && (can(org, 'finance.record') || asker(request.resource.data));
+        allow update: if false;
+        allow delete: if can(org, 'finance.record') || clearingTests(org)
+          || (member(org) && asker(resource.data) && requestOf(resource.data.request).status == 'waiting');
+        match /pieces/{n} {
+          function paper() {
+            return get(/databases/$(database)/documents/organizations/$(org)/documents/$(document)).data;
+          }
+          allow read: if can(org, 'finance.view') || (member(org) && paper().requestBy == myEmail());
+          allow create: if stamped() && request.resource.data.data is bytes && request.resource.data.data.size() <= 800000
+            && (can(org, 'finance.record') || (member(org) && getAfter(/databases/$(database)/documents/organizations/$(org)/documents/$(document)).data.requestBy == myEmail()
+              && asker(getAfter(/databases/$(database)/documents/organizations/$(org)/documents/$(document)).data)));
+          allow update: if false;
+          allow delete: if can(org, 'finance.record') || clearingTests(org)
+            || (member(org) && asker(paper()) && requestOf(paper().request).status == 'waiting');
+        }
       }
       // The annual report, one per year (its own format kept with it): read by those who see reports,
       // written by those who make them; never deleted (test ones cleared before real use).

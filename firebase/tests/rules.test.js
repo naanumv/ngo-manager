@@ -1277,6 +1277,55 @@ describe("phones for notifications", () => {
   });
 });
 
+describe("finance papers", () => {
+  const paper = (person, extra = {}) => ({ kind: "bill", type: "application/pdf", name: "bill.pdf", size: 1000, pieces: 1, entry: "e1",
+    request: "", requestBy: "", addedByName: "Someone", addedOn: "2026-11-14", ...stamp(person), ...extra });
+  const piece = (person) => ({ data: Bytes.fromUint8Array(new Uint8Array([37, 80, 68, 70])), ...stamp(person) });
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.request"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["finance.view", "finance.record"] });
+      await setDoc(doc(db, `organizations/${ORG}/requests/r1`), { kind: "request", about: "Banner", by: member.email, status: "waiting" });
+    });
+  });
+
+  it("those who record add a payment's paper with its file in one step; those who see finance read it; nobody changes it", async () => {
+    const db = as(treasurer);
+    const b = writeBatch(db);
+    b.set(doc(db, `organizations/${ORG}/documents/d1`), paper(treasurer));
+    b.set(doc(db, `organizations/${ORG}/documents/d1/pieces/0`), piece(treasurer));
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/documents/d1/pieces/0`)));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/documents/d1`)));
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/documents/d1`), { kind: "slip", ...stamp(treasurer) }));
+    // Not a known kind or type, or for both a payment and a request: refused.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/documents/d2`), paper(treasurer, { kind: "photo" })));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/documents/d2`), paper(treasurer, { type: "text/html" })));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/documents/d2`), paper(treasurer, { request: "r1" })));
+    // Asking for money is not recording it.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/documents/d3`), paper(member)));
+  });
+
+  it("whoever asked adds and sees the papers of their own request, and takes them off only while it waits", async () => {
+    const mine = paper(member, { kind: "quotation", entry: "", request: "r1", requestBy: member.email });
+    const db = as(member);
+    const b = writeBatch(db);
+    b.set(doc(db, `organizations/${ORG}/documents/q1`), mine);
+    b.set(doc(db, `organizations/${ORG}/documents/q1/pieces/0`), piece(member));
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDocs(query(collection(db, `organizations/${ORG}/documents`), where("requestBy", "==", member.email), where("request", "==", "r1"))));
+    await assertSucceeds(getDoc(doc(db, `organizations/${ORG}/documents/q1/pieces/0`)));
+    // In another's name: refused.
+    await assertFails(setDoc(doc(db, `organizations/${ORG}/documents/q2`), paper(member, { entry: "", request: "r1", requestBy: owner.email })));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/requests/r1`), { status: "approved" }));
+    await assertFails(deleteDoc(doc(db, `organizations/${ORG}/documents/q1`)));
+    // Those who record still may.
+    await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/documents/q1/pieces/0`)));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/documents/q1`)));
+  });
+});
+
 describe("notice board", () => {
   // The platform gave this organisation the feature (a feature added later is off until given).
   beforeEach(async () => {

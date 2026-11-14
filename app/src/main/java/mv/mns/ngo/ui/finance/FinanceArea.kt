@@ -61,6 +61,12 @@ private sealed interface Place {
     data class NotApprove(val id: String, val reject: Boolean = false) : Place
     data class CancelEntry(val id: String) : Place
     data class Receipt(val id: String) : Place
+    /** The payments the bill rule asks a bill of that have none. */
+    data object NeedBills : Place
+    /** A bill or other paper ([id]), opened from [back] (a payment's or a request's page). */
+    data class Paper(val id: String, val back: Place) : Place
+    /** Adding a paper to payment [entry] or request [request] (the other ""). */
+    data class AddPaper(val entry: String, val request: String, val back: Place) : Place
     data object Setup : Place
     data object Budgets : Place
     data class Budget(val id: String) : Place
@@ -204,6 +210,19 @@ fun FinanceArea(
         Contact(MEMBER_CHOICE + p.id, p.name, mv.mns.ngo.ui.activities.memberDetail(p, memberForm, null).orEmpty(), member = p.id)
     }
     LaunchedEffect(reload) { if (canView) source.watchBudgets(orgId).collect { answer -> answer.getOrNull()?.let { budgets = it } } }
+    // The papers behind payments and requests (bills, slips, quotations): their details, for those who see finance.
+    val paperSource = remember { mv.mns.ngo.data.FinanceDocumentsSource() }
+    var papers by remember { mutableStateOf<List<mv.mns.ngo.data.FinanceDocument>>(emptyList()) }
+    LaunchedEffect(reload) { if (canView) paperSource.watchAll(orgId).collect { answer -> answer.getOrNull()?.let { papers = it } } }
+    // Someone who only asks sees the papers of the request open, their own.
+    var myRequestPapers by remember { mutableStateOf<List<mv.mns.ngo.data.FinanceDocument>>(emptyList()) }
+    val openRequest = (place as? Place.Request)?.id ?: ((place as? Place.AddPaper)?.request) ?: (((place as? Place.Paper)?.back as? Place.Request)?.id)
+    LaunchedEffect(openRequest, reload) {
+        myRequestPapers = emptyList()
+        if (!canView && openRequest != null) paperSource.watchMine(orgId, openRequest, actor.email).collect { a -> a.getOrNull()?.let { myRequestPapers = it } }
+    }
+    val allPapers = if (canView) papers else myRequestPapers
+    val needingBills = settings?.let { st -> FinanceMath.sorted(entries.orEmpty().filter { mv.mns.ngo.data.FinanceDocuments.needsBill(it, st, papers) }) }.orEmpty()
 
     fun run(success: Int, action: suspend () -> ActionResult, then: () -> Unit) {
         busy = true
@@ -273,7 +292,21 @@ fun FinanceArea(
                 onRecord = { type -> returnTo = "record-$type"; go(Place.Form(newEntry(type, s, today, actor, myName))) },
                 onEntries = { filter -> returnTo = if (filter.status.isNotEmpty()) "waiting" else "entries"; go(Place.Entries(filter)) },
                 onSetup = { returnTo = "setup"; go(Place.Setup) },
-                onBack = onBack)
+                onBack = onBack,
+                needBills = needingBills.size,
+                onNeedBills = { returnTo = "need-bills"; go(Place.NeedBills) })
+        }
+        Place.NeedBills -> {
+            BackHandler { go(Place.Home) }
+            // The payments the bill rule asks a bill of that have none, newest first, each opened to add it.
+            ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_papers)) }, rows = buildList {
+                add(ClassicRow.Line("about", stringResource(R.string.finance_bills_missing_about, "${Money.shown(s.billOver)} $currency".trim())))
+                if (needingBills.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.finance_bills_missing_none)))
+                needingBills.forEach { e ->
+                    add(ClassicRow.Item(e.id, entrySentence(e, sv), null, stringResource(R.string.org_open)) { returnTo = e.id; entryFrom = shown; go(Place.Entry(e.id)) })
+                }
+                add(ClassicRow.Action("back", stringResource(R.string.finance_back)) { go(Place.Home) })
+            }, focusId = returnTo)
         }
         is Place.Account -> {
             BackHandler { go(Place.Home) }
@@ -300,8 +333,12 @@ fun FinanceArea(
                     busy = true
                     notice = null
                     scope.launch {
-                        notice = FinanceExport.share(context, orgId, table, all.filter { it.receipt && table.any { row -> row.firstOrNull() == it.id } },
-                            withReceipts, today, source)
+                        val inTable = all.filter { e -> table.any { row -> row.firstOrNull() == e.id } }
+                        notice = FinanceExport.share(context, orgId, table, inTable.filter { it.receipt }, withReceipts, today, source,
+                            // Each payment's papers, and those of the request it pays.
+                            papers = inTable.flatMap { e ->
+                                papers.filter { it.entry == e.id || (e.request.isNotEmpty() && it.request == e.request) }.map { it to e }
+                            })
                         busy = false
                     }
                 },
@@ -366,9 +403,39 @@ fun FinanceArea(
                 }) else null,
                 onRemove = { run(R.string.finance_removed, { source.remove(orgId, entry.id, actor, about) }) { returnTo = null; place = entryFrom ?: Place.Home } },
                 onReceipt = if (entry.receipt) ({ go(Place.Receipt(entry.id)) }) else null,
+                papers = paperRows(allPapers.filter { it.entry == entry.id },
+                    fromRequest = if (entry.request.isEmpty()) emptyList() else allPapers.filter { it.request == entry.request },
+                    missingBillOver = if (mv.mns.ngo.data.FinanceDocuments.needsBill(entry, s, allPapers)) "${Money.shown(s.billOver)} $currency".trim() else null,
+                    busy = busy, onPaper = { go(Place.Paper(it, shown)) },
+                    onAdd = if (canRecord) ({ go(Place.AddPaper(entry.id, "", shown)) }) else null),
                 onBack = back,
                 budgets = budgets,
                 onIncrease = if (canBudget) ({ budgetId, needed -> go(Place.BudgetEdit(budgetId, needed, entry.id)) }) else null)
+        }
+        is Place.Paper -> {
+            val d = allPapers.firstOrNull { it.id == shown.id }
+            // Gone (removed by someone, or this one): back to where it was opened from.
+            if (d == null) { LaunchedEffect(Unit) { place = shown.back }; return }
+            val title = all.firstOrNull { it.id == d.entry }?.let { entrySentence(it, sv) } ?: requestOf(d.request)?.about.orEmpty()
+            val r = requestOf(d.request)
+            val mayRemove = canRecord || (r != null && r.by == actor.email && r.status == FinanceEntry.WAITING)
+            PaperPage(orgId, d, title, paperSource, busy, notice,
+                onRemove = if (mayRemove) ({
+                    run(R.string.finance_paper_removed_done, { paperSource.remove(orgId, d, actor, title) }) { place = shown.back }
+                }) else null,
+                onBack = { go(shown.back) })
+        }
+        is Place.AddPaper -> {
+            val entry = all.firstOrNull { it.id == shown.entry }
+            val r = requestOf(shown.request)
+            val title = entry?.let { entrySentence(it, sv) } ?: r?.about.orEmpty()
+            AddPaperPage(title, if (r != null) mv.mns.ngo.data.FinanceDocument.QUOTATION else mv.mns.ngo.data.FinanceDocument.BILL, busy, notice,
+                onAdd = { kind, type, name, bytes ->
+                    val d = mv.mns.ngo.data.FinanceDocument(mv.mns.ngo.data.FinanceDocumentsSource.newId(), kind, type, name, bytes.size, 0,
+                        entry = shown.entry, request = shown.request, requestBy = r?.by.orEmpty(), addedByName = myName)
+                    run(R.string.finance_paper_added_done, { paperSource.add(orgId, d, bytes, actor, today, title) }) { place = shown.back }
+                },
+                onCancel = { go(shown.back) })
         }
         is Place.Receipt -> {
             BackHandler { go(Place.Entry(shown.id)) }
@@ -751,7 +818,10 @@ fun FinanceArea(
                 onEntry = { returnTo = it; entryFrom = shown; go(Place.Entry(it)) },
                 onBack = back,
                 budgets = budgets,
-                approvalCompletes = FinanceMath.approvedBy(s, r, actor.email, myName).status == FinanceEntry.APPROVED)
+                approvalCompletes = FinanceMath.approvedBy(s, r, actor.email, myName).status == FinanceEntry.APPROVED,
+                // Its papers (a quotation, a bill): added by whoever asked while it waits, or by those who record.
+                papers = paperRows(allPapers.filter { it.request == r.id }, busy = busy, onPaper = { go(Place.Paper(it, shown)) },
+                    onAdd = if (canRecord || (r.by == actor.email && r.status == FinanceEntry.WAITING)) ({ go(Place.AddPaper("", r.id, shown)) }) else null))
         }
         is Place.RequestForm -> {
             val existing = shown.start.id.takeIf { it.isNotEmpty() }
@@ -943,7 +1013,10 @@ private fun FinanceHome(
     onYear: () -> Unit = {},
     onImport: (() -> Unit)? = null,
     onImports: (() -> Unit)? = null,
-    onContacts: (() -> Unit)? = null
+    onContacts: (() -> Unit)? = null,
+    /** How many payments need a bill and have none (the bill rule), opened as a list. */
+    needBills: Int = 0,
+    onNeedBills: () -> Unit = {}
 ) {
     val year = Conditions.today().take(4)
     val waiting = all.filter { it.status == FinanceEntry.WAITING }
@@ -966,6 +1039,8 @@ private fun FinanceHome(
                 add(ClassicRow.Item("waiting", pluralStringResource(R.plurals.finance_waiting, waiting.size, waiting.size),
                     stringResource(R.string.finance_waiting_detail), openLabel) { onEntries(EntryFilter(status = FinanceEntry.WAITING)) })
             }
+            if (needBills > 0) add(ClassicRow.Item("need-bills", pluralStringResource(R.plurals.finance_bills_missing, needBills, needBills),
+                stringResource(R.string.finance_bills_missing_detail), openLabel, onClick = onNeedBills))
             requests?.let { list ->
                 val waitingRequests = list.count { it.status == FinanceEntry.WAITING }
                 val toPay = list.count { it.status == FinanceEntry.APPROVED }

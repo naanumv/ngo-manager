@@ -34,6 +34,7 @@ import mv.mns.ngo.data.Money
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
+import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
@@ -96,6 +97,15 @@ internal fun FinanceSetupArea(
                         backFrom = NEW_ACCOUNT; part = null
                     }) else null)
             }
+            open == BILLS -> BillRulePage(s, busy, notice, onSave = { over ->
+                // The rule counts from the day it is set, so earlier payments are not asked for a bill.
+                onSave(s.copy(billOver = over, billFrom = when {
+                    over == 0L -> ""
+                    s.billOver == 0L -> Conditions.today()
+                    else -> s.billFrom
+                }), "")
+                done()
+            }, onCancel = done)
             open == BANK -> BankRolesPage(s, busy, notice, questionFocus,
                 onHolder = { id, role -> questionFocus = id; part = BANK_HOLDER + role + ":" + id.orEmpty() },
                 onRule = { questionFocus = "rule"; part = BANK_RULE },
@@ -197,6 +207,11 @@ internal fun FinanceSetupArea(
             s.advancesOn, !busy) { onSave(s.copy(advancesOn = it), "") })
         add(ClassicRow.Toggle("claims-on", stringResource(R.string.finance_setup_claim_on), stringResource(R.string.finance_request_claim_help),
             s.claimsOn, !busy) { onSave(s.copy(claimsOn = it), "") })
+        // Bills and papers (owner, 2026-11-14): payments above an amount need a bill or invoice; never blocking.
+        add(ClassicRow.Heading("h-bills", stringResource(R.string.finance_papers)))
+        add(ClassicRow.Item(BILLS, stringResource(R.string.finance_bill_rule),
+            if (s.billOver == 0L) stringResource(R.string.finance_bill_rule_none)
+            else stringResource(R.string.finance_bill_rule_above, Money.shown(s.billOver), Dates.shown(s.billFrom)), openLabel) { part = BILLS })
         // Who does what in the bank: an optional part, off by default, for organisations that keep it.
         add(ClassicRow.Heading("h-bank", stringResource(R.string.bank_roles)))
         add(ClassicRow.Toggle("bank-on", stringResource(R.string.bank_roles_on), stringResource(R.string.bank_roles_on_help),
@@ -445,6 +460,7 @@ private const val SPENDING = "spending"
 private const val REQUESTS = "requests"
 private const val QUESTIONS = "questions"
 private const val BANK = "bank"
+private const val BILLS = "bills"
 private const val BANK_HOLDER = "bank-holder:"
 private const val BANK_RULE = "bank-rule"
 /** A question being changed: FIELD + its id, or FIELD alone for a new one. */
@@ -823,5 +839,30 @@ internal fun FinanceImportPage(
             }
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_back)) }
+    }
+}
+
+/**
+ * The bill rule (owner, 2026-11-14): payments of money out above an amount need a bill or invoice, from the day it is
+ * set. Never blocking: such a payment is saved, and whoever approves it is told it has none.
+ */
+@Composable
+private fun BillRulePage(s: FinanceSettings, busy: Boolean, notice: Notice?, onSave: (Long) -> Unit, onCancel: () -> Unit) {
+    var amount by rememberSaveable { mutableStateOf(Money.typed(s.billOver)) }
+    var checked by rememberSaveable { mutableStateOf(false) }
+    val parsed = if (amount.isBlank()) 0L else Money.parse(amount)
+    Page(top = { FinanceHeading(stringResource(R.string.finance_bill_rule)) }) {
+        Text(stringResource(R.string.finance_bill_rule_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        Section {
+            Column(Modifier.padding(16.dp)) {
+                TextInput(amount, { amount = it }, stringResource(R.string.finance_bill_rule_amount), kind = InputKind.Number, enabled = !busy,
+                    help = stringResource(R.string.finance_bill_rule_amount_help),
+                    error = if (checked && (parsed == null || parsed < 0)) stringResource(R.string.finance_error_amount) else null)
+            }
+        }
+        if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
+        Button(onClick = { checked = true; if (parsed != null && parsed >= 0) onSave(parsed) }, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
 }

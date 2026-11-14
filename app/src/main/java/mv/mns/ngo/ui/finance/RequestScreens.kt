@@ -125,7 +125,9 @@ internal fun RequestPage(
     /** The budgets, so a request waiting for approval says what is left in its budget. */
     budgets: List<mv.mns.ngo.data.Budget> = emptyList(),
     /** Whether this person's approval would complete it: only then can they cover it from other lines. */
-    approvalCompletes: Boolean = false
+    approvalCompletes: Boolean = false,
+    /** Its quotation, bills and other papers (see [paperRows]). */
+    papers: List<ClassicRow> = emptyList()
 ) {
     var removing by remember { mutableStateOf(false) }
     // Covering a line it asks more of than is left, from the budget's other lines (owner, 2026-11-14): chosen here by
@@ -176,6 +178,7 @@ internal fun RequestPage(
         }
         if (r.contactName.isNotBlank() && r.kind == MoneyRequest.REQUEST) add(ClassicRow.Line("to", stringResource(R.string.finance_request_pay_to, r.contactName)))
         if (r.note.isNotBlank()) add(ClassicRow.Line("note", r.note))
+        addAll(papers)
         budgetLines.forEachIndexed { index, words -> add(ClassicRow.Line("budget-$index", words)) }
         if (canApprove) {
             short.forEach { (budgetId, lineId, name) ->

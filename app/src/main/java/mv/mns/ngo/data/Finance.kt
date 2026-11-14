@@ -121,7 +121,14 @@ data class FinanceSettings(
      */
     val bankRolesOn: Boolean = false,
     val bankHolders: List<BankHolder> = emptyList(),
-    val bankRule: String = ""
+    val bankRule: String = "",
+    /**
+     * Payments of money out above this amount need a bill or invoice (owner, 2026-11-14; 0: no rule), from the day
+     * [billFrom] the rule was set, so earlier payments are not asked for one. Never blocking: the payment is saved,
+     * and approvers are told.
+     */
+    val billOver: Long = 0,
+    val billFrom: String = ""
 ) {
     /** Any way of asking for money is on. */
     val asking: Boolean get() = requestsOn || advancesOn || claimsOn
@@ -1013,9 +1020,20 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
-    /** Removes an entry made by mistake, said in the history. */
+    /** The papers of [entryIds] (bills, slips...) with their pieces, to be removed with them. */
+    private suspend fun papersOf(orgId: String, entryIds: List<String>): List<com.google.firebase.firestore.DocumentReference> =
+        entryIds.chunked(30).flatMap { ids ->
+            db.collection("organizations/$orgId/documents").whereIn("entry", ids).get().await().documents.flatMap { d ->
+                val pieces = (d.getLong("pieces") ?: 0L).toInt()
+                (0 until pieces).map { d.reference.collection("pieces").document("$it") } + d.reference
+            }
+        }
+
+    /** Removes an entry made by mistake, with its papers, said in the history. */
     suspend fun remove(orgId: String, entryId: String, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
+        val papers = papersOf(orgId, listOf(entryId))
         db.batch()
+            .apply { papers.forEach { delete(it) } }
             .delete(entries(orgId).document(entryId))
             .delete(receipts(orgId).document(entryId))
             .set(history(orgId), historyEntry(actor, "member", "finance.removed", about))
@@ -1067,6 +1085,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * else names. One history entry says how many and into which account.
      */
     suspend fun undoImport(orgId: String, batch: ImportBatch, added: List<Contact>, actor: Actor, accountName: String): ActionResult = attempt(orgId, actor) {
+        // Papers added to those entries since go with them.
+        papersOf(orgId, batch.ids).chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
         batch.ids.chunked(400).forEach { chunk ->
             db.batch().apply { chunk.forEach { delete(entries(orgId).document(it)) } }.commit().await()
         }
@@ -1127,6 +1147,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      */
     suspend fun removeAccount(orgId: String, after: FinanceSettings, account: FinanceAccount, entryIds: List<String>, actor: Actor): ActionResult =
         attempt(orgId, actor) {
+            papersOf(orgId, entryIds).chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
             entryIds.chunked(200).forEach { chunk ->
                 db.batch().apply { chunk.forEach { id -> delete(entries(orgId).document(id)); delete(receipts(orgId).document(id)) } }.commit().await()
             }
@@ -1268,7 +1289,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "approveRequest" to writeRule(s.approveRequest), "importOn" to s.importOn,
             "budgetFrom" to s.budgetFrom, "undoDays" to s.undoDays,
             "fields" to FormFields.toStored(s.questions.fields), "budgetRequired" to s.budgetRequired,
-            "bankRolesOn" to s.bankRolesOn, "bankRule" to s.bankRule,
+            "bankRolesOn" to s.bankRolesOn, "bankRule" to s.bankRule, "billOver" to s.billOver, "billFrom" to s.billFrom,
             "bankHolders" to s.bankHolders.map { h -> mapOf("id" to h.id, "role" to h.role, "name" to h.name, "member" to h.member, "contact" to h.contact,
                 "from" to h.from, "until" to h.until, "decision" to h.decision, "account" to h.account, "decisionMeeting" to h.decisionMeeting) }
         )
@@ -1297,6 +1318,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 budgetFrom = d["budgetFrom"] as? String ?: "",
                 undoDays = (d["undoDays"] as? Number)?.toInt()?.takeIf { it in FinanceImports.UNDO_CHOICES } ?: FinanceImports.UNDO_DAYS,
                 bankRolesOn = d["bankRolesOn"] == true, bankRule = d["bankRule"] as? String ?: "",
+                billOver = (d["billOver"] as? Number)?.toLong()?.coerceAtLeast(0) ?: 0, billFrom = d["billFrom"] as? String ?: "",
                 bankHolders = (d["bankHolders"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { h ->
                     fun t(k: String) = h[k] as? String ?: ""
                     if (t("id").isEmpty()) null else BankHolder(t("id"), t("role"), t("name"), t("member"), t("contact"), t("from"), t("until"), t("decision"), t("account"), t("decisionMeeting"))

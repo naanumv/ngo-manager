@@ -27,6 +27,7 @@ The organisation's file holds its name, its modules and its first owner.
 | `activities/{activity}` | Activities and events held |
 | `finance/{entry}` | Money in, out, transfers and refunds |
 | `receipts/{entry}` | The receipt photo of a finance entry, same name as the entry |
+| `documents/{id}` | A payment's or request's papers (bill or invoice, transfer slip, quotation, other): a photo or a PDF kept whole, in `pieces/{n}` under 1 MB each, at most 5 MB; read by those who see finance and by whoever asked for that request (since 2026-11-14) |
 | `requests/{request}` | Requests for money, advances and claims |
 | `budgets/{budget}` | Budgets with their lines |
 | `contacts/{contact}` | People and businesses money is paid to or received from |

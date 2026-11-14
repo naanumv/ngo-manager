@@ -306,7 +306,9 @@ internal fun EntryPage(
     /** The budgets, so a payment waiting for approval says what is left in its budget. */
     budgets: List<mv.mns.ngo.data.Budget> = emptyList(),
     /** For those who manage budgets: opens the budget [String] this payment goes over, with the [Long] it needs. */
-    onIncrease: ((String, Long) -> Unit)? = null
+    onIncrease: ((String, Long) -> Unit)? = null,
+    /** Its bills and papers (see [paperRows]). */
+    papers: List<ClassicRow> = emptyList()
 ) {
     var removing by remember { mutableStateOf(false) }
     val currency = s.account(e.account)?.currency.orEmpty()
@@ -380,6 +382,7 @@ internal fun EntryPage(
         if (e.reference.isNotBlank()) add(ClassicRow.Line("reference", stringResource(R.string.finance_reference_is, e.reference)))
         if (e.note.isNotBlank()) add(ClassicRow.Line("note", e.note))
         onReceipt?.let { add(ClassicRow.Action("receipt", stringResource(R.string.finance_receipt_open), onClick = it)) }
+        addAll(papers)
         if (e.recordedByName.isNotBlank() || e.recordedBy.isNotBlank()) {
             add(ClassicRow.Line("by", stringResource(R.string.finance_recorded_by, e.recordedByName.ifBlank { e.recordedBy })))
         }

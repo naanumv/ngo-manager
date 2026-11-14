@@ -1601,6 +1601,16 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-14 (owner: bills and quotations "professionally and officially"): a payment or request keeps
+       several papers (data/FinanceDocuments.kt, ui/finance/Papers.kt): Bill or invoice, Transfer slip, Quotation,
+       Other; a photo (shrunk, as receipts) or a PDF kept whole in pieces under 1 MB (at most 5 MB). Seen on the
+       page (PDF pages drawn, each "Page 1 of 3"), its words read aloud, opened in another app, shared, removed.
+       Whoever asked adds a quotation or bill to their own request while it waits; the request's papers show with
+       the payments that pay it (not copied). The receipt photo an entry had stays as it was. Bill rule (Finance
+       set-up, Bills and papers): money out above an amount needs a bill, from the day set; never blocking: said
+       while recording, on the payment's page, and on Finance's first page ("N payments need a bill", a list). The
+       audit pack carries the papers (Papers/date id kind). Papers go with an entry removed, an import undone, an
+       account removed while trying, and test entries cleared.
      BUILT 2026-11-14 (owner: splitting a 696.00 payback; how a request should show its budget):
        - Split: the first split keeps the amount (typed or read from the receipt) as "Whole payment", shown above
          the lines; the line added last takes what is left until its amount is typed (data/SplitShares.kt); under
