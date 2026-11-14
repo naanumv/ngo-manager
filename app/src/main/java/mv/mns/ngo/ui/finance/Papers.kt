@@ -86,14 +86,21 @@ internal fun paperRows(papers: List<FinanceDocument>, fromRequest: List<FinanceD
                        busy: Boolean, onPaper: (String) -> Unit, onAdd: (() -> Unit)?): List<ClassicRow> {
     if (papers.isEmpty() && fromRequest.isEmpty() && missingBillOver == null && onAdd == null) return emptyList()
     val open = stringResource(R.string.org_open)
+    // The words each paper is said with, looked up once here (the rows are made outside the screen's drawing).
+    val kinds = FinanceDocument.KINDS.associateWith { paperKind(it) }
+    val pdf = stringResource(R.string.finance_paper_pdf)
+    val photo = stringResource(R.string.finance_paper_photo)
+    val fromTheRequestWords = stringResource(R.string.finance_paper_from_request)
+    val sizes = (papers + fromRequest).associate { it.id to sizeWords(it.size) }
+    val added = (papers + fromRequest).associate { d ->
+        d.id to d.addedByName.ifBlank { null }?.let { stringResource(R.string.finance_paper_added, it, Dates.shown(d.addedOn)) }
+    }
     return buildList {
         add(ClassicRow.Heading("h-papers", stringResource(R.string.finance_papers)))
         missingBillOver?.let { add(ClassicRow.Line("bill-missing", stringResource(R.string.finance_bill_missing, it), error = true)) }
         fun item(d: FinanceDocument, fromTheRequest: Boolean) = ClassicRow.Item("paper-${d.id}",
-            listOfNotNull(paperKind(d.kind), if (d.isPdf) stringResource(R.string.finance_paper_pdf) else stringResource(R.string.finance_paper_photo), sizeWords(d.size))
-                .joinToString(", "),
-            listOfNotNull(if (fromTheRequest) stringResource(R.string.finance_paper_from_request) else null,
-                d.addedByName.ifBlank { null }?.let { stringResource(R.string.finance_paper_added, it, Dates.shown(d.addedOn)) }).joinToString(" "),
+            listOfNotNull(kinds[d.kind] ?: kinds.getValue(FinanceDocument.OTHER), if (d.isPdf) pdf else photo, sizes[d.id]).joinToString(", "),
+            listOfNotNull(if (fromTheRequest) fromTheRequestWords else null, added[d.id]).joinToString(" "),
             open) { onPaper(d.id) }
         papers.forEach { add(item(it, false)) }
         fromRequest.forEach { add(item(it, true)) }
@@ -184,7 +191,7 @@ private fun readPdf(context: Context, uri: Uri): Chosen? {
         if (c.moveToFirst()) c.getString(0) else null
     } ?: "document.pdf"
     val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-        // Read one byte more than allowed, so a file too big is known without reading all of it.
+        // Stops soon after the limit, so a file too big is known without reading all of it.
         val out = ByteArrayOutputStream()
         val buffer = ByteArray(64 * 1024)
         var total = 0
