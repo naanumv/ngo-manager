@@ -3127,7 +3127,6 @@
     <string name="finance_read_intro">ފޯމަށް ލާން ބޭނުންވާ އެއްޗެހި ފާހަގަކުރައްވާ. ފޯމުގައި ހުރިހާ އެއްޗެއް ބަދަލުކުރެވޭނެ، އަދި އެންޓްރީ ރައްކާ ނުކުރާހާ ހިނދަކު އެއްވެސް އެއްޗެއް ރައްކާއެއް ނުކުރެވޭނެ.</string>
     <string name="finance_read_none_found">ފޯމަށް ބޭނުންވާ އެއްވެސް އެއްޗެއް މި ރަސީދުން ނުފެނުނު. ރަސީދުގެ ލިޔުން ތިރީގައި.</string>
     <string name="finance_read_amount">އަދަދު</string>
-    <string name="finance_read_amount_parts">މި އެންޓްރީ ބަހާލެވިފައިވަނީ ގިނަ ބައިތަކަށް: ކޮންމެ ބައެއްގެ އަދަދު ފޯމުގައި ލިޔުއްވާ.</string>
     <string name="finance_read_paid_to">ދެއްކީ</string>
     <string name="finance_read_from">ލިބުނީ</string>
     <string name="finance_read_which">ކޮން %1$s</string>
@@ -3453,4 +3452,14 @@
     <string name="finance_entry_budget_is">ބަޖެޓް: %1$s</string>
     <string name="finance_budget_and_line">%1$s، %2$s ލައިން</string>
     <string name="finance_line_part_of">މީގެ ތެރެއިން %1$s ވަނީ މި ލައިނުގައި.</string>
+    <string name="finance_split_total">މުޅި ފައިސާ %1$s</string>
+    <string name="finance_split_total_help">ތިރީގައިވާ ލައިންތަކަށް ބަހާލެވޭނެ. އެންމެ ފަހުން އިތުރުކުރި ލައިނަށް ބާކީ ފައިސާ ލިބޭނީ، އޭގެ އަދަދު ލިޔުއްވާހާ ހިނދަކު.</string>
+    <string name="finance_split_all_shared">ޖުމްލަ %1$s، ހުރިހާ ފައިސާއެއް ބަހާލެވިއްޖެ.</string>
+    <string name="finance_split_left">%2$s ގެ ތެރެއިން %1$s އަދި ބަހާލަން ބާކީ.</string>
+    <string name="finance_split_more">ލައިންތައް، މުޅި ފައިސާ %2$s އަށްވުރެ %1$s ގިނަ.</string>
+    <string name="finance_error_split_total">މުޅި ފައިސާގެ އަދަދު ލިޔުއްވާ.</string>
+    <string name="finance_error_split_left">ލައިންތަކުގެ ޖުމްލަ، މުޅި ފައިސާއާ އެއްވަރު ވާންޖެހޭ.</string>
+    <string name="finance_request_over">މިއީ %1$s ގައި ބާކީ ހުރި ފައިސާއަށްވުރެ %2$s ގިނަ. ނިންމާނީ އެޕްރޫވްކުރާ ފަރާތުން، އަދި އެހެން ލައިންތަކުން ފޫބެއްދިދާނެ.</string>
+    <string name="finance_request_cover">%1$s، އެހެން ލައިންތަކުން ފޫބައްދާ</string>
+    <string name="finance_request_cover_help">ކޮންމެ ލައިނަކުން ބަދަލުކުރާނެ އަދަދު ހިޔާރުކުރައްވާ، އެއް ލައިނުން ނުވަތަ ގިނަ ލައިންތަކުން. ބަދަލުތައް ކުރެވޭނީ ރިކުއެސްޓް އެޕްރޫވްކުރައްވާއިރު، އަދި ބަޖެޓުގައި ސަބަބެއްގެ ގޮތުގައި ރިކުއެސްޓް ފާހަގަވާނެ.</string>
 </resources>

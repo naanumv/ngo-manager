@@ -1601,6 +1601,15 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-14 (owner: splitting a 696.00 payback; how a request should show its budget):
+       - Split: the first split keeps the amount (typed or read from the receipt) as "Whole payment", shown above
+         the lines; the line added last takes what is left until its amount is typed (data/SplitShares.kt); under
+         the lines "all shared out" or what is still to share out; saving needs the lines to add up. A receipt read
+         after splitting fills the whole payment. Back to one line, it is the whole payment again.
+       - Asking for money: those who may see budgets see what each line has left and what the request leaves, or
+         how much more it asks, never refused (anyone else is not given budget figures: the budgets are not loaded
+         for them). Whoever gives the last approval may cover a short line from the budget's other lines; the moves
+         are made with that approval, in the same step, with the request as the reason.
      FIXED 2026-11-14 (owner: the notice board and policies appeared at BVISM without being turned on). Cause: an
        organisation whose features the platform never chose (no list) had every feature, so each new feature
        appeared by itself. Now no list means only the first features (Members, Activities, Meetings, Finance,

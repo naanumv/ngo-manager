@@ -50,8 +50,6 @@ internal fun ReceiptFillPage(
     text: List<String>,
     /** Money out: who it was paid to; money in: who it came from. */
     moneyOut: Boolean,
-    /** The amount can be filled only while the entry has one part (several parts each have their own). */
-    oneAmount: Boolean,
     onFill: (ReceiptFill) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -65,7 +63,7 @@ internal fun ReceiptFillPage(
     var person by rememberSaveable { mutableStateOf(people.firstOrNull()) }
     var remark by rememberSaveable { mutableStateOf(found.remarks.firstOrNull()) }
     var useDate by rememberSaveable { mutableStateOf(ticked(DATE)) }
-    var useAmount by rememberSaveable { mutableStateOf(ticked(AMOUNT) && oneAmount) }
+    var useAmount by rememberSaveable { mutableStateOf(ticked(AMOUNT)) }
     var useReference by rememberSaveable { mutableStateOf(ticked(REFERENCE)) }
     var usePerson by rememberSaveable { mutableStateOf(ticked(PERSON)) }
     var useRemark by rememberSaveable { mutableStateOf(ticked(REMARK)) }
@@ -78,8 +76,7 @@ internal fun ReceiptFillPage(
         if (!nothing) Section {
             Column {
                 FoundItem(stringResource(R.string.finance_date), found.dates, date, useDate, { Dates.shown(it) }, onUse = { useDate = it }) { date = it }
-                FoundItem(stringResource(R.string.finance_read_amount), found.amounts, amount, useAmount, money, enabled = oneAmount,
-                    why = if (oneAmount) null else stringResource(R.string.finance_read_amount_parts), onUse = { useAmount = it }) { amount = it }
+                FoundItem(stringResource(R.string.finance_read_amount), found.amounts, amount, useAmount, money, onUse = { useAmount = it }) { amount = it }
                 FoundItem(stringResource(R.string.finance_reference), found.references, reference, useReference, { it }, onUse = { useReference = it }) { reference = it }
                 FoundItem(stringResource(if (moneyOut) R.string.finance_read_paid_to else R.string.finance_read_from), people, person, usePerson, { it },
                     onUse = { usePerson = it }) { person = it }
@@ -89,11 +86,11 @@ internal fun ReceiptFillPage(
         Button(onClick = {
             runCatching {
                 prefs.edit().putBoolean(DATE, useDate).putBoolean(REFERENCE, useReference).putBoolean(PERSON, usePerson)
-                    .putBoolean(REMARK, useRemark).apply { if (oneAmount) putBoolean(AMOUNT, useAmount) }.apply()
+                    .putBoolean(REMARK, useRemark).putBoolean(AMOUNT, useAmount).apply()
             }
             onFill(ReceiptFill(
                 date = date.takeIf { useDate },
-                amount = amount.takeIf { useAmount && oneAmount },
+                amount = amount.takeIf { useAmount },
                 reference = reference.takeIf { useReference },
                 person = person.takeIf { usePerson },
                 remark = remark.takeIf { useRemark }))
@@ -109,11 +106,11 @@ internal fun ReceiptFillPage(
 
 /** One value found: a tick box saying it; when the receipt shows several, a choice of which (never guessed). */
 @Composable
-private fun <T> FoundItem(title: String, options: List<T>, chosen: T?, use: Boolean, shown: (T) -> String, enabled: Boolean = true,
-                          why: String? = null, onUse: (Boolean) -> Unit, onChoose: (T) -> Unit) {
+private fun <T> FoundItem(title: String, options: List<T>, chosen: T?, use: Boolean, shown: (T) -> String,
+                          onUse: (Boolean) -> Unit, onChoose: (T) -> Unit) {
     if (options.isEmpty()) return
-    CheckRow(title, why ?: chosen?.let(shown), use && enabled, enabled = enabled, onChange = onUse)
-    if (options.size > 1 && use && enabled) {
+    CheckRow(title, chosen?.let(shown), use, onChange = onUse)
+    if (options.size > 1 && use) {
         DropDownChoice(stringResource(R.string.finance_read_which, title), options.map { shown(it) to shown(it) }, chosen?.let(shown),
             modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) { s -> options.firstOrNull { shown(it) == s }?.let(onChoose) }
     }

@@ -841,13 +841,25 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
-    suspend fun approveRequest(orgId: String, requestId: String, settings: FinanceSettings, name: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+    /**
+     * Approves request [requestId] in [actor]'s name. [moves]: money moved between budget lines to cover it (owner,
+     * 2026-11-14), made only by the approval that completes it, in the same step, with the request as the reason.
+     */
+    suspend fun approveRequest(orgId: String, requestId: String, settings: FinanceSettings, name: String, actor: Actor,
+                               moves: List<LineMove> = emptyList()): ActionResult = attempt(orgId, actor) {
         val ref = requests(orgId).document(requestId)
         db.runTransaction { tx ->
             val now = readRequest(requestId, tx.get(ref).data.orEmpty())
             if (FinanceMath.mayApprove(settings, now, actor.email)) {
                 val after = FinanceMath.approvedBy(settings, now, actor.email, name)
                 tx.update(ref, mapOf("status" to after.status, "approvals" to after.approvals, "approvedBy" to after.approvedBy) + stamp(actor))
+                if (after.status == FinanceEntry.APPROVED) {
+                    moves.groupBy { it.budget }.forEach { (budgetId, theirs) ->
+                        val made = theirs.map { mapOf("from" to it.from, "to" to it.to, "amount" to it.amount, "reason" to now.about, "by" to name,
+                            "date" to Conditions.today()) }
+                        tx.update(budgets(orgId).document(budgetId), mapOf("moves" to FieldValue.arrayUnion(*made.toTypedArray())) + stamp(actor))
+                    }
+                }
                 tx.set(history(orgId), historyEntry(actor, "member",
                     if (after.status == FinanceEntry.APPROVED) "request.approved" else "request.approval", now.about))
             }

@@ -738,7 +738,7 @@ fun FinanceArea(
                 },
                 mine = r.by == actor.email,
                 canRecord = canRecord,
-                onApprove = { run(R.string.finance_approved_done, { source.approveRequest(orgId, r.id, s, myName, actor) }) {} },
+                onApprove = { moves -> run(R.string.finance_approved_done, { source.approveRequest(orgId, r.id, s, myName, actor, moves) }) {} },
                 onNotApprove = { go(Place.NotApproveRequest(r.id)) },
                 onChange = { go(Place.RequestForm(r)) },
                 onRemove = { run(R.string.finance_request_removed, { source.removeRequest(orgId, r, actor) }) { place = Place.Requests("") } },
@@ -750,7 +750,8 @@ fun FinanceArea(
                 // Back from the payment returns to this request.
                 onEntry = { returnTo = it; entryFrom = shown; go(Place.Entry(it)) },
                 onBack = back,
-                budgets = budgets)
+                budgets = budgets,
+                approvalCompletes = FinanceMath.approvedBy(s, r, actor.email, myName).status == FinanceEntry.APPROVED)
         }
         is Place.RequestForm -> {
             val existing = shown.start.id.takeIf { it.isNotEmpty() }
@@ -758,6 +759,7 @@ fun FinanceArea(
             BackHandler(enabled = !busy, onBack = back)
             RequestForm(shown.start, s, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
                 members = members,
+                all = all,
                 newContactId = { source.newContactId(orgId) },
                 onSave = { req, newContact ->
                     val saved = req.copy(status = FinanceMath.statusFor(s, req), approvals = emptyList(), approvedBy = emptyList(), notApprovedReason = "")

@@ -92,6 +92,14 @@ internal fun EntryForm(
     var lines by remember { mutableStateOf(start.lines.ifEmpty { listOf(EntryLine(0)) }.map {
         LineDraft(Money.typed(it.amount), it.kind, it.purpose, it.budget, it.budgetLine, it.label)
     }) }
+    // Split (owner, 2026-11-14): the payment's total as it was when split, shared out between the lines; [restLine]
+    // takes what is left of it until its own amount is typed. A payment already in parts starts with its sum.
+    var splitTotal by remember { mutableStateOf(if (start.lines.size > 1) Money.typed(start.lines.sumOf { it.amount }) else null) }
+    var restLine by remember { mutableStateOf<Int?>(null) }
+    fun shared(changed: List<LineDraft>): List<LineDraft> {
+        val amounts = mv.mns.ngo.data.SplitShares.withRest(changed.map { it.amount }, splitTotal?.let { Money.parse(it) }, restLine)
+        return changed.mapIndexed { i, l -> l.copy(amount = amounts[i]) }
+    }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     // What the receipt says, shown to confirm before it fills the form (owner, 2026-11-10).
     var readFound by remember { mutableStateOf<Pair<mv.mns.ngo.data.ReceiptReading.Found, List<String>>?>(null) }
@@ -148,12 +156,16 @@ internal fun EntryForm(
     }
     readFound?.let { (found, text) ->
         BackHandler { readFound = null }
-        ReceiptFillPage(found, text, moneyOut = type != FinanceEntry.IN, oneAmount = lines.size == 1,
+        ReceiptFillPage(found, text, moneyOut = type != FinanceEntry.IN,
             onFill = { fill ->
                 fill.date?.let { date = it }
                 fill.reference?.let { reference = it }
                 fill.remark?.let { note = it }
-                fill.amount?.let { a -> lines = lines.mapIndexed { i, l -> if (i == 0) l.copy(amount = Money.typed(a)) else l } }
+                // Split already: the receipt gives the payment's total, shared out again; otherwise the one amount.
+                fill.amount?.let { a ->
+                    if (splitTotal != null) { splitTotal = Money.typed(a); lines = shared(lines) }
+                    else lines = lines.mapIndexed { i, l -> if (i == 0) l.copy(amount = Money.typed(a)) else l }
+                }
                 fill.person?.let { name ->
                     // The contact when exactly one has that name; nobody of that name becomes a new contact the form
                     // shows (and the person can change). Several, or a member of the register: left to choose, never guessed.
@@ -237,6 +249,11 @@ internal fun EntryForm(
         if (from == null) add(R.string.finance_error_account)
         if (type == FinanceEntry.TRANSFER && (to == null || toAccount == account)) add(R.string.finance_error_to_account)
         if (parsed.any { it == null || it <= 0 }) add(R.string.finance_error_amount)
+        splitTotal?.takeIf { lines.size > 1 }?.let { t ->
+            val whole = Money.parse(t)
+            if (whole == null || whole <= 0) add(R.string.finance_error_split_total)
+            else if (mv.mns.ngo.data.SplitShares.left(whole, lines.map { it.amount }) != 0L) add(R.string.finance_error_split_left)
+        }
         if (type != FinanceEntry.TRANSFER && lines.any { it.kind.isEmpty() }) add(R.string.finance_error_kind)
         if (needsBudget && lines.any { it.budget.isEmpty() }) add(R.string.finance_error_budget)
         if (differentCurrency && (Money.parse(toAmount) ?: 0) <= 0) add(R.string.finance_error_arrived)
@@ -268,12 +285,26 @@ internal fun EntryForm(
             }
         }
 
+        // The payment's total, shared out between the lines below.
+        val splitWhole = splitTotal?.let { Money.parse(it) }
+        if (lines.size > 1 && splitTotal != null) Section {
+            Column(Modifier.padding(16.dp)) {
+                TextInput(splitTotal.orEmpty(), { v -> splitTotal = v; lines = shared(lines) },
+                    stringResource(R.string.finance_split_total, from?.currency.orEmpty()).trim(), kind = InputKind.Number, enabled = !busy,
+                    help = stringResource(R.string.finance_split_total_help),
+                    error = if (checked && (splitWhole ?: 0) <= 0) stringResource(R.string.finance_error_split_total) else null)
+            }
+        }
         lines.forEachIndexed { index, line -> key(index) {
             val several = lines.size > 1
             if (several) SectionTitle(stringResource(R.string.finance_line_heading, index + 1))
             Section {
                 Column(Modifier.padding(16.dp)) {
-                    TextInput(line.amount, { v -> lines = lines.mapIndexed { i, l -> if (i == index) l.copy(amount = v) else l } },
+                    TextInput(line.amount, { v ->
+                        // Typed by hand: this line no longer takes the rest; the line that does follows.
+                        if (index == restLine) restLine = null
+                        lines = shared(lines.mapIndexed { i, l -> if (i == index) l.copy(amount = v) else l })
+                    },
                         stringResource(R.string.finance_amount, from?.currency.orEmpty()).trim(), kind = InputKind.Number, enabled = !busy,
                         error = if (checked && (parsed[index] ?: 0) <= 0) stringResource(R.string.finance_error_amount) else null,
                         focus = if (index == 0) firstAmount else null)
@@ -343,7 +374,16 @@ internal fun EntryForm(
                     }
                 }
                 if (several && !busy) {
-                    TextButton(onClick = { lines = lines.filterIndexed { i, _ -> i != index } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    TextButton(onClick = {
+                        val left = lines.filterIndexed { i, _ -> i != index }
+                        restLine = mv.mns.ngo.data.SplitShares.restAfterRemoving(restLine, index)
+                        if (left.size == 1) {
+                            // One line again: it is the whole payment.
+                            lines = left.map { l -> splitTotal?.takeIf { Money.parse(it) != null }?.let { l.copy(amount = it) } ?: l }
+                            splitTotal = null
+                            restLine = null
+                        } else lines = shared(left)
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.finance_line_remove, index + 1))
                     }
                 }
@@ -351,10 +391,26 @@ internal fun EntryForm(
         } }
         // One payment covering different things (a mixed bill, paying back someone's expenses).
         if (type == FinanceEntry.OUT || type == FinanceEntry.REFUND) {
-            OutlinedButton(onClick = { lines = lines + LineDraft("", "", lines.lastOrNull()?.purpose.orEmpty()) }, enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_line_add)) }
-            if (lines.size > 1) StatusText(stringResource(R.string.finance_total_of_lines, "${Money.shown(total)} ${from?.currency.orEmpty()}".trim()),
-                isError = false, Modifier.padding(horizontal = 4.dp))
+            OutlinedButton(onClick = {
+                // The first split keeps the amount typed (or read from the receipt) as the payment's total; the new
+                // line takes what is left of it.
+                if (splitTotal == null) splitTotal = lines.first().amount
+                lines = lines + LineDraft("", "", lines.lastOrNull()?.purpose.orEmpty())
+                restLine = lines.lastIndex
+                lines = shared(lines)
+            }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_line_add)) }
+            if (lines.size > 1) {
+                val whole = splitWhole
+                val left = whole?.let { mv.mns.ngo.data.SplitShares.left(it, lines.map { l -> l.amount }) }
+                val currency = from?.currency.orEmpty()
+                fun money(v: Long) = "${Money.shown(v)} $currency".trim()
+                StatusText(when {
+                    whole == null || left == null -> stringResource(R.string.finance_total_of_lines, money(total))
+                    left == 0L -> stringResource(R.string.finance_split_all_shared, money(whole))
+                    left > 0 -> stringResource(R.string.finance_split_left, money(left), money(whole))
+                    else -> stringResource(R.string.finance_split_more, money(-left), money(whole))
+                }, isError = left != null && left != 0L, Modifier.padding(horizontal = 4.dp))
+            }
         }
         if (differentCurrency) {
             Section {
@@ -515,11 +571,11 @@ internal const val BUDGET = "@budget:"
  * Covering a part bigger than its line has left from the budget's other lines, as professional
  * budgets do (a virement): how much from each line, from one or several, each saying what it can
  * spare. The first amounts are filled in from the lines with most to spare. The moves are made
- * only when the payment is approved, so it waits for approval.
+ * only when the payment (or the request, by whoever approves it) is approved.
  */
 @Composable
-private fun CoverPage(b: Budget, lineId: String, short: Long, spare: Map<String, Long>, onDone: (List<mv.mns.ngo.data.LineMove>) -> Unit,
-                      onCancel: () -> Unit) {
+internal fun CoverPage(b: Budget, lineId: String, short: Long, spare: Map<String, Long>, onDone: (List<mv.mns.ngo.data.LineMove>) -> Unit,
+                       onCancel: () -> Unit, help: Int = R.string.finance_cover_help) {
     val lineName = b.lines.firstOrNull { it.id == lineId }?.name.orEmpty()
     val givers = b.lines.filter { it.id != lineId }.sortedByDescending { spare[it.id] ?: 0 }
     var typed by remember {
@@ -534,7 +590,7 @@ private fun CoverPage(b: Budget, lineId: String, short: Long, spare: Map<String,
     val sum = values.values.sumOf { it ?: 0 }
     val ok = values.values.all { it != null } && sum == short && givers.all { (values[it.id] ?: 0) <= (spare[it.id] ?: 0) }
     Page(top = { FinanceHeading(stringResource(R.string.finance_cover_heading, Money.shown(short), lineName)) }) {
-        Text(stringResource(R.string.finance_cover_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(stringResource(help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 givers.forEach { l ->

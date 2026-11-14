@@ -110,7 +110,8 @@ internal fun RequestPage(
     whyNotMe: Int?,
     mine: Boolean,
     canRecord: Boolean,
-    onApprove: () -> Unit,
+    /** Approves, with the moves between budget lines chosen to cover it (made only by the approval that completes it). */
+    onApprove: (List<mv.mns.ngo.data.LineMove>) -> Unit,
     onNotApprove: () -> Unit,
     onChange: () -> Unit,
     onRemove: () -> Unit,
@@ -122,9 +123,40 @@ internal fun RequestPage(
     onEntry: (String) -> Unit,
     onBack: () -> Unit,
     /** The budgets, so a request waiting for approval says what is left in its budget. */
-    budgets: List<mv.mns.ngo.data.Budget> = emptyList()
+    budgets: List<mv.mns.ngo.data.Budget> = emptyList(),
+    /** Whether this person's approval would complete it: only then can they cover it from other lines. */
+    approvalCompletes: Boolean = false
 ) {
     var removing by remember { mutableStateOf(false) }
+    // Covering a line it asks more of than is left, from the budget's other lines (owner, 2026-11-14): chosen here by
+    // whoever gives the last approval, and made with that approval.
+    var moves by remember(r.id) { mutableStateOf<List<mv.mns.ngo.data.LineMove>>(emptyList()) }
+    var covering by remember(r.id) { mutableStateOf<Pair<String, String>?>(null) }
+    fun partOn(budgetId: String, lineId: String) = r.lines.filter { it.budget == budgetId && it.budgetLine == lineId }.sumOf { it.amount }
+    covering?.let { (budgetId, lineId) ->
+        val b = budgets.firstOrNull { it.id == budgetId }
+        if (b != null) {
+            BackHandler { covering = null }
+            val others = moves.filter { !(it.budget == b.id && it.to == lineId) }
+            val short = partOn(b.id, lineId) + FinanceMath.spentExcept(b, lineId, all, "") - FinanceMath.plannedWith(b, lineId, others)
+            val spare = b.lines.filter { it.id != lineId }.associate { l ->
+                l.id to (FinanceMath.plannedWith(b, l.id, others) - FinanceMath.spentExcept(b, l.id, all, "") - partOn(b.id, l.id)).coerceAtLeast(0)
+            }
+            CoverPage(b, lineId, short, spare, onDone = { chosen -> moves = others + chosen; covering = null }, onCancel = { covering = null },
+                help = R.string.finance_request_cover_help)
+            return
+        }
+    }
+    // The lines it asks more of than they have left, while the budget as a whole has room (a line can be covered only from the others).
+    val short = if (!(canApprove && approvalCompletes)) emptyList() else r.lines.filter { it.budget.isNotEmpty() && it.budgetLine.isNotEmpty() }
+        .map { it.budget to it.budgetLine }.distinct().mapNotNull { (budgetId, lineId) ->
+            val b = budgets.firstOrNull { it.id == budgetId } ?: return@mapNotNull null
+            val name = b.lines.firstOrNull { it.id == lineId }?.name ?: return@mapNotNull null
+            val others = moves.filter { !(it.budget == b.id && it.to == lineId) }
+            val lineShort = partOn(b.id, lineId) + FinanceMath.spentExcept(b, lineId, all, "") - FinanceMath.plannedWith(b, lineId, others)
+            val wholeRoom = b.total - FinanceMath.spentExcept(b, null, all, "") - r.lines.filter { it.budget == b.id }.sumOf { it.amount }
+            if (lineShort > 0 && wholeRoom >= 0) Triple(b.id, lineId, name) else null
+        }
     fun money(v: Long) = "${Money.shown(v)} $currency".trim()
     val budgetLines = if (r.status == FinanceEntry.WAITING) budgetStates(r.lines, budgets, all) else emptyList()
     val linked = FinanceMath.sorted(all.filter { it.request == r.id })
@@ -146,7 +178,19 @@ internal fun RequestPage(
         if (r.note.isNotBlank()) add(ClassicRow.Line("note", r.note))
         budgetLines.forEachIndexed { index, words -> add(ClassicRow.Line("budget-$index", words)) }
         if (canApprove) {
-            add(ClassicRow.Action("approve", stringResource(R.string.finance_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
+            short.forEach { (budgetId, lineId, name) ->
+                add(ClassicRow.Action("cover-$budgetId-$lineId", stringResource(R.string.finance_request_cover, name), enabled = !busy) { covering = budgetId to lineId })
+            }
+            if (moves.isNotEmpty()) {
+                val words = moves.map { m ->
+                    val b = budgets.firstOrNull { it.id == m.budget }
+                    fun lineName(id: String) = b?.lines?.firstOrNull { it.id == id }?.name.orEmpty()
+                    listOfNotNull(b?.name, stringResource(R.string.finance_move_words, money(m.amount), lineName(m.from), lineName(m.to))).joinToString(": ")
+                }
+                add(ClassicRow.Line("moves", stringResource(R.string.finance_entry_moves, words.joinToString(". ")), live = true))
+                add(ClassicRow.Action("moves-off", stringResource(R.string.finance_cover_remove), enabled = !busy) { moves = emptyList() })
+            }
+            add(ClassicRow.Action("approve", stringResource(R.string.finance_approve), ClassicRow.FILLED, enabled = !busy) { onApprove(moves) })
             add(ClassicRow.Action("not-approve", stringResource(R.string.finance_not_approve), enabled = !busy, onClick = onNotApprove))
         } else whyNotMe?.let { add(ClassicRow.Line("not-mine", stringResource(it))) }
         if (r.status == FinanceEntry.APPROVED || r.status == MoneyRequest.CLOSED) {
@@ -211,7 +255,9 @@ internal fun RequestForm(
     members: List<Contact> = emptyList(),
     newContactId: () -> String,
     onSave: (MoneyRequest, Contact?) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /** Every entry, so a line linked to a budget says what it leaves there (only for those who may see budgets: [budgets] is empty otherwise). */
+    all: List<FinanceEntry> = emptyList()
 ) {
     val kinds = listOfNotNull(MoneyRequest.REQUEST.takeIf { s.requestsOn }, MoneyRequest.ADVANCE.takeIf { s.advancesOn }, MoneyRequest.CLAIM.takeIf { s.claimsOn })
     var kind by rememberSaveable { mutableStateOf(start.kind.takeIf { it in kinds } ?: kinds.firstOrNull() ?: MoneyRequest.REQUEST) }
@@ -306,10 +352,27 @@ internal fun RequestForm(
                 }
                 budgets.firstOrNull { it.id == line.budget }?.let { b ->
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    // What each line has left, as when recording a payment (owner, 2026-11-14). Only those who may see
+                    // budgets get here: for anyone else the budgets are not loaded, so no figures are shown to them.
                     DropDownChoice(stringResource(R.string.finance_budget_line), listOf("" to stringResource(R.string.finance_budget_line_none)) +
-                        b.lines.map { l -> l.id to l.name }, line.budgetLine, !busy) { chosenLine ->
+                        b.lines.map { l ->
+                            val left = b.planned(l.id) - FinanceMath.spentExcept(b, l.id, all, "")
+                            l.id to (if (left >= 0) stringResource(R.string.finance_line_left, l.name, Money.shown(left))
+                                else stringResource(R.string.finance_line_over, l.name, Money.shown(-left)))
+                        }, line.budgetLine, !busy) { chosenLine ->
                         lines = lines.mapIndexed { i, l -> if (i == index) l.copy(budgetLine = chosenLine) else l }
                     }
+                    // What the request would leave there (its lines on the same budget line counted together); more than
+                    // is left is said, never refused: whoever approves decides, and may cover it from other lines.
+                    val lineId = line.budgetLine.takeIf { it.isNotEmpty() && b.lines.any { l -> l.id == it } }
+                    val planned = lineId?.let { b.planned(it) } ?: b.total
+                    val here = lines.take(index + 1).filter { it.budget == b.id && (lineId == null || it.budgetLine == lineId) }
+                        .sumOf { Money.parse(it.amount) ?: 0L }
+                    val left = planned - FinanceMath.spentExcept(b, lineId, all, "") - here
+                    val what = lineId?.let { id -> b.lines.first { it.id == id }.name } ?: b.name
+                    StatusText(if (left >= 0) stringResource(R.string.finance_left_after, what, Money.shown(left))
+                        else stringResource(R.string.finance_request_over, what, Money.shown(-left)), isError = left < 0,
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 }
                 if (lines.size > 1 && !busy) {
                     TextButton(onClick = { lines = lines.filterIndexed { i, _ -> i != index } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
