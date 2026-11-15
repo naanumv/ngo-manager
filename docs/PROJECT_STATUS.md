@@ -1601,6 +1601,15 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-15 (owner: 61 activities recorded, the same file with a few more checked again showed every row
+       as new): importing activities leaves out rows of activities already recorded (same day, kind and short title,
+       case and spaces aside; without a title, the same place too; each recorded activity stands for one row), says
+       which rows ("rows 2 to 62"), names each new row, and does not check until the recorded activities have loaded.
+       After importing, the check is put away so the same rows cannot be imported twice. Empty rows are skipped.
+     BUILT 2026-11-15 (owner: "Sibghathulla Ahmed" in both imported accounts, "Sibqathulla Ahmed" in the register):
+       correcting a contact's name offers "Also use this name on their N payments" (on by default; not rejected or
+       cancelled ones). Only the name changes, so amounts and approvals stay and nothing waits again; the database
+       allows an entry's name to change alone only to its contact's name (correctingName). One history line.
      PLANNED, next build (owner, 2026-11-15, agreed as an improvement): notifications sent sturdily. Now the phone
        that saved something tells the helper (Push.tell) in the app's own background; the helper on Render may sleep
        and take about 45 seconds to wake, and if the app is closed or the phone locked meanwhile, the message can be
