@@ -930,6 +930,33 @@ describe("finance", () => {
     await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/contacts/k2`)));
   });
 
+  it("a contact's spelling is corrected on their approved entries, only the name and only to the contact's", async () => {
+    await setUp({ out: { on: true, from: 0, needed: 1 } });
+    const path = `organizations/${ORG}/finance/e1`;
+    const contact = `organizations/${ORG}/contacts/k1`;
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), contact), { name: "Sibghathulla Ahmed", ...stamp(member) });
+      await setDoc(doc(c.firestore(), path), entry(member, { contact: "k1", contactName: "Sibghathulla Ahmed", approvals: [treasurer.email], approvedBy: ["Treasurer"] }));
+    });
+    const correct = async (person, name, entryChange) => {
+      const db = as(person);
+      const b = writeBatch(db);
+      b.set(doc(db, contact), { name, ...stamp(person) });
+      b.update(doc(db, path), { ...entryChange, ...stamp(person) });
+      return b.commit();
+    };
+    // Not another name than the contact's, nothing else with it, and not by someone who does not record money.
+    await assertFails(correct(member, "Sibqathulla Ahmed", { contactName: "Someone else" }));
+    await assertFails(correct(member, "Sibqathulla Ahmed", { contactName: "Sibqathulla Ahmed", amount: 1 }));
+    await assertFails(correct(treasurer, "Sibqathulla Ahmed", { contactName: "Sibqathulla Ahmed" }));
+    await assertSucceeds(correct(member, "Sibqathulla Ahmed", { contactName: "Sibqathulla Ahmed" }));
+    // Still approved, approvals kept.
+    await env.withSecurityRulesDisabled(async (c) => {
+      const d = (await getDoc(doc(c.firestore(), path))).data();
+      if (d.status !== "approved" || d.approvals.length !== 1 || d.contactName !== "Sibqathulla Ahmed") throw new Error("changed more than the name");
+    });
+  });
+
   it("only those who may see finance read it, and only those who record add entries, in their own name", async () => {
     await setUp(null);
     await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/finance/e1`), entry(member)));

@@ -377,15 +377,32 @@ data class ActivityColumns(
 )
 
 /** One activity ready to import, from row [line]. */
+/** Row numbers said briefly, runs joined by [range] ("2 to 62"): "2 to 62, 70". */
+fun shownLines(lines: List<Int>, range: (Int, Int) -> String): String {
+    val runs = mutableListOf<IntRange>()
+    lines.distinct().sorted().forEach { n -> if (runs.isNotEmpty() && runs.last().last == n - 1) runs[runs.lastIndex] = runs.last().first..n else runs += n..n }
+    return runs.joinToString(", ") { if (it.first == it.last) "${it.first}" else range(it.first, it.last) }
+}
+
 data class ActivityRow(val line: Int, val activity: Activity)
 
-data class ActivityImportCheck(val ready: List<ActivityRow>, val problems: List<ImportProblem>, val unusedColumns: List<String>, val missingColumns: List<String>)
+/** [already]: rows of activities already recorded (see [ActivityImport.check]), left out so nothing is recorded twice. */
+data class ActivityImportCheck(
+    val ready: List<ActivityRow>,
+    val problems: List<ImportProblem>,
+    val unusedColumns: List<String>,
+    val missingColumns: List<String>,
+    val already: List<Int> = emptyList()
+)
 
 /**
  * Checks a table of activities before anything is saved, as member import does: dates, kinds and
  * involvement must be understood; members who took part must be found in the register by name (a
  * name that matches no member, or several, is listed); several partners, members or guests in one
  * cell are separated by ";" (or ","); the organisation's own questions are checked like the form.
+ *
+ * The same file can be imported again with a few rows added (owner, 2026-11-15: 61 activities recorded, a few more
+ * to add): a row of an activity already recorded is left out and said so, and only the new rows are imported.
  */
 object ActivityImport {
     /** The kinds and ways of taking part as written in English sheets (lower case), besides the app's own words. */
@@ -431,7 +448,9 @@ object ActivityImport {
          * Who a name is, as chosen when fixing a row: row -> name (lower case) -> member id, or ""
          * to leave that name out. Used for names that match no member or several.
          */
-        chosenMembers: Map<Int, Map<String, String>> = emptyMap()
+        chosenMembers: Map<Int, Map<String, String>> = emptyMap(),
+        /** The activities already recorded: a row of one of them is left out (see [sameActivity]). */
+        existing: List<Activity> = emptyList()
     ): ActivityImportCheck {
         val header = table.firstOrNull().orEmpty().map { it.trim() }
         fun at(names: Set<String>) = header.indexOfFirst { it.lowercase() in names }
@@ -447,14 +466,26 @@ object ActivityImport {
 
         val ready = mutableListOf<ActivityRow>()
         val problems = mutableListOf<ImportProblem>()
+        val already = mutableListOf<Int>()
+        // Each recorded activity stands for one row only, so two alike rows in the file and one recorded: one is new.
+        val unmatched = existing.toMutableList()
         table.drop(1).forEachIndexed { index, cells ->
             val line = index + 2
+            if (cells.all { it.isBlank() }) return@forEachIndexed
             fun cell(i: Int) = if (i < 0) "" else cells.getOrNull(i)?.trim().orEmpty()
             val rowProblems = mutableListOf<ImportProblem>()
             val date = MemberImport.date(cell(dateAt))
             if (date == null) rowProblems += ImportProblem(line, R.string.import_problem_date, listOf(header[dateAt], cell(dateAt)))
             val kindText = cell(kindAt)
             val kind = columns.kindWords[kindText.lowercase()] ?: settings.allKinds.firstOrNull { it.equals(kindText, ignoreCase = true) }
+            // Known before anything else is checked, so a recorded activity's row raises no problems of its own.
+            if (date != null && kind != null) {
+                unmatched.firstOrNull { sameActivity(it, date, kind, cell(titleAt), cell(placeAt)) }?.let { recorded ->
+                    unmatched.remove(recorded)
+                    already += line
+                    return@forEachIndexed
+                }
+            }
             if (kind == null) rowProblems += ImportProblem(line, R.string.import_problem_choice, listOf(header[kindAt], kindText))
             val involvementText = cell(involvementAt)
             val involvement = if (involvementText.isEmpty()) Activity.HELD else columns.involvementWords[involvementText.lowercase()]
@@ -488,6 +519,17 @@ object ActivityImport {
                 guests = split(cell(guestsAt)), series = cell(seriesAt), notes = cell(notesAt), values = answers
             ))
         }
-        return ActivityImportCheck(ready, problems, unused, emptyList())
+        return ActivityImportCheck(ready, problems, unused, emptyList(), already)
+    }
+
+    /**
+     * Whether [recorded] is the activity of a row: the same day, kind and short title (case and spaces aside); without
+     * a title, the same place too. Partners, members and notes may have been corrected in the app since, so they are
+     * not compared.
+     */
+    internal fun sameActivity(recorded: Activity, date: String, kind: String, title: String, place: String): Boolean {
+        fun simple(t: String) = t.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+        return recorded.date == date && recorded.kind == kind && simple(recorded.title) == simple(title) &&
+            (title.isNotBlank() || simple(recorded.place) == simple(place))
     }
 }

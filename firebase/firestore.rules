@@ -678,6 +678,15 @@ service cloud.firestore {
             && request.resource.data.notApprovedReason is string && request.resource.data.notApprovedReason.size() > 0
             && can(org, 'finance.approve');
         }
+        // A contact's spelling corrected on their entries too (owner, 2026-11-15): only the name changes, and only to the
+        // contact's name as it is after this change, so nothing else can be written this way and nothing waits again.
+        function correctingName() {
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['contactName', 'updatedBy', 'updatedAt'])
+            && !(resource.data.status in ['rejected', 'cancelled'])
+            && resource.data.get('contact', '') is string && resource.data.get('contact', '') != ''
+            && request.resource.data.contactName == getAfter(/databases/$(database)/documents/organizations/$(org)/contacts/$(resource.data.contact)).data.name
+            && can(org, 'finance.record');
+        }
         function linkingBudget() {
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lines', 'updatedBy', 'updatedAt'])
             && resource.data.type in ['out', 'refund']
@@ -693,7 +702,7 @@ service cloud.firestore {
         // (validEntry: an entry paying an approved request counts at once, within what was approved.)
         // Changing an entry sends it back for approval when the rule says so (validEntry), and keeps who recorded it.
         allow update: if stamped()
-          && (approving() || notApproving() || cancelling() || linkingBudget() || attachingReceipt()
+          && (approving() || notApproving() || cancelling() || linkingBudget() || attachingReceipt() || correctingName()
               || (request.resource.data.recordedBy == resource.data.recordedBy && !(resource.data.status in ['rejected', 'cancelled'])
                   && can(org, 'finance.record') && validEntry()));
         // Made by mistake: removed by those who record while it is not approved; an approved one only by

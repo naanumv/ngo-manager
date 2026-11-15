@@ -695,7 +695,11 @@ fun FinanceArea(
             // Removed (by this person or someone else): back to the list.
             if (c == null) LaunchedEffect(shown.id) { go(Place.Contacts) }
             else ContactEditPage(c, usesOf(c, all, requests), busy, notice,
-                onSave = { after -> run(R.string.finance_contact_saved, { source.saveContact(orgId, after, actor) }) { place = Place.Contacts } },
+                onSave = { after, alsoPayments ->
+                    val renameIn = if (alsoPayments) FinanceMath.namedOtherwise(all, c.id, after.name).map { it.id } else emptyList()
+                    run(R.string.finance_contact_saved, { source.saveContact(orgId, after, actor, renameIn, oldName = c.name) }) { place = Place.Contacts }
+                },
+                namedOtherwise = { name -> FinanceMath.namedOtherwise(all, c.id, name).size },
                 onRemove = { run(R.string.finance_contact_removed, { source.removeContact(orgId, c, actor) }) { returnTo = null; place = Place.Contacts } },
                 onCancel = { go(Place.Contacts) },
                 money = theirs.map { e -> e.id to entrySentence(e, s) }, moneySummary = moneySummary(theirs, s))

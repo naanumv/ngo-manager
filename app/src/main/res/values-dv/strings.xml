@@ -3520,4 +3520,17 @@
     <string name="report_presence_sorting">%1$s މި ބައިގައި ހިމެނޭނެ އެއްޗެހި ހިޔާރުކުރަމުން ގެންދަވަނީ.</string>
     <string name="report_presence_many">%1$s އާއި %2$s މި ބައިގައި މަސައްކަތްކުރަމުން ގެންދަވަނީ.</string>
     <string name="finance_decide_heading">ތިޔަ ނިންމުން</string>
+    <string name="import_lines_range">%1$d އިން %2$d އަށް</string>
+    <string name="activity_import_loading">ކުރިން ރެކޯޑުކުރެވިފައިވާ ހަރަކާތްތައް ހޯދަނީ، އެއްޗެއް ދެފަހަރު ނުވަދެވޭތޯ.</string>
+    <string name="activity_import_new_row">އައު، ރޯ %1$d: %2$s</string>
+    <plurals name="activity_import_already">
+        <item quantity="one">%1$d ހަރަކާތެއް ކުރިން ރެކޯޑުކުރެވިފައިވާތީ ދޫކޮށްލެވުނު: ރޯ %2$s.</item>
+        <item quantity="other">%1$d ހަރަކާތް ކުރިން ރެކޯޑުކުރެވިފައިވާތީ ދޫކޮށްލެވުނު: ރޯ %2$s.</item>
+    </plurals>
+    <string name="finance_contact_rename_payments_help">ނަމުގެ އިމްލާ ރަނގަޅުކުރުމަށް: ބަދަލުވާނީ ނަން އެކަނި. އަދަދުތަކާއި ތަސްދީޤުތައް ހުންނާނީ އެގޮތަށް، އަދި އެއްވެސް އެއްޗެއް އަލުން ތަސްދީޤަށް ނުދާނެ.</string>
+    <string name="history_finance_contact_renamed">%1$s، %2$s ގެ ނަން %3$s އަށް ރަނގަޅުކުރި، %4$s ފައިސާގެ ރެކޯޑުގައިވެސް.</string>
+    <plurals name="finance_contact_rename_payments">
+        <item quantity="one">މި ނަން އެމީހުންގެ %d ފައިސާގެ ރެކޯޑުގައިވެސް ބޭނުންކުރޭ</item>
+        <item quantity="other">މި ނަން އެމީހުންގެ %d ފައިސާގެ ރެކޯޑުގައިވެސް ބޭނުންކުރޭ</item>
+    </plurals>
 </resources>

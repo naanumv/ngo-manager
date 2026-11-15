@@ -26,6 +26,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.data.Activity
+import mv.mns.ngo.data.shownLines
 import mv.mns.ngo.data.ActivityColumns
 import mv.mns.ngo.data.ActivityImport
 import mv.mns.ngo.data.ActivityImportCheck
@@ -62,7 +63,9 @@ fun ActivityImportScreen(
     onImport: (List<ActivityRow>) -> Unit,
     onBack: () -> Unit,
     /** The member form, so a member offered when fixing shows what the members list shows. */
-    memberForm: mv.mns.ngo.data.MemberForm? = null
+    memberForm: mv.mns.ngo.data.MemberForm? = null,
+    /** The activities already recorded (their rows are left out); null while they load, and checking waits. */
+    existing: List<Activity>? = emptyList()
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -101,13 +104,16 @@ fun ActivityImportScreen(
     fun runCheck(t: List<List<String>>, fixed: Int? = null) {
         table = t
         status = null
-        val found = ActivityImport.check(settings, t, members, columns, chosenMembers = chosenMembers)
+        val found = ActivityImport.check(settings, t, members, columns, chosenMembers = chosenMembers, existing = existing.orEmpty())
         check = found
         if (fixed != null) {
             val lines = found.problems.map { it.line }.distinct().sorted()
             focusLine = lines.firstOrNull { it > fixed } ?: lines.firstOrNull()
         }
     }
+
+    // Once imported, the check is put away, so the same rows cannot be imported twice; checking again finds them recorded.
+    LaunchedEffect(result) { if (result != null && result.problem == null) check = null }
 
     val shownTable = table
     val fixLine = fixing
@@ -218,9 +224,10 @@ fun ActivityImportScreen(
         status?.let { StatusText(stringResource(it), isError = it == R.string.import_file_unreadable, Modifier.padding(horizontal = 4.dp)) }
         Button(
             onClick = { chosenMembers = emptyMap(); focusLine = null; runCheck(fileTable ?: Table.parse(pasted)) },
-            enabled = !busy && (fileTable != null || pasted.isNotBlank()),
+            enabled = !busy && existing != null && (fileTable != null || pasted.isNotBlank()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) { Text(stringResource(R.string.import_check)) }
+        if (existing == null) StatusText(stringResource(R.string.activity_import_loading), isError = false)
 
         check?.let { found ->
             SectionTitle(stringResource(R.string.import_check_heading))
@@ -233,6 +240,16 @@ fun ActivityImportScreen(
                     else stringResource(R.string.import_update_some, pluralStringResource(R.plurals.activity_import_ready, found.ready.size, found.ready.size), rowsWithProblems),
                     isError = found.ready.isEmpty()
                 )
+            }
+            if (found.already.isNotEmpty()) {
+                val range = stringResource(R.string.import_lines_range)
+                StatusText(pluralStringResource(R.plurals.activity_import_already, found.already.size, found.already.size,
+                    shownLines(found.already) { a, b -> String.format(range, a, b) }), isError = false)
+                // Adding a few to a file imported before: the new ones named, so the person knows exactly what goes in.
+                found.ready.forEach { row ->
+                    Paragraph(stringResource(R.string.activity_import_new_row, row.line,
+                        listOf(mv.mns.ngo.ui.Dates.shown(row.activity.date), kindName(row.activity.kind), row.activity.title).filter { it.isNotBlank() }.joinToString(", ")))
+                }
             }
             ColumnMatches(found.unusedColumns, missingColumns(table), !busy, ::matchColumn)
             ProblemRows(found.problems, onFix = { fixing = it }, focusLine = focusLine)

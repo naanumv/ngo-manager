@@ -78,7 +78,7 @@ class ProfileSectionsTest {
     fun aContactsPageSaysTheirTotalsFirst_andEachEntryWhenOpened() {
         compose.setContent {
             NgoTheme {
-                ContactEditPage(ali, theirs.size, busy = false, notice = null, onSave = {}, onRemove = {}, onCancel = {},
+                ContactEditPage(ali, theirs.size, busy = false, notice = null, onSave = { _, _ -> }, onRemove = {}, onCancel = {},
                     money = theirs.filter { it.status == FinanceEntry.APPROVED }.map { it.id to entrySentence(it, settings) },
                     moneySummary = moneySummary(theirs, settings))
             }
@@ -98,7 +98,7 @@ class ProfileSectionsTest {
         val paidOnly = theirs.filter { it.type == FinanceEntry.OUT && it.status == FinanceEntry.APPROVED }
         compose.setContent {
             NgoTheme {
-                ContactEditPage(ali, paidOnly.size, busy = false, notice = null, onSave = {}, onRemove = {}, onCancel = {},
+                ContactEditPage(ali, paidOnly.size, busy = false, notice = null, onSave = { _, _ -> }, onRemove = {}, onCancel = {},
                     money = paidOnly.map { it.id to entrySentence(it, settings) }, moneySummary = moneySummary(paidOnly, settings))
             }
         }

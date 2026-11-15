@@ -3521,4 +3521,17 @@
     <string name="report_presence_sorting">%1$s is choosing what goes in this section.</string>
     <string name="report_presence_many">%1$s and %2$s are working on this section.</string>
     <string name="finance_decide_heading">Your decision</string>
+    <string name="import_lines_range">%1$d to %2$d</string>
+    <string name="activity_import_loading">Getting the activities already recorded, so they are not imported twice.</string>
+    <string name="activity_import_new_row">New, row %1$d: %2$s</string>
+    <plurals name="activity_import_already">
+        <item quantity="one">%1$d activity is already recorded, so it is left out: row %2$s.</item>
+        <item quantity="other">%1$d activities are already recorded, so they are left out: rows %2$s.</item>
+    </plurals>
+    <string name="finance_contact_rename_payments_help">For correcting a spelling: only the name changes. Amounts and approvals stay as they are, and nothing waits for approval again.</string>
+    <string name="history_finance_contact_renamed">%1$s corrected the name %2$s to %3$s, also on %4$s payments.</string>
+    <plurals name="finance_contact_rename_payments">
+        <item quantity="one">Also use this name on their %d payment</item>
+        <item quantity="other">Also use this name on their %d payments</item>
+    </plurals>
 </resources>

@@ -524,6 +524,13 @@ object FinanceMath {
     fun statusFor(settings: FinanceSettings, entry: FinanceEntry, request: MoneyRequest? = null): String =
         if (settings.ruleFor(entry.type).needs(entry.amount) && !coveredBy(request, entry)) FinanceEntry.WAITING else FinanceEntry.APPROVED
 
+    /**
+     * [contactId]'s entries not written with [name] (a spelling corrected on the contact), to correct with it; not those
+     * rejected or cancelled, which are never changed again.
+     */
+    fun namedOtherwise(entries: List<FinanceEntry>, contactId: String, name: String): List<FinanceEntry> =
+        entries.filter { it.contact == contactId && it.contactName.trim() != name.trim() && it.status !in listOf(FinanceEntry.REJECTED, FinanceEntry.CANCELLED) }
+
     /** Whether [email] may approve [entry] now. */
     fun mayApprove(settings: FinanceSettings, entry: FinanceEntry, email: String): Boolean =
         entry.status == FinanceEntry.WAITING && email !in entry.approvals && !(settings.notOwn && entry.recordedBy == email)
@@ -1131,13 +1138,26 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
-    /** Changes a contact's name, detail or place (entries keep the name they were recorded with). */
-    suspend fun saveContact(orgId: String, contact: Contact, actor: Actor): ActionResult = attempt(orgId, actor) {
-        contacts(orgId).document(contact.id).set(mapOf("name" to contact.name.trim(), "detail" to contact.detail.trim(),
-            "place" to contact.place.trim(), "member" to contact.member, "importId" to contact.importId, "wellWisher" to contact.wellWisher,
-            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
-        ActionResult.Done
-    }
+    /**
+     * Changes a contact's name, detail or place. Entries keep the name they were recorded with, unless [renameIn] names
+     * some (a spelling corrected, owner, 2026-11-15: "Sibghathulla" for "Sibqathulla" in both imported accounts): only
+     * their name changes, to the contact's, so amounts and approvals stay and nothing waits again (the database allows
+     * exactly that). The contact first, then the entries; if that stops halfway, saving again offers those left.
+     */
+    suspend fun saveContact(orgId: String, contact: Contact, actor: Actor, renameIn: List<String> = emptyList(), oldName: String = ""): ActionResult =
+        attempt(orgId, actor) {
+            val name = contact.name.trim()
+            contacts(orgId).document(contact.id).set(mapOf("name" to name, "detail" to contact.detail.trim(),
+                "place" to contact.place.trim(), "member" to contact.member, "importId" to contact.importId, "wellWisher" to contact.wellWisher,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+            if (renameIn.isNotEmpty()) {
+                renameIn.chunked(200).forEach { chunk ->
+                    db.batch().apply { chunk.forEach { id -> update(entries(orgId).document(id), mapOf("contactName" to name) + stamp(actor)) } }.commit().await()
+                }
+                history(orgId).set(historyEntry(actor, "member", "finance.contact_renamed", name, listOf(oldName.trim(), renameIn.size.toString()))).await()
+            }
+            ActionResult.Done
+        }
 
     /** Saves the finance set-up, said in the history. */
     /**

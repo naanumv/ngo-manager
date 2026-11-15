@@ -171,13 +171,18 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
  * recorded with. "Remove, added by mistake" only while no entry or request names them.
  */
 @Composable
-internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notice?, onSave: (Contact) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit,
-                             money: List<Pair<String, String>> = emptyList(), moneySummary: String? = null) {
+internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notice?, onSave: (Contact, Boolean) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit,
+                             money: List<Pair<String, String>> = emptyList(), moneySummary: String? = null,
+                             /** How many of their payments a name would correct (written otherwise, see [FinanceMath.namedOtherwise]). */
+                             namedOtherwise: (String) -> Int = { 0 }) {
     var name by rememberSaveable(c.id) { mutableStateOf(c.name) }
     var detail by rememberSaveable(c.id) { mutableStateOf(c.detail) }
     var place by rememberSaveable(c.id) { mutableStateOf(c.place) }
     var wellWisher by rememberSaveable(c.id) { mutableStateOf(c.wellWisher) }
     var confirming by rememberSaveable(c.id) { mutableStateOf(false) }
+    // On by default: a name is corrected to be right everywhere.
+    var alsoPayments by rememberSaveable(c.id) { mutableStateOf(true) }
+    val toCorrect = if (name.isBlank()) 0 else namedOtherwise(name)
     Page(top = { FinanceHeading(c.name) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
@@ -205,7 +210,12 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
         Section {
             mv.mns.ngo.ui.CheckRow(stringResource(R.string.finance_contact_well_wisher), stringResource(R.string.finance_contact_well_wisher_help), wellWisher, !busy) { wellWisher = it }
         }
-        Button(onClick = { onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim(), wellWisher = wellWisher)) },
+        // Their payments written with another spelling (also when the contact was corrected before and they were not).
+        if (toCorrect > 0) Section {
+            mv.mns.ngo.ui.CheckRow(pluralStringResource(R.plurals.finance_contact_rename_payments, toCorrect, toCorrect),
+                stringResource(R.string.finance_contact_rename_payments_help), alsoPayments, !busy) { alsoPayments = it }
+        }
+        Button(onClick = { onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim(), wellWisher = wellWisher), alsoPayments && toCorrect > 0) },
             enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
         Text(pluralStringResource(R.plurals.finance_contact_uses, uses, uses), modifier = Modifier.padding(horizontal = 4.dp))
         if (uses == 0) {
