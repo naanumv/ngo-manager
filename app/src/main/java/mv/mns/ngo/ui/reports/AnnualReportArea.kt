@@ -60,6 +60,7 @@ import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
@@ -86,7 +87,9 @@ private sealed interface Place {
 }
 
 @Composable
-fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, source: AnnualReportSource = AnnualReportSource()) {
+fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, source: AnnualReportSource = AnnualReportSource(),
+                     /** This person's name, as others see it while they work on a section. */
+                     myName: String = actor.email) {
     val orgId = membership.orgId
     val canEdit = membership.can(Permission.EditReports.id)
     var reports by remember { mutableStateOf<List<AnnualReport>?>(null) }
@@ -98,6 +101,9 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
     var notice by remember { mutableStateOf<Notice?>(null) }
     // Words typed on a section and not saved yet, kept while choosing what goes in (by "year/section").
     var drafts by remember { mutableStateOf(mapOf<String, String>()) }
+    // The section's words as they were when this person started writing (by "year/section"): a save is made only
+    // if nobody saved the section since, and words saved meanwhile are shown, never written over (owner, 2026-11-15).
+    var bases by remember { mutableStateOf(mapOf<String, String>()) }
     var backFromChoose by remember { mutableStateOf(false) }
     // What sections read from other modules (meetings, members...), once per year and section.
     val reads = remember { androidx.compose.runtime.mutableStateMapOf<String, SectionRead>() }
@@ -106,6 +112,34 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
     LaunchedEffect(orgId) { source.watchFormat(orgId).collect { a -> a.getOrNull().let { format = it } } }
     // What the app fills sections from: read only by those who may see it, and only here.
     val fill = rememberFillData(membership)
+    // Who is writing or sorting which section of the report open, live; and this person saying so while they do.
+    val openYear = when (val p = place) { is Place.Report -> p.year; is Place.Section -> p.year; is Place.Choose -> p.year; else -> null }
+    var presence by remember { mutableStateOf<List<mv.mns.ngo.data.ReportPresence>>(emptyList()) }
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(orgId, openYear) {
+        presence = emptyList()
+        if (openYear != null) source.watchPresence(orgId, openYear).collect { a -> a.getOrNull()?.let { presence = it } }
+    }
+    // Someone whose phone closed without leaving drops off after a while, so the clock is read again now and then.
+    LaunchedEffect(openYear) { while (openYear != null) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(30_000) } }
+    val working = when (val p = place) {
+        is Place.Section -> if (canEdit) Triple(p.year, p.id, mv.mns.ngo.data.ReportPresence.WRITING) else null
+        is Place.Choose -> Triple(p.year, p.id, mv.mns.ngo.data.ReportPresence.SORTING)
+        else -> null
+    }
+    LaunchedEffect(working) {
+        working?.let { (year, section, doing) ->
+            while (true) {
+                source.here(orgId, year, section, doing, myName, actor)
+                kotlinx.coroutines.delay(mv.mns.ngo.data.ReportPresence.EVERY)
+            }
+        }
+    }
+    // Leaving the section says so at once; a phone closed while in one drops off when it goes stale.
+    val leftYear = remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(working?.first) { working?.first?.let { leftYear.value = it } }
+    LaunchedEffect(working == null) { if (working == null) leftYear.value?.let { source.gone(orgId, it, actor) } }
+    fun othersOn(section: String) = mv.mns.ngo.data.ReportPresence.others(presence, section, actor.email, now)
 
     fun go(to: Place) { notice = null; place = to }
     fun run(done: Int, action: suspend () -> ActionResult, then: () -> Unit) {
@@ -150,6 +184,7 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             if (r == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
             BackHandler { go(Place.Years) }
             ReportPage(r, canEdit, notice, returnTo,
+                busyWith = { id -> othersOn(id) },
                 onSection = { id -> returnTo = id; go(Place.Section(r.year, id)) },
                 onRead = { returnTo = "read"; go(Place.Read(r.year)) },
                 onFormat = if (canEdit) ({ returnTo = "format"; go(Place.Format(r.year)) }) else null,
@@ -160,7 +195,9 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val s = r?.sections?.firstOrNull { it.id == shown.id }
             if (r == null || s == null) { LaunchedEffect(Unit) { go(Place.Years) }; return }
             val draftKey = "${r.year}/${s.id}"
-            fun leave() { drafts = drafts - draftKey; go(Place.Report(r.year)) }
+            if (draftKey !in bases) bases = bases + (draftKey to r.text(s.id))
+            val base = bases[draftKey] ?: r.text(s.id)
+            fun leave() { drafts = drafts - draftKey; bases = bases - draftKey; go(Place.Report(r.year)) }
             BackHandler(enabled = !busy) { leave() }
             val inYear = fill.activities?.filter { it.date.startsWith(r.year) }
             val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)
@@ -174,52 +211,59 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                 onChoose = { backFromChoose = false; go(Place.Choose(r.year, s.id)) },
                 lastFilled = r.choices(s.id).filled,
                 onSave = { text, done, block -> run(R.string.access_saved, {
-                    val saved = source.saveSection(orgId, r.year, s, text, done, actor)
+                    val saved = source.saveSection(orgId, r.year, s, base, text, done, actor)
                     // The part the app filled, kept with the choices so filling again replaces only it.
                     if (saved is ActionResult.Problem || block == null || block == r.choices(s.id).filled) saved
-                    else source.saveChoices(orgId, r.year, s.id, r.choices(s.id).copy(filled = block), actor)
-                }) { drafts = drafts - draftKey; place = Place.Report(r.year) } },
-                onBack = { leave() })
+                    else source.saveChoices(orgId, r.year, s.id, r.choices(s.id), r.choices(s.id).copy(filled = block), actor)
+                }) { drafts = drafts - draftKey; bases = bases - draftKey; place = Place.Report(r.year) } },
+                onBack = { leave() },
+                others = othersOn(s.id),
+                // Saved by someone else since this person started: their words, to be joined with these.
+                theirs = r.text(s.id).takeIf { it != base },
+                onJoined = { bases = bases + (draftKey to r.text(s.id)) })
         }
         is Place.Choose -> {
             val r = list.firstOrNull { it.year == shown.year }
             val s = r?.sections?.firstOrNull { it.id == shown.id }
             if (r == null || s == null || !canEdit) { LaunchedEffect(Unit) { go(Place.Years) }; return }
             val back = { backFromChoose = true; go(Place.Section(r.year, s.id)) }
-            val save: suspend (mv.mns.ngo.data.SectionChoices) -> ActionResult = { c -> source.saveChoices(orgId, r.year, s.id, c, actor) }
-            when (s.kind) {
-                ReportKind.ACTIVITIES -> {
-                    val all = fill.activities
-                    if (all == null) ChooseLoading(false, back)
-                    else {
-                        // Last year's categories, offered to start with (most organisations keep theirs from year to year).
-                        val lastYear = list.firstOrNull { it.year == (r.year.toInt() - 1).toString() }?.let { old ->
-                            old.sections.filter { it.kind == ReportKind.ACTIVITIES }.flatMap { old.choices(it.id).categories }.map { it.name }.distinct()
-                        }.orEmpty()
-                        ChooseActivities(r.year, r.choices(s.id), all.filter { it.date.startsWith(r.year) }, lastYear, save, onBack = back)
+            val save: ChoiceSave = { base, c -> source.saveChoices(orgId, r.year, s.id, base, c, actor) }
+            // Who else is working on this section, said at the top of its sorting pages.
+            androidx.compose.runtime.CompositionLocalProvider(LocalOthersAtWork provides presenceWords(othersOn(s.id))) {
+                when (s.kind) {
+                    ReportKind.ACTIVITIES -> {
+                        val all = fill.activities
+                        if (all == null) ChooseLoading(false, back)
+                        else {
+                            // Last year's categories, offered to start with (most organisations keep theirs from year to year).
+                            val lastYear = list.firstOrNull { it.year == (r.year.toInt() - 1).toString() }?.let { old ->
+                                old.sections.filter { it.kind == ReportKind.ACTIVITIES }.flatMap { old.choices(it.id).categories }.map { it.name }.distinct()
+                            }.orEmpty()
+                            ChooseActivities(r.year, r.choices(s.id), all.filter { it.date.startsWith(r.year) }, lastYear, save, onBack = back)
+                        }
                     }
-                }
-                ReportKind.MEETINGS, ReportKind.MEMBERS -> {
-                    val context = LocalContext.current
-                    when (val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)) {
-                        is SectionRead.Meetings -> ChooseMeetings(r.choices(s.id), reportMeetings(context, read.years), save, onBack = back)
-                        is SectionRead.Members -> ChooseMembers(r.year, r.choices(s.id), read.changes, save, onBack = back)
-                        else -> ChooseLoading(read == SectionRead.Failed, back)
+                    ReportKind.MEETINGS, ReportKind.MEMBERS -> {
+                        val context = LocalContext.current
+                        when (val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)) {
+                            is SectionRead.Meetings -> ChooseMeetings(r.choices(s.id), reportMeetings(context, read.years), save, onBack = back)
+                            is SectionRead.Members -> ChooseMembers(r.year, r.choices(s.id), read.changes, save, onBack = back)
+                            else -> ChooseLoading(read == SectionRead.Failed, back)
+                        }
                     }
-                }
-                ReportKind.FINANCE -> {
-                    val entries = fill.entries
-                    val settings = fill.settings
-                    if (entries == null || settings == null) ChooseLoading(false, back)
-                    else {
-                        // Each kind of money received in the year and how many gave, across currencies.
-                        val income = mv.mns.ngo.data.YearStatements.of(r.year, settings.accounts, entries, fill.budgets.orEmpty()).flatMap { it.income }
-                            .groupBy { it.title }.map { (kind, groups) -> kind to groups.sumOf { it.rows.size } }
-                        ChooseFinance(r.choices(s.id), income, save, onBack = back)
+                    ReportKind.FINANCE -> {
+                        val entries = fill.entries
+                        val settings = fill.settings
+                        if (entries == null || settings == null) ChooseLoading(false, back)
+                        else {
+                            // Each kind of money received in the year and how many gave, across currencies.
+                            val income = mv.mns.ngo.data.YearStatements.of(r.year, settings.accounts, entries, fill.budgets.orEmpty()).flatMap { it.income }
+                                .groupBy { it.title }.map { (kind, groups) -> kind to groups.sumOf { it.rows.size } }
+                            ChooseFinance(r.choices(s.id), income, save, onBack = back)
+                        }
                     }
+                    ReportKind.PLANS -> ChoosePlans(r.choices(s.id), save, onBack = back)
+                    else -> LaunchedEffect(Unit) { back() }
                 }
-                ReportKind.PLANS -> ChoosePlans(r.choices(s.id), save, onBack = back)
-                else -> LaunchedEffect(Unit) { back() }
             }
         }
         is Place.Read -> {
@@ -338,6 +382,8 @@ private fun YearsPage(list: List<AnnualReport>, canEdit: Boolean, busy: Boolean,
 /** One year's report: its sections in order, each with how far it is, and reading the whole. */
 @Composable
 private fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, returnTo: String?,
+                       /** Who else is working on a section now. */
+                       busyWith: (String) -> List<mv.mns.ngo.data.ReportPresence>,
                        onSection: (String) -> Unit, onRead: () -> Unit, onFormat: (() -> Unit)?, onBack: () -> Unit) {
     val open = stringResource(R.string.org_open)
     val notYet = stringResource(R.string.reports_not_written)
@@ -354,8 +400,8 @@ private fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retur
                 text.isBlank() -> notYet
                 else -> stringResource(R.string.reports_in_progress)
             }
-            add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", listOf(state, text.take(160).replace('\n', ' ')).filter { it.isNotBlank() }.joinToString(". "),
-                open) { onSection(s.id) })
+            add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", listOfNotNull(state, presenceWords(busyWith(s.id)), text.take(160).replace('\n', ' '))
+                .filter { it.isNotBlank() }.joinToString(". "), open) { onSection(s.id) })
         }
         onFormat?.let { add(ClassicRow.Action("format", stringResource(R.string.reports_this_format), onClick = it)) }
         add(ClassicRow.Action("back", stringResource(R.string.reports_back), onClick = onBack))
@@ -377,8 +423,16 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
                         /** Something to put right before filling (a position held by someone not in the register). */
                         warning: String? = null,
                         /** The part the app filled last time ([mv.mns.ngo.data.SectionChoices.filled]). */
-                        lastFilled: String = "") {
+                        lastFilled: String = "",
+                        /** Who else is writing or sorting this section now. */
+                        others: List<mv.mns.ngo.data.ReportPresence> = emptyList(),
+                        /** The section's words saved by someone else since this person started; null when none. */
+                        theirs: String? = null,
+                        /** This person has put the words saved meanwhile together with theirs (or took them). */
+                        onJoined: () -> Unit = {}) {
     var text by rememberSaveable(s.id) { mutableStateOf(draft ?: r.text(s.id)) }
+    // Nothing typed here yet: words someone else saved meanwhile are simply taken, nothing to join.
+    LaunchedEffect(theirs) { if (theirs != null && draft == null) { text = theirs; onJoined() } }
     var done by rememberSaveable(s.id) { mutableStateOf(s.id in r.done) }
     var filledNow by remember(s.id) { mutableStateOf(false) }
     var replacing by remember(s.id) { mutableStateOf(false) }
@@ -393,6 +447,24 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
             notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
+        }
+        presenceWords(others)?.let { StatusText(it, isError = false, paragraph) }
+        // Saved by someone else while this person was writing: their words shown; these kept in the box, never lost.
+        if (canEdit && theirs != null && draft != null) {
+            StatusText(stringResource(R.string.report_section_changed_meanwhile), isError = true, paragraph)
+            SectionTitle(stringResource(R.string.report_their_words))
+            Section {
+                Column(Modifier.padding(16.dp)) {
+                    theirs.lines().filter { it.isNotBlank() }.ifEmpty { listOf(stringResource(R.string.reports_not_written)) }
+                        .forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                }
+            }
+            OutlinedButton(onClick = { change(theirs); onJoined() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.report_use_their_words))
+            }
+            OutlinedButton(onClick = onJoined, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.report_joined_words))
+            }
         }
         Text(stringResource(R.string.reports_kind_is, reportKindName(s.kind)), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         if (s.help.isNotBlank()) Text(stringResource(R.string.reports_help_is, s.help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
@@ -456,7 +528,9 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
                 }
             }
             Section { CheckRow(stringResource(R.string.reports_done_check), stringResource(R.string.reports_done_help), done, !busy) { done = it } }
-            Button(onClick = { onSave(text.trim(), done, block.takeIf { it.isNotBlank() && text.contains(it) }) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            // Held back while words saved meanwhile wait to be joined, so they are never written over.
+            Button(onClick = { onSave(text.trim(), done, block.takeIf { it.isNotBlank() && text.contains(it) }) }, enabled = !busy && theirs == null,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.reports_save))
             }
         }
@@ -1068,5 +1142,21 @@ private fun planLines(plans: List<Budget>, currency: String, byProgramme: Boolea
             list.forEach { b -> add((listOf(b.name) + (0..3).map { money(quarter(b, it)) } + money(b.total)).joinToString(" | ")) }
         }
         add((listOf(head[5]) + (0..3).map { q -> money(plans.sumOf { quarter(it, q) }) } + money(plans.sumOf { it.total })).joinToString(" | "))
+    }
+}
+
+/**
+ * "Ali is writing this section.", "Ali is choosing what goes in this section.", or "Ali and Mariyam are working on
+ * this section."; null when nobody else is (owner, 2026-11-15: so two people do not unknowingly do the same work).
+ */
+@Composable
+internal fun presenceWords(others: List<mv.mns.ngo.data.ReportPresence>): String? {
+    if (others.isEmpty()) return null
+    val one = others.singleOrNull()
+    return when {
+        one?.doing == mv.mns.ngo.data.ReportPresence.WRITING -> stringResource(R.string.report_presence_writing, one.name)
+        one != null -> stringResource(R.string.report_presence_sorting, one.name)
+        else -> stringResource(R.string.report_presence_many, others.dropLast(1).joinToString(", ") { it.name },
+            others.last().name)
     }
 }

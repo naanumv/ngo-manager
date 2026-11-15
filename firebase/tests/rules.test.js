@@ -1277,6 +1277,23 @@ describe("phones for notifications", () => {
   });
 });
 
+describe("annual report: who is working where", () => {
+  it("each says only for themselves that they are writing or sorting a section; those who see reports see it", async () => {
+    await env.withSecurityRulesDisabled(async (c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["reports.view", "reports.edit"] }));
+    const here = (extra = {}) => ({ name: "Treasurer", section: "s1", doing: "writing", at: serverTimestamp(), ...extra });
+    const path = `organizations/${ORG}/annualReports/2026/presence`;
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/${treasurer.email}`), here()));
+    await assertSucceeds(getDoc(doc(as(owner), `${path}/${treasurer.email}`)));
+    // Not in another's name, not anything else, and not by someone who does not make reports.
+    await assertFails(setDoc(doc(as(treasurer), `${path}/${owner.email}`), here()));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/${treasurer.email}`), here({ doing: "reading" })));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/${treasurer.email}`), here({ text: "x" })));
+    await assertFails(setDoc(doc(as(member), `${path}/${member.email}`), here()));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), `${path}/${treasurer.email}`)));
+  });
+});
+
 describe("finance papers", () => {
   const paper = (person, extra = {}) => ({ kind: "bill", type: "application/pdf", name: "bill.pdf", size: 1000, pieces: 1, entry: "e1",
     request: "", requestBy: "", addedByName: "Someone", addedOn: "2026-11-14", ...stamp(person), ...extra });

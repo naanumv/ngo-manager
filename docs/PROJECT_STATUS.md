@@ -1601,6 +1601,21 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-15 (owner: two people on the annual report must never feel their work was wasted; show who is
+       writing, not each letter; sorting by two at once, same or different categories):
+       - A section's words are saved only if nobody saved that section since this person started (a transaction
+         comparing the words they started from). Otherwise nothing is overwritten: "Someone saved this section while
+         you were writing", their saved words shown, this person's words kept, and two ways on: "Use their words
+         instead of mine", or put them together and "I have put them together in mine", then save. If this person
+         had not typed anything yet, the newer words simply appear.
+       - Sorting ("Choose what goes in"): each save puts only what this person changed on top of what is saved now
+         (SectionChoices.merge, in a transaction): different activities under one category, different categories,
+         new, renamed, moved or removed categories, left-out items, all kept. The same activity moved by two: the
+         later move stands, and both see it live. An activity put under a category another took away is unsorted.
+       - Who is working where: annualReports/{year}/presence/{email} (name, section, writing or sorting, when),
+         said on opening a section's words or sorting and every minute after, removed on leaving; not said for two
+         minutes is taken as gone. The report's section list says "Ali is writing this", and the section and its
+         sorting pages say it live at the top. Database rules: each says it only for themselves, only these fields.
      BUILT 2026-11-14 (owner: bills and quotations "professionally and officially"): a payment or request keeps
        several papers (data/FinanceDocuments.kt, ui/finance/Papers.kt): Bill or invoice, Transfer slip, Quotation,
        Other; a photo (shrunk, as receipts) or a PDF kept whole in pieces under 1 MB (at most 5 MB). Seen on the

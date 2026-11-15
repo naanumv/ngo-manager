@@ -9,6 +9,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
+import mv.mns.ngo.R
 import java.util.UUID
 
 /*
@@ -197,6 +198,53 @@ data class SectionChoices(
         /** A joined sentence's lasting key: its category and the group the report writes it from. */
         fun sentenceKey(categoryId: String, groupKey: String) = "$categoryId|$groupKey"
 
+        /**
+         * Several people sorting one section at once (owner, 2026-11-15: "they both are trying to choose different
+         * items for the same category, or add to different categories"): [mine] is what this person changed from
+         * [base], the choices as their phone had them; [theirs] is what is saved now, with what others changed
+         * meanwhile. Only what this person changed is put on top of [theirs], so nobody's sorting is lost. Where
+         * both changed the very same thing (one activity moved to two categories), this later change stands, and
+         * both see it, as the page is live.
+         */
+        fun merge(base: SectionChoices, mine: SectionChoices, theirs: SectionChoices): SectionChoices {
+            fun <V> map(b: Map<String, V>, m: Map<String, V>, t: Map<String, V>): Map<String, V> {
+                val out = t.toMutableMap()
+                (b.keys + m.keys).forEach { k ->
+                    when {
+                        k !in m -> if (k in b) out.remove(k)
+                        m[k] != b[k] -> out[k] = m.getValue(k)
+                    }
+                }
+                return out
+            }
+            fun <V> one(b: V, m: V, t: V): V = if (m != b) m else t
+            // Categories: those this person added, renamed or took away; the order this person gave, with any
+            // category another added meanwhile kept at the end.
+            val baseIds = base.categories.map { it.id }.toSet()
+            val mineIds = mine.categories.map { it.id }.toSet()
+            val removed = baseIds - mineIds
+            val renamed = mine.categories.filter { c -> base.categories.any { it.id == c.id && it.name != c.name } }.associateBy { it.id }
+            val kept = theirs.categories.filter { it.id !in removed }.map { renamed[it.id] ?: it }
+            val added = mine.categories.filter { it.id !in baseIds && kept.none { k -> k.id == it.id } }
+            val all = kept + added
+            val orderChanged = mine.categories.map { it.id } != base.categories.map { it.id }.filter { it in mineIds } + mine.categories.map { it.id }.filter { it !in baseIds }
+            val categories = if (!orderChanged) all
+                else mine.categories.mapNotNull { c -> all.firstOrNull { it.id == c.id } } + all.filter { it.id !in mineIds }
+            return SectionChoices(
+                categories = categories,
+                // An activity another put under a category this person took away is not sorted any more, as on one phone.
+                placed = map(base.placed, mine.placed, theirs.placed).filterValues { it !in removed },
+                together = one(base.together, mine.together, theirs.together),
+                leftOut = theirs.leftOut + (mine.leftOut - base.leftOut) - (base.leftOut - mine.leftOut),
+                incomeAs = map(base.incomeAs, mine.incomeAs, theirs.incomeAs),
+                groupBy = one(base.groupBy, mine.groupBy, theirs.groupBy),
+                categoryTogether = map(base.categoryTogether, mine.categoryTogether, theirs.categoryTogether),
+                sentences = map(base.sentences, mine.sentences, theirs.sentences),
+                basedOn = map(base.basedOn, mine.basedOn, theirs.basedOn),
+                filled = one(base.filled, mine.filled, theirs.filled)
+            )
+        }
+
         fun write(c: SectionChoices): Map<String, Any> = mapOf(
             "categories" to c.categories.map { mapOf("id" to it.id, "name" to it.name) },
             "placed" to c.placed, "together" to c.together, "leftOut" to c.leftOut.sorted(), "incomeAs" to c.incomeAs, "groupBy" to c.groupBy,
@@ -290,6 +338,7 @@ object ActivitySort {
 class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
     private fun formatDoc(orgId: String) = db.document("organizations/$orgId/settings/reportFormat")
     private fun reports(orgId: String) = db.collection("organizations/$orgId/annualReports")
+    private fun presence(orgId: String, year: String) = reports(orgId).document(year).collection("presence")
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
 
     /** The format, live; null when the organisation has not set one (the screen offers a starting one). */
@@ -317,31 +366,75 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             .commit().await()
     }
 
-    /** Saves one section's words, and whether it is done; only that section changes (others may be writing theirs). */
-    suspend fun saveSection(orgId: String, year: String, section: ReportSection, text: String, done: Boolean, actor: Actor): ActionResult = attempt(orgId, actor) {
-        db.batch()
-            .set(reports(orgId).document(year), mapOf(
+    /**
+     * Saves one section's words, and whether it is done; only that section changes (others may be writing theirs).
+     * [base]: the section's words when this person started writing. If someone saved the section since, nothing is
+     * saved and [ActionResult.Problem] says so (owner, 2026-11-15: nobody's work is lost): their words are shown,
+     * and this person's stay on the page to be put together with them and saved again.
+     */
+    suspend fun saveSection(orgId: String, year: String, section: ReportSection, base: String, text: String, done: Boolean,
+                            actor: Actor): ActionResult = attemptResult(orgId, actor) {
+        val doc = reports(orgId).document(year)
+        db.runTransaction<ActionResult> { t ->
+            val now = (t.get(doc).get("texts") as? Map<*, *>)?.get(section.id) as? String ?: ""
+            if (now != base) return@runTransaction ActionResult.Problem(R.string.report_section_changed_meanwhile)
+            t.set(doc, mapOf(
                 "texts" to mapOf(section.id to text),
                 "done" to if (done) FieldValue.arrayUnion(section.id) else FieldValue.arrayRemove(section.id),
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
-            .set(history(orgId), historyEntry(actor, "member", "report.section", year, listOf(section.title)))
-            .commit().await()
+            t.set(history(orgId), historyEntry(actor, "member", "report.section", year, listOf(section.title)))
+            ActionResult.Done
+        }.await()
     }
 
     /**
-     * Saves what goes into one section ([SectionChoices]); only that section's choices change, so several people can sort
-     * at once. Not written to the history one by one (sorting a year's activities is many small steps); the
-     * section's words, when saved, are.
+     * Saves what goes into one section ([SectionChoices]): what this person changed from [base] is put on top of what
+     * is saved now ([SectionChoices.merge]), so several people can sort at once and none of it is lost. Not written
+     * to the history one by one (sorting a year's activities is many small steps); the section's words, when saved, are.
      */
-    suspend fun saveChoices(orgId: String, year: String, sectionId: String, choices: SectionChoices, actor: Actor): ActionResult = attempt(orgId, actor) {
-        reports(orgId).document(year).update(FieldPath.of("choices", sectionId), SectionChoices.write(choices),
-            FieldPath.of("updatedBy"), actor.uid, FieldPath.of("updatedAt"), FieldValue.serverTimestamp()).await()
+    suspend fun saveChoices(orgId: String, year: String, sectionId: String, base: SectionChoices, choices: SectionChoices,
+                            actor: Actor): ActionResult = attempt(orgId, actor) {
+        val doc = reports(orgId).document(year)
+        db.runTransaction { t ->
+            val theirs = SectionChoices.read((t.get(doc).get("choices") as? Map<*, *>)?.get(sectionId))
+            t.update(doc, FieldPath.of("choices", sectionId), SectionChoices.write(SectionChoices.merge(base, choices, theirs)),
+                FieldPath.of("updatedBy"), actor.uid, FieldPath.of("updatedAt"), FieldValue.serverTimestamp())
+        }.await()
+    }
+
+    /** Who is writing or sorting which section of [year]'s report now (each says so while the page is open). */
+    fun watchPresence(orgId: String, year: String): Flow<Result<List<ReportPresence>>> = presence(orgId, year).watch { s ->
+        s.documents.map { d ->
+            ReportPresence(d.id, d.getString("name").orEmpty(), d.getString("section").orEmpty(), d.getString("doing").orEmpty(),
+                d.getTimestamp("at")?.toDate()?.time ?: 0L)
+        }
+    }
+
+    /** Says [actor] is [doing] ([ReportPresence.WRITING] or [ReportPresence.SORTING]) section [sectionId] now. */
+    suspend fun here(orgId: String, year: String, sectionId: String, doing: String, name: String, actor: Actor) {
+        runCatching {
+            presence(orgId, year).document(actor.email).set(mapOf("name" to name, "section" to sectionId, "doing" to doing,
+                "at" to FieldValue.serverTimestamp())).await()
+        }
+    }
+
+    /** [actor] left the section. */
+    suspend fun gone(orgId: String, year: String, actor: Actor) {
+        runCatching { presence(orgId, year).document(actor.email).delete().await() }
     }
 
     /** Changes the sections of [year]'s report itself (the format it keeps), keeping every section's words. */
     suspend fun saveSections(orgId: String, year: String, sections: List<ReportSection>, actor: Actor): ActionResult = attempt(orgId, actor) {
         reports(orgId).document(year).update(mapOf("sections" to sections.map(::writeSection), "updatedBy" to actor.uid,
             "updatedAt" to FieldValue.serverTimestamp())).await()
+    }
+
+    private suspend fun attemptResult(orgId: String, actor: Actor, write: suspend () -> ActionResult): ActionResult = try {
+        // Offline, a write would be queued silently; ask the server first.
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        write()
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
     }
 
     private suspend fun attempt(orgId: String, actor: Actor, write: suspend () -> Unit): ActionResult = try {
@@ -507,5 +600,26 @@ object CommitteeYears {
         val chairs = positions.filter { it.chairsMeetings }.map { it.id }.toSet()
         val shared = relevant.filter { it.positionId in chairs }.groupBy { it.positionId }.filterValues { it.size > 1 }.values.map { it.first().position }
         return CommitteeYear(blocks, others, notLinked, shared)
+    }
+}
+
+/**
+ * Someone working on a section of the annual report now (owner, 2026-11-15: "it can show this person is editing"):
+ * said when they open the section's words or its sorting, again every minute while it stays open, and taken away
+ * when they leave. [at]: when last said, in milliseconds; one not said for [FRESH] is taken as gone (a phone that
+ * closed without leaving).
+ */
+data class ReportPresence(val email: String, val name: String, val section: String, val doing: String, val at: Long) {
+    fun fresh(now: Long): Boolean = now - at < FRESH
+
+    companion object {
+        const val WRITING = "writing"
+        const val SORTING = "sorting"
+        const val FRESH = 2 * 60 * 1000L
+        const val EVERY = 60 * 1000L
+
+        /** The others working on [section] now, apart from [me]. */
+        fun others(all: List<ReportPresence>, section: String, me: String, now: Long): List<ReportPresence> =
+            all.filter { it.section == section && it.email != me && it.fresh(now) }.sortedBy { it.name.lowercase() }
     }
 }

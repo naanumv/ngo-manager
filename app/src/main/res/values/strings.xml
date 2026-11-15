@@ -3513,4 +3513,11 @@
     <string name="finance_bills_missing_detail">Add the bill or invoice to each</string>
     <string name="finance_bills_missing_about">Payments over %1$s need a bill or invoice. These have none yet; open one to add it.</string>
     <string name="finance_bills_missing_none">Every payment that needs a bill has one.</string>
+    <string name="report_section_changed_meanwhile">Someone else saved new words for this section while you were writing. Their words are below and yours are still in the box. Put them together, then save.</string>
+    <string name="report_their_words">Their saved words</string>
+    <string name="report_use_their_words">Use their words instead of mine</string>
+    <string name="report_joined_words">I have put them together in mine</string>
+    <string name="report_presence_writing">%1$s is writing this section.</string>
+    <string name="report_presence_sorting">%1$s is choosing what goes in this section.</string>
+    <string name="report_presence_many">%1$s and %2$s are working on this section.</string>
 </resources>

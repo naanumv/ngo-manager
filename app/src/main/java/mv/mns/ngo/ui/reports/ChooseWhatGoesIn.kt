@@ -59,21 +59,31 @@ import mv.mns.ngo.ui.TextInput
  * and an edited one whose activities changed says so); categories merged.
  */
 
+/**
+ * Saves one change to a section's choices: [base], the choices as this phone had them, and the changed ones; only
+ * what changed is put on what is saved now, so several people can sort at once (see [SectionChoices.merge]).
+ */
+internal typealias ChoiceSave = suspend (base: SectionChoices, changed: SectionChoices) -> ActionResult
+
+/** "Ali is choosing what goes in this section.": who else works on the section now, said at the top of its pages. */
+internal val LocalOthersAtWork = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
 /** Saves a section's choices one after another (a later choice never overtakes an earlier one), reverting on a problem. */
 @Composable
-internal fun rememberChoiceSaver(current: SectionChoices, save: suspend (SectionChoices) -> ActionResult): ChoiceSaver {
+internal fun rememberChoiceSaver(current: SectionChoices, save: ChoiceSave): ChoiceSaver {
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(current)
     val saver = remember { ChoiceSaver(current) }
     // Changes saved by someone else (or by this phone, coming back from the server) are shown at once.
     LaunchedEffect(current) { if (!saver.saving) saver.shown = current }
     saver.write = { new ->
+        val base = saver.shown
         saver.shown = new
         saver.problem = null
         scope.launch {
             saver.lock.withLock {
                 saver.saving = true
-                val result = save(new)
+                val result = save(base, new)
                 saver.saving = false
                 if (result is ActionResult.Problem) { saver.problem = result.message; saver.shown = latest }
             }
@@ -110,7 +120,7 @@ private sealed interface Step {
  */
 @Composable
 internal fun ChooseActivities(year: String, current: SectionChoices, activities: List<Activity>, lastYear: List<String>,
-                              save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
+                              save: ChoiceSave, onBack: () -> Unit) {
     val saver = rememberChoiceSaver(current, save)
     val c = saver.shown
     val items = remember(activities) { ActivitySort.items(activities) }
@@ -280,7 +290,10 @@ private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, pro
     val sentences = c.categories.associate { it.id to categorySentences(items, c, it) }
     val sorted = items.count { c.isSorted(it.key) }
     val change = stringResource(R.string.access_change)
+    val others = LocalOthersAtWork.current
     val rows = buildList {
+        // Someone else sorting this section too: both are kept (each change is joined to the latest), said here.
+        others?.let { add(ClassicRow.Line("others", it, live = true)) }
         add(problem?.let { ClassicRow.Line("status", stringResource(it), error = true, live = true) }
             ?: ClassicRow.Line("status", stringResource(R.string.choose_sorted_of, sorted, items.size), live = true))
         add(ClassicRow.Line("intro", stringResource(R.string.choose_activities_intro, year)))
@@ -343,7 +356,10 @@ private fun SortPage(items: List<SortItem>, c: SectionChoices, item: SortItem?, 
     val sorted = items.count { c.isSorted(it.key) }
     fun nameOf(to: String) = c.categories.firstOrNull { it.id == to }?.name
     val leaveOut = stringResource(R.string.choose_leave_out)
+    val others = LocalOthersAtWork.current
     val rows = buildList {
+        // Someone else sorting this section too: both are kept (each change is joined to the latest), said here.
+        others?.let { add(ClassicRow.Line("others", it, live = true)) }
         add(problem?.let { ClassicRow.Line("status", stringResource(it), error = true, live = true) }
             ?: ClassicRow.Line("status", stringResource(R.string.choose_sorted_of, sorted, items.size), live = true))
         if (last != null) {
@@ -526,6 +542,7 @@ internal fun unsortedCount(activities: List<Activity>, c: SectionChoices): Int =
 private fun TickPage(heading: String, saver: ChoiceSaver, intro: String, rows: List<ClassicRow>, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     ClassicPage(top = { ChoiceHeading(heading) }, rows = buildList {
+        LocalOthersAtWork.current?.let { add(ClassicRow.Line("others", it, live = true)) }
         saver.problem?.let { add(ClassicRow.Line("status", stringResource(it), error = true, live = true)) }
         add(ClassicRow.Line("intro", intro))
         addAll(rows)
@@ -536,7 +553,7 @@ private fun TickPage(heading: String, saver: ChoiceSaver, intro: String, rows: L
 /** Each committee's meetings of the year, each to tick, and under a ticked meeting its decisions, each to tick. */
 @Composable
 internal fun ChooseMeetings(current: SectionChoices, meetings: List<Pair<mv.mns.ngo.data.Group, List<ReportMeeting>>>,
-                            save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
+                            save: ChoiceSave, onBack: () -> Unit) {
     val saver = rememberChoiceSaver(current, save)
     val c = saver.shown
     val rows = buildList {
@@ -558,7 +575,7 @@ internal fun ChooseMeetings(current: SectionChoices, meetings: List<Pair<mv.mns.
 /** Who joined and who left, each to tick (a record entered by mistake, a test member), with where joining comes from. */
 @Composable
 internal fun ChooseMembers(year: String, current: SectionChoices, changes: mv.mns.ngo.data.MemberChanges,
-                           save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
+                           save: ChoiceSave, onBack: () -> Unit) {
     val saver = rememberChoiceSaver(current, save)
     val c = saver.shown
     fun named(m: mv.mns.ngo.data.ReportMember) = if (m.number.isEmpty()) m.name else "${m.number}, ${m.name}"
@@ -577,7 +594,7 @@ internal fun ChooseMembers(year: String, current: SectionChoices, changes: mv.mn
  * (many small gifts), or each event with its total (a sausage sizzle, a chocolate day); and how the money spent is grouped.
  */
 @Composable
-internal fun ChooseFinance(current: SectionChoices, income: List<Pair<String, Int>>, save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
+internal fun ChooseFinance(current: SectionChoices, income: List<Pair<String, Int>>, save: ChoiceSave, onBack: () -> Unit) {
     val saver = rememberChoiceSaver(current, save)
     val c = saver.shown
     val each = stringResource(R.string.choose_each_giver)
@@ -603,7 +620,7 @@ internal fun ChooseFinance(current: SectionChoices, income: List<Pair<String, In
 
 /** Next year's plans: grouped by programme, or one list. */
 @Composable
-internal fun ChoosePlans(current: SectionChoices, save: suspend (SectionChoices) -> ActionResult, onBack: () -> Unit) {
+internal fun ChoosePlans(current: SectionChoices, save: ChoiceSave, onBack: () -> Unit) {
     val saver = rememberChoiceSaver(current, save)
     val c = saver.shown
     val rows = listOf(ClassicRow.Choice("plans-by", stringResource(R.string.choose_plans_by), listOf(

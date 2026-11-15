@@ -32,6 +32,7 @@ The organisation's file holds its name, its modules and its first owner.
 | `budgets/{budget}` | Budgets with their lines |
 | `contacts/{contact}` | People and businesses money is paid to or received from |
 | `annualReports/{year}` | Annual reports |
+| `annualReports/{year}/presence/{email}` | Who is writing or sorting which section now (name, section, doing, at); each writes only their own |
 | `notices/{notice}` | The notice board's notices; `reads/{email}` inside each says who has read it (since 2026-11-12) |
 | `policies/{policy}` | Policies and rules: the version in force; `draft/current` (only those who manage policies), `versions/{n}` (kept, never changed) and `acks/{email}` (each member's own confirmation of reading) inside each (since 2026-11-12) |
 | `myNotes/{note}` | Each person's own notes, read only by their writer, not even an owner (since 2026-11-12) |

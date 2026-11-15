@@ -3512,4 +3512,11 @@
     <string name="finance_bills_missing_detail">ކޮންމެ އެއްޗަކަށް ބިލު ނުވަތަ އިންވޮއިސް އިތުރުކުރައްވާ</string>
     <string name="finance_bills_missing_about">%1$s އަށްވުރެ ބޮޑު ފައިސާއަށް ބިލެއް ނުވަތަ އިންވޮއިހެއް ބޭނުންވޭ. މިއީ އަދި ބިލެއް ނެތް ފައިސާ؛ އިތުރުކުރުމަށް ހުޅުއްވާ.</string>
     <string name="finance_bills_missing_none">ބިލެއް ބޭނުންވާ ހުރިހާ ފައިސާއަކަށް ބިލު ލިބިއްޖެ.</string>
+    <string name="report_section_changed_meanwhile">ތިޔަބޭފުޅާ ލިޔުއްވަމުން ގެންދަވަނިކޮށް، މި ބައިގެ އާ ލިޔުމެއް އެހެން މީހަކު ރައްކާކޮށްފި. އެމީހާގެ ލިޔުން ތިރީގައި، އަދި ތިޔަބޭފުޅާގެ ލިޔުން އަދިވެސް ބޮކްސްގައި. ދެލިޔުން ގުޅުއްވާފައި ރައްކާކުރައްވާ.</string>
+    <string name="report_their_words">އެމީހާ ރައްކާކުރި ލިޔުން</string>
+    <string name="report_use_their_words">އަހަރެންގެ ލިޔުމުގެ ބަދަލުގައި އެމީހާގެ ލިޔުން ބޭނުންކުރޭ</string>
+    <string name="report_joined_words">ދެލިޔުން އަހަރެންގެ ލިޔުމުގައި ގުޅާލީމު</string>
+    <string name="report_presence_writing">%1$s މި ބައި ލިޔަމުން ގެންދަވަނީ.</string>
+    <string name="report_presence_sorting">%1$s މި ބައިގައި ހިމެނޭނެ އެއްޗެހި ހިޔާރުކުރަމުން ގެންދަވަނީ.</string>
+    <string name="report_presence_many">%1$s އާއި %2$s މި ބައިގައި މަސައްކަތްކުރަމުން ގެންދަވަނީ.</string>
 </resources>

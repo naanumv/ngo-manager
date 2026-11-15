@@ -101,7 +101,8 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.FINANCE_REQUESTS -> ids("$o/requests")
             TestPiece.FINANCE_BUDGETS -> ids("$o/budgets")
             TestPiece.FINANCE_CONTACTS -> ids("$o/contacts")
-            TestPiece.ANNUAL_REPORTS -> ids("$o/annualReports")
+            // Who was working on each report goes with it.
+            TestPiece.ANNUAL_REPORTS -> ids("$o/annualReports").flatMap { ids("${it.path}/presence") + it }
             // Rewritten, not removed (see [clear]).
             TestPiece.FINANCE_STARTS, TestPiece.PAST_HOLDERS -> emptyList()
         }

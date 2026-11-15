@@ -276,7 +276,7 @@ fun SignedInArea(
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
         key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart) }
     } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ViewReports.id)) {
-        mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = leaveTool)
+        mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = leaveTool, myName = person.name?.ifBlank { null } ?: actor.email)
     } else if (current != null && tool == TOOL_NOTICES && current.has(mv.mns.ngo.data.Feature.Notices)) {
         // From Home's "Notices", the notice opens first, and Back returns to Home.
         key(noticeStart) {
