@@ -280,7 +280,7 @@ private fun EntryFilterPage(
     ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_filter_heading)) }, rows = rows)
 }
 
-/** One entry: what it was, its lines, who recorded and approved it, and what can be done with it. */
+/** One entry: what it was, its lines, who recorded and approved it, then the approval, then what else can be done with it. */
 @Composable
 internal fun EntryPage(
     e: FinanceEntry,
@@ -355,11 +355,6 @@ internal fun EntryPage(
             }
         }
         budgetLines.forEachIndexed { index, words -> add(ClassicRow.Line("budget-$index", words)) }
-        if (canApprove) {
-            add(ClassicRow.Action("approve", stringResource(R.string.finance_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
-            add(ClassicRow.Action("not-approve", stringResource(R.string.finance_send_back), enabled = !busy, onClick = onNotApprove))
-            add(ClassicRow.Action("reject", stringResource(R.string.finance_reject), enabled = !busy, onClick = onReject))
-        } else whyNotMe?.let { add(ClassicRow.Line("not-mine", stringResource(it))) }
         // Where the money went in the budgets (owner, 2026-11-13: one payment split between the Hifz and Arabic
         // classes): a single part says its budget and line (one waiting says it above, with what is left); a payment
         // in parts says each part's.
@@ -386,6 +381,15 @@ internal fun EntryPage(
         if (e.recordedByName.isNotBlank() || e.recordedBy.isNotBlank()) {
             add(ClassicRow.Line("by", stringResource(R.string.finance_recorded_by, e.recordedByName.ifBlank { e.recordedBy })))
         }
+        // The decision comes after everything about the entry (owner, 2026-11-15: an approver using a screen reader took
+        // what came before the buttons for all of it, and found the note, reference and papers only later), under a
+        // heading of its own, so it can still be reached in one step.
+        if (canApprove) {
+            add(ClassicRow.Heading("h-decide", stringResource(R.string.finance_decide_heading)))
+            add(ClassicRow.Action("approve", stringResource(R.string.finance_approve), ClassicRow.FILLED, enabled = !busy, onClick = onApprove))
+            add(ClassicRow.Action("not-approve", stringResource(R.string.finance_send_back), enabled = !busy, onClick = onNotApprove))
+            add(ClassicRow.Action("reject", stringResource(R.string.finance_reject), enabled = !busy, onClick = onReject))
+        } else whyNotMe?.let { add(ClassicRow.Line("not-mine", stringResource(it))) }
         if (canChange) add(ClassicRow.Action("change", stringResource(R.string.finance_change), enabled = !busy, onClick = onChange))
         onRefund?.let { add(ClassicRow.Action("refund", stringResource(R.string.finance_record_refund), enabled = !busy, onClick = it)) }
         onCancelEntry?.let { add(ClassicRow.Action("cancel-entry", stringResource(R.string.finance_cancel_entry), ClassicRow.DANGER, enabled = !busy, onClick = it)) }

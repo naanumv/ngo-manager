@@ -3520,4 +3520,5 @@
     <string name="report_presence_writing">%1$s is writing this section.</string>
     <string name="report_presence_sorting">%1$s is choosing what goes in this section.</string>
     <string name="report_presence_many">%1$s and %2$s are working on this section.</string>
+    <string name="finance_decide_heading">Your decision</string>
 </resources>

@@ -1601,6 +1601,16 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     PLANNED, next build (owner, 2026-11-15, agreed as an improvement): notifications sent sturdily. Now the phone
+       that saved something tells the helper (Push.tell) in the app's own background; the helper on Render may sleep
+       and take about 45 seconds to wake, and if the app is closed or the phone locked meanwhile, the message can be
+       lost with no retry. Hand it to Android's background work (WorkManager), which keeps going after the app closes,
+       waits for internet and tries again. (Found while checking an approver who got no notification; his phone had
+       not allowed notifications, which he is checking.)
+     CHANGED 2026-11-15 (owner: an approver using a screen reader took what came before Approve for the whole entry
+       and found the note, reference and papers only later): an entry's page now says everything about it first (lines,
+       budgets, bank, reference, note, receipt, papers, who recorded it), then "Your decision" (a heading) with Approve,
+       Send back and Reject. The request page already had its details before its buttons.
      BUILT 2026-11-15 (owner: two people on the annual report must never feel their work was wasted; show who is
        writing, not each letter; sorting by two at once, same or different categories):
        - A section's words are saved only if nobody saved that section since this person started (a transaction

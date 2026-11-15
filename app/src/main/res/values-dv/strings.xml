@@ -3519,4 +3519,5 @@
     <string name="report_presence_writing">%1$s މި ބައި ލިޔަމުން ގެންދަވަނީ.</string>
     <string name="report_presence_sorting">%1$s މި ބައިގައި ހިމެނޭނެ އެއްޗެހި ހިޔާރުކުރަމުން ގެންދަވަނީ.</string>
     <string name="report_presence_many">%1$s އާއި %2$s މި ބައިގައި މަސައްކަތްކުރަމުން ގެންދަވަނީ.</string>
+    <string name="finance_decide_heading">ތިޔަ ނިންމުން</string>
 </resources>
