@@ -382,7 +382,7 @@ fun MembersArea(
                 busy = busy,
                 activities = memberActivities,
                 activitySettings = activitySettings,
-                money = financeSettings?.let { fs -> memberMoney?.map { e -> e.id to mv.mns.ngo.ui.finance.entrySentence(e, fs) } },
+                money = financeSettings?.let { fs -> memberMoney?.map { e -> e.id to mv.mns.ngo.ui.finance.entryForMember(e, fs, shown.person) } },
                 moneySummary = financeSettings?.let { fs -> memberMoney?.let { mv.mns.ngo.ui.finance.moneySummary(it, fs) } },
                 // Their attendance in the groups whose whole attendance this person sees (owner, 2026-11-11); none: not shown.
                 attendance = if (!membership.has(mv.mns.ngo.data.Feature.Meetings)) null

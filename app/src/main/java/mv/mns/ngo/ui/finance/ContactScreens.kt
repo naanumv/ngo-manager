@@ -23,6 +23,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.Contact
 import mv.mns.ngo.data.FinanceEntry
 import mv.mns.ngo.data.MoneyRequest
+import mv.mns.ngo.data.Person
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.InputKind
@@ -42,10 +43,13 @@ import mv.mns.ngo.ui.spoken
  * "unchecked, unchecked" without names after scrolling back, once members made it long).
  */
 
-/** What a contact says in lists: "Mohamed Ahmed, 7712345, Hithadhoo, member". */
+/** What a contact says in lists: "Mohamed Ahmed, 7712345, Hithadhoo, member" ("former member" once they left, when known). */
 @Composable
-private fun shown(c: Contact): String =
-    if (c.member.isNotEmpty()) "${c.described}, ${stringResource(R.string.finance_contact_is_member)}" else c.described
+private fun shown(c: Contact, people: Map<String, Person> = emptyMap()): String = when {
+    c.member.isEmpty() -> c.described
+    people[c.member]?.current == false -> "${c.described}, ${stringResource(R.string.finance_contact_is_former_member)}"
+    else -> "${c.described}, ${stringResource(R.string.finance_contact_is_member)}"
+}
 
 /**
  * Choosing who was paid (or who paid): the organisation's contacts and, for those who may see the
@@ -129,14 +133,22 @@ internal fun usesOf(c: Contact, all: List<FinanceEntry>, requests: List<MoneyReq
  */
 @Composable
 internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requests: List<MoneyRequest>, focusId: String?,
-                          busy: Boolean, notice: Notice?, onOpen: (String) -> Unit, onRemoveUnused: (List<Contact>) -> Unit, onBack: () -> Unit) {
+                          busy: Boolean, notice: Notice?, onOpen: (String) -> Unit, onRemoveUnused: (List<Contact>) -> Unit, onBack: () -> Unit,
+                          /** The register's members by id (for those who may see it), to say member or former member. */
+                          people: Map<String, Person> = emptyMap(),
+                          /** Contacts with a member's name, not linked yet (see [mv.mns.ngo.data.ContactMembers.sameNamed]). */
+                          sameNamed: Map<String, List<Person>> = emptyMap()) {
     var query by rememberSaveable { mutableStateOf("") }
     var removing by rememberSaveable { mutableStateOf(false) }
+    // Only the contacts that may be members, to check one by one (owner, 2026-11-15: someone paid joins later).
+    var checking by rememberSaveable { mutableStateOf(false) }
+    val toCheck = contacts.filter { it.id in sameNamed }
     // Contacts nothing names (an undone import's, from before imports kept their number): offered for removal together, asked first.
     val unused = contacts.filter { usesOf(it, all, requests) == 0 }
     val q = query.trim()
-    val found = contacts.filter { q.isEmpty() || it.described.contains(q, ignoreCase = true) }
+    val found = (if (checking && toCheck.isNotEmpty()) toCheck else contacts).filter { q.isEmpty() || it.described.contains(q, ignoreCase = true) }
     val change = stringResource(R.string.access_change)
+    val maybeMember = stringResource(R.string.finance_contact_maybe_member)
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
@@ -153,9 +165,17 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
                 add(ClassicRow.Action("unused-keep", stringResource(R.string.finance_contacts_unused_keep)) { removing = false })
             }
         }
+        if (toCheck.isNotEmpty() && q.isEmpty()) {
+            if (!checking) add(ClassicRow.Action("check-members", pluralStringResource(R.plurals.finance_contacts_maybe_members, toCheck.size, toCheck.size)) { checking = true })
+            else {
+                add(ClassicRow.Line("checking", stringResource(R.string.finance_contacts_checking_help), live = true))
+                add(ClassicRow.Action("show-all", stringResource(R.string.finance_contacts_show_all)) { checking = false })
+            }
+        }
         found.forEach { c ->
             val uses = usesOf(c, all, requests)
-            add(ClassicRow.Item(c.id, shown(c), pluralStringResource(R.plurals.finance_contact_uses, uses, uses), change) { onOpen(c.id) })
+            val usesWords = pluralStringResource(R.plurals.finance_contact_uses, uses, uses)
+            add(ClassicRow.Item(c.id, shown(c, people), if (c.id in sameNamed) "$usesWords. $maybeMember" else usesWords, change) { onOpen(c.id) })
         }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
@@ -163,7 +183,7 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
         FinanceHeading(stringResource(R.string.finance_contacts))
         TextInput(query, { query = it }, stringResource(R.string.finance_contact_search), kind = InputKind.Words,
             help = stringResource(R.string.finance_contacts_search_help))
-    }, rows = rows, focusId = if (removing) "unused-sure" else focusId)
+    }, rows = rows, focusId = if (removing) "unused-sure" else if (checking) "checking" else focusId)
 }
 
 /**
@@ -174,7 +194,15 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
 internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notice?, onSave: (Contact, Boolean) -> Unit, onRemove: () -> Unit, onCancel: () -> Unit,
                              money: List<Pair<String, String>> = emptyList(), moneySummary: String? = null,
                              /** How many of their payments a name would correct (written otherwise, see [FinanceMath.namedOtherwise]). */
-                             namedOtherwise: (String) -> Int = { 0 }) {
+                             namedOtherwise: (String) -> Int = { 0 },
+                             /** A member of the register by id (null: not known, or not seen by this person). */
+                             personOf: (String) -> Person? = { null },
+                             /** Members with this contact's name who may be the same person (asked, never linked by itself). */
+                             sameNamed: List<Person> = emptyList(),
+                             /** The members to choose from for "This is a member" (as the choosing page offers them). */
+                             memberChoices: List<Contact> = emptyList(),
+                             /** "No, someone else": not asked about this member again. */
+                             onNotThem: (Person) -> Unit = {}) {
     var name by rememberSaveable(c.id) { mutableStateOf(c.name) }
     var detail by rememberSaveable(c.id) { mutableStateOf(c.detail) }
     var place by rememberSaveable(c.id) { mutableStateOf(c.place) }
@@ -183,12 +211,57 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
     // On by default: a name is corrected to be right everywhere.
     var alsoPayments by rememberSaveable(c.id) { mutableStateOf(true) }
     val toCorrect = if (name.isBlank()) 0 else namedOtherwise(name)
+    // The member this contact is: changed here, kept with Save (with the register's name, offered on their payments too).
+    var memberId by rememberSaveable(c.id) { mutableStateOf(c.member) }
+    var picking by rememberSaveable(c.id) { mutableStateOf(false) }
+    fun link(p: Person) { memberId = p.id; name = p.name }
+    if (picking) {
+        BackHandler { picking = false }
+        MemberChoicePage(c.name, memberChoices, onPick = { id -> personOf(id)?.let(::link); picking = false }, onCancel = { picking = false })
+        return
+    }
+    val member = memberId.takeIf { it.isNotEmpty() }?.let(personOf)
     Page(top = { FinanceHeading(c.name) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
-        if (c.member.isNotEmpty()) Text(stringResource(R.string.finance_contact_member_help), modifier = Modifier.padding(horizontal = 4.dp))
+        // Who they are in the register: linked (member or former member), may be (same name, asked), or not.
+        when {
+            memberId.isNotEmpty() -> {
+                Text(when {
+                    member == null -> stringResource(R.string.finance_contact_member_help)
+                    member.current -> stringResource(R.string.finance_contact_member_is, member.name)
+                    member.leftOn.isNotEmpty() -> stringResource(R.string.finance_contact_former_member_on, member.name, mv.mns.ngo.ui.Dates.shown(member.leftOn))
+                    else -> stringResource(R.string.finance_contact_former_member, member.name)
+                }, modifier = Modifier.padding(horizontal = 4.dp))
+                if (memberId != c.member) StatusText(stringResource(R.string.finance_contact_linked_save), isError = false, Modifier.padding(horizontal = 4.dp))
+                OutlinedButton(onClick = { memberId = "" }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.finance_contact_unlink))
+                }
+            }
+            else -> {
+                if (c.member.isNotEmpty()) StatusText(stringResource(R.string.finance_contact_unlinked_save), isError = false, Modifier.padding(horizontal = 4.dp))
+                sameNamed.forEach { p ->
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // Their joining date helps tell namesakes apart.
+                            val joined = p.joinedOn.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.finance_contact_joined_on, mv.mns.ngo.ui.Dates.shown(it)) }
+                            Text(stringResource(R.string.finance_contact_same_as, listOfNotNull(p.name, joined).joinToString(" ")))
+                            Button(onClick = { link(p) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                Text(stringResource(R.string.finance_contact_same_yes))
+                            }
+                            OutlinedButton(onClick = { onNotThem(p) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                Text(stringResource(R.string.finance_contact_same_no))
+                            }
+                        }
+                    }
+                }
+                if (memberChoices.isNotEmpty()) OutlinedButton(onClick = { picking = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.finance_contact_is_a_member))
+                }
+            }
+        }
         // Their money first, as a summary; each entry when opened (owner, 2026-11-11), as on a member's page.
         if (money.isNotEmpty()) {
             var showMoney by rememberSaveable(c.id) { mutableStateOf(mv.mns.ngo.ui.Display.sectionsOpen) }
@@ -215,7 +288,10 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
             mv.mns.ngo.ui.CheckRow(pluralStringResource(R.plurals.finance_contact_rename_payments, toCorrect, toCorrect),
                 stringResource(R.string.finance_contact_rename_payments_help), alsoPayments, !busy) { alsoPayments = it }
         }
-        Button(onClick = { onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim(), wellWisher = wellWisher), alsoPayments && toCorrect > 0) },
+        Button(onClick = {
+            onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim(), wellWisher = wellWisher, member = memberId,
+                notMembers = c.notMembers - memberId), alsoPayments && toCorrect > 0)
+        },
             enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
         Text(pluralStringResource(R.plurals.finance_contact_uses, uses, uses), modifier = Modifier.padding(horizontal = 4.dp))
         if (uses == 0) {
@@ -232,4 +308,25 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
         }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
+}
+
+/**
+ * "This is a member": choosing the member a contact is, found by typing part of a name, namesakes told apart by what the
+ * members list shows. Android's own list, as the choosing page for payments.
+ */
+@Composable
+private fun MemberChoicePage(contactName: String, choices: List<Contact>, onPick: (String) -> Unit, onCancel: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf(contactName) }
+    val q = query.trim()
+    val found = choices.filter { q.isEmpty() || it.described.contains(q, ignoreCase = true) }
+    val choose = stringResource(R.string.choice_choose)
+    val rows = buildList {
+        add(ClassicRow.Line("found", pluralStringResource(R.plurals.finance_members_found, found.size, found.size), live = true))
+        found.forEach { m -> add(ClassicRow.Item(m.member, m.described, null, choose) { onPick(m.member) }) }
+        add(ClassicRow.Action("cancel", stringResource(R.string.cancel), onClick = onCancel))
+    }
+    ClassicPage(top = {
+        FinanceHeading(stringResource(R.string.finance_contact_which_member, contactName))
+        TextInput(query, { query = it }, stringResource(R.string.finance_member_search), kind = InputKind.Words)
+    }, rows = rows)
 }

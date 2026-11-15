@@ -3533,4 +3533,32 @@
         <item quantity="one">މި ނަން އެމީހުންގެ %d ފައިސާގެ ރެކޯޑުގައިވެސް ބޭނުންކުރޭ</item>
         <item quantity="other">މި ނަން އެމީހުންގެ %d ފައިސާގެ ރެކޯޑުގައިވެސް ބޭނުންކުރޭ</item>
     </plurals>
+    <string name="finance_entry_with_standing">%1$s، %2$s</string>
+    <string name="finance_before_joining">މެންބަރަކަށް ވުމުގެ ކުރިން</string>
+    <string name="finance_after_leaving">ދޫކޮށްލުމަށްފަހު</string>
+    <string name="finance_contact_is_former_member">ކުރީގެ މެންބަރު</string>
+    <string name="finance_contact_maybe_member">މެންބަރެއްގެ ނަމާ އެއް ނަން</string>
+    <string name="finance_contacts_checking_help">މިއީ މެންބަރެއްގެ ނަމާ އެއް ނަމުގެ މީހުން. އެއީ އެ މީހާތޯ ބުނުމަށް ކޮންމެ އެއްޗެއް ހުޅުވާލާ.</string>
+    <string name="finance_contacts_show_all">ހުރިހާ ކޮންޓެކްޓެއް ދައްކާ</string>
+    <string name="finance_contact_member_is">މިއީ މެންބަރު %1$s. އެމީހުންގެ ފައިސާ މެންބަރުންގެ ތެރޭގައި އެމީހުންގެ ރެކޯޑުގައި ފެންނާނެ.</string>
+    <string name="finance_contact_former_member">މިއީ ކުރީގެ މެންބަރު %1$s. އެމީހުންގެ ފައިސާ މެންބަރުންގެ ތެރޭގައި އެމީހުންގެ ރެކޯޑުގައި ހުންނާނެ.</string>
+    <string name="finance_contact_former_member_on">މިއީ %2$s އިން ފެށިގެން ކުރީގެ މެންބަރު %1$s. އެމީހުންގެ ފައިސާ މެންބަރުންގެ ތެރޭގައި އެމީހުންގެ ރެކޯޑުގައި ހުންނާނެ.</string>
+    <string name="finance_contact_linked_save">ގުޅުވައިފި، ރަޖިސްޓަރުގައި ލިޔެފައިވާ ނަމާއެކު. ބަހައްޓަން ސޭވް އަށް ފިތާލާ.</string>
+    <string name="finance_contact_unlinked_save">މެންބަރާ ގުޅުން ކަނޑާލައިފި. ބަހައްޓަން ސޭވް އަށް ފިތާލާ.</string>
+    <string name="finance_contact_unlink">މި މެންބަރެއް ނޫން: ގުޅުން ކަނޑާލާ</string>
+    <string name="finance_contact_same_as">މެންބަރު %1$s ގެ ނަމާ އެއް ނަން. މިއީ އެ މީހާތޯ؟</string>
+    <string name="finance_contact_joined_on">(%1$s ގައި މެންބަރުވި)</string>
+    <string name="finance_contact_same_yes">އާން، އެ މީހާ</string>
+    <string name="finance_contact_same_no">ނޫން، އެހެން މީހެއް</string>
+    <string name="finance_contact_is_a_member">މިއީ މެންބަރެއް</string>
+    <string name="finance_contact_which_member">%1$s އަކީ ކޮން މެންބަރެއް؟</string>
+    <string name="finance_member_search">މެންބަރެއް ހޯދާ</string>
+    <plurals name="finance_contacts_maybe_members">
+        <item quantity="one">%d ކޮންޓެކްޓެއްގެ ނަމަކީ މެންބަރެއްގެ ނަން: ބައްލަވާ</item>
+        <item quantity="other">%d ކޮންޓެކްޓްގެ ނަމަކީ މެންބަރުންގެ ނަން: ބައްލަވާ</item>
+    </plurals>
+    <plurals name="finance_members_found">
+        <item quantity="one">%d މެންބަރެއް ފެނުނު</item>
+        <item quantity="other">%d މެންބަރުން ފެނުނު</item>
+    </plurals>
 </resources>

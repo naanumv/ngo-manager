@@ -390,7 +390,9 @@ data class Contact(
      * Shown as "A well-wisher" in every report (owner, 2026-11-03: a giver who does not want their name read out),
      * so the name never appears there; the books themselves keep it.
      */
-    val wellWisher: Boolean = false
+    val wellWisher: Boolean = false,
+    /** Members the finance team said this contact is not (a namesake), so the app does not ask again (see [ContactMembers]). */
+    val notMembers: List<String> = emptyList()
 ) {
     /** "Mohamed Ahmed, 7712345, Hithadhoo": said whenever namesakes must be told apart. */
     val described: String get() = listOf(name, detail, place).filter { it.isNotBlank() }.joinToString(", ")
@@ -822,7 +824,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
     fun watchContacts(orgId: String): Flow<Result<List<Contact>>> = contacts(orgId).watch { s ->
         s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),
-            it.getString("member").orEmpty(), it.getString("importId").orEmpty(), it.getBoolean("wellWisher") == true) }
+            it.getString("member").orEmpty(), it.getString("importId").orEmpty(), it.getBoolean("wellWisher") == true,
+            (it.get("notMembers") as? List<*>)?.filterIsInstance<String>().orEmpty()) }
             .sortedBy { it.name.lowercase() }
     }
 
@@ -1149,7 +1152,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             val name = contact.name.trim()
             contacts(orgId).document(contact.id).set(mapOf("name" to name, "detail" to contact.detail.trim(),
                 "place" to contact.place.trim(), "member" to contact.member, "importId" to contact.importId, "wellWisher" to contact.wellWisher,
-                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+                "notMembers" to contact.notMembers, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
             if (renameIn.isNotEmpty()) {
                 renameIn.chunked(200).forEach { chunk ->
                     db.batch().apply { chunk.forEach { id -> update(entries(orgId).document(id), mapOf("contactName" to name) + stamp(actor)) } }.commit().await()

@@ -3534,4 +3534,32 @@
         <item quantity="one">Also use this name on their %d payment</item>
         <item quantity="other">Also use this name on their %d payments</item>
     </plurals>
+    <string name="finance_entry_with_standing">%1$s, %2$s</string>
+    <string name="finance_before_joining">before they became a member</string>
+    <string name="finance_after_leaving">after they left</string>
+    <string name="finance_contact_is_former_member">former member</string>
+    <string name="finance_contact_maybe_member">Same name as a member</string>
+    <string name="finance_contacts_checking_help">These have the same name as a member. Open each one to say whether it is the same person.</string>
+    <string name="finance_contacts_show_all">Show all contacts</string>
+    <string name="finance_contact_member_is">This is the member %1$s. Their money shows on their record in Members.</string>
+    <string name="finance_contact_former_member">This is %1$s, a former member. Their money stays on their record in Members.</string>
+    <string name="finance_contact_former_member_on">This is %1$s, a former member since %2$s. Their money stays on their record in Members.</string>
+    <string name="finance_contact_linked_save">Linked, with the name as written in the register. Press Save to keep it.</string>
+    <string name="finance_contact_unlinked_save">No longer linked to the member. Press Save to keep it.</string>
+    <string name="finance_contact_unlink">Not this member: remove the link</string>
+    <string name="finance_contact_same_as">Same name as the member %1$s. Is this the same person?</string>
+    <string name="finance_contact_joined_on">(joined %1$s)</string>
+    <string name="finance_contact_same_yes">Yes, the same person</string>
+    <string name="finance_contact_same_no">No, someone else</string>
+    <string name="finance_contact_is_a_member">This is a member</string>
+    <string name="finance_contact_which_member">Which member is %1$s?</string>
+    <string name="finance_member_search">Find a member</string>
+    <plurals name="finance_contacts_maybe_members">
+        <item quantity="one">%d contact has the same name as a member: check it</item>
+        <item quantity="other">%d contacts have the same name as a member: check them</item>
+    </plurals>
+    <plurals name="finance_members_found">
+        <item quantity="one">%d member found</item>
+        <item quantity="other">%d members found</item>
+    </plurals>
 </resources>

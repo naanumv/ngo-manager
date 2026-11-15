@@ -206,6 +206,9 @@ fun FinanceArea(
     val seesMembers = membership.can(Permission.ListPeople.id) && (canRecord || canAsk || canSetUp)
     LaunchedEffect(reload) { if (seesMembers) peopleSource.watchList(orgId).collect { answer -> answer.getOrNull()?.let { people = it } } }
     LaunchedEffect(reload) { if (seesMembers) peopleSource.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
+    val peopleById = remember(people) { people.associateBy { it.id } }
+    // Contacts with a member's name, not linked yet: the finance team is asked whether they are the same person.
+    val sameNamed = remember(contacts, people) { mv.mns.ngo.data.ContactMembers.sameNamed(contacts, people) }
     val members = people.map { p ->
         Contact(MEMBER_CHOICE + p.id, p.name, mv.mns.ngo.ui.activities.memberDetail(p, memberForm, null).orEmpty(), member = p.id)
     }
@@ -684,6 +687,7 @@ fun FinanceArea(
         Place.Contacts -> {
             BackHandler { go(Place.Home) }
             ContactsPage(contacts, all, requests, returnTo, busy, notice, onOpen = { returnTo = it; go(Place.OneContact(it)) },
+                people = peopleById, sameNamed = sameNamed,
                 onRemoveUnused = { unused -> run(R.string.finance_contacts_removed, { source.removeContacts(orgId, unused, actor) }) { returnTo = null } },
                 onBack = { go(Place.Home) })
         }
@@ -695,6 +699,8 @@ fun FinanceArea(
             // Removed (by this person or someone else): back to the list.
             if (c == null) LaunchedEffect(shown.id) { go(Place.Contacts) }
             else ContactEditPage(c, usesOf(c, all, requests), busy, notice,
+                personOf = { peopleById[it] }, sameNamed = sameNamed[c.id].orEmpty(), memberChoices = members,
+                onNotThem = { p -> run(R.string.finance_contact_saved, { source.saveContact(orgId, c.copy(notMembers = (c.notMembers + p.id).distinct()), actor) }) {} },
                 onSave = { after, alsoPayments ->
                     val renameIn = if (alsoPayments) FinanceMath.namedOtherwise(all, c.id, after.name).map { it.id } else emptyList()
                     run(R.string.finance_contact_saved, { source.saveContact(orgId, after, actor, renameIn, oldName = c.name) }) { place = Place.Contacts }
@@ -702,7 +708,7 @@ fun FinanceArea(
                 namedOtherwise = { name -> FinanceMath.namedOtherwise(all, c.id, name).size },
                 onRemove = { run(R.string.finance_contact_removed, { source.removeContact(orgId, c, actor) }) { returnTo = null; place = Place.Contacts } },
                 onCancel = { go(Place.Contacts) },
-                money = theirs.map { e -> e.id to entrySentence(e, s) }, moneySummary = moneySummary(theirs, s))
+                money = theirs.map { e -> e.id to entryForMember(e, s, peopleById[c.member]) }, moneySummary = moneySummary(theirs, s))
         }
         Place.Import -> {
             // What to import, on the page itself (owner, 2026-11-10): entries unless this person may only make budgets.
@@ -947,6 +953,17 @@ internal fun entrySentence(e: FinanceEntry, s: FinanceSettings, withStatus: Bool
  * MVR." (approved entries; each currency on its own). A side with nothing is not said (owner, 2026-11-11: no zeros);
  * null when there is nothing at all, as the page then has no money section.
  */
+/** [e] said for [p]'s money, marked when it was before they joined or after they left (see [ContactMembers.standing]). */
+@Composable
+internal fun entryForMember(e: FinanceEntry, s: FinanceSettings, p: mv.mns.ngo.data.Person?): String {
+    val sentence = entrySentence(e, s)
+    val standing = p?.let { mv.mns.ngo.data.ContactMembers.standing(it, e.date) } ?: return sentence
+    return stringResource(R.string.finance_entry_with_standing, sentence, stringResource(when (standing) {
+        mv.mns.ngo.data.ContactMembers.Standing.BEFORE_JOINING -> R.string.finance_before_joining
+        mv.mns.ngo.data.ContactMembers.Standing.AFTER_LEAVING -> R.string.finance_after_leaving
+    }))
+}
+
 @Composable
 internal fun moneySummary(entries: List<FinanceEntry>, s: FinanceSettings): String? {
     val (paid, received) = FinanceMath.personTotals(entries) { s.account(it)?.currency.orEmpty() }

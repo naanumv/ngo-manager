@@ -30,7 +30,7 @@ The organisation's file holds its name, its modules and its first owner.
 | `documents/{id}` | A payment's or request's papers (bill or invoice, transfer slip, quotation, other): a photo or a PDF kept whole, in `pieces/{n}` under 1 MB each, at most 5 MB; read by those who see finance and by whoever asked for that request (since 2026-11-14) |
 | `requests/{request}` | Requests for money, advances and claims |
 | `budgets/{budget}` | Budgets with their lines |
-| `contacts/{contact}` | People and businesses money is paid to or received from |
+| `contacts/{contact}` | People and businesses money is paid to or received from (member: their record in the register; notMembers: members said to be someone else) |
 | `annualReports/{year}` | Annual reports |
 | `annualReports/{year}/presence/{email}` | Who is writing or sorting which section now (name, section, doing, at); each writes only their own |
 | `notices/{notice}` | The notice board's notices; `reads/{email}` inside each says who has read it (since 2026-11-12) |

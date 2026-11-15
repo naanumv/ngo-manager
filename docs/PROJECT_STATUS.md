@@ -1601,6 +1601,14 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-15 (owner: someone paid may join later, and a member may leave and still be paid): one person stays
+       one contact, linked to their record (ContactMembers). The contacts list says "member" or "former member", and
+       "N contacts have the same name as a member: check them" shows only those; a contact's page asks "Same name as
+       the member X (joined ...). Is this the same person?" (Yes links, with the register's name, offered on their
+       payments too; No is remembered, contact.notMembers), or "This is a member" chooses one; a link made by mistake
+       is removed there. Never linked by itself: namesakes. Payments are never rewritten when someone joins or leaves:
+       on the member's page and the contact's, one before their joining date says "before they became a member", one
+       after their leaving date "after they left".
      BUILT 2026-11-15 (owner: 61 activities recorded, the same file with a few more checked again showed every row
        as new): importing activities leaves out rows of activities already recorded (same day, kind and short title,
        case and spaces aside; without a title, the same place too; each recorded activity stands for one row), says
