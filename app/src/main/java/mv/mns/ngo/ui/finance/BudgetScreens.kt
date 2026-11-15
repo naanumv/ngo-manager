@@ -166,7 +166,7 @@ private fun quarterWords(quarters: List<Long>): String {
  */
 @Composable
 internal fun BudgetYearPage(year: String, budgets: List<Budget>, all: List<FinanceEntry>, onYear: (String) -> Unit,
-                            onBudget: (String) -> Unit, onBack: () -> Unit) {
+                            onBudget: (String) -> Unit, onBack: () -> Unit, focusId: String? = null) {
     val openLabel = stringResource(R.string.org_open)
     val years = (budgets.map { it.year }.filter { it.isNotEmpty() } + year).distinct().sortedDescending()
     val inYear = budgets.filter { it.year == year }.sortedBy { it.name.lowercase() }
@@ -191,7 +191,7 @@ internal fun BudgetYearPage(year: String, budgets: List<Budget>, all: List<Finan
         }
         add(ClassicRow.Action("back", stringResource(R.string.finance_budgets_back), onClick = onBack))
     }
-    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_budgets_year_heading, year)) }, rows = rows)
+    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_budgets_year_heading, year)) }, rows = rows, focusId = focusId)
 }
 
 /**

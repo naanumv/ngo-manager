@@ -316,7 +316,8 @@ fun FinanceArea(
                 onEntry = { returnTo = it; entryFrom = shown; go(Place.Entry(it)) },
                 onWaiting = { returnTo = "waiting"; go(Place.Entries(EntryFilter(account = account.id, period = EntryFilter.PERIOD_ALL,
                     status = FinanceEntry.WAITING))) },
-                onBack = { go(Place.Home) })
+                onBack = { go(Place.Home) },
+                focusId = returnTo)
         }
         is Place.Entries -> {
             val leave = { if (startAtWaiting) onBack() else go(Place.Home) }
@@ -569,7 +570,8 @@ fun FinanceArea(
             BudgetYearPage(shown.year, budgets, all,
                 onYear = { place = Place.BudgetYear(it) },
                 onBudget = { returnTo = it; go(Place.Budget(it)) },
-                onBack = { go(Place.Budgets) })
+                onBack = { go(Place.Budgets) },
+                focusId = returnTo)
         }
         is Place.BudgetMeeting -> {
             val back = { go(Place.Budget(shown.budget)) }
@@ -1083,7 +1085,9 @@ private fun FinanceHome(
 
 /** One account: its balance as the bank shows it, what the bank holds, this year, and its entries. */
 @Composable
-private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<FinanceEntry>, onEntry: (String) -> Unit, onWaiting: () -> Unit, onBack: () -> Unit) {
+private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<FinanceEntry>, onEntry: (String) -> Unit, onWaiting: () -> Unit, onBack: () -> Unit,
+                        /** The row to return to: the entry opened from here (owner, 2026-11-15: back went to the top of the list). */
+                        focusId: String? = null) {
     val year = Conditions.today().take(4)
     val mine = FinanceMath.sorted(all.filter { (it.account == a.id || it.toAccount == a.id) && it.date >= a.openingDate })
     val money = { v: Long -> "${Money.shown(v)} ${a.currency}" }
@@ -1115,7 +1119,7 @@ private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<Finance
         mine.forEach { e -> add(ClassicRow.Item(e.id, entrySentence(e, s), null, stringResource(R.string.org_open)) { onEntry(e.id) }) }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
-    ClassicPage(top = { FinanceHeading(a.name) }, rows = rows)
+    ClassicPage(top = { FinanceHeading(a.name) }, rows = rows, focusId = focusId)
 }
 
 /** Members offered as who was paid or who paid carry this before their id, apart from contacts. */
