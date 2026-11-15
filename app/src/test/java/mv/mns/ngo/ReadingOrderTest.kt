@@ -282,7 +282,7 @@ class ReadingOrderTest {
         val c = mv.mns.ngo.data.SectionChoices(categories = listOf(mv.mns.ngo.data.ReportCategory("c1", "Rights and a long category name that wraps")))
             .place(listOf("a:a1"), "c1")
         mv.mns.ngo.ui.reports.ChooseActivities("2026", c, listOf(activity, activity.copy(id = "a2", date = "2026-10-05")), listOf("Education"),
-            save = { mv.mns.ngo.data.ActionResult.Done }, onBack = {})
+            save = { _, _ -> mv.mns.ngo.data.ActionResult.Done }, onBack = {})
     }
 
     @Test
@@ -290,13 +290,13 @@ class ReadingOrderTest {
         mv.mns.ngo.ui.reports.ChooseMembers("2026", mv.mns.ngo.data.SectionChoices(leftOut = setOf("j:p2")),
             mv.mns.ngo.data.MemberChanges(listOf(mv.mns.ngo.data.ReportMember("p1", "Mariyam Ibrahim", "147"), mv.mns.ngo.data.ReportMember("p2", "Test record")),
                 listOf(mv.mns.ngo.data.ReportMember("p3", "Ali", reason = "@resigned")), 33),
-            save = { mv.mns.ngo.data.ActionResult.Done }, onBack = {})
+            save = { _, _ -> mv.mns.ngo.data.ActionResult.Done }, onBack = {})
     }
 
     @Test
     fun annualReportFinanceChoices() = assertNoReadingGroups {
         mv.mns.ngo.ui.reports.ChooseFinance(mv.mns.ngo.data.SectionChoices(incomeAs = mapOf("@donation" to mv.mns.ngo.data.SectionChoices.BY_EVENT)), listOf("@sponsorship" to 2, "@donation" to 47),
-            save = { mv.mns.ngo.data.ActionResult.Done }, onBack = {})
+            save = { _, _ -> mv.mns.ngo.data.ActionResult.Done }, onBack = {})
     }
 
     @Test
