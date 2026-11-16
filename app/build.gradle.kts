@@ -92,6 +92,8 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-messaging")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    // Notifications are handed to Android's background work, which keeps going after the app closes and tries again.
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     // Reading receipts on the phone (owner, 2026-11-10): Google's text recognition from Google Play services, so the
     // app grows by a few hundred KB instead of the 4 MB of a built-in model; it works offline once on the phone.
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")

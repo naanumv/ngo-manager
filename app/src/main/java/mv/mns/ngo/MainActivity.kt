@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Display.load(this)
+        mv.mns.ngo.data.Push.init(this)
         mv.mns.ngo.ui.home.HomeLayout.load(this)
         openTappedOrganisation(intent)
         mv.mns.ngo.ui.finance.SharedReceipt.take(this, intent)

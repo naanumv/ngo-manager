@@ -75,32 +75,87 @@ object Push {
         }
     }
 
+    /** The app, once it has started (MainActivity), so sending can be handed to Android's background work. */
+    @Volatile private var app: android.content.Context? = null
+
+    fun init(context: android.content.Context) { app = context.applicationContext }
+
     /**
-     * Tells the bot what was just saved ([event] on the record [ids]), in the background. A failure
-     * (no internet, the bot asleep too long) only means no notification: the item still shows in
-     * Waiting for you, so nothing is lost.
+     * Tells the bot what was just saved ([event] on the record [ids]). Handed to Android's background work (owner,
+     * 2026-11-15: a message was lost when the app closed while the bot was waking): it keeps going after the app closes,
+     * waits for internet and tries again, so the news reaches people even from a weak connection. If it still cannot
+     * be sent, nothing is lost: the item shows in Waiting for you.
      */
     fun tell(orgId: String, event: String, vararg ids: String) {
-        val user = user() ?: return
-        scope.launch {
-            runCatching {
-                val token = user.getIdToken(false).await().token ?: return@runCatching
-                val body = JSONObject().put("org", orgId).put("event", event).put("ids", JSONArray(ids.toList())).toString()
-                val connection = (URL(SENDER).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    doOutput = true
-                    connectTimeout = 90_000 // the bot may need up to a minute to wake up
-                    readTimeout = 90_000
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    setRequestProperty("Authorization", "Bearer $token")
-                }
-                try {
-                    connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                    connection.responseCode
-                } finally {
-                    connection.disconnect()
-                }
-            }
+        if (user() == null) return
+        val context = app
+        if (context == null) {
+            // Before the app has started (never in use): sent from here, as before.
+            scope.launch { runCatching { send(orgId, event, ids.toList()) } }
+            return
         }
+        runCatching {
+            val work = androidx.work.OneTimeWorkRequestBuilder<NotifyWorker>()
+                .setInputData(androidx.work.workDataOf(NotifyWorker.ORG to orgId, NotifyWorker.EVENT to event, NotifyWorker.IDS to ids))
+                .setConstraints(androidx.work.Constraints.Builder().setRequiredNetworkType(androidx.work.NetworkType.CONNECTED).build())
+                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+            androidx.work.WorkManager.getInstance(context).enqueue(work)
+        }
+    }
+
+    /** What sending gave: sent, worth trying again (no internet, the bot asleep or busy), or refused for good. */
+    internal enum class Sent { DONE, AGAIN, REFUSED }
+
+    /** Tells the bot once. The sign-in token is fresh each time, so a retry an hour later still signs in. */
+    internal suspend fun send(orgId: String, event: String, ids: List<String>): Sent {
+        val user = user() ?: return Sent.REFUSED
+        val token = runCatching { user.getIdToken(false).await().token }.getOrNull() ?: return Sent.AGAIN
+        val body = JSONObject().put("org", orgId).put("event", event).put("ids", JSONArray(ids)).toString()
+        return runCatching {
+            val connection = (URL(SENDER).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                connectTimeout = 90_000 // the bot may need up to a minute to wake up
+                readTimeout = 90_000
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            try {
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                outcome(connection.responseCode)
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrDefault(Sent.AGAIN)
+    }
+
+    /** A reply's meaning: 2xx sent; refused (signed out, no access, a mistake in what was sent) is not tried again. */
+    internal fun outcome(code: Int): Sent = when (code) {
+        in 200..299 -> Sent.DONE
+        400, 401, 403, 404, 422 -> Sent.REFUSED
+        else -> Sent.AGAIN
+    }
+}
+
+/** Sends one notification request for [Push.tell], in Android's background work; tried again a few times, then left. */
+class NotifyWorker(context: android.content.Context, params: androidx.work.WorkerParameters) : androidx.work.CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val org = inputData.getString(ORG) ?: return Result.failure()
+        val event = inputData.getString(EVENT) ?: return Result.failure()
+        val ids = inputData.getStringArray(IDS)?.toList().orEmpty()
+        return when (Push.send(org, event, ids)) {
+            Push.Sent.DONE -> Result.success()
+            Push.Sent.REFUSED -> Result.failure()
+            // About half an hour of trying at most (30 s, 1, 2, 4, 8, 16 min): news older than that is in Waiting for you.
+            Push.Sent.AGAIN -> if (runAttemptCount < MAX_TRIES) Result.retry() else Result.failure()
+        }
+    }
+
+    companion object {
+        const val ORG = "org"
+        const val EVENT = "event"
+        const val IDS = "ids"
+        const val MAX_TRIES = 6
     }
 }
