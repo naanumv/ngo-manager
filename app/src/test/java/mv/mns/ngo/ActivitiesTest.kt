@@ -134,13 +134,13 @@ class ActivitiesTest {
         // The list opens on this year; the test's activities are from 2026, so the filter is set to all years.
         compose.tapRow("Filter:")
         compose.chooseFromRow("Year", "All years")
-        assertTrue(compose.classicRows().contains("Showing 2 of 2 activities"))
+        assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Showing 2 of 2 activities"))
         // A condition narrows it, and the number shown says so before going back.
         compose.chooseFromRow("Kind of activity", "Meeting")
-        assertTrue(compose.classicRows().contains("Showing 1 of 2 activities"))
+        assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Showing 1 of 2 activities"))
         compose.tapRow("Show 1 activity")
-        assertTrue(compose.classicRows().contains("Filter: Meeting"))
-        assertTrue(compose.classicRows().contains("Showing 1 of 2 activities"))
+        assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Filter: Meeting"))
+        assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Showing 1 of 2 activities"))
         assertEquals(true, compose.classicHeading(compose.classicRows().first { it.startsWith("October 2026") }))
         compose.tapRow(compose.classicRows().first { it.contains("We attended") })
         assertEquals(listOf("a2"), opened)
