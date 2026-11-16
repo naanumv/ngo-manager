@@ -2108,7 +2108,6 @@
     <string name="finance_change_reason_help">މިސާލަކަށް ފަހުން ބައްދަލުވުމަކުން ފާސްކުރި އިތުރު އަދަދެއް. ބަޖެޓުގެ ބަދަލުތަކާއެކު ރައްކާވާނެ.</string>
     <string name="finance_budget_changes">ރޭވުމަށް ގެނައި ބަދަލުތައް</string>
     <string name="finance_budget_change_line">%1$s: %2$s އިން %3$s އަށް.</string>
-    <string name="finance_export_excel">އެކްސެލްއަށް އެކްސްޕޯޓްކުރުން</string>
     <string name="finance_audit_pack">އޮޑިޓް ޕެކް: އެކްސެލް އަދި ރަސީދުތައް</string>
     <string name="finance_col_type">ބާވަތް</string>
     <string name="finance_col_account">އެކައުންޓު</string>
@@ -3249,9 +3248,6 @@
         <item quantity="other">%1$s ގެ ރޭވުން: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
     </plurals>
     <string name="finance_import_problem_line">%1$s: %2$s. %3$s ބަޖެޓުގައި އެ ނަމުގައި ލައިނެއް ނެތް؛ އޭގެ ލައިންތަކަކީ: %4$s. އޭގެ ތެރެއިން އެއްޗެއް ލިޔުއްވާ، ނުވަތަ މި ޞަފްޙާގައި ހޮވުމަށް ހުސްކޮށް ބަހައްޓަވާ.</string>
-    <string name="finance_export_for_import">%1$s އަނބުރާ އިމްޕޯޓް ކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓް ކުރުން (ބެކަޕެއް)</string>
-    <string name="finance_export_for_import_file">%1$s, entries to import again, %2$s.xlsx</string>
-    <string name="finance_export_for_import_choose">އަނބުރާ އިމްޕޯޓް ކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓް ކުރުމަށް ފިލްޓަރުން އެއް އެކައުންޓެއް ހޮވާ: އިމްޕޯޓެއް ވަދެނީ އެއް އެކައުންޓަކަށެވެ.</string>
     <plurals name="finance_export_for_import_left">
         <item quantity="one">އަދި ފާސްނުކުރާ %d ލިޔުން ހިމެނިފައެއް ނުވޭ، އިމްޕޯޓުން ލިޔުންތައް ރައްކާކުރަނީ ފާސްކޮށްގެން ކަމުން.</item>
         <item quantity="other">އަދި ފާސްނުކުރާ %d ލިޔުން ހިމެނިފައެއް ނުވޭ، އިމްޕޯޓުން ލިޔުންތައް ރައްކާކުރަނީ ފާސްކޮށްގެން ކަމުން.</item>
@@ -3617,5 +3613,15 @@
     <plurals name="activity_export_count">
         <item quantity="one">%d ހަރަކާތް</item>
         <item quantity="other">%d ހަރަކާތް</item>
+    </plurals>
+    <string name="finance_export_heading">އެންޓްރީތައް އެކްސްޕޯޓުކުރޭ</string>
+    <string name="finance_export_importable">މި ފައިލު އެކައުންޓަކަށް އަލުން އެގޮތަށް އިމްޕޯޓުކުރެވޭނެ.</string>
+    <string name="finance_export_not_importable">ތާރީޚާއި އަދަދުގެ ކޮލަމެއް (Cash in ނުވަތަ Cash out) ނެތި، މި ފައިލަކީ ކިޔަން ޖަދުވަލެއް؛ އަލުން އިމްޕޯޓެއް ނުކުރެވޭނެ.</string>
+    <string name="finance_back_to_entries">އެންޓްރީތަކަށް އެނބުރި</string>
+    <string name="finance_export_file">%1$s އެންޓްރީތައް %2$s</string>
+    <string name="finance_export_copied">%1$s ރޯ ކޮޕީކުރެވިއްޖެ. މެސެޖަކަށް ޕޭސްޓުކުރޭ.</string>
+    <plurals name="finance_export_count">
+        <item quantity="one">%d އެންޓްރީ</item>
+        <item quantity="other">%d އެންޓްރީ</item>
     </plurals>
 </resources>

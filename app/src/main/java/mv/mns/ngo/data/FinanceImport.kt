@@ -222,6 +222,16 @@ object FinanceImport {
         return listOf(header) + first + rows
     }
 
+    /** [file] (as [asFile] makes it) with only the [columns] named (empty: all), in the file's order. */
+    fun only(file: List<List<String>>, columns: List<String>): List<List<String>> {
+        if (columns.isEmpty() || file.isEmpty()) return file
+        val keep = file.first().indices.filter { file.first()[it] in columns }
+        return file.map { row -> keep.map { row.getOrElse(it) { "" } } }
+    }
+
+    /** Whether a file with [columns] imports again: it has a date and an amount column (owner, 2026-11-16). */
+    fun importable(columns: List<String>): Boolean = "Date" in columns && ("Cash in" in columns || "Cash out" in columns)
+
     /** An answer as a cell the import reads back: Yes or No, a plain number, choices with commas, a date as 2026-11-12. */
     internal fun answerText(value: Any?): String = when (value) {
         null -> ""

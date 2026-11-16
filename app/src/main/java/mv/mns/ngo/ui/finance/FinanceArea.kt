@@ -99,6 +99,8 @@ private sealed interface Place {
     data class Imports(val key: String? = null) : Place
     /** The entries a filter shows, as text to read, copy or share (a statement). */
     data class EntriesText(val filter: EntryFilter) : Place
+    /** The export with choices of the entries [filter] shows. */
+    data class ExportEntries(val filter: EntryFilter) : Place
     data class Requests(val status: String) : Place
     data class Request(val id: String) : Place
     data class RequestForm(val start: MoneyRequest) : Place
@@ -346,16 +348,29 @@ fun FinanceArea(
                         busy = false
                     }
                 },
-                onExportForImport = if (!canExport) null else { table, accountName ->
-                    busy = true
-                    notice = null
-                    scope.launch {
-                        notice = FinanceExport.share(context, orgId, table, emptyList(), false, today, source,
-                            name = context.getString(R.string.finance_export_for_import_file, accountName, today))
-                        busy = false
-                    }
-                },
+                onExportEntries = if (!canExport) null else ({ go(Place.ExportEntries(shown.filter)) }),
                 onLink = if (canBudget) ({ returnTo = "link"; go(Place.Link(shown.filter)) }) else null)
+        }
+        is Place.ExportEntries -> {
+            val back = { go(Place.Entries(shown.filter)) }
+            BackHandler(onBack = back)
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            FinanceExportPage(shown.filter.apply(all, today), sv, budgets, shown.filter.account, shown.filter.period == EntryFilter.PERIOD_ALL, busy, notice,
+                onExport = { rows, format, accountName ->
+                    val name = context.getString(R.string.finance_export_file, accountName, today)
+                    when (format) {
+                        mv.mns.ngo.ui.activities.ExportFormat.EXCEL -> {
+                            busy = true
+                            scope.launch { notice = FinanceExport.share(context, orgId, rows, emptyList(), false, today, source, name = "$name.xlsx"); busy = false }
+                        }
+                        mv.mns.ngo.ui.activities.ExportFormat.CSV ->
+                            notice = mv.mns.ngo.ui.ShareFile.share(context, mv.mns.ngo.data.ExportTable.csv(rows).toByteArray(Charsets.UTF_8), "$name.csv", "text/csv")
+                        mv.mns.ngo.ui.activities.ExportFormat.TEXT -> {
+                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(mv.mns.ngo.data.ExportTable.text(rows)))
+                            notice = Notice(R.string.finance_export_copied, isError = false, args = listOf((rows.size - 1).toString()))
+                        }
+                    }
+                }, onBack = back)
         }
         is Place.Link -> {
             val back = { go(Place.Entries(shown.filter)) }

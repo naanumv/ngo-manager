@@ -1606,8 +1606,12 @@ Branding is kept as organisation data, so both use the same code.
        involvement, which columns, and how (Excel, CSV, or copy as text). Always in the import's columns (fixed English
        names, so the app's language does not matter); it says live whether the file can be imported again (Date and
        Kind of activity kept). For those who may record or report activities. The one-tap export is gone.
-       PLANNED next: Finance entries the same way (one export in the import's columns, the audit pack apart); the
-       built-in member columns accepted in English and Dhivehi whatever the app's language; questions in each language.
+       Finance entries the same way (FinanceExportPage): the two exports (a readable Excel and "to import again")
+       are one, with choices: account (an import goes into one), columns, Excel, CSV or copy; in the import's columns,
+       approved entries only (those not approved are counted and said); importable while it keeps Date and an amount
+       column. The audit pack, with receipts and papers, stays on the list for auditors.
+       PLANNED next: the built-in member columns accepted in English and Dhivehi whatever the app's language; questions
+       (and their choices) in each language the app speaks, fixed ones too, the first words kept when none are given.
      BUILT 2026-11-16 (owner: professional reports join related activities, keep the details, and must read well
        aloud and with a screen reader; for every organisation, each a choice):
        - "Join some of these into one point" under a category: tick the items, name the point ("NAPDI"); the report

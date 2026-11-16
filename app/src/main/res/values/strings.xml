@@ -2109,7 +2109,6 @@
     <string name="finance_change_reason_help">Such as an extra amount passed at a later meeting. Kept with the budget\'s changes.</string>
     <string name="finance_budget_changes">Changes to the plan</string>
     <string name="finance_budget_change_line">%1$s: from %2$s to %3$s.</string>
-    <string name="finance_export_excel">Export as Excel</string>
     <string name="finance_audit_pack">Audit pack: Excel and receipts</string>
     <string name="finance_col_type">Type</string>
     <string name="finance_col_account">Account</string>
@@ -3250,9 +3249,6 @@
         <item quantity="other">Plan %1$s: %2$d activities held every year</item>
     </plurals>
     <string name="finance_import_problem_line">%1$s: %2$s. The budget %3$s has no line of that name; its lines are: %4$s. Write one of them, or leave it empty to choose on this page.</string>
-    <string name="finance_export_for_import">Export %1$s to import again (a backup)</string>
-    <string name="finance_export_for_import_file">%1$s, entries to import again, %2$s.xlsx</string>
-    <string name="finance_export_for_import_choose">To export entries to import again, choose one account in the filter: an import goes into one account.</string>
     <plurals name="finance_export_for_import_left">
         <item quantity="one">%d entry not approved yet is left out, as an import saves entries as approved.</item>
         <item quantity="other">%d entries not approved yet are left out, as an import saves entries as approved.</item>
@@ -3618,5 +3614,15 @@
     <plurals name="activity_export_count">
         <item quantity="one">%d activity</item>
         <item quantity="other">%d activities</item>
+    </plurals>
+    <string name="finance_export_heading">Export entries</string>
+    <string name="finance_export_importable">This file can be imported again into an account as it is.</string>
+    <string name="finance_export_not_importable">Without Date and an amount column (Cash in or Cash out), this file is a table to read; it cannot be imported again.</string>
+    <string name="finance_back_to_entries">Back to the entries</string>
+    <string name="finance_export_file">%1$s entries %2$s</string>
+    <string name="finance_export_copied">Copied %1$s rows. Paste them into a message.</string>
+    <plurals name="finance_export_count">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
     </plurals>
 </resources>

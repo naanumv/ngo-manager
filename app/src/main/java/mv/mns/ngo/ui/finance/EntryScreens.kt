@@ -117,7 +117,8 @@ internal fun EntriesPage(
      * Exporting one account's entries shown as a file the import reads back the same (owner, 2026-11-12: a backup, a
      * move, a copy to check), with the account's name for the file's.
      */
-    onExportForImport: ((List<List<String>>, String) -> Unit)? = null,
+    /** Opens the export with choices (see [FinanceExportPage]). */
+    onExportEntries: (() -> Unit)? = null,
     busy: Boolean = false
 ) {
     var filtering by rememberSaveable { mutableStateOf(false) }
@@ -137,23 +138,10 @@ internal fun EntriesPage(
         })
         add(ClassicRow.Line("found", foundWords(filter, shown, s, today), live = true))
         if (shown.isNotEmpty()) onShare?.let { add(ClassicRow.Action("share", stringResource(R.string.finance_entries_share), onClick = it)) }
-        if (shown.isNotEmpty() && onExport != null) {
-            add(ClassicRow.Action("export", stringResource(R.string.finance_export_excel), enabled = !busy) { onExport(table, false) })
-            if (shown.any { it.receipt }) add(ClassicRow.Action("audit", stringResource(R.string.finance_audit_pack), enabled = !busy) { onExport(table, true) })
-        }
-        if (shown.isNotEmpty() && onExportForImport != null) {
-            // One account's file, as an import goes into one account: the one chosen, or the only one there is.
-            val account = s.account(filter.account) ?: s.accounts.singleOrNull()
-            if (account == null) add(ClassicRow.Line("for-import-choose", stringResource(R.string.finance_export_for_import_choose)))
-            else {
-                val names = shown.flatMap { e -> e.lines.map { it.kind } }.filter { it.isNotEmpty() }.distinct().associateWith { kindName(it) }
-                val left = shown.count { (it.account == account.id || it.toAccount == account.id) && it.status != FinanceEntry.APPROVED }
-                add(ClassicRow.Action("for-import", stringResource(R.string.finance_export_for_import, account.name), enabled = !busy) {
-                    onExportForImport(mv.mns.ngo.data.FinanceImport.asFile(account, s.accounts, shown, budgets, s.questions.fields,
-                        { names[it] ?: it }, opening = filter.period == EntryFilter.PERIOD_ALL), account.name)
-                })
-                if (left > 0) add(ClassicRow.Line("for-import-left", pluralStringResource(R.plurals.finance_export_for_import_left, left, left)))
-            }
+        // One export, with choices, in the import's columns (owner, 2026-11-16); the audit pack apart, for auditors.
+        if (shown.isNotEmpty() && onExportEntries != null) add(ClassicRow.Action("export", stringResource(R.string.finance_export_heading), enabled = !busy, onClick = onExportEntries))
+        if (shown.isNotEmpty() && onExport != null && shown.any { it.receipt }) {
+            add(ClassicRow.Action("audit", stringResource(R.string.finance_audit_pack), enabled = !busy) { onExport(table, true) })
         }
         // Only once the list is narrowed by budget (not linked, or one budget's), as it was made for: on the whole list
         // it offered to link every payment at once (owner, 2026-11-12: "Link 96 payments" from all entries).
