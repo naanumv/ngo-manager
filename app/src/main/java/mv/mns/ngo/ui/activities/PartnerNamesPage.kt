@@ -28,9 +28,9 @@ internal fun PartnerNamesPage(groups: List<List<Pair<String, Int>>>, busy: Boole
             val names = group.map { it.first }
             val total = group.sumOf { it.second }
             add(ClassicRow.Heading("g-$i", stringResource(R.string.partner_names_group, i + 1, groups.size)))
-            add(ClassicRow.Line("l-$i", group.joinToString("; ") { (name, n) ->
+            add(ClassicRow.Line("l-$i", group.map { (name, n) ->
                 stringResource(R.string.partner_names_spelling, name, pluralStringResource(R.plurals.activity_export_count, n, n))
-            }))
+            }.joinToString("; ")))
             group.forEachIndexed { j, (name, _) ->
                 add(ClassicRow.Action("u-$i-$j", pluralStringResource(R.plurals.partner_names_use, total, name, total), enabled = !busy) {
                     onUse(names.filter { it != name }, name)
