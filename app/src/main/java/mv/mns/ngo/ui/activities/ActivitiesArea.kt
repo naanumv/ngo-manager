@@ -37,6 +37,7 @@ private sealed interface Place {
     data class Field(val field: mv.mns.ngo.data.FormField?) : Place
     data object Report : Place
     data object Export : Place
+    data object Partners : Place
 }
 
 /**
@@ -120,7 +121,10 @@ fun ActivitiesArea(
                 onImport = if (canEdit && settings.importOn) ({ importResult = null; go(Place.Import) }) else null,
                 settings = settings,
                 // Anyone who may record or report activities exports them, as they choose (owner, 2026-11-16).
-                onExport = if (canEdit || membership.can(Permission.ReportActivities.id)) ({ go(Place.Export) }) else null
+                onExport = if (canEdit || membership.can(Permission.ReportActivities.id)) ({ go(Place.Export) }) else null,
+                // Partner names written differently, for those who record activities: shown together, the person chooses.
+                partnerGroups = if (canEdit) mv.mns.ngo.data.PartnerNames.alike(all, settings.partnersApart).size else 0,
+                onPartners = { returnTo = "partners"; go(Place.Partners) }
             )
         }
         is Place.Details -> {
@@ -163,6 +167,15 @@ fun ActivitiesArea(
         Place.Report -> {
             BackHandler { go(Place.List) }
             ReportScreen(all, settings.allKinds, membership.name.orEmpty(), onBack = { go(Place.List) })
+        }
+        Place.Partners -> {
+            val back = { go(Place.List) }
+            BackHandler(enabled = !busy, onBack = back)
+            PartnerNamesPage(mv.mns.ngo.data.PartnerNames.alike(all, settings.partnersApart), busy, notice,
+                onUse = { from, to -> run(R.string.partner_names_done, { source.renamePartner(orgId, from, to, all, settings, actor) }) {} },
+                onApart = { names -> run(R.string.partner_names_kept_apart, {
+                    source.keepPartnersApart(orgId, mv.mns.ngo.data.PartnerNames.key(names.first()), settings, actor) }) {} },
+                onBack = back)
         }
         Place.Export -> {
             val back = { go(Place.List) }

@@ -79,7 +79,7 @@ class ExportScreensTest {
             compose.onNode(hasText(it) and isToggleable()).performScrollTo().performClick()
         }
         tap("Done, 2 columns")
-        tap("Export 2 members, 2 columns")
+        tap("Copy 2 members, 2 columns")
         assertEquals(listOf(listOf("Full name", "Phone"), listOf("Aminath Ali", "7771234"), listOf("Hassan Moosa", "7779999")), exported)
     }
 

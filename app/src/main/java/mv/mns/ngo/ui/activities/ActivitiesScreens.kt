@@ -170,7 +170,10 @@ fun ActivitiesListScreen(
     /** What each row shows, as the organisation chose. */
     settings: ActivitySettings = ActivitySettings(),
     /** Every activity as a file to import again, offered with [onImport] (owner, 2026-11-12). */
-    onExport: (() -> Unit)? = null
+    onExport: (() -> Unit)? = null,
+    /** How many groups of partner names are written differently (offered to tidy when more than none). */
+    partnerGroups: Int = 0,
+    onPartners: () -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which activities are shown (owner, 2026-11-16): this year unless the person chooses otherwise. Each condition
@@ -199,6 +202,7 @@ fun ActivitiesListScreen(
         if (onImport != null) add(ClassicRow.Action("import", stringResource(R.string.activity_import_heading), onClick = onImport))
         if (onExport != null && hasActivities) add(ClassicRow.Action("export", stringResource(R.string.activity_export), onClick = onExport))
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.activity_setup_heading), onClick = onKinds))
+        if (partnerGroups > 0) add(ClassicRow.Action("partners", pluralStringResource(R.plurals.partner_names_offer, partnerGroups, partnerGroups), onClick = onPartners))
         when (state) {
             ActivitiesList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
             is ActivitiesList.Problem -> {

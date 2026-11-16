@@ -780,7 +780,9 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['moves', 'updatedBy', 'updatedAt'])
           && request.resource.data.moves.size() > resource.data.moves.size()
           && request.resource.data.moves.hasAll(resource.data.moves);
-        allow delete: if clearingTests(org);
+        // A budget made by mistake is removed by those who manage budgets while the organisation is still trying the
+        // app (the app offers it only when no payment or request is linked); in real use a budget is closed instead.
+        allow delete: if clearingTests(org) || (can(org, 'finance.budget') && trying(org));
       }
       // Receipt photos, one per entry, shrunk on the phone (under 1 MB, the free plan's limit per record).
       match /receipts/{entry} {

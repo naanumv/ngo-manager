@@ -7,6 +7,7 @@ import com.google.firebase.firestore.Source
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
+import java.util.Locale
 
 /**
  * One thing the organisation did or took part in on a day: a meeting, workshop, visit... Recorded
@@ -126,7 +127,9 @@ data class ActivitySettings(
      * The groups "People reached" is counted in (Set up activities; owner, 2026-11-16), in this order, for example Women
      * and Men, or Children and Adults. None: only the total is asked.
      */
-    val reachGroups: List<String> = emptyList()
+    val reachGroups: List<String> = emptyList(),
+    /** Partner names said to be different partners though written alike (their [PartnerNames.key]s), not offered again. */
+    val partnersApart: List<String> = emptyList()
 ) {
     val allKinds: List<String> get() = READY_KINDS + kinds
 
@@ -187,6 +190,28 @@ data class ActivityFilter(
         fun seriesIn(all: List<Activity>): List<String> = all.map { it.series.trim() }.filter { it.isNotEmpty() }
             .distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
     }
+}
+
+/**
+ * Partner names written differently for one partner ("Ministry of Health, Family and Welfare." and "Ministry of health
+ * family & welfare"): found by a [key] that leaves out capitals, punctuation, "the" and "&", only to be shown together.
+ */
+object PartnerNames {
+    fun key(name: String): String = name.lowercase(Locale.ROOT).replace("&", " and ").replace(Regex("[^\\p{L}\\p{M}\\p{N}]+"), " ")
+        .trim().removePrefix("the ").replace(Regex("\\s+"), " ")
+
+    /** Groups of two or more spellings, with how many activities use each, most used first; not those kept apart. */
+    fun alike(all: List<Activity>, apart: List<String>): List<List<Pair<String, Int>>> {
+        val uses = all.flatMap { it.partners.map(String::trim).filter(String::isNotEmpty).distinct() }.groupingBy { it }.eachCount()
+        return uses.entries.groupBy { key(it.key) }.filterKeys { it.isNotEmpty() && it !in apart }.values
+            .filter { it.size > 1 }
+            .map { g -> g.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).map { it.key to it.value } }
+            .sortedBy { it.first().first.lowercase(Locale.ROOT) }
+    }
+
+    /** [partners] with every one of [from] made [to], each partner once. */
+    fun renamed(partners: List<String>, from: List<String>, to: String): List<String> =
+        partners.map { p -> if (from.any { it.trim() == p.trim() }) to else p }.distinctBy { it.trim().lowercase(Locale.ROOT) }
 }
 
 object ActivityRules {
@@ -316,6 +341,7 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             listParts = (doc.get("listParts") as? List<*>)?.filterIsInstance<String>()?.takeIf { it.isNotEmpty() } ?: ActivitySettings.DEFAULT_LIST_PARTS,
             askArea = doc.getBoolean("askArea") == true,
             areas = list("areas"),
+            partnersApart = (names.get("partnersApart") as? List<*>).orEmpty().filterIsInstance<String>(),
             reachGroups = (doc.get("reachGroups") as? List<*>).orEmpty().filterIsInstance<String>()
         )
     }
@@ -346,6 +372,7 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             ))
             if (after != settings) set(namesDoc(orgId), mapOf(
                 "partners" to after.partners, "places" to after.places, "guests" to after.guests, "areas" to after.areas,
+                "partnersApart" to after.partnersApart,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
             ))
             set(db.collection("organizations/$orgId/auditLog").document(),
@@ -379,12 +406,45 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
         }
         db.batch()
             .set(namesDoc(orgId), mapOf("partners" to names.partners, "places" to names.places, "guests" to names.guests, "areas" to names.areas,
+                "partnersApart" to names.partnersApart,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "activities.imported", rows.size.toString()))
             .commit().await()
         ImportResult(rows.size, emptyList(), null)
     } catch (error: Exception) {
         ImportResult(0, emptyList(), messageForDatabaseError(error))
+    }
+
+    /**
+     * One partner written several ways becomes one name (owner, 2026-11-16: the person chooses, nothing is merged by
+     * itself): every activity naming one of [from] names [to] instead, in batches, and the remembered names follow.
+     */
+    suspend fun renamePartner(orgId: String, from: List<String>, to: String, all: List<Activity>, settings: ActivitySettings, actor: Actor): ActionResult =
+        attempt(orgId, actor) {
+            val changed = all.mapNotNull { a -> PartnerNames.renamed(a.partners, from, to).takeIf { it != a.partners }?.let { a to it } }
+            changed.chunked(400).forEach { chunk ->
+                db.batch().apply {
+                    chunk.forEach { (a, partners) ->
+                        update(activities(orgId).document(a.id), mapOf("partners" to partners, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                    }
+                }.commit().await()
+            }
+            val names = settings.copy(partners = PartnerNames.renamed(settings.partners, from, to))
+            db.batch()
+                .set(namesDoc(orgId), mapOf("partners" to names.partners, "places" to names.places, "guests" to names.guests, "areas" to names.areas,
+                    "partnersApart" to names.partnersApart, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                .set(db.collection("organizations/$orgId/auditLog").document(),
+                    historyEntry(actor, "member", "activity.partner_renamed", to, listOf(changed.size.toString())))
+                .commit().await()
+            ActionResult.Done
+        }
+
+    /** Names written alike that are different partners: remembered, so they are not offered again. */
+    suspend fun keepPartnersApart(orgId: String, key: String, settings: ActivitySettings, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val names = settings.copy(partnersApart = (settings.partnersApart + key).distinct())
+        namesDoc(orgId).set(mapOf("partners" to names.partners, "places" to names.places, "guests" to names.guests, "areas" to names.areas,
+            "partnersApart" to names.partnersApart, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+        ActionResult.Done
     }
 
     /** Removes an activity recorded by mistake, with a history entry. */

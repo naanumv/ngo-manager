@@ -33,7 +33,10 @@ import mv.mns.ngo.ui.spoken
  */
 @Composable
 internal fun FinanceExportPage(shown: List<FinanceEntry>, s: FinanceSettings, budgets: List<Budget>, startAccount: String, fromTheStart: Boolean,
-                               busy: Boolean, notice: Notice?, onExport: (rows: List<List<String>>, format: ExportFormat, accountName: String) -> Unit,
+                               busy: Boolean, notice: Notice?,
+                               /** The entries list's filter in words, so it is clear which entries go out (owner, 2026-11-16). */
+                               filterText: String,
+                               onExport: (rows: List<List<String>>, format: ExportFormat, accountName: String) -> Unit,
                                onBack: () -> Unit) {
     var accountId by rememberSaveable { mutableStateOf(s.account(startAccount)?.id ?: s.accounts.firstOrNull()?.id.orEmpty()) }
     var format by rememberSaveable { mutableStateOf(ExportFormat.EXCEL.name) }
@@ -47,6 +50,7 @@ internal fun FinanceExportPage(shown: List<FinanceEntry>, s: FinanceSettings, bu
     val notApproved = shown.count { account != null && (it.account == account.id || it.toAccount == account.id) && it.status != FinanceEntry.APPROVED }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        add(ClassicRow.Line("from-filter", stringResource(R.string.export_from_filter, filterText)))
         add(ClassicRow.Choice("account", stringResource(R.string.finance_col_account), s.accounts.map { it.id to it.name }, accountId) { accountId = it })
         if (notApproved > 0) add(ClassicRow.Line("left", pluralStringResource(R.plurals.finance_export_for_import_left, notApproved, notApproved)))
         add(ClassicRow.Choice("format", stringResource(R.string.export_format), listOf(

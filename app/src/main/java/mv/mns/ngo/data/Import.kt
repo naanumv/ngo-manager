@@ -68,7 +68,12 @@ data class ImportCheck(
     /** Columns that match no field; they are left out. */
     val unusedColumns: List<String>,
     /** The table has no "Full name" column, so nothing can be imported. */
-    val noNameColumn: Boolean
+    val noNameColumn: Boolean,
+    /**
+     * Rows of members already in the register (row, name), left out (owner, 2026-11-16: the same file with a few new
+     * members imports only the new ones). Only where names are checked; each can still be imported as someone else.
+     */
+    val alreadyIn: List<Pair<Int, String>> = emptyList()
 ) {
     val rowsWithProblems: Int get() = problems.map { it.line }.distinct().size
 }
@@ -132,6 +137,7 @@ object MemberImport {
         val takenUnique = mutableMapOf<String, Int>() // field + answer -> first row
         val ready = mutableListOf<ImportRow>()
         val problems = mutableListOf<ImportProblem>()
+        val alreadyIn = mutableListOf<Pair<Int, String>>()
 
         table.drop(1).forEachIndexed { index, cells ->
             val line = index + 2 // the header is row 1
@@ -141,7 +147,7 @@ object MemberImport {
             when {
                 name.isEmpty() -> rowProblems += ImportProblem(line, R.string.import_problem_no_name)
                 !form.nameCheck || line in allowSameName -> Unit
-                name.lowercase() in registerNames -> rowProblems += ImportProblem(line, R.string.import_problem_same_name, listOf(name))
+                name.lowercase() in registerNames -> { alreadyIn += line to name; return@forEachIndexed }
                 name.lowercase() in fileNames ->
                     rowProblems += ImportProblem(line, R.string.import_problem_same_name_in_file, listOf(name, fileNames.getValue(name.lowercase()).toString()))
             }
@@ -180,7 +186,7 @@ object MemberImport {
                 form.inUse.filter { it.unique }.forEach { f -> f.uniqueValue(answers[f.id])?.let { takenUnique[f.id + "\u0000" + it] = line } }
             } else problems += rowProblems
         }
-        return ImportCheck(ready, problems, unused, noNameColumn = false)
+        return ImportCheck(ready, problems, unused, noNameColumn = false, alreadyIn = alreadyIn)
     }
 
     /**

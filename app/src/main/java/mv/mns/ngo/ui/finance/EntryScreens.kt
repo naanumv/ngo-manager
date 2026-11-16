@@ -175,7 +175,7 @@ private fun foundWords(filter: EntryFilter, shown: List<FinanceEntry>, s: Financ
 
 /** What the filter shows, in a few words: "This year, waiting for approval, Travel". */
 @Composable
-private fun filterWords(f: EntryFilter, s: FinanceSettings, contacts: List<Contact>, budgets: List<mv.mns.ngo.data.Budget>): String = buildList {
+internal fun filterWords(f: EntryFilter, s: FinanceSettings, contacts: List<Contact>, budgets: List<mv.mns.ngo.data.Budget>): String = buildList {
     add(periodName(f.period))
     if (f.account.isNotEmpty()) s.account(f.account)?.let { add(it.name) }
     if (f.type.isNotEmpty()) add(typeName(f.type))

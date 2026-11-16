@@ -454,7 +454,6 @@
     <string name="import_done_skipped">%1$d މެންބަރުން އިމްޕޯޓް ކުރެވިއްޖެ. %2$d ރޯ އިމްޕޯޓް ނުކުރެވުނު:</string>
     <string name="import_row">ރޯ %1$d: %2$s</string>
     <string name="import_problem_no_name">ފުރިހަމަ ނަން ހުސް.</string>
-    <string name="import_problem_same_name">%1$s ކިޔާ މެންބަރެއް މިހާރުވެސް އެބަހުރި.</string>
     <string name="import_problem_yes_no">%1$s: %2$s އަކީ އާން ނުވަތަ ނޫން ވާން ޖެހޭ.</string>
     <string name="import_problem_required">%1$s ގެ ޖަވާބު ބޭނުންވޭ.</string>
     <string name="import_problem_unique">%1$s: ރޯ %2$s ގެ ޖަވާބާ އެއްގޮތް. ކޮންމެ މެންބަރެއްގެ ޖަވާބު ތަފާތު ވާން ޖެހޭ.</string>
@@ -3738,5 +3737,34 @@
     <plurals name="report_reached_about">
         <item quantity="one">ގާތްގަނޑަކަށް %d މީހަކަށް ވާޞިލުވެވުނެވެ.</item>
         <item quantity="other">ގާތްގަނޑަކަށް %d މީހުންނަށް ވާޞިލުވެވުނެވެ.</item>
+    </plurals>
+    <string name="import_already_someone_else">%1$d ވަނަ ރޯ، %2$s، އަކީ އެހެން މީހެއް: އެވެސް އިމްޕޯޓްކުރޭ</string>
+    <plurals name="import_already_in">
+        <item quantity="one">%1$d ރޯ އަކީ ރަޖިސްޓަރީގައި މިހާރުވެސް ހުރި މެންބަރެއް، އެހެންކަމުން އެ ރޯ ދޫކޮށްލެވޭނެ: %2$s ވަނަ ރޯ.</item>
+        <item quantity="other">%1$d ރޯ އަކީ ރަޖިސްޓަރީގައި މިހާރުވެސް ހުރި މެންބަރުން، އެހެންކަމުން އެ ރޯތައް ދޫކޮށްލެވޭނެ: %2$s ވަނަ ރޯތައް.</item>
+    </plurals>
+    <string name="history_budget_removed">%1$s، ގޯހުން ހެދުނު %2$s ބަޖެޓް ފުހެލެއްވި.</string>
+    <string name="finance_budget_remove">%1$s ބަޖެޓް ފުހެލާ (ގޯހުން ހެދުނު)</string>
+    <string name="finance_budget_remove_ask">%1$s ދާއިމަށް ފުހެލަންތަ؟ މިއާ އެއްވެސް ފައިސާއެއް ނުވަތަ އެދުމެއް ގުޅިފައެއް ނުވޭ. އެޕް ތަޖުރިބާކުރަމުންދާ ހިނދު ގޯހުން ހެދުނު ބަޖެޓެއް ފުހެލެވޭނެ؛ ހަގީގީ ބޭނުމުގައި ބަޖެޓް ބަންދުކުރެވެނީ.</string>
+    <string name="finance_budget_remove_yes">އާނ، ފުހެލާ</string>
+    <string name="finance_budget_remove_no">ނޫން، ބާއްވާ</string>
+    <string name="finance_budget_removed">ބަޖެޓް ފުހެލެވިއްޖެ.</string>
+    <string name="export_from_filter">ލިސްޓުގައި ދައްކާ ލިޔުންތައް: %1$s. އެހެން ލިޔުންތައް އެކްސްޕޯޓްކުރަން، ލިސްޓުގެ ފިލްޓަރ ބަދަލުކުރައްވާ.</string>
+    <string name="partner_names_heading">ތަފާތު ގޮތްގޮތަށް ލިޔެވިފައިވާ ބައިވެރި ފަރާތްތަކުގެ ނަން</string>
+    <string name="partner_names_intro">މި ނަންތަކުގެ ތަފާތަކީ ބޮޑު އަކުރު، ހުސްޖާގަ ނުވަތަ ފުލްސްޓޮޕް ފަދަ ކަންކަން އެކަނި، އެހެންކަމުން މިއީ އެއް ފަރާތަކަށް ވެދާނެ. ހުރިހާ ތަނަކަށް ބޭނުންކުރާނެ ނަން ހޮއްވަވާ، ނުވަތަ ވަކިން ބާއްވާ. ތިޔަބޭފުޅާ ހޮއްވަވާހާ ހިނދަކު އެއްވެސް އެއްޗެއް ބަދަލެއް ނުވާނެ.</string>
+    <string name="partner_names_none">މިހާރު ތަފާތު ގޮތްގޮތަށް ލިޔެވިފައިވާ ބައިވެރި ފަރާތެއްގެ ނަމެއް ނެތް.</string>
+    <string name="partner_names_group">%2$d ގްރޫޕުން %1$d ވަނަ ގްރޫޕު</string>
+    <string name="partner_names_spelling">%1$s (%2$s)</string>
+    <string name="partner_names_apart">މިއީ ތަފާތު ފަރާތްތައް: ވަކިން ބާއްވާ</string>
+    <string name="partner_names_done">ނިމުނީ: އެ ފަރާތަށް އެއް ނަން.</string>
+    <string name="partner_names_kept_apart">ވަކިން ބެހެއްޓިއްޖެ. އަލުން ނުދައްކާނެ.</string>
+    <string name="history_partner_renamed">%1$s، %3$s ހަރަކާތެއްގައި %2$s ބައިވެރި ފަރާތުގެ ނަން އެއް ނަމަކަށް ހައްދަވައިފި.</string>
+    <plurals name="partner_names_use">
+        <item quantity="one">ހަރަކާތް %2$d ގައިވެސް “%1$s” ބޭނުންކުރޭ</item>
+        <item quantity="other">ހުރިހާ %2$d ހަރަކާތެއްގައި “%1$s” ބޭނުންކުރޭ</item>
+    </plurals>
+    <plurals name="partner_names_offer">
+        <item quantity="one">ތަފާތު ގޮތްގޮތަށް ލިޔެވިފައިވާ ބައިވެރި ފަރާތްތަކުގެ ނަން: %d ޗެކްކުރަން</item>
+        <item quantity="other">ތަފާތު ގޮތްގޮތަށް ލިޔެވިފައިވާ ބައިވެރި ފަރާތްތަކުގެ ނަން: %d ޗެކްކުރަން</item>
     </plurals>
 </resources>

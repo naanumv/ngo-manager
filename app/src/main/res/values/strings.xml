@@ -455,7 +455,6 @@
     <string name="import_done_skipped">Imported %1$d members. %2$d rows were not imported:</string>
     <string name="import_row">Row %1$d: %2$s</string>
     <string name="import_problem_no_name">The full name is empty.</string>
-    <string name="import_problem_same_name">There\'s already a member called %1$s.</string>
     <string name="import_problem_yes_no">%1$s: %2$s should be yes or no.</string>
     <string name="import_problem_required">%1$s needs an answer.</string>
     <string name="import_problem_unique">%1$s: same answer as row %2$s. Each member\'s answer must be different.</string>
@@ -3739,5 +3738,34 @@
     <plurals name="report_reached_about">
         <item quantity="one">About %d person was reached.</item>
         <item quantity="other">About %d people were reached.</item>
+    </plurals>
+    <string name="import_already_someone_else">Row %1$d, %2$s, is a different person: import it too</string>
+    <plurals name="import_already_in">
+        <item quantity="one">%1$d row is a member already in the register, so it is left out: row %2$s.</item>
+        <item quantity="other">%1$d rows are members already in the register, so they are left out: rows %2$s.</item>
+    </plurals>
+    <string name="history_budget_removed">%1$s removed the budget %2$s, made by mistake.</string>
+    <string name="finance_budget_remove">Remove the budget %1$s (made by mistake)</string>
+    <string name="finance_budget_remove_ask">Remove %1$s for good? No payment or request is linked to it. While you are trying the app, a budget made by mistake can be removed; in real use, a budget is closed instead.</string>
+    <string name="finance_budget_remove_yes">Yes, remove it</string>
+    <string name="finance_budget_remove_no">No, keep it</string>
+    <string name="finance_budget_removed">The budget is removed.</string>
+    <string name="export_from_filter">The entries the list shows: %1$s. Change the filter on the list to export others.</string>
+    <string name="partner_names_heading">Partner names written differently</string>
+    <string name="partner_names_intro">These names differ only in capitals, spaces or punctuation, so they may be one partner. Choose the name to use for all of them, or keep them apart. Nothing is changed until you choose.</string>
+    <string name="partner_names_none">No partner names are written differently now.</string>
+    <string name="partner_names_group">Group %1$d of %2$d</string>
+    <string name="partner_names_spelling">%1$s (%2$s)</string>
+    <string name="partner_names_apart">These are different partners: keep them apart</string>
+    <string name="partner_names_done">Done: one name for that partner.</string>
+    <string name="partner_names_kept_apart">Kept apart. They will not be offered again.</string>
+    <string name="history_partner_renamed">%1$s made the partner name %2$s one name, on %3$s activities.</string>
+    <plurals name="partner_names_use">
+        <item quantity="one">Use “%1$s” for its %2$d activity</item>
+        <item quantity="other">Use “%1$s” for all %2$d activities</item>
+    </plurals>
+    <plurals name="partner_names_offer">
+        <item quantity="one">Partner names written differently: %d to check</item>
+        <item quantity="other">Partner names written differently: %d to check</item>
     </plurals>
 </resources>

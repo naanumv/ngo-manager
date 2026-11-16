@@ -76,10 +76,11 @@ class ImportTest {
             ImportProblem(3, R.string.import_problem_no_name),
             ImportProblem(4, R.string.import_problem_date, listOf("Date of birth", "31/02/1990")),
             ImportProblem(4, R.string.import_problem_required, listOf("Island")),
-            ImportProblem(6, R.string.import_problem_unique, listOf("ID card", "5")),
-            ImportProblem(7, R.string.import_problem_same_name, listOf("Aminath Ali"))
+            ImportProblem(6, R.string.import_problem_unique, listOf("ID card", "5"))
         ), result.problems)
-        assertEquals(5, result.rowsWithProblems)
+        assertEquals(4, result.rowsWithProblems)
+        // A member already in the register is left out, not a problem: the same file imports only its new members.
+        assertEquals(listOf(7 to "Aminath Ali"), result.alreadyIn)
     }
 
     @Test

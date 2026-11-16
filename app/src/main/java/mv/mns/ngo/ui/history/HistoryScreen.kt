@@ -280,11 +280,13 @@ fun historySentence(entry: HistoryEntry): String {
         "budget.added" -> stringResource(R.string.history_budget_added, who, about)
         "budget.changed" -> stringResource(R.string.history_budget_changed, who, about)
         "budget.moved" -> stringResource(R.string.history_budget_moved, who, about)
+        "budget.removed" -> stringResource(R.string.history_budget_removed, who, about)
         "finance.setup" -> if (about.isBlank()) stringResource(R.string.history_finance_setup, who)
             else stringResource(R.string.history_finance_setup_account, who, about)
         "activity.added" -> stringResource(R.string.history_activity_added, who, about)
         "activity.changed" -> stringResource(R.string.history_activity_changed, who, about)
         "activity.deleted" -> stringResource(R.string.history_activity_deleted, who, about)
+        "activity.partner_renamed" -> stringResource(R.string.history_partner_renamed, who, about, entry.details.firstOrNull().orEmpty())
         "activity.kinds" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_activity_kinds, who)
             else stringResource(R.string.history_activity_setup_what, who, entry.details.map { detailName(it) }.joinToString("; "))

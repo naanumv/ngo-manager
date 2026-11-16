@@ -365,6 +365,7 @@ fun FinanceArea(
             BackHandler(onBack = back)
             val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
             FinanceExportPage(shown.filter.apply(all, today), sv, budgets, shown.filter.account, shown.filter.period == EntryFilter.PERIOD_ALL, busy, notice,
+                filterText = filterWords(shown.filter, sv, contacts, budgets),
                 onExport = { rows, format, accountName ->
                     val name = context.getString(R.string.finance_export_file, accountName, today)
                     when (format) {
@@ -627,7 +628,12 @@ fun FinanceArea(
                 onMove = { go(Place.Move(b.id)) },
                 onReport = { go(Place.Report(b.id, b.name)) },
                 onMeeting = if (b.decisionMeeting.isNotEmpty()) ({ go(Place.BudgetMeeting(b.id, b.decisionMeeting)) }) else null,
-                onBack = { go(Place.Budgets) })
+                onBack = { go(Place.Budgets) },
+                // Only while trying the app, and only with no payment or request on it, so nothing is left pointing nowhere.
+                onRemove = if (canBudget && testing && all.none { e -> e.lines.any { it.budget == b.id } } &&
+                    requests.none { r -> r.lines.any { it.budget == b.id } }) ({
+                    run(R.string.finance_budget_removed, { source.removeBudget(orgId, b, actor) }) { returnTo = null; place = Place.Budgets }
+                }) else null)
         }
         Place.MakeBudget -> {
             BackHandler(enabled = !busy) { go(Place.Budgets) }

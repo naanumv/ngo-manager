@@ -927,6 +927,18 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /**
+     * Removes a budget made by mistake (owner, 2026-11-16), while the organisation is still trying the app and nothing
+     * is linked to it (the screen offers it only then; the database allows it only while trying). One history line.
+     */
+    suspend fun removeBudget(orgId: String, budget: Budget, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .delete(budgets(orgId).document(budget.id))
+            .set(history(orgId), historyEntry(actor, "member", "budget.removed", budget.name))
+            .commit().await()
+        ActionResult.Done
+    }
+
     suspend fun saveBudget(orgId: String, budget: Budget, actor: Actor, action: String): ActionResult = attempt(orgId, actor) {
         db.batch()
             .set(budgets(orgId).document(budget.id), writeBudget(budget) + stamp(actor))

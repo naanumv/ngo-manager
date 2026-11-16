@@ -106,7 +106,9 @@ fun ExportScreen(
             enabled = !busy && everyone != null && chosen.isNotEmpty() && columns.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) {
-            Text(stringResource(R.string.export_go, pluralStringResource(R.plurals.export_members, chosen.size, chosen.size),
+            // Copying says Copy, so the button is found by what it does (owner, 2026-11-16).
+            Text(stringResource(if (choice.format == ExportChoice.TEXT) R.string.activity_export_copy_go else R.string.export_go,
+                pluralStringResource(R.plurals.export_members, chosen.size, chosen.size),
                 pluralStringResource(R.plurals.export_columns, columns.size, columns.size)))
         }
     }) {

@@ -153,7 +153,7 @@ fun ImportScreen(
     if (fixLine != null && shownTable != null) {
         val header = shownTable.first()
         val problems = (check?.problems ?: updateCheck?.problems).orEmpty().filter { it.line == fixLine }
-        val sameName = problems.any { it.message == R.string.import_problem_same_name || it.message == R.string.import_problem_same_name_in_file }
+        val sameName = problems.any { it.message == R.string.import_problem_same_name_in_file }
         var differentPerson by remember(fixLine) { mutableStateOf(fixLine in allowSameName) }
         RowFixPage(
             line = fixLine,
@@ -266,6 +266,18 @@ fun ImportScreen(
                 )
             }
             ColumnMatches(found.unusedColumns, missingColumns(table), !busy && !checking, ::matchColumn)
+            // Members already in the register: left out, said by row; each can still come in as a different person.
+            if (found.alreadyIn.isNotEmpty()) {
+                val range = stringResource(R.string.import_lines_range)
+                Paragraph(pluralStringResource(R.plurals.import_already_in, found.alreadyIn.size, found.alreadyIn.size,
+                    mv.mns.ngo.data.shownLines(found.alreadyIn.map { it.first }) { a, b -> String.format(range, a, b) }))
+                found.alreadyIn.forEach { (line, name) ->
+                    TextButton(onClick = { allowSameName = allowSameName + line; runCheck(table ?: return@TextButton, fixed = line) },
+                        enabled = !busy && !checking, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.import_already_someone_else, line, name))
+                    }
+                }
+            }
             ProblemRows(found.problems, onFix = { fixing = it }, focusLine = focusLine)
             if (found.ready.isNotEmpty()) {
                 Button(onClick = { onImport(found.ready) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

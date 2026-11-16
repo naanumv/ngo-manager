@@ -201,7 +201,10 @@ internal fun BudgetYearPage(year: String, budgets: List<Budget>, all: List<Finan
 @Composable
 internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, canManage: Boolean, busy: Boolean, notice: Notice?,
                         focusId: String?, onEntry: (row: String, entry: String) -> Unit, onPlace: () -> Unit,
-                        onChange: () -> Unit, onMove: () -> Unit, onReport: () -> Unit, onMeeting: (() -> Unit)?, onBack: () -> Unit) {
+                        onChange: () -> Unit, onMove: () -> Unit, onReport: () -> Unit, onMeeting: (() -> Unit)?, onBack: () -> Unit,
+                        /** Removing it, offered while the organisation is trying the app and nothing is linked to it; null otherwise. */
+                        onRemove: (() -> Unit)? = null) {
+    var removing by androidx.compose.runtime.saveable.rememberSaveable(b.id) { androidx.compose.runtime.mutableStateOf(false) }
     val paid = FinanceMath.sorted(all.filter { e -> e.status == FinanceEntry.APPROVED && (e.type == FinanceEntry.OUT || e.type == FinanceEntry.REFUND) &&
         e.lines.any { it.budget == b.id } })
     val open = stringResource(R.string.org_open)
@@ -239,6 +242,14 @@ internal fun BudgetPage(b: Budget, all: List<FinanceEntry>, s: FinanceSettings, 
                 add(ClassicRow.Action("place", stringResource(R.string.finance_place_payments), enabled = !busy, onClick = onPlace))
         }
         onMeeting?.let { add(ClassicRow.Action("meeting", stringResource(R.string.finance_open_meeting), onClick = it)) }
+        onRemove?.let { remove ->
+            if (!removing) add(ClassicRow.Action("remove", stringResource(R.string.finance_budget_remove, b.name), enabled = !busy) { removing = true })
+            else {
+                add(ClassicRow.Line("remove-ask", stringResource(R.string.finance_budget_remove_ask, b.name), error = true, live = true))
+                add(ClassicRow.Action("remove-yes", stringResource(R.string.finance_budget_remove_yes), ClassicRow.DANGER, enabled = !busy) { removing = false; remove() })
+                add(ClassicRow.Action("remove-no", stringResource(R.string.finance_budget_remove_no)) { removing = false })
+            }
+        }
         // Spent by kind, and by label when its payments carry any: one decision paying for two things shows each
         // (Road race 2025: the race, and the t-shirts labelled "T-shirt fundraising").
         val byKind = FinanceMath.spentBy(b, all) { it.kind }

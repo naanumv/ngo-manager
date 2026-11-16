@@ -91,6 +91,14 @@ describe("clearing test entries before real use", () => {
     await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/settings/letterCounter`)));
   });
 
+  it("while trying the app, those who manage budgets remove one made by mistake; nobody else does", async () => {
+    await notLive();
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/budgets/b1`)));
+    await env.withSecurityRulesDisabled((c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.budget"] }));
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/budgets/b1`)));
+  });
+
   it("the owner clears a whole module in batches, as the app does (finance: entries, receipts, requests, budgets, contacts)", async () => {
     await notLive();
     const paths = [];
