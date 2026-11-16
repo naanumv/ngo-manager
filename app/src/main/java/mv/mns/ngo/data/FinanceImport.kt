@@ -436,7 +436,7 @@ object FinanceImport {
                 when {
                     startOf.isNotEmpty() && day < startOf -> beforeStart += line
                     same(moved) in inBooks -> duplicates += line
-                    else -> ready += Row(line, moved)
+                    else -> ready += Row(line, moved, group = cell(entryAt))
                 }
                 return@forEachIndexed
             }
