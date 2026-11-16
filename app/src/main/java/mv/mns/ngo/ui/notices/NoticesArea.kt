@@ -372,7 +372,9 @@ private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm
         val id = memberId
         if (id != null) LaunchedEffect(id) { self.watchMyRecord(orgId, id).collect { answer -> answer.getOrNull()?.let { record = it.second } } }
     }
-    val ready = mineKnown && (r.fromRecord.isEmpty() || (linkKnown && (memberId == null || record != null)))
+    // The details asked are named by the member form, so it must have loaded too, or they would be sent empty.
+    val ready = mineKnown && (r.fromRecord.isEmpty() || (linkKnown && (memberId == null || record != null) &&
+        r.fromRecord.all { memberForm.field(it) != null || memberForm.fields.isNotEmpty() }))
     if (!ready) {
         BackHandler { onDone(false) }
         Page(top = { NoticeHeading(n.title) }) { StatusText(stringResource(R.string.working), isError = false) }

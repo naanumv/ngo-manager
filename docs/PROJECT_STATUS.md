@@ -4,7 +4,7 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-08.
 
-## LAST BUILD (2026-11-12, build 159: policies, notes, export to import again, linking payments fixed)
+## LAST BUILD (2026-11-16, build 174: questions in every language, audit pack backup, activities filter, people reached, notice responses, sturdier notifications)
 Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-08 (build 130" in Next
 steps (the builds before: 129, 128, 127, 126, 125).
 Later, still to agree (not built): account opening asking
@@ -1647,10 +1647,38 @@ Branding is kept as organisation data, so both use the same code.
        inside the filter. The annual report's sorting now says items, not activities: "0 of 38 items sorted, under 7
        categories (64 activities: a series is one item)." (data/Activities.kt ActivityFilter; ui/activities/
        ActivityFilterPage.kt; tests ActivityFilterTest, ActivitiesTest.)
-       PLANNED, owner to choose (ideas given 2026-11-16): people reached on an activity (counted or estimated, with
-       women, men, children, persons with disabilities, members, public), faster ticking of members (a group, the same
-       as last time in the series), an accessible door counter, a photo of the sign-in sheet, members signing
-       themselves in, year totals counting each person once.
+     BUILT 2026-11-16 (same build, owner: "give me completed every pending feature"):
+       - People reached (Activity.reached, ReachInput): a total, "This is an estimate", and the organisation's own
+         groups (Set up activities, "Groups to count": Women, Men, Children...; none: only the total). Groups never add
+         up to more than the total; a total left empty is the groups added up. Shown on the activity, said in the
+         report's people sentence ("About 220 people were reached."), exported and imported ("People reached": 220,
+         "about 220" or "200+"; "Reached by group": "Women 120; Men 90"; tested round trip). A group taken out of the
+         set-up stays on activities that have it.
+       - Count at the door: one big button adds one with a short vibration, the number said each time (live region),
+         Take one off, Use this number. For a volunteer who cannot see the screen as well as anyone.
+       - Ticking members: found by member number as well as name; the next of a series offers "Tick the N people from
+         the last one (date)", then untick whoever did not come (a whole group is not ticked: not all of it comes).
+         Already: chosen first, office holders, those who often take part.
+       - Notice responses (the screens over the data of build 158): a notice may ask people to respond: details filled
+         in from each responder's own record (as it is when they respond), questions of the notice's own (the app's
+         question editor), a last day and a most. Each person sends and changes only their own; the notice says until
+         when and how many places are left; whoever posts sees everyone's and exports them to Excel. Changing a notice
+         keeps what it asked (before, saving a change would have dropped it).
+       - Notifications sent through Android's background work (WorkManager, NotifyWorker): kept after the app closes,
+         sent once online, tried again for about half an hour (30 s doubling); a refusal (signed out, no access) is not
+         retried. Nothing is lost if it still fails: the item is in Waiting for you.
+       - Members import: rows of members already in the register (same name, where names are checked) are left out and
+         said by row, each with "is a different person: import it too". Members export: copying says Copy.
+       - Budgets: one with no payment or request linked can be removed while the organisation is still trying the app
+         (database rules: finance.budget and trying; tested); in real use a budget is closed instead.
+       - Finance export says which entries the list's filter gives. Activities set-up's import section is headed
+         "Import activities" (it said "Import members").
+       - Partner names differing only in capitals, spaces, punctuation, "&" or "the" (PartnerNames.key; Thaana's vowel
+         marks kept) are offered from the activities list: one name chosen for all (every activity changed, one history
+         line) or kept apart (remembered in settings/activityNames partnersApart).
+       NOT in this build, said to the owner: a phone notification for new notices (the bot's server needs the event);
+       translating the organisation's own activity kinds and money categories (next).
+       Tests: PeopleReachedTest, PartnerNamesTest, NoticeRespondingTest, PushTest, ActivityExportTest, ImportTest, rules.
        - Tests: QuestionWordsTest, AuditPackTest (a pack written, read back and imported: a payment in two parts on
          two budget lines, a gift in the other account, a transfer once).
      BUILT 2026-11-16 (owner: professional reports join related activities, keep the details, and must read well
