@@ -20,7 +20,12 @@ class ActivityExportTest {
             place = "Hotel Jen", title = "Launch of NAPDI", notes = "Said, with a comma", series = "NAPDI"),
         Activity("2", "2026-05-08", "@workshop", Activity.TOOK_PART, partners = listOf("Islamic University of Maldives", "Maldives Police Service"),
             guests = listOf("Simaau Abdu Raheem"), title = "Road safety"),
-        Activity("3", "2025-12-11", "@meeting", Activity.HELD, title = "Planning"))
+        Activity("3", "2025-12-11", "@meeting", Activity.HELD, title = "Planning"),
+        // An audience counted, estimated, by the organisation's groups (owner, 2026-11-16).
+        Activity("4", "2026-07-31", "@awareness", Activity.HELD, title = "Awareness Camp 1",
+            reached = mv.mns.ngo.data.Reached(220, estimate = true, parts = listOf("Women" to 120, "Men" to 90))),
+        Activity("5", "2026-10-10", "@awareness", Activity.HELD, title = "Awareness Camp 2",
+            reached = mv.mns.ngo.data.Reached(0, parts = listOf("Children" to 40))))
 
     private fun reimport(rows: List<List<String>>) =
         ActivityImport.check(settings, rows, emptyList<Person>(), columns)
@@ -29,7 +34,7 @@ class ActivityExportTest {
     fun everythingExported_importsBackTheSame() {
         val back = reimport(ActivityImport.exportRows(activities, settings.form, emptyList()))
         assertTrue(back.problems.isEmpty())
-        fun same(a: Activity) = listOf(a.date, a.kind, a.involvement, a.partners, a.place, a.guests, a.series, a.title, a.notes)
+        fun same(a: Activity) = listOf(a.date, a.kind, a.involvement, a.partners, a.place, a.guests, a.series, a.title, a.notes, a.reached)
         assertEquals(activities.sortedBy { it.date }.map(::same), back.ready.map { same(it.activity) })
     }
 

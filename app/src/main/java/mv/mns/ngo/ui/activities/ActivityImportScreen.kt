@@ -98,11 +98,14 @@ fun ActivityImportScreen(
         kindWords = ActivityImport.ENGLISH_KINDS + READY_KINDS.flatMap { (kind, id) -> inEveryLanguage(id).map { it.lowercase() to kind } } +
             settings.allKinds.associateBy { kindName(it).lowercase() },
         involvementWords = ActivityImport.ENGLISH_INVOLVEMENT +
-            Activity.INVOLVEMENTS.flatMap { i -> inEveryLanguage(involvementWords(i)).map { it.lowercase() to i } }
+            Activity.INVOLVEMENTS.flatMap { i -> inEveryLanguage(involvementWords(i)).map { it.lowercase() to i } },
+        reached = names(R.string.activity_reach_heading, "people reached", "reached"),
+        reachedBy = names(R.string.activity_reach_by_group, "reached by group")
     )
     val header = listOf(R.string.activity_date, R.string.activity_kind, R.string.activity_involvement, R.string.activity_partners,
         R.string.activity_place, R.string.activity_members, R.string.activity_guests, R.string.activity_series,
-        R.string.activity_title, R.string.activity_notes).map { stringResource(it) } + settings.form.inUse.map { it.label }
+        R.string.activity_title, R.string.activity_notes, R.string.activity_reach_heading, R.string.activity_reach_by_group)
+        .map { stringResource(it) } + settings.form.inUse.map { it.label }
 
     /** Checks [t]; after a fix, focus goes to the next row with a problem after [fixed]. */
     fun runCheck(t: List<List<String>>, fixed: Int? = null) {

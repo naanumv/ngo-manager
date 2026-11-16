@@ -34,7 +34,9 @@ data class Activity(
      * The annual report's area it belongs to ("Awareness"), when the organisation asks it while recording (Set up
      * activities, off by default; owner, 2026-11-03); "" when not said: sorted at the year's end as before.
      */
-    val area: String = ""
+    val area: String = "",
+    /** How many people the activity reached, as a number (owner, 2026-11-16: an audience of 200 is not named one by one). */
+    val reached: Reached? = null
 ) {
     companion object {
         const val HELD = "held"
@@ -45,6 +47,60 @@ data class Activity(
 }
 
 data class ActivityMember(val id: String, val name: String)
+
+/**
+ * People an activity reached, counted or [estimate]d: a [total], and if the organisation keeps them, [parts] by its own
+ * groups (Women, Men, Children...), in its order. A total left out is the parts added up.
+ */
+data class Reached(val total: Int = 0, val estimate: Boolean = false, val parts: List<Pair<String, Int>> = emptyList()) {
+    val people: Int get() = if (total > 0) total else parts.sumOf { it.second }
+
+    companion object {
+        /** As stored: {total, estimate, parts: [{group, n}]} (a list, so a group's name is never a key). */
+        fun write(r: Reached?): Map<String, Any>? = r?.let {
+            mapOf("total" to it.total, "estimate" to it.estimate, "parts" to it.parts.map { (g, n) -> mapOf("group" to g, "n" to n) })
+        }
+
+        fun read(stored: Any?): Reached? = (stored as? Map<*, *>)?.let { m ->
+            Reached((m["total"] as? Number)?.toInt() ?: 0, m["estimate"] == true,
+                (m["parts"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().mapNotNull { p ->
+                    (p["group"] as? String)?.let { g -> g to ((p["n"] as? Number)?.toInt() ?: 0) }
+                }.filter { it.second > 0 })
+        }?.takeIf { it.people > 0 }
+    }
+}
+
+/** Reading "People reached" as typed on the form. */
+object ReachInput {
+    sealed interface Read {
+        data class Fine(val reached: Reached?) : Read
+        /** A text resource, and the group it is about ("" for the total). */
+        data class Problem(val message: Int, val group: String = "") : Read
+    }
+
+    /**
+     * [total] and each group's number as typed ("" for none). Nothing typed is no count. Parts adding up to more than
+     * the total are refused: one of them is mistyped.
+     */
+    fun read(total: String, estimate: Boolean, parts: List<Pair<String, String>>): Read {
+        fun number(t: String): Int? = t.trim().takeIf { it.isNotEmpty() }?.let { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: -1 }
+        val t = number(total)
+        if (t == -1) return Read.Problem(mv.mns.ngo.R.string.activity_reach_error_number)
+        val counted = mutableListOf<Pair<String, Int>>()
+        for ((group, typed) in parts) {
+            val n = number(typed)
+            if (n == -1) return Read.Problem(mv.mns.ngo.R.string.activity_reach_error_number, group)
+            if (n != null && n > 0) counted += group to n
+        }
+        if (t != null && t > 0 && counted.sumOf { it.second } > t) return Read.Problem(mv.mns.ngo.R.string.activity_reach_error_more)
+        val r = Reached(t ?: 0, estimate, counted)
+        return Read.Fine(r.takeIf { it.people > 0 })
+    }
+
+    /** People reached across [activities], each activity once, and whether any number in it is an estimate. */
+    fun total(activities: List<Activity>): Pair<Int, Boolean> =
+        activities.mapNotNull { it.reached }.let { all -> all.sumOf { it.people } to all.any { it.estimate } }
+}
 
 /** The organisation's own lists for activities (settings/activities): kinds it added, and names it has used. */
 data class ActivitySettings(
@@ -65,7 +121,12 @@ data class ActivitySettings(
     /** Whether "Report area" is asked when recording an activity (the year-end sorting then becomes a short review). */
     val askArea: Boolean = false,
     /** Report areas used so far, most recent first: the list grows as new ones are typed. */
-    val areas: List<String> = emptyList()
+    val areas: List<String> = emptyList(),
+    /**
+     * The groups "People reached" is counted in (Set up activities; owner, 2026-11-16), in this order, for example Women
+     * and Men, or Children and Adults. None: only the total is asked.
+     */
+    val reachGroups: List<String> = emptyList()
 ) {
     val allKinds: List<String> get() = READY_KINDS + kinds
 
@@ -134,6 +195,10 @@ object ActivityRules {
      * or with one of the same partners; any activity while neither is chosen), most frequent
      * first, then the most recent. [leaveOut]: people already offered (office holders, chosen).
      */
+    /** The latest activity of [series] (by name, any capitals), for starting the next one from who came. */
+    fun lastInSeries(all: List<Activity>, series: String): Activity? =
+        all.filter { it.series.trim().equals(series.trim(), ignoreCase = true) }.maxWithOrNull(compareBy<Activity> { it.date }.thenBy { it.id })
+
     fun oftenTakePart(all: List<Activity>, kind: String, partners: List<String>, leaveOut: Set<String>, limit: Int = 3): List<String> {
         val alike = all.filter { (kind.isEmpty() && partners.isEmpty()) || it.kind == kind || it.partners.any { p -> p in partners } }
         val times = mutableMapOf<String, Int>()
@@ -225,7 +290,8 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             series = doc.getString("series").orEmpty(),
             notes = doc.getString("notes").orEmpty(),
             values = (doc.get("values") as? Map<String, Any>).orEmpty(),
-            area = doc.getString("area").orEmpty()
+            area = doc.getString("area").orEmpty(),
+            reached = Reached.read(doc.get("reached"))
         )
     }
 
@@ -249,7 +315,8 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             importOn = doc.getBoolean("importOn") == true,
             listParts = (doc.get("listParts") as? List<*>)?.filterIsInstance<String>()?.takeIf { it.isNotEmpty() } ?: ActivitySettings.DEFAULT_LIST_PARTS,
             askArea = doc.getBoolean("askArea") == true,
-            areas = list("areas")
+            areas = list("areas"),
+            reachGroups = (doc.get("reachGroups") as? List<*>).orEmpty().filterIsInstance<String>()
         )
     }
 
@@ -273,6 +340,7 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                 "notes" to activity.notes.trim(),
                 "values" to activity.values,
                 "area" to activity.area.trim(),
+                "reached" to Reached.write(activity.reached),
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
@@ -304,7 +372,7 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                     "partners" to a.partners, "place" to a.place,
                     "members" to a.members.map { mapOf("id" to it.id, "name" to it.name) }, "memberIds" to a.members.map { it.id },
                     "guests" to a.guests, "series" to a.series, "notes" to a.notes, "values" to a.values, "area" to a.area,
-                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+                    "reached" to Reached.write(a.reached), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
                 ))
             }
             batch.commit().await()
@@ -334,13 +402,13 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
         db.batch()
             .set(settingsDoc(orgId), mapOf(
                 "kinds" to after.kinds, "fields" to FormFields.toStored(after.form.fields), "importOn" to after.importOn,
-                "listParts" to after.listParts, "askArea" to after.askArea,
+                "listParts" to after.listParts, "askArea" to after.askArea, "reachGroups" to after.reachGroups,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
             ))
             .set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "activity.kinds", null,
                 MemberForm.changes(before.form.copy(importOn = before.importOn), after.form.copy(importOn = after.importOn)) +
                     listOfNotNull("@kinds".takeIf { before.kinds != after.kinds }, "@list".takeIf { before.listParts != after.listParts },
-                        "@area".takeIf { before.askArea != after.askArea })))
+                        "@area".takeIf { before.askArea != after.askArea }, "@reach".takeIf { before.reachGroups != after.reachGroups })))
             .commit().await()
         ActionResult.Done
     }

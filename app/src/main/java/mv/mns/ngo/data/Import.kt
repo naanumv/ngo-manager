@@ -373,7 +373,9 @@ data class ActivityColumns(
     val date: Set<String>, val kind: Set<String>, val involvement: Set<String>, val partners: Set<String>,
     val place: Set<String>, val members: Set<String>, val guests: Set<String>, val series: Set<String>,
     val title: Set<String>, val notes: Set<String>,
-    val kindWords: Map<String, String>, val involvementWords: Map<String, String>
+    val kindWords: Map<String, String>, val involvementWords: Map<String, String>,
+    /** People reached ("220", "about 220" or "200+"), and by the organisation's groups ("Women 120; Men 100"). */
+    val reached: Set<String> = setOf("people reached"), val reachedBy: Set<String> = setOf("reached by group")
 )
 
 /** One activity ready to import, from row [line]. */
@@ -416,7 +418,35 @@ object ActivityImport {
     )
     /** The columns in English, as [asFile] writes them (the import reads them, and the app's own words too). */
     val ENGLISH_COLUMNS = listOf("Date", "Kind of activity", "How we were involved", "Partners", "Place", "Members who took part",
-        "Guests from outside", "Part of a series", "Short title", "Notes")
+        "Guests from outside", "Part of a series", "Short title", "Notes", "People reached", "Reached by group")
+
+    /** People reached in a cell: "220", or "about 220" / "200+" when estimated; "" when not counted. */
+    internal fun reachedCell(r: Reached?): String = when {
+        r == null || r.total <= 0 -> ""
+        r.estimate -> "about ${r.total}"
+        else -> r.total.toString()
+    }
+
+    /** The groups in a cell, "Women 120; Men 100". */
+    internal fun reachedByCell(r: Reached?): String = r?.parts.orEmpty().joinToString("; ") { (g, n) -> "$g $n" }
+
+    /**
+     * Reads the two cells back, or null with nothing in them; a problem (as [ImportProblem] without its line) when a
+     * number can't be read.
+     */
+    internal fun reachedOf(total: String, byGroup: String): Any? {
+        val t = total.trim().lowercase(Locale.ROOT)
+        val estimate = t.startsWith("about") || t.startsWith("~") || t.endsWith("+") || t.startsWith("around")
+        val digits = t.removePrefix("about").removePrefix("around").removePrefix("~").removeSuffix("+").trim().replace(",", "")
+        val n = if (digits.isEmpty()) 0 else digits.toIntOrNull() ?: return ImportProblem(0, R.string.import_problem_reached, listOf(total))
+        val parts = byGroup.split(';').map { it.trim() }.filter { it.isNotEmpty() }.map { part ->
+            val number = part.substringAfterLast(' ').replace(",", "").toIntOrNull()
+            val group = part.substringBeforeLast(' ').trim()
+            if (number == null || group.isEmpty() || !part.contains(' ')) return ImportProblem(0, R.string.import_problem_reached, listOf(part))
+            group to number
+        }.filter { it.second > 0 }
+        return Reached(n, estimate && n > 0, parts).takeIf { it.people > 0 }
+    }
 
     /**
      * [activities] as a file this import reads back (owner, 2026-11-12: a backup, or moving to another organisation),
@@ -429,7 +459,8 @@ object ActivityImport {
         val questions = form.inUse
         val rows = activities.sortedWith(compareBy<Activity> { it.date }.thenBy { it.title.lowercase(Locale.ROOT) }).map { a ->
             listOf(a.date, kindWord[a.kind] ?: a.kind, involvementWord[a.involvement] ?: a.involvement, a.partners.joinToString("; "), a.place,
-                a.members.joinToString("; ") { it.name }, a.guests.joinToString("; "), a.series, a.title, a.notes) +
+                a.members.joinToString("; ") { it.name }, a.guests.joinToString("; "), a.series, a.title, a.notes,
+                reachedCell(a.reached), reachedByCell(a.reached)) +
                 questions.map { FinanceImport.answerText(a.values[it.id]) }
         }
         return listOf(ENGLISH_COLUMNS + questions.map { it.label }) + rows
@@ -478,9 +509,10 @@ object ActivityImport {
         val dateAt = at(columns.date); val kindAt = at(columns.kind); val involvementAt = at(columns.involvement)
         val partnersAt = at(columns.partners); val placeAt = at(columns.place); val membersAt = at(columns.members)
         val guestsAt = at(columns.guests); val seriesAt = at(columns.series); val titleAt = at(columns.title); val notesAt = at(columns.notes)
+        val reachedAt = at(columns.reached); val reachedByAt = at(columns.reachedBy)
         val form = settings.form
         val fieldAt = form.inUse.associateWith { f -> header.indexOfFirst { f.isNamed(it) } }.filterValues { it >= 0 }
-        val used = setOf(dateAt, kindAt, involvementAt, partnersAt, placeAt, membersAt, guestsAt, seriesAt, titleAt, notesAt) + fieldAt.values
+        val used = setOf(dateAt, kindAt, involvementAt, partnersAt, placeAt, membersAt, guestsAt, seriesAt, titleAt, notesAt, reachedAt, reachedByAt) + fieldAt.values
         val unused = header.filterIndexed { i, h -> i !in used && h.isNotEmpty() }
         val missing = listOfNotNull(columns.date.firstOrNull().takeIf { dateAt < 0 }, columns.kind.firstOrNull().takeIf { kindAt < 0 })
         if (missing.isNotEmpty()) return ActivityImportCheck(emptyList(), emptyList(), unused, missing)
@@ -533,11 +565,14 @@ object ActivityImport {
                 val value = MemberImport.convert(form, field, raw, answers, yes, no)
                 if (value is ImportProblem) rowProblems += value.copy(line = line) else if (value != null) answers[field.id] = value
             }
+            val reached = reachedOf(cell(reachedAt), cell(reachedByAt))
+            if (reached is ImportProblem) rowProblems += reached.copy(line = line)
             if (rowProblems.isNotEmpty()) { problems += rowProblems; return@forEachIndexed }
             ready += ActivityRow(line, Activity(
                 id = "", date = date!!, kind = kind!!, involvement = involvement!!, title = cell(titleAt),
                 partners = partners(cell(partnersAt)), place = cell(placeAt), members = people.distinctBy { it.id },
-                guests = split(cell(guestsAt)), series = cell(seriesAt), notes = cell(notesAt), values = answers
+                guests = split(cell(guestsAt)), series = cell(seriesAt), notes = cell(notesAt), values = answers,
+                reached = reached as? Reached
             ))
         }
         return ActivityImportCheck(ready, problems, unused, emptyList(), already)

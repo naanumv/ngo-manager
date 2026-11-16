@@ -207,6 +207,7 @@ fun ActivitiesArea(
                 onImportOn = { on -> saveSetup(settings.copy(importOn = on)) },
                 onListParts = { parts -> saveSetup(settings.copy(listParts = parts)) },
                 onAskArea = { on -> saveSetup(settings.copy(askArea = on)) },
+                onReachGroups = { list -> saveSetup(settings.copy(reachGroups = list)) },
                 onBack = { go(Place.List) }
             )
         }

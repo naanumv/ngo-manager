@@ -3697,4 +3697,47 @@
         <item quantity="one">%d response</item>
         <item quantity="other">%d responses</item>
     </plurals>
+    <string name="activity_reach_heading">People reached</string>
+    <string name="activity_reach_intro">For an audience too large to name, such as an awareness camp. The members and guests named above are counted apart.</string>
+    <string name="activity_reach_total">How many people</string>
+    <string name="activity_reach_total_help">Leave it empty to add up the groups below.</string>
+    <string name="activity_reach_part">Of them: %1$s</string>
+    <string name="activity_reach_estimate">This is an estimate</string>
+    <string name="activity_reach_estimate_help">The report then says about 200, not exactly 200.</string>
+    <string name="activity_reach_count">Count at the door</string>
+    <string name="activity_reach_error_number">Write a whole number, or leave it empty.</string>
+    <string name="activity_reach_error_more">The groups add up to more than the total. Check the numbers.</string>
+    <string name="activity_reach_about">about %1$d</string>
+    <string name="activity_reach_by_group">Reached by group</string>
+    <string name="activity_reach_setup_heading">People reached</string>
+    <string name="activity_reach_setup_intro">An activity can say how many people it reached, as a number. If you count them in groups, write each group on its own line, in the order they should be asked. Leave it empty to ask only the total.</string>
+    <string name="activity_reach_groups">Groups to count</string>
+    <string name="activity_reach_groups_help">For example: Women, Men, Children. One per line.</string>
+    <string name="activity_reach_groups_save">Save the groups</string>
+    <string name="activity_count_heading">Count at the door</string>
+    <string name="activity_count_intro">Press the big button once for each person who comes in. The number is said each time.</string>
+    <string name="activity_count_add">Add one</string>
+    <string name="activity_count_take_off">Take one off</string>
+    <string name="import_problem_reached">People reached: \"%1$s\" can\'t be read as a number.</string>
+    <string name="history_detail_reach">the groups people reached are counted in</string>
+    <plurals name="activity_count_now">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <plurals name="activity_count_use">
+        <item quantity="one">Use this number: %d</item>
+        <item quantity="other">Use this number: %d</item>
+    </plurals>
+    <plurals name="activity_members_like_last">
+        <item quantity="one">Tick the %1$d person from the last one (%2$s)</item>
+        <item quantity="other">Tick the %1$d people from the last one (%2$s)</item>
+    </plurals>
+    <plurals name="report_reached">
+        <item quantity="one">%d person was reached.</item>
+        <item quantity="other">%d people were reached.</item>
+    </plurals>
+    <plurals name="report_reached_about">
+        <item quantity="one">About %d person was reached.</item>
+        <item quantity="other">About %d people were reached.</item>
+    </plurals>
 </resources>

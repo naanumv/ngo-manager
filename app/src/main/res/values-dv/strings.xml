@@ -3696,4 +3696,47 @@
         <item quantity="one">ޖަވާބު %d</item>
         <item quantity="other">ޖަވާބު %d</item>
     </plurals>
+    <string name="activity_reach_heading">ވާޞިލުވި މީހުން</string>
+    <string name="activity_reach_intro">ނަންނަމުން ނުލިޔެވޭހާ ގިނަ ބަޔަކަށް، މިސާލަކަށް ހޭލުންތެރިކުރުމުގެ ކޭމްޕަކަށް. މަތީގައި ނަން ލިޔުނު މެންބަރުންނާއި މެހެމާނުން ގުނެނީ ވަކިން.</string>
+    <string name="activity_reach_total">ޖުމްލަ ކިތައް މީހުން</string>
+    <string name="activity_reach_total_help">ތިރީގައިވާ ބައިތައް އެއްކުރަން ބޭނުންނަމަ، ހުސްކޮށް ބާއްވާ.</string>
+    <string name="activity_reach_part">އެއިން: %1$s</string>
+    <string name="activity_reach_estimate">މިއީ ލަފާކުރި އަދަދެއް</string>
+    <string name="activity_reach_estimate_help">އޭރުން ރިޕޯޓުގައި ލިޔެވޭނީ ގާތްގަނޑަކަށް 200، ސީދާ 200 ނޫން.</string>
+    <string name="activity_reach_count">ދޮރުމަތީގައި ގުނާ</string>
+    <string name="activity_reach_error_number">ފުރިހަމަ ނަންބަރެއް ލިޔުއްވާ، ނުވަތަ ހުސްކޮށް ބާއްވާ.</string>
+    <string name="activity_reach_error_more">ބައިތައް އެއްކުރީމަ ޖުމްލައަށްވުރެ ގިނަ. ނަންބަރުތައް ޗެކްކުރައްވާ.</string>
+    <string name="activity_reach_about">ގާތްގަނޑަކަށް %1$d</string>
+    <string name="activity_reach_by_group">ބައިބަޔަށް ވާޞިލުވި މީހުން</string>
+    <string name="activity_reach_setup_heading">ވާޞިލުވި މީހުން</string>
+    <string name="activity_reach_setup_intro">ހަރަކާތަކުން ވާޞިލުވި މީހުންގެ އަދަދު ނަންބަރަކުން ލިޔެވޭނެ. ބައިބަޔަށް ގުނާނަމަ، ކޮންމެ ބައެއް އޭގެ ލައިނެއްގައި، ސުވާލުކުރަން ބޭނުން ތަރުތީބުން ލިޔުއްވާ. ޖުމްލަ އަދަދު އެކަނި ސުވާލުކުރަން ބޭނުންނަމަ، ހުސްކޮށް ބާއްވާ.</string>
+    <string name="activity_reach_groups">ގުނާނެ ބައިތައް</string>
+    <string name="activity_reach_groups_help">މިސާލަކަށް: އަންހެނުން، ފިރިހެނުން، ކުޑަކުދިން. ކޮންމެ ލައިނެއްގައި އެކެއް.</string>
+    <string name="activity_reach_groups_save">ބައިތައް ރައްކާކުރޭ</string>
+    <string name="activity_count_heading">ދޮރުމަތީގައި ގުނުން</string>
+    <string name="activity_count_intro">ވަންނަ ކޮންމެ މީހަކަށް ބޮޑު ބަޓަން އެއްފަހަރު ފިއްތަވާ. ކޮންމެ ފަހަރަކު އަދަދު ކިޔައިދޭނެ.</string>
+    <string name="activity_count_add">އެކެއް އިތުރުކުރޭ</string>
+    <string name="activity_count_take_off">އެކެއް އުނިކުރޭ</string>
+    <string name="import_problem_reached">ވާޞިލުވި މީހުން: \"%1$s\" ނަންބަރެއްގެ ގޮތުގައި ނުކިޔެވޭ.</string>
+    <string name="history_detail_reach">ވާޞިލުވި މީހުން ގުނާ ބައިތައް</string>
+    <plurals name="activity_count_now">
+        <item quantity="one">%d މީހެއް</item>
+        <item quantity="other">%d މީހުން</item>
+    </plurals>
+    <plurals name="activity_count_use">
+        <item quantity="one">މި އަދަދު ބޭނުންކުރޭ: %d</item>
+        <item quantity="other">މި އަދަދު ބޭނުންކުރޭ: %d</item>
+    </plurals>
+    <plurals name="activity_members_like_last">
+        <item quantity="one">ފަހު ފަހަރުގެ (%2$s) %1$d މީހާ ހޮވާ</item>
+        <item quantity="other">ފަހު ފަހަރުގެ (%2$s) %1$d މީހުން ހޮވާ</item>
+    </plurals>
+    <plurals name="report_reached">
+        <item quantity="one">%d މީހަކަށް ވާޞިލުވެވުނެވެ.</item>
+        <item quantity="other">%d މީހުންނަށް ވާޞިލުވެވުނެވެ.</item>
+    </plurals>
+    <plurals name="report_reached_about">
+        <item quantity="one">ގާތްގަނޑަކަށް %d މީހަކަށް ވާޞިލުވެވުނެވެ.</item>
+        <item quantity="other">ގާތްގަނޑަކަށް %d މީހުންނަށް ވާޞިލުވެވުނެވެ.</item>
+    </plurals>
 </resources>

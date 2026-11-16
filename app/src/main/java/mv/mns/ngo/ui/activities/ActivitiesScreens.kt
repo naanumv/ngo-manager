@@ -32,6 +32,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
@@ -42,6 +45,7 @@ import mv.mns.ngo.data.Activity
 import mv.mns.ngo.data.ActivityMember
 import mv.mns.ngo.data.ActivityFilter
 import mv.mns.ngo.data.ActivityRules
+import mv.mns.ngo.data.ReachInput
 import mv.mns.ngo.data.ActivitySettings
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.FieldInput
@@ -284,6 +288,7 @@ fun ActivityDetailsScreen(
             add(stringResource(R.string.activity_members) to
                 (activity.members.map { it.name }.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: stringResource(R.string.member_not_given)))
             if (activity.guests.isNotEmpty()) add(stringResource(R.string.activity_guests) to activity.guests.joinToString(", "))
+            activity.reached?.let { add(stringResource(R.string.activity_reach_heading) to reachedWords(it)) }
             if (activity.notes.isNotBlank()) add(stringResource(R.string.activity_notes) to activity.notes)
         }
         Section {
@@ -377,6 +382,21 @@ fun ActivityEditScreen(
     var newArea by rememberSaveable { mutableStateOf(false) }
     var areaSuggested by remember { mutableStateOf<String?>(null) }
     var kindError by remember { mutableStateOf(false) }
+    // People reached, as typed: the total, whether it is an estimate, and each of the organisation's groups.
+    val reachGroups = (settings.reachGroups + start?.reached?.parts.orEmpty().map { it.first })
+        .distinctBy { it.lowercase() }
+    var reachTotal by rememberSaveable { mutableStateOf(start?.reached?.total?.takeIf { it > 0 }?.toString().orEmpty()) }
+    var reachEstimate by rememberSaveable { mutableStateOf(start?.reached?.estimate ?: false) }
+    var reachParts by rememberSaveable { mutableStateOf(start?.reached?.parts.orEmpty().map { it.first + "\u0000" + it.second }) }
+    fun partOf(group: String) = reachParts.firstOrNull { it.substringBefore('\u0000').equals(group, ignoreCase = true) }?.substringAfter('\u0000').orEmpty()
+    fun setPart(group: String, typed: String) {
+        reachParts = reachParts.filterNot { it.substringBefore('\u0000').equals(group, ignoreCase = true) } + (group + "\u0000" + typed)
+    }
+    var reachError by remember { mutableStateOf<ReachInput.Read.Problem?>(null) }
+    val reachFocus = remember { InputFocus() }
+    var counting by rememberSaveable { mutableStateOf(false) }
+    var backFromCounting by remember { mutableStateOf(false) }
+    val countFocus = remember { FocusRequester() }
     var suggested by remember { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     // The organisation's own questions, answered like the member form's.
@@ -457,7 +477,10 @@ fun ActivityEditScreen(
         fieldErrors.clear()
         val asked = form.inUse.filter { form.shows(it, answers) }
         asked.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { fieldErrors[field.id] = it } }
+        val reachRead = ReachInput.read(reachTotal, reachEstimate, reachGroups.map { it to partOf(it) })
+        reachError = reachRead as? ReachInput.Read.Problem
         if (kindError) return
+        if (reachError != null) { reachFocus.request(); return }
         if (fieldErrors.isNotEmpty()) {
             asked.firstOrNull { it.id in fieldErrors && it.id in fieldFocus }?.let { fieldFocus[it.id]?.request() }
             return
@@ -476,8 +499,17 @@ fun ActivityEditScreen(
             series = series.trim(),
             notes = notes.trim(),
             area = if (settings.askArea) area.trim() else start?.area.orEmpty(),
+            reached = (reachRead as? ReachInput.Read.Fine)?.reached,
             values = asked.associate { it.id to FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! }
         ))
+    }
+
+    if (counting) {
+        BackHandler { counting = false; backFromCounting = true }
+        DoorCounterPage(start = reachTotal.trim().toIntOrNull() ?: 0,
+            onUse = { n -> reachTotal = if (n > 0) n.toString() else ""; reachEstimate = false; reachError = null; counting = false; backFromCounting = true },
+            onCancel = { counting = false; backFromCounting = true })
+        return
     }
 
     Page(top = { Heading(stringResource(if (isNew) R.string.activities_add else R.string.activity_change)) }) {
@@ -557,6 +589,15 @@ fun ActivityEditScreen(
                     Text(pluralStringResource(R.plurals.activity_members_chosen, chosenIds.size, chosenIds.size), style = MaterialTheme.typography.titleMedium)
                     if (names.isNotEmpty()) Text(names.joinToString(", "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                // The next session of a series: start from who came last time, then untick whoever did not come.
+                val last = if (chosenIds.isEmpty() && series.isNotBlank()) ActivityRules.lastInSeries(all.filter { it.id != start?.id }, series) else null
+                val again = last?.members?.map { it.id }?.filter { id -> members.any { it.id == id } }.orEmpty()
+                if (last != null && again.isNotEmpty()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    TextButton(onClick = { chosenIds = again }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp)) {
+                        Text(pluralStringResource(R.plurals.activity_members_like_last, again.size, again.size, Dates.shown(last.date)))
+                    }
+                }
             }
         }
 
@@ -587,6 +628,33 @@ fun ActivityEditScreen(
                         enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                     ) { Text(stringResource(R.string.activity_add_this_guest)) }
                 }
+            }
+        }
+
+        // People reached: for an audience too large to name (an awareness camp, a council's public meeting).
+        SectionTitle(stringResource(R.string.activity_reach_heading))
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.activity_reach_intro), style = MaterialTheme.typography.bodyMedium)
+                val problem = reachError
+                TextInput(reachTotal, { reachTotal = it.filter { c -> c.isDigit() }; reachError = null }, stringResource(R.string.activity_reach_total),
+                    kind = InputKind.Number, enabled = !busy, focus = reachFocus,
+                    error = problem?.takeIf { it.group.isEmpty() }?.let { stringResource(it.message) },
+                    help = if (reachGroups.isEmpty()) null else stringResource(R.string.activity_reach_total_help))
+                reachGroups.forEach { group ->
+                    TextInput(partOf(group), { setPart(group, it.filter { c -> c.isDigit() }); reachError = null },
+                        stringResource(R.string.activity_reach_part, group), kind = InputKind.Number, enabled = !busy,
+                        error = problem?.takeIf { it.group == group }?.let { stringResource(it.message) })
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            CheckRow(stringResource(R.string.activity_reach_estimate), stringResource(R.string.activity_reach_estimate_help), reachEstimate, !busy) {
+                reachEstimate = it
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            TextButton(onClick = { counting = true }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp).focusRequester(countFocus)) {
+                Text(stringResource(R.string.activity_reach_count))
             }
         }
 
@@ -680,6 +748,38 @@ fun ActivityEditScreen(
     }
     LaunchedEffect(backFromPicking) { if (backFromPicking) runCatching { pickFocus.requestFocus() } }
     LaunchedEffect(pickedField) { if (pickedField != null) runCatching { fieldPickFocus.requestFocus() } }
+    LaunchedEffect(backFromCounting) { if (backFromCounting) runCatching { countFocus.requestFocus() } }
+}
+
+/**
+ * Counting people at the door (owner, 2026-11-16: an audience of 200 cannot be ticked one by one): one big button adds
+ * one, with a short vibration, and the number is said each time, so a volunteer who cannot see the screen counts as
+ * well as anyone. "Use this number" puts it in People reached.
+ */
+@Composable
+private fun DoorCounterPage(start: Int, onUse: (Int) -> Unit, onCancel: () -> Unit) {
+    var n by rememberSaveable { mutableStateOf(start) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    fun buzz() { view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
+    val counted = pluralStringResource(R.plurals.activity_count_now, n, n)
+    val addWords = stringResource(R.string.activity_count_add)
+    Page(top = { Heading(stringResource(R.string.activity_count_heading)) }) {
+        Text(stringResource(R.string.activity_count_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        // The number, said whenever it changes.
+        Text(counted, style = MaterialTheme.typography.displayMedium, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite })
+        Button(onClick = { n += 1; buzz() }, modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp)
+            .semantics { contentDescription = "$addWords. $counted" }) {
+            Text(stringResource(R.string.activity_count_add), style = MaterialTheme.typography.headlineMedium)
+        }
+        OutlinedButton(onClick = { if (n > 0) { n -= 1; buzz() } }, enabled = n > 0, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.activity_count_take_off))
+        }
+        Button(onClick = { onUse(n) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(pluralStringResource(R.plurals.activity_count_use, n, n))
+        }
+        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
+    }
 }
 
 /**
@@ -730,7 +830,13 @@ private fun MemberPickPage(
         }
 
         if (query.isNotBlank()) {
-            val found = members.filter { it.name.contains(query.trim(), ignoreCase = true) }.sortedWith(byName)
+            // By name, or by member number when the organisation keeps one.
+            val number = form?.memberNumber
+            val q = query.trim()
+            val found = members.filter { p ->
+                p.name.contains(q, ignoreCase = true) ||
+                    (number != null && mv.mns.ngo.data.FormField.answerText(p.listValues[number.id])?.trim()?.equals(q, ignoreCase = true) == true)
+            }.sortedWith(byName)
             StatusText(if (found.isEmpty()) stringResource(R.string.members_no_match) else stringResource(R.string.members_found, found.size),
                 isError = false, Modifier.padding(horizontal = 4.dp))
             Rows(found)
@@ -779,9 +885,12 @@ fun ActivitySetupScreen(
     /** What each activity shows in the activities list, and in what order. */
     onListParts: (List<String>) -> Unit = {},
     /** Whether "Report area" is asked when recording. */
-    onAskArea: (Boolean) -> Unit = {}
+    onAskArea: (Boolean) -> Unit = {},
+    /** The groups "People reached" is counted in. */
+    onReachGroups: (List<String>) -> Unit = {}
 ) {
     var own by rememberSaveable(settings.kinds) { mutableStateOf(settings.kinds.joinToString("\n")) }
+    var groups by rememberSaveable(settings.reachGroups) { mutableStateOf(settings.reachGroups.joinToString("\n")) }
     Page(top = { Heading(stringResource(R.string.activity_setup_heading)) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
@@ -815,7 +924,16 @@ fun ActivitySetupScreen(
             CheckRow(stringResource(R.string.activity_area_ask), stringResource(R.string.activity_area_ask_help), settings.askArea, !busy, onChange = onAskArea)
         }
 
-        SectionTitle(stringResource(R.string.import_heading))
+        // People reached: an audience counted as a number, by the organisation's own groups if it keeps them.
+        SectionTitle(stringResource(R.string.activity_reach_setup_heading))
+        Text(stringResource(R.string.activity_reach_setup_intro), style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 4.dp))
+        TextInput(groups, { groups = it }, stringResource(R.string.activity_reach_groups), kind = InputKind.Lines,
+            help = stringResource(R.string.activity_reach_groups_help), enabled = !busy)
+        OutlinedButton(onClick = { onReachGroups(groups.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }) },
+            enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.activity_reach_groups_save)) }
+
+        SectionTitle(stringResource(R.string.activity_import_heading))
         Section {
             CheckRow(stringResource(R.string.activity_import_title), stringResource(R.string.activity_import_description),
                 settings.importOn, !busy, onChange = onImportOn)
@@ -874,4 +992,11 @@ internal fun memberActivityRows(activities: List<Activity>, settings: ActivitySe
         val (first, second) = summaryLines(activity, settings)
         add(ClassicRow.Item("a-" + activity.id, first, second))
     }
+}
+
+/** "About 220: Women 120, Men 100." People reached in words, counted or estimated. */
+@Composable
+internal fun reachedWords(r: mv.mns.ngo.data.Reached): String {
+    val number = if (r.estimate) stringResource(R.string.activity_reach_about, r.people) else r.people.toString()
+    return if (r.parts.isEmpty()) number else number + ": " + r.parts.joinToString(", ") { (g, n) -> "$g $n" }
 }

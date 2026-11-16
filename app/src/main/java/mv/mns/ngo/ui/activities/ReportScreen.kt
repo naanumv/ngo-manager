@@ -106,12 +106,16 @@ fun peopleWords(activities: List<mv.mns.ngo.data.Activity>): String? {
     val guests = activities.flatMap { it.guests }.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct().size
     val m = pluralStringResource(R.plurals.report_members, members, members)
     val g = pluralStringResource(R.plurals.report_guests, guests, guests)
-    return when {
+    val named = when {
         members > 0 && guests > 0 -> stringResource(R.string.report_people_both, m, g)
         members > 0 -> stringResource(R.string.report_people_one, m)
         guests > 0 -> stringResource(R.string.report_people_one, g)
         else -> null
     }
+    // An audience counted as a number (People reached), said after the people named.
+    val (reached, estimate) = mv.mns.ngo.data.ReachInput.total(activities)
+    val counted = if (reached > 0) pluralStringResource(if (estimate) R.plurals.report_reached_about else R.plurals.report_reached, reached, reached) else null
+    return listOfNotNull(named, counted).joinToString(" ").ifBlank { null }
 }
 
 /** One activity as a line of the full list: "4 Feb 2026: Launch of NAPDI, with the ministry (attended)". */
