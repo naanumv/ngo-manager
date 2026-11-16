@@ -1055,7 +1055,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * Brings in [rows] from a file (approved: they are the organisation's past records), each
      * named person or shop becoming a contact unless one with that name exists; one history entry.
      */
-    suspend fun importEntries(orgId: String, rows: List<FinanceImport.Row>, known: List<Contact>, actor: Actor): ActionResult = attempt(orgId, actor) {
+    suspend fun importEntries(orgId: String, rows: List<FinanceImport.Row>, known: List<Contact>, actor: Actor,
+                              /** Told, once saved, each row's Entry (from the file) -> its new entry's id, so an audit pack's files follow. */
+                              saved: (Map<String, String>) -> Unit = {}): ActionResult = attempt(orgId, actor) {
         // Rows come linked when their name is one contact's (FinanceImport.check). A name some
         // contacts share stays as written, linked to nobody (never guessed); a new name becomes one
         // new contact, shared by all its rows.
@@ -1063,6 +1065,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         val ids = mutableMapOf<String, String>()
         // Every entry of this import carries its number, so the import can be undone as a whole.
         val importId = FinanceImports.newId()
+        val made = mutableMapOf<String, String>()
         val newContacts = mutableListOf<Contact>()
         val entries = rows.map { row ->
             val name = row.entry.contactName.trim()
@@ -1083,10 +1086,45 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 // Each new contact keeps its import's number: undoing the import removes it too, when nothing else names it.
                 b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "member" to c.member, "importId" to importId, "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp())); Unit } } +
-            entries.map { e -> { b: com.google.firebase.firestore.WriteBatch -> b.set(entries(orgId).document(), write(e) + stamp(actor)); Unit } }
+            entries.mapIndexed { i, e ->
+                val ref = entries(orgId).document()
+                rows[i].group.takeIf { it.isNotBlank() }?.let { made[it.trim()] = ref.id }
+                val saving: (com.google.firebase.firestore.WriteBatch) -> Unit = { b -> b.set(ref, write(e) + stamp(actor)) }
+                saving
+            }
         writes.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { it(this) } }.commit().await() }
         history(orgId).set(historyEntry(actor, "member", "finance.imported", rows.size.toString())).await()
+        saved(made)
         ActionResult.Done
+    }
+
+    /**
+     * Puts an audit pack's receipts and papers back on the payments just imported ([made]: the pack's Entry -> the
+     * new entry's id; see [AuditPack]). One payment at a time, each well under the database's limits, so one file
+     * that can't be saved (too large, say) never stops the rest. Returns how many could not be put back.
+     */
+    suspend fun attachPackFiles(orgId: String, made: Map<String, String>, pack: AuditPack.Read, actor: Actor, actorName: String,
+                                today: String): Int {
+        var missed = 0
+        pack.receipts.filterKeys { it in made }.forEach { (old, photo) ->
+            val id = made.getValue(old)
+            runCatching {
+                db.batch()
+                    .set(receipts(orgId).document(id), mapOf("data" to Blob.fromBytes(photo), "type" to "image/jpeg",
+                        "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                    .update(entries(orgId).document(id), mapOf("receipt" to true) + stamp(actor))
+                    .commit().await()
+            }.onFailure { missed++ }
+        }
+        val papers = FinanceDocumentsSource(db)
+        pack.papers.filter { it.entry in made }.forEach { p ->
+            val type = if (p.pdf) FinanceDocuments.PDF else FinanceDocuments.JPEG
+            val d = FinanceDocument(FinanceDocumentsSource.newId(), p.kind, type, AuditPack.paperFileName(p), p.bytes.size, 0,
+                entry = made.getValue(p.entry), addedByName = actorName)
+            if (p.bytes.isEmpty() || (p.pdf && !FinanceDocuments.looksLikePdf(p.bytes)) ||
+                papers.add(orgId, d, p.bytes, actor, today, d.name) !is ActionResult.Done) missed++
+        }
+        return missed
     }
 
     /**
@@ -1100,6 +1138,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         batch.ids.chunked(400).forEach { chunk ->
             db.batch().apply { chunk.forEach { delete(entries(orgId).document(it)) } }.commit().await()
         }
+        // Receipts put back from an audit pack go too; one this person may not remove stays, harmless, rather than
+        // stopping an undo that is already done.
+        runCatching { batch.ids.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(receipts(orgId).document(it)) } }.commit().await() } }
         added.chunked(400).forEach { chunk ->
             db.batch().apply { chunk.forEach { delete(contacts(orgId).document(it.id)) } }.commit().await()
         }

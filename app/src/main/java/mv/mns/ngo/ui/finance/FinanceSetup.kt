@@ -496,7 +496,7 @@ internal fun FinanceImportPage(
     /** Whether this person may move money between budget lines (a line the import takes over can be covered here). */
     canBudget: Boolean = false,
     /** The rows, the account's start from the file, and the moves between lines chosen here: (budget id, move). */
-    onImport: (List<mv.mns.ngo.data.FinanceImport.Row>, FinanceAccount?, List<Pair<String, mv.mns.ngo.data.BudgetMove>>) -> Unit,
+    onImport: (List<mv.mns.ngo.data.FinanceImport.Row>, FinanceAccount?, List<Pair<String, mv.mns.ngo.data.BudgetMove>>, mv.mns.ngo.data.AuditPack.Read?) -> Unit,
     onBack: () -> Unit,
     /**
      * The budget form, opened from "Make it a budget" with the name and dates filled in, then back to this page (null:
@@ -511,6 +511,8 @@ internal fun FinanceImportPage(
     var account by rememberSaveable { mutableStateOf(s.openAccounts.firstOrNull()?.id.orEmpty()) }
     var fileName by rememberSaveable { mutableStateOf<String?>(null) }
     var fileTable by remember { mutableStateOf<List<List<String>>?>(null) }
+    // An audit pack chosen as the file: each account's entries, read for the account chosen, and its receipts and papers.
+    var pack by remember { mutableStateOf<mv.mns.ngo.data.AuditPack.Read?>(null) }
     var pasted by rememberSaveable { mutableStateOf("") }
     var table by remember { mutableStateOf<List<List<String>>?>(null) }
     var status by remember { mutableStateOf<Int?>(null) }
@@ -522,18 +524,24 @@ internal fun FinanceImportPage(
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-            fileTable = if (mv.mns.ngo.data.Xlsx.isXlsx(bytes)) mv.mns.ngo.data.Xlsx.read(bytes) else mv.mns.ngo.data.Table.parse(bytes.toString(Charsets.UTF_8))
+            pack = mv.mns.ngo.data.AuditPack.read(bytes)
+            fileTable = if (pack != null) null
+                else if (mv.mns.ngo.data.Xlsx.isXlsx(bytes)) mv.mns.ngo.data.Xlsx.read(bytes) else mv.mns.ngo.data.Table.parse(bytes.toString(Charsets.UTF_8))
             fileName = uri.lastPathSegment?.substringAfterLast('/') ?: ""
             table = null
-            status = R.string.import_file_chosen
-        }.onFailure { fileTable = null; fileName = null; status = R.string.import_file_unreadable }
+            status = if (pack != null) null else R.string.import_file_chosen
+        }.onFailure { fileTable = null; pack = null; fileName = null; status = R.string.import_file_unreadable }
     }
     val a = s.account(account)
+    // From a pack: the chosen account's file, so changing the account above reads that account's entries.
+    val chosenFile = pack?.let { p -> a?.let { p.fileFor(it) } } ?: fileTable
     // Rows paid in cash ("Mode: Cash") go to the cash account, when there is one other than the chosen account.
     val cash = s.openAccounts.firstOrNull { it.cash && it.id != account }?.id
     // Old categories with the name of one of the organisation's kinds are that kind; others are matched below.
     val kinds = (s.offeredIncomeKinds + s.offeredSpendingKinds).distinct()
-    val kindNames = kinds.associateBy { kindName(it).lowercase() }
+    // Ready-made kinds by their words in every language the app offers, so a file made in another language reads the same.
+    val kindNames = kinds.associateBy { kindName(it).lowercase() } +
+        kinds.flatMap { k -> READY_FINANCE_KINDS[k]?.let { id -> mv.mns.ngo.ui.inEveryLanguage(id).map { it.lowercase() to k } }.orEmpty() }
     var matched by remember { mutableStateOf(mapOf<String, String>()) }
     // Columns the import does not know, matched by the person to what they hold ("" leaves one out).
     var columnsMatched by remember { mutableStateOf(mapOf<String, String>()) }
@@ -617,6 +625,7 @@ internal fun FinanceImportPage(
         Text(stringResource(R.string.finance_import_columns), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         Text(stringResource(R.string.import_your_columns, columns.joinToString(", ")), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         Text(stringResource(R.string.finance_import_rows), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        Text(stringResource(R.string.finance_import_pack_hint), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         OutlinedButton(onClick = {
             clipboard.setText(androidx.compose.ui.text.AnnotatedString(mv.mns.ngo.data.Table.line(columns)))
             status = R.string.import_columns_copied
@@ -627,19 +636,24 @@ internal fun FinanceImportPage(
             DropDownChoice(stringResource(R.string.finance_account_open_label), s.openAccounts.map { it.id to it.name }, account, !busy) { account = it; table = null }
         }
         if (fileName == null) {
-            Button(onClick = { chooseFile.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream",
+            Button(onClick = { chooseFile.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream", "application/zip",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) }, enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_choose_file)) }
             TextInput(pasted, { pasted = it; table = null }, stringResource(R.string.import_paste), kind = InputKind.Lines,
                 help = stringResource(R.string.import_paste_help), enabled = !busy)
         } else {
             Text(stringResource(R.string.import_file_name, fileName.orEmpty()), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
-            TextButton(onClick = { fileName = null; fileTable = null; table = null; status = null }, enabled = !busy,
+            TextButton(onClick = { fileName = null; fileTable = null; pack = null; table = null; status = null }, enabled = !busy,
                 modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.import_remove_file)) }
         }
         status?.let { StatusText(stringResource(it), isError = it == R.string.import_file_unreadable, paragraph) }
-        Button(onClick = { status = null; table = fileTable ?: mv.mns.ngo.data.Table.parse(pasted) },
-            enabled = !busy && (fileTable != null || pasted.isNotBlank()),
+        pack?.let { p ->
+            val names = p.files.keys.joinToString(", ")
+            if (chosenFile == null) StatusText(stringResource(R.string.finance_import_pack_no_account, a?.name.orEmpty(), names), isError = true, paragraph)
+            else StatusText(stringResource(R.string.finance_import_pack_chosen, names), isError = false, paragraph)
+        }
+        Button(onClick = { status = null; table = chosenFile ?: mv.mns.ngo.data.Table.parse(pasted) },
+            enabled = !busy && (chosenFile != null || (pack == null && pasted.isNotBlank())),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_check)) }
 
         check?.let { c ->
@@ -666,6 +680,10 @@ internal fun FinanceImportPage(
                 val (inTotal, outTotal) = mv.mns.ngo.data.FinanceImport.totals(c.ready, account)
                 StatusText(stringResource(R.string.finance_import_ready, c.ready.size, "${Money.shown(inTotal)} $cur".trim(), "${Money.shown(outTotal)} $cur".trim()),
                     isError = false, paragraph)
+                // From an audit pack: the receipts and papers that go back on these payments.
+                pack?.filesFor(c.ready.map { it.group.trim() }.toSet())?.takeIf { it > 0 }?.let { n ->
+                    StatusText(pluralStringResource(R.plurals.finance_import_pack_files, n, n), isError = false, paragraph)
+                }
                 // Names in the Budget column that are no budget yet: made a budget here, or kept as event names.
                 val notBudgets = c.notBudgets.filterKeys { it !in keptAsNames }
                 if (notBudgets.isNotEmpty()) {
@@ -831,7 +849,7 @@ internal fun FinanceImportPage(
                                     actorName, mv.mns.ngo.data.Conditions.today())
                             }
                         }
-                        onImport(c.ready, c.opening?.takeIf { canSetStart && useOpening }?.let { (amount, day) -> a?.copy(opening = amount, openingDate = day) }, moves)
+                        onImport(c.ready, c.opening?.takeIf { canSetStart && useOpening }?.let { (amount, day) -> a?.copy(opening = amount, openingDate = day) }, moves, pack)
                     }, enabled = !busy && a != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.finance_import_go, c.ready.size))
                     }

@@ -2109,7 +2109,7 @@
     <string name="finance_change_reason_help">Such as an extra amount passed at a later meeting. Kept with the budget\'s changes.</string>
     <string name="finance_budget_changes">Changes to the plan</string>
     <string name="finance_budget_change_line">%1$s: from %2$s to %3$s.</string>
-    <string name="finance_audit_pack">Audit pack: Excel and receipts</string>
+    <string name="finance_audit_pack">Audit pack: everything, to keep or import again</string>
     <string name="finance_col_type">Type</string>
     <string name="finance_col_account">Account</string>
     <string name="finance_col_who">Who</string>
@@ -3631,4 +3631,13 @@
     <string name="field_choice_words_in">Choices in %1$s</string>
     <string name="field_choice_words_help">One line for each choice, in the same order as the choices above. Leave a line empty to show that choice as it is.</string>
     <string name="error_field_choice_words">There are %1$d choices, but %2$d lines in %3$s. Write one line for each choice, in the same order, or leave it all empty.</string>
+    <string name="finance_import_pack_hint">You can also choose an audit pack made by this app: the entries of the account chosen below come back as they were, payments in parts and their budget lines too, with their receipts and bills.</string>
+    <string name="finance_import_pack_chosen">Audit pack chosen. It has entries for: %1$s. Press Check.</string>
+    <string name="finance_import_pack_no_account">This pack has no entries for %1$s. Choose one of these accounts above: %2$s.</string>
+    <string name="finance_imported_files">Imported, and %1$s receipts and bills put back on their payments.</string>
+    <string name="finance_imported_files_missed">Imported, but %1$s receipts or bills could not be put back. Add them by hand from the pack: each is named by its payment\'s date.</string>
+    <plurals name="finance_import_pack_files">
+        <item quantity="one">%d receipt or bill from the pack goes back on its payment.</item>
+        <item quantity="other">%d receipts and bills from the pack go back on their payments.</item>
+    </plurals>
 </resources>

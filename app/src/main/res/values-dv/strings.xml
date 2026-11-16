@@ -2108,7 +2108,7 @@
     <string name="finance_change_reason_help">މިސާލަކަށް ފަހުން ބައްދަލުވުމަކުން ފާސްކުރި އިތުރު އަދަދެއް. ބަޖެޓުގެ ބަދަލުތަކާއެކު ރައްކާވާނެ.</string>
     <string name="finance_budget_changes">ރޭވުމަށް ގެނައި ބަދަލުތައް</string>
     <string name="finance_budget_change_line">%1$s: %2$s އިން %3$s އަށް.</string>
-    <string name="finance_audit_pack">އޮޑިޓް ޕެކް: އެކްސެލް އަދި ރަސީދުތައް</string>
+    <string name="finance_audit_pack">އޮޑިޓް ޕެކް: ހުރިހާ އެއްޗެއް، ރައްކާކުރުމަށް ނުވަތަ އަލުން އިމްޕޯޓް ކުރުމަށް</string>
     <string name="finance_col_type">ބާވަތް</string>
     <string name="finance_col_account">އެކައުންޓު</string>
     <string name="finance_col_who">މީހާ</string>
@@ -3630,4 +3630,13 @@
     <string name="field_choice_words_in">%1$s ބަހުން އިޚްތިޔާރުތައް</string>
     <string name="field_choice_words_help">މަތީގައިވާ އިޚްތިޔާރުތަކުގެ ތަރުތީބުން، ކޮންމެ އިޚްތިޔާރަކަށް އެއް ލައިން. އެއް އިޚްތިޔާރެއް އޮތް ގޮތަށް ދައްކަން ބޭނުންނަމަ، އޭގެ ލައިން ހުސްކޮށް ބާއްވާ.</string>
     <string name="error_field_choice_words">އިޚްތިޔާރު %1$d އޮތް ނަމަވެސް، %3$s ބަހުން ލައިން %2$d އެބައޮތް. ކޮންމެ އިޚްތިޔާރަކަށް، އެ ތަރުތީބުން، އެއް ލައިން ލިޔުއްވާ، ނުވަތަ މުޅިން ހުސްކޮށް ބާއްވާ.</string>
+    <string name="finance_import_pack_hint">މި އެޕުން ހެދި އޮޑިޓް ޕެކެއް ވެސް ހޮވިދާނެ: ތިރީގައި ހޮވާ އެކައުންޓުގެ ލިޔުންތައް، ބައިބަޔަށް ދައްކާފައިވާ ފައިސާއާއި ބަޖެޓް ލައިންތައް ވެސް ހިމެނޭ ގޮތަށް، ރަސީދުތަކާއި ބިލުތަކާއެކު، ކުރިން އޮތް ގޮތަށް އަނބުރާ އަންނާނެ.</string>
+    <string name="finance_import_pack_chosen">އޮޑިޓް ޕެކް ހޮވިއްޖެ. މީގައި މި އެކައުންޓުތަކުގެ ލިޔުންތައް އެބައޮތް: %1$s. \"ޗެކް\" އަށް ފިއްތަވާ.</string>
+    <string name="finance_import_pack_no_account">%1$s ގެ އެއްވެސް ލިޔުމެއް މި ޕެކްގައި ނެތް. މަތީން މި އެކައުންޓުތަކުން އެކެއް ހޮއްވަވާ: %2$s.</string>
+    <string name="finance_imported_files">އިމްޕޯޓްކުރެވިއްޖެ. ރަސީދާއި ބިލު %1$s ވެސް އެ ފައިސާތަކާ ގުޅުވާލެވިއްޖެ.</string>
+    <string name="finance_imported_files_missed">އިމްޕޯޓްކުރެވިއްޖެ، ނަމަވެސް ރަސީދު ނުވަތަ ބިލު %1$s ގުޅުވާލެވެން ނެތް. އެތައް ޕެކުން އަތުން އިތުރުކުރައްވާ: ކޮންމެ އެއްޗަކަށް ނަން ދީފައިވަނީ އޭގެ ފައިސާގެ ތާރީޚުން.</string>
+    <plurals name="finance_import_pack_files">
+        <item quantity="one">ޕެކްގައިވާ %d ރަސީދެއް ނުވަތަ ބިލެއް އޭގެ ފައިސާއާ ގުޅުވާލެވޭނެ.</item>
+        <item quantity="other">ޕެކްގައިވާ ރަސީދާއި ބިލު %d، އެ ފައިސާތަކާ ގުޅުވާލެވޭނެ.</item>
+    </plurals>
 </resources>

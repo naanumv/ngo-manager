@@ -141,7 +141,8 @@ internal fun EntriesPage(
         if (shown.isNotEmpty()) onShare?.let { add(ClassicRow.Action("share", stringResource(R.string.finance_entries_share), onClick = it)) }
         // One export, with choices, in the import's columns (owner, 2026-11-16); the audit pack apart, for auditors.
         if (shown.isNotEmpty() && onExportEntries != null) add(ClassicRow.Action("export", stringResource(R.string.finance_export_heading), enabled = !busy, onClick = onExportEntries))
-        if (shown.isNotEmpty() && onExport != null && shown.any { it.receipt }) {
+        // A whole backup that imports again (owner, 2026-11-16), so offered whenever the list has entries, receipts or not.
+        if (shown.isNotEmpty() && onExport != null) {
             add(ClassicRow.Action("audit", stringResource(R.string.finance_audit_pack), enabled = !busy) { onExport(table, true) })
         }
         // Only once the list is narrowed by budget (not linked, or one budget's), as it was made for: on the whole list

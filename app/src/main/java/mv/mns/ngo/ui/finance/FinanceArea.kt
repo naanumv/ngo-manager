@@ -326,6 +326,8 @@ fun FinanceArea(
         }
         is Place.Entries -> {
             val leave = { if (startAtWaiting) onBack() else go(Place.Home) }
+            // Kinds as people read them, for the audit pack's import files (the same words the entries export uses).
+            val packKinds = all.flatMap { e -> e.lines.map { it.kind } }.filter { it.isNotEmpty() }.distinct().associateWith { kindName(it) }
             BackHandler(onBack = leave)
             EntriesPage(shown.filter, sv, all, contacts, returnTo,
                 onFilter = { notice = null; place = Place.Entries(it) },
@@ -340,11 +342,18 @@ fun FinanceArea(
                     notice = null
                     scope.launch {
                         val inTable = all.filter { e -> table.any { row -> row.firstOrNull() == e.id } }
+                        // The pack imports back (owner, 2026-11-16): each account's approved entries in the import's columns,
+                        // from its opening balance when the list is from the start.
+                        val importFiles = if (!withReceipts) emptyList() else sv.accounts.mapNotNull { a ->
+                            if (inTable.none { (it.account == a.id || it.toAccount == a.id) && it.status == FinanceEntry.APPROVED }) null
+                            else a.name to mv.mns.ngo.data.FinanceImport.asFile(a, sv.accounts, inTable, budgets, sv.questions.fields,
+                                { k -> packKinds[k] ?: k }, opening = shown.filter.period == EntryFilter.PERIOD_ALL)
+                        }
                         notice = FinanceExport.share(context, orgId, table, inTable.filter { it.receipt }, withReceipts, today, source,
                             // Each payment's papers, and those of the request it pays.
                             papers = inTable.flatMap { e ->
                                 papers.filter { it.entry == e.id || (e.request.isNotEmpty() && it.request == e.request) }.map { it to e }
-                            })
+                            }, importFiles = importFiles)
                         busy = false
                     }
                 },
@@ -744,19 +753,33 @@ fun FinanceArea(
                             onSave = { b -> run(R.string.finance_saved, { source.saveBudget(orgId, b, actor, "budget.added") }) { close() } },
                             onCancel = close)
                     }) else null,
-                    onImport = { rows, startAccount, moves ->
-                        run(R.string.finance_imported, {
+                    onImport = { rows, startAccount, moves, pack ->
+                        busy = true
+                        notice = null
+                        scope.launch {
                             // The account's starting balance first, from the file's opening line, then the entries.
                             val started = startAccount?.let { a ->
                                 source.saveSettings(orgId, s.copy(accounts = s.accounts.map { if (it.id == a.id) a else it }), actor, a.name)
                             } ?: ActionResult.Done
-                            val imported = if (started is ActionResult.Problem) started else source.importEntries(orgId, rows, contacts, actor)
+                            var made = emptyMap<String, String>()
+                            val imported = if (started is ActionResult.Problem) started else source.importEntries(orgId, rows, contacts, actor) { made = it }
                             // Then the lines it took over, covered from other lines as chosen on the page.
-                            if (imported is ActionResult.Problem) imported else moves.groupBy({ it.first }, { it.second }).entries.fold(imported) { done, (budgetId, made) ->
+                            val result = if (imported is ActionResult.Problem) imported else moves.groupBy({ it.first }, { it.second }).entries.fold(imported) { done, (budgetId, moved) ->
                                 val b = budgets.firstOrNull { it.id == budgetId }
-                                if (done is ActionResult.Problem || b == null) done else source.saveBudget(orgId, b.copy(moves = b.moves + made), actor, "budget.moved")
+                                if (done is ActionResult.Problem || b == null) done else source.saveBudget(orgId, b.copy(moves = b.moves + moved), actor, "budget.moved")
                             }
-                        }) { place = Place.Home }
+                            // From an audit pack: each receipt and paper back on its payment, once the payments are saved.
+                            val files = pack?.filesFor(made.keys) ?: 0
+                            val missed = if (pack != null && files > 0 && imported == ActionResult.Done) source.attachPackFiles(orgId, made, pack, actor, myName, today) else 0
+                            notice = when {
+                                result is ActionResult.Problem -> Notice(result.message)
+                                missed > 0 -> Notice(R.string.finance_imported_files_missed, args = listOf(missed.toString()))
+                                files > 0 -> Notice(R.string.finance_imported_files, isError = false, args = listOf(files.toString()))
+                                else -> Notice(R.string.finance_imported, isError = false)
+                            }
+                            if (imported == ActionResult.Done) place = Place.Home
+                            busy = false
+                        }
                     },
                     onBack = { go(Place.Home) })
             }
@@ -920,29 +943,31 @@ internal fun accountWords(a: FinanceAccount): String = listOf(a.name,
 
 /** The ready-made kinds in the app's language; the organisation's own as they are. */
 @Composable
-internal fun kindName(kind: String): String = when (kind) {
-    "" -> stringResource(R.string.finance_no_kind)
-    "@sponsorship" -> stringResource(R.string.finance_kind_sponsorship)
-    "@donation" -> stringResource(R.string.finance_kind_donation)
-    "@membership" -> stringResource(R.string.finance_kind_membership)
-    "@sales" -> stringResource(R.string.finance_kind_sales)
-    "@grant" -> stringResource(R.string.finance_kind_grant)
-    "@income_other" -> stringResource(R.string.finance_kind_income_other)
-    "@travel" -> stringResource(R.string.finance_kind_travel)
-    "@accommodation" -> stringResource(R.string.finance_kind_accommodation)
-    "@meals" -> stringResource(R.string.finance_kind_meals)
-    "@venue" -> stringResource(R.string.finance_kind_venue)
-    "@equipment" -> stringResource(R.string.finance_kind_equipment)
-    "@supplies" -> stringResource(R.string.finance_kind_supplies)
-    "@prizes" -> stringResource(R.string.finance_kind_prizes)
-    "@fees" -> stringResource(R.string.finance_kind_fees)
-    "@bank" -> stringResource(R.string.finance_kind_bank)
-    "@admin" -> stringResource(R.string.finance_kind_admin)
-    "@fundraising" -> stringResource(R.string.finance_kind_fundraising)
-    "@projects" -> stringResource(R.string.finance_kind_projects)
-    "@spending_other" -> stringResource(R.string.finance_kind_spending_other)
-    else -> kind
-}
+internal fun kindName(kind: String): String = READY_FINANCE_KINDS[kind]?.let { stringResource(it) } ?: kind
+
+/** The ready-made kinds of money in and out and their words ("" is a part with no kind); imports read them in every language. */
+internal val READY_FINANCE_KINDS = mapOf(
+    "" to R.string.finance_no_kind,
+    "@sponsorship" to R.string.finance_kind_sponsorship,
+    "@donation" to R.string.finance_kind_donation,
+    "@membership" to R.string.finance_kind_membership,
+    "@sales" to R.string.finance_kind_sales,
+    "@grant" to R.string.finance_kind_grant,
+    "@income_other" to R.string.finance_kind_income_other,
+    "@travel" to R.string.finance_kind_travel,
+    "@accommodation" to R.string.finance_kind_accommodation,
+    "@meals" to R.string.finance_kind_meals,
+    "@venue" to R.string.finance_kind_venue,
+    "@equipment" to R.string.finance_kind_equipment,
+    "@supplies" to R.string.finance_kind_supplies,
+    "@prizes" to R.string.finance_kind_prizes,
+    "@fees" to R.string.finance_kind_fees,
+    "@bank" to R.string.finance_kind_bank,
+    "@admin" to R.string.finance_kind_admin,
+    "@fundraising" to R.string.finance_kind_fundraising,
+    "@projects" to R.string.finance_kind_projects,
+    "@spending_other" to R.string.finance_kind_spending_other
+)
 
 /**
  * An entry said as one sentence (owner, 2026-10-27): "Waiting for approval. 12 Dec 2025. Paid Ever
