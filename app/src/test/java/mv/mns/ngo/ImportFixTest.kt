@@ -70,7 +70,8 @@ class ImportFixTest {
         val table = Table.parse("Full name,Island\nAminath Ali,Maradhoo")
         val names = setOf("full name")
         val existing = listOf(Person("p1", "Aminath Ali"))
-        assertEquals(1, MemberImport.check(form, table, existing, names, setOf("active member")).problems.size)
+        // Left out as already in the register (not a problem), until the person says it is someone else.
+        assertEquals(listOf(2 to "Aminath Ali"), MemberImport.check(form, table, existing, names, setOf("active member")).alreadyIn)
         assertEquals(1, MemberImport.check(form, table, existing, names, setOf("active member"), allowSameName = setOf(2)).ready.size)
     }
 
