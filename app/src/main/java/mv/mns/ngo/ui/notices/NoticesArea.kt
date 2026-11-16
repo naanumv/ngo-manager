@@ -41,6 +41,11 @@ import mv.mns.ngo.data.NoticeInput
 import mv.mns.ngo.data.NoticeRead
 import mv.mns.ngo.data.NoticeText
 import mv.mns.ngo.data.NoticesSource
+import mv.mns.ngo.data.MemberForm
+import mv.mns.ngo.data.NoticeResponse
+import mv.mns.ngo.data.PeopleSource
+import mv.mns.ngo.data.Responding
+import mv.mns.ngo.data.SelfServiceSource
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -61,7 +66,7 @@ import mv.mns.ngo.ui.spoken
  */
 
 @Composable
-private fun NoticeHeading(text: String) {
+internal fun NoticeHeading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 
@@ -77,7 +82,12 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, s
     LaunchedEffect(orgId) {
         source.watch(orgId).collect { answer -> answer.onSuccess { notices = it; failed = false }.onFailure { failed = true } }
     }
+    // The member form, for details a notice fills in from each responder's record and for asking them.
+    var memberForm by remember(orgId) { mutableStateOf(MemberForm(emptyList())) }
+    LaunchedEffect(orgId) { PeopleSource().watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
     var open by rememberSaveable { mutableStateOf(startAt) }
+    // The notice whose response is being written.
+    var respondingTo by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var writing by rememberSaveable { mutableStateOf(false) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -88,7 +98,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, s
 
     if (writing) {
         val existing = notices?.firstOrNull { it.id == editing }
-        NoticeFormPage(existing, busy, notice,
+        NoticeFormPage(existing, memberForm, busy, notice,
             onSave = { n ->
                 busy = true; notice = null
                 scope.launch {
@@ -105,6 +115,12 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, s
         return
     }
     val shown = notices?.firstOrNull { it.id == open }
+    val asking = shown?.responding
+    if (respondingTo != null && shown != null && shown.id == respondingTo && asking != null) {
+        RespondArea(orgId, shown, asking, memberForm, actor, myName, today, source,
+            onDone = { sent -> respondingTo = null; notice = if (sent) Notice(R.string.notice_respond_sent, isError = false) else null })
+        return
+    }
     if (open != null && shown != null) {
         val back = { if (startAt != null && open == startAt) onBack() else { returnTo = "n-${shown.id}"; open = null; notice = null } }
         NoticePage(orgId, shown, actor, myName, canPost, busy, notice,
@@ -119,7 +135,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, s
                     busy = false
                 }
             },
-            onBack = back, source = source)
+            onBack = back, source = source, memberForm = memberForm,
+            onRespond = { respondingTo = shown.id; notice = null })
         return
     }
     BackHandler(onBack = onBack)
@@ -184,13 +201,27 @@ internal fun aboutWords(n: BoardNotice, read: Boolean?): String = listOfNotNull(
  */
 @Composable
 private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: String, canPost: Boolean, busy: Boolean, notice: Notice?,
-                       onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit, source: NoticesSource) {
+                       onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit, source: NoticesSource,
+                       memberForm: MemberForm, onRespond: () -> Unit) {
     val context = LocalContext.current
     val today = Conditions.today()
     LaunchedEffect(n.id) { source.markRead(orgId, n.id, actor, myName, today) }
     var reads by remember(n.id) { mutableStateOf<List<NoticeRead>?>(null) }
     if (canPost) LaunchedEffect(n.id) { source.watchReads(orgId, n.id).collect { answer -> answer.getOrNull()?.let { reads = it } } }
     var showReads by rememberSaveable(n.id) { mutableStateOf(false) }
+    // Responses, when the notice asks for them: how many, one's own, and everyone's for whoever posts.
+    val asking = n.responding
+    var count by remember(n.id) { mutableStateOf<Int?>(null) }
+    var mine by remember(n.id) { mutableStateOf<NoticeResponse?>(null) }
+    var mineLoaded by remember(n.id) { mutableStateOf(false) }
+    var everyone by remember(n.id) { mutableStateOf<List<NoticeResponse>?>(null) }
+    var showAll by rememberSaveable(n.id) { mutableStateOf(false) }
+    if (asking != null) {
+        LaunchedEffect(n.id) { source.watchCount(orgId, n.id).collect { answer -> answer.getOrNull()?.let { count = it } } }
+        LaunchedEffect(n.id) { source.watchMyResponse(orgId, n.id, actor.email).collect { answer -> answer.onSuccess { mine = it; mineLoaded = true } } }
+        if (canPost) LaunchedEffect(n.id) { source.watchResponses(orgId, n.id).collect { answer -> answer.getOrNull()?.let { everyone = it } } }
+    }
+    var exportNotice by remember(n.id) { mutableStateOf<Notice?>(null) }
     var confirming by rememberSaveable(n.id) { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     val rows = buildList {
@@ -215,6 +246,13 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             }
         }
         add(ClassicRow.Action("share", stringResource(R.string.notice_share)) { share(context, n) })
+        if (asking != null) {
+            val table = everyone?.let { responsesTable(it, asking, memberForm) }
+            exportNotice?.let { add(ClassicRow.Line("export-notice", it.spoken(), it.isError, live = true)) }
+            addAll(responseRows(n, asking, count, mine, mineLoaded, today, everyone, canPost, showAll, onShowAll = { showAll = !showAll },
+                onRespond = onRespond,
+                onExport = { table?.let { exportNotice = mv.mns.ngo.ui.ShareFile.table(context, it, "Responses", n.title.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-") + " responses.xlsx") } }))
+        }
         if (canPost) {
             val r = reads
             add(ClassicRow.Heading("h-reads", if (r == null) stringResource(R.string.notice_reads_heading_loading)
@@ -253,15 +291,30 @@ private fun share(context: Context, n: BoardNotice) {
 
 /** Posting a notice, or changing one ([existing]): its title, its text (one paragraph a line), pinned, and its last day. */
 @Composable
-private fun NoticeFormPage(existing: BoardNotice?, busy: Boolean, notice: Notice?, onSave: (BoardNotice) -> Unit, onCancel: () -> Unit) {
+private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy: Boolean, notice: Notice?, onSave: (BoardNotice) -> Unit,
+                           onCancel: () -> Unit) {
     var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
     var text by rememberSaveable { mutableStateOf(existing?.text.orEmpty()) }
     var pinned by rememberSaveable { mutableStateOf(existing?.pinned ?: false) }
     var until by rememberSaveable { mutableStateOf(existing?.until.orEmpty()) }
     var checked by rememberSaveable { mutableStateOf(false) }
+    // Asking for responses; kept here, before the question page below, so adding a question loses nothing.
+    val draft = remember { RespondingDraft(existing?.responding) }
+    var question by remember { mutableStateOf<String?>(null) }
+    var backFromQuestion by remember { mutableStateOf(false) }
+    question?.let { id ->
+        val asked = MemberForm(draft.questions)
+        BackHandler { question = null; backFromQuestion = true }
+        mv.mns.ngo.ui.members.FieldEditScreen(asked, asked.field(id), canMoveAnswers = false, busy = false, notice = null,
+            onSave = { q -> draft.questions = asked.withField(q).fields; question = null; backFromQuestion = true },
+            onCancel = { question = null; backFromQuestion = true },
+            forMembers = false, requiredHelp = R.string.notice_respond_required)
+        return
+    }
     BackHandler(enabled = !busy, onBack = onCancel)
     val titleProblem = NoticeInput.titleProblem(title)
     val textProblem = NoticeInput.textProblem(text)
+    val respondProblem = draft.problem(memberForm)
     Page(top = { NoticeHeading(stringResource(if (existing == null) R.string.notice_post else R.string.notice_change)) }) {
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -275,12 +328,15 @@ private fun NoticeFormPage(existing: BoardNotice?, busy: Boolean, notice: Notice
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DateChoice(stringResource(R.string.notice_until_choose), until.ifEmpty { null }, enabled = !busy) { picked -> until = picked.orEmpty() }
         }
+        RespondingSection(draft, memberForm, busy, if (checked) respondProblem?.let { stringResource(it) } else null,
+            onAddQuestion = { question = NEW_QUESTION }, onChangeQuestion = { question = it })
         if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
         Button(onClick = {
             checked = true
-            if (titleProblem == null && textProblem == null) {
+            if (titleProblem == null && textProblem == null && respondProblem == null) {
+                // A change keeps what was asked before unless changed here, so responses already sent still fit.
                 onSave(BoardNotice(existing?.id ?: BoardNotice.newId(), title.trim(), text.trim(), existing?.postedBy.orEmpty(),
-                    existing?.postedByName.orEmpty(), existing?.postedOn.orEmpty(), pinned, until))
+                    existing?.postedByName.orEmpty(), existing?.postedOn.orEmpty(), pinned, until, responding = draft.made(memberForm)))
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (existing == null) R.string.notice_post_now else R.string.notice_save))
@@ -288,5 +344,54 @@ private fun NoticeFormPage(existing: BoardNotice?, busy: Boolean, notice: Notice
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.notice_cancel))
         }
+    }
+}
+
+/** A question being added, not changed (question ids never look like this). */
+private const val NEW_QUESTION = "@new"
+
+/**
+ * Writing one's own response to [n]: one's member record (linked by email) is read for the details asked, then the
+ * response is sent; [onDone] says whether it was.
+ */
+@Composable
+private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm: MemberForm, actor: Actor, myName: String, today: String,
+                        source: NoticesSource, onDone: (Boolean) -> Unit) {
+    val self = remember { SelfServiceSource() }
+    var memberId by remember { mutableStateOf<String?>(null) }
+    var linkKnown by remember { mutableStateOf(false) }
+    var record by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var mine by remember { mutableStateOf<NoticeResponse?>(null) }
+    var mineKnown by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<Notice?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(n.id) { source.watchMyResponse(orgId, n.id, actor.email).collect { answer -> answer.onSuccess { mine = it }; mineKnown = true } }
+    if (r.fromRecord.isNotEmpty()) {
+        LaunchedEffect(orgId) { self.watchMyMember(orgId, actor.email).collect { answer -> memberId = answer.getOrNull(); linkKnown = true } }
+        val id = memberId
+        if (id != null) LaunchedEffect(id) { self.watchMyRecord(orgId, id).collect { answer -> answer.getOrNull()?.let { record = it.second } } }
+    }
+    val ready = mineKnown && (r.fromRecord.isEmpty() || (linkKnown && (memberId == null || record != null)))
+    if (!ready) {
+        BackHandler { onDone(false) }
+        Page(top = { NoticeHeading(n.title) }) { StatusText(stringResource(R.string.working), isError = false) }
+        return
+    }
+    // keyed by the response loaded, so its answers start the form
+    androidx.compose.runtime.key(mine?.changedOn, mine?.on) {
+        NoticeRespondPage(n, r, memberForm, record, hasRecord = memberId != null, mine = mine, busy = busy, notice = problem,
+            onSend = { details, values ->
+                busy = true; problem = null
+                scope.launch {
+                    val response = NoticeResponse(actor.email, myName, details, values, today)
+                    when (val result = source.respond(orgId, n, response, actor, today)) {
+                        ActionResult.Done -> onDone(true)
+                        is ActionResult.Problem -> problem = Notice(result.message)
+                    }
+                    busy = false
+                }
+            },
+            onCancel = { onDone(false) })
     }
 }

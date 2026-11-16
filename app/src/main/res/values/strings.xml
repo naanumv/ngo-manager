@@ -3653,4 +3653,48 @@
         <item quantity="one">Show %d activity</item>
         <item quantity="other">Show %d activities</item>
     </plurals>
+    <string name="notice_respond_heading">Responses</string>
+    <string name="notice_respond_ask">Ask people to respond</string>
+    <string name="notice_respond_ask_help">For example to register for an event or a camp. Each person sends and changes only their own response.</string>
+    <string name="notice_respond_from_record">Details filled in from their member record</string>
+    <string name="notice_respond_from_record_help">Taken from each person\'s own record as it is when they respond, so they don\'t type them again.</string>
+    <string name="notice_respond_no_questions">No questions of this notice\'s own yet.</string>
+    <string name="notice_respond_change_question">Change the question: %1$s</string>
+    <string name="notice_respond_add_question">Add a question</string>
+    <string name="notice_respond_closes">Last day to respond (optional)</string>
+    <string name="notice_respond_most">Most responses taken (optional)</string>
+    <string name="notice_respond_most_help">For example 20 places. Once that many have responded, no more are taken. Leave empty for no limit.</string>
+    <string name="notice_respond_error_nothing">Choose details from the record, or add a question.</string>
+    <string name="notice_respond_error_most">Write the most as a number, or leave it empty.</string>
+    <string name="notice_respond_required">A response can\'t be sent without this answer.</string>
+    <string name="notice_respond_closes_on">Responses close on %1$s.</string>
+    <string name="notice_respond_no_close">Responses are open.</string>
+    <string name="notice_respond_sent_on">You responded on %1$s.</string>
+    <string name="notice_respond_now">Respond</string>
+    <string name="notice_respond_change">Change my response</string>
+    <string name="notice_respond_closed_now">Responses are closed.</string>
+    <string name="notice_responses_loading">Responses from everyone</string>
+    <string name="notice_responses_show">Show the responses</string>
+    <string name="notice_responses_hide">Hide the responses</string>
+    <string name="notice_responses_export">Export the responses (Excel)</string>
+    <string name="notice_responses_col_on">Responded on</string>
+    <string name="notice_respond_your_details">Your details</string>
+    <string name="notice_respond_details_help">These go with your response as they are on your member record. To change them, use My details.</string>
+    <string name="notice_respond_no_record">No member record is linked to your account, so these can\'t be filled in. You can still respond.</string>
+    <string name="notice_respond_questions_heading">Questions</string>
+    <string name="notice_respond_send">Send my response</string>
+    <string name="notice_respond_save">Save my response</string>
+    <string name="notice_respond_sent">Your response is sent.</string>
+    <plurals name="notice_respond_questions">
+        <item quantity="one">%d question of its own:</item>
+        <item quantity="other">%d questions of its own:</item>
+    </plurals>
+    <plurals name="notice_respond_places_left">
+        <item quantity="one">%1$d place left of %2$d.</item>
+        <item quantity="other">%1$d places left of %2$d.</item>
+    </plurals>
+    <plurals name="notice_responses_heading">
+        <item quantity="one">%d response</item>
+        <item quantity="other">%d responses</item>
+    </plurals>
 </resources>

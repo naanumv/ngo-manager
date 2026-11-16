@@ -3652,4 +3652,48 @@
         <item quantity="one">ހަރަކާތް %d ދައްކާ</item>
         <item quantity="other">ހަރަކާތް %d ދައްކާ</item>
     </plurals>
+    <string name="notice_respond_heading">ޖަވާބުތައް</string>
+    <string name="notice_respond_ask">މީހުންނަށް ޖަވާބު ދިނުމަށް އެދޭ</string>
+    <string name="notice_respond_ask_help">މިސާލަކަށް ހަރަކާތަކަށް ނުވަތަ ކޭމްޕަކަށް ނަން ނޮޓްކުރުމަށް. ކޮންމެ މީހަކަށް ފޮނުވައި ބަދަލުކުރެވޭނީ އެމީހެއްގެ އަމިއްލަ ޖަވާބު އެކަނި.</string>
+    <string name="notice_respond_from_record">މެންބަރުގެ ރެކޯޑުން ފުރިގެން އަންނަ މަޢުލޫމާތު</string>
+    <string name="notice_respond_from_record_help">ޖަވާބު ދޭ ވަގުތު ކޮންމެ މީހެއްގެ ރެކޯޑުގައި އޮތް ގޮތަށް ނެގޭނެ، އެހެންކަމުން އަލުން ޖަހަން ނުޖެހޭނެ.</string>
+    <string name="notice_respond_no_questions">މި ނޯޓިހަށް ޚާއްޞަ ސުވާލެއް އަދި ނެތް.</string>
+    <string name="notice_respond_change_question">ސުވާލު ބަދަލުކުރޭ: %1$s</string>
+    <string name="notice_respond_add_question">ސުވާލެއް އިތުރުކުރޭ</string>
+    <string name="notice_respond_closes">ޖަވާބު ދެވޭނެ އެންމެ ފަހު ދުވަސް (ބޭނުންނަމަ)</string>
+    <string name="notice_respond_most">ނަގާނެ އެންމެ ގިނަ ޖަވާބުގެ އަދަދު (ބޭނުންނަމަ)</string>
+    <string name="notice_respond_most_help">މިސާލަކަށް 20 ޖާގަ. އެހާ ބަޔަކު ޖަވާބު ދީފިނަމަ، އިތުރަށް ނުނެގޭނެ. ހުސްކޮށް ބާއްވައިފިނަމަ، ހަދެއް ނެތް.</string>
+    <string name="notice_respond_error_nothing">ރެކޯޑުން މަޢުލޫމާތެއް ހޮއްވަވާ، ނުވަތަ ސުވާލެއް އިތުރުކުރައްވާ.</string>
+    <string name="notice_respond_error_most">އެންމެ ގިނަ އަދަދު ނަންބަރަކުން ލިޔުއްވާ، ނުވަތަ ހުސްކޮށް ބާއްވާ.</string>
+    <string name="notice_respond_required">މި ޖަވާބު ނެތި ރެސްޕޮންސް ނުފޮނުވޭނެ.</string>
+    <string name="notice_respond_closes_on">ޖަވާބު ބަންދުވާނީ %1$s ގައި.</string>
+    <string name="notice_respond_no_close">ޖަވާބު ދެވޭނެ.</string>
+    <string name="notice_respond_sent_on">ތިޔަބޭފުޅާ ޖަވާބު ދެއްވީ %1$s ގައި.</string>
+    <string name="notice_respond_now">ޖަވާބު ދޭ</string>
+    <string name="notice_respond_change">އަޅުގަނޑުގެ ޖަވާބު ބަދަލުކުރޭ</string>
+    <string name="notice_respond_closed_now">ޖަވާބު ދިނުން ބަންދުވެއްޖެ.</string>
+    <string name="notice_responses_loading">ހުރިހާ މީހެއްގެ ޖަވާބުތައް</string>
+    <string name="notice_responses_show">ޖަވާބުތައް ދައްކާ</string>
+    <string name="notice_responses_hide">ޖަވާބުތައް ފޮރުވާ</string>
+    <string name="notice_responses_export">ޖަވާބުތައް އެކްސްޕޯޓްކުރޭ (އެކްސެލް)</string>
+    <string name="notice_responses_col_on">ޖަވާބު ދިން ދުވަސް</string>
+    <string name="notice_respond_your_details">ތިޔަބޭފުޅާގެ މަޢުލޫމާތު</string>
+    <string name="notice_respond_details_help">މިއީ ތިޔަބޭފުޅާގެ މެންބަރު ރެކޯޑުގައި އޮތް ގޮތަށް ޖަވާބާއެކު ފޮނުވޭނެ މަޢުލޫމާތު. ބަދަލުކުރަން، \"އަހަރެންގެ މަޢުލޫމާތު\" ބޭނުންކުރައްވާ.</string>
+    <string name="notice_respond_no_record">ތިޔަބޭފުޅާގެ އެކައުންޓާ އެއްވެސް މެންބަރު ރެކޯޑެއް ގުޅިފައި ނުވާތީ، މިއީ ފުރިގެން ނާދޭނެ. ނަމަވެސް ޖަވާބު ދެއްވިދާނެ.</string>
+    <string name="notice_respond_questions_heading">ސުވާލުތައް</string>
+    <string name="notice_respond_send">އަޅުގަނޑުގެ ޖަވާބު ފޮނުވާ</string>
+    <string name="notice_respond_save">އަޅުގަނޑުގެ ޖަވާބު ރައްކާކުރޭ</string>
+    <string name="notice_respond_sent">ތިޔަބޭފުޅާގެ ޖަވާބު ފޮނުވިއްޖެ.</string>
+    <plurals name="notice_respond_questions">
+        <item quantity="one">ޚާއްޞަ ސުވާލު %d:</item>
+        <item quantity="other">ޚާއްޞަ ސުވާލު %d:</item>
+    </plurals>
+    <plurals name="notice_respond_places_left">
+        <item quantity="one">%2$d ޖާގައިން %1$d ބާކީ.</item>
+        <item quantity="other">%2$d ޖާގައިން %1$d ބާކީ.</item>
+    </plurals>
+    <plurals name="notice_responses_heading">
+        <item quantity="one">ޖަވާބު %d</item>
+        <item quantity="other">ޖަވާބު %d</item>
+    </plurals>
 </resources>
