@@ -15,11 +15,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * The audit pack as a whole backup (owner, 2026-11-16): exported, it imports back the same, a payment split into
  * parts, budgets and lines included, and every receipt and paper finds its payment again.
+ * Robolectric: Excel files are read with Android's XML reader.
  */
+@RunWith(RobolectricTestRunner::class)
 class AuditPackTest {
     private val main = FinanceAccount("main", "Main account", opening = 85_470_566, openingDate = "2025-01-01")
     private val gifts = FinanceAccount("gifts", "Donation / Zakat")

@@ -100,8 +100,9 @@ class QuestionWordsTest {
 
     @Test
     fun aMoneyImportReadsAQuestionNamedInAnyLanguage() {
-        val table = Table.parse("Date,Cash in,Description,ޖިންސު\n2026-01-05,100,Gift,ފިރިހެން")
-        val c = FinanceImport.check(table, "main", Actor("u", "naanu@x.mv"), "Naanu", questions = MemberForm(listOf(gender)))
+        val table = listOf(listOf("Date", "Category", "Cash out", "ޖިންސު", "Contact"), listOf("07/01/2025", "Taxi", "50", "ފިރިހެން", "Taxi"))
+        val c = FinanceImport.check(table, "main", Actor("u", "naanu@x.mv"), "Naanu", questions = MemberForm(listOf(gender)),
+            kindNames = mapOf("taxi" to "Taxi"))
         assertTrue(c.problems.toString(), c.problems.isEmpty())
         assertEquals("Male", c.ready.single().entry.values["g"])
         assertTrue(c.unknownColumns.isEmpty())

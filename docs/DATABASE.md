@@ -8,7 +8,7 @@ The rule of thumb: **everything of one organisation lives inside that organisati
 group (committee, team, General Assembly) lives inside that group's folder.** A new kind of record gets its own
 folder next to the records it belongs with, never a second copy of them.
 
-Last updated: 2026-11-12.
+Last updated: 2026-11-16.
 
 ## One folder per organisation: `organizations/{org}`
 
@@ -36,7 +36,7 @@ The organisation's file holds its name, its modules and its first owner.
 | `notices/{notice}` | The notice board's notices; `reads/{email}` inside each says who has read it (since 2026-11-12) |
 | `policies/{policy}` | Policies and rules: the version in force; `draft/current` (only those who manage policies), `versions/{n}` (kept, never changed) and `acks/{email}` (each member's own confirmation of reading) inside each (since 2026-11-12) |
 | `myNotes/{note}` | Each person's own notes, read only by their writer, not even an owner (since 2026-11-12) |
-| `settings/{name}` | The organisation's set-ups (finance, members, live use, letter numbers, office holders) |
+| `settings/{name}` | The organisation's set-ups (finance, members, live use, letter numbers, office holders). Each question on a form keeps, besides its own words, `words` (language -> the question in that language) and `choiceWords` (a list of {choice, words: language -> words}); answers are stored once, in the choice's own words (since 2026-11-16) |
 | `auditLog/{entry}` | History: who did what and when; never changed or removed |
 
 ### One folder per group: `organizations/{org}/groups/{group}`

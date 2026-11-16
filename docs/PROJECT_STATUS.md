@@ -1610,8 +1610,37 @@ Branding is kept as organisation data, so both use the same code.
        are one, with choices: account (an import goes into one), columns, Excel, CSV or copy; in the import's columns,
        approved entries only (those not approved are counted and said); importable while it keeps Date and an amount
        column. The audit pack, with receipts and papers, stays on the list for auditors.
-       PLANNED next: the built-in member columns accepted in English and Dhivehi whatever the app's language; questions
-       (and their choices) in each language the app speaks, fixed ones too, the first words kept when none are given.
+     BUILT 2026-11-16 (owner: questions in every language, flexible for languages added later and for other
+       interfaces; the audit pack a whole backup that imports back, splits and lines unbroken):
+       - Questions in each language: every question the organisation sets up (members, activities, money in and out,
+         notice replies; one editor, FieldEditScreen) has "In other languages": its name, and its choices one line per
+         choice in the same order, for each language in Languages.supported (a language added there appears by
+         itself). People read the question and choices in the app's language (ui/QuestionWords.kt: shown,
+         shownChoice); a language with no words shows the organisation's own. Answers stay stored once, in the
+         choice's own words, so a translation never changes an answer and filters, reports and exports keep working.
+         Stored on the field as "words" (language -> words) and "choiceWords" (a list of {choice, words}: choices may
+         hold dots, so not map keys); old forms read as before. A wrong number of lines is refused with how many there
+         should be (a missed line would shift every choice after it). Set-up lists and exports keep the organisation's
+         own words (imports read them back).
+       - Imports read every language: a question's column by its words in any language, a choice by its words in any
+         language (stored as the choice itself); the built-in member columns (Full name, Active member, Joined on, Left
+         on), yes and no, the activity columns, ready-made kinds and involvement, and ready-made money kinds, in every
+         language the app offers whatever language is chosen now (inEveryLanguage). The fixed parts of the app are
+         translated in the app's own texts (tools/translations).
+       - Audit pack (AuditPack): Entries.xlsx for auditors, plus "Import - <account>.xlsx" for each account (its
+         approved entries in the import's columns, FinanceImport.asFile; from the opening balance when the list is
+         from the start), Receipts/<date> <Entry>.jpg and Papers/<date> <Entry> <kind>[ n].jpg|pdf. Offered whenever the
+         list has entries. The finance import takes the zip: the chosen account's file is read (changing the account
+         reads that one; an account the pack lacks is said, with the accounts it has); after the check it says how many
+         receipts and bills go back; once the payments are saved, each receipt and paper goes back on its payment by
+         its Entry (one payment at a time, so one too-large file never stops the rest; any not put back are counted
+         and said). A transfer in both accounts' files is left out the second time as already there. Undoing the
+         import removes its receipts too. Entries not approved stay in Entries.xlsx only (an import saves approved).
+       - Translation files: tools/translations/export_translations.py makes one CSV per part of the app (English,
+         Dhivehi now, where it appears, what it does, a "Corrected Dhivehi" column); apply_translations.py puts the
+         filled corrections back into values-dv, refusing a changed placeholder.
+       - Tests: QuestionWordsTest, AuditPackTest (a pack written, read back and imported: a payment in two parts on
+         two budget lines, a gift in the other account, a transfer once).
      BUILT 2026-11-16 (owner: professional reports join related activities, keep the details, and must read well
        aloud and with a screen reader; for every organisation, each a choice):
        - "Join some of these into one point" under a category: tick the items, name the point ("NAPDI"); the report
