@@ -3446,8 +3446,7 @@
     <string name="finance_budgets_export_file">އަލުން އިމްޕޯޓުކުރާނެ ބަޖެޓުތައް، %1$s.xlsx</string>
     <string name="meetings_export">ބައްދަލުވުންތައް އަލުން އިމްޕޯޓުކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓުކުރޭ (ބެކަޕެއް)</string>
     <string name="meetings_export_file">%1$s، އަލުން އިމްޕޯޓުކުރާނެ ބައްދަލުވުންތައް، %2$s.xlsx</string>
-    <string name="activity_export">ހަރަކާތްތައް އަލުން އިމްޕޯޓުކުރެވޭނެ ގޮތަށް އެކްސްޕޯޓުކުރޭ (ބެކަޕެއް)</string>
-    <string name="activity_export_file">އަލުން އިމްޕޯޓުކުރާނެ ހަރަކާތްތައް، %1$s.xlsx</string>
+    <string name="activity_export">ހަރަކާތްތައް އެކްސްޕޯޓުކުރޭ</string>
     <string name="notice_respond_closed">މި ނޯޓިހަށް ޖަވާބުދިނުން ބަންދުކޮށްފައިވާތީ، އެއްވެސް އެއްޗެއް ނުފޮނުވުނު.</string>
     <string name="finance_entry_budget_is">ބަޖެޓް: %1$s</string>
     <string name="finance_budget_and_line">%1$s، %2$s ލައިން</string>
@@ -3605,5 +3604,18 @@
     <plurals name="choose_join_ticked">
         <item quantity="one">%d ފާހަގަކުރެވިފައި</item>
         <item quantity="other">%d ފާހަގަކުރެވިފައި</item>
+    </plurals>
+    <string name="activity_export_heading">ހަރަކާތްތައް އެކްސްޕޯޓުކުރޭ</string>
+    <string name="activity_export_any">ކޮންމެވެސް</string>
+    <string name="activity_export_columns">ކޮލަމްތައް</string>
+    <string name="activity_export_importable">މި ފައިލު އަލުން އެގޮތަށް އިމްޕޯޓުކުރެވޭނެ.</string>
+    <string name="activity_export_not_importable">ތާރީޚާއި ހަރަކާތުގެ ބާވަތް ނެތި، މި ފައިލަކީ ކިޔަން ޖަދުވަލެއް؛ އަލުން އިމްޕޯޓެއް ނުކުރެވޭނެ.</string>
+    <string name="activity_export_go">އެކްސްޕޯޓުކުރޭ %1$s، %2$s</string>
+    <string name="activity_export_copy_go">ކޮޕީކުރޭ %1$s، %2$s</string>
+    <string name="activity_export_name">ހަރަކާތްތައް %1$s</string>
+    <string name="activity_export_copied">%1$s ހަރަކާތް ކޮޕީކުރެވިއްޖެ. މެސެޖަކަށް ޕޭސްޓުކުރޭ.</string>
+    <plurals name="activity_export_count">
+        <item quantity="one">%d ހަރަކާތް</item>
+        <item quantity="other">%d ހަރަކާތް</item>
     </plurals>
 </resources>

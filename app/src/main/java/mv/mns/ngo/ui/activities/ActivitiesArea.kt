@@ -36,6 +36,7 @@ private sealed interface Place {
     data object Import : Place
     data class Field(val field: mv.mns.ngo.data.FormField?) : Place
     data object Report : Place
+    data object Export : Place
 }
 
 /**
@@ -118,10 +119,8 @@ fun ActivitiesArea(
                 onReport = if (membership.can(Permission.ReportActivities.id)) ({ go(Place.Report) }) else null,
                 onImport = if (canEdit && settings.importOn) ({ importResult = null; go(Place.Import) }) else null,
                 settings = settings,
-                onExport = if (canEdit && settings.importOn) ({
-                    notice = mv.mns.ngo.ui.ShareFile.table(context, mv.mns.ngo.data.ActivityImport.asFile(all, settings.form), "Activities",
-                        context.getString(R.string.activity_export_file, mv.mns.ngo.data.Conditions.today()))
-                }) else null
+                // Anyone who may record or report activities exports them, as they choose (owner, 2026-11-16).
+                onExport = if (canEdit || membership.can(Permission.ReportActivities.id)) ({ go(Place.Export) }) else null
             )
         }
         is Place.Details -> {
@@ -164,6 +163,23 @@ fun ActivitiesArea(
         Place.Report -> {
             BackHandler { go(Place.List) }
             ReportScreen(all, settings.allKinds, membership.name.orEmpty(), onBack = { go(Place.List) })
+        }
+        Place.Export -> {
+            val back = { go(Place.List) }
+            BackHandler(onBack = back)
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            ActivityExportPage(all, settings, busy, notice, onExport = { rows, format ->
+                val count = rows.size - 1
+                val name = context.getString(R.string.activity_export_name, mv.mns.ngo.data.Conditions.today())
+                notice = when (format) {
+                    ExportFormat.EXCEL -> mv.mns.ngo.ui.ShareFile.table(context, rows, "Activities", "$name.xlsx")
+                    ExportFormat.CSV -> mv.mns.ngo.ui.ShareFile.share(context, mv.mns.ngo.data.ExportTable.csv(rows).toByteArray(Charsets.UTF_8), "$name.csv", "text/csv")
+                    ExportFormat.TEXT -> {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(mv.mns.ngo.data.ExportTable.text(rows)))
+                        Notice(R.string.activity_export_copied, isError = false, args = listOf(count.toString()))
+                    }
+                }
+            }, onBack = back)
         }
         Place.Import -> {
             BackHandler(enabled = !busy) { go(Place.List) }

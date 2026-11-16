@@ -1601,6 +1601,13 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-16 (owner: one export, and when it holds everything it imports again; no separate "export to
+       import" to confuse people): "Export activities" now asks, as the members export does: which year, kind and
+       involvement, which columns, and how (Excel, CSV, or copy as text). Always in the import's columns (fixed English
+       names, so the app's language does not matter); it says live whether the file can be imported again (Date and
+       Kind of activity kept). For those who may record or report activities. The one-tap export is gone.
+       PLANNED next: Finance entries the same way (one export in the import's columns, the audit pack apart); the
+       built-in member columns accepted in English and Dhivehi whatever the app's language; questions in each language.
      BUILT 2026-11-16 (owner: professional reports join related activities, keep the details, and must read well
        aloud and with a screen reader; for every organisation, each a choice):
        - "Join some of these into one point" under a category: tick the items, name the point ("NAPDI"); the report

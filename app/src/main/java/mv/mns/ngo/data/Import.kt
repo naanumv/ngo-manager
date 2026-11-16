@@ -435,6 +435,20 @@ object ActivityImport {
         return listOf(ENGLISH_COLUMNS + questions.map { it.label }) + rows
     }
 
+    /**
+     * The export with choices (owner, 2026-11-16: one export, and when it holds everything it imports again): the
+     * activities [chosen], in [asFile]'s columns, only those named in [columns] (empty: all), in that file's order.
+     */
+    fun exportRows(chosen: List<Activity>, form: MemberForm, columns: List<String>): List<List<String>> {
+        val full = asFile(chosen, form)
+        if (columns.isEmpty()) return full
+        val keep = full.first().indices.filter { full.first()[it] in columns }
+        return full.map { row -> keep.map { row.getOrElse(it) { "" } } }
+    }
+
+    /** The columns an import cannot do without: an export without them is a table to read, not to import again. */
+    val NEEDED_COLUMNS = listOf("Date", "Kind of activity")
+
     private fun split(cell: String): List<String> = cell.split(';', ',').map { it.trim() }.filter { it.isNotEmpty() }
 
     /**

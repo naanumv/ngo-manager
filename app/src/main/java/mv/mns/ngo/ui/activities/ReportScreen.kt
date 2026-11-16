@@ -58,7 +58,7 @@ private fun kindCount(kind: String, count: Int): String = when (kind) {
 }
 
 @Composable
-private fun didWord(involvement: String?): String = stringResource(
+internal fun didWord(involvement: String?): String = stringResource(
     when (involvement) {
         Activity.HELD -> R.string.report_held
         Activity.ATTENDED -> R.string.report_attended

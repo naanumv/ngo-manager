@@ -3447,8 +3447,7 @@
     <string name="finance_budgets_export_file">Budgets to import again, %1$s.xlsx</string>
     <string name="meetings_export">Export the meetings to import again (a backup)</string>
     <string name="meetings_export_file">%1$s, meetings to import again, %2$s.xlsx</string>
-    <string name="activity_export">Export the activities to import again (a backup)</string>
-    <string name="activity_export_file">Activities to import again, %1$s.xlsx</string>
+    <string name="activity_export">Export activities</string>
     <string name="notice_respond_closed">Responses to this notice are closed, so nothing was sent.</string>
     <string name="finance_entry_budget_is">Budget: %1$s</string>
     <string name="finance_budget_and_line">%1$s, line %2$s</string>
@@ -3606,5 +3605,18 @@
     <plurals name="choose_join_ticked">
         <item quantity="one">%d ticked</item>
         <item quantity="other">%d ticked</item>
+    </plurals>
+    <string name="activity_export_heading">Export activities</string>
+    <string name="activity_export_any">Any</string>
+    <string name="activity_export_columns">Columns</string>
+    <string name="activity_export_importable">This file can be imported again as it is.</string>
+    <string name="activity_export_not_importable">Without Date and Kind of activity, this file is a table to read; it cannot be imported again.</string>
+    <string name="activity_export_go">Export %1$s, %2$s</string>
+    <string name="activity_export_copy_go">Copy %1$s, %2$s</string>
+    <string name="activity_export_name">Activities %1$s</string>
+    <string name="activity_export_copied">Copied %1$s activities. Paste them into a message.</string>
+    <plurals name="activity_export_count">
+        <item quantity="one">%d activity</item>
+        <item quantity="other">%d activities</item>
     </plurals>
 </resources>
