@@ -1639,6 +1639,18 @@ Branding is kept as organisation data, so both use the same code.
        - Translation files: tools/translations/export_translations.py makes one CSV per part of the app (English,
          Dhivehi now, where it appears, what it does, a "Corrected Dhivehi" column); apply_translations.py puts the
          filled corrections back into values-dv, refusing a changed placeholder.
+     BUILT 2026-11-16 (build 174, owner: "similar to member filtering ... choose the conditions"): the activities list
+       has "Filter: <what it shows>" (a drop-down button, like the members and entries filters) opening its own page:
+       year (this year at first, as before), month (within the year, or in every year), kind, how we were involved,
+       partner and series (each offered once, by name). The number shown is said live on the page and on the list
+       ("Showing 12 of 64 activities"); "Show 12 activities" goes back, focus on the filter button. The search works
+       inside the filter. The annual report's sorting now says items, not activities: "0 of 38 items sorted, under 7
+       categories (64 activities: a series is one item)." (data/Activities.kt ActivityFilter; ui/activities/
+       ActivityFilterPage.kt; tests ActivityFilterTest, ActivitiesTest.)
+       PLANNED, owner to choose (ideas given 2026-11-16): people reached on an activity (counted or estimated, with
+       women, men, children, persons with disabilities, members, public), faster ticking of members (a group, the same
+       as last time in the series), an accessible door counter, a photo of the sign-in sheet, members signing
+       themselves in, year totals counting each person once.
        - Tests: QuestionWordsTest, AuditPackTest (a pack written, read back and imported: a payment in two parts on
          two budget lines, a gift in the other account, a transfer once).
      BUILT 2026-11-16 (owner: professional reports join related activities, keep the details, and must read well

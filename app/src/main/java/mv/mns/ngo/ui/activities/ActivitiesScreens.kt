@@ -40,6 +40,7 @@ import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.members.shownValue
 import mv.mns.ngo.data.Activity
 import mv.mns.ngo.data.ActivityMember
+import mv.mns.ngo.data.ActivityFilter
 import mv.mns.ngo.data.ActivityRules
 import mv.mns.ngo.data.ActivitySettings
 import mv.mns.ngo.data.Person
@@ -139,7 +140,6 @@ internal fun listPartName(part: String, settings: ActivitySettings): String = wh
     else -> settings.form.field(part)?.shown.orEmpty()
 }
 
-private const val ALL_YEARS = "all"
 
 private fun today(): String = Calendar.getInstance().let { Dates.toStored(it.get(Calendar.YEAR), it.get(Calendar.MONTH), it.get(Calendar.DAY_OF_MONTH)) }
 
@@ -169,9 +169,25 @@ fun ActivitiesListScreen(
     onExport: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    // Which year is shown: this year unless the person chooses another, or all years.
-    var year by rememberSaveable { mutableStateOf(today().take(4)) }
+    // Which activities are shown (owner, 2026-11-16): this year unless the person chooses otherwise. Each condition
+    // is kept on its own, so the filter survives turning the phone.
+    var fYear by rememberSaveable { mutableStateOf(today().take(4)) }
+    var fMonth by rememberSaveable { mutableStateOf("") }
+    var fKind by rememberSaveable { mutableStateOf("") }
+    var fInvolvement by rememberSaveable { mutableStateOf("") }
+    var fPartner by rememberSaveable { mutableStateOf("") }
+    var fSeries by rememberSaveable { mutableStateOf("") }
+    val filter = ActivityFilter(fYear, fMonth, fKind, fInvolvement, fPartner, fSeries)
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    var backFromFilter by remember { mutableStateOf(false) }
     val hasActivities = (state as? ActivitiesList.Loaded)?.list?.isNotEmpty() == true
+    if (filtering && state is ActivitiesList.Loaded) {
+        BackHandler { filtering = false; backFromFilter = true }
+        ActivityFilterPage(state.list, settings, filter, onFilter = { f ->
+            fYear = f.year; fMonth = f.month; fKind = f.kind; fInvolvement = f.involvement; fPartner = f.partner; fSeries = f.series
+        }, onDone = { filtering = false; backFromFilter = true })
+        return
+    }
     val openLabel = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
@@ -193,13 +209,15 @@ fun ActivitiesListScreen(
                     val thisMonth = state.list.count { it.date.take(7) == now.take(7) }
                     val thisYear = state.list.count { it.date.take(4) == now.take(4) }
                     add(ClassicRow.Line("counts", stringResource(R.string.activities_counts, thisMonth, thisYear)))
-                    val years = (state.list.map { it.date.take(4) } + now.take(4)).distinct().sortedDescending()
-                    add(ClassicRow.Choice("year", stringResource(R.string.activities_year),
-                        years.map { it to it } + (ALL_YEARS to stringResource(R.string.activities_all_years)), year) { year = it })
-                    val inYear = if (year == ALL_YEARS) state.list else state.list.filter { it.date.take(4) == year }
-                    val shown = ActivityRules.sorted(ActivityRules.matching(inYear, query))
+                    // The filter opens on its own page, like the members filter; it says what it shows, and how many.
+                    add(ClassicRow.Action("filter", stringResource(R.string.finance_filter_button, filterWords(filter)), dropDown = true) {
+                        filtering = true
+                    })
+                    val inFilter = filter.apply(state.list)
+                    add(ClassicRow.Line("showing", pluralStringResource(R.plurals.activities_showing, state.list.size, inFilter.size, state.list.size), live = true))
+                    val shown = ActivityRules.sorted(ActivityRules.matching(inFilter, query))
                     if (shown.isEmpty() && query.isBlank()) {
-                        add(ClassicRow.Line("none-year", stringResource(R.string.activities_none_in_year, year), live = true))
+                        add(ClassicRow.Line("none-year", stringResource(R.string.activities_none_match), live = true))
                     }
                     if (query.isNotBlank()) {
                         add(ClassicRow.Line("found", if (shown.isEmpty()) stringResource(R.string.members_no_match)
@@ -230,7 +248,7 @@ fun ActivitiesListScreen(
             }
         }
         if (hasActivities) TextInput(query, { query = it }, stringResource(R.string.activities_search), kind = InputKind.Words)
-    }, rows = rows, focusId = returnTo)
+    }, rows = rows, focusId = if (backFromFilter) "filter" else returnTo)
 }
 
 /** "2026-10" -> "October 2026" in the phone's language. */

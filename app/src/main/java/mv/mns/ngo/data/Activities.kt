@@ -95,6 +95,39 @@ data class ActivitySettings(
 }
 
 /** Pure rules for activities, kept apart from the database so they can be tested. */
+/**
+ * Which activities the list shows (owner, 2026-11-16: filtered like the members list, with how many are shown).
+ * Each condition is "" for any: a [year] ("2026"), a [month] ("01".."12", within the year or in every year), a
+ * [kind], how the organisation was [involvement], a [partner] and a [series] (both by name, any capitals).
+ */
+data class ActivityFilter(
+    val year: String = "",
+    val month: String = "",
+    val kind: String = "",
+    val involvement: String = "",
+    val partner: String = "",
+    val series: String = ""
+) {
+    val isEmpty: Boolean get() = this == ActivityFilter()
+
+    fun apply(all: List<Activity>): List<Activity> = all.filter { a ->
+        (year.isEmpty() || a.date.take(4) == year) &&
+            (month.isEmpty() || a.date.drop(5).take(2) == month) &&
+            (kind.isEmpty() || a.kind == kind) &&
+            (involvement.isEmpty() || a.involvement == involvement) &&
+            (partner.isEmpty() || a.partners.any { it.trim().equals(partner.trim(), ignoreCase = true) }) &&
+            (series.isEmpty() || a.series.trim().equals(series.trim(), ignoreCase = true))
+    }
+
+    companion object {
+        /** The partners and series [all] name, each once (the first spelling kept), in alphabetical order, for choosing. */
+        fun partnersIn(all: List<Activity>): List<String> = all.flatMap { it.partners }.map { it.trim() }.filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+        fun seriesIn(all: List<Activity>): List<String> = all.map { it.series.trim() }.filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+    }
+}
+
 object ActivityRules {
     /**
      * Up to [limit] members who most often took part in activities like this one (the same kind,

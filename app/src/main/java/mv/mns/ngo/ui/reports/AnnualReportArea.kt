@@ -832,7 +832,7 @@ private fun chooseSummary(s: ReportSection, c: mv.mns.ngo.data.SectionChoices, a
         val open = unsortedCount(activities, c)
         val all = mv.mns.ngo.data.ActivitySort.items(activities).size
         if (c.categories.isEmpty()) stringResource(R.string.choose_activities_not_yet)
-        else stringResource(R.string.choose_summary_activities, all - open, all, c.categories.size) +
+        else stringResource(R.string.choose_summary_activities, all - open, all, c.categories.size, activities.size) +
             (if (open > 0) " " + stringResource(R.string.choose_unsorted_left, open) else "")
     }
     // Tick what goes in: how many are left out so far.

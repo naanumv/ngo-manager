@@ -1775,7 +1775,6 @@
     <string name="perm_included_in">Included in: %1$s</string>
     <string name="activities_year">Year</string>
     <string name="activities_all_years">All years</string>
-    <string name="activities_none_in_year">No activities recorded in %1$s.</string>
     <string name="activity_more_heading">More details</string>
     <string name="activity_setup_heading">Set up activities</string>
     <string name="activity_kinds_save">Save the kinds</string>
@@ -2470,7 +2469,7 @@
     <string name="choose_heading">Choose what goes in</string>
     <string name="choose_open">Choose what goes in</string>
     <string name="choose_item_title">%1$s, %2$s</string>
-    <string name="choose_sorted_of">%1$d of %2$d sorted</string>
+    <string name="choose_sorted_of">%1$d of %2$d items sorted (a series is one item)</string>
     <string name="choose_activities_intro">Put each of %1$s\'s activities under one of the report\'s categories, or leave it out. A series is one item. The order of the categories is the order in the report.</string>
     <string name="choose_activities_none">No activities are recorded in %1$s.</string>
     <string name="choose_all_sorted">Every activity is sorted. Go back to the section and fill it from the app.</string>
@@ -2505,7 +2504,7 @@
     <string name="choose_remove_yes">Yes, remove %1$s</string>
     <string name="choose_remove_keep">Keep it</string>
     <string name="choose_unsorted_left">Not sorted yet, so not in the words: %1$d.</string>
-    <string name="choose_summary_activities">%1$d of %2$d sorted, under %3$d categories</string>
+    <string name="choose_summary_activities">%1$d of %2$d items sorted, under %3$d categories (%4$d activities: a series is one item).</string>
     <plurals name="choose_sort_next">
         <item quantity="one">Sort the activities: %d left</item>
         <item quantity="other">Sort the activities: %d left</item>
@@ -3639,5 +3638,19 @@
     <plurals name="finance_import_pack_files">
         <item quantity="one">%d receipt or bill from the pack goes back on its payment.</item>
         <item quantity="other">%d receipts and bills from the pack go back on their payments.</item>
+    </plurals>
+    <string name="activities_filter_heading">Filter activities</string>
+    <string name="activities_filter_all">All activities</string>
+    <string name="activities_filter_month">Month</string>
+    <string name="activities_filter_any_month">Any month</string>
+    <string name="activities_filter_partner">Partner</string>
+    <string name="activities_none_match">No activity matches. Change or clear the filter.</string>
+    <plurals name="activities_showing">
+        <item quantity="one">Showing %1$d of %2$d activity</item>
+        <item quantity="other">Showing %1$d of %2$d activities</item>
+    </plurals>
+    <plurals name="activities_filter_show">
+        <item quantity="one">Show %d activity</item>
+        <item quantity="other">Show %d activities</item>
     </plurals>
 </resources>

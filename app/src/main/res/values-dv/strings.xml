@@ -1774,7 +1774,6 @@
     <string name="perm_included_in">ހިމެނެނީ: %1$s ގައި</string>
     <string name="activities_year">އަހަރު</string>
     <string name="activities_all_years">ހުރިހާ އަހަރެއް</string>
-    <string name="activities_none_in_year">%1$s ގައި އެއްވެސް ހަރަކާތެއް ރެކޯޑު ނުކުރެވޭ.</string>
     <string name="activity_more_heading">އިތުރު ތަފްސީލު</string>
     <string name="activity_setup_heading">ހަރަކާތްތައް ސެޓަޕް ކުރައްވާ</string>
     <string name="activity_kinds_save">ބާވަތްތައް ރައްކާ ކުރައްވާ</string>
@@ -2469,7 +2468,7 @@
     <string name="choose_heading">ހިމަނާނެ އެއްޗެހި ނަގާ</string>
     <string name="choose_open">ހިމަނާނެ އެއްޗެހި ނަގާ</string>
     <string name="choose_item_title">%1$s، %2$s</string>
-    <string name="choose_sorted_of">%2$d އިން %1$d ވަނީ ބައިބައިކުރެވިފަ</string>
+    <string name="choose_sorted_of">%2$d ކަންތަކުން %1$d ވަނީ ބައިބައިކުރެވިފަ (ސިލްސިލާއެއް ގުނެނީ އެއް ކަމެއްގެ ގޮތުގައި)</string>
     <string name="choose_activities_intro">%1$s ވަނަ އަހަރުގެ ކޮންމެ ހަރަކާތެއް ރިޕޯޓުގެ ބައެއްގެ ދަށަށް ލައްވާ، ނުވަތަ ދޫކޮށްލައްވާ. ސިލްސިލާއެއް ގުނެވެނީ އެއް ހަރަކާތެއްގެ ގޮތުގައި. ރިޕޯޓުގައި ބައިތައް ހުންނާނީ މިތާ ހުރި ތަރުތީބުން.</string>
     <string name="choose_activities_none">%1$s ގައި އެއްވެސް ހަރަކާތެއް ރެކޯޑުކުރެވިފައެއް ނެތް.</string>
     <string name="choose_all_sorted">ހުރިހާ ހަރަކާތެއް ބައިބައިކުރެވިއްޖެ. ބަޔަށް އެނބުރި ގޮސް އެޕުން ފުރުއްވާ.</string>
@@ -2504,7 +2503,7 @@
     <string name="choose_remove_yes">އާދެ، %1$s ފުހެލާ</string>
     <string name="choose_remove_keep">ބާއްވާ</string>
     <string name="choose_unsorted_left">އަދި ބައިނުކުރެވޭތީ ލިޔުމުގައި ނުހިމެނޭ: %1$d.</string>
-    <string name="choose_summary_activities">%2$d އިން %1$d ބައިކުރެވިފަ، %3$d ބަޔަކަށް</string>
+    <string name="choose_summary_activities">%2$d ކަންތަކުން %1$d ބައިކުރެވިފަ، %3$d ބަޔަކަށް (ހަރަކާތް %4$d: ސިލްސިލާއެއް ގުނެނީ އެއް ކަމެއްގެ ގޮތުގައި).</string>
     <plurals name="choose_sort_next">
         <item quantity="one">ހަރަކާތްތައް ބައިކުރޭ: %d ބާކީ</item>
         <item quantity="other">ހަރަކާތްތައް ބައިކުރޭ: %d ބާކީ</item>
@@ -3638,5 +3637,19 @@
     <plurals name="finance_import_pack_files">
         <item quantity="one">ޕެކްގައިވާ %d ރަސީދެއް ނުވަތަ ބިލެއް އޭގެ ފައިސާއާ ގުޅުވާލެވޭނެ.</item>
         <item quantity="other">ޕެކްގައިވާ ރަސީދާއި ބިލު %d، އެ ފައިސާތަކާ ގުޅުވާލެވޭނެ.</item>
+    </plurals>
+    <string name="activities_filter_heading">ހަރަކާތްތައް ފިލްޓަރކުރުން</string>
+    <string name="activities_filter_all">ހުރިހާ ހަރަކާތެއް</string>
+    <string name="activities_filter_month">މަސް</string>
+    <string name="activities_filter_any_month">ކޮންމެ މަހެއް</string>
+    <string name="activities_filter_partner">ބައިވެރި ފަރާތް</string>
+    <string name="activities_none_match">އެއްވެސް ހަރަކާތެއް ނުފެނުނު. ފިލްޓަރ ބަދަލުކުރައްވާ ނުވަތަ ފޮހެލައްވާ.</string>
+    <plurals name="activities_showing">
+        <item quantity="one">ހަރަކާތް %2$d އިން %1$d ދައްކަނީ</item>
+        <item quantity="other">ހަރަކާތް %2$d އިން %1$d ދައްކަނީ</item>
+    </plurals>
+    <plurals name="activities_filter_show">
+        <item quantity="one">ހަރަކާތް %d ދައްކާ</item>
+        <item quantity="other">ހަރަކާތް %d ދައްކާ</item>
     </plurals>
 </resources>
