@@ -3561,4 +3561,49 @@
         <item quantity="one">%d މެންބަރެއް ފެނުނު</item>
         <item quantity="other">%d މެންބަރުން ފެނުނު</item>
     </plurals>
+    <string name="report_point_sentence">%1$s: %2$s.</string>
+    <string name="report_people_both">%1$s އާއި %2$s ބައިވެރިވި.</string>
+    <string name="report_people_one">%1$s ބައިވެރިވި.</string>
+    <string name="report_list_line">%1$s: %2$s (%3$s)</string>
+    <string name="report_list_held">ބޭއްވި</string>
+    <string name="report_list_attended">ހާޒިރުވި</string>
+    <string name="report_list_took_part">ބައިވެރިވި</string>
+    <string name="choose_full_list_heading">ހަރަކާތްތަކުގެ ފުރިހަމަ ލިސްޓު</string>
+    <string name="choose_counts">ބައިވެރިވި މެންބަރުންނާއި މެހެމާނުންގެ އަދަދު ބުނޭ</string>
+    <string name="choose_counts_help">ކޮންމެ ޖުމްލައެއްގެ ފަހަތުގައި، މިސާލަކަށް، 7 މެންބަރަކާއި 1 މެހެމާނަކު ބައިވެރިވި. ކޮންމެ މީހަކު ގުނެނީ އެއްފަހަރު.</string>
+    <string name="choose_full_list">ފަހަތުގައި ހަރަކާތްތަކުގެ ފުރިހަމަ ލިސްޓު</string>
+    <string name="choose_full_list_none">ނުލެވޭ</string>
+    <string name="choose_full_list_month">ލެވޭ، މަހުން މަހަށް</string>
+    <string name="choose_full_list_category">ލެވޭ، ބައިބަޔަށް</string>
+    <string name="choose_join">މީގެ ބައެއް އެއް ޕޮއިންޓަކަށް ގުޅާ</string>
+    <string name="choose_join_heading">އެއް ޕޮއިންޓަކަށް ގުޅާ</string>
+    <string name="choose_join_change_heading">މި ޕޮއިންޓް ބަދަލުކުރޭ</string>
+    <string name="choose_join_name">ޕޮއިންޓްގެ ނަން</string>
+    <string name="choose_join_name_help">މިސާލަކަށް NAPDI، ނުވަތަ އެވެއާނަސް ކޭމްޕްތައް. ރިޕޯޓުގައި ޕޮއިންޓް ފެށެނީ މިއިން.</string>
+    <string name="choose_join_help">%1$s ގެ ދަށުގައިވާ، އެއް މައުޟޫއަކާ ބެހޭ ހަރަކާތްތައް ފާހަގަކުރޭ. ރިޕޯޓުގައި އެ ހަރަކާތްތައް ބުނެވޭނީ އެއް ޕޮއިންޓެއްގެ ގޮތުގައި، ކޮންމެ އެއްޗެއްގެ ތާރީޚާއެކު. ހަރަކާތްތައް އަމިއްލައަށް ހުންނާނީ ރެކޯޑުކުރި ގޮތަށް.</string>
+    <string name="choose_join_need_name">ޕޮއިންޓަށް ނަމެއް ދީ.</string>
+    <string name="choose_join_need_two">މަދުވެގެން ދެ ހަރަކާތެއް ފާހަގަކުރޭ.</string>
+    <string name="choose_join_in_other">މިހާރު ހުރީ %1$s ޕޮއިންޓްގައި</string>
+    <string name="choose_join_save">އެއް ޕޮއިންޓެއްގެ ގޮތުގައި ގުޅާ</string>
+    <string name="choose_join_apart">މި ޕޮއިންޓް ވަކިކުރޭ</string>
+    <plurals name="report_members">
+        <item quantity="one">%d މެންބަރަކު</item>
+        <item quantity="other">%d މެންބަރުން</item>
+    </plurals>
+    <plurals name="report_guests">
+        <item quantity="one">%d މެހެމާނަކު</item>
+        <item quantity="other">%d މެހެމާނުން</item>
+    </plurals>
+    <plurals name="choose_point">
+        <item quantity="one">ޕޮއިންޓް: %1$s، %2$d ހަރަކާތް</item>
+        <item quantity="other">ޕޮއިންޓް: %1$s، %2$d ހަރަކާތް</item>
+    </plurals>
+    <plurals name="choose_point_maybe">
+        <item quantity="one">އެއް ޕޮއިންޓަކަށް ވެދާނެ: %1$s، %2$d ހަރަކާތް</item>
+        <item quantity="other">އެއް ޕޮއިންޓަކަށް ވެދާނެ: %1$s، %2$d ހަރަކާތް</item>
+    </plurals>
+    <plurals name="choose_join_ticked">
+        <item quantity="one">%d ފާހަގަކުރެވިފައި</item>
+        <item quantity="other">%d ފާހަގަކުރެވިފައި</item>
+    </plurals>
 </resources>

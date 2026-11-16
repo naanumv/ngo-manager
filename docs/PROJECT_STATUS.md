@@ -1601,6 +1601,18 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     BUILT 2026-11-16 (owner: professional reports join related activities, keep the details, and must read well
+       aloud and with a screen reader; for every organisation, each a choice):
+       - "Join some of these into one point" under a category: tick the items, name the point ("NAPDI"); the report
+         says it as one sentence with each activity's title and date. Only the report changes (choices.points); the
+         activities stay as recorded. A point can be changed or taken apart.
+       - Offered joins: items under a category sharing a short name in capitals in their titles or series ("NAPDI"),
+         two or more, not most of them. Only offered.
+       - "Say how many members and guests took part": each sentence ends with "7 members and 1 guest took part",
+         each person counted once. Off by default, so sentences already edited are not marked changed.
+       - "Full list of activities at the end": not added, by month or by category. A numbered list, not a table, so
+         it reads well aloud; the activities left out of the report are left out of it too.
+       PLANNED next: tidying partner names written differently (the app shows them together; the person chooses).
      FIXED 2026-11-16: the activity import cut partners at every comma, so "Ministry of Health, Family, and Welfare."
        became three partners. Partners are now separated by ";" only (as the import's help always said); members and
        guests still by ";" or ",". Activities imported before keep the cut partners until imported again.

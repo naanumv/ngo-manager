@@ -23,7 +23,9 @@ data class ReportGroup(
     val key: String,
     val activities: List<Activity>,
     val by: GroupBy = GroupBy.KindAndInvolvement,
-    val label: String = ""
+    val label: String = "",
+    /** The name of the report point these activities were joined into (see [SectionChoices.points]); "" for none. */
+    val point: String = ""
 ) {
     val first: Activity get() = activities.first()
     val series: String get() = first.series

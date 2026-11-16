@@ -112,6 +112,11 @@ private sealed interface Step {
     data object Tick : Step
     /** Editing one sentence of the report ([key]: its category and group). */
     data class Words(val key: String, val categoryId: String) : Step
+    /**
+     * Joining items under a category into one point ([point]: its name when changing one; [suggested]: the items and
+     * name a suggestion offered), or taking a point apart.
+     */
+    data class Join(val categoryId: String, val point: String?, val suggested: Pair<String, List<String>>? = null) : Step
 }
 
 /**
@@ -158,7 +163,20 @@ internal fun ChooseActivities(year: String, current: SectionChoices, activities:
                 onAreas = { returnTo = "areas"; saver.write(ActivitySort.placedByArea(items, c)) },
                 onWords = { key, catId -> returnTo = key; step = Step.Words(key, catId) },
                 onItem = { key -> returnTo = key; step = Step.Sort(key, single = true) },
+                onJoin = { catId, point, suggested -> returnTo = "join-$catId"; step = Step.Join(catId, point, suggested) },
+                onFullList = { saver.write(c.copy(fullList = it)) },
+                onCounts = { saver.write(c.copy(counts = it)) },
                 onBack = onBack)
+        }
+        is Step.Join -> {
+            val cat = c.categories.firstOrNull { it.id == shown.categoryId }
+            val back = { step = Step.Overview }
+            BackHandler(onBack = back)
+            if (cat == null) LaunchedEffect(Unit) { back() }
+            else JoinPage(cat.name, items.filter { c.categoryOf(it.key)?.id == cat.id }, c, shown.point, shown.suggested,
+                onJoin = { name, keys -> returnTo = "point-${name.trim().lowercase()}"; saver.write(c.joinedAsPoint(name, keys)); back() },
+                onApart = { name -> saver.write(c.pointApart(name)); back() },
+                onBack = back)
         }
         is Step.Sort -> {
             val item = items.firstOrNull { it.key == shown.item }
@@ -251,13 +269,19 @@ internal data class Sentence(val key: String, val draft: String, val words: Stri
  */
 @Composable
 internal fun categorySentences(items: List<SortItem>, c: SectionChoices, cat: ReportCategory): List<Sentence> {
-    val under = items.filter { c.categoryOf(it.key)?.id == cat.id }.flatMap { it.activities }
-    if (under.isEmpty()) return emptyList()
-    val parts = if (c.togetherIn(cat.id)) ReportBuilder.groups(under)
-        else ActivitySort.items(under).map { ReportGroup(it.key, it.activities, GroupBy.None, it.key) }
-    return parts.map { g ->
+    val underItems = items.filter { c.categoryOf(it.key)?.id == cat.id }
+    if (underItems.isEmpty()) return emptyList()
+    // Points the committee joined are one sentence each, whatever their kinds; the rest as the category says.
+    val points = underItems.filter { c.pointOf(it.key) != null }.groupBy { c.pointOf(it.key)!!.trim().lowercase() }.map { (key, joined) ->
+        ReportGroup("p:$key", joined.flatMap { it.activities }.sortedBy { it.date }, GroupBy.None, key, point = c.pointOf(joined.first().key)!!.trim())
+    }
+    val rest = underItems.filter { c.pointOf(it.key) == null }.flatMap { it.activities }
+    val others = if (rest.isEmpty()) emptyList() else if (c.togetherIn(cat.id)) ReportBuilder.groups(rest)
+        else ActivitySort.items(rest).map { ReportGroup(it.key, it.activities, GroupBy.None, it.key) }
+    return (points + others).sortedBy { it.dates.first() }.map { g ->
         val key = SectionChoices.sentenceKey(cat.id, g.key)
-        val draft = mv.mns.ngo.ui.activities.draftFor(g)
+        val people = if (c.counts) mv.mns.ngo.ui.activities.peopleWords(g.activities) else null
+        val draft = listOfNotNull(mv.mns.ngo.ui.activities.draftFor(g), people).joinToString(" ")
         Sentence(key, draft, c.words(key, draft), key in c.sentences, c.changedSince(key, draft))
     }
 }
@@ -283,7 +307,8 @@ private fun itemDraft(item: SortItem): String = mv.mns.ngo.ui.activities.draftFo
 private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, problem: Int?, lastYear: List<String>, returnTo: String?,
                      onSort: () -> Unit, onLastYear: () -> Unit, onNew: () -> Unit, onCategories: () -> Unit, onTogether: (Boolean) -> Unit,
                      onCategoryTogether: (String, Boolean) -> Unit, onTick: () -> Unit, onAreas: () -> Unit, onWords: (String, String) -> Unit,
-                     onItem: (String) -> Unit, onBack: () -> Unit) {
+                     onItem: (String) -> Unit, onJoin: (String, String?, Pair<String, List<String>>?) -> Unit,
+                     onFullList: (String) -> Unit, onCounts: (Boolean) -> Unit, onBack: () -> Unit) {
     val editWords = stringResource(R.string.choose_edit_words)
     val editedWord = stringResource(R.string.choose_sentence_edited)
     val changedWord = stringResource(R.string.choose_sentence_changed)
@@ -313,6 +338,12 @@ private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, pro
         add(ClassicRow.Action("new", stringResource(R.string.choose_new_category), onClick = onNew))
         if (c.categories.isNotEmpty()) add(ClassicRow.Action("categories", stringResource(R.string.choose_categories), onClick = onCategories))
         add(ClassicRow.Toggle("together", stringResource(R.string.choose_together), stringResource(R.string.choose_together_help), c.together, onChange = onTogether))
+        // How the report says who took part, and whether the full list closes the section: each organisation's choice.
+        add(ClassicRow.Toggle("counts", stringResource(R.string.choose_counts), stringResource(R.string.choose_counts_help), c.counts, onChange = onCounts))
+        add(ClassicRow.Choice("full-list", stringResource(R.string.choose_full_list), listOf(
+            "" to stringResource(R.string.choose_full_list_none),
+            SectionChoices.LIST_BY_MONTH to stringResource(R.string.choose_full_list_month),
+            SectionChoices.LIST_BY_CATEGORY to stringResource(R.string.choose_full_list_category)), c.fullList, onFullList))
         c.categories.forEach { cat ->
             val under = items.filter { c.categoryOf(it.key)?.id == cat.id }
             add(ClassicRow.Heading(cat.id, pluralStringResource(R.plurals.choose_under, under.size, cat.name, under.size)))
@@ -325,6 +356,17 @@ private fun Overview(year: String, items: List<SortItem>, c: SectionChoices, pro
                 sentences[cat.id].orEmpty().forEach { s ->
                     add(ClassicRow.Item(s.key, s.words, when { s.changed -> changedWord; s.edited -> editedWord; else -> null }, editWords) { onWords(s.key, cat.id) })
                 }
+                // Points joined here, each to change or take apart; possible ones offered; joining others by hand.
+                under.mapNotNull { c.pointOf(it.key) }.distinctBy { it.trim().lowercase() }.forEach { point ->
+                    val n = under.count { c.pointOf(it.key)?.trim().equals(point.trim(), ignoreCase = true) }
+                    add(ClassicRow.Item("point-${point.trim().lowercase()}", pluralStringResource(R.plurals.choose_point, n, point.trim(), n), null, change) {
+                        onJoin(cat.id, point, null) })
+                }
+                ActivitySort.pointSuggestions(under, c).forEach { suggestion ->
+                    add(ClassicRow.Action("maybe-${cat.id}-${suggestion.first}", pluralStringResource(R.plurals.choose_point_maybe,
+                        suggestion.second.size, suggestion.first, suggestion.second.size)) { onJoin(cat.id, null, suggestion) })
+                }
+                if (under.size >= 2) add(ClassicRow.Action("join-${cat.id}", stringResource(R.string.choose_join)) { onJoin(cat.id, null, null) })
                 add(ClassicRow.Line("items-${cat.id}", pluralStringResource(R.plurals.choose_items_under, under.size, under.size)))
                 under.forEach { add(ClassicRow.Item(it.key, itemTitle(it), null, change) { onItem(it.key) }) }
             }
@@ -463,10 +505,34 @@ private fun CategoriesPage(items: List<SortItem>, c: SectionChoices, problem: In
 internal fun sortedActivityLines(activities: List<Activity>, c: SectionChoices): List<String>? {
     if (c.categories.isEmpty()) return null
     val items = ActivitySort.items(activities)
-    return c.categories.flatMap { cat ->
+    val byCategory = c.categories.flatMap { cat ->
         val sentences = categorySentences(items, c, cat)
         if (sentences.isEmpty()) emptyList() else listOf(cat.name.trim() + ":") + sentences.map { "• " + it.words } + ""
     }.dropLastWhile { it.isEmpty() }
+    return byCategory + fullListLines(items, c)
+}
+
+/**
+ * The full list of the activities in the report (owner, 2026-11-16), when the committee asks for it: numbered lines,
+ * not a table, so it reads well aloud and with a screen reader; under a small heading per month or per category.
+ * Activities left out of the report are left out here too; joined ones are each their own line.
+ */
+@Composable
+private fun fullListLines(items: List<SortItem>, c: SectionChoices): List<String> {
+    if (c.fullList.isEmpty()) return emptyList()
+    val placed = items.mapNotNull { item -> c.categoryOf(item.key)?.let { cat -> item to cat } }
+    if (placed.isEmpty()) return emptyList()
+    val groups: List<Pair<String, List<Activity>>> = if (c.fullList == SectionChoices.LIST_BY_CATEGORY)
+        c.categories.map { cat -> cat.name.trim() to placed.filter { it.second.id == cat.id }.flatMap { it.first.activities }.sortedBy { it.date } }
+    else placed.flatMap { it.first.activities }.sortedBy { it.date }.groupBy { it.date.take(7) }.map { (month, list) -> Dates.month(month) to list }
+    var n = 0
+    val lines = mutableListOf("", stringResource(R.string.choose_full_list_heading) + ":")
+    groups.filter { it.second.isNotEmpty() }.forEach { (name, list) ->
+        lines += ""
+        lines += "$name:"
+        list.forEach { a -> n++; lines += "$n. " + mv.mns.ngo.ui.activities.listLine(a) }
+    }
+    return lines
 }
 
 /**
@@ -627,4 +693,44 @@ internal fun ChoosePlans(current: SectionChoices, save: ChoiceSave, onBack: () -
         SectionChoices.BY_PROGRAMME to stringResource(R.string.choose_by_programme),
         SectionChoices.BY_NONE to stringResource(R.string.choose_one_list)), c.groupBy.ifEmpty { SectionChoices.BY_PROGRAMME }) { saver.write(c.copy(groupBy = it)) })
     TickPage(stringResource(R.string.choose_heading), saver, stringResource(R.string.choose_plans_intro), rows, onBack)
+}
+
+/**
+ * Joining several items under one category into one point of the report, by name (owner, 2026-11-16: "we took part in
+ * the NAPDI meetings ..." said once); or changing a point, or taking it apart. Only the report changes.
+ */
+@Composable
+private fun JoinPage(categoryName: String, under: List<SortItem>, c: SectionChoices, point: String?, suggested: Pair<String, List<String>>?,
+                     onJoin: (String, Set<String>) -> Unit, onApart: (String) -> Unit, onBack: () -> Unit) {
+    val start = point?.let { p -> under.filter { c.pointOf(it.key)?.trim().equals(p.trim(), ignoreCase = true) }.map { it.key }.toSet() }
+        ?: suggested?.second?.toSet().orEmpty()
+    var name by rememberSaveable { mutableStateOf(point ?: suggested?.first.orEmpty()) }
+    var ticked by remember { mutableStateOf(start.toList()) }
+    var tried by remember { mutableStateOf(false) }
+    val problem = when {
+        !tried -> null
+        name.isBlank() -> R.string.choose_join_need_name
+        ticked.size < 2 -> R.string.choose_join_need_two
+        else -> null
+    }
+    val rows = buildList {
+        add(ClassicRow.Line("help", stringResource(R.string.choose_join_help, categoryName)))
+        problem?.let { add(ClassicRow.Line("problem", stringResource(it), error = true, live = true)) }
+        add(ClassicRow.Line("count", pluralStringResource(R.plurals.choose_join_ticked, ticked.size, ticked.size), live = true))
+        under.forEach { item ->
+            val elsewhere = c.pointOf(item.key)?.takeIf { !it.trim().equals(point?.trim(), ignoreCase = true) }
+            add(ClassicRow.Toggle(item.key, itemTitle(item), elsewhere?.let { stringResource(R.string.choose_join_in_other, it) }, item.key in ticked) { on ->
+                ticked = if (on) ticked + item.key else ticked - item.key })
+        }
+        add(ClassicRow.Action("join", stringResource(R.string.choose_join_save), ClassicRow.FILLED) {
+            tried = true
+            if (name.isNotBlank() && ticked.size >= 2) onJoin(name, ticked.toSet())
+        })
+        if (point != null) add(ClassicRow.Action("apart", stringResource(R.string.choose_join_apart)) { onApart(point) })
+        add(ClassicRow.Action("cancel", stringResource(R.string.cancel), onClick = onBack))
+    }
+    ClassicPage(top = {
+        ChoiceHeading(stringResource(if (point == null) R.string.choose_join_heading else R.string.choose_join_change_heading))
+        TextInput(name, { name = it }, stringResource(R.string.choose_join_name), help = stringResource(R.string.choose_join_name_help))
+    }, rows = rows, focusId = if (problem != null) "problem" else null)
 }

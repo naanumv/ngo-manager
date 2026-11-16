@@ -3562,4 +3562,49 @@
         <item quantity="one">%d member found</item>
         <item quantity="other">%d members found</item>
     </plurals>
+    <string name="report_point_sentence">%1$s: %2$s.</string>
+    <string name="report_people_both">%1$s and %2$s took part.</string>
+    <string name="report_people_one">%1$s took part.</string>
+    <string name="report_list_line">%1$s: %2$s (%3$s)</string>
+    <string name="report_list_held">held</string>
+    <string name="report_list_attended">attended</string>
+    <string name="report_list_took_part">took part</string>
+    <string name="choose_full_list_heading">Full list of activities</string>
+    <string name="choose_counts">Say how many members and guests took part</string>
+    <string name="choose_counts_help">Each sentence ends with, for example, 7 members and 1 guest took part. Each person is counted once.</string>
+    <string name="choose_full_list">Full list of activities at the end</string>
+    <string name="choose_full_list_none">Not added</string>
+    <string name="choose_full_list_month">Added, by month</string>
+    <string name="choose_full_list_category">Added, by category</string>
+    <string name="choose_join">Join some of these into one point</string>
+    <string name="choose_join_heading">Join into one point</string>
+    <string name="choose_join_change_heading">Change this point</string>
+    <string name="choose_join_name">Name of the point</string>
+    <string name="choose_join_name_help">For example NAPDI, or Awareness camps. The report starts the point with it.</string>
+    <string name="choose_join_help">Tick the activities under %1$s that are about one subject. The report says them as one point, each with its date. The activities themselves stay as recorded.</string>
+    <string name="choose_join_need_name">Give the point a name.</string>
+    <string name="choose_join_need_two">Tick at least two activities.</string>
+    <string name="choose_join_in_other">Now in the point %1$s</string>
+    <string name="choose_join_save">Join as one point</string>
+    <string name="choose_join_apart">Take this point apart</string>
+    <plurals name="report_members">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+    <plurals name="report_guests">
+        <item quantity="one">%d guest</item>
+        <item quantity="other">%d guests</item>
+    </plurals>
+    <plurals name="choose_point">
+        <item quantity="one">Point: %1$s, %2$d activity</item>
+        <item quantity="other">Point: %1$s, %2$d activities</item>
+    </plurals>
+    <plurals name="choose_point_maybe">
+        <item quantity="one">Maybe one point: %1$s, %2$d activity</item>
+        <item quantity="other">Maybe one point: %1$s, %2$d activities</item>
+    </plurals>
+    <plurals name="choose_join_ticked">
+        <item quantity="one">%d ticked</item>
+        <item quantity="other">%d ticked</item>
+    </plurals>
 </resources>

@@ -79,9 +79,52 @@ private fun monthName(month: String): String = runCatching {
  * "With UNDP: attended 5 meetings and took part in 1 other activity."
  */
 @Composable
-fun draftFor(group: ReportGroup): String = when (group.by) {
-    GroupBy.KindAndInvolvement, GroupBy.None -> sameKindDraft(group)
+fun draftFor(group: ReportGroup): String = when {
+    group.point.isNotBlank() -> pointDraft(group)
+    group.by == GroupBy.KindAndInvolvement || group.by == GroupBy.None -> sameKindDraft(group)
     else -> mixedDraft(group)
+}
+
+/**
+ * A point the committee joined (owner, 2026-11-16): its name and partners, then each activity by its title and date,
+ * so one sentence says the whole story: "NAPDI, with the ministry: the launch (4 Feb 2026) and the orientation (21 May 2026)."
+ */
+@Composable
+private fun pointDraft(group: ReportGroup): String {
+    val items = group.activities.sortedBy { it.date }.map { a -> stringResource(R.string.report_named_item, a.title.ifBlank { kindName(a.kind) }, Dates.shown(a.date)) }
+    val head = if (group.partners.isEmpty()) group.point else group.point + ", " + stringResource(R.string.activity_with, joinNames(group.partners))
+    return stringResource(R.string.report_point_sentence, head, joinNames(items))
+}
+
+/**
+ * How many took part in [activities], members and guests told apart and each person counted once ("7 members and
+ * 1 guest took part"); null when none were recorded.
+ */
+@Composable
+fun peopleWords(activities: List<mv.mns.ngo.data.Activity>): String? {
+    val members = activities.flatMap { it.members }.distinctBy { it.id.ifBlank { it.name.lowercase() } }.size
+    val guests = activities.flatMap { it.guests }.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct().size
+    val m = pluralStringResource(R.plurals.report_members, members, members)
+    val g = pluralStringResource(R.plurals.report_guests, guests, guests)
+    return when {
+        members > 0 && guests > 0 -> stringResource(R.string.report_people_both, m, g)
+        members > 0 -> stringResource(R.string.report_people_one, m)
+        guests > 0 -> stringResource(R.string.report_people_one, g)
+        else -> null
+    }
+}
+
+/** One activity as a line of the full list: "4 Feb 2026: Launch of NAPDI, with the ministry (attended)". */
+@Composable
+fun listLine(a: mv.mns.ngo.data.Activity): String {
+    val what = a.title.ifBlank { kindName(a.kind) } +
+        (if (a.partners.isNotEmpty()) ", " + stringResource(R.string.activity_with, joinNames(a.partners)) else "")
+    val how = stringResource(when (a.involvement) {
+        Activity.HELD -> R.string.report_list_held
+        Activity.ATTENDED -> R.string.report_list_attended
+        else -> R.string.report_list_took_part
+    })
+    return stringResource(R.string.report_list_line, Dates.shown(a.date), what, how)
 }
 
 @Composable

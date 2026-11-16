@@ -141,7 +141,17 @@ data class SectionChoices(
      * section still holds them, filling again after more sorting or records replaces only that part, and the
      * committee's own paragraphs around it stay.
      */
-    val filled: String = ""
+    val filled: String = "",
+    /**
+     * Activities joined into one point of the report (owner, 2026-11-16: the NAPDI launch, orientation and committee
+     * meetings said once, though not a series): sort item key to the point's name. Only the report is changed; the
+     * activities stay as recorded, each still its own row in the full list.
+     */
+    val points: Map<String, String> = emptyMap(),
+    /** The full list of activities after the categories: "" none, [LIST_BY_MONTH] or [LIST_BY_CATEGORY]. */
+    val fullList: String = "",
+    /** Whether sentences say how many members and guests took part. */
+    val counts: Boolean = false
 ) {
     /** Whether similar activities in category [id] are written as one sentence. */
     fun togetherIn(id: String): Boolean = categoryTogether[id] ?: together
@@ -183,6 +193,16 @@ data class SectionChoices(
         sentences = sentences.filterKeys { !it.startsWith("$from|") }, basedOn = basedOn.filterKeys { !it.startsWith("$from|") })
     fun toggled(key: String, inIt: Boolean): SectionChoices = copy(leftOut = if (inIt) leftOut - key else leftOut + key)
 
+    /** The point [item] is joined into, or null. */
+    fun pointOf(item: String): String? = points[item]
+    /** [items] joined into one point named [name] (any taken out of that point before are free again). */
+    fun joinedAsPoint(name: String, items: Collection<String>): SectionChoices {
+        val n = name.trim()
+        return copy(points = points.filterValues { !it.equals(n, ignoreCase = true) } + items.associateWith { n })
+    }
+    /** The point [name] taken apart: its activities are said as before. */
+    fun pointApart(name: String): SectionChoices = copy(points = points.filterValues { !it.equals(name.trim(), ignoreCase = true) })
+
     companion object {
         const val LEFT_OUT = "-"
         /** How finance spending or plans are grouped. */
@@ -194,6 +214,8 @@ data class SectionChoices(
         const val EACH_GIVER = "each"
         const val ONE_LINE = "one"
         const val BY_EVENT = "event"
+        const val LIST_BY_MONTH = "month"
+        const val LIST_BY_CATEGORY = "category"
 
         /** A joined sentence's lasting key: its category and the group the report writes it from. */
         fun sentenceKey(categoryId: String, groupKey: String) = "$categoryId|$groupKey"
@@ -241,14 +263,18 @@ data class SectionChoices(
                 categoryTogether = map(base.categoryTogether, mine.categoryTogether, theirs.categoryTogether),
                 sentences = map(base.sentences, mine.sentences, theirs.sentences),
                 basedOn = map(base.basedOn, mine.basedOn, theirs.basedOn),
-                filled = one(base.filled, mine.filled, theirs.filled)
+                filled = one(base.filled, mine.filled, theirs.filled),
+                points = map(base.points, mine.points, theirs.points),
+                fullList = one(base.fullList, mine.fullList, theirs.fullList),
+                counts = one(base.counts, mine.counts, theirs.counts)
             )
         }
 
         fun write(c: SectionChoices): Map<String, Any> = mapOf(
             "categories" to c.categories.map { mapOf("id" to it.id, "name" to it.name) },
             "placed" to c.placed, "together" to c.together, "leftOut" to c.leftOut.sorted(), "incomeAs" to c.incomeAs, "groupBy" to c.groupBy,
-            "categoryTogether" to c.categoryTogether, "sentences" to c.sentences, "basedOn" to c.basedOn, "filled" to c.filled)
+            "categoryTogether" to c.categoryTogether, "sentences" to c.sentences, "basedOn" to c.basedOn, "filled" to c.filled,
+            "points" to c.points, "fullList" to c.fullList, "counts" to c.counts)
 
         private fun strings(value: Any?): Map<String, String> =
             (value as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap()
@@ -267,7 +293,8 @@ data class SectionChoices(
                 groupBy = m["groupBy"] as? String ?: "",
                 categoryTogether = (m["categoryTogether"] as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> if (k is String && v is Boolean) k to v else null }.toMap(),
                 sentences = strings(m["sentences"]),
-                basedOn = strings(m["basedOn"]), filled = m["filled"] as? String ?: "")
+                basedOn = strings(m["basedOn"]), filled = m["filled"] as? String ?: "",
+                points = strings(m["points"]), fullList = m["fullList"] as? String ?: "", counts = m["counts"] as? Boolean ?: false)
         }
     }
 }
@@ -304,6 +331,21 @@ object ActivitySort {
     fun similar(item: SortItem, items: List<SortItem>, c: SectionChoices): List<SortItem> = items.filter {
         it.key != item.key && !c.isSorted(it.key) && it.first.kind == item.first.kind && it.first.involvement == item.first.involvement &&
             (item.partner.isEmpty() || it.partner == item.partner)
+    }
+
+    /**
+     * Items under one category that may be one point: those whose short titles or series share a short name written
+     * in capitals ("NAPDI", "UNSDCF"), not joined yet, two or more. Only offered; the committee decides (owner,
+     * 2026-11-16). A name used by most of the items (an organisation's own) says nothing and is not offered.
+     */
+    fun pointSuggestions(under: List<SortItem>, c: SectionChoices): List<Pair<String, List<String>>> {
+        val free = under.filter { c.pointOf(it.key) == null }
+        val shortName = Regex("\\b[A-Z][A-Z0-9]{2,}\\b")
+        val named = free.associate { item -> item.key to item.activities.flatMap { a -> shortName.findAll(a.title + " " + a.series).map { it.value } }.toSet() }
+        return named.values.flatten().distinct().mapNotNull { name ->
+            val with = free.filter { name in named.getValue(it.key) }.map { it.key }
+            name.takeIf { with.size >= 2 && with.size * 2 <= free.size.coerceAtLeast(4) }?.let { it to with }
+        }.sortedByDescending { it.second.size }
     }
 
     /** The report area recorded with an item ([Activity.area]); "" when none was said. */
