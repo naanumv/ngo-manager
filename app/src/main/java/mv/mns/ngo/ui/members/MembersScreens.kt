@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.members
 
+import mv.mns.ngo.ui.shownChoice
+import mv.mns.ngo.ui.shown
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -349,7 +351,7 @@ internal fun detailRows(form: MemberForm, candidates: List<FormField>, values: M
             FieldType.Email -> text?.let { "mailto:$it" } to emailLabel
             else -> null to openLabel
         }
-        ClassicRow.Item("f-" + field.id, "${field.label}: $shown", clickLabel = actionLabel.takeIf { link != null },
+        ClassicRow.Item("f-" + field.id, "${field.shown}: $shown", clickLabel = actionLabel.takeIf { link != null },
             onClick = link?.let { { open(it) } })
     }
 }
@@ -388,11 +390,11 @@ private fun DetailRows(form: MemberForm, candidates: List<FormField>, values: Ma
                     .then(
                         if (link != null) Modifier.clickable(onClickLabel = actionLabel, role = Role.Button) {
                             runCatching { uriHandler.openUri(link) }
-                        } else Modifier.readAsOne("${field.label}: $shown")
+                        } else Modifier.readAsOne("${field.shown}: $shown")
                     )
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                Text(field.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(field.shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(shown, style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -504,10 +506,10 @@ fun MemberEditScreen(
     }
 
     picking?.let { id -> form.field(id) }?.let { field ->
-        val options = if (field.type == FieldType.Country) Countries.all() else form.options(field, answers).map { it to it }
+        val options = if (field.type == FieldType.Country) Countries.all() else form.options(field, answers).map { it to field.shownChoice(it) }
         BackHandler { pickedFrom = field.id; picking = null }
         ChoicePage(
-            title = field.label,
+            title = field.shown,
             options = options,
             selected = answers[field.id] as? String,
             noneLabel = if (field.required) null else stringResource(R.string.field_not_chosen),
@@ -613,7 +615,7 @@ internal fun listParts(form: MemberForm, person: Person, position: String?): Lis
     val category = form.categories?.id
     val parts = form.listFields.mapNotNull { field ->
         if (position != null && field.id == category) position
-        else shownValue(field, person.listValues[field.id])?.let { "${field.label}: $it" }
+        else shownValue(field, person.listValues[field.id])?.let { "${field.shown}: $it" }
     }
     return if (position != null && form.listFields.none { it.id == category }) listOf(position) + parts else parts
 }
@@ -635,13 +637,13 @@ internal fun FieldAnswer(
     onPick: () -> Unit,
     onChange: (Any?) -> Unit
 ) {
-    val label = if (field.required) stringResource(R.string.field_required_label, field.label) else field.label
+    val label = if (field.required) stringResource(R.string.field_required_label, field.shown) else field.shown
     when {
         field.type == FieldType.Date -> DateChoice(label, value as? String, enabled, error) { onChange(it) }
         field.type == FieldType.Time -> TimeChoice(label, value as? String, enabled, error) { onChange(it) }
         // Several choices: Android's own list with tick boxes; the words chosen are kept.
         field.type == FieldType.Choices -> Column {
-            mv.mns.ngo.ui.MultiDropDownChoice(label, options.map { it to it }, (value as? List<*>).orEmpty().filterIsInstance<String>().toSet(), enabled) {
+            mv.mns.ngo.ui.MultiDropDownChoice(label, options.map { it to field.shownChoice(it) }, (value as? List<*>).orEmpty().filterIsInstance<String>().toSet(), enabled) {
                 onChange(ArrayList(options.filter { o -> o in it }))
             }
             error?.let { StatusText(it, isError = true, Modifier.padding(horizontal = 16.dp)) }
@@ -649,14 +651,14 @@ internal fun FieldAnswer(
         field.type == FieldType.YesNo -> CheckRow(label, null, value == true, enabled) { onChange(it) }
         field.type == FieldType.Choice && field.showAs == FormField.SHOW_DROPDOWN -> {
             val notChosen = if (field.required) emptyList() else listOf("" to stringResource(R.string.field_not_chosen))
-            DropDownChoice(label, notChosen + options.map { it to it }, (value as? String).orEmpty(), enabled, error = error) { onChange(it) }
+            DropDownChoice(label, notChosen + options.map { it to field.shownChoice(it) }, (value as? String).orEmpty(), enabled, error = error) { onChange(it) }
         }
         field.type == FieldType.Country || (field.type == FieldType.Choice &&
             (field.showAs == FormField.SHOW_PAGE || options.size > FormField.SHORT_LIST)) ->
             ChoiceButton(label, shownValue(field, value) ?: stringResource(R.string.member_not_given), enabled, error, pickModifier, onClick = onPick)
         field.type == FieldType.Choice -> {
             val notChosen = if (field.required) emptyList() else listOf("" to stringResource(R.string.field_not_chosen))
-            RadioChoices(label, notChosen + options.map { it to it }, (value as? String).orEmpty(), enabled, error) { onChange(it) }
+            RadioChoices(label, notChosen + options.map { it to field.shownChoice(it) }, (value as? String).orEmpty(), enabled, error) { onChange(it) }
         }
         else -> Column(Modifier.padding(horizontal = 16.dp)) {
             TextInput(
@@ -696,13 +698,14 @@ fun shownValue(field: FormField, value: Any?): String? = when (value) {
     null -> null
     is Boolean -> stringResource(if (value) R.string.yes else R.string.no)
     is Number -> numberText(value)
-    is List<*> -> value.filterIsInstance<String>().takeIf { it.isNotEmpty() }?.joinToString(", ")
+    is List<*> -> value.filterIsInstance<String>().takeIf { it.isNotEmpty() }?.joinToString(", ") { field.shownChoice(it) }
     is String -> value.takeIf { it.isNotBlank() }?.let {
         when (field.type) {
             FieldType.Date -> Dates.shown(it)
             FieldType.Country -> Countries.name(it)
             // The organisation's own words for the link ("Open ID card") instead of a long address.
             FieldType.Link -> field.linkText.ifBlank { stringResource(R.string.member_open_link) }
+            FieldType.Choice -> field.shownChoice(it)
             else -> it
         }
     }

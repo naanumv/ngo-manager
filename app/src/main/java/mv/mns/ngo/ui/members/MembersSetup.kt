@@ -32,7 +32,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.Languages
 import mv.mns.ngo.data.ChoiceText
+import mv.mns.ngo.data.ChoiceWords
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
@@ -335,6 +337,14 @@ fun FieldEditScreen(
     var showAs by rememberSaveable { mutableStateOf(existing?.showAs ?: FormField.SHOW_AUTO) }
     var showWhenField by rememberSaveable { mutableStateOf(existing?.showWhenField.orEmpty()) }
     var showWhenValue by rememberSaveable { mutableStateOf(existing?.showWhenValue.orEmpty()) }
+    // The field and its choices in each of the app's languages; a language added to the app appears here by itself.
+    val languages = Languages.supported
+    val wordsIn = languages.associate { it.tag to rememberSaveable(it.tag) { mutableStateOf(existing?.words?.get(it.tag).orEmpty()) } }
+    val choiceWordsIn = languages.associate {
+        it.tag to rememberSaveable("c-" + it.tag) { mutableStateOf(existing?.let { f -> ChoiceWords.text(f, it.tag) }.orEmpty()) }
+    }
+    val choiceWordsFocus = languages.associate { it.tag to remember { InputFocus() } }
+    var choiceWordsError by remember { mutableStateOf<Pair<String, ChoiceWords.Read.WrongCount>?>(null) }
     var pickingValue by rememberSaveable { mutableStateOf(false) }
     var backFromPicking by remember { mutableStateOf(false) }
     var labelError by remember { mutableStateOf<Int?>(null) }
@@ -366,9 +376,19 @@ fun FieldEditScreen(
             if (choiceList.size < 2) choicesError = Notice(R.string.error_field_choices)
         }
         conditionError = if ((condition != null || fixedCondition != null) && showWhenValue.isEmpty()) R.string.error_field_condition_value else null
+        // Choices in other languages are read only once the choices themselves are right.
+        choiceWordsError = null
+        val choiceWordsByLanguage = mutableMapOf<String, Map<String, String>>()
+        if ((isChoice || isMulti) && choicesError == null) for (language in languages) {
+            when (val read = ChoiceWords.read(choiceWordsIn.getValue(language.tag).value, choiceList)) {
+                is ChoiceWords.Read.Words -> choiceWordsByLanguage[language.tag] = read.words
+                is ChoiceWords.Read.WrongCount -> if (choiceWordsError == null) choiceWordsError = language.tag to read
+            }
+        }
         when {
             labelError != null -> labelFocus.request()
             choicesError != null -> choicesFocus.request()
+            choiceWordsError != null -> choiceWordsError?.first?.let { choiceWordsFocus[it]?.request() }
             conditionError != null -> Unit // said aloud where the answer is chosen
             else -> onSave(
                 FormField(
@@ -386,7 +406,9 @@ fun FieldEditScreen(
                     choicesFrom = source?.id,
                     choiceGroups = groups,
                     linkText = if (fieldType == FieldType.Link) linkText.trim() else "",
-                    showAs = if (isChoice) showAs else FormField.SHOW_AUTO
+                    showAs = if (isChoice) showAs else FormField.SHOW_AUTO,
+                    words = wordsIn.mapValues { it.value.value.trim() }.filterValues { it.isNotEmpty() },
+                    choiceWords = ChoiceWords.byChoice(choiceWordsByLanguage)
                 )
             )
         }
@@ -474,6 +496,28 @@ fun FieldEditScreen(
                 Column(Modifier.padding(16.dp)) {
                     TextInput(linkText, { linkText = it }, stringResource(R.string.field_link_text),
                         help = stringResource(R.string.field_link_text_help), enabled = !busy)
+                }
+            }
+        }
+        SectionTitle(stringResource(R.string.field_languages_heading))
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.field_languages_help), style = MaterialTheme.typography.bodyMedium)
+                for (language in languages) {
+                    val words = wordsIn.getValue(language.tag)
+                    TextInput(words.value, { words.value = it }, stringResource(R.string.field_words_in, language.nativeName), enabled = !busy)
+                    if (isChoice || isMulti) {
+                        val choiceWords = choiceWordsIn.getValue(language.tag)
+                        val wrong = choiceWordsError?.takeIf { it.first == language.tag }?.second
+                        TextInput(
+                            choiceWords.value, { choiceWords.value = it; choiceWordsError = null },
+                            stringResource(R.string.field_choice_words_in, language.nativeName),
+                            kind = InputKind.Lines,
+                            error = wrong?.let { stringResource(R.string.error_field_choice_words, it.choices, it.lines, language.nativeName) },
+                            help = stringResource(R.string.field_choice_words_help),
+                            enabled = !busy, focus = choiceWordsFocus.getValue(language.tag)
+                        )
+                    }
                 }
             }
         }

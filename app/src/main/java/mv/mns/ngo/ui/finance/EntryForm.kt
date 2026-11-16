@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.finance
 
+import mv.mns.ngo.ui.shownChoice
+import mv.mns.ngo.ui.shown
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -182,9 +184,9 @@ internal fun EntryForm(
     }
     // Choosing who, or the event or project, or a long list of choices, on a page of its own.
     picking?.takeIf { it.startsWith(PICK_FIELD) }?.let { form.field(it.removePrefix(PICK_FIELD)) }?.let { field ->
-        val options = if (field.type == mv.mns.ngo.data.FieldType.Country) mv.mns.ngo.ui.Countries.all() else form.options(field, answers).map { it to it }
+        val options = if (field.type == mv.mns.ngo.data.FieldType.Country) mv.mns.ngo.ui.Countries.all() else form.options(field, answers).map { it to field.shownChoice(it) }
         BackHandler { picking = null }
-        mv.mns.ngo.ui.ChoicePage(field.label, options, answers[field.id] as? String, if (field.required) null else stringResource(R.string.field_not_chosen),
+        mv.mns.ngo.ui.ChoicePage(field.shown, options, answers[field.id] as? String, if (field.required) null else stringResource(R.string.field_not_chosen),
             onPick = { answer(field, it.ifEmpty { null }); picking = null },
             onCancel = { picking = null })
         return

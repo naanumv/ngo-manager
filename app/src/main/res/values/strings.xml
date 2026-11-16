@@ -3625,4 +3625,10 @@
         <item quantity="one">%d entry</item>
         <item quantity="other">%d entries</item>
     </plurals>
+    <string name="field_languages_heading">In other languages</string>
+    <string name="field_languages_help">Each person sees this field in the language they chose for the app. Where a language is left empty, the words above are shown. Answers are kept once, so changing these words never changes an answer.</string>
+    <string name="field_words_in">Field name in %1$s</string>
+    <string name="field_choice_words_in">Choices in %1$s</string>
+    <string name="field_choice_words_help">One line for each choice, in the same order as the choices above. Leave a line empty to show that choice as it is.</string>
+    <string name="error_field_choice_words">There are %1$d choices, but %2$d lines in %3$s. Write one line for each choice, in the same order, or leave it all empty.</string>
 </resources>

@@ -36,6 +36,7 @@ import mv.mns.ngo.data.ImportResult
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Table
 import mv.mns.ngo.data.Xlsx
+import mv.mns.ngo.ui.inEveryLanguage
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
@@ -81,7 +82,7 @@ fun ActivityImportScreen(
     var focusLine by remember { mutableStateOf<Int?>(null) }
 
     @Composable
-    fun names(id: Int, vararg english: String) = (listOf(stringResource(id)) + english).map { it.lowercase() }.toSet()
+    fun names(id: Int, vararg english: String) = (inEveryLanguage(id) + english).map { it.lowercase() }.toSet()
     val columns = ActivityColumns(
         date = names(R.string.activity_date, "date"),
         kind = names(R.string.activity_kind, "kind", "kind of activity"),
@@ -93,8 +94,11 @@ fun ActivityImportScreen(
         series = names(R.string.activity_series, "part of a series", "series"),
         title = names(R.string.activity_title, "short title", "title"),
         notes = names(R.string.activity_notes, "notes"),
-        kindWords = ActivityImport.ENGLISH_KINDS + settings.allKinds.associateBy { kindName(it).lowercase() },
-        involvementWords = ActivityImport.ENGLISH_INVOLVEMENT + Activity.INVOLVEMENTS.associateBy { involvementWords(it).lowercase() }
+        // Ready-made kinds and involvement in every language the app offers, then the organisation's own kinds.
+        kindWords = ActivityImport.ENGLISH_KINDS + READY_KINDS.flatMap { (kind, id) -> inEveryLanguage(id).map { it.lowercase() to kind } } +
+            settings.allKinds.associateBy { kindName(it).lowercase() },
+        involvementWords = ActivityImport.ENGLISH_INVOLVEMENT +
+            Activity.INVOLVEMENTS.flatMap { i -> inEveryLanguage(involvementWords(i)).map { it.lowercase() to i } }
     )
     val header = listOf(R.string.activity_date, R.string.activity_kind, R.string.activity_involvement, R.string.activity_partners,
         R.string.activity_place, R.string.activity_members, R.string.activity_guests, R.string.activity_series,
@@ -125,7 +129,7 @@ fun ActivityImportScreen(
             .mapNotNull { it.args.firstOrNull() }
         val chosen = remember(fixLine) { androidx.compose.runtime.mutableStateMapOf(*(chosenMembers[fixLine].orEmpty()).toList().toTypedArray()) }
         val kindNames = settings.allKinds.map { kindName(it) }
-        val involvementNames = Activity.INVOLVEMENTS.map { involvementWords(it) }
+        val involvementNames = Activity.INVOLVEMENTS.map { stringResource(involvementWords(it)) }
         RowFixPage(
             line = fixLine,
             header = rowHeader,
@@ -133,7 +137,7 @@ fun ActivityImportScreen(
             problems = problems,
             inputFor = { index ->
                 val column = rowHeader[index].trim()
-                val field = settings.form.inUse.firstOrNull { it.label.trim().equals(column, ignoreCase = true) }
+                val field = settings.form.inUse.firstOrNull { it.isNamed(column) }
                 when {
                     column.lowercase() in columns.kind -> FixInput.Choice(kindNames)
                     column.lowercase() in columns.involvement -> FixInput.Choice(involvementNames)
@@ -148,7 +152,7 @@ fun ActivityImportScreen(
             },
             onCancel = { fixing = null; focusLine = fixLine },
             dateColumns = rowHeader.indices.filter { i -> rowHeader[i].trim().lowercase() in listOf("date", "day") ||
-                settings.form.inUse.any { it.type == mv.mns.ngo.data.FieldType.Date && it.label.trim().equals(rowHeader[i].trim(), ignoreCase = true) } }.toSet()
+                settings.form.inUse.any { it.type == mv.mns.ngo.data.FieldType.Date && it.isNamed(rowHeader[i]) } }.toSet()
         ) {
             if (unclear.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.import_fix_who))
@@ -271,10 +275,8 @@ fun ActivityImportScreen(
 }
 
 @Composable
-private fun involvementWords(involvement: String): String = stringResource(
-    when (involvement) {
-        Activity.ATTENDED -> R.string.involvement_attended
-        Activity.TOOK_PART -> R.string.involvement_took_part
-        else -> R.string.involvement_held
-    }
-)
+private fun involvementWords(involvement: String): Int = when (involvement) {
+    Activity.ATTENDED -> R.string.involvement_attended
+    Activity.TOOK_PART -> R.string.involvement_took_part
+    else -> R.string.involvement_held
+}

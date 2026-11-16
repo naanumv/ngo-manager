@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.members
 
+import mv.mns.ngo.ui.inEveryLanguage
+import mv.mns.ngo.ui.shown
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -95,12 +97,15 @@ fun ImportScreen(
     val leftWord = stringResource(R.string.member_left_on)
     val columns = listOf(stringResource(R.string.member_name)) + form.inUse.map { it.label } + stringResource(R.string.member_current_title) +
         joinedWord + leftWord
-    val joinedColumns = MemberImport.JOINED_COLUMNS + joinedWord.lowercase()
-    val leftColumns = MemberImport.LEFT_COLUMNS + leftWord.lowercase()
-    val nameColumns = setOf(stringResource(R.string.member_name).lowercase(), "full name", "name")
-    val activeColumns = setOf(stringResource(R.string.member_current_title).lowercase(), "active member", "active")
+    // The built-in columns are read in every language the app offers, whatever language is chosen now.
+    val joinedColumns = MemberImport.JOINED_COLUMNS + inEveryLanguage(R.string.member_joined_on).map { it.lowercase() }
+    val leftColumns = MemberImport.LEFT_COLUMNS + inEveryLanguage(R.string.member_left_on).map { it.lowercase() }
+    val nameColumns = setOf("full name", "name") + inEveryLanguage(R.string.member_name).map { it.lowercase() }
+    val activeColumns = setOf("active member", "active") + inEveryLanguage(R.string.member_current_title).map { it.lowercase() }
     val yesWord = stringResource(R.string.yes)
     val noWord = stringResource(R.string.no)
+    val yesWords = inEveryLanguage(R.string.yes)
+    val noWords = inEveryLanguage(R.string.no)
 
     val chooseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -127,10 +132,10 @@ fun ImportScreen(
         scope.launch {
             if (mode == "update") {
                 loadAnswers()
-                    .onSuccess { updateCheck = MemberImport.checkUpdate(form, t, it, nameColumns, replace, setOf(yesWord), setOf(noWord), joinedColumns, leftColumns) }
+                    .onSuccess { updateCheck = MemberImport.checkUpdate(form, t, it, nameColumns, replace, yesWords, noWords, joinedColumns, leftColumns) }
                     .onFailure { status = R.string.import_check_failed }
             } else {
-                onCheckRegister(MemberImport.check(form, t, everyone, nameColumns, activeColumns, setOf(yesWord), setOf(noWord), allowSameName,
+                onCheckRegister(MemberImport.check(form, t, everyone, nameColumns, activeColumns, yesWords, noWords, allowSameName,
                     joinedColumns, leftColumns))
                     .onSuccess { check = it }
                     .onFailure { status = R.string.import_check_failed }
@@ -157,7 +162,7 @@ fun ImportScreen(
             problems = problems,
             inputFor = { index ->
                 val column = header[index].trim()
-                val field = form.inUse.firstOrNull { it.label.trim().equals(column, ignoreCase = true) }
+                val field = form.inUse.firstOrNull { it.isNamed(column) }
                 when {
                     column.lowercase() in activeColumns || field?.type == mv.mns.ngo.data.FieldType.YesNo -> FixInput.Choice(listOf(yesWord, noWord))
                     field?.type == mv.mns.ngo.data.FieldType.Choice ->
@@ -171,7 +176,7 @@ fun ImportScreen(
                 runCheck(shownTable.mapIndexed { i, row -> if (i == fixLine - 1) cells else row }, fixed = fixLine)
             },
             onCancel = { fixing = null; focusLine = fixLine },
-            dateColumns = header.indices.filter { i -> form.inUse.any { it.type == mv.mns.ngo.data.FieldType.Date && it.label.trim().equals(header[i].trim(), ignoreCase = true) } }.toSet()
+            dateColumns = header.indices.filter { i -> form.inUse.any { it.type == mv.mns.ngo.data.FieldType.Date && it.isNamed(header[i]) } }.toSet()
         ) {
             if (sameName) {
                 Section {
@@ -334,8 +339,8 @@ private fun UpdateRows(form: MemberForm, updates: List<MemberUpdate>) {
                     val field = form.field(id) ?: return@mapNotNull null
                     val new = shownValue(field, value).orEmpty()
                     val old = shownValue(field, update.before[id])
-                    if (old == null) stringResource(R.string.import_change_added, field.label, new)
-                    else stringResource(R.string.import_change_replaced, field.label, old, new)
+                    if (old == null) stringResource(R.string.import_change_added, field.shown, new)
+                    else stringResource(R.string.import_change_replaced, field.shown, old, new)
                 }
                 Text(
                     stringResource(R.string.import_update_row, update.line, update.person.name, parts.joinToString("; ")),

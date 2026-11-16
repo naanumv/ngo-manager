@@ -118,7 +118,7 @@ object MemberImport {
         val activeAt = header.indexOfFirst { it.lowercase() in activeColumns }
         val joinedAt = header.indexOfFirst { it.lowercase() in joinedColumns }
         val leftAt = header.indexOfFirst { it.lowercase() in leftColumns }
-        val fieldAt = form.inUse.associateWith { field -> header.indexOfFirst { it.equals(field.label.trim(), ignoreCase = true) } }
+        val fieldAt = form.inUse.associateWith { field -> header.indexOfFirst { field.isNamed(it) } }
             .filterValues { it >= 0 }
         val used = setOf(nameAt, activeAt, joinedAt, leftAt) + fieldAt.values
         val unused = header.filterIndexed { i, h -> i !in used && h.isNotEmpty() }
@@ -202,7 +202,7 @@ object MemberImport {
         leftColumns: Set<String> = LEFT_COLUMNS
     ): UpdateCheck {
         val header = table.firstOrNull().orEmpty().map { it.trim() }
-        val fieldAt = form.inUse.associateWith { field -> header.indexOfFirst { it.equals(field.label.trim(), ignoreCase = true) } }
+        val fieldAt = form.inUse.associateWith { field -> header.indexOfFirst { field.isNamed(it) } }
             .filterValues { it >= 0 }
         val joinedAt = header.indexOfFirst { it.lowercase() in joinedColumns }
         val leftAt = header.indexOfFirst { it.lowercase() in leftColumns }
@@ -289,13 +289,13 @@ object MemberImport {
                 in no -> false
                 else -> ImportProblem(0, R.string.import_problem_yes_no, listOf(field.label, raw))
             }
-            FieldType.Choice -> form.options(field, answers).firstOrNull { it.equals(raw, ignoreCase = true) }
+            FieldType.Choice -> form.options(field, answers).firstOrNull { field.isChoice(it, raw) }
                 ?: ImportProblem(0, R.string.import_problem_choice, listOf(field.label, raw))
             FieldType.Country -> countryCode(raw) ?: ImportProblem(0, R.string.import_problem_country, listOf(field.label, raw))
             FieldType.Date -> date(raw) ?: ImportProblem(0, R.string.import_problem_date, listOf(field.label, raw))
             // Several choices in one cell, separated by commas or semicolons, each one of the choices.
             FieldType.Choices -> raw.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.let { parts ->
-                val found = parts.map { p -> field.choices.firstOrNull { it.equals(p, ignoreCase = true) } }
+                val found = parts.map { p -> field.choices.firstOrNull { field.isChoice(it, p) } }
                 val wrong = parts.zip(found).firstOrNull { it.second == null }?.first
                 if (wrong != null) ImportProblem(0, R.string.import_problem_choice, listOf(field.label, wrong)) else FieldInput.stored(field, found.filterNotNull())
             }
@@ -479,7 +479,7 @@ object ActivityImport {
         val partnersAt = at(columns.partners); val placeAt = at(columns.place); val membersAt = at(columns.members)
         val guestsAt = at(columns.guests); val seriesAt = at(columns.series); val titleAt = at(columns.title); val notesAt = at(columns.notes)
         val form = settings.form
-        val fieldAt = form.inUse.associateWith { f -> header.indexOfFirst { it.equals(f.label.trim(), ignoreCase = true) } }.filterValues { it >= 0 }
+        val fieldAt = form.inUse.associateWith { f -> header.indexOfFirst { f.isNamed(it) } }.filterValues { it >= 0 }
         val used = setOf(dateAt, kindAt, involvementAt, partnersAt, placeAt, membersAt, guestsAt, seriesAt, titleAt, notesAt) + fieldAt.values
         val unused = header.filterIndexed { i, h -> i !in used && h.isNotEmpty() }
         val missing = listOfNotNull(columns.date.firstOrNull().takeIf { dateAt < 0 }, columns.kind.firstOrNull().takeIf { kindAt < 0 })

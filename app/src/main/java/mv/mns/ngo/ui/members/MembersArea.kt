@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.members
 
+import mv.mns.ngo.ui.shownChoice
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -179,7 +180,7 @@ fun MembersArea(
     fun choicesFor(field: FormField): List<Pair<String, String>> = when (field.type) {
         FieldType.Country -> (answers?.map { it.second } ?: listNow.orEmpty().map { it.listValues })
             .mapNotNull { it[field.id] as? String }.distinct().map { it to mv.mns.ngo.ui.Countries.name(it) }.sortedBy { it.second }
-        else -> (field.choices + field.choiceGroups.values.flatten()).distinct().map { it to it }
+        else -> (field.choices + field.choiceGroups.values.flatten()).distinct().map { it to field.shownChoice(it) }
     }
     // How activities are shown in lists (Set up activities), for the member's activities.
     var activitySettings by remember { mutableStateOf(mv.mns.ngo.data.ActivitySettings()) }

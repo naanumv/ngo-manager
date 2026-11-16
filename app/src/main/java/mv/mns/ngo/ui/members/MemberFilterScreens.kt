@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.members
 
+import mv.mns.ngo.ui.shownChoice
+import mv.mns.ngo.ui.shown
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,19 +59,19 @@ private fun whoName(who: String) = stringResource(
 /** One condition in words, for example "Island: Hithadhoo or Maradhoo". */
 @Composable
 internal fun conditionText(field: FormField, c: Condition): String {
-    if (c.presence == Condition.FILLED) return stringResource(R.string.filter_is, field.label, stringResource(R.string.filter_has_answer))
-    if (c.presence == Condition.EMPTY) return stringResource(R.string.filter_is, field.label, stringResource(R.string.filter_no_answer))
+    if (c.presence == Condition.FILLED) return stringResource(R.string.filter_is, field.shown, stringResource(R.string.filter_has_answer))
+    if (c.presence == Condition.EMPTY) return stringResource(R.string.filter_is, field.shown, stringResource(R.string.filter_no_answer))
     val or = stringResource(R.string.filter_or)
     return when (field.type) {
-        FieldType.Choice, FieldType.Choices -> stringResource(R.string.filter_is, field.label, c.values.joinToString(" $or "))
-        FieldType.Country -> stringResource(R.string.filter_is, field.label, c.values.joinToString(" $or ") { Countries.name(it) })
-        FieldType.YesNo -> stringResource(R.string.filter_is, field.label, stringResource(if (c.values.firstOrNull() == "yes") R.string.yes else R.string.no))
-        FieldType.Number -> stringResource(R.string.filter_is, field.label, rangeText(c.from, c.to))
+        FieldType.Choice, FieldType.Choices -> stringResource(R.string.filter_is, field.shown, c.values.joinToString(" $or ") { field.shownChoice(it) })
+        FieldType.Country -> stringResource(R.string.filter_is, field.shown, c.values.joinToString(" $or ") { Countries.name(it) })
+        FieldType.YesNo -> stringResource(R.string.filter_is, field.shown, stringResource(if (c.values.firstOrNull() == "yes") R.string.yes else R.string.no))
+        FieldType.Number -> stringResource(R.string.filter_is, field.shown, rangeText(c.from, c.to))
         FieldType.Date ->
-            if (c.age) stringResource(R.string.filter_age, field.label, rangeText(c.from, c.to))
-            else stringResource(R.string.filter_is, field.label, rangeText(c.from.takeIf { it.isNotEmpty() }?.let { Dates.shown(it) }.orEmpty(),
+            if (c.age) stringResource(R.string.filter_age, field.shown, rangeText(c.from, c.to))
+            else stringResource(R.string.filter_is, field.shown, rangeText(c.from.takeIf { it.isNotEmpty() }?.let { Dates.shown(it) }.orEmpty(),
                 c.to.takeIf { it.isNotEmpty() }?.let { Dates.shown(it) }.orEmpty()))
-        else -> stringResource(if (c.notContains) R.string.filter_not_contains else R.string.filter_contains, field.label, c.text)
+        else -> stringResource(if (c.notContains) R.string.filter_not_contains else R.string.filter_contains, field.shown, c.text)
     }
 }
 
@@ -132,11 +134,11 @@ fun MemberFilterPage(
                         val text = conditionText(field, c)
                         Text(text, style = MaterialTheme.typography.bodyLarge)
                         OutlinedButton(onClick = { editing = field }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            Text(stringResource(R.string.filter_change, field.label))
+                            Text(stringResource(R.string.filter_change, field.shown))
                         }
                         OutlinedButton(onClick = { filter = filter.copy(conditions = filter.conditions - c) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            Text(stringResource(R.string.filter_remove, field.label))
+                            Text(stringResource(R.string.filter_remove, field.shown))
                         }
                     }
                 } }
@@ -147,7 +149,7 @@ fun MemberFilterPage(
             Section {
                 DropDownChoice(
                     label = stringResource(R.string.filter_add),
-                    options = open.map { it.id to it.label },
+                    options = open.map { it.id to it.shown },
                     selected = null
                 ) { id -> editing = form.field(id) }
             }
@@ -177,7 +179,7 @@ private fun ConditionPage(field: FormField, start: Condition?, choices: List<Pai
     var missing by remember { mutableStateOf(false) }
     // By its answer, or simply whether there is one (for example: members with no email).
     var presence by rememberSaveable { mutableStateOf(start?.presence.orEmpty()) }
-    Page(top = { Heading(field.label) }) {
+    Page(top = { Heading(field.shown) }) {
         Section {
             DropDownChoice(
                 stringResource(R.string.filter_show_whose),

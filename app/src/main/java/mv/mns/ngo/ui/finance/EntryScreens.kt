@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.finance
 
+import mv.mns.ngo.ui.shown
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -310,7 +311,7 @@ internal fun EntryPage(
         add(ClassicRow.Line("sentence", entrySentence(e, s, withStatus = false)))
         // Answers to the organisation's own questions, retired ones included, each on its own line.
         s.questions.fields.forEach { field ->
-            mv.mns.ngo.ui.members.shownValue(field, e.values[field.id])?.let { add(ClassicRow.Line("q-${field.id}", "${field.label}: $it")) }
+            mv.mns.ngo.ui.members.shownValue(field, e.values[field.id])?.let { add(ClassicRow.Line("q-${field.id}", "${field.shown}: $it")) }
         }
         val needed = s.ruleFor(e.type).needed.coerceAtLeast(1)
         add(ClassicRow.Line("status", when (e.status) {

@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.members
 
+import mv.mns.ngo.ui.shownChoice
+import mv.mns.ngo.ui.shown
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,7 +81,7 @@ fun SetAnswerScreen(
             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp)
         )
         Section {
-            DropDownChoice(stringResource(R.string.set_answer_question), fields.map { it.id to it.label }, fieldId, enabled = !busy) {
+            DropDownChoice(stringResource(R.string.set_answer_question), fields.map { it.id to it.shown }, fieldId, enabled = !busy) {
                 fieldId = it; value = ""
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -107,9 +109,9 @@ fun SetAnswerScreen(
 /** The answer, asked by the question's kind: a choice from its list, yes or no, a date, or typed. */
 @Composable
 private fun AnswerInput(field: FormField, value: String, enabled: Boolean, onChange: (String) -> Unit) {
-    val label = stringResource(R.string.set_answer_value, field.label)
+    val label = stringResource(R.string.set_answer_value, field.shown)
     when (field.type) {
-        FieldType.Choice -> DropDownChoice(label, (field.choices + field.choiceGroups.values.flatten()).distinct().map { it to it },
+        FieldType.Choice -> DropDownChoice(label, (field.choices + field.choiceGroups.values.flatten()).distinct().map { it to field.shownChoice(it) },
             value.ifEmpty { null }, enabled = enabled, onSelect = onChange)
         FieldType.YesNo -> DropDownChoice(label, listOf("yes" to stringResource(R.string.yes), "no" to stringResource(R.string.no)),
             value.ifEmpty { null }, enabled = enabled, onSelect = onChange)
@@ -117,7 +119,7 @@ private fun AnswerInput(field: FormField, value: String, enabled: Boolean, onCha
         FieldType.Date -> DateChoice(label, value.ifEmpty { null }, enabled = enabled) { onChange(it.orEmpty()) }
         FieldType.Time -> mv.mns.ngo.ui.TimeChoice(label, value.ifEmpty { null }, enabled = enabled) { onChange(it.orEmpty()) }
         // Several choices: setting one choice for many members at once.
-        FieldType.Choices -> DropDownChoice(label, field.choices.map { it to it }, value.ifEmpty { null }, enabled = enabled, onSelect = onChange)
+        FieldType.Choices -> DropDownChoice(label, field.choices.map { it to field.shownChoice(it) }, value.ifEmpty { null }, enabled = enabled, onSelect = onChange)
         else -> Column(Modifier.padding(16.dp)) {
             TextInput(value, onChange, label, kind = if (field.type == FieldType.Number) InputKind.Number else InputKind.Words, enabled = enabled)
         }

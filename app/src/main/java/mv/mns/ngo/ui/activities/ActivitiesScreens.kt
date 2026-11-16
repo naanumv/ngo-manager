@@ -1,5 +1,7 @@
 package mv.mns.ngo.ui.activities
 
+import mv.mns.ngo.ui.shownChoice
+import mv.mns.ngo.ui.shown
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -82,16 +84,14 @@ sealed interface ActivitiesList {
 
 /** A kind of activity in words: the ready-made ones in the person's language, the organisation's own as written. */
 @Composable
-fun kindName(kind: String): String = when (kind) {
-    "@meeting" -> stringResource(R.string.kind_meeting)
-    "@workshop" -> stringResource(R.string.kind_workshop)
-    "@training" -> stringResource(R.string.kind_training)
-    "@awareness" -> stringResource(R.string.kind_awareness)
-    "@event" -> stringResource(R.string.kind_event)
-    "@visit" -> stringResource(R.string.kind_visit)
-    "@other" -> stringResource(R.string.kind_other)
-    else -> kind
-}
+fun kindName(kind: String): String = READY_KINDS[kind]?.let { stringResource(it) } ?: kind
+
+/** The ready-made kinds of activity and their words (also read back by the import in every language). */
+internal val READY_KINDS = mapOf(
+    "@meeting" to R.string.kind_meeting, "@workshop" to R.string.kind_workshop, "@training" to R.string.kind_training,
+    "@awareness" to R.string.kind_awareness, "@event" to R.string.kind_event, "@visit" to R.string.kind_visit,
+    "@other" to R.string.kind_other
+)
 
 @Composable
 internal fun involvementName(involvement: String): String = stringResource(
@@ -119,7 +119,7 @@ internal fun summaryLines(a: Activity, settings: ActivitySettings): Pair<String,
             ActivitySettings.PART_PLACE -> a.place.takeIf { it.isNotBlank() }?.let { stringResource(R.string.report_in, it) }
             ActivitySettings.PART_PEOPLE -> (a.members.size + a.guests.size).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.activity_people, it, it) }
             ActivitySettings.PART_SERIES -> a.series.takeIf { it.isNotBlank() }?.let { stringResource(R.string.activity_series_part, it) }
-            else -> settings.form.field(part)?.let { field -> shownValue(field, a.values[field.id])?.let { "${field.label}: $it" } }
+            else -> settings.form.field(part)?.let { field -> shownValue(field, a.values[field.id])?.let { "${field.shown}: $it" } }
         }
     }.ifEmpty { listOf(kindName(a.kind)) }
     return parts.first() to parts.drop(1).joinToString(", ")
@@ -136,7 +136,7 @@ internal fun listPartName(part: String, settings: ActivitySettings): String = wh
     ActivitySettings.PART_PLACE -> stringResource(R.string.activity_place)
     ActivitySettings.PART_PEOPLE -> stringResource(R.string.activity_people_count)
     ActivitySettings.PART_SERIES -> stringResource(R.string.activity_series)
-    else -> settings.form.field(part)?.label.orEmpty()
+    else -> settings.form.field(part)?.shown.orEmpty()
 }
 
 private const val ALL_YEARS = "all"
@@ -417,9 +417,9 @@ fun ActivityEditScreen(
     }
 
     pickingField?.let { id -> form.field(id) }?.let { field ->
-        val options = if (field.type == FieldType.Country) Countries.all() else form.options(field, answers).map { it to it }
+        val options = if (field.type == FieldType.Country) Countries.all() else form.options(field, answers).map { it to field.shownChoice(it) }
         BackHandler { pickedField = field.id; pickingField = null }
-        ChoicePage(field.label, options, answers[field.id] as? String, if (field.required) null else stringResource(R.string.field_not_chosen),
+        ChoicePage(field.shown, options, answers[field.id] as? String, if (field.required) null else stringResource(R.string.field_not_chosen),
             onPick = { answer(field, it.ifEmpty { null }); pickedField = field.id; pickingField = null },
             onCancel = { pickedField = field.id; pickingField = null })
         return

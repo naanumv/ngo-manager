@@ -60,8 +60,38 @@ data class FormField(
      * How a choice question is answered: [SHOW_AUTO] (round buttons for a few choices, a page with
      * a search box for many), [SHOW_DROPDOWN] or [SHOW_PAGE], as the organisation prefers.
      */
-    val showAs: String = SHOW_AUTO
+    val showAs: String = SHOW_AUTO,
+    /**
+     * The question in the app's other languages (language tag -> words), so each person reads it in
+     * the language they chose. [label] is the organisation's own words, shown where a language has
+     * none. Any language added to the app (Languages.supported) can be given words without a change here.
+     */
+    val words: Map<String, String> = emptyMap(),
+    /**
+     * Each choice in other languages: the choice as stored -> (language tag -> words). Answers stay
+     * stored once, in the choice's own words, so changing a translation never changes an answer.
+     */
+    val choiceWords: Map<String, Map<String, String>> = emptyMap()
 ) {
+
+    /** The question in [language], or the organisation's own words when it has none in that language. */
+    fun labelIn(language: String): String = words[language]?.trim()?.takeIf { it.isNotEmpty() } ?: label
+
+    /** A stored choice in [language], or as stored when it has no words in that language. */
+    fun choiceIn(choice: String, language: String): String =
+        choiceWords[choice]?.get(language)?.trim()?.takeIf { it.isNotEmpty() } ?: choice
+
+    /** Whether a column heading names this question, in its own words or any language's (imports). */
+    fun isNamed(heading: String): Boolean {
+        val wanted = heading.trim()
+        return (listOf(label) + words.values).any { it.trim().isNotEmpty() && it.trim().equals(wanted, ignoreCase = true) }
+    }
+
+    /** Whether [typed] (an import's cell) is the stored [choice], in its own words or any language's. */
+    fun isChoice(choice: String, typed: String): Boolean {
+        val wanted = typed.trim()
+        return (listOf(choice) + choiceWords[choice]?.values.orEmpty()).any { it.trim().isNotEmpty() && it.trim().equals(wanted, ignoreCase = true) }
+    }
 
     /** Only these kinds of answer can be unique; choices and yes/no are shared by many members by nature. */
     val canBeUnique: Boolean get() = type in UNIQUE_TYPES
@@ -361,6 +391,39 @@ object FieldInput {
  * How form fields are kept in the database, the same for every form (members, activities...), so
  * each form gets every kind of answer, condition and dependent choice the field builder offers.
  */
+/**
+ * A question's choices in another language, typed as one line per choice in the same order as the
+ * choices (the way the choices themselves are typed). A blank line leaves that choice in its own words.
+ */
+object ChoiceWords {
+    sealed interface Read {
+        /** Choice -> its words in the language; choices left blank are not in it. */
+        data class Words(val words: Map<String, String>) : Read
+        /** The lines don't match the choices one for one, so none are taken (a missed line would shift them all). */
+        data class WrongCount(val lines: Int, val choices: Int) : Read
+    }
+
+    fun read(text: String, choices: List<String>): Read {
+        val lines = text.split('\n').map { it.trim() }.toMutableList()
+        // An empty line left at the end (Enter after the last line) is not a choice of its own.
+        while (lines.size > choices.size && lines.lastOrNull()?.isEmpty() == true) lines.removeAt(lines.lastIndex)
+        if (lines.all { it.isEmpty() }) return Read.Words(emptyMap())
+        if (lines.size != choices.size) return Read.WrongCount(lines.size, choices.size)
+        return Read.Words(choices.zip(lines).filter { it.second.isNotEmpty() }.toMap())
+    }
+
+    /** What [field] already has in [language], one line per choice, ready to change; empty when it has none. */
+    fun text(field: FormField, language: String): String {
+        val lines = field.choices.map { field.choiceWords[it]?.get(language).orEmpty() }
+        return if (lines.all { it.isBlank() }) "" else lines.joinToString("\n")
+    }
+
+    /** Words per language (language -> choice -> words) turned into the field's shape (choice -> language -> words). */
+    fun byChoice(byLanguage: Map<String, Map<String, String>>): Map<String, Map<String, String>> =
+        byLanguage.flatMap { (language, words) -> words.map { (choice, w) -> Triple(choice, language, w) } }
+            .groupBy({ it.first }, { it.second to it.third }).mapValues { it.value.toMap() }
+}
+
 object FormFields {
     fun toStored(fields: List<FormField>): List<Map<String, Any?>> = fields.map { field ->
         mapOf(
@@ -373,7 +436,11 @@ object FormFields {
             "linkText" to field.linkText,
             "showAs" to field.showAs,
             // A list, not a map, so the groups keep the order the admin entered.
-            "choiceGroups" to field.choiceGroups.map { (group, choices) -> mapOf("group" to group, "choices" to choices) }
+            "choiceGroups" to field.choiceGroups.map { (group, choices) -> mapOf("group" to group, "choices" to choices) },
+            // Language tags are safe map keys; choices are not (they may hold dots), so choices go in a list.
+            "words" to field.words.filterValues { it.isNotBlank() },
+            "choiceWords" to field.choiceWords.mapValues { it.value.filterValues { w -> w.isNotBlank() } }.filterValues { it.isNotEmpty() }
+                .map { (choice, words) -> mapOf("choice" to choice, "words" to words) }
         )
     }
 
@@ -394,9 +461,16 @@ object FormFields {
             showAs = it["showAs"] as? String ?: FormField.SHOW_AUTO,
             choiceGroups = (it["choiceGroups"] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
                 .mapNotNull { g -> (g["group"] as? String)?.let { name -> name to (g["choices"] as? List<*>).orEmpty().filterIsInstance<String>() } }
-                .toMap(LinkedHashMap())
+                .toMap(LinkedHashMap()),
+            words = wordsOf(it["words"]),
+            choiceWords = (it["choiceWords"] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
+                .mapNotNull { c -> (c["choice"] as? String)?.let { choice -> choice to wordsOf(c["words"]) } }
+                .filter { (_, words) -> words.isNotEmpty() }.toMap()
         )
     }
+
+    private fun wordsOf(stored: Any?): Map<String, String> = (stored as? Map<*, *>).orEmpty()
+        .mapNotNull { (k, v) -> if (k is String && v is String && v.isNotBlank()) k to v else null }.toMap()
 }
 
 /**

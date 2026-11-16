@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.members
 
+import mv.mns.ngo.ui.shown
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,9 +53,9 @@ fun changeSummary(form: MemberForm, beforeName: String, before: Map<String, Any>
         val new = shownValue(field, value)
         val old = shownValue(field, before[id])
         when {
-            new == null -> stringResource(R.string.change_removed, field.label, old.orEmpty())
-            old == null -> stringResource(R.string.import_change_added, field.label, new)
-            else -> stringResource(R.string.import_change_replaced, field.label, old, new)
+            new == null -> stringResource(R.string.change_removed, field.shown, old.orEmpty())
+            old == null -> stringResource(R.string.import_change_added, field.shown, new)
+            else -> stringResource(R.string.import_change_replaced, field.shown, old, new)
         }
     }.filter { it.isNotEmpty() }.joinToString("; ")
 
@@ -226,5 +227,5 @@ private const val ANSWERED_SHOWN = 5
 @Composable
 private fun changedNames(form: MemberForm, changes: Map<String, Any>): String {
     val name = stringResource(R.string.member_name)
-    return changes.keys.mapNotNull { id -> if (id == ChangeRequest.NAME) name else form.field(id)?.label }.joinToString(", ")
+    return changes.keys.mapNotNull { id -> if (id == ChangeRequest.NAME) name else form.field(id)?.shown }.joinToString(", ")
 }

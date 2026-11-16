@@ -340,10 +340,10 @@ object FinanceImport {
         val approvedByAt = column(APPROVED_BY)
         val signedByAt = column(SIGNED_BY)
         val other = column(OTHER_ACCOUNT)
-        val asked = MemberImport.byDependency(questions).map { it to column(listOf(it.label.trim().lowercase(Locale.ROOT))) }.filter { it.second >= 0 }
+        val asked = MemberImport.byDependency(questions).map { q -> q to header.indexOfFirst { q.isNamed(it) } }.filter { it.second >= 0 }
         // Columns read by nothing: listed, so the person matches them (never guessed) or leaves them out.
         val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + BUDGET_LINE + ENTRY + LABEL + MADE_BY + APPROVED_BY + SIGNED_BY +
-            NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.map { it.label.trim().lowercase(Locale.ROOT) }
+            NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.flatMap { (listOf(it.label) + it.words.values).map { w -> w.trim().lowercase(Locale.ROOT) } }
         val unknownColumns = table.getOrNull(start).orEmpty().map { it.trim() }
             .filter { it.isNotEmpty() && it.lowercase(Locale.ROOT) !in known && columns[it.lowercase(Locale.ROOT)] == null }
         val missing = listOfNotNull("Date".takeIf { date < 0 }, "Cash in / Cash out".takeIf { money < 0 && spent < 0 })
