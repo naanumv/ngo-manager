@@ -1676,6 +1676,9 @@ Branding is kept as organisation data, so both use the same code.
        - Partner names differing only in capitals, spaces, punctuation, "&" or "the" (PartnerNames.key; Thaana's vowel
          marks kept) are offered from the activities list: one name chosen for all (every activity changed, one history
          line) or kept apart (remembered in settings/activityNames partnersApart).
+       PLANNED next build (owner, 2026-11-16): the same-name warning (adding a member, and the import) shows the
+       member already in the register with their other details (member number, island, joined), so it can be decided
+       on the spot whether it is the same person.
        NOT in this build, said to the owner: a phone notification for new notices (the bot's server needs the event);
        translating the organisation's own activity kinds and money categories (next).
        Tests: PeopleReachedTest, PartnerNamesTest, NoticeRespondingTest, PushTest, ActivityExportTest, ImportTest, rules.
