@@ -437,6 +437,13 @@ object ActivityImport {
 
     private fun split(cell: String): List<String> = cell.split(';', ',').map { it.trim() }.filter { it.isNotEmpty() }
 
+    /**
+     * Partners in a cell, separated by ";" only: an organisation's name may hold commas ("Ministry of Health, Family and
+     * Welfare", owner, 2026-11-16: cut at its commas it became three partners, "Ministry of Health", "Family", "and
+     * Welfare."). People's names hold none, so members and guests may still be separated by commas too.
+     */
+    internal fun partners(cell: String): List<String> = cell.split(';').map { it.trim().trimEnd('.').trim() }.filter { it.isNotEmpty() }
+
     fun check(
         settings: ActivitySettings,
         table: List<List<String>>,
@@ -515,7 +522,7 @@ object ActivityImport {
             if (rowProblems.isNotEmpty()) { problems += rowProblems; return@forEachIndexed }
             ready += ActivityRow(line, Activity(
                 id = "", date = date!!, kind = kind!!, involvement = involvement!!, title = cell(titleAt),
-                partners = split(cell(partnersAt)), place = cell(placeAt), members = people.distinctBy { it.id },
+                partners = partners(cell(partnersAt)), place = cell(placeAt), members = people.distinctBy { it.id },
                 guests = split(cell(guestsAt)), series = cell(seriesAt), notes = cell(notesAt), values = answers
             ))
         }

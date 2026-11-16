@@ -1601,6 +1601,9 @@ Branding is kept as organisation data, so both use the same code.
        - A contact's page (Finance, Contacts, a name): the same money section first, then "Their details" to correct.
        - Totals: money out to them is "paid", money in and refunds from them "received"; each currency apart
          (FinanceMath.personTotals). A side with nothing is not said (no "0.00").
+     FIXED 2026-11-16: the activity import cut partners at every comma, so "Ministry of Health, Family, and Welfare."
+       became three partners. Partners are now separated by ";" only (as the import's help always said); members and
+       guests still by ";" or ",". Activities imported before keep the cut partners until imported again.
      BUILT 2026-11-15 (owner: someone paid may join later, and a member may leave and still be paid): one person stays
        one contact, linked to their record (ContactMembers). The contacts list says "member" or "former member", and
        "N contacts have the same name as a member: check them" shows only those; a contact's page asks "Same name as

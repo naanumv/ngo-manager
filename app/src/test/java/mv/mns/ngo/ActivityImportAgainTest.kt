@@ -63,6 +63,12 @@ class ActivityImportAgainTest {
     }
 
     @Test
+    fun aPartnersNameWithCommas_staysOnePartner_severalAreSeparatedBySemicolons() {
+        assertEquals(listOf("Ministry of Health, Family and Welfare"), ActivityImport.partners("Ministry of Health, Family and Welfare."))
+        assertEquals(listOf("UNDP", "Ministry of Health, Family and Welfare"), ActivityImport.partners(" UNDP ; Ministry of Health, Family and Welfare"))
+    }
+
+    @Test
     fun rowNumbersAreSaidInRuns() {
         assertEquals("2 to 62, 64, 70 to 71", shownLines(listOf(70, 2) + (3..62) + listOf(64, 71)) { a, b -> "$a to $b" })
     }
