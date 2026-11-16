@@ -134,10 +134,11 @@ class ActivitiesTest {
         // The list opens on this year; the test's activities are from 2026, so the filter is set to all years.
         compose.tapRow("Filter:")
         compose.chooseFromRow("Year", "All years")
-        assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Showing 2 of 2 activities"))
+        // On the filter page the number found is its status line, at the top.
+        compose.onNodeWithText("Showing 2 of 2 activities").assertExists()
         // A condition narrows it, and the number shown says so before going back.
         compose.chooseFromRow("Kind of activity", "Meeting")
-        assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Showing 1 of 2 activities"))
+        compose.onNodeWithText("Showing 1 of 2 activities").assertExists()
         compose.tapRow("Show 1 activity")
         assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Filter: Meeting"))
         assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Showing 1 of 2 activities"))
