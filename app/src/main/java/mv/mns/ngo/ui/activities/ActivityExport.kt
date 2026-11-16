@@ -19,7 +19,6 @@ import mv.mns.ngo.data.ActivityImport
 import mv.mns.ngo.data.ActivitySettings
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
-import mv.mns.ngo.ui.Heading
 import mv.mns.ngo.ui.spoken
 
 /** How an export leaves the app. */
