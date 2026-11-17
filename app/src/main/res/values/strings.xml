@@ -117,7 +117,6 @@
     <string name="status_paused">Paused</string>
     <string name="first_owner_is">First owner: %1$s</string>
     <string name="pause">Pause</string>
-    <string name="resume">Resume</string>
     <string name="pause_named">Pause %1$s</string>
     <string name="resume_named">Resume %1$s</string>
     <string name="pause_confirm_title">Pause %1$s?</string>
@@ -2007,7 +2006,6 @@
     <string name="feature_meetings_description">Each group\'s meetings: agenda, who was there, decisions and minutes.</string>
     <string name="feature_finance">Finance</string>
     <string name="feature_finance_description">Accounts and balances, money in and out, approvals, and reports.</string>
-    <string name="platform_features_line">Features: %1$s. %2$sChange</string>
     <string name="platform_asked_for">Asked for: %1$s. </string>
     <string name="platform_no_features">none yet</string>
     <string name="platform_features_intro">Tick the features this organisation uses. People with access, history and its own settings are always there. A feature taken away hides it for everyone there; nothing recorded is deleted.</string>
@@ -3767,5 +3765,25 @@
     <plurals name="partner_names_offer">
         <item quantity="one">Partner names written differently: %d to check</item>
         <item quantity="other">Partner names written differently: %d to check</item>
+    </plurals>
+    <string name="platform_register_intro">Give the organisation\'s name and the email of the person who will run it. They become its owner and can give others access.</string>
+    <string name="platform_requests_page">Requests to register</string>
+    <string name="platform_register_detail">A new organisation, with its first owner.</string>
+    <string name="platform_sign_in_detail_on">Unknown accounts are refused.</string>
+    <string name="platform_sign_in_detail_off">Any account can sign in; unknown ones see nothing.</string>
+    <string name="platform_admins_detail">Who else can run the platform.</string>
+    <string name="platform_history_detail">Everything done here, who and when.</string>
+    <string name="platform_orgs_asked">Asked for more features.</string>
+    <string name="platform_org_features_heading">Features</string>
+    <string name="platform_org_features_change">Change the features</string>
+    <string name="platform_org_open_heading">Open or paused</string>
+    <string name="platform_back_orgs">Back to the organisations</string>
+    <plurals name="platform_requests_waiting">
+        <item quantity="one">%d request to register is waiting</item>
+        <item quantity="other">%d requests to register are waiting</item>
+    </plurals>
+    <plurals name="platform_orgs_count">
+        <item quantity="one">%1$d organisation, %2$d active</item>
+        <item quantity="other">%1$d organisations, %2$d active</item>
     </plurals>
 </resources>

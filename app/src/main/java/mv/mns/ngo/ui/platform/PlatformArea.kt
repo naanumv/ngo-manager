@@ -36,6 +36,8 @@ fun PlatformArea(
     requestsSource: OrgRequestsSource = OrgRequestsSource()
 ) {
     var organisations by remember { mutableStateOf<PlatformList>(PlatformList.Loading) }
+    // The platform page keeps which of its pages was open while another page (features, admins, history) is shown.
+    val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var busy by remember { mutableStateOf(false) }
     // Each result is shown next to what it is about: registering, or the list of organisations.
     var registerNotice by remember { mutableStateOf<Notice?>(null) }
@@ -120,14 +122,13 @@ fun PlatformArea(
     var featuresOf by remember { mutableStateOf<String?>(null) }
     val featuresOrg = (organisations as? PlatformList.Loaded)?.list?.firstOrNull { it.id == featuresOf }
     if (featuresOrg != null) {
-        BackHandler(enabled = !busy) { featuresOf = null }
+        BackHandler(enabled = !busy) { featuresOf = null; backFrom = FEATURES }
         OrganisationFeaturesScreen(featuresOrg, busy, listNotice,
             onSave = { features -> run(R.string.platform_features_saved, { listNotice = it }, { source.setFeatures(featuresOrg, features, actor) }) },
-            onBack = { featuresOf = null; listNotice = null })
+            onBack = { featuresOf = null; listNotice = null; backFrom = FEATURES })
         return
     }
-    BackHandler(onBack = onBack)
-    PlatformScreen(
+    pages.SaveableStateProvider("platform") { PlatformScreen(
         organisations = organisations,
         busy = busy,
         registerNotice = registerNotice,
@@ -157,8 +158,9 @@ fun PlatformArea(
                 refusing = on
             }
         }
-    )
+    ) }
 }
 
 internal const val ADMINS = "admins"
 internal const val HISTORY = "history"
+internal const val FEATURES = "features"

@@ -22,6 +22,7 @@ import mv.mns.ngo.ui.platform.PlatformList
 import mv.mns.ngo.ui.platform.PlatformScreen
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,18 +60,25 @@ class PlatformScreenTest {
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
     // The problem is shown under the field and read out when it appears.
     private fun error(text: String) = compose.onNodeWithText(text)
+    // The platform's home and lists are classic lists: their rows are tapped by what they say.
+    private fun openRegister() { show(); compose.tapRow("Register an organisation") }
 
     @Test
-    fun headingsLetTalkBackJumpBetweenParts() {
+    fun homeHasOneLinePerTool_eachOpeningItsOwnPage() {
         show()
         compose.onNode(hasText("Platform") and isHeading).assertExists()
+        val rows = compose.classicRows()
+        assertTrue(rows.toString(), rows.any { it.startsWith("Registered organisations") && it.contains("2 organisations, 1 active") })
+        assertTrue(rows.toString(), rows.any { it.startsWith("Register an organisation") })
+        assertTrue(rows.toString(), rows.any { it.startsWith("Platform admins") })
+        assertTrue(rows.toString(), rows.any { it.startsWith("Platform history") })
+        compose.tapRow("Register an organisation")
         compose.onNode(hasText("Register an organisation") and isHeading).assertExists()
-        compose.onNode(hasText("Registered organisations") and isHeading).assertExists()
     }
 
     @Test
     fun emptyFormExplainsAndSendsNothing() {
-        show()
+        openRegister()
         tap("Register")
         error("Please enter the organisation's name.").assertExists()
         assertEquals("Please enter the organisation's name.", compose.field("Organisation name").forScreenReaders().error)
@@ -79,7 +87,7 @@ class PlatformScreenTest {
 
     @Test
     fun aNameAlreadyRegisteredIsRefused() {
-        show()
+        openRegister()
         compose.type("Organisation name", " bvism ")
         compose.type("First owner's email", "someone@bvism.mv")
         tap("Register")
@@ -89,7 +97,7 @@ class PlatformScreenTest {
 
     @Test
     fun aBadOwnerEmailIsExplained() {
-        show()
+        openRegister()
         compose.type("Organisation name", "Reading Club")
         compose.type("First owner's email", "not an email")
         tap("Register")
@@ -99,7 +107,7 @@ class PlatformScreenTest {
 
     @Test
     fun aValidFormRegisters() {
-        show()
+        openRegister()
         compose.type("Organisation name", "Reading Club")
         compose.type("First owner's email", "Head@Club.mv")
         tap("Register")
@@ -108,7 +116,7 @@ class PlatformScreenTest {
 
     @Test
     fun fieldsAreNamedForScreenReaders_andTheHelpIsReadOnce() {
-        show()
+        openRegister()
         assertEquals("Organisation name", compose.field("Organisation name").forScreenReaders().hintText.toString())
         // The help is part of the field's name, so every screen reader hears it once, with the field.
         assertEquals("First owner's email. This person becomes the owner and can give others access.",
@@ -122,35 +130,36 @@ class PlatformScreenTest {
     }
 
     @Test
-    fun pausingAsksFirst_resumingDoesNot() {
+    fun eachOrganisationHasItsPage_pausingAsksFirst_resumingDoesNot() {
         show()
-        compose.onNodeWithContentDescription("Pause BVISM").performScrollTo().performClick()
+        compose.tapRow("Registered organisations")
+        val rows = compose.classicRows()
+        // Active ones first, each with whether it is open and who owns it.
+        assertTrue(rows.toString(), rows.indexOfFirst { it.startsWith("BVISM") } < rows.indexOfFirst { it.startsWith("Old Group") })
+        assertTrue(rows.toString(), rows.any { it.startsWith("BVISM") && it.contains("Active") && it.contains("head@bvism.mv") })
+        compose.tapRow("BVISM")
+        compose.tapRow("Pause BVISM")
         assertEquals(emptyList<String>(), calls)
         compose.onNodeWithText("Pause BVISM?").assertExists()
-        // The dialog's own button (the row's button is also labelled "Pause").
         compose.onAllNodesWithText("Pause").filterToOne(hasAnyAncestor(isDialog())).performClick()
-        compose.onNodeWithContentDescription("Resume Old Group").performScrollTo().performClick()
+        compose.tapRow("Back to the organisations")
+        compose.tapRow("Old Group")
+        compose.tapRow("Resume Old Group")
         assertEquals(listOf("pause:org_bvism", "resume:org_old"), calls)
-    }
-
-    @Test
-    fun eachOrganisationShowsItsStatusAndOwner() {
-        show()
-        compose.onNode(hasContentDescription("BVISM. Active. First owner: head@bvism.mv")).assertExists()
-        compose.onNode(hasContentDescription("Old Group. Paused")).assertExists()
     }
 
     @Test
     fun loadingProblemOffersToTryAgain() {
         show(list = PlatformList.Problem(R.string.error_no_internet))
-        tap("Check again")
+        compose.tapRow("Registered organisations")
+        compose.tapRow("Check again")
         assertEquals(listOf("reload"), calls)
     }
 
     @Test
     fun backReturnsToYourOrganisations() {
         show()
-        tap("Back to your organisations")
+        compose.tapRow("Back to your organisations")
         assertEquals(listOf("back"), calls)
     }
 }

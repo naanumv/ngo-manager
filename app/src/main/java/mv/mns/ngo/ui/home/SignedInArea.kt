@@ -441,19 +441,23 @@ private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m
 private fun canSeeMembers(m: Membership) =
     m.can(Permission.ListPeople.id) || m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
 
-/** The tools this person may use, in the order they appear on Home. */
+/**
+ * The tools this person may use, in the order they appear on Home (owner, 2026-11-17): what members open most first
+ * (the notice board), then the daily work, then the organisation's papers, and the administration last. Someone who
+ * arranged Home keeps their own order (Settings, Arrange Home).
+ */
 private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = buildList {
+    if (m.has(mv.mns.ngo.data.Feature.Notices)) add(HomeTool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail) { open(TOOL_NOTICES) })
     if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
     if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
     if (canSeeFinance(m)) add(HomeTool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail) { open(TOOL_FINANCE) })
     if (m.can(Permission.ViewReports.id)) add(HomeTool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail) { open(TOOL_REPORTS) })
-    if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
+    if (m.has(mv.mns.ngo.data.Feature.Policies)) add(HomeTool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail) { open(TOOL_POLICIES) })
     // Everyone sees the organisation's committees and teams, who is in them, and what they share.
     add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
-    if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
-    if (m.has(mv.mns.ngo.data.Feature.Notices)) add(HomeTool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail) { open(TOOL_NOTICES) })
-    if (m.has(mv.mns.ngo.data.Feature.Policies)) add(HomeTool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail) { open(TOOL_POLICIES) })
     if (m.has(mv.mns.ngo.data.Feature.Notes)) add(HomeTool(TOOL_NOTES, R.string.notes_heading, R.string.notes_entry_detail) { open(TOOL_NOTES) })
+    if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
+    if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
 }
 
 /** Home opens [orgId] next time it starts (a tapped notification about that organisation). */

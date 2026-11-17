@@ -116,7 +116,6 @@
     <string name="status_paused">ހުއްޓާލެވިފައި</string>
     <string name="first_owner_is">ފުރަތަމަ ވެރިފަރާތް: %1$s</string>
     <string name="pause">ހުއްޓާލާ</string>
-    <string name="resume">އަލުން ފަށާ</string>
     <string name="pause_named">%1$s ހުއްޓާލާ</string>
     <string name="resume_named">%1$s އަލުން ފަށާ</string>
     <string name="pause_confirm_title">%1$s ހުއްޓާލަންތަ؟</string>
@@ -2006,7 +2005,6 @@
     <string name="feature_meetings_description">ކޮންމެ ގްރޫޕެއްގެ ބައްދަލުވުންތައް: އެޖެންޑާ، ހާޒިރުވި ބޭފުޅުން، ނިންމުންތަކާއި ޔައުމިއްޔާ.</string>
     <string name="feature_finance">ފައިސާގެ ހިސާބު</string>
     <string name="feature_finance_description">އެކައުންޓްތަކާއި ބެލެންސް، ލިބޭ ފައިސާއާއި ހޭދަކުރާ ފައިސާ، ތަސްދީޤުތަކާއި ރިޕޯޓްތައް.</string>
-    <string name="platform_features_line">ފީޗަރުތައް: %1$s. %2$sބަދަލުކުރައްވާ</string>
     <string name="platform_asked_for">އެދިފައިވަނީ: %1$s. </string>
     <string name="platform_no_features">އަދި އެއްވެސް ނެތް</string>
     <string name="platform_features_intro">މި ޖަމްޢިއްޔާ ބޭނުންކުރާ ފީޗަރުތައް ޓިކް ކުރައްވާ. އެކްސެސް ލިބިފައިވާ މީހުން، ތާރީޚު އަދި އަމިއްލަ ސެޓިންގްސް އަބަދުވެސް ހުންނާނެ. ފީޗަރެއް ނަގައިފިނަމަ އެތަނުގައި ހުރިހާ މީހުންނަށް ފޮރުވިގެންދާނެ؛ ރެކޯޑު ކުރެވިފައިވާ އެއްވެސް އެއްޗެއް ނުފޮހެވޭނެ.</string>
@@ -3766,5 +3764,25 @@
     <plurals name="partner_names_offer">
         <item quantity="one">ތަފާތު ގޮތްގޮތަށް ލިޔެވިފައިވާ ބައިވެރި ފަރާތްތަކުގެ ނަން: %d ޗެކްކުރަން</item>
         <item quantity="other">ތަފާތު ގޮތްގޮތަށް ލިޔެވިފައިވާ ބައިވެރި ފަރާތްތަކުގެ ނަން: %d ޗެކްކުރަން</item>
+    </plurals>
+    <string name="platform_register_intro">ޖަމްޢިއްޔާގެ ނަމާއި، އެ ޖަމްޢިއްޔާ ހިންގާނެ މީހާގެ އީމެއިލް ލިޔުއްވާ. އެމީހަކު ވާނީ އޭގެ ވެރިފަރާތަށް، އަދި އެހެން މީހުންނަށް އެކްސެސް ދެވޭނެ.</string>
+    <string name="platform_requests_page">ރަޖިސްޓަރީ ކުރުމަށް އެދުންތައް</string>
+    <string name="platform_register_detail">އާ ޖަމްޢިއްޔާއެއް، އޭގެ ފުރަތަމަ ވެރިފަރާތާއެކު.</string>
+    <string name="platform_sign_in_detail_on">ނޭނގޭ އެކައުންޓުތައް ނުވަދެވޭނެ.</string>
+    <string name="platform_sign_in_detail_off">ކޮންމެ އެކައުންޓަކަށް ވަދެވޭނެ؛ ނޭނގޭ އެކައުންޓުތަކަށް އެއްވެސް އެއްޗެއް ނުފެންނާނެ.</string>
+    <string name="platform_admins_detail">ޕްލެޓްފޯމް ހިންގޭނެ އެހެން މީހުން.</string>
+    <string name="platform_history_detail">މިތާ ކުރެވުނު ހުރިހާ ކަމެއް، ކާކު ކުރިކަމާއި ކޮން އިރަކު.</string>
+    <string name="platform_orgs_asked">އިތުރު ފީޗަރުތަކަށް އެދިފައި.</string>
+    <string name="platform_org_features_heading">ފީޗަރުތައް</string>
+    <string name="platform_org_features_change">ފީޗަރުތައް ބަދަލުކުރޭ</string>
+    <string name="platform_org_open_heading">ހުޅުވިފައި ނުވަތަ ހުއްޓާލެވިފައި</string>
+    <string name="platform_back_orgs">ޖަމްޢިއްޔާތަކަށް އެނބުރި</string>
+    <plurals name="platform_requests_waiting">
+        <item quantity="one">ރަޖިސްޓަރީ ކުރުމަށް %d އެދުމެއް މަޑުކުރަނީ</item>
+        <item quantity="other">ރަޖިސްޓަރީ ކުރުމަށް %d އެދުމެއް މަޑުކުރަނީ</item>
+    </plurals>
+    <plurals name="platform_orgs_count">
+        <item quantity="one">%1$d ޖަމްޢިއްޔާ، %2$d ހިނގަމުންދޭ</item>
+        <item quantity="other">%1$d ޖަމްޢިއްޔާ، %2$d ހިނގަމުންދޭ</item>
     </plurals>
 </resources>
