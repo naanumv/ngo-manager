@@ -115,8 +115,24 @@ data class Group(
     /** How its meetings are approved: by [MOST] of its people, by [NO_APPROVAL], or by the holder of a place. */
     val approval: String = MOST,
     /** How its minutes are written; null: the default. */
-    val minutesTemplate: MinutesTemplate? = null
+    val minutesTemplate: MinutesTemplate? = null,
+    /**
+     * Who posts its notices ([NoticeAudience.CHAIRS], [NoticeAudience.EVERYONE_IN] or [NoticeAudience.PLACES], then
+     * [noticePosterPlaces]), and who its notices reach unless the one posting chooses otherwise ([NoticeAudience]).
+     */
+    val noticePosters: String = NoticeAudience.CHAIRS,
+    val noticePosterPlaces: List<String> = emptyList(),
+    val noticesSeenBy: String = NoticeAudience.GROUP
 ) {
+    /** Whether [me] holds one of [places] here: by a group position, or by an organisation position the group uses. */
+    fun holds(places: List<String>, me: AccessEntry): Boolean = !closed && (me.email in placeEmails(places) ||
+        (me.position != null && me.position in orgPositions && Places.fills(places, me.position, me.email)))
+
+    /** Whether [me] may post this group's notices (the database rules check the same). */
+    fun postsNotices(me: AccessEntry): Boolean = !closed &&
+        if (noticePosters == NoticeAudience.EVERYONE_IN) includes(me) else holds(NoticeAudience.posterPlaces(this), me)
+
+
     /** This group with [place] (a position gone from it, and any one holder of it) no longer chairing, taking minutes or approving. */
     fun withoutPlace(place: String): Group {
         fun kept(places: List<String>) = places.filter { Places.positionOf(it) != place }
@@ -323,6 +339,13 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
             "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain,
             "approval" to g.approval,
+            "noticePosters" to g.noticePosters, "noticePosterPlaces" to g.noticePosterPlaces, "noticesSeenBy" to g.noticesSeenBy,
+            // Kept flat for the database rules: who posts its notices (as for chairs below), and its chairs, who
+            // change or take down any of them.
+            "postersAll" to (g.noticePosters == NoticeAudience.EVERYONE_IN),
+            "posterEmails" to g.placeEmails(NoticeAudience.posterPlaces(g)),
+            "posterPositions" to NoticeAudience.posterPlaces(g).filter { it in g.orgPositions },
+            "posterHolders" to g.orgHolders(NoticeAudience.posterPlaces(g)),
             "minutesTemplate" to g.minutesTemplate?.let { t -> mapOf(
                 "parts" to t.parts.map { mapOf("part" to it.part, "on" to it.on, "heading" to it.heading) },
                 "title" to t.title, "byVote" to t.byVote, "byAll" to t.byAll, "byMost" to t.byMost,
@@ -385,6 +408,10 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 minuteTakersMarkAttendance = d["minuteTakersMarkAttendance"] == true,
                 offerAbstain = d["offerAbstain"] != false,
                 approval = d["approval"] as? String ?: Group.MOST,
+                noticePosters = (d["noticePosters"] as? String)?.takeIf { it in listOf(NoticeAudience.CHAIRS, NoticeAudience.EVERYONE_IN, NoticeAudience.PLACES) }
+                    ?: NoticeAudience.CHAIRS,
+                noticePosterPlaces = strings(d["noticePosterPlaces"]),
+                noticesSeenBy = (d["noticesSeenBy"] as? String)?.takeIf { it in NoticeAudience.ALL } ?: NoticeAudience.GROUP,
                 minutesTemplate = (d["minutesTemplate"] as? Map<*, *>)?.let { t ->
                     fun text(k: String) = t[k] as? String ?: ""
                     MinutesTemplate(

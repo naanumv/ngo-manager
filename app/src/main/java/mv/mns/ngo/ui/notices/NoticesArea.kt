@@ -37,7 +37,10 @@ import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.BoardNotice
 import mv.mns.ngo.data.Conditions
+import mv.mns.ngo.data.Group
+import mv.mns.ngo.data.NoticeAudience
 import mv.mns.ngo.data.NoticeInput
+import mv.mns.ngo.data.NoticeRights
 import mv.mns.ngo.data.NoticeRead
 import mv.mns.ngo.data.NoticeText
 import mv.mns.ngo.data.NoticesSource
@@ -72,16 +75,25 @@ internal fun NoticeHeading(text: String) {
 }
 
 /**
- * The notice board for [actor] ([myName]: how they are named to whoever posts). [canPost]: may post, change and
- * take down notices. [startAt]: a notice to open first (from Home); back from it then returns to [onBack].
+ * The notice board for [actor] ([myName]: how they are named to whoever posts), or one group's notices when
+ * [given] has a group. [given]: what they may post, change and see. [startAt]: a notice to open first (from Home);
+ * back from it then returns to [onBack].
  */
 @Composable
-fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, startAt: String? = null, onBack: () -> Unit,
-                source: NoticesSource = NoticesSource()) {
-    var notices by remember(orgId) { mutableStateOf<List<BoardNotice>?>(null) }
-    var failed by remember(orgId) { mutableStateOf(false) }
-    LaunchedEffect(orgId) {
-        source.watch(orgId).collect { answer -> answer.onSuccess { notices = it; failed = false }.onFailure { failed = true } }
+fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights, startAt: String? = null, onBack: () -> Unit) {
+    // Every group, so who a notice reaches is worked out from the whole ladder (not only this person's groups).
+    var allGroups by remember(orgId) { mutableStateOf<List<Group>?>(null) }
+    LaunchedEffect(orgId) { mv.mns.ngo.data.GroupsSource().watchList(orgId).collect { answer -> answer.getOrNull()?.let { allGroups = it } } }
+    val rights = allGroups?.let { NoticeRights(given.me, given.canPostEveryone, given.mine, it, given.group) } ?: given
+    val group = rights.group
+    // The board: the organisation's notices and those of the groups this person is in; a group's page: its own.
+    val source = remember(group?.id) { NoticesSource(group = group?.id) }
+    val boardGroups = rights.mine.filter { it.includes(rights.me) }.map { it.id }
+    var notices by remember(orgId, group?.id) { mutableStateOf<List<BoardNotice>?>(null) }
+    var failed by remember(orgId, group?.id) { mutableStateOf(false) }
+    LaunchedEffect(orgId, group?.id, boardGroups) {
+        (if (group != null) source.watch(orgId) else source.watchBoard(orgId, boardGroups))
+            .collect { answer -> answer.onSuccess { notices = it; failed = false }.onFailure { failed = true } }
     }
     // The member form, for details a notice fills in from each responder's record and for asking them.
     var memberForm by remember(orgId) { mutableStateOf(MemberForm(emptyList())) }
@@ -97,6 +109,11 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, s
     val scope = rememberCoroutineScope()
     val today = Conditions.today()
 
+    if (writing && allGroups == null) {
+        BackHandler { writing = false }
+        Page(top = { NoticeHeading(stringResource(R.string.notice_post)) }) { StatusText(stringResource(R.string.working), isError = false) }
+        return
+    }
     if (writing) {
         val existing = notices?.firstOrNull { it.id == editing }
         NoticeFormPage(existing, memberForm, busy, notice,
@@ -105,7 +122,9 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, s
                 scope.launch {
                     val posted = if (existing == null) n.copy(postedBy = actor.email, postedByName = myName, postedOn = today)
                         else n.copy(changedOn = today)
-                    when (val result = source.save(orgId, posted, existing == null, actor)) {
+                    // Kept where it belongs: the group's notices, or (for everyone) the organisation's board.
+                    val where = if (posted.group == null) NoticesSource() else NoticesSource(group = posted.group)
+                    when (val result = where.save(orgId, posted, existing, actor)) {
                         ActionResult.Done -> { writing = false; editing = null; open = posted.id; notice = Notice(R.string.notice_saved, isError = false) }
                         is ActionResult.Problem -> notice = Notice(result.message)
                     }
@@ -113,36 +132,36 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, s
                 }
             },
             onCancel = { writing = false; notice = null },
-            earlier = notices.orEmpty())
+            earlier = notices.orEmpty(), group = group, groups = rights.all, canPostEveryone = rights.canPostEveryone)
         return
     }
     val shown = notices?.firstOrNull { it.id == open }
     val asking = shown?.responding
     if (respondingTo != null && shown != null && shown.id == respondingTo && asking != null) {
-        RespondArea(orgId, shown, asking, memberForm, actor, myName, today, source,
+        RespondArea(orgId, shown, asking, memberForm, actor, myName, today, source.of(shown), rights.via(shown),
             onDone = { sent -> respondingTo = null; notice = if (sent) Notice(R.string.notice_respond_sent, isError = false) else null })
         return
     }
     if (open != null && shown != null) {
         val back = { if (startAt != null && open == startAt) onBack() else { returnTo = "n-${shown.id}"; open = null; notice = null } }
-        NoticePage(orgId, shown, actor, myName, canPost, busy, notice,
+        NoticePage(orgId, shown, actor, myName, rights.manages(shown), busy, notice,
             onChange = { editing = shown.id; writing = true; notice = null },
             onRemove = {
                 busy = true; notice = null
                 scope.launch {
-                    when (val result = source.remove(orgId, shown, actor)) {
+                    when (val result = source.of(shown).remove(orgId, shown, actor)) {
                         ActionResult.Done -> { open = null; returnTo = "post"; notice = Notice(R.string.notice_removed, isError = false) }
                         is ActionResult.Problem -> notice = Notice(result.message)
                     }
                     busy = false
                 }
             },
-            onBack = back, source = source, memberForm = memberForm,
+            onBack = back, source = source.of(shown), via = rights.via(shown), memberForm = memberForm,
             onRespond = { respondingTo = shown.id; notice = null })
         return
     }
     BackHandler(onBack = onBack)
-    NoticeBoardPage(notices, failed, actor.email, canPost, today, returnTo, notice, source, orgId,
+    NoticeBoardPage(notices, failed, actor.email, rights, today, returnTo, notice, orgId,
         onOpen = { open = it; notice = null },
         onPost = { editing = null; writing = true; notice = null },
         onBack = onBack)
@@ -150,48 +169,66 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, s
 
 /** The board: what is on it now (pinned first, then the newest), each said new until read; past notices for those who post. */
 @Composable
-private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email: String, canPost: Boolean, today: String, returnTo: String?,
-                            notice: Notice?, source: NoticesSource, orgId: String, onOpen: (String) -> Unit, onPost: () -> Unit, onBack: () -> Unit) {
-    val current = notices.orEmpty().filter { it.current(today) }
-    val past = notices.orEmpty().filter { !it.current(today) }
-    val read = rememberReads(orgId, current.map { it.id }, email, source)
+private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email: String, rights: NoticeRights, today: String, returnTo: String?,
+                            notice: Notice?, orgId: String, onOpen: (String) -> Unit, onPost: () -> Unit, onBack: () -> Unit) {
+    // On the board, notices from several places can be narrowed to one: the organisation's own, or one group's.
+    var from by rememberSaveable { mutableStateOf("") }
+    val places = notices.orEmpty().mapNotNull { it.group }.distinct()
+    val fromChoices = if (rights.group == null && places.isNotEmpty()) listOf("" to stringResource(R.string.notices_from_all),
+        ORGANISATION to stringResource(R.string.notices_from_organisation)) +
+        places.mapNotNull { id -> (rights.all + rights.mine).firstOrNull { it.id == id }?.let { id to it.name } }.distinctBy { it.first } else emptyList()
+    val shown = notices.orEmpty().filter { n -> from.isEmpty() || (from == ORGANISATION && n.group == null) || n.group == from }
+    val current = shown.filter { it.current(today) }
+    // Past notices for those who may change them.
+    val past = shown.filter { !it.current(today) && rights.manages(it) }
+    val read = rememberReads(orgId, current, email)
     var showPast by rememberSaveable { mutableStateOf(false) }
     val open = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (canPost) add(ClassicRow.Action("post", stringResource(R.string.notice_post), ClassicRow.FILLED, onClick = onPost))
+        if (rights.canPostHere) add(ClassicRow.Action("post", stringResource(R.string.notice_post), ClassicRow.FILLED, onClick = onPost))
+        if (fromChoices.size > 2) add(ClassicRow.Choice("from", stringResource(R.string.notices_from), fromChoices, from) { from = it })
         when {
             notices == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.notices_failed), error = true))
             notices == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
             current.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.notices_none)))
         }
         current.forEach { n -> add(ClassicRow.Item("n-${n.id}", n.title, aboutWords(n, read[n.id]), open) { onOpen(n.id) }) }
-        if (canPost && past.isNotEmpty()) {
+        if (past.isNotEmpty()) {
             add(ClassicRow.Heading("h-past", pluralStringResource(R.plurals.notices_past, past.size, past.size)))
             add(ClassicRow.Action("past-show", stringResource(if (showPast) R.string.notices_past_hide else R.string.notices_past_show)) { showPast = !showPast })
             if (showPast) past.forEach { n -> add(ClassicRow.Item("n-${n.id}", n.title, aboutWords(n, null), open) { onOpen(n.id) }) }
         }
-        add(ClassicRow.Action("back", stringResource(R.string.notices_back_home), onClick = onBack))
+        add(ClassicRow.Action("back", stringResource(if (rights.group == null) R.string.notices_back_home else R.string.group_notices_back),
+            onClick = onBack))
     }
-    ClassicPage(top = { NoticeHeading(stringResource(R.string.notices_heading)) }, rows = rows, focusId = returnTo)
+    ClassicPage(top = { NoticeHeading(rights.group?.let { stringResource(R.string.group_notices_heading, it.name) }
+        ?: stringResource(R.string.notices_heading)) }, rows = rows, focusId = returnTo)
 }
 
-/** Whether [email] has read each of [ids], live (missing while not known yet). */
+/** The board's own notices, in the choice of where notices are from. */
+private const val ORGANISATION = "@organisation"
+
+/** Whether [email] has read each of [notices], live (missing while not known yet); each read where the notice is kept. */
 @Composable
-internal fun rememberReads(orgId: String, ids: List<String>, email: String, source: NoticesSource = NoticesSource()): Map<String, Boolean> {
+internal fun rememberReads(orgId: String, notices: List<BoardNotice>, email: String): Map<String, Boolean> {
     var read by remember(orgId, email) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
-    LaunchedEffect(orgId, email, ids) {
+    val keys = notices.map { it.id to it.group }
+    LaunchedEffect(orgId, email, keys) {
         coroutineScope {
-            ids.forEach { id -> launch { source.watchRead(orgId, id, email).collect { answer -> answer.getOrNull()?.let { read = read + (id to it) } } } }
+            keys.forEach { (id, group) ->
+                launch { NoticesSource(group = group).watchRead(orgId, id, email).collect { answer -> answer.getOrNull()?.let { read = read + (id to it) } } }
+            }
         }
     }
     return read
 }
 
-/** "Pinned. Posted by Ali Sameem on 12 Nov 2026. New." */
+/** "Pinned. From the Education committee. Posted by Ali Sameem on 12 Nov 2026. New." */
 @Composable
 internal fun aboutWords(n: BoardNotice, read: Boolean?): String = listOfNotNull(
     if (n.pinned) stringResource(R.string.notice_pinned) else null,
+    n.groupName.ifBlank { null }?.let { stringResource(R.string.notice_from_group, it) },
     stringResource(R.string.notice_posted_by, n.postedByName.ifBlank { n.postedBy }, Dates.shown(n.postedOn)),
     if (read == false) stringResource(R.string.notice_new) else null
 ).joinToString(" ")
@@ -203,11 +240,12 @@ internal fun aboutWords(n: BoardNotice, read: Boolean?): String = listOfNotNull(
  */
 @Composable
 private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: String, canPost: Boolean, busy: Boolean, notice: Notice?,
-                       onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit, source: NoticesSource,
+                       onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit, source: NoticesSource, via: String?,
                        memberForm: MemberForm, onRespond: () -> Unit) {
     val context = LocalContext.current
     val today = Conditions.today()
-    LaunchedEffect(n.id) { source.markRead(orgId, n.id, actor, myName, today) }
+    // A group's notice is marked read through a group of theirs it reaches (a monitor only reading it marks nothing).
+    LaunchedEffect(n.id) { if (n.group == null || via != null) source.markRead(orgId, n.id, actor, myName, today, via) }
     var reads by remember(n.id) { mutableStateOf<List<NoticeRead>?>(null) }
     if (canPost) LaunchedEffect(n.id) { source.watchReads(orgId, n.id).collect { answer -> answer.getOrNull()?.let { reads = it } } }
     var showReads by rememberSaveable(n.id) { mutableStateOf(false) }
@@ -272,7 +310,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             exportNotice?.let { add(ClassicRow.Line("export-notice", it.spoken(), it.isError, live = true)) }
             addAll(responseRows(n, asking, count, mine, mineLoaded, today, everyone, canPost, showAll, onShowAll = { showAll = !showAll },
                 onRespond = onRespond,
-                onOpenResponse = { responseOpen = it.email; backFrom = null },
+                onOpenResponse = { responseOpen = it.email; backFrom = null }, canRespond = n.group == null || via != null,
                 onExport = { table?.let { exportNotice = mv.mns.ngo.ui.ShareFile.table(context, it, "Responses", n.title.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-") + " responses.xlsx") } }))
         }
         if (canPost) {
@@ -314,7 +352,23 @@ private fun share(context: Context, n: BoardNotice) {
 /** Posting a notice, or changing one ([existing]): its title, its text (one paragraph a line), pinned, and its last day. */
 @Composable
 private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy: Boolean, notice: Notice?, onSave: (BoardNotice) -> Unit,
-                           onCancel: () -> Unit, earlier: List<BoardNotice> = emptyList()) {
+                           onCancel: () -> Unit, earlier: List<BoardNotice> = emptyList(),
+                           /** The group posting it (null: the board), every group (to choose who sees it), and whether it may go to everyone. */
+                           group: Group? = null, groups: List<Group> = emptyList(), canPostEveryone: Boolean = false) {
+    // The group whose notice it is: the one posting, or (changing one) the one that posted it. None: the board's own.
+    val home = if (existing != null) existing.group?.let { id -> groups.firstOrNull { it.id == id } } else group
+    val audiences = home?.let { h -> buildList {
+        add(NoticeAudience.GROUP)
+        if (h.parent != null) add(NoticeAudience.UP)
+        if (groups.any { !it.closed && it.parent == h.id }) add(NoticeAudience.DOWN)
+        if (groups.any { !it.closed && it.id != h.id }) add(NoticeAudience.CHOSEN)
+        // Posted to everyone, a notice is the board's; one already posted to groups stays with them.
+        if (existing == null && canPostEveryone) add(NoticeAudience.EVERYONE)
+    } }.orEmpty()
+    var audience by rememberSaveable { mutableStateOf((existing?.audience ?: home?.noticesSeenBy ?: NoticeAudience.GROUP)
+        .takeIf { it in audiences } ?: NoticeAudience.GROUP) }
+    var chosen by rememberSaveable { mutableStateOf(existing?.takeIf { it.audience == NoticeAudience.CHOSEN }?.targets.orEmpty()
+        .filter { it != home?.id }) }
     var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
     var text by rememberSaveable { mutableStateOf(existing?.text.orEmpty()) }
     var pinned by rememberSaveable { mutableStateOf(existing?.pinned ?: false) }
@@ -340,6 +394,8 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
     val titleProblem = NoticeInput.titleProblem(title)
     val textProblem = NoticeInput.textProblem(text)
     val respondProblem = draft.problem(memberForm)
+    val targets = home?.let { h -> if (audience == NoticeAudience.EVERYONE) emptyList() else NoticeAudience.targets(audience, h, groups, chosen) }.orEmpty()
+    val audienceProblem = if (home != null && audience == NoticeAudience.CHOSEN && targets.size < 2) R.string.notice_audience_choose_error else null
     Page(top = { NoticeHeading(stringResource(if (existing == null) R.string.notice_post else R.string.notice_change)) }) {
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -347,6 +403,22 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
                     error = if (checked) titleProblem?.let { stringResource(it) } else null)
                 TextInput(text, { text = it }, stringResource(R.string.notice_text), kind = InputKind.Lines, enabled = !busy,
                     help = stringResource(R.string.notice_text_help), error = if (checked) textProblem?.let { stringResource(it) } else null)
+            }
+        }
+        // Who sees a group's notice, said in full under the choice ("Seen by: Education committee, Executive committee").
+        if (home != null) Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                mv.mns.ngo.ui.DropDownChoice(stringResource(R.string.notice_audience), audiences.map { it to audienceWords(it) }, audience,
+                    enabled = !busy) { audience = it }
+                if (audience == NoticeAudience.CHOSEN) {
+                    mv.mns.ngo.ui.MultiDropDownChoice(stringResource(R.string.notice_audience_groups),
+                        Group.inLadderOrder(groups).map { it.first }.filter { !it.closed && it.id != home.id }.map { it.id to it.name },
+                        chosen.toSet(), enabled = !busy) { picked -> chosen = picked.toList() }
+                }
+                StatusText(if (audience == NoticeAudience.EVERYONE) stringResource(R.string.notice_audience_everyone_said)
+                    else stringResource(R.string.notice_audience_said, targets.mapNotNull { id -> groups.firstOrNull { it.id == id }?.name }.joinToString(", ")),
+                    isError = checked && audienceProblem != null)
+                if (checked && audienceProblem != null) StatusText(stringResource(audienceProblem), isError = true)
             }
         }
         // More choices, said as a button that opens and closes (expanded or collapsed for screen readers).
@@ -371,10 +443,13 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
         if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
         Button(onClick = {
             checked = true
-            if (titleProblem == null && textProblem == null && respondProblem == null) {
+            if (titleProblem == null && textProblem == null && respondProblem == null && audienceProblem == null) {
                 // A change keeps what was asked before unless changed here, so responses already sent still fit.
-                onSave(BoardNotice(existing?.id ?: BoardNotice.newId(), title.trim(), text.trim(), existing?.postedBy.orEmpty(),
-                    existing?.postedByName.orEmpty(), existing?.postedOn.orEmpty(), pinned, until, responding = draft.made(memberForm)))
+                val made = BoardNotice(existing?.id ?: BoardNotice.newId(), title.trim(), text.trim(), existing?.postedBy.orEmpty(),
+                    existing?.postedByName.orEmpty(), existing?.postedOn.orEmpty(), pinned, until, responding = draft.made(memberForm),
+                    groupName = home?.name ?: existing?.groupName.orEmpty())
+                onSave(if (home == null || audience == NoticeAudience.EVERYONE) made
+                    else made.copy(group = home.id, audience = audience, targets = targets))
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (existing == null) R.string.notice_post_now else R.string.notice_save))
@@ -385,6 +460,16 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
     }
 }
 
+/** "Only this group", "This group and the groups above it"... */
+@Composable
+private fun audienceWords(audience: String): String = stringResource(when (audience) {
+    NoticeAudience.UP -> R.string.notice_audience_up
+    NoticeAudience.DOWN -> R.string.notice_audience_down
+    NoticeAudience.CHOSEN -> R.string.notice_audience_chosen
+    NoticeAudience.EVERYONE -> R.string.notice_audience_everyone
+    else -> R.string.notice_audience_group
+})
+
 /** A question being added, not changed (question ids never look like this). */
 private const val NEW_QUESTION = "@new"
 
@@ -394,7 +479,7 @@ private const val NEW_QUESTION = "@new"
  */
 @Composable
 private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm: MemberForm, actor: Actor, myName: String, today: String,
-                        source: NoticesSource, onDone: (Boolean) -> Unit) {
+                        source: NoticesSource, via: String?, onDone: (Boolean) -> Unit) {
     val self = remember { SelfServiceSource() }
     var memberId by remember { mutableStateOf<String?>(null) }
     var linkKnown by remember { mutableStateOf(false) }
@@ -468,7 +553,7 @@ private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm
                 busy = true; problem = null
                 scope.launch {
                     val response = NoticeResponse(actor.email, myName, details, values, today)
-                    when (val result = source.respond(orgId, n, response, actor, today)) {
+                    when (val result = source.respond(orgId, n, response, actor, today, via)) {
                         ActionResult.Done -> onDone(true)
                         is ActionResult.Problem -> problem = Notice(result.message)
                     }

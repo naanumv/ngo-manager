@@ -4,6 +4,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
 import java.util.Locale
@@ -13,6 +14,13 @@ import java.util.Locale
  * notices". Each is read paragraph by paragraph, with its phone numbers, emails and links to tap; who has read it is
  * kept, so whoever posts it sees who has. Kept at organizations/{org}/notices/{notice}, with
  * notices/{notice}/reads/{email} for each reader.
+ *
+ * A group's notices (owner, 2026-11-17: a committee's own notices, different from the whole organisation's board) are
+ * kept under the group that posts them, at groups/{group}/board/{notice} (groups/{group}/notices is its meeting
+ * notices waiting for approval), with its reads and responses. Who sees one
+ * is chosen when it is posted ([NoticeAudience]): the group only, with the groups above or under it, or chosen groups.
+ * Each other group it reaches gets a copy at groups/{that group}/board/{same id}, written in the same step, so each
+ * person reads only the notices of groups they are in (which the database rules can check).
  */
 
 /**
@@ -30,7 +38,14 @@ data class BoardNotice(
     val until: String = "",
     val changedOn: String = "",
     /** People are asked to respond (null: they are not). */
-    val responding: Responding? = null
+    val responding: Responding? = null,
+    /** The group whose notice it is (null: the organisation's board); its reads and responses are kept there. */
+    val group: String? = null,
+    /** Who sees a group's notice ([NoticeAudience]), and the groups that does reach, its own included. */
+    val audience: String = NoticeAudience.GROUP,
+    val targets: List<String> = emptyList(),
+    /** The name of the group that posted it, to say where it is from (also on a notice it posted to everyone). */
+    val groupName: String = ""
 ) {
     /** On the board on [today]: not past its last day. */
     fun current(today: String): Boolean = until.isEmpty() || until >= today
@@ -38,6 +53,44 @@ data class BoardNotice(
     companion object {
         fun newId(): String = FirebaseFirestore.getInstance().collection("x").document().id
     }
+}
+
+/**
+ * Who sees a group's notice (owner, 2026-11-17): the group only; it and the groups above it (the committee that set
+ * it up, and so on); it and the groups under it; or groups chosen one by one. A notice for everyone goes on the
+ * organisation's own board instead, for those who may post there.
+ */
+object NoticeAudience {
+    const val GROUP = "group"
+    const val UP = "up"
+    const val DOWN = "down"
+    const val CHOSEN = "chosen"
+    val ALL = listOf(GROUP, UP, DOWN, CHOSEN)
+    /** Not a group audience: the organisation's board, chosen on the form. */
+    const val EVERYONE = "everyone"
+
+    /** The groups a notice of [group] for [audience] reaches, its own first; [chosen] for [CHOSEN]; closed groups never. */
+    fun targets(audience: String, group: Group, all: List<Group>, chosen: List<String> = emptyList()): List<String> {
+        val open = all.filter { !it.closed }.map { it.id }.toSet()
+        val others = when (audience) {
+            UP -> Group.ancestorsOf(group.parent, all)
+            DOWN -> Group.withBelow(group.id, all).toList()
+            CHOSEN -> chosen
+            else -> emptyList()
+        }
+        return listOf(group.id) + others.filter { it != group.id && it in open }.distinct()
+    }
+
+    /**
+     * Who may post a group's notices (owner, 2026-11-17: the group decides): its chairs ([CHAIRS], the default),
+     * everyone in it ([EVERYONE_IN]), or the places chosen ([PLACES]).
+     */
+    const val CHAIRS = "chairs"
+    const val EVERYONE_IN = "everyone"
+    const val PLACES = "places"
+
+    /** The places whose holders post, for the database rules: the chosen ones, or the chairs. */
+    fun posterPlaces(g: Group): List<String> = if (g.noticePosters == PLACES) g.noticePosterPlaces else g.chairs
 }
 
 /**
@@ -128,6 +181,30 @@ object NoticeText {
     }
 }
 
+/**
+ * What one person may do with notices where they are: on the board ([group] null), or on one group's page. [mine]: the
+ * groups they are in (their notices are on their board too, and answered through them); [canPostEveryone]: "Post
+ * notices" on the organisation's board. Mirrors the database rules.
+ */
+class NoticeRights(val me: AccessEntry, val canPostEveryone: Boolean, val mine: List<Group> = emptyList(),
+                   val all: List<Group> = mine, val group: Group? = null) {
+    private fun groupOf(id: String?): Group? = all.firstOrNull { it.id == id } ?: mine.firstOrNull { it.id == id }
+
+    /** Whether a new notice may be posted here. */
+    val canPostHere: Boolean get() = group?.postsNotices(me) ?: canPostEveryone
+
+    /** Whether [n] may be changed or taken down, and its readers and responses seen: its poster (still allowed) or a chair. */
+    fun manages(n: BoardNotice): Boolean {
+        val g = groupOf(n.group) ?: return n.group == null && canPostEveryone
+        return (n.postedBy.equals(me.email, ignoreCase = true) && g.postsNotices(me)) || g.holds(g.chairs, me)
+    }
+
+    /** The group of theirs through which [n] is read and answered (null: the board's own notice, or none). */
+    fun via(n: BoardNotice): String? = n.group?.let { home ->
+        n.targets.ifEmpty { listOf(home) }.firstOrNull { t -> mine.any { it.id == t && it.includes(me) } }
+    }
+}
+
 /** Checks for the notice form. Returns a text resource, or null when fine. */
 object NoticeInput {
     fun titleProblem(title: String): Int? = if (title.isBlank()) R.string.notice_error_title else null
@@ -135,8 +212,13 @@ object NoticeInput {
 }
 
 /** Reads and posts notices; each post, change and removal is said in the organisation's history. */
-class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
-    private fun notices(orgId: String) = db.collection("organizations/$orgId/notices")
+class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance(), val group: String? = null) {
+    private fun notices(orgId: String) =
+        if (group == null) db.collection("organizations/$orgId/notices") else db.collection("organizations/$orgId/groups/$group/board")
+    private fun copies(orgId: String, target: String) = db.collection("organizations/$orgId/groups/$target/board")
+
+    /** Where [n] itself is kept, with its reads, responses and files: the board or the group that posted it. */
+    fun of(n: BoardNotice): NoticesSource = if (n.group == group) this else NoticesSource(db, n.group)
     private fun reads(orgId: String, id: String) = notices(orgId).document(id).collection("reads")
     private fun responses(orgId: String, id: String) = notices(orgId).document(id).collection("responses")
     // How many have responded, kept by the database rules so a notice taking a few is never passed.
@@ -183,6 +265,19 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         FinanceDocuments.joined(pieces)
     }
 
+    /**
+     * What one person sees on the board, live: the organisation's notices and those of each of [groups] (the groups
+     * they are in), each once (a group's copies share its id). A group that cannot be read is left out, not the board.
+     */
+    fun watchBoard(orgId: String, groups: List<String>): Flow<Result<List<BoardNotice>>> {
+        val board = NoticesSource(db).watch(orgId)
+        if (groups.isEmpty()) return board
+        val ofGroups = groups.distinct().map { g -> NoticesSource(db, g).watch(orgId) }
+        return combine(listOf(board) + ofGroups) { answers ->
+            answers[0].map { onBoard -> (onBoard + answers.drop(1).flatMap { it.getOrNull().orEmpty() }).distinctBy { it.id }.sortedWith(ORDER) }
+        }
+    }
+
     /** Every notice, live: pinned first, then the newest. */
     fun watch(orgId: String): Flow<Result<List<BoardNotice>>> = notices(orgId).watch { s ->
         s.documents.map { read(it.id, it.data.orEmpty()) }.sortedWith(ORDER)
@@ -212,14 +307,14 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * [actor]'s response sent, or changed when they had sent one. A new one is counted in the same step, so that when
      * the notice takes only a few, the last place goes to one person only.
      */
-    suspend fun respond(orgId: String, n: BoardNotice, response: NoticeResponse, actor: Actor, today: String): ActionResult = attempt(orgId, actor) {
+    suspend fun respond(orgId: String, n: BoardNotice, response: NoticeResponse, actor: Actor, today: String, via: String? = null): ActionResult = attempt(orgId, actor) {
         val doc = responses(orgId, n.id).document(actor.email)
         val counter = count(orgId, n.id)
         db.runTransaction<ActionResult> { t ->
             val before = t.get(doc)
             val counted = t.get(counter)
             val fields = mapOf("name" to response.name, "record" to response.record.map { (label, value) -> mapOf("label" to label, "value" to value) },
-                "values" to response.values, "at" to FieldValue.serverTimestamp())
+                "values" to response.values, "at" to FieldValue.serverTimestamp()) + viaField(via)
             if (before.exists()) {
                 if (n.responding?.changeable(today) != true) return@runTransaction ActionResult.Problem(R.string.notice_respond_closed)
                 t.update(doc, fields + mapOf("changedOn" to today))
@@ -234,19 +329,31 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /** Marks notice [id] read by [actor] ([name] as said to whoever posted it), once. */
-    suspend fun markRead(orgId: String, id: String, actor: Actor, name: String, today: String) {
+    suspend fun markRead(orgId: String, id: String, actor: Actor, name: String, today: String, via: String? = null) {
         runCatching {
             val doc = reads(orgId, id).document(actor.email)
-            if (!doc.get().await().exists()) doc.set(mapOf("name" to name, "on" to today, "at" to FieldValue.serverTimestamp())).await()
+            if (!doc.get().await().exists()) doc.set(mapOf("name" to name, "on" to today, "at" to FieldValue.serverTimestamp()) + viaField(via)).await()
         }
     }
 
-    /** Posts [notice], or saves its change ([isNew] false). */
-    suspend fun save(orgId: String, notice: BoardNotice, isNew: Boolean, actor: Actor): ActionResult = attempt(orgId, actor) {
-        db.batch()
-            .set(notices(orgId).document(notice.id), write(notice) + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
-            .set(history(orgId), historyEntry(actor, "member", if (isNew) "notice.posted" else "notice.changed", notice.title.trim()))
-            .commit().await()
+    // A group's notice is read and answered through a group the person is in, which the rules check.
+    private fun viaField(via: String?): Map<String, Any> = if (group != null && via != null) mapOf("via" to via) else emptyMap()
+
+    /**
+     * Posts [notice], or saves its change ([before]: the notice as it was). A group's notice is copied, in the same step,
+     * to each other group it reaches, and taken off those it no longer reaches.
+     */
+    suspend fun save(orgId: String, notice: BoardNotice, before: BoardNotice?, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+        val fields = write(notice.copy(group = group)) + stamp
+        db.batch().apply {
+            set(notices(orgId).document(notice.id), fields)
+            if (group != null) {
+                notice.targets.filter { it != group }.forEach { t -> set(copies(orgId, t).document(notice.id), fields) }
+                before?.targets.orEmpty().filter { it != group && it !in notice.targets }.forEach { t -> delete(copies(orgId, t).document(notice.id)) }
+            }
+            set(history(orgId), historyEntry(actor, "member", if (before == null) "notice.posted" else "notice.changed", notice.title.trim()))
+        }.commit().await()
         ActionResult.Done
     }
 
@@ -260,6 +367,7 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         read.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it.reference) } }.commit().await() }
         db.batch().apply {
             delete(count(orgId, notice.id))
+            if (group != null) notice.targets.filter { it != group }.forEach { t -> delete(copies(orgId, t).document(notice.id)) }
             delete(notices(orgId).document(notice.id))
             set(history(orgId), historyEntry(actor, "member", "notice.removed", notice.title))
         }.commit().await()
@@ -281,12 +389,13 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         fun write(n: BoardNotice): Map<String, Any?> = mapOf(
             "title" to n.title.trim(), "text" to n.text.trim(), "postedBy" to n.postedBy.lowercase(Locale.ROOT),
             "postedByName" to n.postedByName, "postedOn" to n.postedOn, "pinned" to n.pinned, "until" to n.until, "changedOn" to n.changedOn,
+            "groupName" to n.groupName,
             "responding" to n.responding?.let { r ->
                 mapOf("fromRecord" to r.fromRecord, "questions" to FormFields.toStored(r.questions), "closesOn" to r.closesOn, "most" to r.most,
                     "canChange" to r.canChange, "files" to r.files.coerceIn(0, Responding.MAX_FILES), "filesAsk" to r.filesAsk.trim(),
                     "fileRequired" to (r.fileRequired && r.files > 0))
             }
-        )
+        ) + (n.group?.let { g -> mapOf("from" to g, "audience" to n.audience, "targets" to (listOf(g) + n.targets).distinct()) } ?: emptyMap())
 
         fun readResponse(email: String, d: Map<String, Any?>) = NoticeResponse(
             email = email,
@@ -313,7 +422,11 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     // A notice from before this setting lets responses change, as it did then.
                     canChange = r["canChange"] != false, files = ((r["files"] as? Number)?.toInt() ?: 0).coerceIn(0, Responding.MAX_FILES),
                     filesAsk = r["filesAsk"] as? String ?: "", fileRequired = r["fileRequired"] == true)
-            }
+            },
+            group = d["from"] as? String,
+            audience = d["audience"] as? String ?: NoticeAudience.GROUP,
+            targets = (d["targets"] as? List<*>).orEmpty().filterIsInstance<String>(),
+            groupName = d["groupName"] as? String ?: ""
         )
     }
 }

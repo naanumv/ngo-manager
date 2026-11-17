@@ -170,7 +170,9 @@ internal fun RespondingSection(draft: RespondingDraft, memberForm: MemberForm, b
 @Composable
 internal fun responseRows(n: BoardNotice, r: Responding, count: Int?, mine: NoticeResponse?, mineLoaded: Boolean, today: String,
                           everyone: List<NoticeResponse>?, canPost: Boolean, showAll: Boolean, onShowAll: () -> Unit,
-                          onRespond: () -> Unit, onExport: () -> Unit, onOpenResponse: (NoticeResponse) -> Unit = {}): List<ClassicRow> = buildList {
+                          onRespond: () -> Unit, onExport: () -> Unit, onOpenResponse: (NoticeResponse) -> Unit = {},
+                          /** False for someone who sees it without being among those asked (a group's monitor). */
+                          canRespond: Boolean = true): List<ClassicRow> = buildList {
     add(ClassicRow.Heading("h-respond", stringResource(R.string.notice_respond_heading)))
     val open = r.open(today, count ?: 0)
     add(ClassicRow.Line("respond-about", listOfNotNull(
@@ -185,6 +187,7 @@ internal fun responseRows(n: BoardNotice, r: Responding, count: Int?, mine: Noti
             responseLines(mine, r).forEachIndexed { i, line -> add(ClassicRow.Line("mine-$i", line)) }
             if (r.changeable(today)) add(ClassicRow.Action("respond", stringResource(R.string.notice_respond_change), onClick = onRespond))
         }
+        !canRespond -> Unit
         open -> add(ClassicRow.Action("respond", stringResource(R.string.notice_respond_now), ClassicRow.FILLED, onClick = onRespond))
         else -> add(ClassicRow.Line("closed", stringResource(R.string.notice_respond_closed_now)))
     }

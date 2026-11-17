@@ -157,6 +157,14 @@ fun GroupsArea(
         }
         return
     }
+    if (group != null && inside == INSIDE_NOTICES && membership.has(Feature.Notices)) {
+        // The group's own notices (owner, 2026-11-17), for whoever sees its work; who may post is the group's choice.
+        mv.mns.ngo.ui.notices.NoticesArea(orgId, actor,
+            group.people.firstOrNull { it.email == actor.email }?.name ?: holders.now.firstOrNull { it.email == actor.email }?.name ?: actor.email,
+            given = mv.mns.ngo.data.NoticeRights(me, membership.can(Permission.PostNotices.id), mine = all.filter { it.includes(me) }, all = all, group = group),
+            onBack = { inside = null; groupFocus = FOCUS_NOTICES })
+        return
+    }
     if (group != null && inside == INSIDE_PEOPLE) {
         val back = { inside = null; groupFocus = FOCUS_PEOPLE }
         BackHandler(onBack = back)
@@ -215,6 +223,7 @@ fun GroupsArea(
             // As a value, not a function, so the form is redrawn when the holders arrive.
             holders = holders.now,
             meetingsOn = meetingsOn,
+            noticesOn = membership.has(Feature.Notices),
             positionPast = group?.let { g ->
                 holders.past.filter { it.positionId in g.orgPositions }
                     .map { PastPerson(it.name, it.memberId, it.email, it.position, it.from, it.to) }
@@ -234,6 +243,7 @@ fun GroupsArea(
             meetingsOn = meetingsOn,
             focusId = groupFocus,
             onMeetings = if (meetingsOn) ({ notice = null; inside = INSIDE_MEETINGS }) else null,
+            onNotices = if (membership.has(Feature.Notices) && group.seesWork(me, all)) ({ notice = null; inside = INSIDE_NOTICES }) else null,
             onPeople = { notice = null; inside = INSIDE_PEOPLE },
             onChange = if (canChange) ({ notice = null; inside = INSIDE_CHANGE }) else null,
             onBack = back
@@ -304,4 +314,5 @@ internal fun canSeeGroupsSetup(m: Membership) = m.can(Permission.ManageOrganisat
 private const val NEW = "@new"
 private const val INSIDE_MEETINGS = "meetings"
 private const val INSIDE_PEOPLE = "people"
+private const val INSIDE_NOTICES = "notices"
 private const val INSIDE_CHANGE = "change"

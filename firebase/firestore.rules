@@ -400,6 +400,139 @@ service cloud.firestore {
           allow create, update: if stamped() && plansOrChairs();
         }
 
+        // -- The group's own notices (owner, 2026-11-17), at board/{notice}: posted by those the group chooses (its
+        //    chairs unless it says otherwise); changed or taken down by whoever posted one or the group's chairs.
+        //    A notice reaching other groups is copied to each in the same step (a copy names the group it is from,
+        //    and is written only with the notice itself); whoever sees a group's work reads its notices. Reads,
+        //    responses and files are kept with the notice where it was posted; each person answers through a group
+        //    of theirs that it reaches ("via"). --
+        function postsNoticesIn(id) {
+          let g = groupAt(id);
+          let pos = get(accountPath(org)).data.get('position', '');
+          let holder = (pos is string ? pos : '') + '|' + myEmail();
+          return member(org) && featureOn(org, 'notices.read') && g.get('closed', false) != true
+            && ((g.get('postersAll', false) == true && inGroup(id))
+                || myEmail() in g.get('posterEmails', g.get('chairEmails', []))
+                || pos in g.get('posterPositions', g.get('chairPositions', []))
+                || holder in g.get('posterHolders', g.get('chairHolders', [])));
+        }
+        function chairsIn(id) {
+          let g = groupAt(id);
+          let pos = get(accountPath(org)).data.get('position', '');
+          let holder = (pos is string ? pos : '') + '|' + myEmail();
+          return member(org) && (myEmail() in g.get('chairEmails', []) || pos in g.get('chairPositions', [])
+            || holder in g.get('chairHolders', []));
+        }
+        match /board/{notice} {
+          function validGroupNotice() {
+            let n = request.resource.data;
+            return n.title is string && n.title.size() > 0 && n.text is string && n.text.size() > 0
+              && n.pinned is bool && n.until is string && n.postedOn is string && n.from is string
+              && n.targets is list && n.targets.size() <= 50 && n.from in n.targets && stamped();
+          }
+          function mainPath(from) {
+            return /databases/$(database)/documents/organizations/$(org)/groups/$(from)/board/$(notice);
+          }
+          function managesOwn(n) {
+            return n.from == group && ((n.postedBy == myEmail() && postsNoticesIn(group)) || chairsIn(group));
+          }
+          // A copy for this group, written in the same step as the notice it copies, which still reaches this group.
+          function writesCopy() {
+            let from = request.resource.data.from;
+            return from != group && validGroupNotice()
+              && getAfter(mainPath(from)).data.updatedAt == request.time
+              && getAfter(mainPath(from)).data.updatedBy == request.auth.uid
+              && group in getAfter(mainPath(from)).data.targets;
+          }
+          allow read: if featureOn(org, 'notices.read') && seesWork();
+          allow create: if (request.resource.data.from == group && validGroupNotice() && postsNoticesIn(group)
+              && request.resource.data.postedBy == myEmail()) || writesCopy();
+          allow update: if (request.resource.data.from == group && validGroupNotice() && managesOwn(resource.data)) || writesCopy();
+          allow delete: if clearingTests(org) || managesOwn(resource.data)
+            // A copy goes in the same step as its notice, or when the notice no longer reaches this group.
+            || (resource.data.from != group && exists(mainPath(resource.data.from)) && !existsAfter(mainPath(resource.data.from))
+                && (get(mainPath(resource.data.from)).data.postedBy == myEmail() || chairsIn(resource.data.from)))
+            || (resource.data.from != group && existsAfter(mainPath(resource.data.from))
+                && getAfter(mainPath(resource.data.from)).data.updatedAt == request.time
+                && getAfter(mainPath(resource.data.from)).data.updatedBy == request.auth.uid
+                && !(group in getAfter(mainPath(resource.data.from)).data.targets));
+
+          function home() {
+            return get(mainPath(group)).data;
+          }
+          function managesHome() {
+            return managesOwn(home());
+          }
+          // Through a group of theirs the notice reaches.
+          function reaches(via) {
+            return member(org) && featureOn(org, 'notices.read') && via is string && via in home().targets && inGroup(via);
+          }
+          function groupResponding() {
+            return home().get('responding', null);
+          }
+          function groupCountPath() {
+            return /databases/$(database)/documents/organizations/$(org)/groups/$(group)/board/$(notice)/count/total;
+          }
+          function myGroupResponsePath() {
+            return /databases/$(database)/documents/organizations/$(org)/groups/$(group)/board/$(notice)/responses/$(myEmail());
+          }
+          function validGroupResponse() {
+            let r = request.resource.data;
+            return r.name is string && r.record is list && r.record.size() <= 100 && r.values is map && r.on is string
+              && r.changedOn is string && r.at == request.time && reaches(r.via);
+          }
+          match /reads/{reader} {
+            allow read: if managesHome() || (member(org) && reader == myEmail());
+            allow create: if reader == myEmail() && reaches(request.resource.data.via)
+              && request.resource.data.name is string && request.resource.data.on is string && request.resource.data.at == request.time;
+            allow update: if false;
+            allow delete: if managesHome() || clearingTests(org);
+          }
+          match /responses/{reader} {
+            allow read: if managesHome() || (member(org) && reader == myEmail());
+            allow create: if reader == myEmail() && groupResponding() != null && validGroupResponse()
+              && getAfter(groupCountPath()).data.n == (exists(groupCountPath()) ? get(groupCountPath()).data.n : 0) + 1
+              && (groupResponding().most == 0 || getAfter(groupCountPath()).data.n <= groupResponding().most);
+            allow update: if reader == myEmail() && groupResponding() != null && groupResponding().get('canChange', true) == true
+              && validGroupResponse() && request.resource.data.on == resource.data.on;
+            allow delete: if managesHome() || clearingTests(org);
+            match /files/{file} {
+              function validGroupFile() {
+                let f = request.resource.data;
+                return f.keys().hasOnly(['name', 'type', 'size', 'pieces', 'on', 'at']) && f.name is string && f.name.size() <= 200
+                  && f.type in ['image/jpeg', 'application/pdf'] && f.size is int && f.size > 0 && f.size <= 5000000
+                  && f.pieces is int && f.pieces >= 1 && f.pieces <= 7 && f.on is string && f.at == request.time;
+              }
+              allow read: if managesHome() || (member(org) && reader == myEmail());
+              allow create: if member(org) && reader == myEmail() && groupResponding() != null
+                && groupResponding().get('files', 0) > 0 && validGroupFile()
+                && (groupResponding().get('canChange', true) == true || !exists(myGroupResponsePath()));
+              allow update: if false;
+              allow delete: if (member(org) && reader == myEmail() && groupResponding() != null && groupResponding().get('canChange', true) == true)
+                || managesHome() || clearingTests(org);
+              match /pieces/{n} {
+                function groupFileDoc() {
+                  return /databases/$(database)/documents/organizations/$(org)/groups/$(group)/board/$(notice)/responses/$(reader)/files/$(file);
+                }
+                allow read: if managesHome() || (member(org) && reader == myEmail());
+                allow create: if member(org) && reader == myEmail() && existsAfter(groupFileDoc()) && !exists(groupFileDoc())
+                  && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is bytes
+                  && request.resource.data.data.size() <= 800000;
+                allow update: if false;
+                allow delete: if (member(org) && reader == myEmail() && !existsAfter(groupFileDoc())) || managesHome() || clearingTests(org);
+              }
+            }
+          }
+          match /count/{name} {
+            allow read: if member(org) && featureOn(org, 'notices.read');
+            allow create: if name == 'total' && member(org) && request.resource.data.keys().hasOnly(['n'])
+              && request.resource.data.n == 1 && existsAfter(myGroupResponsePath()) && !exists(myGroupResponsePath());
+            allow update: if name == 'total' && member(org) && request.resource.data.keys().hasOnly(['n'])
+              && request.resource.data.n == resource.data.n + 1 && existsAfter(myGroupResponsePath()) && !exists(myGroupResponsePath());
+            allow delete: if managesHome() || clearingTests(org);
+          }
+        }
+
         // -- Meetings: planned (notices) by its planners; recorded by those above; approved by
         //    those the group's set-up names; the group's people ask for corrections before approval. --
         // The group's notes (owner, 2026-11-12): everyone in the group reads them; only the writer changes or removes one.

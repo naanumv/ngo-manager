@@ -30,6 +30,7 @@ import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupPosition
 import mv.mns.ngo.data.Meeting
+import mv.mns.ngo.data.NoticeAudience
 import mv.mns.ngo.data.OfficeHolder
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -152,6 +153,8 @@ fun GroupPage(
     today: String = Conditions.today(),
     /** Whether the organisation has Meetings (then how they run is set here). */
     meetingsOn: Boolean = false,
+    /** Whether the organisation has the notice board (then who posts the group's notices is set here). */
+    noticesOn: Boolean = false,
     /** Those who held the group's organisation positions before, with dates. */
     positionPast: List<PastPerson> = emptyList()
 ) {
@@ -468,6 +471,34 @@ fun GroupPage(
                         Text(stringResource(if (draft.minutesTemplate == null) R.string.group_minutes_template_default else R.string.group_minutes_template_own))
                     }
                 }
+                PART_NOTICES -> {
+                    // Who posts the group's notices, and who they reach unless the one posting chooses otherwise.
+                    Section {
+                        DropDownChoice(stringResource(R.string.group_notice_posters), listOf(
+                            NoticeAudience.CHAIRS to stringResource(R.string.group_notice_posters_chairs),
+                            NoticeAudience.EVERYONE_IN to stringResource(R.string.group_notice_posters_everyone),
+                            NoticeAudience.PLACES to stringResource(R.string.group_notice_posters_places)), draft.noticePosters, edit) {
+                            draft = draft.copy(noticePosters = it)
+                        }
+                        if (draft.noticePosters == NoticeAudience.PLACES) {
+                            if (places.isEmpty()) Text(stringResource(R.string.group_meetings_no_places), style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(16.dp))
+                            else MultiDropDownChoice(stringResource(R.string.group_notice_poster_places), rolePlaces, draft.noticePosterPlaces.toSet(),
+                                enabled = edit) { picked -> draft = draft.copy(noticePosterPlaces = rolesOf(picked)) }
+                        }
+                        Text(stringResource(R.string.group_notice_posters_help), style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropDownChoice(stringResource(R.string.group_notices_seen_by), listOf(
+                            NoticeAudience.GROUP to stringResource(R.string.notice_audience_group),
+                            NoticeAudience.UP to stringResource(R.string.notice_audience_up),
+                            NoticeAudience.DOWN to stringResource(R.string.notice_audience_down)), draft.noticesSeenBy, edit) {
+                            draft = draft.copy(noticesSeenBy = it)
+                        }
+                        Text(stringResource(R.string.group_notices_seen_by_help), style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                    }
+                }
                 PART_PRIVACY -> {
                     // Who else sees the group's work (meetings, decisions, documents, as they come).
                     Section {
@@ -560,6 +591,19 @@ fun GroupPage(
                 placeNames(draft.chairs).ifBlank { null }?.let { stringResource(R.string.group_part_meetings_chairs, it) }
             ).joinToString(". ").ifEmpty { null }, openLabel) { part = PART_MEETINGS })
         }
+        if (noticesOn) {
+            add(ClassicRow.Item(PART_NOTICES, stringResource(R.string.group_part_notices), listOfNotNull(
+                stringResource(when (draft.noticePosters) {
+                    NoticeAudience.EVERYONE_IN -> R.string.group_notice_posters_everyone
+                    NoticeAudience.PLACES -> R.string.group_notice_posters_places
+                    else -> R.string.group_notice_posters_chairs
+                }),
+                stringResource(when (draft.noticesSeenBy) {
+                    NoticeAudience.UP -> R.string.notice_audience_up
+                    NoticeAudience.DOWN -> R.string.notice_audience_down
+                    else -> R.string.notice_audience_group
+                })).joinToString(". "), openLabel) { part = PART_NOTICES })
+        }
         add(ClassicRow.Item(PART_PRIVACY, stringResource(R.string.group_part_privacy),
             listOfNotNull(pluralStringResource(R.plurals.group_monitors_count, draft.monitors.size, draft.monitors.size),
                 draft.monitorPositions.mapNotNull { id -> allPositions.firstOrNull { it.id == id }?.name }.joinToString(", ").ifEmpty { null }
@@ -596,6 +640,7 @@ private fun partTitle(part: String): Int = when (part) {
     PART_APP -> R.string.group_part_app
     PART_MEETINGS -> R.string.group_part_meetings
     PART_PRIVACY -> R.string.group_part_privacy
+    PART_NOTICES -> R.string.group_part_notices
     else -> R.string.group_part_term
 }
 
@@ -604,6 +649,7 @@ private const val PART_PEOPLE = "people"
 private const val PART_APP = "app"
 private const val PART_MEETINGS = "meetings"
 private const val PART_PRIVACY = "privacy"
+private const val PART_NOTICES = "notices"
 private const val PART_TERM = "term"
 
 /** Who a group's official meetings are shared with: the group only, or everyone in the organisation. */
@@ -645,6 +691,8 @@ internal fun GroupView(
     focusId: String?,
     onMeetings: (() -> Unit)?,
     onPeople: () -> Unit,
+    /** The group's own notices (for those who see its work). */
+    onNotices: (() -> Unit)? = null,
     onChange: (() -> Unit)?,
     onBack: () -> Unit
 ) {
@@ -664,6 +712,7 @@ internal fun GroupView(
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         about.forEachIndexed { index, line -> add(ClassicRow.Line("about$index", line)) }
         onMeetings?.let { add(ClassicRow.Action(FOCUS_MEETINGS, stringResource(R.string.group_meetings), ClassicRow.FILLED, onClick = it)) }
+        onNotices?.let { add(ClassicRow.Action(FOCUS_NOTICES, stringResource(R.string.group_notices), onClick = it)) }
         // A group of all members lists nobody: everyone is in it.
         if (!group.allMembers) add(ClassicRow.Action(FOCUS_PEOPLE, pluralStringResource(R.plurals.group_who_is_in, count, count), onClick = onPeople))
         onChange?.let { add(ClassicRow.Action(FOCUS_CHANGE, stringResource(R.string.group_change), onClick = it)) }
@@ -687,6 +736,7 @@ internal fun GroupPeoplePage(group: Group, people: List<Pair<String, String?>>, 
 /** The group page's buttons, so focus returns to the one used. */
 internal const val FOCUS_MEETINGS = "g-meetings"
 internal const val FOCUS_PEOPLE = "g-people"
+internal const val FOCUS_NOTICES = "g-notices"
 internal const val FOCUS_CHANGE = "g-change"
 
 /** "Quorum: half of the members (50%)" or "Quorum: 7 people"; null when none is set. */

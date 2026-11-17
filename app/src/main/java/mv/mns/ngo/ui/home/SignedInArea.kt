@@ -180,11 +180,13 @@ fun SignedInArea(
     }
     // The notice board's notices on the board now, for Home's new ones (owner, 2026-11-12).
     var boardNotices by remember { mutableStateOf<List<mv.mns.ngo.data.BoardNotice>>(emptyList()) }
-    LaunchedEffect(current?.orgId) {
+    val myGroupIds = groupsOfMine.map { it.id }
+    LaunchedEffect(current?.orgId, myGroupIds) {
         boardNotices = emptyList()
         val m = current ?: return@LaunchedEffect
         if (!m.has(mv.mns.ngo.data.Feature.Notices)) return@LaunchedEffect
-        mv.mns.ngo.data.NoticesSource().watch(m.orgId).collect { answer -> answer.getOrNull()?.let { boardNotices = it } }
+        // With the notices of the groups this person is in (owner, 2026-11-17: group notices).
+        mv.mns.ngo.data.NoticesSource().watchBoard(m.orgId, myGroupIds).collect { answer -> answer.getOrNull()?.let { boardNotices = it } }
     }
     // Whether real use has started (then test entries can no longer be cleared); read for the owner only.
     var liveSince by remember { mutableStateOf<String?>(null) }
@@ -200,7 +202,7 @@ fun SignedInArea(
     val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
     val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST)
     val onBoard = boardNotices.filter { it.current(today) }.take(MAX_NOTICES)
-    val noticesRead = current?.let { mv.mns.ngo.ui.notices.rememberReads(it.orgId, onBoard.map { n -> n.id }, actor.email) }.orEmpty()
+    val noticesRead = current?.let { mv.mns.ngo.ui.notices.rememberReads(it.orgId, onBoard, actor.email) }.orEmpty()
     // Not read yet: known not read (while it is being found out, it is not said new).
     val newNotices = onBoard.filter { noticesRead[it.id] == false }
     val onHome = current != null && tool == null && !menu && !myDetails && !myAttendance && !settings
@@ -281,7 +283,8 @@ fun SignedInArea(
         // From Home's "Notices", the notice opens first, and Back returns to Home.
         key(noticeStart) {
             mv.mns.ngo.ui.notices.NoticesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
-                canPost = current.can(Permission.PostNotices.id), startAt = noticeStart,
+                given = mv.mns.ngo.data.NoticeRights(mv.mns.ngo.data.AccessEntry(actor.email, true, current.owner, emptyList(), position = current.position),
+                    current.can(Permission.PostNotices.id), mine = groupsOfMine), startAt = noticeStart,
                 onBack = { if (noticeStart != null) { backFromTool = "notice_$noticeStart"; noticeStart = null; tool = null } else leaveTool() })
         }
     } else if (current != null && tool == TOOL_POLICIES && current.has(mv.mns.ngo.data.Feature.Policies)) {

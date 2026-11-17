@@ -1495,6 +1495,77 @@ describe("notice board", () => {
   });
 });
 
+describe("group notices", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "meetings", "notices"] });
+      await setDoc(doc(db, `organizations/${ORG}/groups/exec`), group("Executive committee", { emails: [owner.email], chairEmails: [owner.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee",
+        { parent: "exec", ancestors: ["exec"], emails: [treasurer.email, member.email], chairEmails: [treasurer.email] }));
+    });
+  });
+  const group = (name, extra = {}) => ({ name, purpose: "", parent: null, ancestors: [], temporary: false, endsOn: "", closed: false,
+    permissions: [], positions: [], people: [], emails: [], monitors: [], shareWithParent: false, reach: [], ...extra });
+  const notice = (person, extra = {}) => ({ title: "Class rules", text: "Assessment: tests 30%", pinned: false, until: "",
+    postedOn: "2026-11-17", postedBy: person.email, postedByName: "Someone", changedOn: "", groupName: "Education committee",
+    from: "edu", audience: "group", targets: ["edu"], ...stamp(person), ...extra });
+  const main = `organizations/${ORG}/groups/edu/board/n1`;
+  const copy = `organizations/${ORG}/groups/exec/board/n1`;
+
+  it("the group's chairs post its notices unless the group lets everyone in it post", async () => {
+    await assertFails(setDoc(doc(as(member), main), notice(member)));
+    await assertSucceeds(setDoc(doc(as(treasurer), main), notice(treasurer)));
+    // Someone outside the group, even an owner, does not post for it.
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/groups/edu/board/n2`), notice(owner)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { postersAll: true }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/board/n3`), notice(member)));
+    // Its poster changes it; the chair changes any; another member changes none of theirs.
+    await assertSucceeds(updateDoc(doc(as(member), `organizations/${ORG}/groups/edu/board/n3`), { text: "Changed", ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/board/n3`), { text: "Again", ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(member), main), { text: "Mine now", ...stamp(member) }));
+  });
+
+  it("a notice for the groups above is copied to them in the same step, and read there", async () => {
+    const tdb = as(treasurer);
+    const b = writeBatch(tdb);
+    b.set(doc(tdb, main), notice(treasurer, { audience: "up", targets: ["edu", "exec"] }));
+    b.set(doc(tdb, copy), notice(treasurer, { audience: "up", targets: ["edu", "exec"] }));
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDoc(doc(as(owner), copy)));
+    await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/groups/exec/board`)));
+    // The group's own copy is not the executive's to read.
+    await assertFails(getDoc(doc(as(owner), main)));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/groups/edu/board`)));
+    // A copy cannot be made on its own, nor for a group the notice does not reach.
+    await assertFails(setDoc(doc(tdb, `organizations/${ORG}/groups/exec/board/n9`), notice(treasurer, { targets: ["edu", "exec"] })));
+    // Taken down: the notice and its copy go together.
+    const r = writeBatch(tdb);
+    r.delete(doc(tdb, copy));
+    r.delete(doc(tdb, main));
+    await assertSucceeds(r.commit());
+  });
+
+  it("each person reads and answers through a group of theirs the notice reaches", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), main),
+      notice(treasurer, { responding: { fromRecord: [], questions: [], closesOn: "", most: 0 } })));
+    const read = { name: "Member", on: "2026-11-17", at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as(member), `${main}/reads/${member.email}`), { ...read, via: "edu" }));
+    await assertFails(setDoc(doc(as(owner), `${main}/reads/${owner.email}`), { ...read, via: "exec" }));
+    await assertFails(setDoc(doc(as(owner), `${main}/reads/${owner.email}`), { ...read, via: "edu" }));
+    const mdb = as(member);
+    const b = writeBatch(mdb);
+    b.set(doc(mdb, `${main}/responses/${member.email}`),
+      { name: "Member", record: [], values: {}, on: "2026-11-17", changedOn: "", at: serverTimestamp(), via: "edu" });
+    b.set(doc(mdb, `${main}/count/total`), { n: 1 });
+    await assertSucceeds(b.commit());
+    // Whoever posted it reads who read it and the responses; another member does not.
+    await assertSucceeds(getDocs(collection(as(treasurer), `${main}/responses`)));
+    await assertSucceeds(getDocs(collection(as(treasurer), `${main}/reads`)));
+    await assertFails(getDocs(collection(as(member), `${main}/reads`)));
+  });
+});
+
 describe("policies", () => {
   // The platform gave this organisation the feature (a feature added later is off until given).
   beforeEach(async () => {
