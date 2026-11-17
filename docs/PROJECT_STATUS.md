@@ -2,7 +2,7 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-08.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-17.
 
 ## LAST BUILD (2026-11-16, build 174: questions in every language, audit pack backup, activities filter, people reached, notice responses, sturdier notifications)
 Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-08 (build 130" in Next
@@ -212,6 +212,25 @@ Branding is kept as organisation data, so both use the same code.
   (Render setting NGO_GITHUB_TOKEN: Actions read-only on ngo-manager).
 
 ## Next steps
+-1. BUILT 2026-11-17 (build 175, owner: "platform admin screen is dirty", "no hard-coded categories", "allow changing
+    responses", "attach files", "cannot see a direct textbox" in policies):
+    - Platform admin: a home with one line per tool (requests waiting, registered organisations, register one,
+      signing in, platform admins, history); each organisation opens on its own page (status, owner, features,
+      pause or resume). Home tools now start with Notices, then Members, Activities, Finance, Reports, Policies.
+    - Notice form: just the title and the words; pin, last day and responses under "More choices" (opens by itself
+      when a notice already uses them or has a problem). No categories: a notice is an announcement, or asks for
+      responses.
+    - Responses: whoever posts chooses up to 3 files per response (PDF or photo, 5 MB each, kept in pieces like
+      finance papers), what to attach, whether one is needed, and whether a response may change after sending
+      (old notices: yes). Questions can start from an earlier notice's. Whoever posts opens each response on its own
+      page with its files. Rules: files only when asked, only one's own, none added or removed once a response that
+      may not change is sent, a piece never deleted without its file. Removing a notice removes its files too.
+      The responses spreadsheet does not list file names (each file is opened from the response).
+    - Policies: a new policy opens straight on "Write the policy" (one big box); its parts under "Contents"; what
+      managers do (change the whole text, publish, details, who confirmed, remove) behind "Manage this policy".
+    - NOT built, waiting for the owner's choice (rule 11): a shareable link for people without the app (a web page
+      to respond). Render free sleeps (a link that seems broken), so the choice is Firebase Hosting + Functions
+      (Blaze plan, card needed, normally free, budget alert) or Render paid (about 7 dollars a month).
 0. Agreed 2026-11-11 (owner: build each in a smart, professional way that suits any NGO), in this order:
    a. Attendance: BUILT (build 149). Owner will comment more after using it.
    b. BUILT (build 150). Own settings: choose and order Home's tools (hide unused ones); notifications for each part of the app,

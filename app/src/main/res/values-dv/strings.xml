@@ -3349,9 +3349,9 @@
     <string name="policy_ack_saved">ޝުކުރިއްޔާ. ތިޔަބޭފުޅާގެ ކަށަވަރުކުރުން ރައްކާވެއްޖެ.</string>
     <string name="policy_ack_before_line">%1$s، %2$d ވަނަ ނުސްޚާ</string>
     <string name="policy_empty">އަދި އެއްވެސް އެއްޗެއް ނުލިޔޭ.</string>
-    <string name="policy_manage">ޑްރާފްޓަށް ބަދަލުގެނައުން</string>
-    <string name="policy_paste">މުޅި ލިޔުން ޕޭސްޓްކުރޭ</string>
-    <string name="policy_paste_help">ސިޔާސަތު ލިޔެފައިވާ ގޮތަށް، ބާބުތަކާއި ނަންބަރުތަކާއެކު ޕޭސްޓްކުރައްވާ. ނަންބަރަކުން، އަކުރަކުން ނުވަތަ ސުރުޚީގެ ބަހަކުން ފަށާ ކޮންމެ ސަތަރެއް ވާނީ ބަޔަކަށް. މިއީ މުޅި ޑްރާފްޓުގެ ބަދަލުގައި.</string>
+    <string name="policy_manage">ބަދަލުގެނައުމަށް ޑްރާފްޓަށް</string>
+    <string name="policy_paste">މުޅި ލިޔުން ބަދަލުކުރޭ</string>
+    <string name="policy_paste_help">ސިޔާސަތު އޮތް ގޮތަށް، ބާބުތަކާއި ނަންބަރުތަކާއެކު ލިޔުއްވާ ނުވަތަ ޕޭސްޓްކުރައްވާ. ނަންބަރަކުން، އަކުރަކުން ނުވަތަ ސުރުޚީގެ ބަހަކުން ފަށާ ކޮންމެ ސަތަރެއް ވާނީ ބަޔަކަށް. މިއީ މުޅި ޑްރާފްޓް.</string>
     <string name="policy_text">ލިޔުން</string>
     <string name="policy_read_none">އަދި އެއްވެސް ބައެއް ނުފެނޭ.</string>
     <string name="policy_read_as">ކިޔުނު ގޮތް: %1$s.</string>
@@ -3813,4 +3813,8 @@
         <item quantity="one">%2$d ފައިލުން %1$d ހިމަނާފައި.</item>
         <item quantity="other">%2$d ފައިލުން %1$d ހިމަނާފައި.</item>
     </plurals>
+    <string name="policy_write">ސިޔާސަތު ލިޔުއްވާ</string>
+    <string name="policy_contents">ފިހުރިސްތު</string>
+    <string name="policy_manage_open">މި ސިޔާސަތު ހިންގުން</string>
+    <string name="policy_manage_close">ހިންގުމުގެ އިޚްތިޔާރުތައް ބަންދުކުރޭ</string>
 </resources>

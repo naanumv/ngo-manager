@@ -3350,9 +3350,9 @@
     <string name="policy_ack_saved">Thank you. Your confirmation is saved.</string>
     <string name="policy_ack_before_line">%1$s, version %2$d</string>
     <string name="policy_empty">Nothing written yet.</string>
-    <string name="policy_manage">Change the draft</string>
-    <string name="policy_paste">Paste the whole text</string>
-    <string name="policy_paste_help">Paste the policy as it is written, with its chapters and numbers. Each line that starts with a number, a letter or a heading word becomes a part. This replaces the whole draft.</string>
+    <string name="policy_manage">Go to the draft to change it</string>
+    <string name="policy_paste">Change the whole text</string>
+    <string name="policy_paste_help">Write or paste the policy as it is, with its chapters and numbers. Each line that starts with a number, a letter or a heading word becomes a part. This becomes the whole draft.</string>
     <string name="policy_text">The text</string>
     <string name="policy_read_none">No parts found yet.</string>
     <string name="policy_read_as">Read as: %1$s.</string>
@@ -3814,4 +3814,8 @@
         <item quantity="one">%1$d of %2$d file attached.</item>
         <item quantity="other">%1$d of %2$d files attached.</item>
     </plurals>
+    <string name="policy_write">Write the policy</string>
+    <string name="policy_contents">Contents</string>
+    <string name="policy_manage_open">Manage this policy</string>
+    <string name="policy_manage_close">Close managing</string>
 </resources>

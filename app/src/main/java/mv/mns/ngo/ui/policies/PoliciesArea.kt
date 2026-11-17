@@ -79,6 +79,8 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
+    // A policy just added opens straight on the page to write it (owner, 2026-11-17: no hunting for the text box).
+    var justAdded by rememberSaveable { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -89,7 +91,7 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
             busy = true; notice = null
             scope.launch {
                 when (val r = source.saveDetails(orgId, p, true, actor)) {
-                    ActionResult.Done -> { adding = false; open = p.id }
+                    ActionResult.Done -> { adding = false; open = p.id; justAdded = p.id }
                     is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                 }
                 busy = false
@@ -100,7 +102,8 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     val policy = policies?.firstOrNull { it.id == open }
     if (open != null && policy != null) {
         key(policy.id) {
-            PolicyArea(orgId, policy, actor, myName, canManage, source,
+            PolicyArea(orgId, policy, actor, myName, canManage, source, startWriting = justAdded == policy.id,
+                onWriting = { justAdded = null },
                 onRemoved = { open = null; returnTo = "add"; notice = Notice(R.string.policy_removed, isError = false) },
                 onBack = { returnTo = "p-${policy.id}"; open = null; notice = null })
         }
@@ -136,7 +139,7 @@ private fun statusWords(p: Policy, today: String): String = if (p.version == 0) 
 /** One policy: what is read (in force, draft, an earlier version), the part open, and the pages that change it. */
 @Composable
 private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, canManage: Boolean, source: PoliciesSource,
-                       onRemoved: () -> Unit, onBack: () -> Unit) {
+                       startWriting: Boolean, onWriting: () -> Unit, onRemoved: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val today = Conditions.today()
     val scope = rememberCoroutineScope()
@@ -161,6 +164,8 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // What only those who manage do, behind one button so readers of the policy see the policy first.
+    var managing by rememberSaveable { mutableStateOf(false) }
 
     // The draft starts as the version in force until something in it is changed.
     val draftText = draft?.text ?: p.text
@@ -170,6 +175,9 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
         else -> p.text
     }
     val editable = canManage && viewing == DRAFT
+    LaunchedEffect(startWriting) {
+        if (startWriting && canManage) { viewing = DRAFT; editBase = draftText; page = PAGE_PASTE; onWriting() }
+    }
     fun saveDraft(base: String, newText: String, done: () -> Unit) {
         busy = true; notice = null
         scope.launch {
@@ -278,21 +286,30 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
             }
             read.intro.forEachIndexed { i, line -> add(ClassicRow.Line("intro-$i", line)) }
             if (read.parts.isEmpty() && read.intro.isEmpty()) add(ClassicRow.Line("empty", stringResource(R.string.policy_empty)))
+            val empty = read.parts.isEmpty() && read.intro.isEmpty()
+            // Nothing written yet: writing it is the one thing to do, at once.
+            if (editable && empty) add(ClassicRow.Action("write", stringResource(R.string.policy_write), ClassicRow.FILLED, enabled = !busy) {
+                editBase = draftText; page = PAGE_PASTE; notice = null
+            })
+            if (read.parts.isNotEmpty()) add(ClassicRow.Heading("h-contents", stringResource(R.string.policy_contents)))
             read.parts.forEach { part1 -> add(partItem(part1, openWord) { path = part1.path; notice = null }) }
-            if (editable) {
-                add(ClassicRow.Heading("h-manage", stringResource(R.string.policy_manage)))
-                add(ClassicRow.Action("paste", stringResource(R.string.policy_paste), enabled = !busy) { editBase = draftText; page = PAGE_PASTE; notice = null })
-                if (read.parts.isNotEmpty() || read.intro.isNotEmpty()) add(ClassicRow.Action("publish",
-                    stringResource(R.string.policy_publish, p.version + 1), enabled = !busy) { editBase = draftText; page = PAGE_PUBLISH; notice = null })
-            }
-            if (canManage) {
+            if (versions.isNotEmpty()) add(ClassicRow.Action("versions", pluralStringResource(R.plurals.policy_versions_open, versions.size, versions.size)) { page = PAGE_VERSIONS })
+            if (!empty) add(ClassicRow.Action("share-all", stringResource(R.string.policy_share_all)) { share(context, p.title, text) })
+            if (canManage) add(ClassicRow.Action("manage", stringResource(if (managing) R.string.policy_manage_close else R.string.policy_manage_open)) { managing = !managing })
+            if (canManage && managing) {
+                // Changes are made in the draft; reading another version, this goes to it.
+                if (!editable) add(ClassicRow.Action("to-draft", stringResource(R.string.policy_manage), enabled = !busy) { viewing = DRAFT; notice = null })
+                if (editable && !empty) {
+                    add(ClassicRow.Action("paste", stringResource(R.string.policy_paste), enabled = !busy) { editBase = draftText; page = PAGE_PASTE; notice = null })
+                    add(ClassicRow.Action("publish", stringResource(R.string.policy_publish, p.version + 1), enabled = !busy) {
+                        editBase = draftText; page = PAGE_PUBLISH; notice = null
+                    })
+                }
                 add(ClassicRow.Action("details", stringResource(R.string.policy_details), enabled = !busy) { page = PAGE_DETAILS; notice = null })
                 if (p.ackRequired && p.version > 0) add(ClassicRow.Action("acks",
                     pluralStringResource(R.plurals.policy_acks_open, acks.count { it.version == p.version }, acks.count { it.version == p.version }, p.version)) { page = PAGE_ACKS })
             }
-            if (versions.isNotEmpty()) add(ClassicRow.Action("versions", pluralStringResource(R.plurals.policy_versions_open, versions.size, versions.size)) { page = PAGE_VERSIONS })
-            add(ClassicRow.Action("share-all", stringResource(R.string.policy_share_all)) { share(context, p.title, text) })
-            if (canManage) RemoveRows(busy) {
+            if (canManage && managing) RemoveRows(busy) {
                 busy = true
                 scope.launch {
                     when (val r = source.remove(orgId, p, actor)) {
@@ -402,7 +419,7 @@ private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onS
     val read = PolicyText.read(text)
     val problem = PolicyInput.textProblem(text)
     val levels = read.levels()
-    Page(top = { PolicyHeading(stringResource(R.string.policy_paste)) }) {
+    Page(top = { PolicyHeading(stringResource(if (current.isBlank()) R.string.policy_write else R.string.policy_paste)) }) {
         Text(stringResource(R.string.policy_paste_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         Section {
             Column(Modifier.padding(16.dp)) {
