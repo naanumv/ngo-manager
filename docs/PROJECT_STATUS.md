@@ -212,6 +212,31 @@ Branding is kept as organisation data, so both use the same code.
   (Render setting NGO_GITHUB_TOKEN: Actions read-only on ngo-manager).
 
 ## Next steps
+-2. AGREED 2026-11-17 (owner), built in this order, each checked before the next:
+    a. Group notices (BUILT, build 177): each group posts its own notices (at groups/{g}/board, not the meeting
+       notices at groups/{g}/notices); the group chooses who posts (chairs, everyone in it, chosen positions) and
+       who they reach at first (the group, with the groups above, with the groups under it); each notice may choose
+       otherwise, or groups one by one; a notice for everyone goes on the organisation's board (needs Post notices).
+       Copies in each group reached, written with the notice; reads and responses go through a group of one's own
+       ("via"). The board shows the organisation's and one's groups' notices with where each is from, and a choice
+       to show one place. Not built: "members of a kind" (from the member record) as an audience.
+    b. Group rules and procedures: policies belonging to a group (laws by parliament, regulations by a ministry,
+       procedures by an office: the owner's picture), with the same choice of who sees them, and a Rules button in
+       the group.
+    c. Classes, its own module (the design of 2026-10-21 already had it; a class is NOT a committee: teachers and
+       students by those names). A class: teachers, students (members or from outside), schedule and sessions;
+       attendance per session; participation marks per session (a mark out of what the plan sets); the
+       assessment plan set by the NGO (parts and weights such as attendance 20, class tests 30, participation 10,
+       final 40; who may sit what, such as 70% attendance for a class test; its own grade scale such as A+ / HD);
+       tests and exams with marks entered by teachers, released to students when the teacher chooses (or on a
+       date), final results approved first when the NGO wants; eligibility worked out, said to each student with
+       an early warning, and a list the teacher confirms with exceptions and their reasons; report cards and the
+       class results; prizes paid from the class's budget; shown in Activities and the annual report. Who sees:
+       teachers their classes, the education committee all (or only what is released, a setting), students their
+       own (attendance always, unless turned off; marks once released). Students use the app; no public web page.
+    d. Links: a shared notice or result opens in the app. A public web page (for people without the app) only for
+       notices posted for the public, with Firebase Hosting (owner chose Firebase, 2026-11-17; Blaze plan with a
+       budget alert, set up step by step with him when built).
 -1. BUILT 2026-11-17 (build 175, owner: "platform admin screen is dirty", "no hard-coded categories", "allow changing
     responses", "attach files", "cannot see a direct textbox" in policies):
     - Platform admin: a home with one line per tool (requests waiting, registered organisations, register one,
