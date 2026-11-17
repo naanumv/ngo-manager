@@ -284,8 +284,12 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         }
     }
 
-    /** Every notice, live: pinned first, then the newest. */
-    fun watch(orgId: String): Flow<Result<List<BoardNotice>>> = notices(orgId).watch { s ->
+    /**
+     * The newest 200 notices, live: pinned first, then the newest (independent review, 2026-11-17: every notice ever
+     * posted was read again on each change).
+     */
+    fun watch(orgId: String): Flow<Result<List<BoardNotice>>> =
+        notices(orgId).orderBy("postedOn", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(200).watch { s ->
         s.documents.map { read(it.id, it.data.orEmpty()) }.sortedWith(ORDER)
     }
 

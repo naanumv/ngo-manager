@@ -275,7 +275,7 @@ fun SignedInArea(
         }, startAtWaiting = financeAtWaiting, startAtMine = if (financeAtMine) moneySeenBefore else null)
     } else if (current != null && tool == TOOL_GROUPS) {
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
-        key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart) }
+        key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart, myName = person.name?.ifBlank { null }) }
     } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ViewReports.id)) {
         mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = leaveTool, myName = person.name?.ifBlank { null } ?: actor.email)
     } else if (current != null && tool == TOOL_NOTICES && current.has(mv.mns.ngo.data.Feature.Notices)) {

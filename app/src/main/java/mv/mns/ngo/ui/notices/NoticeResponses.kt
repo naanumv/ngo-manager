@@ -198,9 +198,11 @@ internal fun responseRows(n: BoardNotice, r: Responding, count: Int?, mine: Noti
         if (!all.isNullOrEmpty()) {
             add(ClassicRow.Action("responses-show", stringResource(if (showAll) R.string.notice_responses_hide else R.string.notice_responses_show), onClick = onShowAll))
             if (showAll) all.forEach { one ->
+                // Name and day only (independent review, 2026-11-17: every answer in one item was too long to hear);
+                // the response opens with all of it.
                 add(ClassicRow.Item("resp-${one.email}", one.name.ifBlank { one.email },
-                    (listOf(stringResource(R.string.notice_respond_sent_on, Dates.shown(one.changedOn.ifBlank { one.on })))+ responseLines(one, r)).joinToString(" "),
-                    onClick = { onOpenResponse(one) }))
+                    stringResource(R.string.notice_respond_sent_on, Dates.shown(one.changedOn.ifBlank { one.on })),
+                    stringResource(R.string.org_open), onClick = { onOpenResponse(one) }))
             }
             add(ClassicRow.Action("responses-export", stringResource(R.string.notice_responses_export), onClick = onExport))
         }

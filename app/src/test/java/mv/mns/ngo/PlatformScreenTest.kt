@@ -2,9 +2,6 @@ package mv.mns.ngo
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.filterToOne
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasContentDescription
@@ -140,8 +137,12 @@ class PlatformScreenTest {
         compose.tapRow("BVISM")
         compose.tapRow("Pause BVISM")
         assertEquals(emptyList<String>(), calls)
-        compose.onNodeWithText("Pause BVISM?").assertExists()
-        compose.onAllNodesWithText("Pause").filterToOne(hasAnyAncestor(isDialog())).performClick()
+        // Asked in Android's own dialog first.
+        compose.waitForIdle()
+        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
+        assertEquals("Pause BVISM?", org.robolectric.Shadows.shadowOf(dialog).title.toString())
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        compose.waitForIdle()
         compose.tapRow("Back to the organisations")
         compose.tapRow("Old Group")
         compose.tapRow("Resume Old Group")

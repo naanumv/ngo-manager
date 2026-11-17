@@ -302,7 +302,8 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
                     busy = true; notice = null
                     scope.launch {
                         when (val r = source.acknowledge(orgId, p, actor, myName, today, via)) {
-                            ActionResult.Done -> notice = Notice(R.string.policy_ack_saved, isError = false)
+                            // Focus goes to the line that replaces the button (independent review, 2026-11-17).
+                            ActionResult.Done -> { notice = Notice(R.string.policy_ack_saved, isError = false); returnTo = "ack-done" }
                             is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                         }
                         busy = false

@@ -4123,4 +4123,11 @@
     <string name="account_delete_yes">އާނ، އެކައުންޓް ފޮހެލާ</string>
     <string name="account_delete_no">އެކައުންޓް ބަހައްޓާ</string>
     <string name="account_delete_sign_in_again">ރައްކާތެރިކަމަށްޓަކައި، ސައިން އައުޓްކޮށް އަލުން ސައިން އިން ކުރައްވާ، ދެން އެކައުންޓް ފޮހެލައްވާ.</string>
+    <string name="notice_asks_response">ޖަވާބަކަށް އެދޭ.</string>
+    <string name="notice_asks_response_until">%1$s އާ ހަމައަށް ޖަވާބަކަށް އެދޭ.</string>
+    <string name="notice_tap_no_app">މި ފޯނުގައި މިއީ ހުޅުވޭނެ އެޕެއް ނެތް.</string>
+    <plurals name="notice_read_not_responded">
+        <item quantity="one">ކިޔާފައި، އަދި ޖަވާބު ނުދީ: %1$d، %2$s.</item>
+        <item quantity="other">ކިޔާފައި، އަދި ޖަވާބު ނުދީ: %1$d، %2$s.</item>
+    </plurals>
 </resources>

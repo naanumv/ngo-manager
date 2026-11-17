@@ -5,13 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -109,7 +107,7 @@ fun PlatformScreen(
                         if (organisations.list.isEmpty()) add(mv.mns.ngo.ui.ClassicRow.Line("none", stringResource(R.string.registered_none)))
                         // Active ones first, each a line to open: name, then whether it is open and who owns it.
                         organisations.list.sortedWith(compareBy<RegisteredOrganisation> { !it.active }.thenBy { it.name.lowercase() }).forEach { o ->
-                            add(mv.mns.ngo.ui.ClassicRow.Item("org-${o.id}", o.name, orgDetail(o)) { orgOpen = o.id })
+                            add(mv.mns.ngo.ui.ClassicRow.Item("org-${o.id}", o.name, orgDetail(o), stringResource(R.string.org_open)) { orgOpen = o.id })
                         }
                     }
                 }
@@ -172,25 +170,25 @@ fun PlatformScreen(
                 add(mv.mns.ngo.ui.ClassicRow.Line("intro", stringResource(R.string.platform_intro)))
                 if (requests.isNotEmpty()) add(mv.mns.ngo.ui.ClassicRow.Item(REQUESTS,
                     pluralStringResource(R.plurals.platform_requests_waiting, requests.size, requests.size),
-                    requests.joinToString(", ") { it.name }) { open(REQUESTS) })
+                    requests.joinToString(", ") { it.name }, stringResource(R.string.org_open)) { open(REQUESTS) })
                 add(mv.mns.ngo.ui.ClassicRow.Item(ORGS, stringResource(R.string.registered_heading),
                     when (organisations) {
                         is PlatformList.Loaded -> pluralStringResource(R.plurals.platform_orgs_count, existing.size, existing.size, active)
                         is PlatformList.Problem -> stringResource(organisations.message)
                         PlatformList.Loading -> stringResource(R.string.working)
-                    }) { open(ORGS) })
+                    }, stringResource(R.string.org_open)) { open(ORGS) })
                 add(mv.mns.ngo.ui.ClassicRow.Item(REGISTER, stringResource(R.string.register_heading),
-                    stringResource(R.string.platform_register_detail)) { open(REGISTER) })
+                    stringResource(R.string.platform_register_detail), stringResource(R.string.org_open)) { open(REGISTER) })
                 add(mv.mns.ngo.ui.ClassicRow.Item(SIGN_IN, stringResource(R.string.platform_sign_in_heading),
                     when (refusing) {
                         true -> stringResource(R.string.platform_sign_in_detail_on)
                         false -> stringResource(R.string.platform_sign_in_detail_off)
                         null -> null
-                    }) { open(SIGN_IN) })
+                    }, stringResource(R.string.org_open)) { open(SIGN_IN) })
                 add(mv.mns.ngo.ui.ClassicRow.Item(ADMINS, stringResource(R.string.platform_admins_heading),
-                    stringResource(R.string.platform_admins_detail)) { returnTo = ADMINS; onAdmins() })
+                    stringResource(R.string.platform_admins_detail), stringResource(R.string.org_open)) { returnTo = ADMINS; onAdmins() })
                 add(mv.mns.ngo.ui.ClassicRow.Item(HISTORY, stringResource(R.string.platform_history_heading),
-                    stringResource(R.string.platform_history_detail)) { returnTo = HISTORY; onHistory() })
+                    stringResource(R.string.platform_history_detail), stringResource(R.string.org_open)) { returnTo = HISTORY; onHistory() })
                 add(mv.mns.ngo.ui.ClassicRow.Action("back", stringResource(R.string.back_to_organisations), onClick = onBack))
             }
             mv.mns.ngo.ui.ClassicPage(top = { heading(stringResource(R.string.platform_heading)) }, rows = rows,
@@ -200,19 +198,9 @@ fun PlatformScreen(
 
     // Pausing closes the organisation for all its members, so it is confirmed first.
     confirmPause?.let { o ->
-        AlertDialog(
-            onDismissRequest = { confirmPause = null },
-            title = { Text(stringResource(R.string.pause_confirm_title, o.name)) },
-            text = { Text(stringResource(R.string.pause_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = { confirmPause = null; onSetPaused(o, true) }) {
-                    Text(stringResource(R.string.pause))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmPause = null }) { Text(stringResource(R.string.cancel)) }
-            }
-        )
+        mv.mns.ngo.ui.ConfirmDialog(stringResource(R.string.pause_confirm_title, o.name), stringResource(R.string.pause_confirm_body),
+            stringResource(R.string.pause), stringResource(R.string.cancel),
+            onYes = { confirmPause = null; onSetPaused(o, true) }, onDismiss = { confirmPause = null })
     }
 }
 

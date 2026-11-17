@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -139,16 +138,8 @@ fun PlatformAdminsScreen(
 
     // Removing takes away every platform power at once, so it is confirmed first.
     confirmRemove?.let { admin ->
-        AlertDialog(
-            onDismissRequest = { confirmRemove = null },
-            title = { Text(stringResource(R.string.platform_admin_remove_title, admin)) },
-            text = { Text(stringResource(R.string.platform_admin_remove_body)) },
-            confirmButton = {
-                TextButton(onClick = { confirmRemove = null; onRemove(admin) }) { Text(stringResource(R.string.platform_admin_remove)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmRemove = null }) { Text(stringResource(R.string.cancel)) }
-            }
-        )
+        mv.mns.ngo.ui.ConfirmDialog(stringResource(R.string.platform_admin_remove_title, admin), stringResource(R.string.platform_admin_remove_body),
+            stringResource(R.string.platform_admin_remove), stringResource(R.string.cancel),
+            onYes = { confirmRemove = null; onRemove(admin) }, onDismiss = { confirmRemove = null })
     }
 }

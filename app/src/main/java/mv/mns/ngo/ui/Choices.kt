@@ -138,7 +138,8 @@ fun DateChoice(label: String, value: String?, enabled: Boolean = true, error: St
                 .clickable(enabled = enabled, onClickLabel = changeLabel, role = Role.Button) {
                     Dates.pick(context, value) { onChange(it) }
                 }
-                .clearAndSetSemantics { contentDescription = "$label: $shown" }
+                // The problem is part of what the field says, so moving back onto it tells why (independent review, 2026-11-17).
+                .clearAndSetSemantics { contentDescription = listOfNotNull("$label: $shown", error).joinToString(". ") }
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Text(label, style = MaterialTheme.typography.bodyMedium,
@@ -179,7 +180,8 @@ fun TimeChoice(label: String, value: String?, enabled: Boolean = true, error: St
                         if (!value.isNullOrBlank()) setButton(android.content.DialogInterface.BUTTON_NEUTRAL, clear) { _, _ -> onChange(null) }
                     }.show()
                 }
-                .clearAndSetSemantics { contentDescription = "$label: $shown" }
+                // The problem is part of what the field says, so moving back onto it tells why (independent review, 2026-11-17).
+                .clearAndSetSemantics { contentDescription = listOfNotNull("$label: $shown", error).joinToString(". ") }
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Text(label, style = MaterialTheme.typography.bodyMedium,
@@ -241,7 +243,8 @@ fun ChoiceButton(
                 )
                 // Said as one, "Field: choice", like the classic lists' drop-downs (the activity
                 // report), so the choice is always heard with the field (owner, 2026-10-27).
-                .clearAndSetSemantics { contentDescription = "$label: $shown" }
+                // The problem is part of what the field says, so moving back onto it tells why (independent review, 2026-11-17).
+                .clearAndSetSemantics { contentDescription = listOfNotNull("$label: $shown", error).joinToString(". ") }
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

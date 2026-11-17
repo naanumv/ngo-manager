@@ -65,6 +65,8 @@ fun GroupsArea(
     actor: Actor,
     onBack: () -> Unit,
     start: Pair<String, String>? = null,
+    /** How this person is named (their member record), for those reading their notices and confirmations. */
+    myName: String? = null,
     source: GroupsSource = GroupsSource(),
     access: AccessSource = AccessSource(),
     people: PeopleSource = PeopleSource(),
@@ -161,7 +163,7 @@ fun GroupsArea(
     if (group != null && inside == INSIDE_NOTICES && membership.has(Feature.Notices)) {
         // The group's own notices (owner, 2026-11-17), for whoever sees its work; who may post is the group's choice.
         mv.mns.ngo.ui.notices.NoticesArea(orgId, actor,
-            group.people.firstOrNull { it.email == actor.email }?.name ?: holders.now.firstOrNull { it.email == actor.email }?.name ?: actor.email,
+            group.people.firstOrNull { it.email == actor.email }?.name ?: holders.now.firstOrNull { it.email == actor.email }?.name ?: myName ?: actor.email,
             given = mv.mns.ngo.data.NoticeRights(me, membership.can(Permission.PostNotices.id), mine = all.filter { it.includes(me) }, all = all, group = group),
             onBack = { inside = null; groupFocus = FOCUS_NOTICES })
         return
@@ -169,7 +171,7 @@ fun GroupsArea(
     if (group != null && inside == INSIDE_RULES && membership.has(Feature.Policies)) {
         // The group's own rules and procedures (owner, 2026-11-17), kept by those the group chooses.
         mv.mns.ngo.ui.policies.PoliciesArea(orgId, actor,
-            group.people.firstOrNull { it.email == actor.email }?.name ?: holders.now.firstOrNull { it.email == actor.email }?.name ?: actor.email,
+            group.people.firstOrNull { it.email == actor.email }?.name ?: holders.now.firstOrNull { it.email == actor.email }?.name ?: myName ?: actor.email,
             canManage = false, onBack = { inside = null; groupFocus = FOCUS_RULES }, group = group, me = me, groups = all)
         return
     }

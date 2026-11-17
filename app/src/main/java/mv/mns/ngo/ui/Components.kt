@@ -218,3 +218,24 @@ fun CheckRow(title: String, description: String?, checked: Boolean, enabled: Boo
         }
     }
 }
+
+/**
+ * A question asked before something that cannot be undone, in Android's own dialog, as the app's lists use (independent
+ * review, 2026-11-17: Material's dialog grouped its words differently for screen readers). Shown while composed.
+ */
+@Composable
+fun ConfirmDialog(title: String, body: String, yes: String, no: String, onYes: () -> Unit, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val yesNow = androidx.compose.runtime.rememberUpdatedState(onYes)
+    val dismissNow = androidx.compose.runtime.rememberUpdatedState(onDismiss)
+    androidx.compose.runtime.DisposableEffect(title, body) {
+        val dialog = android.app.AlertDialog.Builder(context)
+            .setTitle(title)
+            .setMessage(body)
+            .setPositiveButton(yes) { _, _ -> yesNow.value() }
+            .setNegativeButton(no) { _, _ -> dismissNow.value() }
+            .setOnCancelListener { dismissNow.value() }
+            .show()
+        onDispose { dialog.dismiss() }
+    }
+}

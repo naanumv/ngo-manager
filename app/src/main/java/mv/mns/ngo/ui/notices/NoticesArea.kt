@@ -235,13 +235,16 @@ internal fun rememberReads(orgId: String, notices: List<BoardNotice>, email: Str
     return read
 }
 
-/** "Pinned. From the Education committee. Posted by Ali Sameem on 12 Nov 2026. New." */
+/** "New. Pinned. Asks for a response by 20 Nov 2026. From the Education committee. Posted by Ali Sameem on 12 Nov 2026." */
 @Composable
 internal fun aboutWords(n: BoardNotice, read: Boolean?): String = listOfNotNull(
+    // What matters most first (independent review, 2026-11-17): new, then pinned, then whether it asks for a response.
+    if (read == false) stringResource(R.string.notice_new) else null,
     if (n.pinned) stringResource(R.string.notice_pinned) else null,
+    n.responding?.let { r -> if (r.closesOn.isBlank()) stringResource(R.string.notice_asks_response)
+        else stringResource(R.string.notice_asks_response_until, Dates.shown(r.closesOn)) },
     n.groupName.ifBlank { null }?.let { stringResource(R.string.notice_from_group, it) },
-    stringResource(R.string.notice_posted_by, n.postedByName.ifBlank { n.postedBy }, Dates.shown(n.postedOn)),
-    if (read == false) stringResource(R.string.notice_new) else null
+    stringResource(R.string.notice_posted_by, n.postedByName.ifBlank { n.postedBy }, Dates.shown(n.postedOn))
 ).joinToString(" ")
 
 /**
@@ -273,6 +276,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         if (canPost) LaunchedEffect(n.id) { source.watchResponses(orgId, n.id).collect { answer -> answer.getOrNull()?.let { everyone = it } } }
     }
     var exportNotice by remember(n.id) { mutableStateOf<Notice?>(null) }
+    var tapNotice by remember(n.id) { mutableStateOf<Notice?>(null) }
     var confirming by rememberSaveable(n.id) { mutableStateOf(false) }
     // One person's response opened by whoever posted, and a file of it.
     var responseOpen by rememberSaveable(n.id) { mutableStateOf<String?>(null) }
@@ -298,6 +302,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+            tapNotice != null -> add(ClassicRow.Line("tap-notice", tapNotice!!.spoken(), true, live = true))
         }
         add(ClassicRow.Line("about", listOfNotNull(
             aboutWords(n, null),
@@ -312,7 +317,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
                     NoticeText.Kind.EMAIL -> stringResource(R.string.notice_tap_email, tap.text)
                     NoticeText.Kind.LINK -> stringResource(R.string.notice_tap_link, tap.text)
                 }
-                add(ClassicRow.Action("t-$i-$j", words) { openTap(context, tap) })
+                add(ClassicRow.Action("t-$i-$j", words) { if (!openTap(context, tap)) tapNotice = Notice(R.string.notice_tap_no_app) })
             }
         }
         add(ClassicRow.Action("share", stringResource(R.string.notice_share)) { share(context, n) })
@@ -334,6 +339,13 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             if (!r.isNullOrEmpty()) {
                 add(ClassicRow.Action("reads-show", stringResource(if (showReads) R.string.notice_reads_hide else R.string.notice_reads_show)) { showReads = !showReads })
                 if (showReads) r.forEach { add(ClassicRow.Line("r-${it.email}", stringResource(R.string.notice_read_line, it.name.ifBlank { it.email }, Dates.shown(it.on)))) }
+                // Read it, but not responded yet (independent review, 2026-11-17: someone to follow up with).
+                val answered = everyone?.map { it.email }?.toSet()
+                if (asking != null && answered != null) {
+                    val waiting = r.filter { it.email !in answered }
+                    if (waiting.isNotEmpty()) add(ClassicRow.Line("not-responded", pluralStringResource(R.plurals.notice_read_not_responded,
+                        waiting.size, waiting.size, waiting.joinToString(", ") { it.name.ifBlank { it.email } })))
+                }
             }
             add(ClassicRow.Action("change", stringResource(R.string.notice_change), enabled = !busy, onClick = onChange))
             if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.notice_remove), enabled = !busy) { confirming = true })
@@ -353,12 +365,14 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
     ClassicPage(top = { NoticeHeading(n.title) }, rows = rows, focusId = backFrom?.takeIf { it.startsWith("resp-") })
 }
 
-private fun openTap(context: Context, tap: NoticeText.Tap) {
+/** Opens a number, an email or a link in the phone's own app; false when no app on this phone can (said to the person). */
+private fun openTap(context: Context, tap: NoticeText.Tap): Boolean {
     val action = if (tap.kind == NoticeText.Kind.PHONE) Intent.ACTION_DIAL else if (tap.kind == NoticeText.Kind.EMAIL) Intent.ACTION_SENDTO else Intent.ACTION_VIEW
-    try {
+    return try {
         context.startActivity(Intent(action, Uri.parse(tap.target)))
+        true
     } catch (_: ActivityNotFoundException) {
-        // No app on this phone for it: nothing to open.
+        false
     }
 }
 
@@ -412,6 +426,9 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
     BackHandler(enabled = !busy, onBack = onCancel)
     val titleProblem = NoticeInput.titleProblem(title)
     val textProblem = NoticeInput.textProblem(text)
+    // The first field with a problem takes the focus on saving (independent review, 2026-11-17).
+    val titleFocus = remember { mv.mns.ngo.ui.InputFocus() }
+    val textFocus = remember { mv.mns.ngo.ui.InputFocus() }
     val respondProblem = draft.problem(memberForm)
     val targets = home?.let { h -> if (audience == NoticeAudience.EVERYONE) emptyList() else NoticeAudience.targets(audience, h, groups, chosen) }.orEmpty()
     val audienceProblem = if (home != null && audience == NoticeAudience.CHOSEN && targets.size < 2) R.string.notice_audience_choose_error else null
@@ -419,9 +436,10 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(title, { title = it }, stringResource(R.string.notice_title), kind = InputKind.Words, enabled = !busy,
-                    error = if (checked) titleProblem?.let { stringResource(it) } else null)
+                    error = if (checked) titleProblem?.let { stringResource(it) } else null, focus = titleFocus)
                 TextInput(text, { text = it }, stringResource(R.string.notice_text), kind = InputKind.Lines, enabled = !busy,
-                    help = stringResource(R.string.notice_text_help), error = if (checked) textProblem?.let { stringResource(it) } else null)
+                    help = stringResource(R.string.notice_text_help), error = if (checked) textProblem?.let { stringResource(it) } else null,
+                    focus = textFocus)
             }
         }
         // Who sees a group's notice, said in full under the choice ("Seen by: Education committee, Executive committee").
@@ -451,7 +469,11 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
             Section {
                 CheckRow(stringResource(R.string.notice_pin), stringResource(R.string.notice_pin_help), pinned, !busy) { pinned = it }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                DateChoice(stringResource(R.string.notice_until_choose), until.ifEmpty { null }, enabled = !busy) { picked -> until = picked.orEmpty() }
+                DateChoice(stringResource(R.string.notice_until_choose), until.ifEmpty { null }, enabled = !busy) { picked ->
+                    until = picked.orEmpty()
+                    // One date for both when responses have none yet (independent review, 2026-11-17: two dates confused).
+                    if (draft.on && draft.closesOn.isBlank()) draft.closesOn = until
+                }
             }
             RespondingSection(draft, memberForm, busy, if (checked) respondProblem?.let { stringResource(it) } else null,
                 onAddQuestion = { question = NEW_QUESTION }, onChangeQuestion = { question = it },
@@ -462,6 +484,10 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
         if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
         Button(onClick = {
             checked = true
+            when {
+                titleProblem != null -> titleFocus.request()
+                textProblem != null -> textFocus.request()
+            }
             if (titleProblem == null && textProblem == null && respondProblem == null && audienceProblem == null) {
                 // A change keeps what was asked before unless changed here, so responses already sent still fit.
                 val made = BoardNotice(existing?.id ?: BoardNotice.newId(), title.trim(), text.trim(), existing?.postedBy.orEmpty(),
