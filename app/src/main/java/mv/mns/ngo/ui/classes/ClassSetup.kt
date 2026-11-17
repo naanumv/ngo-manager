@@ -1,0 +1,305 @@
+package mv.mns.ngo.ui.classes
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import mv.mns.ngo.R
+import mv.mns.ngo.data.AccessEntry
+import mv.mns.ngo.data.AccessSource
+import mv.mns.ngo.data.AssessmentPlan
+import mv.mns.ngo.data.ClassPerson
+import mv.mns.ngo.data.Conditions
+import mv.mns.ngo.data.Group
+import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.PeopleSource
+import mv.mns.ngo.data.Permission
+import mv.mns.ngo.data.Person
+import mv.mns.ngo.data.Position
+import mv.mns.ngo.data.PositionsSource
+import mv.mns.ngo.data.SchoolClass
+import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.ClassicPage
+import mv.mns.ngo.ui.ClassicRow
+import mv.mns.ngo.ui.DateChoice
+import mv.mns.ngo.ui.Dates
+import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.InputKind
+import mv.mns.ngo.ui.MultiDropDownChoice
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.spoken
+
+/**
+ * A class added or changed, with who can be chosen: members from the register (those who use the app, with their
+ * email), people with access, and students from outside by name; the committees and positions of the organisation.
+ * [others]: the other classes, to start a new class's plan from one of them.
+ */
+@Composable
+internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, groups: List<Group>, others: List<SchoolClass>, busy: Boolean,
+                            notice: Notice?, onSave: (SchoolClass) -> Unit, onCancel: () -> Unit) {
+    val orgId = membership.orgId
+    val canList = membership.can(Permission.ListPeople.id)
+    val canSeeAccess = membership.can(Permission.ViewAccess.id) || membership.can(Permission.ManageAccess.id)
+    var register by remember(orgId) { mutableStateOf<List<Person>>(emptyList()) }
+    var everyone by remember(orgId) { mutableStateOf<List<AccessEntry>>(emptyList()) }
+    var links by remember(orgId) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var positions by remember(orgId) { mutableStateOf<List<Position>>(emptyList()) }
+    LaunchedEffect(orgId) { if (canList) PeopleSource().watchList(orgId).collect { a -> a.getOrNull()?.let { register = it } } }
+    LaunchedEffect(orgId) { if (canSeeAccess) AccessSource().watchList(orgId).collect { a -> a.getOrNull()?.let { everyone = it } } }
+    LaunchedEffect(orgId) { if (canSeeAccess) PeopleSource().watchLinks(orgId).collect { a -> a.getOrNull()?.let { links = it } } }
+    LaunchedEffect(orgId) { PositionsSource().watchList(orgId).collect { a -> a.getOrNull()?.let { positions = it } } }
+    val emailOf = links.entries.associate { (email, member) -> member to email }
+    val candidates = (register.filter { it.current }.map { p -> ClassPerson(ClassPerson.keyFor(p.id, null, p.name), p.name, p.id, emailOf[p.id]) } +
+        everyone.filter { it.active && it.email !in emailOf.values }.map { e -> ClassPerson(ClassPerson.keyFor(null, e.email, e.email), e.email, null, e.email) })
+        .sortedBy { it.name.lowercase() }
+    val tests = stringResource(R.string.class_part_tests)
+    val final = stringResource(R.string.class_part_final)
+    val attendance = stringResource(R.string.class_part_attendance)
+    val participation = stringResource(R.string.class_part_participation)
+    val usual = remember { AssessmentPlan.starting { when (it) {
+        AssessmentPlan.TESTS_NAME -> tests
+        AssessmentPlan.FINAL_NAME -> final
+        mv.mns.ngo.data.AssessmentPart.ATTENDANCE -> attendance
+        else -> participation
+    } } }
+    ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual)
+}
+
+/** How a new class's assessment starts: the usual parts, nothing, or a copy of another class's. */
+internal const val START_USUAL = "@usual"
+internal const val START_EMPTY = "@empty"
+
+/**
+ * The set-up as a short page of parts (as a group's is), so no page is crowded: about the class; its teachers and
+ * students; who looks after and watches it; and its settings. [onSave] gets the class; a new one's plan is set by
+ * [ClassSetupPage]'s start choice (see [startPlan]).
+ */
+@Composable
+internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson>, groups: List<Group>, positions: List<Position>,
+                            others: List<SchoolClass>, busy: Boolean, notice: Notice?, onSave: (SchoolClass) -> Unit, onCancel: () -> Unit,
+                            /** The usual parts a new class may start from, named in the app's language. */
+                            usual: AssessmentPlan = AssessmentPlan()) {
+    var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
+    var about by rememberSaveable { mutableStateOf(existing?.about.orEmpty()) }
+    var startsOn by rememberSaveable { mutableStateOf(existing?.startsOn ?: Conditions.today()) }
+    var endsOn by rememberSaveable { mutableStateOf(existing?.endsOn.orEmpty()) }
+    var schedule by rememberSaveable { mutableStateOf(existing?.schedule.orEmpty()) }
+    var start by rememberSaveable { mutableStateOf(START_USUAL) }
+    var teachers by remember { mutableStateOf(existing?.teachers.orEmpty()) }
+    var students by remember { mutableStateOf(existing?.students.orEmpty()) }
+    var outsideName by rememberSaveable { mutableStateOf("") }
+    var runBy by rememberSaveable { mutableStateOf(existing?.runBy.orEmpty()) }
+    var committeeKeeps by rememberSaveable { mutableStateOf(existing?.committeeKeeps ?: false) }
+    var keepers by remember { mutableStateOf(existing?.keepers.orEmpty()) }
+    var monitors by remember { mutableStateOf(existing?.monitors.orEmpty()) }
+    var monitorPositions by remember { mutableStateOf(existing?.monitorPositions.orEmpty()) }
+    var teacherAttendance by rememberSaveable { mutableStateOf(existing?.teacherAttendance ?: false) }
+    var markers by remember { mutableStateOf(existing?.teacherMarkers.orEmpty()) }
+    var seeAttendance by rememberSaveable { mutableStateOf(existing?.studentsSeeAttendance ?: true) }
+    var viewersSeeAll by rememberSaveable { mutableStateOf(existing?.viewersSeeAll ?: true) }
+    var approval by rememberSaveable { mutableStateOf(existing?.reportsNeedApproval ?: false) }
+    var finished by rememberSaveable { mutableStateOf(existing?.finished ?: false) }
+    var part by rememberSaveable { mutableStateOf(if (existing == null) PART_ABOUT else null) }
+    var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    var checked by rememberSaveable { mutableStateOf(false) }
+    // Those already chosen stay choosable even when the lists cannot be read (someone added before).
+    val pool = (candidates + teachers + students).distinctBy { it.key }
+    fun said(p: ClassPerson) = p.email?.takeIf { it != p.name }?.let { "${p.name}, $it" } ?: p.name
+    val withApp = pool.filter { it.email != null }
+    // People chosen by email (looking after, watching, marking): anyone who uses the app, known or already chosen.
+    val emails = (withApp.map { it.email!! to said(it) } + (keepers + monitors + markers).filter { e -> withApp.none { it.email == e } }.map { it to it })
+        .distinctBy { it.first }
+    val nameProblem = if (name.isBlank()) R.string.class_error_name else null
+    val teacherProblem = if (teachers.none { it.email != null }) R.string.class_error_teacher else null
+    val done: () -> Unit = { backFrom = part; part = null }
+
+    if (part != null) {
+        BackHandler(enabled = !busy, onBack = done)
+        Page(top = { ClassHeading(stringResource(partTitle(part.orEmpty()))) }) {
+            when (part) {
+                PART_ABOUT -> Section {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TextInput(name, { name = it }, stringResource(R.string.class_name), kind = InputKind.Words, enabled = !busy,
+                            help = stringResource(R.string.class_name_help), error = if (checked) nameProblem?.let { stringResource(it) } else null)
+                        TextInput(about, { about = it }, stringResource(R.string.class_about), kind = InputKind.Lines, enabled = !busy)
+                        TextInput(schedule, { schedule = it }, stringResource(R.string.class_schedule), enabled = !busy,
+                            help = stringResource(R.string.class_schedule_help))
+                        if (existing == null) {
+                            // A new class starts its assessment from the usual parts, nothing, or another class's (owner: nothing forced).
+                            DropDownChoice(stringResource(R.string.class_start_plan), listOf(START_USUAL to stringResource(R.string.class_start_usual),
+                                START_EMPTY to stringResource(R.string.class_start_empty)) +
+                                others.map { it.id to stringResource(R.string.class_start_copy, it.name) }, start, !busy) { start = it }
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DateChoice(stringResource(R.string.class_starts), startsOn.ifEmpty { null }, enabled = !busy) { startsOn = it.orEmpty() }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    DateChoice(stringResource(R.string.class_ends), endsOn.ifEmpty { null }, enabled = !busy) { endsOn = it.orEmpty() }
+                }
+                PART_PEOPLE -> Section {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MultiDropDownChoice(stringResource(R.string.class_teachers), withApp.map { it.key to said(it) }, teachers.map { it.key }.toSet(),
+                            enabled = !busy) { picked -> teachers = pool.filter { it.key in picked } }
+                        Text(stringResource(R.string.class_teachers_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (checked && teacherProblem != null) StatusText(stringResource(teacherProblem), isError = true)
+                        MultiDropDownChoice(stringResource(R.string.class_students), pool.filter { !it.key.startsWith("n:") }.map { it.key to said(it) },
+                            students.filter { !it.key.startsWith("n:") }.map { it.key }.toSet(), enabled = !busy) { picked ->
+                            students = students.filter { it.key.startsWith("n:") } + pool.filter { it.key in picked && !it.key.startsWith("n:") }
+                        }
+                        Text(stringResource(R.string.class_students_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // Students from outside, by name: kept in the class's record, without the app.
+                        TextInput(outsideName, { outsideName = it }, stringResource(R.string.class_outside_name), kind = InputKind.Words, enabled = !busy)
+                        OutlinedButton(onClick = {
+                            val n = outsideName.trim()
+                            val key = ClassPerson.keyFor(null, null, n)
+                            if (n.isNotEmpty() && students.none { it.key == key }) students = students + ClassPerson(key, n)
+                            outsideName = ""
+                        }, enabled = !busy && outsideName.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.class_outside_add))
+                        }
+                        students.filter { it.key.startsWith("n:") }.forEach { p ->
+                            OutlinedButton(onClick = { students = students.filter { it.key != p.key } }, enabled = !busy,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_outside_remove, p.name)) }
+                        }
+                        StatusText(pluralStringResource(R.plurals.class_students_count, students.size, students.size), isError = false)
+                    }
+                }
+                PART_CARE -> {
+                    Section {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DropDownChoice(stringResource(R.string.class_run_by), listOf("" to stringResource(R.string.class_run_by_none)) +
+                                Group.inLadderOrder(groups).map { it.first }.map { it.id to it.name }, runBy, !busy) { runBy = it }
+                            Text(stringResource(R.string.class_run_by_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (runBy.isNotEmpty()) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            CheckRow(stringResource(R.string.class_committee_keeps), stringResource(R.string.class_committee_keeps_help), committeeKeeps, !busy) {
+                                committeeKeeps = it
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            MultiDropDownChoice(stringResource(R.string.class_keepers), emails, keepers.toSet(), enabled = !busy) { picked ->
+                                keepers = emails.map { it.first }.filter { it in picked }
+                            }
+                            Text(stringResource(R.string.class_keepers_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            MultiDropDownChoice(stringResource(R.string.class_monitors), emails, monitors.toSet(), enabled = !busy) { picked ->
+                                monitors = emails.map { it.first }.filter { it in picked }
+                            }
+                            if (positions.isNotEmpty()) MultiDropDownChoice(stringResource(R.string.class_monitor_positions), positions.map { it.id to it.name },
+                                monitorPositions.toSet(), enabled = !busy) { picked -> monitorPositions = positions.map { it.id }.filter { it in picked } }
+                            Text(stringResource(R.string.class_monitors_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Section {
+                        CheckRow(stringResource(R.string.class_teacher_attendance), stringResource(R.string.class_teacher_attendance_help), teacherAttendance, !busy) {
+                            teacherAttendance = it
+                        }
+                        if (teacherAttendance) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Column(Modifier.padding(16.dp)) {
+                                MultiDropDownChoice(stringResource(R.string.class_teacher_markers), emails, markers.toSet(), enabled = !busy) { picked ->
+                                    markers = emails.map { it.first }.filter { it in picked }
+                                }
+                            }
+                        }
+                    }
+                }
+                else -> Section {
+                    CheckRow(stringResource(R.string.class_see_attendance), stringResource(R.string.class_see_attendance_help), seeAttendance, !busy) { seeAttendance = it }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(stringResource(R.string.class_viewers_see_all), stringResource(R.string.class_viewers_see_all_help), viewersSeeAll, !busy) { viewersSeeAll = it }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(stringResource(R.string.class_reports_approval), stringResource(R.string.class_reports_approval_help), approval, !busy) { approval = it }
+                    if (existing != null) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        CheckRow(stringResource(R.string.class_finished), stringResource(R.string.class_finished_help), finished, !busy) { finished = it }
+                    }
+                }
+            }
+            Button(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
+        }
+        return
+    }
+    BackHandler(enabled = !busy, onBack = onCancel)
+    val openWord = stringResource(R.string.org_open)
+    val committee = groups.firstOrNull { it.id == runBy }
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (checked && (nameProblem != null || teacherProblem != null)) add(ClassicRow.Line("problem",
+            stringResource(nameProblem ?: teacherProblem!!), error = true, live = true))
+        add(ClassicRow.Item(PART_ABOUT, stringResource(R.string.class_part_about), listOfNotNull(name.ifBlank { null }, schedule.ifBlank { null },
+            startsOn.ifBlank { null }?.let { Dates.shown(it) }).joinToString(". "), openWord) { part = PART_ABOUT })
+        add(ClassicRow.Item(PART_PEOPLE, stringResource(R.string.class_part_people), listOfNotNull(
+            teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
+            pluralStringResource(R.plurals.class_students_count, students.size, students.size)).joinToString(" "), openWord) { part = PART_PEOPLE })
+        add(ClassicRow.Item(PART_CARE, stringResource(R.string.class_part_care), listOfNotNull(
+            committee?.let { stringResource(if (committeeKeeps) R.string.class_run_by_keeps_said else R.string.class_run_by_said, it.name) },
+            if (keepers.isNotEmpty()) pluralStringResource(R.plurals.class_keepers_count, keepers.size, keepers.size) else null,
+            if (monitors.size + monitorPositions.size > 0) pluralStringResource(R.plurals.class_monitors_count,
+                monitors.size + monitorPositions.size, monitors.size + monitorPositions.size) else null,
+            if (teacherAttendance) stringResource(R.string.class_teacher_attendance_said) else null
+        ).joinToString(" ").ifBlank { stringResource(R.string.class_care_none) }, openWord) { part = PART_CARE })
+        add(ClassicRow.Item(PART_SETTINGS, stringResource(R.string.class_part_settings), listOfNotNull(
+            stringResource(if (seeAttendance) R.string.class_see_attendance_on else R.string.class_see_attendance_off),
+            if (approval) stringResource(R.string.class_reports_approval) else null,
+            if (finished) stringResource(R.string.class_finished_said) else null).joinToString(". "), openWord) { part = PART_SETTINGS })
+        add(ClassicRow.Action("save", stringResource(if (existing == null) R.string.class_add_now else R.string.notice_save), ClassicRow.FILLED,
+            enabled = !busy) {
+            checked = true
+            when {
+                nameProblem != null -> part = PART_ABOUT
+                teacherProblem != null -> part = PART_PEOPLE
+                else -> onSave((existing ?: SchoolClass(SchoolClass.newId(), "", plan = startPlanOf(start, others, usual))).copy(
+                    name = name.trim(), about = about.trim(), startsOn = startsOn, endsOn = endsOn, schedule = schedule.trim(),
+                    teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, viewersSeeAll = viewersSeeAll,
+                    reportsNeedApproval = approval, finished = finished, runBy = runBy.ifEmpty { null }, committeeKeeps = runBy.isNotEmpty() && committeeKeeps,
+                    keepers = keepers, monitors = monitors, monitorPositions = monitorPositions, teacherAttendance = teacherAttendance,
+                    teacherMarkers = if (teacherAttendance) markers else emptyList()))
+            }
+        })
+        add(ClassicRow.Action("cancel", stringResource(R.string.notice_cancel), enabled = !busy, onClick = onCancel))
+    }
+    ClassicPage(top = { ClassHeading(existing?.name ?: stringResource(R.string.class_add)) }, rows = rows, focusId = backFrom)
+}
+
+/** A new class's plan from the start chosen: the [usual] parts, nothing, or another class's, copied whole. */
+private fun startPlanOf(start: String, others: List<SchoolClass>, usual: AssessmentPlan): AssessmentPlan = when (start) {
+    START_USUAL -> usual
+    START_EMPTY -> AssessmentPlan()
+    else -> others.firstOrNull { it.id == start }?.plan ?: usual
+}
+
+private fun partTitle(part: String): Int = when (part) {
+    PART_ABOUT -> R.string.class_part_about
+    PART_PEOPLE -> R.string.class_part_people
+    PART_CARE -> R.string.class_part_care
+    else -> R.string.class_part_settings
+}
+
+private const val PART_ABOUT = "about"
+private const val PART_PEOPLE = "people"
+private const val PART_CARE = "care"
+private const val PART_SETTINGS = "settings"

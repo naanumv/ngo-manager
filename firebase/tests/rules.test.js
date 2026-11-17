@@ -1622,32 +1622,44 @@ describe("classes", () => {
       await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "classes"] });
       await setDoc(doc(db, `organizations/${ORG}/accounts/${formerMember.email}`), account(formerMember.email, { permissions: ["classes.view"] }));
       await setDoc(doc(db, `organizations/${ORG}/classes/c1`), { ...cls, updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/classes/c1/roster/current`), { students: [{ key: "m:1", name: "Member", email: member.email }],
+        studentEmails: [member.email], updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/classes/c1/mine/${member.email}`), { email: member.email, org: ORG, key: "m:1", name: "Member",
+        updatedBy: "seed", updatedAt: new Date() });
     });
   });
-  // The treasurer teaches; the member is a student; the owner manages classes.
-  const cls = { name: "Arabic class", teacherEmails: [treasurer.email], studentEmails: [member.email], plan: { parts: [] }, finished: false,
+  // The treasurer teaches; the member is a student; the owner manages classes; the former member (made active) views classes.
+  const cls = { name: "Arabic class", teacherEmails: [treasurer.email], studentCount: 1, plan: { parts: [] }, finished: false,
     reportsNeedApproval: true, reportsReleased: false, viewersSeeAll: false };
   const path = `organizations/${ORG}/classes/c1`;
   const test = (person, extra = {}) => ({ name: "Test 1", part: "p1", date: "2026-11-17", outOf: 20, marks: { "m:1": 18 }, allowed: {},
     released: false, releasedOn: "", ...stamp(person), ...extra });
+  const session = (person, extra = {}) => ({ date: "2026-11-17", topic: "", present: [], participation: {}, notes: {}, teachersPresent: [],
+    ...stamp(person), ...extra });
 
-  it("those who manage classes set them up; teachers and students find their own", async () => {
+  it("those who manage classes set them up; teachers find theirs; a student finds theirs through their own view", async () => {
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/classes/c2`), { ...cls, ...stamp(owner) }));
     await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/classes/c3`), { ...cls, ...stamp(treasurer) }));
     await assertSucceeds(getDocs(query(collection(as(treasurer), `organizations/${ORG}/classes`), where("teacherEmails", "array-contains", treasurer.email))));
-    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/classes`), where("studentEmails", "array-contains", member.email))));
+    await assertSucceeds(getDocs(query(collectionGroup(as(member), "mine"), where("email", "==", member.email))));
+    await assertSucceeds(getDoc(doc(as(member), path)));
     await assertFails(getDocs(collection(as(member), `organizations/${ORG}/classes`)));
     await assertFails(getDoc(doc(as(stranger), path)));
   });
 
-  it("teachers keep marks; students never read them, only their own view", async () => {
+  it("a student never reads the list of students, marks being entered, or another's view", async () => {
+    await assertFails(getDoc(doc(as(member), `${path}/roster/current`)));
+    await assertSucceeds(getDoc(doc(as(treasurer), `${path}/roster/current`)));
     await assertSucceeds(setDoc(doc(as(treasurer), `${path}/tests/t1`), test(treasurer)));
     await assertFails(setDoc(doc(as(member), `${path}/tests/t2`), test(member)));
     await assertFails(getDoc(doc(as(member), `${path}/tests/t1`)));
-    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/mine/${member.email}`), { marks: {}, ...stamp(treasurer) }));
     await assertSucceeds(getDoc(doc(as(member), `${path}/mine/${member.email}`)));
-    await assertFails(setDoc(doc(as(member), `${path}/mine/${member.email}`), { marks: { t1: { mark: 20 } }, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `${path}/mine/${member.email}`), { email: member.email, org: ORG, marks: { t1: { mark: 20 } }, ...stamp(member) }));
     await assertFails(getDoc(doc(as(member), `${path}/mine/${treasurer.email}`)));
+    // A teacher keeps a student's view up, but only those who look after the class make one.
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/mine/${member.email}`), { email: member.email, org: ORG, marks: {}, ...stamp(treasurer) }, { merge: true }));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/mine/${stranger.email}`), { email: stranger.email, org: ORG, ...stamp(treasurer) }));
+    await assertSucceeds(setDoc(doc(as(owner), `${path}/mine/${stranger.email}`), { email: stranger.email, org: ORG, ...stamp(owner) }));
   });
 
   it("those who only view classes see released marks unless the class lets them see all", async () => {
@@ -1656,7 +1668,6 @@ describe("classes", () => {
       await setDoc(doc(c.firestore(), `${path}/tests/t2`), test(treasurer, { released: true }));
     });
     await assertFails(getDocs(collection(as(formerMember), `${path}/tests`)));
-    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${formerMember.email}`), { active: true }));
     await assertFails(getDoc(doc(as(formerMember), `${path}/tests/t1`)));
     await assertSucceeds(getDoc(doc(as(formerMember), `${path}/tests/t2`)));
     await assertSucceeds(getDocs(query(collection(as(formerMember), `${path}/tests`), where("released", "==", true))));
@@ -1667,8 +1678,31 @@ describe("classes", () => {
     await assertFails(updateDoc(doc(as(treasurer), path), release));
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { reportsNeedApproval: false }));
     await assertSucceeds(updateDoc(doc(as(treasurer), path), release));
-    // Nothing else of the class is the teacher's to change.
     await assertFails(updateDoc(doc(as(treasurer), path), { name: "Mine now", ...stamp(treasurer) }));
+  });
+
+  it("a committee that runs a class sees it, and looks after it when the class says so", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { name: "Education committee", emails: [formerMember.email], monitors: [],
+        reach: [], permissions: [] });
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${formerMember.email}`), { permissions: [] });
+      await updateDoc(doc(c.firestore(), path), { runBy: "edu", committeeKeeps: false });
+    });
+    await assertSucceeds(getDocs(query(collection(as(formerMember), `organizations/${ORG}/classes`), where("runBy", "==", "edu"))));
+    await assertFails(setDoc(doc(as(formerMember), `${path}/sessions/s1`), session(formerMember)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { committeeKeeps: true }));
+    await assertSucceeds(setDoc(doc(as(formerMember), `${path}/sessions/s1`), session(formerMember)));
+  });
+
+  it("one chosen to mark the teachers' attendance marks only that", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), path), { teacherAttendance: true, markerEmails: [member.email] });
+      await setDoc(doc(c.firestore(), `${path}/sessions/s1`), session(treasurer, { present: ["m:1"] }));
+    });
+    await assertSucceeds(updateDoc(doc(as(member), `${path}/sessions/s1`), { teachersPresent: ["e:t"], ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), `${path}/sessions/s1`), { present: [], ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(member), `${path}/sessions/s2`), session(member, { teachersPresent: ["e:t"] })));
+    await assertFails(setDoc(doc(as(member), `${path}/sessions/s3`), session(member, { present: ["m:1"] })));
   });
 });
 

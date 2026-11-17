@@ -10,6 +10,7 @@ import mv.mns.ngo.data.ClassesSource
 import mv.mns.ngo.data.GradeBand
 import mv.mns.ngo.data.PlanInput
 import mv.mns.ngo.data.SchoolClass
+import mv.mns.ngo.data.SitCondition
 import mv.mns.ngo.data.SitRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,7 +25,7 @@ class ClassesTest {
     private val participation = AssessmentPart("part", "Participation", AssessmentPart.PARTICIPATION, 10)
     private val final = AssessmentPart("final", "Final exam", AssessmentPart.MARKS, 40)
     private val plan = AssessmentPlan(listOf(attendance, tests, participation, final), participationOutOf = 10,
-        sitRules = listOf(SitRule("final", 75)))
+        sitRules = listOf(SitRule("final", listOf(SitCondition(SitCondition.ATTENDANCE, 75)))))
     // Four sessions: Aisha came to all, Ibrahim to two.
     private val sessions = listOf(
         ClassSession("s1", "2026-03-01", present = setOf("a", "i"), participation = mapOf("a" to 8, "i" to 6)),
@@ -63,18 +64,50 @@ class ClassesTest {
     }
 
     @Test
-    fun whoMaySitIsWorkedOutFromAttendance_withExceptionsAndEarlyWarnings() {
+    fun whoMaySitIsWorkedOutFromItsConditions_withExceptionsAndEarlyWarnings() {
         val aisha = ClassResults.standing(plan, "final", "a", sessions)!!
         assertTrue(aisha.meets)
         assertFalse(ClassResults.warns(aisha))
         val ibrahim = ClassResults.standing(plan, "final", "i", sessions)!!
-        assertEquals(50, ibrahim.attendance)
+        assertEquals(50.0, ibrahim.conditions.single().value!!, 0.001)
         assertFalse(ibrahim.meets)
         assertTrue(ClassResults.warns(ibrahim))
         // Let sit with a reason: no warning, the reason kept.
-        assertFalse(ClassResults.warns(ClassResults.standing(plan, "final", "i", sessions, "Ill, with a note")!!))
+        val excused = ClassResults.standing(plan, "final", "i", sessions, allowed = "Ill, with a note")!!
+        assertTrue(excused.meets)
+        assertFalse(excused.meetsAll)
+        assertFalse(ClassResults.warns(excused))
         // No rule for class tests.
         assertNull(ClassResults.standing(plan, "tests", "i", sessions))
+    }
+
+    @Test
+    fun anyComponentCanBeACondition() {
+        // Final exam: attendance at least 50% and class tests at least 50%.
+        val both = plan.copy(sitRules = listOf(SitRule("final", listOf(SitCondition(SitCondition.ATTENDANCE, 50), SitCondition("tests", 50)))))
+        val i = ClassResults.standing(both, "final", "i", sessions, listOf(test1, test2))!!
+        assertEquals(listOf(true, false), i.conditions.map { it.meets })
+        assertFalse(i.meets)
+        assertTrue(ClassResults.standing(both, "final", "a", sessions, listOf(test1, test2))!!.meets)
+    }
+
+    @Test
+    fun thePathToARuleIsTheSessionsStillToAttend() {
+        // 2 of 4 attended, 75% needed: (2 + n) / (4 + n) >= 0.75 when n = 4.
+        assertEquals(4, ClassResults.sessionsToReach(2, 4, 75))
+        assertEquals(0, ClassResults.sessionsToReach(3, 4, 75))
+        assertEquals(1, ClassResults.sessionsToReach(2, 3, 70))
+        // A rule of 100% after one session missed can no longer be reached.
+        assertNull(ClassResults.sessionsToReach(3, 4, 100))
+        assertEquals(4, ClassResults.standing(plan, "final", "i", sessions)!!.sessionsToGo)
+    }
+
+    @Test
+    fun theLastLessonIsFoundBeforeTheDayBeingMarked() {
+        val withNotes = listOf(sessions[0].copy(notes = mapOf("a" to "Al-Mulk 1 to 10")), sessions[1].copy(notes = mapOf("a" to "Al-Mulk 11 to 20")))
+        assertEquals("2026-03-08" to "Al-Mulk 11 to 20", ClassResults.lastNote("a", withNotes))
+        assertEquals("2026-03-01" to "Al-Mulk 1 to 10", ClassResults.lastNote("a", withNotes, before = "2026-03-08"))
+        assertNull(ClassResults.lastNote("i", withNotes))
     }
 
     @Test
@@ -82,7 +115,8 @@ class ClassesTest {
         assertEquals("HD", AssessmentPlan(grades = listOf(GradeBand("P", 50), GradeBand("HD", 85), GradeBand("F", 0))).gradeOf(91.0))
         assertNull(PlanInput.problem(plan))
         assertEquals(R.string.class_plan_error_total, PlanInput.problem(plan.copy(parts = plan.parts.drop(1))))
-        assertEquals(R.string.class_plan_error_rule, PlanInput.problem(plan.copy(sitRules = listOf(SitRule("gone", 70)))))
+        assertEquals(R.string.class_plan_error_rule, PlanInput.problem(plan.copy(sitRules = listOf(SitRule("gone", listOf(SitCondition(SitCondition.ATTENDANCE, 70)))))))
+        assertEquals(R.string.class_plan_error_rule, PlanInput.problem(plan.copy(sitRules = listOf(SitRule("final", listOf(SitCondition("gone", 70)))))))
         assertEquals(R.string.class_plan_error_grades, PlanInput.problem(plan.copy(grades = listOf(GradeBand("A", 50), GradeBand("B", 50)))))
     }
 
@@ -90,12 +124,22 @@ class ClassesTest {
     fun aClassIsKeptAndReadBack_andAStudentSeesOnlyTheirOwn() {
         val c = SchoolClass("c1", "Arabic class 2026", teachers = listOf(ClassPerson("e:t", "Teacher", email = "t@x.mv")),
             students = listOf(ClassPerson("m:1", "Aisha", "1", "a@x.mv"), ClassPerson("n:ibrahim", "Ibrahim")), plan = plan,
-            studentsSeeAttendance = false, reportsNeedApproval = true)
-        assertEquals(c, ClassesSource.read("c1", ClassesSource.write(c)))
+            studentsSeeAttendance = false, reportsNeedApproval = true, runBy = "edu", committeeKeeps = true, keepers = listOf("k@x.mv"),
+            monitors = listOf("m@x.mv"), monitorPositions = listOf("president"), teacherAttendance = true, teacherMarkers = listOf("s@x.mv"))
+        // The students are kept apart (their classmates' emails are not in the class's own record): only their number is.
+        assertEquals(c.copy(students = emptyList()), ClassesSource.read("c1", ClassesSource.write(c)))
+        assertEquals(2, ClassesSource.read("c1", ClassesSource.write(c)).studentCount)
+        assertFalse("studentEmails" in ClassesSource.write(c))
         assertEquals(listOf("t@x.mv"), ClassesSource.write(c)["teacherEmails"])
-        assertEquals(listOf("a@x.mv"), ClassesSource.write(c)["studentEmails"])
+        assertEquals(listOf("a@x.mv"), ClassesSource.writeRoster(c)["studentEmails"])
         assertEquals(test1, ClassesSource.readTest("t1", ClassesSource.writeTest(test1)))
-        assertEquals(sessions[0], ClassesSource.readSession("s1", ClassesSource.writeSession(sessions[0])))
+        val noted = sessions[0].copy(notes = mapOf("a" to "Al-Mulk 1 to 10"), teachersPresent = setOf("e:t"))
+        assertEquals(noted, ClassesSource.readSession("s1", ClassesSource.writeSession(noted)))
+        // A rule kept before conditions (attendance only) is read as an attendance condition.
+        val old = ClassesSource.write(c).toMutableMap().apply {
+            put("plan", (get("plan") as Map<*, *>).toMutableMap().apply { put("sitRules", listOf(mapOf("part" to "final", "minAttendance" to 70))) })
+        }
+        assertEquals(listOf(SitRule("final", listOf(SitCondition(SitCondition.ATTENDANCE, 70)))), ClassesSource.read("c1", old).plan.sitRules)
         // With attendance hidden, a session gives the student only their participation mark.
         assertFalse("attendance" in ClassesSource.mineOfSession(c, sessions[0], "a"))
         // A released test gives each student their own mark only.

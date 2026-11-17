@@ -3918,8 +3918,6 @@
     <string name="class_plan_part_name">ބައި %1$d: ނަން</string>
     <string name="class_plan_part_kind">ހިސާބު ކުރަނީ</string>
     <string name="class_plan_part_weight">ޕޮއިންޓް</string>
-    <string name="class_plan_rule">މީގެ ޓެސްޓުތަކުގައި ބައިވެރިވުމަށް ބޭނުންވާ ހާޒިރީ</string>
-    <string name="class_plan_rule_none">ބޭނުމެއް ނުވޭ</string>
     <string name="class_plan_rule_at_least">މަދުވެގެން %1$d%% ހާޒިރީ</string>
     <string name="class_plan_part_remove">%1$s ބައި ނަގާލާ</string>
     <string name="class_plan_part_add">ބައެއް އިތުރުކުރޭ</string>
@@ -3950,7 +3948,6 @@
     <string name="class_session_present">%2$d ން %1$d ހާޒިރު.</string>
     <string name="class_session_present_word">ހާޒިރު</string>
     <string name="class_session_all_present">ހުރިހާ މީހުން ހާޒިރު</string>
-    <string name="class_session_participation">%1$s: ބައިވެރިވުން</string>
     <string name="class_not_marked">މާކްސް ނުދީ</string>
     <string name="class_mark_out_of">%2$s ން %1$s</string>
     <string name="class_session_saved">ސެޝަން ރައްކާކުރެވިއްޖެ.</string>
@@ -3961,8 +3958,6 @@
     <string name="class_no_sessions_yet">އަދި ސެޝަނެއް ބޭއްވިފައެއް ނުވޭ.</string>
     <string name="class_attendance_said">ހާޒިރީ %1$s (%3$d ސެޝަނުން %2$d).</string>
     <string name="class_student_no_app">އެޕް ބޭނުން ނުކުރޭ.</string>
-    <string name="class_rule_below">%1$s އަށް ބޭނުންވާ %2$d%% އަށް ވުރެ ދަށް.</string>
-    <string name="class_rule_close">%1$s އަށް ބޭނުންވާ %2$d%% އާ ކައިރި.</string>
     <string name="class_tests_heading">%1$s: ޓެސްޓުތަކާއި އިމްތިޙާނުތައް</string>
     <string name="class_tests_none">އަދި ޓެސްޓެއް ނުވަތަ އިމްތިޙާނެއް ނެތް.</string>
     <string name="class_tests_no_parts">ފުރަތަމަ، ވަޒަން ކުރާ ގޮތަށް ޓެސްޓުތަކުން ހިސާބުކުރާ ބައެއް އިތުރުކުރައްވާ.</string>
@@ -3976,8 +3971,6 @@
     <string name="class_test_out_of">މާކްސް ދޭނީ މީގެ ތެރެއިން</string>
     <string name="class_test_date">ދުވަސް</string>
     <string name="class_test_marks">މާކްސް</string>
-    <string name="class_test_mark_of">%1$s، %2$s ން މާކްސް</string>
-    <string name="class_test_not_eligible">%1$s ގެ ހާޒިރީ %2$d%%؛ މިއަށް ބޭނުންވަނީ %3$d%%.</string>
     <string name="class_test_allow">%1$s އަށް ބައިވެރިވާން ދޭ</string>
     <string name="class_test_allow_help">ރަނގަޅު ސަބަބަކާހުރެ ދެވޭ އިސްތިސްނާއެއް؛ ސަބަބު ރައްކާކުރެވޭނެ.</string>
     <string name="class_test_allow_reason">ސަބަބު</string>
@@ -4009,8 +4002,6 @@
     <string name="class_report_test">%1$s: %2$s</string>
     <string name="class_not_yet">އަދި ނޫން</string>
     <string name="class_report_sit">ބައިވެރިވެވޭނެ ޓެސްޓުތައް</string>
-    <string name="class_sit_yes">%1$s ގައި ބައިވެރިވެވޭނެ: ހާޒިރީ %2$d%%، ބޭނުންވަނީ %3$d%%.</string>
-    <string name="class_sit_no">އަދި %1$s ގައި ބައިވެރިއެއް ނުވެވޭނެ: ހާޒިރީ %2$d%%، ބޭނުންވަނީ %3$d%%.</string>
     <string name="class_reports_released_on">%1$s ގައި ދަރިވަރުންނަށް ރިޕޯޓު ކާޑު ރިލީޒް ކުރެވިއްޖެ.</string>
     <string name="class_reports_approved_by">ފާސްކުރީ %1$s.</string>
     <string name="class_reports_waiting_approval">ރިޕޯޓު ކާޑު ރިލީޒް ކުރާނީ ކްލާސްތައް ހިންގާ މީހުން.</string>
@@ -4025,9 +4016,6 @@
     <string name="class_col_attendance">ހާޒިރީ</string>
     <string name="class_not_your_record">މި ކްލާހުގައި ތިޔަބޭފުޅާގެ ނަން ސައިން އިން ވާ އީމެއިލާ ގުޅިފައެއް ނުވޭ. ޓީޗަރާ ސުވާލުކުރައްވާ.</string>
     <string name="class_my_attendance">ތިޔަބޭފުޅާގެ ހާޒިރީ</string>
-    <string name="class_my_rule_below">%1$s ގައި ބައިވެރިވުމަށް %2$d%% ހާޒިރީ ބޭނުންވޭ، ތިޔަބޭފުޅާގެ ހާޒިރީ އެއަށް ވުރެ ދަށް. ޓީޗަރާ ވާހަކަދައްކަވާ.</string>
-    <string name="class_my_rule_close">%1$s ގައި ބައިވެރިވުމަށް %2$d%% ހާޒިރީ ބޭނުންވޭ، ތިޔަބޭފުޅާގެ ހާޒިރީ އޭގެ ކައިރި. އިތުރު ސެޝަނެއް ނުގެއްލުމަށް މަސައްކަތްކުރައްވާ.</string>
-    <string name="class_my_rule_fine">%1$s ގައި ބައިވެރިވެވޭނެ (ބޭނުންވަނީ %2$d%% ހާޒިރީ).</string>
     <string name="class_my_marks">ތިޔަބޭފުޅާގެ މާކްސް</string>
     <string name="class_my_marks_none">އަދި މާކްސް ރިލީޒް ނުކުރޭ.</string>
     <string name="class_not_sat">ބައިވެރިނުވި</string>
@@ -4053,4 +4041,82 @@
         <item quantity="one">ނިމިފައިވާ (%d)</item>
         <item quantity="other">ނިމިފައިވާ (%d)</item>
     </plurals>
+    <string name="class_part_about">ކްލާހާ ބެހޭ</string>
+    <string name="class_part_people">ޓީޗަރުންނާއި ދަރިވަރުން</string>
+    <string name="class_part_care">ބަލަހައްޓަނީ ކާކު</string>
+    <string name="class_part_settings">ސެޓިންގްސް</string>
+    <string name="class_part_done">ނިމުނީ</string>
+    <string name="class_care_none">ކްލާސްތައް ހިންގާ މީހުން.</string>
+    <string name="class_start_plan">ފުރަތަމަ ވަޒަން ކުރާނެ ގޮތް</string>
+    <string name="class_start_usual">އާންމު ބައިތައް (ފަހުން ބަދަލުކުރެވޭނެ)</string>
+    <string name="class_start_empty">އަދި އެއްވެސް އެއްޗެއް ނޫން (އަމިއްލަ ބައިތައް އިތުރުކުރައްވާ)</string>
+    <string name="class_start_copy">%1$s ގެ ގޮތަށް</string>
+    <string name="class_run_by">ހިންގަނީ</string>
+    <string name="class_run_by_none">އެއްވެސް ކޮމިޓީއެއް ނޫން</string>
+    <string name="class_run_by_help">ކޮމިޓީގެ މީހުންނަށާއި އޭގެ މޮނިޓަރުންނަށް ކްލާސް ފެންނާނެ.</string>
+    <string name="class_run_by_said">ހިންގަނީ %1$s.</string>
+    <string name="class_run_by_keeps_said">ހިންގައި ބަލަހައްޓަނީ %1$s.</string>
+    <string name="class_committee_keeps">ކޮމިޓީގެ ކޮންމެ މީހަކަށް ބަލަހައްޓައިވޭނެ</string>
+    <string name="class_committee_keeps_help">ކްލާހާއި، ސެޝަންތަކާއި، ޓެސްޓުތަކާއި، ވަޒަން ކުރާ ގޮތް ބަދަލުކުރެވޭނެ. ފިއްތާލައިފިނަމަ: ފެންނާނެ އެކަނި.</string>
+    <string name="class_keepers">އިތުރަށް ބަލަހައްޓަނީ</string>
+    <string name="class_keepers_help">އެޕް ބޭނުންކުރާ ހޮވާ މީހުން. ކްލާސްތައް ހިންގުމުގެ ހުއްދަ ލިބިފައިވާ މީހުންނަށް އަބަދުވެސް ކުރެވޭނެ.</string>
+    <string name="class_monitors">މޮނިޓަރުން (މީހުން)</string>
+    <string name="class_monitor_positions">މޮނިޓަރުން (މަގާމުތައް)</string>
+    <string name="class_monitors_help">ކްލާސް ހިނގާ ގޮތް ފެންނާނެ، ބަދަލެއް ނުކުރެވޭނެ.</string>
+    <string name="class_teacher_attendance">ޓީޗަރުންގެ ހާޒިރީ ބަހައްޓާ</string>
+    <string name="class_teacher_attendance_help">ކޮންމެ ސެޝަނެއްގައި ލާނީ ބަލަހައްޓާ މީހުން، ޓީޗަރުން، ނުވަތަ ތިރީގައި ހޮވާ މީހުން.</string>
+    <string name="class_teacher_markers">އިތުރަށް ހާޒިރީ ލާނީ</string>
+    <string name="class_teacher_attendance_said">ޓީޗަރުންގެ ހާޒިރީ ބަހައްޓާ.</string>
+    <string name="class_see_attendance_on">ދަރިވަރުންނަށް ހާޒިރީ ފެންނާނެ</string>
+    <string name="class_see_attendance_off">ދަރިވަރުންނަށް ހާޒިރީ ނުފެންނާނެ</string>
+    <string name="class_session_same_mark">ހާޒިރުވި ހުރިހާ މީހުންނަށް އެއް ބައިވެރިވުމުގެ މާކްސް</string>
+    <string name="class_session_note_help">މިސާލަކަށް: މުލްކު ސޫރަތުގެ 1 އިން 10 އަށް ހިފްޒުކުރި.</string>
+    <string name="class_session_note_last">ފާއިތުވި ފަހަރު (%1$s): %2$s</string>
+    <string name="class_teachers_who">ހާޒިރުވި ޓީޗަރުން</string>
+    <string name="class_teachers_attendance_heading">%1$s: ޓީޗަރުންގެ ހާޒިރީ</string>
+    <string name="class_no_teacher_marked">އެއްވެސް ޓީޗަރެއްގެ ހާޒިރީ ނުލާ</string>
+    <string name="class_last_lesson">އެންމެ ފަހުގެ ފިލާވަޅު (%1$s): %2$s.</string>
+    <string name="class_my_lessons">ތިޔަބޭފުޅާގެ ފިލާވަޅުތައް</string>
+    <string name="class_lesson_line">%1$s: %2$s</string>
+    <string name="class_plan_sit_anyone">ކޮންމެ މީހަކަށް މީގެ ޓެސްޓުތަކުގައި ބައިވެރިވެވޭނެ.</string>
+    <string name="class_plan_sit_when">%1$s ގައި ބައިވެރިވުމަށް، މި ހުރިހާ ކަމެއް:</string>
+    <string name="class_plan_cond_source">ޝަރުޠު %1$d: މީގައި</string>
+    <string name="class_plan_cond_min">ޝަރުޠު %1$d: މަދުވެގެން</string>
+    <string name="class_plan_cond_remove">ޝަރުޠު %1$d ނަގާލާ</string>
+    <string name="class_plan_cond_add">މީގެ ޓެސްޓުތަކުގައި ބައިވެރިވުމަށް ޝަރުޠެއް އިތުރުކުރޭ</string>
+    <string name="class_sit_may">%1$s ގައި ބައިވެރިވެވޭނެ.</string>
+    <string name="class_sit_may_not">އަދި %1$s ގައި ބައިވެރިއެއް ނުވެވޭނެ.</string>
+    <string name="class_sit_allowed">%1$s ގައި ބައިވެރިވާން ދެވިފައި: %2$s.</string>
+    <string name="class_cond_line">%1$s މަދުވެގެން %2$d%% (މިހާރު %3$s).</string>
+    <string name="class_cond_nothing_yet">އަދި އެއްވެސް އެއްޗެއް ނެތް</string>
+    <string name="class_path_never">ބޭނުންވާ ހާޒިރީއަށް މިހާރު ނުފޯރާނެ.</string>
+    <string name="class_my_path_never">ތިޔަބޭފުޅާގެ ހާޒިރީ ބޭނުންވާ މިންވަރަށް މިހާރު ނުފޯރާނެ. ޓީޗަރާ ވާހަކަދައްކަވާ.</string>
+    <string name="class_close">ހާޒިރީ ބޭނުންވާ %1$d%% އާ ކައިރި.</string>
+    <string name="class_my_close">ތިޔަބޭފުޅާގެ ހާޒިރީ ބޭނުންވާ %1$d%% އާ ކައިރި: ސެޝަނެއް ނުގެއްލުމަށް މަސައްކަތްކުރައްވާ.</string>
+    <plurals name="class_keepers_count">
+        <item quantity="one">އިތުރު %d މީހަކު ބަލަހައްޓާ.</item>
+        <item quantity="other">އިތުރު %d މީހުން ބަލަހައްޓާ.</item>
+    </plurals>
+    <plurals name="class_monitors_count">
+        <item quantity="one">%d މޮނިޓަރު.</item>
+        <item quantity="other">%d މޮނިޓަރުން.</item>
+    </plurals>
+    <plurals name="class_path">
+        <item quantity="one">ދެން އޮތް ސެޝަނަށް ހާޒިރުވުމުން ފޯރާނެ.</item>
+        <item quantity="other">ދެން އޮތް %d ސެޝަނަށް ފަހަތުން ފަހަތަށް ހާޒިރުވުމުން ފޯރާނެ.</item>
+    </plurals>
+    <plurals name="class_my_path">
+        <item quantity="one">ބައިވެރިވުމުގެ ހުއްދަ ލިބޭނެ، ދެން އޮތް ސެޝަނަށް ހާޒިރުވެއްޖެނަމަ.</item>
+        <item quantity="other">ބައިވެރިވުމުގެ ހުއްދަ ލިބޭނެ، ދެން އޮތް %d ސެޝަނަށް ފަހަތުން ފަހަތަށް ހާޒިރުވެއްޖެނަމަ.</item>
+    </plurals>
+    <string name="class_next_student">ދެން: %1$s</string>
+    <string name="class_session_details">ދުވަހާއި މައުޟޫޢު</string>
+    <string name="class_session_lesson">މިއަދުގެ ފިލާވަޅު</string>
+    <string name="class_session_of">%1$s: މާކްސް އަދި ފިލާވަޅު</string>
+    <string name="class_session_participation_mark">ބައިވެރިވުމުގެ މާކްސް</string>
+    <string name="class_test_details">ނަން، ބައި، ދުވަސް އަދި އެންމެ ގިނަ މާކްސް</string>
+    <string name="class_test_let_sit">ބައިވެރިވާން ދެވިފައި: %1$s</string>
+    <string name="class_test_mark_out_of">%1$s ން މާކްސް</string>
+    <string name="class_test_may_not_sit">އަދި ބައިވެރިއެއް ނުވެވޭނެ</string>
+    <string name="class_test_out_of_said">%1$s ން</string>
 </resources>

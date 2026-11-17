@@ -26,7 +26,11 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.ClassResults
+import mv.mns.ngo.data.AssessmentPlan
 import mv.mns.ngo.data.ClassSession
+import mv.mns.ngo.data.ClassTest
+import mv.mns.ngo.data.SitCondition
+import mv.mns.ngo.data.SitStanding
 import mv.mns.ngo.data.ClassesSource
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.SchoolClass
@@ -59,7 +63,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     val session = if (open == NEW) null else sessions?.firstOrNull { it.id == open }
     if (open != null && (open == NEW || session != null)) {
         val close = { returnTo = session?.let { "s-${it.id}" } ?: "add"; open = null; notice = null }
-        SessionPage(c, session, keeps, busy, notice,
+        SessionPage(c, session, sessions.orEmpty(), keeps, busy, notice,
             onSave = { s ->
                 busy = true; notice = null
                 scope.launch {
@@ -105,78 +109,135 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
 
 private const val NEW = "@new"
 
-/** One session: its day and topic, then each student with Present, and the participation mark for those present. */
+/**
+ * One session, as a list (owner's hard rule: a long screen is a list, not one long form): its day and topic, everyone
+ * present at once, each student ticked present or not, and for each one present a short page with the participation
+ * mark and the lesson of the day (with "Next student", so a whole class is marked in a row).
+ */
 @Composable
-private fun SessionPage(c: SchoolClass, existing: ClassSession?, keeps: Boolean, busy: Boolean, notice: Notice?, onSave: (ClassSession) -> Unit,
-                        onRemove: (() -> Unit)?, onBack: () -> Unit) {
+private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<ClassSession>, keeps: Boolean, busy: Boolean, notice: Notice?,
+                        onSave: (ClassSession) -> Unit, onRemove: (() -> Unit)?, onBack: () -> Unit) {
     var date by rememberSaveable { mutableStateOf(existing?.date ?: Conditions.today()) }
     var topic by rememberSaveable { mutableStateOf(existing?.topic.orEmpty()) }
     var present by remember { mutableStateOf(existing?.present ?: emptySet()) }
     var marks by remember { mutableStateOf(existing?.participation ?: emptyMap()) }
+    var notes by remember { mutableStateOf(existing?.notes ?: emptyMap()) }
+    var teachersPresent by remember { mutableStateOf(existing?.teachersPresent ?: emptySet()) }
     var confirming by rememberSaveable { mutableStateOf(false) }
+    var details by rememberSaveable { mutableStateOf(existing == null) }
+    var student by rememberSaveable { mutableStateOf<String?>(null) }
+    var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
     val edit = keeps && !busy
-    BackHandler(enabled = !busy, onBack = onBack)
     val participation = c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION }
     val outOf = c.plan.participationOutOf
-    Page(top = { ClassHeading(stringResource(if (existing == null) R.string.class_session_add else R.string.class_session_heading)) }) {
-        Section {
-            DateChoice(stringResource(R.string.class_session_date), date, enabled = edit) { picked -> picked?.let { date = it } }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(Modifier.padding(16.dp)) {
-                TextInput(topic, { topic = it }, stringResource(R.string.class_session_topic), enabled = edit)
-            }
-        }
-        // Who came, said as it changes; everyone at once, then each by name.
-        SectionTitle(stringResource(R.string.class_session_who))
-        StatusText(stringResource(R.string.class_session_present, present.count { k -> c.students.any { it.key == k } }, c.students.size), isError = false)
-        if (keeps) OutlinedButton(onClick = { present = c.students.map { it.key }.toSet() }, enabled = edit,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_session_all_present)) }
-        if (c.students.isEmpty()) Text(stringResource(R.string.class_students_none), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(4.dp))
-        c.students.forEach { p ->
+    val markWords = (0..outOf).map { it.toString() to stringResource(R.string.class_mark_out_of, it.toString(), outOf.toString()) }
+
+    if (details && keeps) {
+        val done = { details = false; backFrom = "details" }
+        BackHandler(enabled = !busy, onBack = done)
+        Page(top = { ClassHeading(stringResource(R.string.class_session_details)) }) {
             Section {
-                CheckRow(p.name, stringResource(R.string.class_session_present_word), p.key in present, edit) { on ->
-                    present = if (on) present + p.key else present - p.key
+                DateChoice(stringResource(R.string.class_session_date), date, enabled = edit) { picked -> picked?.let { date = it } }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.padding(16.dp)) {
+                    TextInput(topic, { topic = it }, stringResource(R.string.class_session_topic), enabled = edit)
                 }
-                if (participation && p.key in present) {
+            }
+            Button(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
+        }
+        return
+    }
+    val p = c.students.firstOrNull { it.key == student }
+    if (p != null && keeps) {
+        // One student of the day: their mark and lesson, then the next one present.
+        val inOrder = c.students.filter { it.key in present }
+        val next = inOrder.getOrNull(inOrder.indexOfFirst { it.key == p.key } + 1)
+        val done = { student = null; backFrom = "d-${p.key}" }
+        BackHandler(enabled = !busy, onBack = done)
+        Page(top = { ClassHeading(p.name) }) {
+            Section {
+                if (participation) {
+                    DropDownChoice(stringResource(R.string.class_session_participation_mark), listOf("" to stringResource(R.string.class_not_marked)) + markWords,
+                        marks[p.key]?.toString().orEmpty(), edit) { v -> marks = if (v.isEmpty()) marks - p.key else marks + (p.key to v.toInt()) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    DropDownChoice(stringResource(R.string.class_session_participation, p.name), listOf("" to stringResource(R.string.class_not_marked)) +
-                        (0..outOf).map { it.toString() to stringResource(R.string.class_mark_out_of, it.toString(), outOf.toString()) },
-                        marks[p.key]?.toString().orEmpty(), edit) { v ->
-                        marks = if (v.isEmpty()) marks - p.key else marks + (p.key to v.toInt())
+                }
+                // What they did today, starting from where they stopped last time (owner: "this student has last read here").
+                val last = ClassResults.lastNote(p.key, all.filter { it.id != existing?.id }, before = date)
+                Column(Modifier.padding(16.dp)) {
+                    androidx.compose.runtime.key(p.key) {
+                        TextInput(notes[p.key].orEmpty(), { t -> notes = notes + (p.key to t) }, stringResource(R.string.class_session_lesson),
+                            enabled = edit, help = last?.let { (day, note) -> stringResource(R.string.class_session_note_last, Dates.shown(day), note) }
+                                ?: stringResource(R.string.class_session_note_help))
                     }
                 }
             }
+            if (next != null) Button(onClick = { student = next.key }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.class_next_student, next.name))
+            }
+            OutlinedButton(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
         }
-        if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
-        if (keeps) Button(onClick = {
-            onSave(ClassSession(existing?.id ?: ClassSession.newId(), date, topic.trim(), present,
-                marks.filterKeys { it in present }))
-        }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.notice_save)) }
-        if (onRemove != null) {
-            if (!confirming) OutlinedButton(onClick = { confirming = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.class_session_remove))
-            } else {
-                StatusText(stringResource(R.string.class_session_remove_ask), isError = false)
-                Button(onClick = { confirming = false; onRemove() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.class_remove_yes))
-                }
-                OutlinedButton(onClick = { confirming = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.notice_remove_no))
-                }
+        return
+    }
+    BackHandler(enabled = !busy, onBack = onBack)
+    val openWord = stringResource(R.string.org_open)
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        add(ClassicRow.Line("summary", listOfNotNull(Dates.shown(date), topic.ifBlank { null }).joinToString(", ")))
+        if (keeps) add(ClassicRow.Item("details", stringResource(R.string.class_session_details), null, openWord) { details = true })
+        add(ClassicRow.Heading("h-who", stringResource(R.string.class_session_who)))
+        add(ClassicRow.Line("count", stringResource(R.string.class_session_present, present.count { k -> c.students.any { it.key == k } }, c.students.size)))
+        if (c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
+        if (keeps && c.students.isNotEmpty()) add(ClassicRow.Action("all", stringResource(R.string.class_session_all_present), enabled = edit) {
+            present = c.students.map { it.key }.toSet()
+        })
+        // The same participation mark for everyone present at once; then only the few who differ are changed.
+        if (keeps && participation && present.isNotEmpty()) add(ClassicRow.Choice("same", stringResource(R.string.class_session_same_mark), markWords, null) { v ->
+            marks = marks + present.associateWith { v.toInt() }
+        })
+        c.students.forEach { s ->
+            add(ClassicRow.Toggle("p-${s.key}", s.name, stringResource(R.string.class_session_present_word), s.key in present, edit) { on ->
+                present = if (on) present + s.key else present - s.key
+            })
+            if (s.key in present && (keeps || marks[s.key] != null || !notes[s.key].isNullOrBlank())) {
+                add(ClassicRow.Item("d-${s.key}", stringResource(R.string.class_session_of, s.name), listOfNotNull(
+                    if (participation) marks[s.key]?.let { stringResource(R.string.class_mark_out_of, it.toString(), outOf.toString()) }
+                        ?: stringResource(R.string.class_not_marked) else null,
+                    notes[s.key]?.ifBlank { null }).joinToString(". "), if (keeps) openWord else null,
+                    onClick = if (keeps) ({ student = s.key }) else null))
             }
         }
-        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(if (keeps) R.string.notice_cancel else R.string.class_back))
+        if (c.teacherAttendance && c.teachers.isNotEmpty()) {
+            add(ClassicRow.Heading("h-teachers", stringResource(R.string.class_teachers_who)))
+            c.teachers.forEach { t ->
+                add(ClassicRow.Toggle("t-${t.key}", t.name, stringResource(R.string.class_session_present_word), t.key in teachersPresent, edit) { on ->
+                    teachersPresent = if (on) teachersPresent + t.key else teachersPresent - t.key
+                })
+            }
         }
+        if (keeps) add(ClassicRow.Action("save", stringResource(R.string.notice_save), ClassicRow.FILLED, enabled = !busy) {
+            onSave(ClassSession(existing?.id ?: ClassSession.newId(), date, topic.trim(), present,
+                marks.filterKeys { it in present }, notes.filterKeys { it in present }.filterValues { it.isNotBlank() }, teachersPresent))
+        })
+        if (onRemove != null) {
+            if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.class_session_remove), enabled = !busy) { confirming = true })
+            else {
+                add(ClassicRow.Line("remove-ask", stringResource(R.string.class_session_remove_ask), live = true))
+                add(ClassicRow.Action("remove-yes", stringResource(R.string.class_remove_yes), ClassicRow.DANGER, enabled = !busy) { confirming = false; onRemove() })
+                add(ClassicRow.Action("remove-no", stringResource(R.string.notice_remove_no)) { confirming = false })
+            }
+        }
+        add(ClassicRow.Action("back", stringResource(if (keeps) R.string.notice_cancel else R.string.class_back), enabled = !busy, onClick = onBack))
     }
+    ClassicPage(top = { ClassHeading(stringResource(if (existing == null) R.string.class_session_add else R.string.class_session_heading)) },
+        rows = rows, focusId = backFrom)
 }
 
 /**
- * The students: each with their attendance and, when a part has a rule, whether they may sit it now, so a teacher
- * sees who to warn before a test.
+ * The students: each with their attendance, their last lesson, and, where a part has conditions to sit it, where they
+ * stand and what it takes to get there, so a teacher sees who to help before a test.
  */
 @Composable
-internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, onBack: () -> Unit) {
+internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: List<ClassTest>, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val rows = buildList {
         if (c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
@@ -185,17 +246,13 @@ internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, onBack: 
             val about = listOfNotNull(
                 if (sessions.isEmpty()) stringResource(R.string.class_no_sessions_yet)
                 else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / sessions.size), attended, sessions.size),
+                ClassResults.lastNote(p.key, sessions)?.let { (day, note) -> stringResource(R.string.class_last_lesson, Dates.shown(day), note) },
                 if (p.email == null) stringResource(R.string.class_student_no_app) else null
             )
-            // Below a rule, or close to it: said, and shown as a warning.
-            val warnings = c.plan.sitRules.mapNotNull { rule ->
-                val part = c.plan.parts.firstOrNull { it.id == rule.part } ?: return@mapNotNull null
-                val st = ClassResults.standing(c.plan, rule.part, p.key, sessions) ?: return@mapNotNull null
-                when {
-                    !st.meets -> stringResource(R.string.class_rule_below, part.name, rule.minAttendance)
-                    ClassResults.warns(st) -> stringResource(R.string.class_rule_close, part.name, rule.minAttendance)
-                    else -> null
-                }
+            // Only what needs the teacher's eye: a part they may not sit yet, or are close to missing.
+            val warnings = c.plan.sitRules.flatMap { rule ->
+                val st = ClassResults.standing(c.plan, rule.part, p.key, sessions, tests) ?: return@flatMap emptyList()
+                if (ClassResults.warns(st)) standingLines(c.plan, st, forStudent = false) else emptyList()
             }
             add(ClassicRow.Line("p-${p.key}", p.name + ". " + (about + warnings).joinToString(" "),
                 tone = if (warnings.isNotEmpty()) ClassicRow.WARN else ClassicRow.PLAIN))
@@ -203,4 +260,100 @@ internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, onBack: 
         add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(pluralStringResource(R.plurals.class_students_open, c.students.size, c.students.size)) }, rows = rows)
+}
+
+/**
+ * Where someone stands to sit a part, in words: may sit it or not yet; each condition not met, with where they are;
+ * and the path to it ("Attending the next 2 sessions reaches it"), or that attendance can no longer reach it. Said to
+ * the student themselves ([forStudent]) or about them.
+ */
+@Composable
+internal fun standingLines(plan: AssessmentPlan, st: SitStanding, forStudent: Boolean): List<String> {
+    val part = plan.parts.firstOrNull { it.id == st.part }?.name.orEmpty()
+    st.allowedBecause?.let { reason -> return listOf(stringResource(R.string.class_sit_allowed, part, reason.ifBlank { "-" })) }
+    val attendanceWord = stringResource(R.string.class_part_attendance)
+    fun sourceName(source: String) = if (source == SitCondition.ATTENDANCE) attendanceWord else plan.parts.firstOrNull { it.id == source }?.name.orEmpty()
+    val nothingYet = stringResource(R.string.class_cond_nothing_yet)
+    val lines = mutableListOf(stringResource(if (st.meetsAll) R.string.class_sit_may else R.string.class_sit_may_not, part))
+    st.conditions.filter { !it.meets }.forEach { c ->
+        lines += stringResource(R.string.class_cond_line, sourceName(c.source), c.min, c.value?.let { ClassResults.percent(it) } ?: nothingYet)
+    }
+    val attendance = st.conditions.firstOrNull { it.source == SitCondition.ATTENDANCE }
+    when {
+        attendance == null -> Unit
+        !attendance.meets && st.sessionsToGo == null -> lines += stringResource(if (forStudent) R.string.class_my_path_never else R.string.class_path_never)
+        !attendance.meets && (st.sessionsToGo ?: 0) > 0 -> lines += pluralStringResource(
+            if (forStudent) R.plurals.class_my_path else R.plurals.class_path, st.sessionsToGo!!, st.sessionsToGo)
+        attendance.meets && ClassResults.warns(st) -> lines += stringResource(if (forStudent) R.string.class_my_close else R.string.class_close, attendance.min)
+    }
+    return lines
+}
+
+/**
+ * Marking the teachers' attendance, for one chosen to (a committee member, or even a student) who does nothing else
+ * in the class: each session's day with who taught, and adding a session that holds only that.
+ */
+@Composable
+internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List<ClassSession>?, actor: Actor, source: ClassesSource, onBack: () -> Unit) {
+    var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    var date by rememberSaveable(c.id) { mutableStateOf(Conditions.today()) }
+    var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // A new session keeps one id while it is being marked.
+    val newId = rememberSaveable(open) { ClassSession.newId() }
+    val session = if (open == NEW) ClassSession(newId, date) else sessions?.firstOrNull { it.id == open }
+    if (open != null && session != null) {
+        var present by remember(session.id) { mutableStateOf(session.teachersPresent) }
+        val back = { returnTo = if (open == NEW) "add" else "s-${session.id}"; open = null }
+        BackHandler(enabled = !busy, onBack = back)
+        Page(top = { ClassHeading(stringResource(R.string.class_teachers_who)) }) {
+            Section {
+                DateChoice(stringResource(R.string.class_session_date), if (open == NEW) date else session.date, enabled = open == NEW && !busy) { picked ->
+                    picked?.let { date = it }
+                }
+            }
+            Section {
+                c.teachers.forEachIndexed { i, t ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(t.name, stringResource(R.string.class_session_present_word), t.key in present, !busy) { on ->
+                        present = if (on) present + t.key else present - t.key
+                    }
+                }
+            }
+            if (notice != null) StatusText(notice!!.spoken(), isError = notice!!.isError)
+            Button(onClick = {
+                busy = true; notice = null
+                val isNew = open == NEW
+                val saved = session.copy(date = if (isNew) date else session.date, teachersPresent = present)
+                scope.launch {
+                    when (val r = source.saveTeacherAttendance(orgId, c, saved, isNew, actor)) {
+                        ActionResult.Done -> { returnTo = "s-${saved.id}"; open = null; notice = Notice(R.string.class_session_saved, isError = false) }
+                        is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                    }
+                    busy = false
+                }
+            }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.notice_save)) }
+            OutlinedButton(onClick = back, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.notice_cancel))
+            }
+        }
+        return
+    }
+    BackHandler(onBack = onBack)
+    val openWord = stringResource(R.string.org_open)
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (!c.finished) add(ClassicRow.Action("add", stringResource(R.string.class_session_add), ClassicRow.FILLED) {
+            date = Conditions.today(); open = NEW; notice = null
+        })
+        if (sessions == null) add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
+        sessions.orEmpty().sortedByDescending { it.date }.forEach { s ->
+            add(ClassicRow.Item("s-${s.id}", Dates.shown(s.date), c.teachers.filter { it.key in s.teachersPresent }.joinToString(", ") { it.name }
+                .ifBlank { stringResource(R.string.class_no_teacher_marked) }, openWord) { open = s.id; notice = null })
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))
+    }
+    ClassicPage(top = { ClassHeading(stringResource(R.string.class_teachers_attendance_heading, c.name)) }, rows = rows, focusId = returnTo)
 }

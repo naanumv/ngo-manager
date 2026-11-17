@@ -122,16 +122,16 @@ private fun reportRows(c: SchoolClass, p: ClassPerson, r: StudentResult, session
                         ?: stringResource(R.string.class_not_marked))))
             }
         }
-        val standings = c.plan.sitRules.mapNotNull { rule ->
-            val part = c.plan.parts.firstOrNull { it.id == rule.part } ?: return@mapNotNull null
-            part to (ClassResults.standing(c.plan, rule.part, p.key, sessions) ?: return@mapNotNull null)
-        }
+        val standings = c.plan.sitRules.mapNotNull { rule -> ClassResults.standing(c.plan, rule.part, p.key, sessions, tests) }
         if (standings.isNotEmpty()) {
             add(ClassicRow.Heading("h-sit", stringResource(R.string.class_report_sit)))
-            standings.forEach { (part, st) ->
-                add(ClassicRow.Line("sit-${part.id}", stringResource(if (st.meets) R.string.class_sit_yes else R.string.class_sit_no, part.name,
-                    st.attendance ?: 0, st.needed), tone = if (st.meets) ClassicRow.GOOD else ClassicRow.WARN))
+            standings.forEach { st ->
+                add(ClassicRow.Line("sit-${st.part}", standingLines(c.plan, st, forStudent = false).joinToString(" "),
+                    tone = if (ClassResults.warns(st)) ClassicRow.WARN else ClassicRow.GOOD))
             }
+        }
+        ClassResults.lastNote(p.key, sessions)?.let { (day, note) ->
+            add(ClassicRow.Line("last", stringResource(R.string.class_last_lesson, Dates.shown(day), note)))
         }
     }
 
@@ -155,24 +155,26 @@ private fun resultsTable(c: SchoolClass, table: List<Pair<ClassPerson, StudentRe
 @Composable
 internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: ClassesSource, onBack: () -> Unit) {
     val context = LocalContext.current
-    val key = c.students.firstOrNull { it.email == actor.email }?.key
     var record by remember(c.id) { mutableStateOf<MyClassRecord?>(null) }
+    var myKey by remember(c.id) { mutableStateOf<String?>(null) }
     var failed by remember(c.id) { mutableStateOf(false) }
-    if (key != null) LaunchedEffect(c.id) {
-        source.watchMyRecord(orgId, c.id, actor.email, key).collect { a -> a.onSuccess { record = it; failed = false }.onFailure { failed = true } }
+    // Their own view holds their key in the class; they never read the list of students.
+    LaunchedEffect(c.id) {
+        source.watchMyRecord(orgId, c.id, actor.email).collect { a -> a.onSuccess { record = it.first; myKey = it.second; failed = false }.onFailure { failed = true } }
     }
     BackHandler(onBack = onBack)
     val mine = record
+    val key = myKey.orEmpty()
     val rows = buildList {
         add(ClassicRow.Line("about", listOfNotNull(c.about.ifBlank { null },
             c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
             c.schedule.ifBlank { null }).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
         when {
-            key == null -> add(ClassicRow.Line("not", stringResource(R.string.class_not_your_record)))
+            mine != null && key.isEmpty() -> add(ClassicRow.Line("not", stringResource(R.string.class_not_your_record)))
             mine == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.classes_failed), error = true))
             mine == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
         }
-        if (key != null && mine != null) {
+        if (key.isNotEmpty() && mine != null) {
             // Attendance, when the class shows it, with what it means for each rule, said early.
             if (c.studentsSeeAttendance) {
                 add(ClassicRow.Heading("h-attendance", stringResource(R.string.class_my_attendance)))
@@ -180,14 +182,20 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                 val attended = mine.sessions.count { key in it.present }
                 add(ClassicRow.Line("attendance", if (held == 0) stringResource(R.string.class_no_sessions_yet)
                     else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held)))
-                c.plan.sitRules.forEach { rule ->
-                    val part = c.plan.parts.firstOrNull { it.id == rule.part } ?: return@forEach
-                    val st = ClassResults.standing(c.plan, rule.part, key, mine.sessions) ?: return@forEach
-                    add(ClassicRow.Line("sit-${part.id}", stringResource(when {
-                        !st.meets -> R.string.class_my_rule_below
-                        ClassResults.warns(st) -> R.string.class_my_rule_close
-                        else -> R.string.class_my_rule_fine
-                    }, part.name, rule.minAttendance), tone = if (!st.meets || ClassResults.warns(st)) ClassicRow.WARN else ClassicRow.GOOD))
+            }
+            // What they may sit and the path to it (owner, 2026-11-17: a smart feature): attendance when the class shows
+            // it, and released marks.
+            c.plan.sitRules.forEach { rule ->
+                val st = ClassResults.standing(c.plan, rule.part, key, if (c.studentsSeeAttendance) mine.sessions else emptyList(), mine.tests)
+                    ?.let { s -> if (c.studentsSeeAttendance) s else s.copy(conditions = s.conditions.filter { it.source != mv.mns.ngo.data.SitCondition.ATTENDANCE }) }
+                    ?.takeIf { it.conditions.isNotEmpty() } ?: return@forEach
+                add(ClassicRow.Line("sit-${st.part}", standingLines(c.plan, st, forStudent = true).joinToString(" "),
+                    tone = if (ClassResults.warns(st)) ClassicRow.WARN else ClassicRow.GOOD))
+            }
+            if (mine.lessons.isNotEmpty()) {
+                add(ClassicRow.Heading("h-lessons", stringResource(R.string.class_my_lessons)))
+                mine.lessons.take(10).forEachIndexed { i, (day, note) ->
+                    add(ClassicRow.Line("lesson-$i", stringResource(R.string.class_lesson_line, Dates.shown(day), note)))
                 }
             }
             add(ClassicRow.Heading("h-marks", stringResource(R.string.class_my_marks)))

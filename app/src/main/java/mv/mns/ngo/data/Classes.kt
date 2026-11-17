@@ -36,8 +36,19 @@ data class AssessmentPart(val id: String, val name: String, val kind: String, va
     }
 }
 
-/** Who may sit the tests of [part]: those who attended at least [minAttendance] percent of the sessions held. */
-data class SitRule(val part: String, val minAttendance: Int)
+/**
+ * One condition to sit a part's tests (owner, 2026-11-17: any component, not only attendance): at least [min] percent in
+ * [source], which is [ATTENDANCE] (the share of sessions attended, whether or not attendance is a part of the result)
+ * or a part's id ("class tests at least 50%").
+ */
+data class SitCondition(val source: String, val min: Int) {
+    companion object {
+        const val ATTENDANCE = "@attendance"
+    }
+}
+
+/** Who may sit the tests of [part]: those who meet every one of its [conditions] (none: everyone). */
+data class SitRule(val part: String, val conditions: List<SitCondition>)
 
 /** A grade and the lowest total that earns it ("A+" from 90). */
 data class GradeBand(val grade: String, val from: Int)
@@ -82,7 +93,9 @@ object PlanInput {
         plan.parts.any { it.weight <= 0 } -> mv.mns.ngo.R.string.class_plan_error_weight
         plan.totalWeight != 100 -> mv.mns.ngo.R.string.class_plan_error_total
         plan.participationOutOf <= 0 -> mv.mns.ngo.R.string.class_plan_error_out_of
-        plan.sitRules.any { it.minAttendance !in 1..100 || plan.parts.none { p -> p.id == it.part } } -> mv.mns.ngo.R.string.class_plan_error_rule
+        plan.sitRules.any { rule -> plan.parts.none { p -> p.id == rule.part } || rule.conditions.any { c ->
+            c.min !in 1..100 || (c.source != SitCondition.ATTENDANCE && plan.parts.none { p -> p.id == c.source }) || c.source == rule.part } } ->
+            mv.mns.ngo.R.string.class_plan_error_rule
         plan.grades.isEmpty() || plan.grades.any { it.grade.isBlank() || it.from !in 0..100 } ||
             plan.grades.map { it.from }.distinct().size != plan.grades.size -> mv.mns.ngo.R.string.class_plan_error_grades
         else -> null
@@ -103,7 +116,9 @@ data class SchoolClass(
     val endsOn: String = "",
     val schedule: String = "",
     val teachers: List<ClassPerson> = emptyList(),
+    /** The students: kept apart from the class's record (its students read that record too); [studentCount] is kept with it. */
     val students: List<ClassPerson> = emptyList(),
+    val studentCount: Int = students.size,
     val plan: AssessmentPlan = AssessmentPlan(),
     val finished: Boolean = false,
     val studentsSeeAttendance: Boolean = true,
@@ -112,7 +127,22 @@ data class SchoolClass(
     /** Report cards: released to the students ([reportsReleasedOn]), and approved ([reportsApprovedBy], a name). */
     val reportsReleased: Boolean = false,
     val reportsReleasedOn: String = "",
-    val reportsApprovedBy: String = ""
+    val reportsApprovedBy: String = "",
+    /**
+     * Who looks after it (owner, 2026-11-17: through a committee, chosen people, or the permission): the committee that
+     * runs it ([runBy], a group's id), whether anyone in that committee looks after it ([committeeKeeps]; otherwise its
+     * people see it), and people chosen by email ([keepers]). Those who look after a class change it like those who
+     * manage classes.
+     */
+    val runBy: String? = null,
+    val committeeKeeps: Boolean = false,
+    val keepers: List<String> = emptyList(),
+    /** Who watches it without changing it: people by email, and holders of organisation positions; also the committee's monitors. */
+    val monitors: List<String> = emptyList(),
+    val monitorPositions: List<String> = emptyList(),
+    /** Whether the teachers' attendance is kept, and who marks it besides those who look after the class (anyone, even a student). */
+    val teacherAttendance: Boolean = false,
+    val teacherMarkers: List<String> = emptyList()
 ) {
     val teacherEmails: List<String> get() = teachers.mapNotNull { it.email }.distinct()
     val studentEmails: List<String> get() = students.mapNotNull { it.email }.distinct()
@@ -124,7 +154,11 @@ data class SchoolClass(
 
 /** A session held on [date]: who was present (students' keys) and the participation marks given ([participation]). */
 data class ClassSession(val id: String, val date: String, val topic: String = "", val present: Set<String> = emptySet(),
-                        val participation: Map<String, Int> = emptyMap()) {
+                        val participation: Map<String, Int> = emptyMap(),
+                        /** What each student did (owner, 2026-11-17: "memorized Al-Mulk 1 to 10"), by key. */
+                        val notes: Map<String, String> = emptyMap(),
+                        /** The teachers present (by key), when the class keeps teachers' attendance. */
+                        val teachersPresent: Set<String> = emptySet()) {
     companion object {
         fun newId(): String = "ses" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -157,8 +191,20 @@ data class StudentResult(
     val attendance: Int? get() = if (held == 0) null else (attended * 100.0 / held).roundToInt()
 }
 
-/** What a student may sit: for each part with a rule, whether they meet it now, and what is needed. */
-data class SitStanding(val part: String, val needed: Int, val attendance: Int?, val meets: Boolean, val allowedBecause: String?)
+/** One condition as a student stands now: their [value] (a percentage; null while there is nothing yet) against [min]. */
+data class ConditionStanding(val source: String, val min: Int, val value: Double?) {
+    val meets: Boolean get() = (value ?: 0.0) >= min
+}
+
+/**
+ * What a student may sit: each condition of the part's rule as they stand now; [meets] when all are met, or they were
+ * let sit it with a reason ([allowedBecause]). [sessionsToGo]: attending every session from now, how many more it takes
+ * to meet the attendance condition (0: met; null: it cannot be reached any more, or there is none).
+ */
+data class SitStanding(val part: String, val conditions: List<ConditionStanding>, val allowedBecause: String?, val sessionsToGo: Int?) {
+    val meetsAll: Boolean get() = conditions.all { it.meets }
+    val meets: Boolean get() = meetsAll || allowedBecause != null
+}
 
 /** Results worked out from a class's plan: the same for the teacher's list, the report card and the student's own page. */
 object ClassResults {
@@ -187,19 +233,43 @@ object ClassResults {
                 .takeIf { it.isNotEmpty() }?.average()
         }
 
-    /** Whether [key] may sit the tests of [part] now: no rule, enough attendance, or let sit with a reason ([allowed]). */
-    fun standing(plan: AssessmentPlan, part: String, key: String, sessions: List<ClassSession>, allowed: String? = null): SitStanding? {
-        val rule = plan.sitRules.firstOrNull { it.part == part } ?: return null
-        val attendance = if (sessions.isEmpty()) null else (sessions.count { key in it.present } * 100.0 / sessions.size).roundToInt()
-        return SitStanding(part, rule.minAttendance, attendance, (attendance ?: 0) >= rule.minAttendance, allowed)
+    /**
+     * Whether [key] may sit the tests of [part] now (null: the part has no rule): each condition as they stand, from the
+     * [sessions] held and the [tests] as the viewer sees them; let sit with a reason ([allowed]) whatever they stand at.
+     */
+    fun standing(plan: AssessmentPlan, part: String, key: String, sessions: List<ClassSession>, tests: List<ClassTest> = emptyList(),
+                 allowed: String? = null): SitStanding? {
+        val rule = plan.sitRules.firstOrNull { it.part == part }?.takeIf { it.conditions.isNotEmpty() } ?: return null
+        val attended = sessions.count { key in it.present }
+        val conditions = rule.conditions.map { c ->
+            ConditionStanding(c.source, c.min, if (c.source == SitCondition.ATTENDANCE) {
+                if (sessions.isEmpty()) null else attended * 100.0 / sessions.size
+            } else plan.parts.firstOrNull { it.id == c.source }?.let { score(plan, it, key, sessions, tests) })
+        }
+        val toGo = rule.conditions.filter { it.source == SitCondition.ATTENDANCE }.maxOfOrNull { it.min }?.let { sessionsToReach(attended, sessions.size, it) }
+        return SitStanding(part, conditions, allowed, toGo)
     }
 
     /**
-     * Whether [key] is close to missing a rule: below it already, or within [margin] points of it, so they are told
-     * early (as universities warn students before barring them from an exam).
+     * The path to a rule (owner, 2026-11-17: something smart few systems do): attending every session from now, how many
+     * more sessions it takes for [attended] of [held] to reach [min] percent. 0 when already there; null when it can no
+     * longer be reached (a rule of 100% after a session missed).
      */
-    fun warns(standing: SitStanding, margin: Int = 10): Boolean =
-        standing.allowedBecause == null && standing.attendance != null && standing.attendance < standing.needed + margin
+    fun sessionsToReach(attended: Int, held: Int, min: Int): Int? {
+        if (held == 0 || attended * 100 >= min * held) return 0
+        if (min >= 100) return null
+        // (attended + n) / (held + n) >= min / 100, so n >= (min x held - 100 x attended) / (100 - min).
+        val needed = min * held - 100 * attended
+        return (needed + (100 - min) - 1) / (100 - min)
+    }
+
+    /**
+     * Whether [key] should be told early: a condition not met yet, or attendance within [margin] points of its minimum
+     * (as universities warn students before barring them from an exam). Not once let sit with a reason.
+     */
+    fun warns(standing: SitStanding, margin: Int = 10): Boolean = standing.allowedBecause == null && standing.conditions.any { c ->
+        !c.meets || (c.source == SitCondition.ATTENDANCE && c.value != null && c.value < c.min + margin)
+    }
 
     /** A percentage as said: "86%", or "86.5%" when it is not whole. */
     fun percent(value: Double): String {
@@ -209,6 +279,11 @@ object ClassResults {
 
     /** A mark as said: "17" or "17.5". */
     fun mark(value: Double): String = if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
+
+    /** [key]'s last lesson note before [before] (a session's date; "" for the latest), with its date, so the teacher starts from there. */
+    fun lastNote(key: String, sessions: List<ClassSession>, before: String = ""): Pair<String, String>? =
+        sessions.filter { (before.isEmpty() || it.date < before) && !it.notes[key].isNullOrBlank() }.maxByOrNull { it.date }
+            ?.let { it.date to it.notes.getValue(key) }
 
     /** The class's results for its teacher: each student, sorted by total, highest first, then by name. */
     fun table(c: SchoolClass, sessions: List<ClassSession>, tests: List<ClassTest>): List<Pair<ClassPerson, StudentResult>> =

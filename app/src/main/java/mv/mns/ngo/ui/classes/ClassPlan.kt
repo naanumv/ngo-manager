@@ -25,6 +25,7 @@ import mv.mns.ngo.data.AssessmentPlan
 import mv.mns.ngo.data.GradeBand
 import mv.mns.ngo.data.PlanInput
 import mv.mns.ngo.data.SchoolClass
+import mv.mns.ngo.data.SitCondition
 import mv.mns.ngo.data.SitRule
 import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
@@ -69,15 +70,38 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
                         { v -> parts = parts.toMutableList().also { it[i] = part.copy(weight = v.filter { ch -> ch.isDigit() }.take(3).toIntOrNull() ?: 0) } },
                         stringResource(R.string.class_plan_part_weight), kind = InputKind.Number, enabled = edit)
                     if (part.kind == AssessmentPart.MARKS) {
-                        // Who may sit this part's tests: attendance needed, or none.
-                        val rule = rules.firstOrNull { it.part == part.id }
-                        DropDownChoice(stringResource(R.string.class_plan_rule), listOf("" to stringResource(R.string.class_plan_rule_none)) +
-                            (50..100 step 5).map { it.toString() to stringResource(R.string.class_plan_rule_at_least, it) },
-                            rule?.minAttendance?.toString().orEmpty(), edit) { v ->
-                            rules = rules.filter { it.part != part.id } + listOfNotNull(v.toIntOrNull()?.let { SitRule(part.id, it) })
+                        // Who may sit this part's tests (owner, 2026-11-17: any component, any condition, or none at all).
+                        val conditions = rules.firstOrNull { it.part == part.id }?.conditions.orEmpty()
+                        fun setConditions(list: List<SitCondition>) {
+                            rules = rules.filter { it.part != part.id } + listOfNotNull(list.takeIf { it.isNotEmpty() }?.let { SitRule(part.id, it) })
                         }
+                        val sources = listOf(SitCondition.ATTENDANCE to stringResource(R.string.class_part_attendance)) +
+                            parts.filter { it.id != part.id && it.kind != AssessmentPart.ATTENDANCE }.map { it.id to it.name.ifBlank { "?" } }
+                        Text(if (conditions.isEmpty()) stringResource(R.string.class_plan_sit_anyone)
+                            else stringResource(R.string.class_plan_sit_when, part.name.ifBlank { (i + 1).toString() }),
+                            style = MaterialTheme.typography.bodyLarge)
+                        conditions.forEachIndexed { j, cond ->
+                            DropDownChoice(stringResource(R.string.class_plan_cond_source, j + 1), sources, cond.source, edit) { v ->
+                                setConditions(conditions.toMutableList().also { it[j] = cond.copy(source = v) })
+                            }
+                            DropDownChoice(stringResource(R.string.class_plan_cond_min, j + 1),
+                                (5..100 step 5).map { it.toString() to stringResource(R.string.class_plan_rule_at_least, it) }, cond.min.toString(), edit) { v ->
+                                setConditions(conditions.toMutableList().also { it[j] = cond.copy(min = v.toInt()) })
+                            }
+                            if (editable) OutlinedButton(onClick = { setConditions(conditions.filterIndexed { k, _ -> k != j }) }, enabled = edit,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                Text(stringResource(R.string.class_plan_cond_remove, j + 1))
+                            }
+                        }
+                        if (editable) OutlinedButton(onClick = { setConditions(conditions + SitCondition(SitCondition.ATTENDANCE, 75)) }, enabled = edit,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_plan_cond_add)) }
                     }
-                    if (editable) OutlinedButton(onClick = { parts = parts.filterIndexed { j, _ -> j != i }; rules = rules.filter { it.part != part.id } },
+                    if (editable) OutlinedButton(onClick = {
+                        parts = parts.filterIndexed { j, _ -> j != i }
+                        // Its own rule goes with it, and so do conditions on it in other parts' rules.
+                        rules = rules.filter { it.part != part.id }.map { r -> r.copy(conditions = r.conditions.filter { it.source != part.id }) }
+                            .filter { it.conditions.isNotEmpty() }
+                    },
                         enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.class_plan_part_remove, part.name.ifBlank { (i + 1).toString() }))
                     }

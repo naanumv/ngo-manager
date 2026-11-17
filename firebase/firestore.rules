@@ -1195,13 +1195,33 @@ service cloud.firestore {
         }
       }
 
-      // -- Classes (owner, 2026-11-17): set up by those who manage classes; each class is read by its teachers, its
-      //    students, and those who manage or view classes. Sessions and tests are kept by its teachers (and those who
-      //    manage classes); students never read them, only their own view (mine/{email}), written by the teachers
-      //    with each save. Those who only view classes see tests once released, unless the class lets them see all. --
+      // -- Classes (owner, 2026-11-17): set up by those who manage classes. Each class is looked after by those who
+      //    manage classes, the people chosen for it, and (when it says so) anyone in the committee that runs it; read by
+      //    its teachers, students, those who watch it (chosen people and positions, the committee's people and its
+      //    monitors, and those who view every class), and those who mark its teachers' attendance. Sessions and tests
+      //    are kept by its teachers and those who look after it; students never read them, only their own view
+      //    (mine/{email}), written with each save. Watchers see tests once released unless the class lets them see all. --
       match /classes/{cls} {
         function classData() {
           return get(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)).data;
+        }
+        function committeeOf(g) {
+          return get(/databases/$(database)/documents/organizations/$(org)/groups/$(g)).data;
+        }
+        function inCommittee(g) {
+          let c = committeeOf(g);
+          return myEmail() in c.emails || get(accountPath(org)).data.get('position', '') in c.get('orgPositions', [])
+            || (c.get('allMembers', false) == true && member(org));
+        }
+        function watchesCommittee(g) {
+          let c = committeeOf(g);
+          return inCommittee(g) || myEmail() in c.monitors || get(accountPath(org)).data.get('position', '') in c.get('monitorPositions', []);
+        }
+        function myPosition() {
+          return get(accountPath(org)).data.get('position', '');
+        }
+        function classOn() {
+          return member(org) && featureOn(org, 'classes.view');
         }
         function manages() {
           return can(org, 'classes.manage');
@@ -1209,42 +1229,78 @@ service cloud.firestore {
         function views() {
           return can(org, 'classes.view');
         }
+        // Looks after this class: manages classes, chosen for it, or in the committee that runs it when it says so.
+        function keeps() {
+          let c = classData();
+          return manages() || (classOn() && (myEmail() in c.get('keeperEmails', [])
+            || (c.get('committeeKeeps', false) == true && c.get('runBy', null) is string && inCommittee(c.runBy))));
+        }
         function teaches() {
-          return member(org) && featureOn(org, 'classes.view') && myEmail() in classData().teacherEmails;
+          return classOn() && myEmail() in classData().teacherEmails;
+        }
+        function watches() {
+          let c = classData();
+          return views() || (classOn() && (myEmail() in c.get('monitorEmails', []) || myPosition() in c.get('monitorPositions', [])
+            || (c.get('runBy', null) is string && watchesCommittee(c.runBy))));
+        }
+        function marksTeachers() {
+          let c = classData();
+          return classOn() && c.get('teacherAttendance', false) == true && myEmail() in c.get('markerEmails', []);
         }
         function validClass() {
           let c = request.resource.data;
           return c.name is string && c.name.size() > 0 && c.teacherEmails is list && c.studentEmails is list
             && c.teacherEmails.size() <= 50 && c.studentEmails.size() <= 500 && c.plan is map && c.finished is bool && stamped();
         }
-        allow read: if member(org) && featureOn(org, 'classes.view')
-          && (views() || myEmail() in resource.data.teacherEmails || myEmail() in resource.data.studentEmails);
+        // A student reads the class (not its list of students) through their own view of it.
+        function learns() {
+          return classOn() && exists(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)/mine/$(myEmail()));
+        }
+        allow read: if classOn() && (views() || myEmail() in resource.data.teacherEmails || learns()
+          || myEmail() in resource.data.get('keeperEmails', []) || myEmail() in resource.data.get('monitorEmails', [])
+          || myEmail() in resource.data.get('markerEmails', []) || myPosition() in resource.data.get('monitorPositions', [])
+          || (resource.data.get('runBy', null) is string && watchesCommittee(resource.data.runBy)));
         allow create: if manages() && validClass();
-        // Those who manage classes change anything; a teacher only releases (or takes back) the report cards, and only
+        // Those who look after it change anything; a teacher only releases (or takes back) the report cards, and only
         // when the class does not need them approved.
-        allow update: if (manages() && validClass())
+        allow update: if (keeps() && validClass())
           || (teaches() && validClass() && resource.data.get('reportsNeedApproval', false) != true
               && request.resource.data.diff(resource.data).affectedKeys()
                    .hasOnly(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy', 'updatedBy', 'updatedAt']));
         allow delete: if clearingTests(org);
+        // Its students, apart from the class (2026-11-17 review: students do not see classmates' emails).
+        match /roster/{part} {
+          allow read: if teaches() || keeps() || watches();
+          allow create, update: if keeps() && request.resource.data.students is list && request.resource.data.students.size() <= 500 && stamped();
+          allow delete: if clearingTests(org);
+        }
         match /sessions/{session} {
-          allow read: if teaches() || views();
-          allow create, update: if (teaches() || manages()) && request.resource.data.date is string
-            && request.resource.data.present is list && request.resource.data.participation is map && stamped();
-          allow delete: if teaches() || manages() || clearingTests(org);
+          function validSession() {
+            let s = request.resource.data;
+            return s.date is string && s.present is list && s.participation is map && stamped();
+          }
+          allow read: if teaches() || keeps() || watches() || marksTeachers();
+          allow create: if validSession() && ((teaches() || keeps())
+            // One who marks teachers' attendance may add a session holding only that.
+            || (marksTeachers() && request.resource.data.present.size() == 0 && request.resource.data.participation.size() == 0
+                && request.resource.data.get('notes', {}).size() == 0));
+          allow update: if validSession() && ((teaches() || keeps())
+            || (marksTeachers() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teachersPresent', 'updatedBy', 'updatedAt'])));
+          allow delete: if teaches() || keeps() || clearingTests(org);
         }
         match /tests/{test} {
-          allow read: if teaches() || manages() || (views() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true));
-          allow create, update: if (teaches() || manages()) && request.resource.data.name is string && request.resource.data.part is string
+          allow read: if teaches() || keeps() || (watches() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true));
+          allow create, update: if (teaches() || keeps()) && request.resource.data.name is string && request.resource.data.part is string
             && request.resource.data.outOf is number && request.resource.data.marks is map && request.resource.data.released is bool
             && stamped();
-          allow delete: if teaches() || manages() || clearingTests(org);
+          allow delete: if teaches() || keeps() || clearingTests(org);
         }
         match /mine/{email} {
-          allow read: if (member(org) && featureOn(org, 'classes.view') && email == myEmail() && myEmail() in classData().studentEmails)
-            || teaches() || views();
-          allow create, update: if (teaches() || manages()) && stamped();
-          allow delete: if teaches() || manages() || clearingTests(org);
+          allow read: if (classOn() && email == myEmail()) || teaches() || keeps() || watches();
+          // Made (and taken off) by those who look after the class, with its students; then kept up by its teachers.
+          allow create: if keeps() && request.resource.data.email == email && request.resource.data.org == org && stamped();
+          allow update: if (teaches() || keeps()) && request.resource.data.email == email && request.resource.data.org == org && stamped();
+          allow delete: if teaches() || keeps() || clearingTests(org);
         }
       }
 
@@ -1260,6 +1316,11 @@ service cloud.firestore {
     // A person finds the organisations they belong to by searching all accounts for their own
     // email. Only entries for their own confirmed email can be read this way. A search cannot use
     // the record's address, so this checks the stored email, which the rules above keep equal to it.
+    // A student finds their classes by their own views of them (classes/{class}/mine/{email}), across classes.
+    match /{path=**}/mine/{email} {
+      allow read: if confirmed() && resource.data.email == myEmail();
+    }
+
     match /{path=**}/accounts/{email} {
       allow read: if confirmed() && resource.data.email == myEmail();
     }

@@ -12,6 +12,7 @@ import mv.mns.ngo.data.AssessmentPlan
 import mv.mns.ngo.data.ClassPerson
 import mv.mns.ngo.data.ClassSession
 import mv.mns.ngo.data.SchoolClass
+import mv.mns.ngo.data.SitCondition
 import mv.mns.ngo.data.SitRule
 import mv.mns.ngo.ui.classes.PlanPage
 import mv.mns.ngo.ui.classes.StudentsPage
@@ -32,7 +33,7 @@ class ClassScreensTest {
 
     private val final = AssessmentPart("final", "Final exam", AssessmentPart.MARKS, 40)
     private val plan = AssessmentPlan(listOf(AssessmentPart("att", "Attendance", AssessmentPart.ATTENDANCE, 60), final),
-        sitRules = listOf(SitRule("final", 75)))
+        sitRules = listOf(SitRule("final", listOf(SitCondition(SitCondition.ATTENDANCE, 75)))))
     private val c = SchoolClass("c1", "Arabic class", plan = plan, students = listOf(
         ClassPerson("m:1", "Aisha", "1", "a@x.mv"), ClassPerson("n:ibrahim", "Ibrahim")))
 
@@ -53,15 +54,15 @@ class ClassScreensTest {
         var saved: AssessmentPlan? = null
         compose.setContent { NgoTheme { PlanPage(c, editable = true, busy = false, notice = null, onSave = { saved = it }, onBack = {}) } }
         save()
-        assertEquals(listOf(SitRule("final", 75)), saved?.sitRules)
+        assertEquals(listOf(SitRule("final", listOf(SitCondition(SitCondition.ATTENDANCE, 75)))), saved?.sitRules)
     }
 
     @Test
     fun studentsBelowARuleAreSaidSo() {
         val sessions = listOf(ClassSession("s1", "2026-03-01", present = setOf("m:1", "n:ibrahim")), ClassSession("s2", "2026-03-08", present = setOf("m:1")))
-        compose.setContent { NgoTheme { StudentsPage(c, sessions, onBack = {}) } }
+        compose.setContent { NgoTheme { StudentsPage(c, sessions, emptyList(), onBack = {}) } }
         val rows = compose.classicRows()
-        assertTrue(rows.toString(), rows.any { it.startsWith("Ibrahim.") && "Below the 75% needed for Final exam." in it && "Does not use the app." in it })
+        assertTrue(rows.toString(), rows.any { it.startsWith("Ibrahim.") && "May not sit Final exam yet." in it && "Attendance at least 75% (now 50%)." in it && "Attending the next 2 sessions in a row reaches it." in it && "Does not use the app." in it })
         assertTrue(rows.toString(), rows.any { it.startsWith("Aisha.") && "Attendance 100% (2 of 2 sessions)." in it })
     }
 }

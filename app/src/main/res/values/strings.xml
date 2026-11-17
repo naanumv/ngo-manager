@@ -3919,8 +3919,6 @@
     <string name="class_plan_part_name">Part %1$d: name</string>
     <string name="class_plan_part_kind">Worked out from</string>
     <string name="class_plan_part_weight">Points</string>
-    <string name="class_plan_rule">Attendance needed to sit its tests</string>
-    <string name="class_plan_rule_none">None needed</string>
     <string name="class_plan_rule_at_least">At least %1$d%% attendance</string>
     <string name="class_plan_part_remove">Remove the part %1$s</string>
     <string name="class_plan_part_add">Add a part</string>
@@ -3951,7 +3949,6 @@
     <string name="class_session_present">%1$d of %2$d present.</string>
     <string name="class_session_present_word">Present</string>
     <string name="class_session_all_present">Everyone present</string>
-    <string name="class_session_participation">%1$s: participation</string>
     <string name="class_not_marked">Not marked</string>
     <string name="class_mark_out_of">%1$s out of %2$s</string>
     <string name="class_session_saved">The session is saved.</string>
@@ -3962,8 +3959,6 @@
     <string name="class_no_sessions_yet">No sessions held yet.</string>
     <string name="class_attendance_said">Attendance %1$s (%2$d of %3$d sessions).</string>
     <string name="class_student_no_app">Does not use the app.</string>
-    <string name="class_rule_below">Below the %2$d%% needed for %1$s.</string>
-    <string name="class_rule_close">Close to the %2$d%% needed for %1$s.</string>
     <string name="class_tests_heading">%1$s: tests and exams</string>
     <string name="class_tests_none">No tests or exams yet.</string>
     <string name="class_tests_no_parts">Add a part worked out from tests and exams to how the class is assessed first.</string>
@@ -3977,8 +3972,6 @@
     <string name="class_test_out_of">Marked out of</string>
     <string name="class_test_date">Day</string>
     <string name="class_test_marks">Marks</string>
-    <string name="class_test_mark_of">%1$s, mark out of %2$s</string>
-    <string name="class_test_not_eligible">%1$s has %2$d%% attendance; %3$d%% is needed to sit this.</string>
     <string name="class_test_allow">Let %1$s sit it</string>
     <string name="class_test_allow_help">An exception, for a good reason; the reason is kept.</string>
     <string name="class_test_allow_reason">Reason</string>
@@ -4010,8 +4003,6 @@
     <string name="class_report_test">%1$s: %2$s</string>
     <string name="class_not_yet">not yet</string>
     <string name="class_report_sit">What they may sit</string>
-    <string name="class_sit_yes">May sit %1$s: attendance %2$d%%, %3$d%% needed.</string>
-    <string name="class_sit_no">May not sit %1$s yet: attendance %2$d%%, %3$d%% needed.</string>
     <string name="class_reports_released_on">Report cards released to the students on %1$s.</string>
     <string name="class_reports_approved_by">Approved by %1$s.</string>
     <string name="class_reports_waiting_approval">Report cards are released by those who manage classes.</string>
@@ -4026,9 +4017,6 @@
     <string name="class_col_attendance">Attendance</string>
     <string name="class_not_your_record">Your place in this class is not linked to the email you sign in with. Ask your teacher.</string>
     <string name="class_my_attendance">Your attendance</string>
-    <string name="class_my_rule_below">To sit %1$s, %2$d%% attendance is needed, and yours is below it. Speak to your teacher.</string>
-    <string name="class_my_rule_close">To sit %1$s, %2$d%% attendance is needed, and yours is close to it. Try not to miss more sessions.</string>
-    <string name="class_my_rule_fine">You may sit %1$s (%2$d%% attendance needed).</string>
     <string name="class_my_marks">Your marks</string>
     <string name="class_my_marks_none">No marks released yet.</string>
     <string name="class_not_sat">not sat</string>
@@ -4054,4 +4042,82 @@
         <item quantity="one">Finished (%d)</item>
         <item quantity="other">Finished (%d)</item>
     </plurals>
+    <string name="class_part_about">About the class</string>
+    <string name="class_part_people">Teachers and students</string>
+    <string name="class_part_care">Who looks after it</string>
+    <string name="class_part_settings">Settings</string>
+    <string name="class_part_done">Done</string>
+    <string name="class_care_none">Those who manage classes.</string>
+    <string name="class_start_plan">How it is assessed at first</string>
+    <string name="class_start_usual">The usual parts (change them later)</string>
+    <string name="class_start_empty">Nothing yet (add your own parts)</string>
+    <string name="class_start_copy">The same as %1$s</string>
+    <string name="class_run_by">Run by</string>
+    <string name="class_run_by_none">No committee</string>
+    <string name="class_run_by_help">The committee\'s people and its monitors see the class.</string>
+    <string name="class_run_by_said">Run by %1$s.</string>
+    <string name="class_run_by_keeps_said">Run and looked after by %1$s.</string>
+    <string name="class_committee_keeps">Anyone in the committee looks after it</string>
+    <string name="class_committee_keeps_help">They can change the class, its sessions, tests and how it is assessed. Off: they only see it.</string>
+    <string name="class_keepers">Also looked after by</string>
+    <string name="class_keepers_help">Chosen people who use the app. Those with Manage classes always can.</string>
+    <string name="class_monitors">Watched by (people)</string>
+    <string name="class_monitor_positions">Watched by (positions)</string>
+    <string name="class_monitors_help">They see how the class goes, without changing it.</string>
+    <string name="class_teacher_attendance">Keep the teachers\' attendance</string>
+    <string name="class_teacher_attendance_help">Marked in each session by those who look after it, the teachers, or those chosen below.</string>
+    <string name="class_teacher_markers">Also marked by</string>
+    <string name="class_teacher_attendance_said">Teachers\' attendance kept.</string>
+    <string name="class_see_attendance_on">Students see their attendance</string>
+    <string name="class_see_attendance_off">Students do not see their attendance</string>
+    <string name="class_session_same_mark">Same participation mark for everyone present</string>
+    <string name="class_session_note_help">For example: memorized Al-Mulk 1 to 10.</string>
+    <string name="class_session_note_last">Last time (%1$s): %2$s</string>
+    <string name="class_teachers_who">Teachers present</string>
+    <string name="class_teachers_attendance_heading">%1$s: teachers\' attendance</string>
+    <string name="class_no_teacher_marked">No teacher marked</string>
+    <string name="class_last_lesson">Last lesson (%1$s): %2$s.</string>
+    <string name="class_my_lessons">Your lessons</string>
+    <string name="class_lesson_line">%1$s: %2$s</string>
+    <string name="class_plan_sit_anyone">Anyone may sit its tests.</string>
+    <string name="class_plan_sit_when">To sit %1$s, all of these:</string>
+    <string name="class_plan_cond_source">Condition %1$d: in</string>
+    <string name="class_plan_cond_min">Condition %1$d: at least</string>
+    <string name="class_plan_cond_remove">Remove condition %1$d</string>
+    <string name="class_plan_cond_add">Add a condition to sit its tests</string>
+    <string name="class_sit_may">May sit %1$s.</string>
+    <string name="class_sit_may_not">May not sit %1$s yet.</string>
+    <string name="class_sit_allowed">Let sit %1$s: %2$s.</string>
+    <string name="class_cond_line">%1$s at least %2$d%% (now %3$s).</string>
+    <string name="class_cond_nothing_yet">nothing yet</string>
+    <string name="class_path_never">Attendance can no longer reach what is needed.</string>
+    <string name="class_my_path_never">Your attendance can no longer reach what is needed. Speak to your teacher.</string>
+    <string name="class_close">Attendance is close to the %1$d%% needed.</string>
+    <string name="class_my_close">Your attendance is close to the %1$d%% needed: try not to miss a session.</string>
+    <plurals name="class_keepers_count">
+        <item quantity="one">%d more looks after it.</item>
+        <item quantity="other">%d more look after it.</item>
+    </plurals>
+    <plurals name="class_monitors_count">
+        <item quantity="one">%d watches it.</item>
+        <item quantity="other">%d watch it.</item>
+    </plurals>
+    <plurals name="class_path">
+        <item quantity="one">Attending the next session reaches it.</item>
+        <item quantity="other">Attending the next %d sessions in a row reaches it.</item>
+    </plurals>
+    <plurals name="class_my_path">
+        <item quantity="one">Attend the next session to be allowed to sit it.</item>
+        <item quantity="other">Attend the next %d sessions in a row to be allowed to sit it.</item>
+    </plurals>
+    <string name="class_next_student">Next: %1$s</string>
+    <string name="class_session_details">Day and topic</string>
+    <string name="class_session_lesson">Lesson today</string>
+    <string name="class_session_of">%1$s: mark and lesson</string>
+    <string name="class_session_participation_mark">Participation mark</string>
+    <string name="class_test_details">Name, part, day and most marks</string>
+    <string name="class_test_let_sit">Let sit it: %1$s</string>
+    <string name="class_test_mark_out_of">Mark out of %1$s</string>
+    <string name="class_test_may_not_sit">May not sit it yet</string>
+    <string name="class_test_out_of_said">Out of %1$s</string>
 </resources>
