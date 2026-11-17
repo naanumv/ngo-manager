@@ -46,6 +46,7 @@ import mv.mns.ngo.data.NoticeResponse
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Responding
 import mv.mns.ngo.data.SelfServiceSource
+import androidx.compose.ui.semantics.stateDescription
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -111,7 +112,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, canPost: Boolean, s
                     busy = false
                 }
             },
-            onCancel = { writing = false; notice = null })
+            onCancel = { writing = false; notice = null },
+            earlier = notices.orEmpty())
         return
     }
     val shown = notices?.firstOrNull { it.id == open }
@@ -223,6 +225,25 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
     }
     var exportNotice by remember(n.id) { mutableStateOf<Notice?>(null) }
     var confirming by rememberSaveable(n.id) { mutableStateOf(false) }
+    // One person's response opened by whoever posted, and a file of it.
+    var responseOpen by rememberSaveable(n.id) { mutableStateOf<String?>(null) }
+    var fileOpen by rememberSaveable(n.id) { mutableStateOf<String?>(null) }
+    var backFrom by remember(n.id) { mutableStateOf<String?>(null) }
+    val one = everyone?.firstOrNull { it.email == responseOpen }
+    if (asking != null && one != null) {
+        var files by remember(one.email) { mutableStateOf<List<mv.mns.ngo.data.ResponseFile>?>(null) }
+        LaunchedEffect(one.email) { source.watchFiles(orgId, n.id, one.email).collect { answer -> answer.getOrNull()?.let { files = it } } }
+        val f = files?.firstOrNull { it.id == fileOpen }
+        if (f != null) {
+            mv.mns.ngo.ui.finance.PaperPage(orgId, asPaper(f), one.name.ifBlank { one.email }, mv.mns.ngo.data.FinanceDocumentsSource(), false, null,
+                onRemove = null, onBack = { fileOpen = null; backFrom = "file-${f.id}" },
+                load = { source.file(orgId, n.id, one.email, f) }, heading = f.name)
+        } else {
+            ResponsePage(one, asking, files, onOpenFile = { fileOpen = it.id }, onBack = { responseOpen = null; backFrom = "resp-${one.email}" },
+                focusId = backFrom?.takeIf { it.startsWith("file-") })
+        }
+        return
+    }
     BackHandler(onBack = onBack)
     val rows = buildList {
         when {
@@ -251,6 +272,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             exportNotice?.let { add(ClassicRow.Line("export-notice", it.spoken(), it.isError, live = true)) }
             addAll(responseRows(n, asking, count, mine, mineLoaded, today, everyone, canPost, showAll, onShowAll = { showAll = !showAll },
                 onRespond = onRespond,
+                onOpenResponse = { responseOpen = it.email; backFrom = null },
                 onExport = { table?.let { exportNotice = mv.mns.ngo.ui.ShareFile.table(context, it, "Responses", n.title.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-") + " responses.xlsx") } }))
         }
         if (canPost) {
@@ -271,7 +293,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         }
         add(ClassicRow.Action("back", stringResource(R.string.notices_back), onClick = onBack))
     }
-    ClassicPage(top = { NoticeHeading(n.title) }, rows = rows)
+    ClassicPage(top = { NoticeHeading(n.title) }, rows = rows, focusId = backFrom?.takeIf { it.startsWith("resp-") })
 }
 
 private fun openTap(context: Context, tap: NoticeText.Tap) {
@@ -292,12 +314,15 @@ private fun share(context: Context, n: BoardNotice) {
 /** Posting a notice, or changing one ([existing]): its title, its text (one paragraph a line), pinned, and its last day. */
 @Composable
 private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy: Boolean, notice: Notice?, onSave: (BoardNotice) -> Unit,
-                           onCancel: () -> Unit) {
+                           onCancel: () -> Unit, earlier: List<BoardNotice> = emptyList()) {
     var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
     var text by rememberSaveable { mutableStateOf(existing?.text.orEmpty()) }
     var pinned by rememberSaveable { mutableStateOf(existing?.pinned ?: false) }
     var until by rememberSaveable { mutableStateOf(existing?.until.orEmpty()) }
     var checked by rememberSaveable { mutableStateOf(false) }
+    // Only the title and the words at first (owner, 2026-11-17: no crowded screen); the rest under More choices,
+    // open when the notice already uses any of them.
+    var more by rememberSaveable { mutableStateOf(existing != null && (existing.pinned || existing.until.isNotEmpty() || existing.responding != null)) }
     // Asking for responses; kept here, before the question page below, so adding a question loses nothing.
     val draft = remember { RespondingDraft(existing?.responding) }
     var question by remember { mutableStateOf<String?>(null) }
@@ -323,13 +348,26 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
                 TextInput(text, { text = it }, stringResource(R.string.notice_text), kind = InputKind.Lines, enabled = !busy,
                     help = stringResource(R.string.notice_text_help), error = if (checked) textProblem?.let { stringResource(it) } else null)
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CheckRow(stringResource(R.string.notice_pin), stringResource(R.string.notice_pin_help), pinned, !busy) { pinned = it }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DateChoice(stringResource(R.string.notice_until_choose), until.ifEmpty { null }, enabled = !busy) { picked -> until = picked.orEmpty() }
         }
-        RespondingSection(draft, memberForm, busy, if (checked) respondProblem?.let { stringResource(it) } else null,
-            onAddQuestion = { question = NEW_QUESTION }, onChangeQuestion = { question = it })
+        // More choices, said as a button that opens and closes (expanded or collapsed for screen readers).
+        val moreWords = stringResource(R.string.notice_more_choices)
+        val moreState = stringResource(if (more) R.string.notice_more_open else R.string.notice_more_closed)
+        OutlinedButton(onClick = { more = !more }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            .semantics { stateDescription = moreState }) {
+            Text(moreWords)
+        }
+        if (more) {
+            Section {
+                CheckRow(stringResource(R.string.notice_pin), stringResource(R.string.notice_pin_help), pinned, !busy) { pinned = it }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DateChoice(stringResource(R.string.notice_until_choose), until.ifEmpty { null }, enabled = !busy) { picked -> until = picked.orEmpty() }
+            }
+            RespondingSection(draft, memberForm, busy, if (checked) respondProblem?.let { stringResource(it) } else null,
+                onAddQuestion = { question = NEW_QUESTION }, onChangeQuestion = { question = it },
+                earlier = earlier.filter { it.responding != null && it.id != existing?.id })
+        }
+        // A problem in a part that is closed opens it, so it is seen.
+        LaunchedEffect(checked, respondProblem) { if (checked && respondProblem != null) more = true }
         if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
         Button(onClick = {
             checked = true
@@ -380,8 +418,51 @@ private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm
         Page(top = { NoticeHeading(n.title) }) { StatusText(stringResource(R.string.working), isError = false) }
         return
     }
+    // Files sent with it (a CV, a letter): attached at once, each opened to be seen or taken off.
+    var files by remember { mutableStateOf<List<mv.mns.ngo.data.ResponseFile>>(emptyList()) }
+    LaunchedEffect(n.id) { source.watchFiles(orgId, n.id, actor.email).collect { answer -> answer.getOrNull()?.let { files = it } } }
+    var attaching by rememberSaveable { mutableStateOf(false) }
+    var viewing by rememberSaveable { mutableStateOf<String?>(null) }
+    var backToFiles by remember { mutableStateOf(false) }
+    var fileNotice by remember { mutableStateOf<Notice?>(null) }
+    // The answers typed so far are kept while a file is attached or looked at.
+    val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    // Taking a file off: before sending, or while responses may still be changed.
+    val mayChange = mine == null || r.changeable(today)
+    if (attaching) {
+        mv.mns.ngo.ui.finance.AddPaperPage(n.title, mv.mns.ngo.data.FinanceDocument.OTHER, busy, fileNotice,
+            onAdd = { _, type, name, bytes ->
+                busy = true; fileNotice = null
+                scope.launch {
+                    when (val result = source.addFile(orgId, n, name, type, bytes, actor, today)) {
+                        ActionResult.Done -> { attaching = false; backToFiles = true }
+                        is ActionResult.Problem -> fileNotice = Notice(result.message)
+                    }
+                    busy = false
+                }
+            },
+            onCancel = { attaching = false; fileNotice = null; backToFiles = true },
+            heading = stringResource(R.string.notice_respond_file_add))
+        return
+    }
+    files.firstOrNull { it.id == viewing }?.let { f ->
+        mv.mns.ngo.ui.finance.PaperPage(orgId, asPaper(f), n.title, mv.mns.ngo.data.FinanceDocumentsSource(), busy, fileNotice,
+            onRemove = if (mayChange) ({
+                busy = true; fileNotice = null
+                scope.launch {
+                    when (val result = source.removeFile(orgId, n, f, actor)) {
+                        ActionResult.Done -> { viewing = null; backToFiles = true }
+                        is ActionResult.Problem -> fileNotice = Notice(result.message)
+                    }
+                    busy = false
+                }
+            }) else null,
+            onBack = { viewing = null; fileNotice = null; backToFiles = true },
+            load = { source.file(orgId, n.id, actor.email, f) }, heading = f.name)
+        return
+    }
     // keyed by the response loaded, so its answers start the form
-    androidx.compose.runtime.key(mine?.changedOn, mine?.on) {
+    pages.SaveableStateProvider("respond") { androidx.compose.runtime.key(mine?.changedOn, mine?.on) {
         NoticeRespondPage(n, r, memberForm, record, hasRecord = memberId != null, mine = mine, busy = busy, notice = problem,
             onSend = { details, values ->
                 busy = true; problem = null
@@ -394,6 +475,8 @@ private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm
                     busy = false
                 }
             },
-            onCancel = { onDone(false) })
-    }
+            onCancel = { onDone(false) },
+            files = files, onAddFile = { backToFiles = false; attaching = true }, onOpenFile = { backToFiles = false; viewing = it.id },
+            focusFiles = backToFiles)
+    } }
 }

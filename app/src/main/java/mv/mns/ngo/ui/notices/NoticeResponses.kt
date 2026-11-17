@@ -69,19 +69,33 @@ internal class RespondingDraft(start: Responding?) {
     var questions by mutableStateOf(start?.questions.orEmpty())
     var closesOn by mutableStateOf(start?.closesOn.orEmpty())
     var most by mutableStateOf(start?.most?.takeIf { it > 0 }?.toString().orEmpty())
+    var canChange by mutableStateOf(start?.canChange ?: true)
+    var files by mutableStateOf(start?.files ?: 0)
+    var filesAsk by mutableStateOf(start?.filesAsk.orEmpty())
+    var fileRequired by mutableStateOf(start?.fileRequired ?: false)
+
+    /** Starts from what an earlier notice asked (its details, questions and files); the last day and the most are its own. */
+    fun copyFrom(r: Responding) {
+        fromRecord = r.fromRecord.toSet(); questions = r.questions.filter { !it.retired }
+        canChange = r.canChange; files = r.files; filesAsk = r.filesAsk; fileRequired = r.fileRequired
+    }
 
     /** What is asked, in the record's order; null when nothing is asked (it needs a detail or a question). */
     fun made(form: MemberForm): Responding? = if (!on) null else Responding(
         fromRecord = form.inUse.map { it.id }.filter { it in fromRecord },
         questions = questions,
         closesOn = closesOn,
-        most = most.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
+        most = most.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0,
+        canChange = canChange,
+        files = files.coerceIn(0, Responding.MAX_FILES),
+        filesAsk = if (files > 0) filesAsk.trim() else "",
+        fileRequired = files > 0 && fileRequired
     )
 
     /** Why it cannot be saved yet (a text resource), or null. */
     fun problem(form: MemberForm): Int? = when {
         !on -> null
-        made(form)!!.let { it.fromRecord.isEmpty() && it.questions.none { q -> !q.retired } } -> R.string.notice_respond_error_nothing
+        made(form)!!.let { it.fromRecord.isEmpty() && it.questions.none { q -> !q.retired } && it.files == 0 } -> R.string.notice_respond_error_nothing
         most.isNotBlank() && most.trim().toIntOrNull()?.takeIf { it > 0 } == null -> R.string.notice_respond_error_most
         else -> null
     }
@@ -90,7 +104,9 @@ internal class RespondingDraft(start: Responding?) {
 /** The part of the notice form that asks for responses: on or off, then what is asked. */
 @Composable
 internal fun RespondingSection(draft: RespondingDraft, memberForm: MemberForm, busy: Boolean, problem: String?,
-                               onAddQuestion: () -> Unit, onChangeQuestion: (String) -> Unit) {
+                               onAddQuestion: () -> Unit, onChangeQuestion: (String) -> Unit,
+                               /** Earlier notices that asked for responses, to start from their questions. */
+                               earlier: List<BoardNotice> = emptyList()) {
     SectionTitle(stringResource(R.string.notice_respond_heading))
     Section {
         mv.mns.ngo.ui.CheckRow(stringResource(R.string.notice_respond_ask), stringResource(R.string.notice_respond_ask_help), draft.on, !busy) {
@@ -99,6 +115,13 @@ internal fun RespondingSection(draft: RespondingDraft, memberForm: MemberForm, b
         if (draft.on) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // The same questions as an earlier notice (a yearly T-shirt registration) in one choice.
+                if (earlier.isNotEmpty()) {
+                    mv.mns.ngo.ui.DropDownChoice(stringResource(R.string.notice_respond_copy), listOf("" to stringResource(R.string.notice_respond_copy_none)) +
+                        earlier.map { it.id to it.title }, "", enabled = !busy) { id ->
+                        earlier.firstOrNull { it.id == id }?.responding?.let { draft.copyFrom(it) }
+                    }
+                }
                 if (memberForm.inUse.isNotEmpty()) {
                     MultiDropDownChoice(stringResource(R.string.notice_respond_from_record),
                         memberForm.inUse.map { it.id to it.shown }, draft.fromRecord, enabled = !busy) { draft.fromRecord = it }
@@ -115,11 +138,27 @@ internal fun RespondingSection(draft: RespondingDraft, memberForm: MemberForm, b
                 OutlinedButton(onClick = onAddQuestion, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.notice_respond_add_question))
                 }
+                // Files: a CV, a letter, a photo; PDF or picture.
+                mv.mns.ngo.ui.DropDownChoice(stringResource(R.string.notice_respond_files),
+                    (0..Responding.MAX_FILES).map { it.toString() to if (it == 0) stringResource(R.string.notice_respond_files_none)
+                        else pluralStringResource(R.plurals.notice_respond_files_up_to, it, it) },
+                    draft.files.toString(), enabled = !busy) { draft.files = it.toInt() }
+                if (draft.files > 0) {
+                    TextInput(draft.filesAsk, { draft.filesAsk = it }, stringResource(R.string.notice_respond_files_ask),
+                        help = stringResource(R.string.notice_respond_files_ask_help), enabled = !busy)
+                }
                 DateChoice(stringResource(R.string.notice_respond_closes), draft.closesOn.ifEmpty { null }, enabled = !busy) { draft.closesOn = it.orEmpty() }
                 TextInput(draft.most, { draft.most = it.filter { c -> c.isDigit() } }, stringResource(R.string.notice_respond_most),
                     kind = InputKind.Number, help = stringResource(R.string.notice_respond_most_help), enabled = !busy)
                 problem?.let { StatusText(it, isError = true) }
             }
+            if (draft.files > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                mv.mns.ngo.ui.CheckRow(stringResource(R.string.notice_respond_file_required), null, draft.fileRequired, !busy) { draft.fileRequired = it }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            mv.mns.ngo.ui.CheckRow(stringResource(R.string.notice_respond_can_change), stringResource(R.string.notice_respond_can_change_help),
+                draft.canChange, !busy) { draft.canChange = it }
         }
     }
 }
@@ -131,7 +170,7 @@ internal fun RespondingSection(draft: RespondingDraft, memberForm: MemberForm, b
 @Composable
 internal fun responseRows(n: BoardNotice, r: Responding, count: Int?, mine: NoticeResponse?, mineLoaded: Boolean, today: String,
                           everyone: List<NoticeResponse>?, canPost: Boolean, showAll: Boolean, onShowAll: () -> Unit,
-                          onRespond: () -> Unit, onExport: () -> Unit): List<ClassicRow> = buildList {
+                          onRespond: () -> Unit, onExport: () -> Unit, onOpenResponse: (NoticeResponse) -> Unit = {}): List<ClassicRow> = buildList {
     add(ClassicRow.Heading("h-respond", stringResource(R.string.notice_respond_heading)))
     val open = r.open(today, count ?: 0)
     add(ClassicRow.Line("respond-about", listOfNotNull(
@@ -157,7 +196,8 @@ internal fun responseRows(n: BoardNotice, r: Responding, count: Int?, mine: Noti
             add(ClassicRow.Action("responses-show", stringResource(if (showAll) R.string.notice_responses_hide else R.string.notice_responses_show), onClick = onShowAll))
             if (showAll) all.forEach { one ->
                 add(ClassicRow.Item("resp-${one.email}", one.name.ifBlank { one.email },
-                    (listOf(stringResource(R.string.notice_respond_sent_on, Dates.shown(one.changedOn.ifBlank { one.on })))+ responseLines(one, r)).joinToString(" ")))
+                    (listOf(stringResource(R.string.notice_respond_sent_on, Dates.shown(one.changedOn.ifBlank { one.on })))+ responseLines(one, r)).joinToString(" "),
+                    onClick = { onOpenResponse(one) }))
             }
             add(ClassicRow.Action("responses-export", stringResource(R.string.notice_responses_export), onClick = onExport))
         }
@@ -189,7 +229,10 @@ internal fun responsesTable(all: List<NoticeResponse>, r: Responding, memberForm
 @Composable
 internal fun NoticeRespondPage(n: BoardNotice, r: Responding, memberForm: MemberForm, myRecord: Map<String, Any>?, hasRecord: Boolean,
                                mine: NoticeResponse?, busy: Boolean, notice: Notice?, onSend: (List<Pair<String, String>>, Map<String, Any>) -> Unit,
-                               onCancel: () -> Unit) {
+                               onCancel: () -> Unit,
+                               /** The files sent with it so far, adding one, and opening one. */
+                               files: List<mv.mns.ngo.data.ResponseFile> = emptyList(), onAddFile: () -> Unit = {},
+                               onOpenFile: (mv.mns.ngo.data.ResponseFile) -> Unit = {}, focusFiles: Boolean = false) {
     val form = r.form
     val answers = rememberSaveable(saver = answersSaver) {
         mutableStateMapOf<String, Any?>().apply { mine?.values?.forEach { (id, value) -> put(id, asAnswer(value)) } }
@@ -199,6 +242,7 @@ internal fun NoticeRespondPage(n: BoardNotice, r: Responding, memberForm: Member
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedFrom by remember { mutableStateOf<String?>(null) }
     val pickFocus = remember { FocusRequester() }
+    val filesFocus = remember { FocusRequester() }
     fun answer(field: FormField, value: Any?) {
         answers[field.id] = value
         errors.remove(field.id)
@@ -254,12 +298,36 @@ internal fun NoticeRespondPage(n: BoardNotice, r: Responding, memberForm: Member
                 }
             }
         }
+        // Files (a CV, a letter): each opens to be seen or taken off; a new one is attached at once.
+        var fileMissing by remember { mutableStateOf(false) }
+        if (r.files > 0) {
+            SectionTitle(stringResource(R.string.notice_respond_files_heading))
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(listOfNotNull(r.filesAsk.ifBlank { null }, pluralStringResource(R.plurals.notice_respond_files_count, r.files, files.size, r.files),
+                        if (r.fileRequired) stringResource(R.string.notice_respond_file_required_said) else null).joinToString(" "),
+                        style = MaterialTheme.typography.bodyLarge)
+                    files.forEach { f ->
+                        OutlinedButton(onClick = { onOpenFile(f) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.notice_respond_file_open, f.name))
+                        }
+                    }
+                    if (files.size < r.files) OutlinedButton(onClick = onAddFile, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).let { if (focusFiles) it.focusRequester(filesFocus) else it }) {
+                        Text(stringResource(R.string.notice_respond_file_add))
+                    }
+                    if (fileMissing) StatusText(stringResource(R.string.notice_respond_file_needed), isError = true)
+                }
+            }
+        }
         notice?.let { StatusText(it.spoken(), it.isError) }
         Button(onClick = {
             errors.clear()
             asked.forEach { f -> FieldInput.problem(f, answers[f.id])?.let { errors[f.id] = it } }
+            fileMissing = r.fileRequired && files.isEmpty()
             val first = asked.firstOrNull { it.id in errors }
             if (first != null) focuses[first.id]?.request()
+            else if (fileMissing) Unit
             else onSend(record, asked.associate { it.id to FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! })
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (mine == null) R.string.notice_respond_send else R.string.notice_respond_save))
@@ -271,4 +339,31 @@ internal fun NoticeRespondPage(n: BoardNotice, r: Responding, memberForm: Member
     }
     // Back from choosing an answer on its own page: focus returns to that question.
     LaunchedEffect(pickedFrom) { if (pickedFrom != null) runCatching { pickFocus.requestFocus() } }
+    LaunchedEffect(focusFiles) { if (focusFiles) runCatching { filesFocus.requestFocus() } }
 }
+
+/** One person's response, for whoever posted: who, when, each detail and answer, and the files they sent to open. */
+@Composable
+internal fun ResponsePage(one: NoticeResponse, r: Responding, files: List<mv.mns.ngo.data.ResponseFile>?, onOpenFile: (mv.mns.ngo.data.ResponseFile) -> Unit,
+                          onBack: () -> Unit, focusId: String? = null) {
+    BackHandler(onBack = onBack)
+    val rows = buildList {
+        add(ClassicRow.Line("who", listOf(one.email, stringResource(R.string.notice_respond_sent_on, Dates.shown(one.on)),
+            one.changedOn.ifBlank { null }?.let { stringResource(R.string.notice_response_changed_on, Dates.shown(it)) }).filterNotNull().joinToString(" ")))
+        responseLines(one, r).forEachIndexed { i, line -> add(ClassicRow.Line("l-$i", line)) }
+        if (r.files > 0) {
+            add(ClassicRow.Heading("h-files", stringResource(R.string.notice_respond_files_heading)))
+            when {
+                files == null -> add(ClassicRow.Line("files-loading", stringResource(R.string.working)))
+                files.isEmpty() -> add(ClassicRow.Line("files-none", stringResource(R.string.notice_response_no_files)))
+                else -> files.forEach { f -> add(ClassicRow.Action("file-${f.id}", stringResource(R.string.notice_respond_file_open, f.name)) { onOpenFile(f) }) }
+            }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.notice_response_back), onClick = onBack))
+    }
+    mv.mns.ngo.ui.ClassicPage(top = { NoticeHeading(one.name.ifBlank { one.email }) }, rows = rows, focusId = focusId)
+}
+
+/** A response file as the finance paper page shows it (seen, read aloud, shared), without a finance kind. */
+internal fun asPaper(f: mv.mns.ngo.data.ResponseFile): mv.mns.ngo.data.FinanceDocument =
+    mv.mns.ngo.data.FinanceDocument(f.id, mv.mns.ngo.data.FinanceDocument.OTHER, f.type, f.name, f.size, f.pieces, "", "", "", "", f.on)

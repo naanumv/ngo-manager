@@ -3661,7 +3661,7 @@
     <string name="notice_respond_closes">Last day to respond (optional)</string>
     <string name="notice_respond_most">Most responses taken (optional)</string>
     <string name="notice_respond_most_help">For example 20 places. Once that many have responded, no more are taken. Leave empty for no limit.</string>
-    <string name="notice_respond_error_nothing">Choose details from the record, or add a question.</string>
+    <string name="notice_respond_error_nothing">Choose details from the record, add a question, or ask for files.</string>
     <string name="notice_respond_error_most">Write the most as a number, or leave it empty.</string>
     <string name="notice_respond_required">A response can\'t be sent without this answer.</string>
     <string name="notice_respond_closes_on">Responses close on %1$s.</string>
@@ -3785,5 +3785,33 @@
     <plurals name="platform_orgs_count">
         <item quantity="one">%1$d organisation, %2$d active</item>
         <item quantity="other">%1$d organisations, %2$d active</item>
+    </plurals>
+    <string name="notice_more_choices">More choices: pin, show until, responses</string>
+    <string name="notice_more_open">Open</string>
+    <string name="notice_more_closed">Closed</string>
+    <string name="notice_respond_copy">Use the questions of an earlier notice</string>
+    <string name="notice_respond_copy_none">Start with none</string>
+    <string name="notice_respond_files">Files to send with a response</string>
+    <string name="notice_respond_files_none">No files</string>
+    <string name="notice_respond_files_ask">What to attach</string>
+    <string name="notice_respond_files_ask_help">For example: Your CV and a cover letter. A PDF or a photo, each up to 5 MB.</string>
+    <string name="notice_respond_file_required">A file is needed to send</string>
+    <string name="notice_respond_can_change">People can change their response after sending</string>
+    <string name="notice_respond_can_change_help">Until the last day. Turn it off when a response, once sent, must stay as it is (a job application).</string>
+    <string name="notice_respond_files_heading">Files</string>
+    <string name="notice_respond_file_required_said">At least one is needed.</string>
+    <string name="notice_respond_file_open">Open %1$s</string>
+    <string name="notice_respond_file_add">Attach a file</string>
+    <string name="notice_respond_file_needed">Attach a file before sending.</string>
+    <string name="notice_response_changed_on">Changed on %1$s.</string>
+    <string name="notice_response_no_files">No files sent.</string>
+    <string name="notice_response_back">Back to the notice</string>
+    <plurals name="notice_respond_files_up_to">
+        <item quantity="one">Up to %d file</item>
+        <item quantity="other">Up to %d files</item>
+    </plurals>
+    <plurals name="notice_respond_files_count">
+        <item quantity="one">%1$d of %2$d file attached.</item>
+        <item quantity="other">%1$d of %2$d files attached.</item>
     </plurals>
 </resources>

@@ -50,13 +50,25 @@ data class Responding(
     val fromRecord: List<String> = emptyList(),
     val questions: List<FormField> = emptyList(),
     val closesOn: String = "",
-    val most: Int = 0
+    val most: Int = 0,
+    /** Whether a response, once sent, may be changed (owner, 2026-11-17: whoever posts decides). */
+    val canChange: Boolean = true,
+    /** How many files a response may have (a CV, a letter, a photo): 0 asks for none, at most [MAX_FILES]. */
+    val files: Int = 0,
+    /** What to attach, in the poster's words ("Your CV and a cover letter"). */
+    val filesAsk: String = "",
+    /** At least one file is needed to send. */
+    val fileRequired: Boolean = false
 ) {
     /** Whether new responses are taken on [today] with [count] already in. */
     fun open(today: String, count: Int): Boolean = (closesOn.isEmpty() || closesOn >= today) && (most == 0 || count < most)
 
-    /** Whether a response already sent can still be changed on [today]: until the last day. */
-    fun changeable(today: String): Boolean = closesOn.isEmpty() || closesOn >= today
+    /** Whether a response already sent can still be changed on [today]: if allowed, until the last day. */
+    fun changeable(today: String): Boolean = canChange && (closesOn.isEmpty() || closesOn >= today)
+
+    companion object {
+        const val MAX_FILES = 3
+    }
 
     val form: MemberForm get() = MemberForm(questions)
 }
@@ -67,6 +79,14 @@ data class Responding(
  */
 data class NoticeResponse(val email: String, val name: String, val record: List<Pair<String, String>>, val values: Map<String, Any>,
                           val on: String, val changedOn: String = "")
+
+/**
+ * A file sent with a response (a CV, a letter, a photo), kept in the database in pieces as finance papers are: a PDF
+ * as it is, or a photo made smaller on the phone. Kept at notices/{notice}/responses/{email}/files/{id}, with pieces/{n}.
+ */
+data class ResponseFile(val id: String, val name: String, val type: String, val size: Int, val pieces: Int, val on: String) {
+    val isPdf: Boolean get() = type == FinanceDocuments.PDF
+}
 
 /** Who has read a notice, and when ("2026-11-12"). */
 data class NoticeRead(val email: String, val name: String, val on: String)
@@ -122,6 +142,46 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     // How many have responded, kept by the database rules so a notice taking a few is never passed.
     private fun count(orgId: String, id: String) = notices(orgId).document(id).collection("count").document("total")
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
+    private fun files(orgId: String, id: String, email: String) = responses(orgId, id).document(email).collection("files")
+
+    /** The files of [email]'s response to notice [id], live, first added first. */
+    fun watchFiles(orgId: String, id: String, email: String): Flow<Result<List<ResponseFile>>> = files(orgId, id, email).watch { s ->
+        s.documents.map { d ->
+            ResponseFile(d.id, d.getString("name").orEmpty(), d.getString("type").orEmpty(), (d.getLong("size") ?: 0L).toInt(),
+                (d.getLong("pieces") ?: 0L).toInt(), d.getString("on").orEmpty())
+        }.sortedWith(compareBy<ResponseFile> { it.on }.thenBy { it.id })
+    }
+
+    /** Adds a file to [actor]'s own response, in pieces, all in one step so a file is never half there. */
+    suspend fun addFile(orgId: String, n: BoardNotice, name: String, type: String, bytes: ByteArray, actor: Actor, today: String): ActionResult =
+        attempt(orgId, actor) {
+            val doc = files(orgId, n.id, actor.email).document()
+            val parts = FinanceDocuments.pieces(bytes)
+            db.batch().apply {
+                set(doc, mapOf("name" to name.take(200), "type" to type, "size" to bytes.size, "pieces" to parts.size, "on" to today,
+                    "at" to FieldValue.serverTimestamp()))
+                parts.forEachIndexed { i, p -> set(doc.collection("pieces").document("$i"), mapOf("data" to com.google.firebase.firestore.Blob.fromBytes(p))) }
+            }.commit().await()
+            ActionResult.Done
+        }
+
+    /** Takes a file off [actor]'s own response (while it may still be changed). */
+    suspend fun removeFile(orgId: String, n: BoardNotice, f: ResponseFile, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val doc = files(orgId, n.id, actor.email).document(f.id)
+        db.batch().apply {
+            (0 until f.pieces).forEach { delete(doc.collection("pieces").document("$it")) }
+            delete(doc)
+        }.commit().await()
+        ActionResult.Done
+    }
+
+    /** The bytes of [f], sent with [email]'s response to notice [id], its pieces joined. */
+    suspend fun file(orgId: String, id: String, email: String, f: ResponseFile): Result<ByteArray> = runCatching {
+        val pieces = files(orgId, id, email).document(f.id).collection("pieces").get().await().documents
+            .sortedBy { it.id.toIntOrNull() ?: 0 }.mapNotNull { it.getBlob("data")?.toBytes() }
+        check(pieces.size == f.pieces) { "missing pieces" }
+        FinanceDocuments.joined(pieces)
+    }
 
     /** Every notice, live: pinned first, then the newest. */
     fun watch(orgId: String): Flow<Result<List<BoardNotice>>> = notices(orgId).watch { s ->
@@ -192,9 +252,13 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
     /** Takes [notice] off the board for good, with who read it and the responses. */
     suspend fun remove(orgId: String, notice: BoardNotice, actor: Actor): ActionResult = attempt(orgId, actor) {
-        val read = reads(orgId, notice.id).get().await().documents + responses(orgId, notice.id).get().await().documents
+        val answered = responses(orgId, notice.id).get().await().documents
+        // Files sent with responses, and their pieces, go too: nothing of a removed notice is left behind.
+        val sent = answered.flatMap { r -> files(orgId, notice.id, r.id).get().await().documents }
+        val pieces = sent.flatMap { f -> f.reference.collection("pieces").get().await().documents }
+        val read = pieces + sent + reads(orgId, notice.id).get().await().documents + answered
+        read.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it.reference) } }.commit().await() }
         db.batch().apply {
-            read.forEach { delete(it.reference) }
             delete(count(orgId, notice.id))
             delete(notices(orgId).document(notice.id))
             set(history(orgId), historyEntry(actor, "member", "notice.removed", notice.title))
@@ -218,7 +282,9 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "title" to n.title.trim(), "text" to n.text.trim(), "postedBy" to n.postedBy.lowercase(Locale.ROOT),
             "postedByName" to n.postedByName, "postedOn" to n.postedOn, "pinned" to n.pinned, "until" to n.until, "changedOn" to n.changedOn,
             "responding" to n.responding?.let { r ->
-                mapOf("fromRecord" to r.fromRecord, "questions" to FormFields.toStored(r.questions), "closesOn" to r.closesOn, "most" to r.most)
+                mapOf("fromRecord" to r.fromRecord, "questions" to FormFields.toStored(r.questions), "closesOn" to r.closesOn, "most" to r.most,
+                    "canChange" to r.canChange, "files" to r.files.coerceIn(0, Responding.MAX_FILES), "filesAsk" to r.filesAsk.trim(),
+                    "fileRequired" to (r.fileRequired && r.files > 0))
             }
         )
 
@@ -243,7 +309,10 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             changedOn = d["changedOn"] as? String ?: "",
             responding = (d["responding"] as? Map<*, *>)?.let { r ->
                 Responding((r["fromRecord"] as? List<*>).orEmpty().filterIsInstance<String>(), FormFields.fromStored(r["questions"]),
-                    r["closesOn"] as? String ?: "", (r["most"] as? Number)?.toInt() ?: 0)
+                    r["closesOn"] as? String ?: "", (r["most"] as? Number)?.toInt() ?: 0,
+                    // A notice from before this setting lets responses change, as it did then.
+                    canChange = r["canChange"] != false, files = ((r["files"] as? Number)?.toInt() ?: 0).coerceIn(0, Responding.MAX_FILES),
+                    filesAsk = r["filesAsk"] as? String ?: "", fileRequired = r["fileRequired"] == true)
             }
         )
     }

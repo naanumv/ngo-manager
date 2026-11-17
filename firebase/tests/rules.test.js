@@ -1437,6 +1437,45 @@ describe("notice board", () => {
     await assertSucceeds(getDoc(doc(as(treasurer), `${path}/count/total`)));
   });
 
+  it("a response that may not change stays as sent, and files go only where they are asked for", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path),
+      { ...notice, responding: { fromRecord: [], questions: [], closesOn: "", most: 0, canChange: false, files: 1, filesAsk: "Your CV", fileRequired: true } }));
+    const file = (db, id) => {
+      const b = writeBatch(db);
+      const f = doc(db, `${path}/responses/${member.email}/files/${id}`);
+      b.set(f, { name: "CV.pdf", type: "application/pdf", size: 4, pieces: 1, on: "2026-11-17", at: serverTimestamp() });
+      b.set(doc(db, `${path}/responses/${member.email}/files/${id}/pieces/0`), { data: Bytes.fromUint8Array(new Uint8Array([37, 80, 68, 70])) });
+      return b;
+    };
+    // A file before sending, with its piece; someone else's response takes none of mine.
+    await assertSucceeds(file(as(member), "f1").commit());
+    await assertFails(setDoc(doc(as(treasurer), `${path}/responses/${member.email}/files/f9`),
+      { name: "x.pdf", type: "application/pdf", size: 4, pieces: 1, on: "2026-11-17", at: serverTimestamp() }));
+    // Only a PDF or a photo.
+    await assertFails(setDoc(doc(as(member), `${path}/responses/${member.email}/files/f2`),
+      { name: "x.exe", type: "application/octet-stream", size: 4, pieces: 1, on: "2026-11-17", at: serverTimestamp() }));
+    // A piece cannot be taken off alone, so a file is never left broken.
+    await assertFails(deleteDoc(doc(as(member), `${path}/responses/${member.email}/files/f1/pieces/0`)));
+    const b = writeBatch(as(member));
+    b.set(doc(as(member), `${path}/responses/${member.email}`), { name: "M", record: [], values: {}, on: "2026-11-17", changedOn: "", at: serverTimestamp() });
+    b.set(doc(as(member), `${path}/count/total`), { n: 1 });
+    await assertSucceeds(b.commit());
+    // Sent: no change, no new file, no file taken off.
+    await assertFails(updateDoc(doc(as(member), `${path}/responses/${member.email}`), { values: { q1: "No" }, changedOn: "2026-11-18", at: serverTimestamp() }));
+    await assertFails(file(as(member), "f3").commit());
+    await assertFails(deleteDoc(doc(as(member), `${path}/responses/${member.email}/files/f1`)));
+    // Whoever posts opens it; another member does not.
+    await assertSucceeds(getDoc(doc(as(owner), `${path}/responses/${member.email}/files/f1/pieces/0`)));
+    await assertFails(getDoc(doc(as(treasurer), `${path}/responses/${member.email}/files/f1`)));
+  });
+
+  it("a notice that asks for no files takes none", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path),
+      { ...notice, responding: { fromRecord: [], questions: [], closesOn: "", most: 0 } }));
+    await assertFails(setDoc(doc(as(member), `${path}/responses/${member.email}/files/f1`),
+      { name: "CV.pdf", type: "application/pdf", size: 4, pieces: 1, on: "2026-11-17", at: serverTimestamp() }));
+  });
+
   it("a notice that does not ask for responses takes none", async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), notice));
     const db = as(member);

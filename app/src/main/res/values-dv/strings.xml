@@ -3660,7 +3660,7 @@
     <string name="notice_respond_closes">ޖަވާބު ދެވޭނެ އެންމެ ފަހު ދުވަސް (ބޭނުންނަމަ)</string>
     <string name="notice_respond_most">ނަގާނެ އެންމެ ގިނަ ޖަވާބުގެ އަދަދު (ބޭނުންނަމަ)</string>
     <string name="notice_respond_most_help">މިސާލަކަށް 20 ޖާގަ. އެހާ ބަޔަކު ޖަވާބު ދީފިނަމަ، އިތުރަށް ނުނެގޭނެ. ހުސްކޮށް ބާއްވައިފިނަމަ، ހަދެއް ނެތް.</string>
-    <string name="notice_respond_error_nothing">ރެކޯޑުން މަޢުލޫމާތެއް ހޮއްވަވާ، ނުވަތަ ސުވާލެއް އިތުރުކުރައްވާ.</string>
+    <string name="notice_respond_error_nothing">ރެކޯޑުން މަޢުލޫމާތެއް ހޮއްވަވާ، ސުވާލެއް އިތުރުކުރައްވާ، ނުވަތަ ފައިލުތަކަށް އެދިވަޑައިގަންނަވާ.</string>
     <string name="notice_respond_error_most">އެންމެ ގިނަ އަދަދު ނަންބަރަކުން ލިޔުއްވާ، ނުވަތަ ހުސްކޮށް ބާއްވާ.</string>
     <string name="notice_respond_required">މި ޖަވާބު ނެތި ރެސްޕޮންސް ނުފޮނުވޭނެ.</string>
     <string name="notice_respond_closes_on">ޖަވާބު ބަންދުވާނީ %1$s ގައި.</string>
@@ -3784,5 +3784,33 @@
     <plurals name="platform_orgs_count">
         <item quantity="one">%1$d ޖަމްޢިއްޔާ، %2$d ހިނގަމުންދޭ</item>
         <item quantity="other">%1$d ޖަމްޢިއްޔާ، %2$d ހިނގަމުންދޭ</item>
+    </plurals>
+    <string name="notice_more_choices">އިތުރު އިޚްތިޔާރުތައް: މަތީގައި ބެހެއްޓުން، ދައްކާނެ މުއްދަތު، ޖަވާބުތައް</string>
+    <string name="notice_more_open">ހުޅުވިފައި</string>
+    <string name="notice_more_closed">ބަންދުކޮށްފައި</string>
+    <string name="notice_respond_copy">ކުރީގެ ނޯޓިހެއްގެ ސުވާލުތައް ބޭނުންކުރޭ</string>
+    <string name="notice_respond_copy_none">އެއްވެސް ސުވާލެއް ނެތި ފަށާ</string>
+    <string name="notice_respond_files">ޖަވާބާއެކު ފޮނުވަންޖެހޭ ފައިލުތައް</string>
+    <string name="notice_respond_files_none">ފައިލެއް ނެތް</string>
+    <string name="notice_respond_files_ask">ހިމަނަންޖެހޭ އެއްޗެހި</string>
+    <string name="notice_respond_files_ask_help">މިސާލަކަށް: ސީވީ އާއި ސިޓީއެއް. ޕީޑީއެފް ނުވަތަ ފޮޓޯ، ކޮންމެ އެއްޗެއް 5 އެމްބީ އަށް.</string>
+    <string name="notice_respond_file_required">ފޮނުވުމަށް ފައިލެއް ލާޒިމު</string>
+    <string name="notice_respond_can_change">ފޮނުވުމަށްފަހު ޖަވާބު ބަދަލުކުރެވޭނެ</string>
+    <string name="notice_respond_can_change_help">އެންމެ ފަހު ދުވަހާ ހަމައަށް. ފޮނުވުމަށްފަހު ޖަވާބު އޮތް ގޮތަށް ބާއްވަންޖެހޭނަމަ (ވަޒީފާއަށް އެދުމެއް) މިއަށް ފިއްތަވާ.</string>
+    <string name="notice_respond_files_heading">ފައިލުތައް</string>
+    <string name="notice_respond_file_required_said">މަދުވެގެން އެކެއް ލާޒިމު.</string>
+    <string name="notice_respond_file_open">%1$s ހުޅުވާ</string>
+    <string name="notice_respond_file_add">ފައިލެއް ހިމަނާ</string>
+    <string name="notice_respond_file_needed">ފޮނުވުމުގެ ކުރިން ފައިލެއް ހިމަނާ.</string>
+    <string name="notice_response_changed_on">%1$s ގައި ބަދަލުކޮށްފި.</string>
+    <string name="notice_response_no_files">އެއްވެސް ފައިލެއް ނުފޮނުވާ.</string>
+    <string name="notice_response_back">ނޯޓިހަށް އެނބުރި</string>
+    <plurals name="notice_respond_files_up_to">
+        <item quantity="one">%d ފައިލާ ހަމައަށް</item>
+        <item quantity="other">%d ފައިލާ ހަމައަށް</item>
+    </plurals>
+    <plurals name="notice_respond_files_count">
+        <item quantity="one">%2$d ފައިލުން %1$d ހިމަނާފައި.</item>
+        <item quantity="other">%2$d ފައިލުން %1$d ހިމަނާފައި.</item>
     </plurals>
 </resources>

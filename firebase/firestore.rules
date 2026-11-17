@@ -897,8 +897,40 @@ service cloud.firestore {
             && getAfter(countPath()).data.n == (exists(countPath()) ? get(countPath()).data.n : 0) + 1
             && (responding().most == 0 || getAfter(countPath()).data.n <= responding().most);
           allow update: if member(org) && featureOn(org, 'notices.read') && reader == myEmail() && responding() != null
+            && responding().get('canChange', true) == true
             && validResponse() && request.resource.data.on == resource.data.on;
           allow delete: if can(org, 'notices.post') || clearingTests(org);
+          // Files with a response (a CV, a letter), only when the notice asks for them; each person adds and takes off
+          // only their own (taking off only while responses may change), whoever posts reads them. In pieces, as
+          // finance papers are, never more than 5 MB.
+          match /files/{file} {
+            function validFile() {
+              let f = request.resource.data;
+              return f.keys().hasOnly(['name', 'type', 'size', 'pieces', 'on', 'at']) && f.name is string && f.name.size() <= 200
+                && f.type in ['image/jpeg', 'application/pdf'] && f.size is int && f.size > 0 && f.size <= 5000000
+                && f.pieces is int && f.pieces >= 1 && f.pieces <= 7 && f.on is string && f.at == request.time;
+            }
+            allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
+            allow create: if member(org) && featureOn(org, 'notices.read') && reader == myEmail() && responding() != null
+              && responding().get('files', 0) > 0 && validFile()
+              // Once sent, a response that may not change takes no new files either.
+              && (responding().get('canChange', true) == true || !exists(myResponsePath()));
+            allow update: if false;
+            allow delete: if (member(org) && reader == myEmail() && responding() != null && responding().get('canChange', true) == true)
+              || can(org, 'notices.post') || clearingTests(org);
+            match /pieces/{n} {
+              function fileDoc() {
+                return /databases/$(database)/documents/organizations/$(org)/notices/$(notice)/responses/$(reader)/files/$(file);
+              }
+              allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
+              allow create: if member(org) && reader == myEmail() && existsAfter(fileDoc()) && !exists(fileDoc())
+                && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is bytes
+                && request.resource.data.data.size() <= 800000;
+              allow update: if false;
+              // Only with its file, so a file is never left with pieces missing.
+              allow delete: if (member(org) && reader == myEmail() && !existsAfter(fileDoc())) || can(org, 'notices.post') || clearingTests(org);
+            }
+          }
         }
         match /count/{name} {
           allow read: if member(org) && featureOn(org, 'notices.read');

@@ -118,7 +118,9 @@ private class Chosen(val bytes: ByteArray, val type: String, val name: String)
  */
 @Composable
 internal fun AddPaperPage(title: String, kind: String, busy: Boolean, notice: Notice?, onAdd: (kind: String, type: String, name: String, bytes: ByteArray) -> Unit,
-                          onCancel: () -> Unit) {
+                          onCancel: () -> Unit,
+                          /** Another page's heading, without choosing what kind of paper it is (a file sent with a notice response). */
+                          heading: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var chosenKind by rememberSaveable { mutableStateOf(kind) }
@@ -156,9 +158,9 @@ internal fun AddPaperPage(title: String, kind: String, busy: Boolean, notice: No
             }
         }
     }
-    Page(top = { FinanceHeading(stringResource(R.string.finance_paper_add)) }) {
+    Page(top = { FinanceHeading(heading ?: stringResource(R.string.finance_paper_add)) }) {
         StatusText(title, isError = false, Modifier.padding(horizontal = 4.dp))
-        Section {
+        if (heading == null) Section {
             Column(Modifier.padding(16.dp)) {
                 DropDownChoice(stringResource(R.string.finance_paper_what), FinanceDocument.KINDS.map { it to paperKind(it) }, chosenKind,
                     enabled = !busy && !working) { chosenKind = it }
@@ -233,7 +235,9 @@ private const val PAGES_SHOWN = 10
  */
 @Composable
 internal fun PaperPage(orgId: String, d: FinanceDocument, title: String, source: FinanceDocumentsSource, busy: Boolean, notice: Notice?,
-                       onRemove: (() -> Unit)?, onBack: () -> Unit) {
+                       onRemove: (() -> Unit)?, onBack: () -> Unit,
+                       /** Where the file comes from, when it is not a finance paper (a file sent with a notice response), and its heading. */
+                       load: (suspend () -> Result<ByteArray>)? = null, heading: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var bytes by remember(d.id) { mutableStateOf<ByteArray?>(null) }
@@ -247,7 +251,7 @@ internal fun PaperPage(orgId: String, d: FinanceDocument, title: String, source:
     val file = remember(d.id) { File(File(context.cacheDir, "shared").apply { mkdirs() }, fileName(d)) }
     BackHandler(enabled = !busy, onBack = onBack)
     LaunchedEffect(d.id) {
-        source.file(orgId, d).fold({ b ->
+        (load?.invoke() ?: source.file(orgId, d)).fold({ b ->
             bytes = b
             if (d.isPdf) withContext(Dispatchers.IO) {
                 file.writeBytes(b)
@@ -255,7 +259,7 @@ internal fun PaperPage(orgId: String, d: FinanceDocument, title: String, source:
             }
         }, { failed = true })
     }
-    Page(top = { FinanceHeading(paperKind(d.kind)) }) {
+    Page(top = { FinanceHeading(heading ?: paperKind(d.kind)) }) {
         StatusText(title, isError = false, Modifier.padding(horizontal = 4.dp))
         StatusText(listOfNotNull(if (d.isPdf) d.name else null, sizeWords(d.size),
             d.addedByName.ifBlank { null }?.let { stringResource(R.string.finance_paper_added, it, Dates.shown(d.addedOn)) }).joinToString(". "),
