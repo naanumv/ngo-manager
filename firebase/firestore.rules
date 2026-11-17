@@ -282,6 +282,33 @@ service cloud.firestore {
         allow delete: if clearingTests(org);
       }
 
+      // Who keeps a group's rules and procedures (owner, 2026-11-17): its chairs unless it chose places (kept flat on
+      // the group as keeperEmails, keeperPositions and keeperHolders, as for its chairs).
+      function keepsRulesOf(org, id) {
+        let g = get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
+        let pos = get(accountPath(org)).data.get('position', '');
+        let holder = (pos is string ? pos : '') + '|' + myEmail();
+        return member(org) && featureOn(org, 'policies.read') && g.get('closed', false) != true
+          && (myEmail() in g.get('keeperEmails', g.get('chairEmails', []))
+              || pos in g.get('keeperPositions', g.get('chairPositions', []))
+              || holder in g.get('keeperHolders', g.get('chairHolders', [])));
+      }
+      // A group's rule, written in this same step by this person: its copies may follow it.
+      function groupRuleAfter(org, from, rule) {
+        return getAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(from)/rules/$(rule)).data;
+      }
+      function groupRuleWrittenNow(org, from, rule) {
+        return existsAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(from)/rules/$(rule))
+          && groupRuleAfter(org, from, rule).updatedAt == request.time
+          && groupRuleAfter(org, from, rule).updatedBy == request.auth.uid;
+      }
+      // A copy of a group's rule taken off with it, in the same step, by one who keeps it.
+      function groupRuleRemovedNow(org, from, rule) {
+        return exists(/databases/$(database)/documents/organizations/$(org)/groups/$(from)/rules/$(rule))
+          && !existsAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(from)/rules/$(rule))
+          && keepsRulesOf(org, from);
+      }
+
       // -- Groups: the organisation's own committees and teams, as a ladder (parent, ancestors).
       //    Everyone in the organisation can see which groups exist and who is in them; a group's
       //    own work (meetings, decisions, documents, as they come) will be kept below it, for its
@@ -530,6 +557,53 @@ service cloud.firestore {
             allow update: if name == 'total' && member(org) && request.resource.data.keys().hasOnly(['n'])
               && request.resource.data.n == resource.data.n + 1 && existsAfter(myGroupResponsePath()) && !exists(myGroupResponsePath());
             allow delete: if managesHome() || clearingTests(org);
+          }
+        }
+
+        // -- The group's own rules and procedures (owner, 2026-11-17), kept like the organisation's policies by those
+        //    who keep the group's rules. Once published, read by whoever sees the group's work, and through copies
+        //    by the groups it reaches (and everyone, through a copy among the organisation's policies). --
+        match /rules/{rule} {
+          function validRule() {
+            let p = request.resource.data;
+            return p.title is string && p.title.size() > 0 && p.about is string && p.ackRequired is bool
+              && p.version is int && p.text is string && p.from is string && p.targets is list && p.targets.size() <= 50
+              && p.from in p.targets && p.everyone is bool && stamped();
+          }
+          function writesRuleCopy() {
+            let from = request.resource.data.from;
+            return from != group && validRule() && request.resource.data.version > 0 && groupRuleWrittenNow(org, from, rule)
+              && group in groupRuleAfter(org, from, rule).targets && groupRuleAfter(org, from, rule).version > 0;
+          }
+          allow read: if featureOn(org, 'policies.read') && ((seesWork() && resource.data.version > 0) || keepsRulesOf(org, group));
+          allow create: if (request.resource.data.from == group && validRule() && keepsRulesOf(org, group)) || writesRuleCopy();
+          allow update: if (resource.data.from == group && request.resource.data.from == group && validRule() && keepsRulesOf(org, group))
+            || (resource.data.from != group && writesRuleCopy());
+          allow delete: if clearingTests(org) || (resource.data.from == group && keepsRulesOf(org, group))
+            || (resource.data.from != group && groupRuleRemovedNow(org, resource.data.from, rule))
+            || (resource.data.from != group && groupRuleWrittenNow(org, resource.data.from, rule)
+                && !(group in groupRuleAfter(org, resource.data.from, rule).targets && groupRuleAfter(org, resource.data.from, rule).version > 0));
+          function ruleHome() {
+            return get(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/rules/$(rule)).data;
+          }
+          match /draft/{part} {
+            allow read, write: if keepsRulesOf(org, group);
+            allow delete: if clearingTests(org);
+          }
+          match /versions/{number} {
+            allow read: if featureOn(org, 'policies.read') && (keepsRulesOf(org, group) || seesWork());
+            allow create: if keepsRulesOf(org, group) && request.resource.data.text is string && stamped();
+            allow update: if false;
+            allow delete: if keepsRulesOf(org, group) || clearingTests(org);
+          }
+          match /acks/{reader} {
+            allow read: if keepsRulesOf(org, group) || (member(org) && reader == myEmail());
+            // Through a group of theirs the rule reaches.
+            allow create, update: if member(org) && featureOn(org, 'policies.read') && reader == myEmail()
+              && request.resource.data.email == myEmail() && request.resource.data.version is int
+              && request.resource.data.version == ruleHome().version && request.resource.data.at == request.time
+              && request.resource.data.via is string && request.resource.data.via in ruleHome().targets && inGroup(request.resource.data.via);
+            allow delete: if keepsRulesOf(org, group) || clearingTests(org);
           }
         }
 
@@ -1085,9 +1159,20 @@ service cloud.firestore {
             && p.version is int && p.text is string && stamped();
         }
         // Members read only what is published; a policy not published yet is seen only by those who manage policies.
+        // A group's rule for everyone is copied here when published, in the same step, and only so: those who manage
+        // the organisation's policies do not change it (its group keeps it).
+        function writesGroupCopy() {
+          let from = request.resource.data.from;
+          return from is string && validPolicy() && request.resource.data.version > 0 && groupRuleWrittenNow(org, from, policy)
+            && groupRuleAfter(org, from, policy).everyone == true && groupRuleAfter(org, from, policy).version > 0;
+        }
         allow read: if can(org, 'policies.manage') || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0);
-        allow create, update: if can(org, 'policies.manage') && validPolicy();
-        allow delete: if can(org, 'policies.manage') || clearingTests(org);
+        allow create: if (can(org, 'policies.manage') && validPolicy() && !('from' in request.resource.data)) || writesGroupCopy();
+        allow update: if (can(org, 'policies.manage') && validPolicy() && !('from' in resource.data) && !('from' in request.resource.data))
+          || ('from' in resource.data && writesGroupCopy());
+        allow delete: if (can(org, 'policies.manage') && !('from' in resource.data)) || clearingTests(org)
+          || ('from' in resource.data && (groupRuleRemovedNow(org, resource.data.from, policy)
+              || (groupRuleWrittenNow(org, resource.data.from, policy) && groupRuleAfter(org, resource.data.from, policy).everyone != true)));
         match /draft/{part} {
           allow read, write: if can(org, 'policies.manage');
           allow delete: if clearingTests(org);
@@ -1099,7 +1184,9 @@ service cloud.firestore {
           allow delete: if can(org, 'policies.manage') || clearingTests(org);
         }
         match /acks/{reader} {
-          allow read: if can(org, 'policies.manage') || (member(org) && reader == myEmail());
+          // A group's rule for everyone: those who keep it see who confirmed.
+          allow read: if can(org, 'policies.manage') || (member(org) && reader == myEmail())
+            || keepsRulesOf(org, get(/databases/$(database)/documents/organizations/$(org)/policies/$(policy)).data.get('from', ''));
           allow create, update: if member(org) && featureOn(org, 'policies.read') && reader == myEmail()
             && request.resource.data.email == myEmail() && request.resource.data.version is int
             && request.resource.data.version == get(/databases/$(database)/documents/organizations/$(org)/policies/$(policy)).data.version

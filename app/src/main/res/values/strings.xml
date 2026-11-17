@@ -3835,7 +3835,7 @@
     <string name="notice_audience_down">This group and the groups under it</string>
     <string name="notice_audience_chosen">This group and groups I choose</string>
     <string name="notice_audience_everyone">Everyone in the organisation</string>
-    <string name="group_part_notices">Notices</string>
+    <string name="group_part_notices">Notices and rules</string>
     <string name="group_notice_posters">Who posts the group\'s notices</string>
     <string name="group_notice_posters_chairs">Its chairs</string>
     <string name="group_notice_posters_everyone">Everyone in the group</string>
@@ -3844,4 +3844,14 @@
     <string name="group_notice_posters_help">Whoever posts a notice can change it or take it down. The chairs can change or take down any of the group\'s notices.</string>
     <string name="group_notices_seen_by">Who sees its notices at first</string>
     <string name="group_notices_seen_by_help">Whoever posts can choose otherwise for each notice. A notice for everyone in the organisation goes on the notice board, by those who may post there.</string>
+    <string name="rule_add">Add a rule or procedure</string>
+    <string name="rules_heading">%1$s: rules and procedures</string>
+    <string name="rule_kept_by">Kept by %1$s.</string>
+    <string name="rule_audience">Who reads it</string>
+    <string name="rule_everyone">Everyone in the organisation reads it too</string>
+    <string name="rule_everyone_help">Once published, it is also listed with the organisation\'s policies.</string>
+    <string name="group_rules">Rules and procedures</string>
+    <string name="group_rule_keepers">Who keeps its rules and procedures</string>
+    <string name="group_rule_keeper_places">Positions that keep them</string>
+    <string name="group_rule_keepers_help">They write, change and publish the group\'s rules. Each rule is read by those it is published for.</string>
 </resources>

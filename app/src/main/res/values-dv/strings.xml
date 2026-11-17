@@ -3834,7 +3834,7 @@
     <string name="notice_audience_down">މި ގްރޫޕާއި މީގެ ދަށުގައިވާ ގްރޫޕުތައް</string>
     <string name="notice_audience_chosen">މި ގްރޫޕާއި އަހަރެން ހޮވާ ގްރޫޕުތައް</string>
     <string name="notice_audience_everyone">ޖަމްޢިއްޔާގެ ހުރިހާ މީހުން</string>
-    <string name="group_part_notices">ނޯޓިސްތައް</string>
+    <string name="group_part_notices">ނޯޓިސްތަކާއި ޤަވާއިދުތައް</string>
     <string name="group_notice_posters">ގްރޫޕުގެ ނޯޓިސް ޖަހާނީ ކާކު</string>
     <string name="group_notice_posters_chairs">ރިޔާސަތު</string>
     <string name="group_notice_posters_everyone">ގްރޫޕުގެ ހުރިހާ މީހުން</string>
@@ -3843,4 +3843,14 @@
     <string name="group_notice_posters_help">ނޯޓިސް ޖެހި މީހާއަށް އެ ނޯޓިސް ބަދަލުކުރެވޭނެ ނުވަތަ ނަގާލެވޭނެ. ރިޔާސަތަށް ގްރޫޕުގެ ކޮންމެ ނޯޓިހެއް ބަދަލުކުރެވޭނެ ނުވަތަ ނަގާލެވޭނެ.</string>
     <string name="group_notices_seen_by">އޭގެ ނޯޓިސްތައް ފުރަތަމަ ފެންނާނީ ކާކަށް</string>
     <string name="group_notices_seen_by_help">ނޯޓިސް ޖަހާ މީހާއަށް ކޮންމެ ނޯޓިހަކަށް އެހެން ގޮތެއް ހޮވިދާނެ. ޖަމްޢިއްޔާގެ ހުރިހާ މީހުންނަށް ނޯޓިހެއް ޖަހާނީ ނޯޓިސް ބޯޑުގައި، އެތަނުގައި ޖެހުމުގެ ހުއްދަ ލިބިފައިވާ މީހުން.</string>
+    <string name="rule_add">ޤަވާއިދެއް ނުވަތަ އުޞޫލެއް އިތުރުކުރޭ</string>
+    <string name="rules_heading">%1$s: ޤަވާއިދުތަކާއި އުޞޫލުތައް</string>
+    <string name="rule_kept_by">ބަލަހައްޓަނީ %1$s.</string>
+    <string name="rule_audience">ކިޔާނީ ކާކު</string>
+    <string name="rule_everyone">ޖަމްޢިއްޔާގެ ހުރިހާ މީހުންނަށްވެސް ކިޔެވޭނެ</string>
+    <string name="rule_everyone_help">ޝާއިޢުކުރުމުން، ޖަމްޢިއްޔާގެ ސިޔާސަތުތަކާއެކުވެސް ފެންނާނެ.</string>
+    <string name="group_rules">ޤަވާއިދުތަކާއި އުޞޫލުތައް</string>
+    <string name="group_rule_keepers">އޭގެ ޤަވާއިދުތަކާއި އުޞޫލުތައް ބަލަހައްޓަނީ ކާކު</string>
+    <string name="group_rule_keeper_places">ބަލަހައްޓާ މަގާމުތައް</string>
+    <string name="group_rule_keepers_help">އެމީހުން ގްރޫޕުގެ ޤަވާއިދުތައް ލިޔެ، ބަދަލުކޮށް، ޝާއިޢުކުރާނެ. ކޮންމެ ޤަވާއިދެއް ކިޔާނީ އެއީ ޝާއިޢުކުރެވުނު މީހުން.</string>
 </resources>

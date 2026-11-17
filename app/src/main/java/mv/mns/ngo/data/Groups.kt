@@ -122,11 +122,20 @@ data class Group(
      */
     val noticePosters: String = NoticeAudience.CHAIRS,
     val noticePosterPlaces: List<String> = emptyList(),
-    val noticesSeenBy: String = NoticeAudience.GROUP
+    val noticesSeenBy: String = NoticeAudience.GROUP,
+    /** Who keeps its rules and procedures: its chairs ([NoticeAudience.CHAIRS]) or the places chosen ([NoticeAudience.PLACES]). */
+    val ruleKeepers: String = NoticeAudience.CHAIRS,
+    val ruleKeeperPlaces: List<String> = emptyList()
 ) {
     /** Whether [me] holds one of [places] here: by a group position, or by an organisation position the group uses. */
     fun holds(places: List<String>, me: AccessEntry): Boolean = !closed && (me.email in placeEmails(places) ||
         (me.position != null && me.position in orgPositions && Places.fills(places, me.position, me.email)))
+
+    /** The places whose holders keep its rules: the chosen ones, or its chairs. */
+    val ruleKeeperPlacesNow: List<String> get() = if (ruleKeepers == NoticeAudience.PLACES) ruleKeeperPlaces else chairs
+
+    /** Whether [me] keeps this group's rules and procedures (the database rules check the same). */
+    fun keepsRules(me: AccessEntry): Boolean = holds(ruleKeeperPlacesNow, me)
 
     /** Whether [me] may post this group's notices (the database rules check the same). */
     fun postsNotices(me: AccessEntry): Boolean = !closed &&
@@ -346,6 +355,11 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "posterEmails" to g.placeEmails(NoticeAudience.posterPlaces(g)),
             "posterPositions" to NoticeAudience.posterPlaces(g).filter { it in g.orgPositions },
             "posterHolders" to g.orgHolders(NoticeAudience.posterPlaces(g)),
+            "ruleKeepers" to g.ruleKeepers, "ruleKeeperPlaces" to g.ruleKeeperPlaces,
+            // Kept flat for the database rules: who keeps its rules and procedures.
+            "keeperEmails" to g.placeEmails(g.ruleKeeperPlacesNow),
+            "keeperPositions" to g.ruleKeeperPlacesNow.filter { it in g.orgPositions },
+            "keeperHolders" to g.orgHolders(g.ruleKeeperPlacesNow),
             "minutesTemplate" to g.minutesTemplate?.let { t -> mapOf(
                 "parts" to t.parts.map { mapOf("part" to it.part, "on" to it.on, "heading" to it.heading) },
                 "title" to t.title, "byVote" to t.byVote, "byAll" to t.byAll, "byMost" to t.byMost,
@@ -412,6 +426,8 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     ?: NoticeAudience.CHAIRS,
                 noticePosterPlaces = strings(d["noticePosterPlaces"]),
                 noticesSeenBy = (d["noticesSeenBy"] as? String)?.takeIf { it in NoticeAudience.ALL } ?: NoticeAudience.GROUP,
+                ruleKeepers = if (d["ruleKeepers"] == NoticeAudience.PLACES) NoticeAudience.PLACES else NoticeAudience.CHAIRS,
+                ruleKeeperPlaces = strings(d["ruleKeeperPlaces"]),
                 minutesTemplate = (d["minutesTemplate"] as? Map<*, *>)?.let { t ->
                     fun text(k: String) = t[k] as? String ?: ""
                     MinutesTemplate(

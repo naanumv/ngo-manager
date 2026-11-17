@@ -155,6 +155,8 @@ fun GroupPage(
     meetingsOn: Boolean = false,
     /** Whether the organisation has the notice board (then who posts the group's notices is set here). */
     noticesOn: Boolean = false,
+    /** Whether the organisation has Policies (then who keeps the group's rules is set here). */
+    rulesOn: Boolean = false,
     /** Those who held the group's organisation positions before, with dates. */
     positionPast: List<PastPerson> = emptyList()
 ) {
@@ -497,6 +499,21 @@ fun GroupPage(
                         }
                         Text(stringResource(R.string.group_notices_seen_by_help), style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        if (rulesOn) {
+                            // Its rules and procedures are kept by its chairs, or by the positions chosen.
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DropDownChoice(stringResource(R.string.group_rule_keepers), listOf(
+                                NoticeAudience.CHAIRS to stringResource(R.string.group_notice_posters_chairs),
+                                NoticeAudience.PLACES to stringResource(R.string.group_notice_posters_places)), draft.ruleKeepers, edit) {
+                                draft = draft.copy(ruleKeepers = it)
+                            }
+                            if (draft.ruleKeepers == NoticeAudience.PLACES && places.isNotEmpty()) {
+                                MultiDropDownChoice(stringResource(R.string.group_rule_keeper_places), rolePlaces, draft.ruleKeeperPlaces.toSet(),
+                                    enabled = edit) { picked -> draft = draft.copy(ruleKeeperPlaces = rolesOf(picked)) }
+                            }
+                            Text(stringResource(R.string.group_rule_keepers_help), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        }
                     }
                 }
                 PART_PRIVACY -> {
@@ -591,7 +608,7 @@ fun GroupPage(
                 placeNames(draft.chairs).ifBlank { null }?.let { stringResource(R.string.group_part_meetings_chairs, it) }
             ).joinToString(". ").ifEmpty { null }, openLabel) { part = PART_MEETINGS })
         }
-        if (noticesOn) {
+        if (noticesOn || rulesOn) {
             add(ClassicRow.Item(PART_NOTICES, stringResource(R.string.group_part_notices), listOfNotNull(
                 stringResource(when (draft.noticePosters) {
                     NoticeAudience.EVERYONE_IN -> R.string.group_notice_posters_everyone
@@ -691,8 +708,9 @@ internal fun GroupView(
     focusId: String?,
     onMeetings: (() -> Unit)?,
     onPeople: () -> Unit,
-    /** The group's own notices (for those who see its work). */
+    /** The group's own notices, and its rules and procedures (for those who see its work). */
     onNotices: (() -> Unit)? = null,
+    onRules: (() -> Unit)? = null,
     onChange: (() -> Unit)?,
     onBack: () -> Unit
 ) {
@@ -713,6 +731,7 @@ internal fun GroupView(
         about.forEachIndexed { index, line -> add(ClassicRow.Line("about$index", line)) }
         onMeetings?.let { add(ClassicRow.Action(FOCUS_MEETINGS, stringResource(R.string.group_meetings), ClassicRow.FILLED, onClick = it)) }
         onNotices?.let { add(ClassicRow.Action(FOCUS_NOTICES, stringResource(R.string.group_notices), onClick = it)) }
+        onRules?.let { add(ClassicRow.Action(FOCUS_RULES, stringResource(R.string.group_rules), onClick = it)) }
         // A group of all members lists nobody: everyone is in it.
         if (!group.allMembers) add(ClassicRow.Action(FOCUS_PEOPLE, pluralStringResource(R.plurals.group_who_is_in, count, count), onClick = onPeople))
         onChange?.let { add(ClassicRow.Action(FOCUS_CHANGE, stringResource(R.string.group_change), onClick = it)) }
@@ -737,6 +756,7 @@ internal fun GroupPeoplePage(group: Group, people: List<Pair<String, String?>>, 
 internal const val FOCUS_MEETINGS = "g-meetings"
 internal const val FOCUS_PEOPLE = "g-people"
 internal const val FOCUS_NOTICES = "g-notices"
+internal const val FOCUS_RULES = "g-rules"
 internal const val FOCUS_CHANGE = "g-change"
 
 /** "Quorum: half of the members (50%)" or "Quorum: 7 people"; null when none is set. */

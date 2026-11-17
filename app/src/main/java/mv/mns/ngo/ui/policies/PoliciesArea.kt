@@ -33,7 +33,10 @@ import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.Conditions
+import mv.mns.ngo.data.Group
+import mv.mns.ngo.data.NoticeAudience
 import mv.mns.ngo.data.PoliciesSource
 import mv.mns.ngo.data.Policy
 import mv.mns.ngo.data.PolicyAck
@@ -71,11 +74,24 @@ private const val IN_FORCE = "in-force"
 private const val DRAFT = "draft"
 private fun versionKey(n: Int) = "v$n"
 
+/**
+ * The organisation's policies, or one group's rules and procedures when [group] is given (owner, 2026-11-17). [canManage]:
+ * manages the organisation's policies; a group's rules are kept by those the group chooses ([Group.keepsRules]).
+ * [me] and [groups] (every group): who reads a group's rule, and through which group of theirs.
+ */
 @Composable
-fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean, onBack: () -> Unit, source: PoliciesSource = PoliciesSource()) {
-    var policies by remember(orgId) { mutableStateOf<List<Policy>?>(null) }
-    var failed by remember(orgId) { mutableStateOf(false) }
-    LaunchedEffect(orgId, canManage) { source.watch(orgId, canManage).collect { a -> a.onSuccess { policies = it; failed = false }.onFailure { failed = true } } }
+fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean, onBack: () -> Unit,
+                 group: Group? = null, me: AccessEntry? = null, groups: List<Group> = emptyList()) {
+    val source = remember(group?.id) { PoliciesSource(group = group?.id) }
+    val keeps = group != null && me != null && group.keepsRules(me)
+    // What may be changed here: the organisation's own policies, or this group's own rules (never a copy from elsewhere).
+    fun manages(p: Policy) = if (group == null) canManage && p.from == null else keeps && p.from == group.id
+    val seesDrafts = if (group == null) canManage else keeps
+    var policies by remember(orgId, group?.id) { mutableStateOf<List<Policy>?>(null) }
+    var failed by remember(orgId, group?.id) { mutableStateOf(false) }
+    LaunchedEffect(orgId, group?.id, seesDrafts) {
+        source.watch(orgId, seesDrafts).collect { a -> a.onSuccess { policies = it; failed = false }.onFailure { failed = true } }
+    }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -87,10 +103,10 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     val today = Conditions.today()
 
     if (adding) {
-        PolicyDetailsPage(null, busy, notice, onSave = { p ->
+        PolicyDetailsPage(null, busy, notice, group = group, groups = groups, onSave = { p ->
             busy = true; notice = null
             scope.launch {
-                when (val r = source.saveDetails(orgId, p, true, actor)) {
+                when (val r = source.saveDetails(orgId, p, null, actor)) {
                     ActionResult.Done -> { adding = false; open = p.id; justAdded = p.id }
                     is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                 }
@@ -102,7 +118,10 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     val policy = policies?.firstOrNull { it.id == open }
     if (open != null && policy != null) {
         key(policy.id) {
-            PolicyArea(orgId, policy, actor, myName, canManage, source, startWriting = justAdded == policy.id,
+            PolicyArea(orgId, policy, actor, myName, manages(policy), source.of(policy), startWriting = justAdded == policy.id,
+                via = policy.from?.let { home -> policy.targets.ifEmpty { listOf(home) }
+                    .firstOrNull { t -> me != null && groups.any { it.id == t && it.includes(me) } } },
+                group = group, groups = groups,
                 onWriting = { justAdded = null },
                 onRemoved = { open = null; returnTo = "add"; notice = Notice(R.string.policy_removed, isError = false) },
                 onBack = { returnTo = "p-${policy.id}"; open = null; notice = null })
@@ -112,10 +131,11 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     BackHandler(onBack = onBack)
     val openWord = stringResource(R.string.org_open)
     // Members see only what is published (also kept so by the rules); drafts are for those who manage policies.
-    val shown = policies.orEmpty().filter { canManage || it.version > 0 }
+    val shown = policies.orEmpty().filter { manages(it) || it.version > 0 }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (canManage) add(ClassicRow.Action("add", stringResource(R.string.policy_add), ClassicRow.FILLED) { adding = true; notice = null })
+        if (if (group == null) canManage else keeps) add(ClassicRow.Action("add",
+            stringResource(if (group == null) R.string.policy_add else R.string.rule_add), ClassicRow.FILLED) { adding = true; notice = null })
         when {
             policies == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.policies_failed), error = true))
             policies == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
@@ -124,14 +144,16 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
         shown.forEach { p ->
             add(ClassicRow.Item("p-${p.id}", p.title, statusWords(p, today), openWord) { open = p.id; notice = null })
         }
-        add(ClassicRow.Action("back", stringResource(R.string.notices_back_home), onClick = onBack))
+        add(ClassicRow.Action("back", stringResource(if (group == null) R.string.notices_back_home else R.string.group_notices_back), onClick = onBack))
     }
-    ClassicPage(top = { PolicyHeading(stringResource(R.string.policies_heading)) }, rows = rows, focusId = returnTo)
+    ClassicPage(top = { PolicyHeading(group?.let { stringResource(R.string.rules_heading, it.name) } ?: stringResource(R.string.policies_heading)) },
+        rows = rows, focusId = returnTo)
 }
 
 /** "Version 2, in force since 1 Jan 2026. Review due." or "Not published yet." */
 @Composable
 private fun statusWords(p: Policy, today: String): String = if (p.version == 0) stringResource(R.string.policy_not_published) else listOfNotNull(
+    p.groupName.ifBlank { null }?.let { stringResource(R.string.rule_kept_by, it) },
     stringResource(R.string.policy_in_force, p.version, Dates.shown(p.effectiveOn.ifEmpty { p.publishedOn })),
     if (p.reviewDue(today)) stringResource(R.string.policy_review_due) else null
 ).joinToString(" ")
@@ -139,7 +161,9 @@ private fun statusWords(p: Policy, today: String): String = if (p.version == 0) 
 /** One policy: what is read (in force, draft, an earlier version), the part open, and the pages that change it. */
 @Composable
 private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, canManage: Boolean, source: PoliciesSource,
-                       startWriting: Boolean, onWriting: () -> Unit, onRemoved: () -> Unit, onBack: () -> Unit) {
+                       startWriting: Boolean, onWriting: () -> Unit, onRemoved: () -> Unit, onBack: () -> Unit,
+                       /** A group's rule: the group of theirs it is confirmed through, and the groups (to change who reads it). */
+                       via: String? = null, group: Group? = null, groups: List<Group> = emptyList()) {
     val context = LocalContext.current
     val today = Conditions.today()
     val scope = rememberCoroutineScope()
@@ -191,10 +215,10 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
 
     when (page) {
         PAGE_DETAILS -> {
-            PolicyDetailsPage(p, busy, notice, onSave = { changed ->
+            PolicyDetailsPage(p, busy, notice, group = group, groups = groups, onSave = { changed ->
                 busy = true; notice = null
                 scope.launch {
-                    when (val r = source.saveDetails(orgId, changed, false, actor)) {
+                    when (val r = source.saveDetails(orgId, changed, p, actor)) {
                         ActionResult.Done -> { page = null; returnTo = "details" }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }
@@ -271,12 +295,13 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
             }
             if (viewing == DRAFT) add(ClassicRow.Line("draft-about", draft?.let { stringResource(R.string.policy_draft_changed, it.changedByName, Dates.shown(it.changedOn)) }
                 ?: stringResource(R.string.policy_draft_same)))
-            if (p.ackRequired && p.version > 0 && viewing == IN_FORCE) {
+            // A group's rule is confirmed through a group of theirs it reaches (one only looking in confirms nothing).
+            if (p.ackRequired && p.version > 0 && viewing == IN_FORCE && (source.group == null || via != null)) {
                 if (mine?.version == p.version) add(ClassicRow.Line("ack-done", stringResource(R.string.policy_ack_done, p.version, Dates.shown(mine?.on.orEmpty())), tone = ClassicRow.GOOD))
                 else add(ClassicRow.Action("ack", stringResource(R.string.policy_ack, p.version), ClassicRow.FILLED, enabled = !busy) {
                     busy = true; notice = null
                     scope.launch {
-                        when (val r = source.acknowledge(orgId, p, actor, myName, today)) {
+                        when (val r = source.acknowledge(orgId, p, actor, myName, today, via)) {
                             ActionResult.Done -> notice = Notice(R.string.policy_ack_saved, isError = false)
                             is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                         }
@@ -384,14 +409,32 @@ private const val PAGE_VERSIONS = "versions"
 
 /** A new policy, or its details: its title, what it is about, and whether members confirm they have read it. */
 @Composable
-private fun PolicyDetailsPage(p: Policy?, busy: Boolean, notice: Notice?, onSave: (Policy) -> Unit, onCancel: () -> Unit) {
+private fun PolicyDetailsPage(p: Policy?, busy: Boolean, notice: Notice?, onSave: (Policy) -> Unit, onCancel: () -> Unit,
+                              group: Group? = null, groups: List<Group> = emptyList()) {
     var title by rememberSaveable { mutableStateOf(p?.title.orEmpty()) }
     var about by rememberSaveable { mutableStateOf(p?.about.orEmpty()) }
     var ack by rememberSaveable { mutableStateOf(p?.ackRequired ?: false) }
     var checked by rememberSaveable { mutableStateOf(false) }
+    // A group's rule: who reads it, as for its notices, and whether everyone in the organisation does too.
+    val home = p?.from?.let { id -> groups.firstOrNull { it.id == id } } ?: group.takeIf { p == null || p.from != null }
+    val audiences = home?.let { h -> buildList {
+        add(NoticeAudience.GROUP)
+        if (h.parent != null) add(NoticeAudience.UP)
+        if (groups.any { !it.closed && it.parent == h.id }) add(NoticeAudience.DOWN)
+        if (groups.any { !it.closed && it.id != h.id }) add(NoticeAudience.CHOSEN)
+    } }.orEmpty()
+    var audience by rememberSaveable { mutableStateOf((p?.audience ?: NoticeAudience.GROUP).takeIf { it in audiences } ?: NoticeAudience.GROUP) }
+    var chosen by rememberSaveable { mutableStateOf(p?.takeIf { it.audience == NoticeAudience.CHOSEN }?.targets.orEmpty().filter { it != home?.id }) }
+    var everyone by rememberSaveable { mutableStateOf(p?.everyone ?: false) }
     BackHandler(enabled = !busy, onBack = onCancel)
     val problem = PolicyInput.titleProblem(title)
-    Page(top = { PolicyHeading(stringResource(if (p == null) R.string.policy_add else R.string.policy_details)) }) {
+    val targets = home?.let { NoticeAudience.targets(audience, it, groups, chosen) }.orEmpty()
+    val audienceProblem = if (home != null && audience == NoticeAudience.CHOSEN && targets.size < 2) R.string.notice_audience_choose_error else null
+    Page(top = { PolicyHeading(stringResource(when {
+        p != null -> R.string.policy_details
+        home != null -> R.string.rule_add
+        else -> R.string.policy_add
+    })) }) {
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(title, { title = it }, stringResource(R.string.policy_title), kind = InputKind.Words, enabled = !busy,
@@ -401,10 +444,34 @@ private fun PolicyDetailsPage(p: Policy?, busy: Boolean, notice: Notice?, onSave
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CheckRow(stringResource(R.string.policy_ack_required), stringResource(R.string.policy_ack_required_help), ack, !busy) { ack = it }
         }
+        if (home != null) Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                mv.mns.ngo.ui.DropDownChoice(stringResource(R.string.rule_audience), audiences.map { it to stringResource(when (it) {
+                    NoticeAudience.UP -> R.string.notice_audience_up
+                    NoticeAudience.DOWN -> R.string.notice_audience_down
+                    NoticeAudience.CHOSEN -> R.string.notice_audience_chosen
+                    else -> R.string.notice_audience_group
+                }) }, audience, enabled = !busy) { audience = it }
+                if (audience == NoticeAudience.CHOSEN) {
+                    mv.mns.ngo.ui.MultiDropDownChoice(stringResource(R.string.notice_audience_groups),
+                        Group.inLadderOrder(groups).map { it.first }.filter { !it.closed && it.id != home.id }.map { it.id to it.name },
+                        chosen.toSet(), enabled = !busy) { picked -> chosen = picked.toList() }
+                }
+                StatusText(stringResource(R.string.notice_audience_said, targets.mapNotNull { id -> groups.firstOrNull { it.id == id }?.name }.joinToString(", ")),
+                    isError = checked && audienceProblem != null)
+                if (checked && audienceProblem != null) StatusText(stringResource(audienceProblem), isError = true)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            CheckRow(stringResource(R.string.rule_everyone), stringResource(R.string.rule_everyone_help), everyone, !busy) { everyone = it }
+        }
         if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
         Button(onClick = {
             checked = true
-            if (problem == null) onSave((p ?: Policy(Policy.newId(), "")).copy(title = title.trim(), about = about.trim(), ackRequired = ack))
+            if (problem == null && audienceProblem == null) {
+                val made = (p ?: Policy(Policy.newId(), "")).copy(title = title.trim(), about = about.trim(), ackRequired = ack)
+                onSave(if (home == null) made else made.copy(from = home.id, audience = audience, targets = targets, everyone = everyone,
+                    groupName = home.name))
+            }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.notice_save)) }
         OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.notice_cancel)) }
     }

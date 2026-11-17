@@ -1566,6 +1566,55 @@ describe("group notices", () => {
   });
 });
 
+describe("group rules and procedures", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "meetings", "policies"] });
+      await setDoc(doc(db, `organizations/${ORG}/groups/exec`), group("Executive committee", { emails: [owner.email], chairEmails: [owner.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee",
+        { parent: "exec", ancestors: ["exec"], emails: [treasurer.email, member.email], chairEmails: [treasurer.email] }));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${owner.email}`), { owner: false, permissions: ["policies.manage"] });
+    });
+  });
+  const group = (name, extra = {}) => ({ name, purpose: "", parent: null, ancestors: [], temporary: false, endsOn: "", closed: false,
+    permissions: [], positions: [], people: [], emails: [], monitors: [], shareWithParent: false, reach: [], ...extra });
+  const rule = (person, extra = {}) => ({ title: "Assessment", about: "", ackRequired: true, version: 0, text: "1. Tests 30%",
+    effectiveOn: "", approvedBy: "", reviewOn: "", publishedOn: "", publishedByName: "", from: "edu", audience: "group",
+    targets: ["edu"], everyone: false, groupName: "Education committee", ...stamp(person), ...extra });
+  const main = `organizations/${ORG}/groups/edu/rules/r1`;
+
+  it("those who keep the group's rules write them; a draft is theirs alone", async () => {
+    await assertFails(setDoc(doc(as(member), main), rule(member)));
+    await assertSucceeds(setDoc(doc(as(treasurer), main), rule(treasurer)));
+    await assertFails(getDoc(doc(as(member), main)));
+    await assertSucceeds(setDoc(doc(as(treasurer), `${main}/draft/current`), { text: "1. Tests 30%", ...stamp(treasurer) }));
+    await assertFails(getDoc(doc(as(member), `${main}/draft/current`)));
+  });
+
+  it("published for the groups above and everyone, it is copied to them in the same step and only so", async () => {
+    const tdb = as(treasurer);
+    const published = rule(treasurer, { version: 1, audience: "up", targets: ["edu", "exec"], everyone: true });
+    const b = writeBatch(tdb);
+    b.set(doc(tdb, main), published);
+    b.set(doc(tdb, `organizations/${ORG}/groups/exec/rules/r1`), published);
+    b.set(doc(tdb, `organizations/${ORG}/policies/r1`), published);
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/groups/exec/rules/r1`)));
+    await assertSucceeds(getDoc(doc(as(member), main)));
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/policies`), where("version", ">", 0))));
+    // Those who manage the organisation's policies do not change a group's rule.
+    await assertFails(updateDoc(doc(as(owner), `organizations/${ORG}/policies/r1`), { text: "Changed", ...stamp(owner) }));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/policies/r1`)));
+    // A copy is never made alone.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/policies/r2`), rule(treasurer, { version: 1, everyone: true })));
+    // Each confirms through a group of theirs it reaches.
+    const ack = { email: member.email, name: "Member", version: 1, on: "2026-11-17", at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as(member), `${main}/acks/${member.email}`), { ...ack, via: "edu" }));
+    await assertFails(setDoc(doc(as(member), `${main}/acks/${member.email}`), { ...ack, via: "exec" }));
+  });
+});
+
 describe("policies", () => {
   // The platform gave this organisation the feature (a feature added later is off until given).
   beforeEach(async () => {
