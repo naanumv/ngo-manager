@@ -426,11 +426,15 @@ fun MenuScreen(
     /** Clearing what was entered while trying the app: for the owner, until real use has started. */
     onClearTests: (() -> Unit)? = null,
     /** Emails a link to set a password (Google only) or change it (owner, 2026-11-10); null: not offered. */
-    onPasswordLink: (suspend () -> AuthResult)? = null
+    onPasswordLink: (suspend () -> AuthResult)? = null,
+    /** Deletes this person's account (Google Play's rule); null: not offered. */
+    onDeleteAccount: (suspend () -> AuthResult)? = null
 ) {
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
     var passwordNotice by remember { mutableStateOf<Notice?>(null) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    var deleteNotice by remember { mutableStateOf<Notice?>(null) }
     Page {
         PageHeading(stringResource(R.string.menu_heading))
         SignedInAs(person)
@@ -507,6 +511,28 @@ fun MenuScreen(
         }
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.sign_out))
+        }
+        if (onDeleteAccount != null) {
+            // Asked first, with what is deleted and what the organisation keeps, said plainly.
+            if (!deleting) OutlinedButton(onClick = { deleting = true; deleteNotice = null }, enabled = !sending,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.account_delete)) }
+            else {
+                StatusText(stringResource(R.string.account_delete_ask), isError = false)
+                Button(onClick = {
+                    sending = true
+                    deleteNotice = null
+                    scope.launch {
+                        val result = onDeleteAccount()
+                        if (result is AuthResult.Problem) deleteNotice = Notice(result.message, args = result.args)
+                        sending = false
+                    }
+                }, enabled = !sending, colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.account_delete_yes)) }
+                OutlinedButton(onClick = { deleting = false; deleteNotice = null }, enabled = !sending,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.account_delete_no)) }
+                deleteNotice?.let { StatusText(it.spoken(), it.isError) }
+            }
         }
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.menu_close))

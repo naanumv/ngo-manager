@@ -4112,4 +4112,16 @@
     <string name="class_test_mark_out_of">Mark out of %1$s</string>
     <string name="class_test_may_not_sit">May not sit it yet</string>
     <string name="class_test_out_of_said">Out of %1$s</string>
+    <string name="notice_export_sheet">Responses</string>
+    <string name="notice_export_file">%1$s responses.xlsx</string>
+    <string name="notice_remove_export_first">Keep the responses first: share them as a spreadsheet</string>
+    <plurals name="notice_remove_ask_responses">
+        <item quantity="one">Take this notice down for good? Its %d response and any files sent with it are deleted too.</item>
+        <item quantity="other">Take this notice down for good? Its %d responses and the files sent with them are deleted too.</item>
+    </plurals>
+    <string name="account_delete">Delete my account</string>
+    <string name="account_delete_ask">Delete your account for good? You can no longer sign in with it, and this phone is cleared. Each organisation keeps its own records of you (membership, finance, minutes); to have those removed, ask the organisation.</string>
+    <string name="account_delete_yes">Yes, delete my account</string>
+    <string name="account_delete_no">Keep my account</string>
+    <string name="account_delete_sign_in_again">For your safety, sign out and sign in again, then delete your account.</string>
 </resources>

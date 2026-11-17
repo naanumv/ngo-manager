@@ -11,7 +11,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
-  writeBatch, Bytes,
+  writeBatch, Bytes, arrayUnion,
 } from "firebase/firestore";
 
 let env;
@@ -1445,10 +1445,16 @@ describe("notice board", () => {
       const f = doc(db, `${path}/responses/${member.email}/files/${id}`);
       b.set(f, { name: "CV.pdf", type: "application/pdf", size: 4, pieces: 1, on: "2026-11-17", at: serverTimestamp() });
       b.set(doc(db, `${path}/responses/${member.email}/files/${id}/pieces/0`), { data: Bytes.fromUint8Array(new Uint8Array([37, 80, 68, 70])) });
+      b.set(doc(db, `${path}/responses/${member.email}/tally/files`), { ids: arrayUnion(id) }, { merge: true });
       return b;
     };
     // A file before sending, with its piece; someone else's response takes none of mine.
     await assertSucceeds(file(as(member), "f1").commit());
+    // One file asked for: a second is refused, even before sending (independent review, 2026-11-17).
+    await assertFails(file(as(member), "f2").commit());
+    // A file not counted is refused.
+    await assertFails(setDoc(doc(as(member), `${path}/responses/${member.email}/files/f4`),
+      { name: "CV.pdf", type: "application/pdf", size: 4, pieces: 1, on: "2026-11-17", at: serverTimestamp() }));
     await assertFails(setDoc(doc(as(treasurer), `${path}/responses/${member.email}/files/f9`),
       { name: "x.pdf", type: "application/pdf", size: 4, pieces: 1, on: "2026-11-17", at: serverTimestamp() }));
     // Only a PDF or a photo.
@@ -1468,6 +1474,16 @@ describe("notice board", () => {
     // Whoever posts opens it; another member does not.
     await assertSucceeds(getDoc(doc(as(owner), `${path}/responses/${member.email}/files/f1/pieces/0`)));
     await assertFails(getDoc(doc(as(treasurer), `${path}/responses/${member.email}/files/f1`)));
+  });
+
+  it("responses close at the end of their last day, whatever the phone's date", async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path),
+      { ...notice, responding: { fromRecord: [], questions: [], closesOn: "2020-01-31", most: 0 } }));
+    const db = as(member);
+    const b = writeBatch(db);
+    b.set(doc(db, `${path}/responses/${member.email}`), { name: "M", record: [], values: {}, on: "2020-01-30", changedOn: "", at: serverTimestamp() });
+    b.set(doc(db, `${path}/count/total`), { n: 1 });
+    await assertFails(b.commit());
   });
 
   it("a notice that asks for no files takes none", async () => {

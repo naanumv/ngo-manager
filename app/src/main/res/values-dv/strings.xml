@@ -4111,4 +4111,16 @@
     <string name="class_test_mark_out_of">%1$s ން މާކްސް</string>
     <string name="class_test_may_not_sit">އަދި ބައިވެރިއެއް ނުވެވޭނެ</string>
     <string name="class_test_out_of_said">%1$s ން</string>
+    <string name="notice_export_sheet">ޖަވާބުތައް</string>
+    <string name="notice_export_file">%1$s ޖަވާބުތައް.xlsx</string>
+    <string name="notice_remove_export_first">ފުރަތަމަ ޖަވާބުތައް ބަހައްޓާ: ސްޕްރެޑްޝީޓަކަށް ހަދައި ޝެއަރކުރޭ</string>
+    <plurals name="notice_remove_ask_responses">
+        <item quantity="one">މި ނޯޓިސް އަބަދަށް ނަގާލަންތޯ؟ އޭގެ %d ޖަވާބާއި އެއާއެކު ފޮނުވި ފައިލުތައް ވެސް ފޮހެވޭނެ.</item>
+        <item quantity="other">މި ނޯޓިސް އަބަދަށް ނަގާލަންތޯ؟ އޭގެ %d ޖަވާބާއި އެއާއެކު ފޮނުވި ފައިލުތައް ވެސް ފޮހެވޭނެ.</item>
+    </plurals>
+    <string name="account_delete">އަހަރެންގެ އެކައުންޓް ފޮހެލާ</string>
+    <string name="account_delete_ask">އެކައުންޓް އަބަދަށް ފޮހެލަންތޯ؟ ދެން އެ އެކައުންޓުން ސައިން އިން ނުވެވޭނެ، އަދި މި ފޯނުން ހުރިހާ އެއްޗެއް ފޮހެވޭނެ. ކޮންމެ ޖަމްޢިއްޔާއެއްގައި ތިޔަބޭފުޅާއާ ބެހޭ އެ ޖަމްޢިއްޔާގެ ރެކޯޑުތައް (މެމްބަރުކަން، ފައިނޭންސް، ޔައުމިއްޔާ) ހުންނާނެ؛ އެ ފޮހެލަން ބޭނުންނަމަ ޖަމްޢިއްޔާއަށް އެދިވަޑައިގަންނަވާ.</string>
+    <string name="account_delete_yes">އާނ، އެކައުންޓް ފޮހެލާ</string>
+    <string name="account_delete_no">އެކައުންޓް ބަހައްޓާ</string>
+    <string name="account_delete_sign_in_again">ރައްކާތެރިކަމަށްޓަކައި، ސައިން އައުޓްކޮށް އަލުން ސައިން އިން ކުރައްވާ، ދެން އެކައުންޓް ފޮހެލައްވާ.</string>
 </resources>

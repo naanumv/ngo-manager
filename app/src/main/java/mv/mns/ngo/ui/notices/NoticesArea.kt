@@ -115,9 +115,20 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
         return
     }
     if (writing) {
-        val existing = notices?.firstOrNull { it.id == editing }
-        NoticeFormPage(existing, memberForm, busy, notice,
+        // The notice as it was when its change began, against the live one (independent review, 2026-11-17): a change
+        // made meanwhile by someone else is said, as on other screens, and a notice taken down meanwhile is not
+        // posted again as a new one.
+        val live = notices?.firstOrNull { it.id == editing }
+        val existing = remember(editing) { live }
+        val gone = editing != null && existing != null && notices != null && live == null
+        val changedElsewhere = existing != null && live != null && live != existing
+        NoticeFormPage(existing, memberForm, busy, notice ?: when {
+            gone -> Notice(R.string.removed_elsewhere)
+            changedElsewhere -> Notice(R.string.changed_elsewhere, isError = false)
+            else -> null
+        },
             onSave = { n ->
+                if (gone) return@NoticeFormPage
                 busy = true; notice = null
                 scope.launch {
                     val posted = if (existing == null) n.copy(postedBy = actor.email, postedByName = myName, postedOn = today)
@@ -527,7 +538,7 @@ private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm
             onAdd = { _, type, name, bytes ->
                 busy = true; fileNotice = null
                 scope.launch {
-                    when (val result = source.addFile(orgId, n, name, type, bytes, actor, today)) {
+                    when (val result = source.addFile(orgId, n, name, type, bytes, actor, today, via)) {
                         ActionResult.Done -> { attaching = false; backToFiles = true }
                         is ActionResult.Problem -> fileNotice = Notice(result.message)
                     }

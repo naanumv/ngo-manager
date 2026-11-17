@@ -225,6 +225,8 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     private fun count(orgId: String, id: String) = notices(orgId).document(id).collection("count").document("total")
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
     private fun files(orgId: String, id: String, email: String) = responses(orgId, id).document(email).collection("files")
+    // The ids of the files one person keeps with a response: the database rules count them against what is asked.
+    private fun tally(orgId: String, id: String, email: String) = responses(orgId, id).document(email).collection("tally").document("files")
 
     /** The files of [email]'s response to notice [id], live, first added first. */
     fun watchFiles(orgId: String, id: String, email: String): Flow<Result<List<ResponseFile>>> = files(orgId, id, email).watch { s ->
@@ -235,13 +237,16 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /** Adds a file to [actor]'s own response, in pieces, all in one step so a file is never half there. */
-    suspend fun addFile(orgId: String, n: BoardNotice, name: String, type: String, bytes: ByteArray, actor: Actor, today: String): ActionResult =
+    suspend fun addFile(orgId: String, n: BoardNotice, name: String, type: String, bytes: ByteArray, actor: Actor, today: String,
+                        via: String? = null): ActionResult =
         attempt(orgId, actor) {
             val doc = files(orgId, n.id, actor.email).document()
             val parts = FinanceDocuments.pieces(bytes)
             db.batch().apply {
                 set(doc, mapOf("name" to name.take(200), "type" to type, "size" to bytes.size, "pieces" to parts.size, "on" to today,
-                    "at" to FieldValue.serverTimestamp()))
+                    "at" to FieldValue.serverTimestamp()) + viaField(via))
+                // The files kept, by id, so the database rules hold each person to the number asked for.
+                set(tally(orgId, n.id, actor.email), mapOf("ids" to FieldValue.arrayUnion(doc.id)), com.google.firebase.firestore.SetOptions.merge())
                 parts.forEachIndexed { i, p -> set(doc.collection("pieces").document("$i"), mapOf("data" to com.google.firebase.firestore.Blob.fromBytes(p))) }
             }.commit().await()
             ActionResult.Done
@@ -253,6 +258,7 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         db.batch().apply {
             (0 until f.pieces).forEach { delete(doc.collection("pieces").document("$it")) }
             delete(doc)
+            set(tally(orgId, n.id, actor.email), mapOf("ids" to FieldValue.arrayRemove(f.id)), com.google.firebase.firestore.SetOptions.merge())
         }.commit().await()
         ActionResult.Done
     }
@@ -363,8 +369,9 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         // Files sent with responses, and their pieces, go too: nothing of a removed notice is left behind.
         val sent = answered.flatMap { r -> files(orgId, notice.id, r.id).get().await().documents }
         val pieces = sent.flatMap { f -> f.reference.collection("pieces").get().await().documents }
-        val read = pieces + sent + reads(orgId, notice.id).get().await().documents + answered
-        read.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it.reference) } }.commit().await() }
+        val read = (pieces + sent + reads(orgId, notice.id).get().await().documents + answered).map { it.reference } +
+            answered.map { tally(orgId, notice.id, it.id) }
+        read.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
         db.batch().apply {
             delete(count(orgId, notice.id))
             if (group != null) notice.targets.filter { it != group }.forEach { t -> delete(copies(orgId, t).document(notice.id)) }
