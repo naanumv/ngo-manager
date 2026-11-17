@@ -59,9 +59,10 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     }
     BackHandler(onBack = onBack)
     val mayRelease = role == ClassRole.MANAGER || (role == ClassRole.TEACHER && !c.reportsNeedApproval)
+    val sheet = resultsTable(c, table)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        add(ClassicRow.Line("plan", c.plan.parts.joinToString(", ") { stringResource(R.string.class_part_weight, it.name, it.weight) }
+        add(ClassicRow.Line("plan", c.plan.parts.map { stringResource(R.string.class_part_weight, it.name, it.weight) }.joinToString(", ")
             .ifBlank { stringResource(R.string.class_plan_empty) }))
         add(ClassicRow.Line("reports", when {
             c.reportsReleased -> listOfNotNull(stringResource(R.string.class_reports_released_on, Dates.shown(c.reportsReleasedOn)),
@@ -84,7 +85,7 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             }
         })
         if (table.isNotEmpty()) add(ClassicRow.Action("share", stringResource(R.string.class_results_share)) {
-            notice = ShareFile.table(context, resultsTable(c, table), "Results", c.name.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-") + " results.xlsx")
+            notice = ShareFile.table(context, sheet, "Results", c.name.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-") + " results.xlsx")
         })
         add(ClassicRow.Heading("h-students", stringResource(R.string.class_results_heading)))
         if (table.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
