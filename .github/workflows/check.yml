@@ -11,6 +11,11 @@ on:
       - 'docs/**'
       - '**.md'
 
+# Only the newest push is checked: an older check still running is stopped (GitHub's build minutes are limited).
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -43,7 +48,8 @@ jobs:
       - name: Test and compile
         run: |
           set -o pipefail
-          gradle --no-daemon clean testDebugUnitTest assembleDebug 2>&1 | tee build.log
+          # The tests compile everything and link the resources; packaging a debug APK too would only cost minutes.
+          gradle --no-daemon testDebugUnitTest 2>&1 | tee build.log
 
       - name: Report failures
         if: failure()

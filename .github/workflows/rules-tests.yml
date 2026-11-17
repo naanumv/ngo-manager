@@ -14,6 +14,11 @@ on:
       - 'firebase.json'
       - '.github/workflows/rules-tests.yml'
 
+# Only the newest push to next-build is tested (an older run is stopped); on main every run finishes, as it installs.
+concurrency:
+  group: rules-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   rules:
     runs-on: ubuntu-latest
