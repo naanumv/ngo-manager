@@ -1615,6 +1615,63 @@ describe("group rules and procedures", () => {
   });
 });
 
+describe("classes", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "classes"] });
+      await setDoc(doc(db, `organizations/${ORG}/accounts/${formerMember.email}`), account(formerMember.email, { permissions: ["classes.view"] }));
+      await setDoc(doc(db, `organizations/${ORG}/classes/c1`), { ...cls, updatedBy: "seed", updatedAt: new Date() });
+    });
+  });
+  // The treasurer teaches; the member is a student; the owner manages classes.
+  const cls = { name: "Arabic class", teacherEmails: [treasurer.email], studentEmails: [member.email], plan: { parts: [] }, finished: false,
+    reportsNeedApproval: true, reportsReleased: false, viewersSeeAll: false };
+  const path = `organizations/${ORG}/classes/c1`;
+  const test = (person, extra = {}) => ({ name: "Test 1", part: "p1", date: "2026-11-17", outOf: 20, marks: { "m:1": 18 }, allowed: {},
+    released: false, releasedOn: "", ...stamp(person), ...extra });
+
+  it("those who manage classes set them up; teachers and students find their own", async () => {
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/classes/c2`), { ...cls, ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/classes/c3`), { ...cls, ...stamp(treasurer) }));
+    await assertSucceeds(getDocs(query(collection(as(treasurer), `organizations/${ORG}/classes`), where("teacherEmails", "array-contains", treasurer.email))));
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/classes`), where("studentEmails", "array-contains", member.email))));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/classes`)));
+    await assertFails(getDoc(doc(as(stranger), path)));
+  });
+
+  it("teachers keep marks; students never read them, only their own view", async () => {
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/tests/t1`), test(treasurer)));
+    await assertFails(setDoc(doc(as(member), `${path}/tests/t2`), test(member)));
+    await assertFails(getDoc(doc(as(member), `${path}/tests/t1`)));
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/mine/${member.email}`), { marks: {}, ...stamp(treasurer) }));
+    await assertSucceeds(getDoc(doc(as(member), `${path}/mine/${member.email}`)));
+    await assertFails(setDoc(doc(as(member), `${path}/mine/${member.email}`), { marks: { t1: { mark: 20 } }, ...stamp(member) }));
+    await assertFails(getDoc(doc(as(member), `${path}/mine/${treasurer.email}`)));
+  });
+
+  it("those who only view classes see released marks unless the class lets them see all", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `${path}/tests/t1`), test(treasurer));
+      await setDoc(doc(c.firestore(), `${path}/tests/t2`), test(treasurer, { released: true }));
+    });
+    await assertFails(getDocs(collection(as(formerMember), `${path}/tests`)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${formerMember.email}`), { active: true }));
+    await assertFails(getDoc(doc(as(formerMember), `${path}/tests/t1`)));
+    await assertSucceeds(getDoc(doc(as(formerMember), `${path}/tests/t2`)));
+    await assertSucceeds(getDocs(query(collection(as(formerMember), `${path}/tests`), where("released", "==", true))));
+  });
+
+  it("a teacher releases report cards only when the class does not need approval", async () => {
+    const release = { reportsReleased: true, reportsReleasedOn: "2026-11-17", reportsApprovedBy: "", ...stamp(treasurer) };
+    await assertFails(updateDoc(doc(as(treasurer), path), release));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { reportsNeedApproval: false }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), release));
+    // Nothing else of the class is the teacher's to change.
+    await assertFails(updateDoc(doc(as(treasurer), path), { name: "Mine now", ...stamp(treasurer) }));
+  });
+});
+
 describe("policies", () => {
   // The platform gave this organisation the feature (a feature added later is off until given).
   beforeEach(async () => {

@@ -43,6 +43,13 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     EditReports("reports.edit", PermissionArea.Reports, R.string.perm_reports_edit_title, R.string.perm_reports_edit_description),
     PostNotices("notices.post", PermissionArea.Notices, R.string.perm_notices_post_title, R.string.perm_notices_post_description),
     ManagePolicies("policies.manage", PermissionArea.Policies, R.string.perm_policies_manage_title, R.string.perm_policies_manage_description),
+    /**
+     * Classes (owner, 2026-11-17): set up classes, their teachers, students and assessment plans, and see everything in
+     * them; or only see every class (an education committee), released marks only unless a class lets them see all.
+     * Teachers and students need neither: being in a class is enough for it.
+     */
+    ManageClasses("classes.manage", PermissionArea.Classes, R.string.perm_classes_manage_title, R.string.perm_classes_manage_description),
+    ViewClasses("classes.view", PermissionArea.Classes, R.string.perm_classes_view_title, R.string.perm_classes_view_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
     ManageGroups("groups.manage", PermissionArea.Access, R.string.perm_groups_title, R.string.perm_groups_description),
@@ -65,6 +72,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         ApproveFinance, ManageBudgets, SetUpFinance, ExportFinance -> listOf(ViewFinance)
         EditReports -> listOf(ViewReports)
         ManageAccess -> listOf(ViewAccess)
+        ManageClasses -> listOf(ViewClasses)
         else -> emptyList()
     }
 
@@ -94,6 +102,7 @@ enum class PermissionArea(val title: Int) {
     Reports(R.string.perm_area_reports),
     Notices(R.string.perm_area_notices),
     Policies(R.string.perm_area_policies),
+    Classes(R.string.perm_area_classes),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)
 }

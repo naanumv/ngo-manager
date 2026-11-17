@@ -290,6 +290,8 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_POLICIES && current.has(mv.mns.ngo.data.Feature.Policies)) {
         mv.mns.ngo.ui.policies.PoliciesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
             canManage = current.can(Permission.ManagePolicies.id), onBack = leaveTool)
+    } else if (current != null && tool == TOOL_CLASSES && current.has(mv.mns.ngo.data.Feature.Classes)) {
+        mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
         mv.mns.ngo.ui.notes.NotesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email, groupsOfMine, onBack = leaveTool)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
@@ -407,6 +409,7 @@ private const val TOOL_GROUPS = "groups"
 private const val TOOL_NOTICES = "notices"
 private const val TOOL_POLICIES = "policies"
 private const val TOOL_NOTES = "notes"
+private const val TOOL_CLASSES = "classes"
 // Home says at most this many new notices; the board has them all.
 private const val MAX_NOTICES = 5
 // Home lists the next few meetings and the latest held; the rest are in each group's meetings.
@@ -455,6 +458,8 @@ private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = bu
     if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
     if (canSeeFinance(m)) add(HomeTool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail) { open(TOOL_FINANCE) })
     if (m.can(Permission.ViewReports.id)) add(HomeTool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail) { open(TOOL_REPORTS) })
+    // Classes: everyone, since anyone may teach or learn in one (owner, 2026-11-17).
+    if (m.has(mv.mns.ngo.data.Feature.Classes)) add(HomeTool(TOOL_CLASSES, R.string.classes_heading, R.string.classes_entry_detail) { open(TOOL_CLASSES) })
     if (m.has(mv.mns.ngo.data.Feature.Policies)) add(HomeTool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail) { open(TOOL_POLICIES) })
     // Everyone sees the organisation's committees and teams, who is in them, and what they share.
     add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })

@@ -1,0 +1,259 @@
+package mv.mns.ngo.data
+
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.tasks.await
+
+/**
+ * What a student sees of their own class, kept for them at classes/{class}/mine/{email} by their teachers' saves:
+ * each session's date and whether they were there (when the class shows attendance), their participation marks, and
+ * the marks of tests released. Turned into sessions and tests for [ClassResults], as if they were the whole class.
+ */
+data class MyClassRecord(val sessions: List<ClassSession>, val tests: List<ClassTest>, val report: StudentReport? = null)
+
+/** A report card as released: each part's score (by part id), the total and the grade, worked out by the teacher's app. */
+data class StudentReport(val parts: Map<String, Double?>, val total: Double, val grade: String, val attendance: Int?, val on: String)
+
+/**
+ * Classes kept at organizations/{org}/classes/{class}, with sessions/{session}, tests/{test} and mine/{email} (each
+ * student's own view). A session or a test is saved with every student's own view in the same step, so what a student
+ * sees never differs from what was saved.
+ */
+class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    private fun classes(orgId: String) = db.collection("organizations/$orgId/classes")
+    private fun sessions(orgId: String, c: String) = classes(orgId).document(c).collection("sessions")
+    private fun tests(orgId: String, c: String) = classes(orgId).document(c).collection("tests")
+    private fun mine(orgId: String, c: String, email: String) = classes(orgId).document(c).collection("mine").document(email)
+    private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
+
+    /** Every class (for those who manage or view classes), newest first. */
+    fun watchAll(orgId: String): Flow<Result<List<SchoolClass>>> = classes(orgId).watch { s ->
+        s.documents.map { read(it.id, it.data.orEmpty()) }.sortedWith(ORDER)
+    }
+
+    /** The classes [email] teaches or learns in, each once. */
+    fun watchMine(orgId: String, email: String): Flow<Result<List<SchoolClass>>> =
+        combine(classes(orgId).whereArrayContains("teacherEmails", email).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } },
+            classes(orgId).whereArrayContains("studentEmails", email).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }) { a, b ->
+            // Either list alone is enough: one may teach without learning, or learn without teaching.
+            if (a.isFailure && b.isFailure) a
+            else Result.success((a.getOrNull().orEmpty() + b.getOrNull().orEmpty()).distinctBy { it.id }.sortedWith(ORDER))
+        }
+
+    fun watchSessions(orgId: String, c: String): Flow<Result<List<ClassSession>>> = sessions(orgId, c).watch { s ->
+        s.documents.map { readSession(it.id, it.data.orEmpty()) }.sortedWith(compareBy<ClassSession> { it.date }.thenBy { it.id })
+    }
+
+    /** The tests: all of them, or ([releasedOnly]) those released (for those who may only view a class that shows no more). */
+    fun watchTests(orgId: String, c: String, releasedOnly: Boolean = false): Flow<Result<List<ClassTest>>> =
+        (if (releasedOnly) tests(orgId, c).whereEqualTo("released", true) else tests(orgId, c)).watch { s ->
+            s.documents.map { readTest(it.id, it.data.orEmpty()) }.sortedWith(compareBy<ClassTest> { it.date }.thenBy { it.name.lowercase() })
+        }
+
+    /** A student's own view, as sessions and tests about them alone ([key]: their key in the class). */
+    fun watchMyRecord(orgId: String, c: String, email: String, key: String): Flow<Result<MyClassRecord>> = mine(orgId, c, email).watch { d ->
+        readMine(d.data.orEmpty(), key)
+    }
+
+    /** A class added or changed (its details, people, plan or settings). */
+    suspend fun save(orgId: String, c: SchoolClass, isNew: Boolean, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch().apply {
+            set(classes(orgId).document(c.id), write(c) + stamp(actor))
+            set(history(orgId), historyEntry(actor, "member", if (isNew) "class.added" else "class.changed", c.name.trim()))
+        }.commit().await()
+        ActionResult.Done
+    }
+
+    /** A session saved, with each student's own view of it (attendance only when the class shows it). */
+    suspend fun saveSession(orgId: String, c: SchoolClass, s: ClassSession, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch().apply {
+            set(sessions(orgId, c.id).document(s.id), writeSession(s) + stamp(actor))
+            c.students.forEach { p ->
+                val email = p.email ?: return@forEach
+                set(mine(orgId, c.id, email), mineOfSession(c, s, p.key) + stamp(actor), SetOptions.merge())
+            }
+        }.commit().await()
+        ActionResult.Done
+    }
+
+    /** A session taken off (entered by mistake), from each student's view too. */
+    suspend fun removeSession(orgId: String, c: SchoolClass, s: ClassSession, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch().apply {
+            delete(sessions(orgId, c.id).document(s.id))
+            c.students.forEach { p ->
+                val email = p.email ?: return@forEach
+                set(mine(orgId, c.id, email), mapOf("attendance" to mapOf(s.id to FieldValue.delete()),
+                    "participation" to mapOf(s.id to FieldValue.delete())) + stamp(actor), SetOptions.merge())
+            }
+        }.commit().await()
+        ActionResult.Done
+    }
+
+    /** A test saved; once released, each student's mark goes to their own view in the same step. */
+    suspend fun saveTest(orgId: String, c: SchoolClass, t: ClassTest, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch().apply {
+            set(tests(orgId, c.id).document(t.id), writeTest(t) + stamp(actor))
+            c.students.forEach { p ->
+                val email = p.email ?: return@forEach
+                set(mine(orgId, c.id, email), mapOf("marks" to mapOf(t.id to (if (t.released) mineOfTest(t, p.key) else FieldValue.delete()))) +
+                    stamp(actor), SetOptions.merge())
+            }
+            if (t.released) set(history(orgId), historyEntry(actor, "member", "class.released", c.name, listOf(t.name)))
+        }.commit().await()
+        ActionResult.Done
+    }
+
+    /** A test taken off, from each student's view too. */
+    suspend fun removeTest(orgId: String, c: SchoolClass, t: ClassTest, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch().apply {
+            delete(tests(orgId, c.id).document(t.id))
+            c.students.forEach { p ->
+                val email = p.email ?: return@forEach
+                set(mine(orgId, c.id, email), mapOf("marks" to mapOf(t.id to FieldValue.delete())) + stamp(actor), SetOptions.merge())
+            }
+        }.commit().await()
+        ActionResult.Done
+    }
+
+    /**
+     * Report cards released to the students (or taken back), approved by [approvedBy] when the class needs it: each
+     * student's [results] go to their own view, as worked out from everything the teachers recorded.
+     */
+    suspend fun releaseReports(orgId: String, c: SchoolClass, release: Boolean, results: List<StudentResult>, approvedBy: String, today: String,
+                               actor: Actor): ActionResult =
+        attempt(orgId, actor) {
+            db.batch().apply {
+                update(classes(orgId).document(c.id), mapOf("reportsReleased" to release, "reportsReleasedOn" to if (release) today else "",
+                    "reportsApprovedBy" to if (release) approvedBy else "") + stamp(actor))
+                c.students.forEach { p ->
+                    val email = p.email ?: return@forEach
+                    val r = results.firstOrNull { it.key == p.key }
+                    set(mine(orgId, c.id, email), mapOf("report" to (if (release && r != null) mapOf("parts" to r.parts, "total" to r.total,
+                        "grade" to r.grade, "attendance" to r.attendance, "on" to today) else FieldValue.delete())) + stamp(actor), SetOptions.merge())
+                }
+                set(history(orgId), historyEntry(actor, "member", if (release) "class.reports" else "class.reports_back", c.name))
+            }.commit().await()
+            ActionResult.Done
+        }
+
+    private fun stamp(actor: Actor) = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+
+    private suspend fun attempt(orgId: String, actor: Actor, write: suspend () -> ActionResult): ActionResult = try {
+        // Ask the server first, so that offline a change is refused now instead of queued silently.
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        write()
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    companion object {
+        /** Classes still running first, then the newest. */
+        val ORDER: Comparator<SchoolClass> = compareBy<SchoolClass> { it.finished }.thenByDescending { it.startsOn }.thenBy { it.name.lowercase() }
+
+        private fun person(p: ClassPerson) = mapOf("key" to p.key, "name" to p.name, "memberId" to p.memberId, "email" to p.email)
+        private fun readPerson(m: Map<*, *>) = (m["key"] as? String)?.let {
+            ClassPerson(it, m["name"] as? String ?: "", m["memberId"] as? String, m["email"] as? String)
+        }
+
+        fun write(c: SchoolClass): Map<String, Any?> = mapOf(
+            "name" to c.name.trim(), "about" to c.about.trim(), "startsOn" to c.startsOn, "endsOn" to c.endsOn, "schedule" to c.schedule.trim(),
+            "teachers" to c.teachers.map(::person), "students" to c.students.map(::person),
+            // Kept flat for the database rules and for finding one's own classes.
+            "teacherEmails" to c.teacherEmails, "studentEmails" to c.studentEmails,
+            "plan" to mapOf(
+                "parts" to c.plan.parts.map { mapOf("id" to it.id, "name" to it.name.trim(), "kind" to it.kind, "weight" to it.weight) },
+                "participationOutOf" to c.plan.participationOutOf,
+                "sitRules" to c.plan.sitRules.map { mapOf("part" to it.part, "minAttendance" to it.minAttendance) },
+                "grades" to c.plan.grades.map { mapOf("grade" to it.grade.trim(), "from" to it.from) }),
+            "finished" to c.finished, "studentsSeeAttendance" to c.studentsSeeAttendance, "viewersSeeAll" to c.viewersSeeAll,
+            "reportsNeedApproval" to c.reportsNeedApproval, "reportsReleased" to c.reportsReleased, "reportsReleasedOn" to c.reportsReleasedOn,
+            "reportsApprovedBy" to c.reportsApprovedBy
+        )
+
+        fun read(id: String, d: Map<String, Any?>): SchoolClass {
+            fun maps(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
+            fun int(v: Any?) = (v as? Number)?.toInt() ?: 0
+            val plan = d["plan"] as? Map<*, *>
+            return SchoolClass(
+                id = id,
+                name = d["name"] as? String ?: "",
+                about = d["about"] as? String ?: "",
+                startsOn = d["startsOn"] as? String ?: "",
+                endsOn = d["endsOn"] as? String ?: "",
+                schedule = d["schedule"] as? String ?: "",
+                teachers = maps(d["teachers"]).mapNotNull(::readPerson),
+                students = maps(d["students"]).mapNotNull(::readPerson),
+                plan = AssessmentPlan(
+                    parts = maps(plan?.get("parts")).mapNotNull { p ->
+                        (p["id"] as? String)?.let { AssessmentPart(it, p["name"] as? String ?: "",
+                            (p["kind"] as? String)?.takeIf { k -> k in AssessmentPart.KINDS } ?: AssessmentPart.MARKS, int(p["weight"])) }
+                    },
+                    participationOutOf = (plan?.get("participationOutOf") as? Number)?.toInt() ?: 10,
+                    sitRules = maps(plan?.get("sitRules")).mapNotNull { r -> (r["part"] as? String)?.let { SitRule(it, int(r["minAttendance"])) } },
+                    grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } }
+                        .ifEmpty { AssessmentPlan.DEFAULT_GRADES }),
+                finished = d["finished"] == true,
+                studentsSeeAttendance = d["studentsSeeAttendance"] != false,
+                viewersSeeAll = d["viewersSeeAll"] != false,
+                reportsNeedApproval = d["reportsNeedApproval"] == true,
+                reportsReleased = d["reportsReleased"] == true,
+                reportsReleasedOn = d["reportsReleasedOn"] as? String ?: "",
+                reportsApprovedBy = d["reportsApprovedBy"] as? String ?: ""
+            )
+        }
+
+        fun writeSession(s: ClassSession): Map<String, Any?> = mapOf("date" to s.date, "topic" to s.topic.trim(),
+            "present" to s.present.toList().sorted(), "participation" to s.participation)
+
+        fun readSession(id: String, d: Map<String, Any?>) = ClassSession(id, d["date"] as? String ?: "", d["topic"] as? String ?: "",
+            (d["present"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+            (d["participation"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is Number) k to v.toInt() else null }.toMap())
+
+        fun writeTest(t: ClassTest): Map<String, Any?> = mapOf("name" to t.name.trim(), "part" to t.part, "date" to t.date, "outOf" to t.outOf,
+            "marks" to t.marks, "allowed" to t.allowed, "released" to t.released, "releasedOn" to t.releasedOn)
+
+        fun readTest(id: String, d: Map<String, Any?>) = ClassTest(id, d["name"] as? String ?: "", d["part"] as? String ?: "",
+            d["date"] as? String ?: "", (d["outOf"] as? Number)?.toDouble() ?: 0.0,
+            (d["marks"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is Number) k to v.toDouble() else null }.toMap(),
+            (d["allowed"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
+            d["released"] == true, d["releasedOn"] as? String ?: "")
+
+        /** What a session puts in student [key]'s own view: their attendance (when shown) and their participation mark. */
+        fun mineOfSession(c: SchoolClass, s: ClassSession, key: String): Map<String, Any> = buildMap {
+            if (c.studentsSeeAttendance) put("attendance", mapOf(s.id to mapOf("date" to s.date, "present" to (key in s.present))))
+            put("participation", mapOf(s.id to (s.participation[key]?.takeIf { key in s.present } ?: FieldValue.delete())))
+        }
+
+        /** What a released test puts in student [key]'s own view: the test and their mark (none: not sat). */
+        fun mineOfTest(t: ClassTest, key: String): Map<String, Any?> = mapOf("name" to t.name, "part" to t.part, "date" to t.date,
+            "outOf" to t.outOf, "mark" to t.marks[key])
+
+        /** A student's own view read back as sessions and tests about [key] alone. */
+        fun readMine(d: Map<String, Any?>, key: String): MyClassRecord {
+            val attendance = (d["attendance"] as? Map<*, *>).orEmpty()
+            val participation = (d["participation"] as? Map<*, *>).orEmpty()
+            val sessions = attendance.entries.mapNotNull { (id, v) ->
+                val m = v as? Map<*, *> ?: return@mapNotNull null
+                val present = m["present"] == true
+                ClassSession(id as String, m["date"] as? String ?: "", present = if (present) setOf(key) else emptySet(),
+                    participation = (participation[id] as? Number)?.let { mapOf(key to it.toInt()) }.orEmpty())
+            }.sortedBy { it.date }
+            val tests = (d["marks"] as? Map<*, *>).orEmpty().entries.mapNotNull { (id, v) ->
+                val m = v as? Map<*, *> ?: return@mapNotNull null
+                ClassTest(id as String, m["name"] as? String ?: "", m["part"] as? String ?: "", m["date"] as? String ?: "",
+                    (m["outOf"] as? Number)?.toDouble() ?: 0.0, (m["mark"] as? Number)?.let { mapOf(key to it.toDouble()) }.orEmpty(),
+                    released = true)
+            }.sortedBy { it.date }
+            val report = (d["report"] as? Map<*, *>)?.let { r ->
+                StudentReport((r["parts"] as? Map<*, *>).orEmpty().entries.associate { (k, v) -> k as String to (v as? Number)?.toDouble() },
+                    (r["total"] as? Number)?.toDouble() ?: 0.0, r["grade"] as? String ?: "", (r["attendance"] as? Number)?.toInt(),
+                    r["on"] as? String ?: "")
+            }
+            return MyClassRecord(sessions, tests, report)
+        }
+    }
+}

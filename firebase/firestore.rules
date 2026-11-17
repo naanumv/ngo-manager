@@ -92,7 +92,7 @@ service cloud.firestore {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
       // Not chosen by the platform yet: only the first features (Feature.FROM_THE_START); newer ones wait to be given.
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes'])
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes'])
         || (features == null && area in ['people', 'activities', 'meetings', 'finance', 'reports'])
         || (features != null && area in features);
     }
@@ -1192,6 +1192,59 @@ service cloud.firestore {
             && request.resource.data.version == get(/databases/$(database)/documents/organizations/$(org)/policies/$(policy)).data.version
             && request.resource.data.at == request.time;
           allow delete: if can(org, 'policies.manage') || clearingTests(org);
+        }
+      }
+
+      // -- Classes (owner, 2026-11-17): set up by those who manage classes; each class is read by its teachers, its
+      //    students, and those who manage or view classes. Sessions and tests are kept by its teachers (and those who
+      //    manage classes); students never read them, only their own view (mine/{email}), written by the teachers
+      //    with each save. Those who only view classes see tests once released, unless the class lets them see all. --
+      match /classes/{cls} {
+        function classData() {
+          return get(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)).data;
+        }
+        function manages() {
+          return can(org, 'classes.manage');
+        }
+        function views() {
+          return can(org, 'classes.view');
+        }
+        function teaches() {
+          return member(org) && featureOn(org, 'classes.view') && myEmail() in classData().teacherEmails;
+        }
+        function validClass() {
+          let c = request.resource.data;
+          return c.name is string && c.name.size() > 0 && c.teacherEmails is list && c.studentEmails is list
+            && c.teacherEmails.size() <= 50 && c.studentEmails.size() <= 500 && c.plan is map && c.finished is bool && stamped();
+        }
+        allow read: if member(org) && featureOn(org, 'classes.view')
+          && (views() || myEmail() in resource.data.teacherEmails || myEmail() in resource.data.studentEmails);
+        allow create: if manages() && validClass();
+        // Those who manage classes change anything; a teacher only releases (or takes back) the report cards, and only
+        // when the class does not need them approved.
+        allow update: if (manages() && validClass())
+          || (teaches() && validClass() && resource.data.get('reportsNeedApproval', false) != true
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy', 'updatedBy', 'updatedAt']));
+        allow delete: if clearingTests(org);
+        match /sessions/{session} {
+          allow read: if teaches() || views();
+          allow create, update: if (teaches() || manages()) && request.resource.data.date is string
+            && request.resource.data.present is list && request.resource.data.participation is map && stamped();
+          allow delete: if teaches() || manages() || clearingTests(org);
+        }
+        match /tests/{test} {
+          allow read: if teaches() || manages() || (views() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true));
+          allow create, update: if (teaches() || manages()) && request.resource.data.name is string && request.resource.data.part is string
+            && request.resource.data.outOf is number && request.resource.data.marks is map && request.resource.data.released is bool
+            && stamped();
+          allow delete: if teaches() || manages() || clearingTests(org);
+        }
+        match /mine/{email} {
+          allow read: if (member(org) && featureOn(org, 'classes.view') && email == myEmail() && myEmail() in classData().studentEmails)
+            || teaches() || views();
+          allow create, update: if (teaches() || manages()) && stamped();
+          allow delete: if teaches() || manages() || clearingTests(org);
         }
       }
 
