@@ -1249,8 +1249,8 @@ service cloud.firestore {
         }
         function validClass() {
           let c = request.resource.data;
-          return c.name is string && c.name.size() > 0 && c.teacherEmails is list && c.studentEmails is list
-            && c.teacherEmails.size() <= 50 && c.studentEmails.size() <= 500 && c.plan is map && c.finished is bool && stamped();
+          return c.name is string && c.name.size() > 0 && c.teacherEmails is list && c.teacherEmails.size() <= 50
+            && !('studentEmails' in c) && !('students' in c) && c.plan is map && c.finished is bool && stamped();
         }
         // A student reads the class (not its list of students) through their own view of it.
         function learns() {
