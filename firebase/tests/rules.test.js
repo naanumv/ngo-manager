@@ -1456,9 +1456,10 @@ describe("notice board", () => {
       { name: "x.exe", type: "application/octet-stream", size: 4, pieces: 1, on: "2026-11-17", at: serverTimestamp() }));
     // A piece cannot be taken off alone, so a file is never left broken.
     await assertFails(deleteDoc(doc(as(member), `${path}/responses/${member.email}/files/f1/pieces/0`)));
-    const b = writeBatch(as(member));
-    b.set(doc(as(member), `${path}/responses/${member.email}`), { name: "M", record: [], values: {}, on: "2026-11-17", changedOn: "", at: serverTimestamp() });
-    b.set(doc(as(member), `${path}/count/total`), { n: 1 });
+    const mdb = as(member);
+    const b = writeBatch(mdb);
+    b.set(doc(mdb, `${path}/responses/${member.email}`), { name: "M", record: [], values: {}, on: "2026-11-17", changedOn: "", at: serverTimestamp() });
+    b.set(doc(mdb, `${path}/count/total`), { n: 1 });
     await assertSucceeds(b.commit());
     // Sent: no change, no new file, no file taken off.
     await assertFails(updateDoc(doc(as(member), `${path}/responses/${member.email}`), { values: { q1: "No" }, changedOn: "2026-11-18", at: serverTimestamp() }));
