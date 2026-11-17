@@ -496,7 +496,7 @@ private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onS
         }
         // How it was read, level by level, so a mistake shows before saving.
         StatusText(if (levels.isEmpty()) stringResource(R.string.policy_read_none)
-            else stringResource(R.string.policy_read_as, levels.mapIndexed { i, n -> stringResource(R.string.policy_read_level, i + 1, n) }.joinToString(", ")), isError = false)
+            else stringResource(R.string.policy_read_as, levels.mapIndexed { i, n -> stringResource(R.string.policy_read_level, i + 1, n) }.joinToString(", ")), isError = false, live = false)
         if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
         Button(onClick = { checked = true; if (problem == null) onSave(text.trim()) }, enabled = !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.policy_save_draft)) }

@@ -92,7 +92,6 @@ fun SignedInArea(
     var noticeStart by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
     // The scrolling test (Settings -> Accessibility), while the cause of heavy scrolling is found.
-    var scrollTest by rememberSaveable { mutableStateOf(false) }
     var features by rememberSaveable { mutableStateOf(false) }
     var featureNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
     var featureBusy by remember { mutableStateOf(false) }
@@ -216,8 +215,6 @@ fun SignedInArea(
     }
     if (asking) {
         mv.mns.ngo.ui.welcome.OrgRequestArea(person, onSignOut, requests)
-    } else if (scrollTest) {
-        mv.mns.ngo.ui.ScrollTestScreen(onBack = { scrollTest = false })
     } else if (features && current != null) {
         BackHandler(enabled = !featureBusy) { features = false }
         FeaturesScreen(current, current.askedFor + askedNow, featureBusy, featureNotice,
@@ -238,7 +235,7 @@ fun SignedInArea(
         ClearTestsScreen(current, actor, onBusy = { testsBusy = it }, onBack = { clearingTests = false })
     } else if (settings) {
         BackHandler { settings = false }
-        SettingsScreen(onBack = { settings = false }, onScrollTest = { scrollTest = true },
+        SettingsScreen(onBack = { settings = false },
             homeTools = current?.let { m -> toolsFor(m) {} })
     } else if (myDetails && current != null && mine != null) {
         MyDetailsArea(self, people, current, actor, mine, onBack = {

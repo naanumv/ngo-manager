@@ -57,7 +57,7 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
         if (!editable) Text(stringResource(R.string.class_plan_read_only), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         // The parts and their weights, said together so the total is heard as it changes.
         SectionTitle(stringResource(R.string.class_plan_parts))
-        StatusText(stringResource(R.string.class_plan_total, plan.totalWeight), isError = checked && plan.totalWeight != 100)
+        StatusText(stringResource(R.string.class_plan_total, plan.totalWeight), isError = checked && plan.totalWeight != 100, live = false)
         parts.forEachIndexed { i, part ->
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

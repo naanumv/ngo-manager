@@ -183,7 +183,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                             OutlinedButton(onClick = { students = students.filter { it.key != p.key } }, enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_outside_remove, p.name)) }
                         }
-                        StatusText(pluralStringResource(R.plurals.class_students_count, students.size, students.size), isError = false)
+                        StatusText(pluralStringResource(R.plurals.class_students_count, students.size, students.size), isError = false, live = false)
                     }
                 }
                 PART_CARE -> {

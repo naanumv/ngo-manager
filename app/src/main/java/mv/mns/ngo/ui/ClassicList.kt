@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -163,7 +164,9 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
 private data class Look(
     val text: Int, val dim: Int, val error: Int, val primary: Int, val onPrimary: Int, val outline: Int,
     val danger: Int, val onDanger: Int, val scale: Float, val change: String, val notChosen: String, val cancel: String,
-    val good: Int = text, val warn: Int = text
+    val good: Int = text, val warn: Int = text,
+    /** Rows of text sit on cards of this colour, grouped between headings (2026-11-17: a neater look). */
+    val card: Int = 0, val tonal: Int = 0, val onTonal: Int = primary, val line: Int = outline
 )
 
 @Composable
@@ -173,7 +176,10 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
         c.onBackground.toArgb(), c.onSurfaceVariant.toArgb(), c.error.toArgb(), c.primary.toArgb(), c.onPrimary.toArgb(),
         c.outline.toArgb(), c.error.toArgb(), c.onError.toArgb(), Display.textScale,
         stringResource(R.string.choice_change), stringResource(R.string.field_not_chosen), stringResource(R.string.cancel),
-        mv.mns.ngo.ui.theme.Tones.good().toArgb(), mv.mns.ngo.ui.theme.Tones.warn().toArgb()
+        mv.mns.ngo.ui.theme.Tones.good().toArgb(), mv.mns.ngo.ui.theme.Tones.warn().toArgb(),
+        // Cards lighter than the page in both themes.
+        (if (c.background.luminance() < 0.5f) c.surfaceContainerHigh else c.surfaceContainerLowest).toArgb(),
+        c.secondaryContainer.toArgb(), c.onSecondaryContainer.toArgb(), c.outlineVariant.toArgb()
     )
     val background = c.background.toArgb()
     val divider = c.outlineVariant.toArgb()
@@ -191,8 +197,9 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
         },
         update = { list ->
             list.setBackgroundColor(background)
+            // Rows are set apart by their cards, not by lines across the screen.
             list.divider = ColorDrawable(divider)
-            list.dividerHeight = 1
+            list.dividerHeight = 0
             (list.adapter as RowsAdapter).show(rows, look, list)
             // Focus back on the row the person came from, once per return.
             val target = focusId?.let { "$it|$focusTurn" }
@@ -202,8 +209,11 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
                     list.tag = target
                     list.setSelection(position)
                     list.post {
-                        list.getChildAt(position - list.firstVisiblePosition)
-                            ?.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+                        val row = list.getChildAt(position - list.firstVisiblePosition)
+                        // A button row is a holder (only spacing, hidden from screen readers) around its button: the
+                        // button takes the focus (independent review, 2026-11-17: focus did not come back to buttons).
+                        val target = if (row is FrameLayout && row.childCount > 0) row.getChildAt(0) else row
+                        target?.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
                     }
                 }
             } else if (focusId == null) list.tag = null
@@ -284,7 +294,8 @@ private class RowsAdapter : BaseAdapter() {
                 same(this, row.text, look)
                 setTextColor(look.primary)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f * look.scale)
-                pad(this, top = 16, bottom = 6)
+                pad(this, top = 22, bottom = 8)
+                background = null
             }
             is ClassicRow.Line -> (convertView as? TextView ?: textView(context)).apply {
                 same(this, row.text, look)
@@ -292,15 +303,18 @@ private class RowsAdapter : BaseAdapter() {
                     row.error -> look.error
                     row.tone == ClassicRow.GOOD -> look.good
                     row.tone == ClassicRow.WARN -> look.warn
-                    else -> look.dim
+                    // Body text in full colour (2026-11-17 review: grey made notices and policies look unimportant).
+                    else -> look.text
                 })
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 ViewCompat.setAccessibilityLiveRegion(this,
                     if (row.live) ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE else ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE)
-                pad(this, top = 10, bottom = 10)
+                card(this, position, look, clickable = false, top = 12, bottom = 12)
             }
             is ClassicRow.Item -> (convertView as? TextView ?: textView(context)).apply {
                 same(this, look, SpannableStringBuilder(row.line).apply {
+                    // The entry's name a little stronger than its detail.
+                    setSpan(android.text.style.TypefaceSpan("sans-serif-medium"), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     if (!row.detail.isNullOrBlank()) {
                         append("\n")
                         val start = length
@@ -314,18 +328,22 @@ private class RowsAdapter : BaseAdapter() {
                 setTextColor(look.text)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 minHeight = dp(this, 56)
-                pad(this, top = 10, bottom = 10)
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 if (row.onClick != null) {
                     val id = row.id
                     setOnClickListener { current<ClassicRow.Item>(id)?.onClick?.invoke() }
                     ViewCompat.replaceAccessibilityAction(this, androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                         row.clickLabel, null)
-                    setBackgroundResource(rippleBackground(context))
+                    // An arrow for those who see that it opens (a picture only; screen readers say the click label).
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_row_open, 0)
+                    compoundDrawableTintList = android.content.res.ColorStateList.valueOf(look.dim)
+                    compoundDrawablePadding = dp(this, 8)
                 } else {
                     setOnClickListener(null)
                     isClickable = false
-                    background = null
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
                 }
+                card(this, position, look, clickable = row.onClick != null, top = 12, bottom = 12)
             }
             is ClassicRow.Action -> if (row.dropDown) dropDown(convertView, context, look, row.text).apply {
                 isEnabled = row.enabled
@@ -341,6 +359,10 @@ private class RowsAdapter : BaseAdapter() {
             } }
             is ClassicRow.Toggle -> (convertView as? android.widget.CheckBox ?: android.widget.CheckBox(context).apply {
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                // The box is drawn at the row's edge: moved inside its card.
+                androidx.core.widget.CompoundButtonCompat.getButtonDrawable(this)?.let { box ->
+                    buttonDrawable = android.graphics.drawable.InsetDrawable(box, (24 * resources.displayMetrics.density).toInt(), 0, 0, 0)
+                }
             }).apply {
                 // Cleared first: setting the state of a reused row must not call the previous row's action.
                 setOnCheckedChangeListener(null)
@@ -360,8 +382,7 @@ private class RowsAdapter : BaseAdapter() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 buttonTintList = android.content.res.ColorStateList.valueOf(look.primary)
                 minHeight = dp(this, 56)
-                val d = resources.displayMetrics.density
-                setPadding((12 * d).toInt(), (10 * d).toInt(), (20 * d).toInt(), (10 * d).toInt())
+                card(this, position, look, clickable = false, top = 10, bottom = 10, start = 8)
                 val id = row.id
                 setOnCheckedChangeListener { _, on -> current<ClassicRow.Toggle>(id)?.onChange(on) }
             }
@@ -462,7 +483,8 @@ private class RowsAdapter : BaseAdapter() {
         val (fill, stroke, text) = when (style) {
             ClassicRow.FILLED -> Triple(look.primary, look.primary, look.onPrimary)
             ClassicRow.DANGER -> Triple(look.danger, look.danger, look.onDanger)
-            else -> Triple(android.graphics.Color.TRANSPARENT, look.outline, look.primary)
+            // Other actions are quiet (tonal), so the one main action of a page stands out (2026-11-17 review).
+            else -> Triple(look.tonal, look.tonal, look.onTonal)
         }
         button.background = GradientDrawable().apply {
             cornerRadius = 26 * d
@@ -488,14 +510,47 @@ private class RowsAdapter : BaseAdapter() {
 
     private fun pad(view: TextView, top: Int, bottom: Int) {
         val d = view.resources.displayMetrics.density
-        view.setPadding((20 * d).toInt(), (top * d).toInt(), (20 * d).toInt(), (bottom * d).toInt())
+        view.setPadding((28 * d).toInt(), (top * d).toInt(), (28 * d).toInt(), (bottom * d).toInt())
+    }
+
+    /** Rows of text, grouped on a card between headings and buttons. */
+    private fun isCard(row: ClassicRow) = row is ClassicRow.Line || row is ClassicRow.Item || row is ClassicRow.Toggle
+
+    /**
+     * Draws [view] as part of a rounded card (2026-11-17 review: the screens looked like a long settings list): rounded
+     * at the top of a group and at its bottom, a thin line between rows of one card, and a ripple when [clickable].
+     * Only a background and padding: nothing new is read or focused.
+     */
+    private fun card(view: View, position: Int, look: Look, clickable: Boolean, top: Int, bottom: Int, start: Int = 28) {
+        val d = view.resources.displayMetrics.density
+        val first = position == 0 || !isCard(rows[position - 1])
+        val last = position == rows.lastIndex || !isCard(rows[position + 1])
+        val side = (12 * d).toInt()
+        val gapTop = if (first) (6 * d).toInt() else 0
+        val gapBottom = if (last) (6 * d).toInt() else 0
+        val r = 18 * d
+        fun shape(color: Int) = GradientDrawable().apply {
+            cornerRadii = floatArrayOf(if (first) r else 0f, if (first) r else 0f, if (first) r else 0f, if (first) r else 0f,
+                if (last) r else 0f, if (last) r else 0f, if (last) r else 0f, if (last) r else 0f)
+            setColor(color)
+        }
+        val layers = mutableListOf<android.graphics.drawable.Drawable>(shape(look.card))
+        val drawn = android.graphics.drawable.LayerDrawable(layers.toTypedArray().let { base ->
+            if (last) base else base + GradientDrawable().apply { setColor(look.line) }
+        })
+        if (!last) {
+            drawn.setLayerGravity(1, Gravity.BOTTOM)
+            drawn.setLayerHeight(1, 1)
+            drawn.setLayerInsetStart(1, (16 * d).toInt())
+            drawn.setLayerInsetEnd(1, (16 * d).toInt())
+        }
+        val inset = android.graphics.drawable.InsetDrawable(drawn, side, gapTop, side, gapBottom)
+        view.background = if (clickable) android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(look.primary and 0x00FFFFFF or 0x22000000), inset,
+            android.graphics.drawable.InsetDrawable(shape(android.graphics.Color.WHITE), side, gapTop, side, gapBottom)) else inset
+        view.setPaddingRelative((start * d).toInt(), (top * d).toInt() + gapTop, (28 * d).toInt(), (bottom * d).toInt() + gapBottom)
     }
 
     private fun dp(view: View, value: Int) = (value * view.resources.displayMetrics.density).toInt()
 
-    private fun rippleBackground(context: Context): Int {
-        val value = TypedValue()
-        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
-        return value.resourceId
-    }
 }

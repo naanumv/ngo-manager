@@ -144,12 +144,25 @@ class Auth(
         AuthResult.Done
     }
 
-    suspend fun signOut(activity: Activity) {
+    /**
+     * Signs out. [clearPhone]: the database's copy kept on this phone (member records, finance, files) is wiped too and
+     * the app starts afresh (independent review, 2026-11-17: on a shared phone the next person must find nothing).
+     */
+    suspend fun signOut(activity: Activity, clearPhone: Boolean = true) {
         // This phone stops getting the person's notifications (done while still signed in).
         mv.mns.ngo.data.Push.forget()
         auth.signOut()
         // Also forgets the Google account choice, so the next sign-in asks which account to use.
         runCatching { CredentialManager.create(activity).clearCredentialState(ClearCredentialStateRequest()) }
+        if (clearPhone) {
+            runCatching {
+                val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                db.terminate().await()
+                db.clearPersistence().await()
+            }
+            // Everything that held the closed database starts again with a new one.
+            activity.recreate()
+        }
     }
 
     private inline fun attempt(block: () -> AuthResult): AuthResult = try {

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
@@ -83,12 +84,12 @@ fun GroupsArea(
     var holders by remember { mutableStateOf(OfficeHolders()) }
     // The group open (or [NEW]), and what of it is shown: its page, or [INSIDE_MEETINGS],
     // [INSIDE_PEOPLE] or [INSIDE_CHANGE] (the set-up form).
-    var open by remember { mutableStateOf(start?.first) }
-    var inside by remember { mutableStateOf(if (start != null) INSIDE_MEETINGS else null) }
-    var startMeeting by remember { mutableStateOf(start?.second) }
+    var open by rememberSaveable { mutableStateOf(start?.first) }
+    var inside by rememberSaveable { mutableStateOf(if (start != null) INSIDE_MEETINGS else null) }
+    var startMeeting by rememberSaveable { mutableStateOf(start?.second) }
     // Coming back, focus returns to what was used: a group on the list, or a button of the group's page.
-    var returnTo by remember { mutableStateOf<String?>(null) }
-    var groupFocus by remember { mutableStateOf<String?>(null) }
+    var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
+    var groupFocus by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     val scope = rememberCoroutineScope()

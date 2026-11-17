@@ -305,13 +305,16 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             }
         }
         add(ClassicRow.Action("share", stringResource(R.string.notice_share)) { share(context, n) })
+        val table = if (asking != null) everyone?.let { responsesTable(it, asking, memberForm) } else null
+        val sheetName = stringResource(R.string.notice_export_sheet)
+        val fileName = stringResource(R.string.notice_export_file, n.title.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-"))
+        val export = { table?.let { exportNotice = mv.mns.ngo.ui.ShareFile.table(context, it, sheetName, fileName) } }
         if (asking != null) {
-            val table = everyone?.let { responsesTable(it, asking, memberForm) }
             exportNotice?.let { add(ClassicRow.Line("export-notice", it.spoken(), it.isError, live = true)) }
             addAll(responseRows(n, asking, count, mine, mineLoaded, today, everyone, canPost, showAll, onShowAll = { showAll = !showAll },
                 onRespond = onRespond,
                 onOpenResponse = { responseOpen = it.email; backFrom = null }, canRespond = n.group == null || via != null,
-                onExport = { table?.let { exportNotice = mv.mns.ngo.ui.ShareFile.table(context, it, "Responses", n.title.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-") + " responses.xlsx") } }))
+                onExport = { export() }))
         }
         if (canPost) {
             val r = reads
@@ -324,8 +327,13 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             add(ClassicRow.Action("change", stringResource(R.string.notice_change), enabled = !busy, onClick = onChange))
             if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.notice_remove), enabled = !busy) { confirming = true })
             else {
-                add(ClassicRow.Line("remove-ask", stringResource(R.string.notice_remove_ask), live = true))
-                add(ClassicRow.Action("remove-yes", stringResource(R.string.notice_remove_yes), enabled = !busy) { confirming = false; onRemove() })
+                // What goes with it, said plainly (independent review, 2026-11-17): responses and their files too,
+                // with a chance to keep the responses first.
+                val responses = everyone?.size ?: count ?: 0
+                add(ClassicRow.Line("remove-ask", if (asking != null && responses > 0)
+                    pluralStringResource(R.plurals.notice_remove_ask_responses, responses, responses) else stringResource(R.string.notice_remove_ask), live = true))
+                if (asking != null && responses > 0 && table != null) add(ClassicRow.Action("remove-export", stringResource(R.string.notice_remove_export_first)) { export() })
+                add(ClassicRow.Action("remove-yes", stringResource(R.string.notice_remove_yes), ClassicRow.DANGER, enabled = !busy) { confirming = false; onRemove() })
                 add(ClassicRow.Action("remove-no", stringResource(R.string.notice_remove_no)) { confirming = false })
             }
         }

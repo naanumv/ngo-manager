@@ -1,6 +1,26 @@
 package mv.mns.ngo.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.AccountBox
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -237,7 +257,8 @@ fun OrganisationHomeScreen(
                     title = stringResource(tool.title),
                     detail = stringResource(tool.detail),
                     focusHere = focusTool == tool.id,
-                    onClick = tool.onOpen
+                    onClick = tool.onOpen,
+                    icon = toolIcon(tool.id)
                 )
             }
         }
@@ -305,13 +326,34 @@ class HomeWaiting(val id: String, val title: String, val detail: String, val onO
 /** Something on Home that opens where it is (a meeting coming up, one held lately). */
 class HomeLink(val id: String, val title: String, val detail: String, val onOpen: () -> Unit)
 
-/** A way into a tool: one button with a title and what it is for. */
+/**
+ * A tool's picture on Home (2026-11-17 review: text-only cards looked plain). Decoration only: the tool's name says
+ * what it is, so screen readers skip the picture.
+ */
+private fun toolIcon(id: String): ImageVector? = when (id) {
+    "notices" -> Icons.Outlined.Notifications
+    "members" -> Icons.Outlined.Person
+    "activities" -> Icons.Outlined.DateRange
+    "finance" -> Icons.Outlined.ShoppingCart
+    "reports" -> Icons.AutoMirrored.Outlined.List
+    "classes" -> Icons.Outlined.Star
+    "policies" -> Icons.Outlined.Info
+    "groups" -> Icons.Outlined.AccountBox
+    "notes" -> Icons.Outlined.Edit
+    "access" -> Icons.Outlined.Lock
+    "history" -> Icons.Outlined.Refresh
+    else -> null
+}
+
+/** A way into a tool: one button with a title and what it is for, and (for a tool) its picture. */
 @Composable
-private fun AdminEntry(title: String, detail: String, focusHere: Boolean, onClick: () -> Unit) {
+private fun AdminEntry(title: String, detail: String, focusHere: Boolean, onClick: () -> Unit,
+                       icon: ImageVector? = null) {
     val focus = remember { FocusRequester() }
     Section {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
@@ -319,8 +361,16 @@ private fun AdminEntry(title: String, detail: String, focusHere: Boolean, onClic
                 .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button, onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (icon != null) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
     LaunchedEffect(focusHere) { if (focusHere) runCatching { focus.requestFocus() } }
@@ -480,7 +530,7 @@ internal fun PageHeading(text: String) {
  * and Language. Each change applies at once.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null, homeTools: List<HomeTool>? = null) {
+fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var inside by rememberSaveable { mutableStateOf<String?>(null) }
     when (inside) {
@@ -514,11 +564,6 @@ fun SettingsScreen(onBack: () -> Unit, onScrollTest: (() -> Unit)? = null, homeT
             SectionTitle(stringResource(R.string.settings_home))
             OutlinedButton(onClick = { inside = INSIDE_HOME }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.home_arrange))
-            }
-        }
-        if (onScrollTest != null) {
-            OutlinedButton(onClick = onScrollTest, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.scroll_test_heading))
             }
         }
         SectionTitle(stringResource(R.string.settings_notifications))

@@ -1922,14 +1922,6 @@
         <item quantity="one">ނިމުނީ، %d ކޮލަމް</item>
         <item quantity="other">ނިމުނީ، %d ކޮލަމް</item>
     </plurals>
-    <string name="scroll_test_heading">Scrolling test</string>
-    <string name="scroll_test_way">How the list is built</string>
-    <string name="scroll_test_now">1. As our screens are now</string>
-    <string name="scroll_test_plain">2. Plain lines, nothing extra</string>
-    <string name="scroll_test_lazy">3. Only rows near the screen (History)</string>
-    <string name="scroll_test_classic">4. Android\'s classic list</string>
-    <string name="scroll_test_result">Finger swipes: %1$d. Last swipe: finger %2$d, app measured %3$d, moved %4$d rows. Screen reader scrolls: %5$d, last moved %6$d rows.</string>
-    <string name="scroll_test_reset">Start counting again</string>
     <string name="filter_show_whose">މެމްބަރުން ދައްކާނީ</string>
     <string name="filter_by_answer">އެ ބޭފުޅުންގެ ޖަވާބުން</string>
     <string name="filter_has_answer">ޖަވާބެއް ހުރި</string>

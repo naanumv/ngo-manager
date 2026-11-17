@@ -282,7 +282,8 @@ fun ChoicePage(
             StatusText(
                 if (shown.isEmpty()) stringResource(R.string.choice_no_match) else stringResource(R.string.members_found, shown.size),
                 isError = false,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                modifier = Modifier.padding(horizontal = 4.dp),
+                live = false
             )
         }
         val all = (if (noneLabel != null && query.isBlank()) listOf("" to noneLabel) else emptyList()) + shown

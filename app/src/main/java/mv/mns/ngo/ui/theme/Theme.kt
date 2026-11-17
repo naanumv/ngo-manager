@@ -29,6 +29,10 @@ private val Light = lightColorScheme(
     onSurface = Color(0xFF1A1C22),
     onSurfaceVariant = Color(0xFF454856),
     surfaceContainerHighest = Color(0xFFFFFFFF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    // Quiet buttons (all but a page's main action) and their words.
+    secondaryContainer = Color(0xFFDCE1FF),
+    onSecondaryContainer = Color(0xFF0B1A4F),
     outlineVariant = Color(0xFFD5D8E5)
 )
 
@@ -45,6 +49,10 @@ private val Dark = darkColorScheme(
     onSurface = Color(0xFFE3E5EE),
     onSurfaceVariant = Color(0xFFC4C6D4),
     surfaceContainerHighest = Color(0xFF1E2230),
+    // Cards a step lighter than the page.
+    surfaceContainerHigh = Color(0xFF1C202B),
+    secondaryContainer = Color(0xFF2A3F8F),
+    onSecondaryContainer = Color(0xFFDCE1FF),
     outlineVariant = Color(0xFF353A4A)
 )
 
@@ -60,6 +68,8 @@ private val LightHighContrast = Light.copy(
     surfaceContainerHighest = Color(0xFFFFFFFF),
     outline = Color(0xFF000000),
     outlineVariant = Color(0xFF3A3D48),
+    secondaryContainer = Color(0xFFE2E5F0),
+    onSecondaryContainer = Color(0xFF000000),
     error = Color(0xFF8C0009)
 )
 
@@ -73,7 +83,25 @@ private val DarkHighContrast = Dark.copy(
     surfaceContainerHighest = Color(0xFF000000),
     outline = Color(0xFFFFFFFF),
     outlineVariant = Color(0xFFC8CBD8),
+    surfaceContainerHigh = Color(0xFF000000),
+    secondaryContainer = Color(0xFF262A38),
+    onSecondaryContainer = Color(0xFFFFFFFF),
     error = Color(0xFFFFB4AB)
+)
+
+// Headings a little stronger, and gently rounded shapes (2026-11-17: a neater, more modern look).
+private val Type = androidx.compose.material3.Typography().let { t ->
+    t.copy(
+        headlineMedium = t.headlineMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+        headlineSmall = t.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+        titleLarge = t.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+        titleMedium = t.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    )
+}
+private val Rounded = androidx.compose.material3.Shapes(
+    small = androidx.compose.foundation.shape.RoundedCornerShape(androidx.compose.ui.unit.Dp(12f)),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(androidx.compose.ui.unit.Dp(16f)),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(androidx.compose.ui.unit.Dp(24f))
 )
 
 /**
@@ -94,7 +122,7 @@ fun NgoTheme(dark: Boolean = when (Display.theme) {
     }
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * Display.textScale)) {
-        MaterialTheme(colorScheme = colors, content = content)
+        MaterialTheme(colorScheme = colors, typography = Type, shapes = Rounded, content = content)
     }
 }
 

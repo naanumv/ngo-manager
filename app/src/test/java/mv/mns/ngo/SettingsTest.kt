@@ -14,7 +14,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import androidx.compose.ui.test.onNodeWithText
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -43,15 +42,5 @@ class SettingsTest {
         assertEquals(1.3f, Display.textScale)
         assertEquals(true, Display.highContrast)
         compose.onNode(hasText("Close the settings") and hasClickAction()).assertExists()
-    }
-
-    @Test
-    fun theScrollingTestOffersFourListsAndCounts() {
-        compose.setContent { NgoTheme { mv.mns.ngo.ui.ScrollTestScreen(onBack = {}) } }
-        assertEquals(listOf("1. As our screens are now", "2. Plain lines, nothing extra", "3. Only rows near the screen (History)",
-            "4. Android's classic list"), compose.chooseFromDropDown("How the list is built", "4. Android's classic list"))
-        compose.onNodeWithText("Finger swipes: 0", substring = true).assertExists()
-        compose.chooseFromDropDown("How the list is built", "1. As our screens are now")
-        compose.onNodeWithText("Finger swipes: 0", substring = true).assertExists()
     }
 }

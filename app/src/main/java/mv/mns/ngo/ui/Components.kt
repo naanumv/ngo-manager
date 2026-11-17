@@ -109,12 +109,14 @@ fun Notice.spoken(): String = stringResource(text, *args.toTypedArray())
 
 /** A status line TalkBack reads automatically when it appears or changes. */
 @Composable
-fun StatusText(text: String, isError: Boolean, modifier: Modifier = Modifier) {
+fun StatusText(text: String, isError: Boolean, modifier: Modifier = Modifier,
+               /** False for words that change while someone types, which would talk over their typing (2026-11-17 review). */
+               live: Boolean = true) {
     Text(
         text,
         style = MaterialTheme.typography.bodyLarge,
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        modifier = if (live) modifier.semantics { liveRegion = LiveRegionMode.Polite } else modifier
     )
 }
 
