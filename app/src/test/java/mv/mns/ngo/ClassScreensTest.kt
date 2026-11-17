@@ -39,13 +39,18 @@ class ClassScreensTest {
     private fun save() = compose.onNode(hasText("Save how it is assessed") and hasClickAction()).performScrollTo().performClick()
 
     @Test
-    fun aPlanThatDoesNotAddUpTo100IsRefused_andOneThatDoesIsSaved() {
+    fun aPlanThatDoesNotAddUpTo100IsRefused() {
         var saved: AssessmentPlan? = null
         compose.setContent { NgoTheme { PlanPage(c.copy(plan = plan.copy(parts = listOf(final))), editable = true, busy = false, notice = null,
             onSave = { saved = it }, onBack = {}) } }
         save()
         assertNull(saved)
         compose.onNodeWithText("The parts must add up to 100 points.").assertExists()
+    }
+
+    @Test
+    fun aPlanThatAddsUpIsSavedWithItsRules() {
+        var saved: AssessmentPlan? = null
         compose.setContent { NgoTheme { PlanPage(c, editable = true, busy = false, notice = null, onSave = { saved = it }, onBack = {}) } }
         save()
         assertEquals(listOf(SitRule("final", 75)), saved?.sitRules)
