@@ -242,6 +242,19 @@ Branding is kept as organisation data, so both use the same code.
        shown, participation, released marks and the released report card); ui/classes. Not yet: prizes from the
        class's budget, classes in Activities and the annual report, certificates; the education committee's own
        rules reach classes through group rules for now.
+       BUILT (build 180, owner 2026-11-17: "nothing hard-coded or forced"): a class may be run by a committee (its
+       people and monitors see it; "anyone in the committee looks after it" lets them keep it), looked after by chosen
+       people, watched by chosen people or positions; the teachers' attendance, when kept, marked by anyone chosen;
+       conditions to sit a part's tests on any component (or none); the path to the exam (sessions still to attend,
+       ClassResults.sessionsToReach); each student's lesson of the day (ClassSession.notes) with the last one shown;
+       a new class starts from the usual parts, nothing, or another class's plan. Screens: set-up as parts; sessions
+       and tests as lists with a page per student and Next student. Privacy (independent review, 2026-11-17): the
+       students are at classes/{c}/roster/current, not in the class's record; a student finds classes through
+       collectionGroup("mine") where email (index in firestore.indexes.json) and reads the class via its own view.
+       Still to build: notices to members matching conditions; the academic calendar and timetable (one for the
+       whole organisation, kept by those who manage classes, until the owner says otherwise); a classes section
+       in the annual report (no class entries in Activities: owner, 2026-11-17).
+    Independent review (2026-11-17): findings shared with the owner before changing anything else.
     Links (2026-11-17): a link that opens a notice or result in the app needs a web address the phone trusts
        (Android App Links), which comes with Firebase Hosting; built with the public notice page, not before.
     d. Links: a shared notice or result opens in the app. A public web page (for people without the app) only for
