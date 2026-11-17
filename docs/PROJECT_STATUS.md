@@ -220,9 +220,11 @@ Branding is kept as organisation data, so both use the same code.
        Copies in each group reached, written with the notice; reads and responses go through a group of one's own
        ("via"). The board shows the organisation's and one's groups' notices with where each is from, and a choice
        to show one place. Not built: "members of a kind" (from the member record) as an audience.
-    b. Group rules and procedures: policies belonging to a group (laws by parliament, regulations by a ministry,
-       procedures by an office: the owner's picture), with the same choice of who sees them, and a Rules button in
-       the group.
+    b. Group rules and procedures (BUILT, build 178): kept at groups/{g}/rules by the group's chairs or chosen
+       positions ("Notices and rules" part of the group set-up), with drafts, versions and confirmations as for
+       policies; once published, copied to each group it reaches and, when "everyone" is ticked, among the
+       organisation's policies (those who manage policies cannot change such a copy). Readers outside the group
+       see the version in force (not earlier versions); confirmations go through a group of theirs ("via").
     c. Classes, its own module (the design of 2026-10-21 already had it; a class is NOT a committee: teachers and
        students by those names). A class: teachers, students (members or from outside), schedule and sessions;
        attendance per session; participation marks per session (a mark out of what the plan sets); the
@@ -234,6 +236,14 @@ Branding is kept as organisation data, so both use the same code.
        class results; prizes paid from the class's budget; shown in Activities and the annual report. Who sees:
        teachers their classes, the education committee all (or only what is released, a setting), students their
        own (attendance always, unless turned off; marks once released). Students use the app; no public web page.
+       BUILT (build 179): feature "classes" (off until the platform gives it), permissions classes.manage and
+       classes.view; data/Classes.kt (plan, results, standing, warnings), data/ClassesSource.kt (classes/{c} with
+       sessions, tests, and mine/{email}: each student's own view, written with every save, holding attendance when
+       shown, participation, released marks and the released report card); ui/classes. Not yet: prizes from the
+       class's budget, classes in Activities and the annual report, certificates; the education committee's own
+       rules reach classes through group rules for now.
+    Links (2026-11-17): a link that opens a notice or result in the app needs a web address the phone trusts
+       (Android App Links), which comes with Firebase Hosting; built with the public notice page, not before.
     d. Links: a shared notice or result opens in the app. A public web page (for people without the app) only for
        notices posted for the public, with Firebase Hosting (owner chose Firebase, 2026-11-17; Blaze plan with a
        budget alert, set up step by step with him when built).
