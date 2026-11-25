@@ -1783,6 +1783,10 @@ Branding is kept as organisation data, so both use the same code.
        correcting a contact's name offers "Also use this name on their N payments" (on by default; not rejected or
        cancelled ones). Only the name changes, so amounts and approvals stay and nothing waits again; the database
        allows an entry's name to change alone only to its contact's name (correctingName). One history line.
+     PLANNED (owner, 2026-11-25): a place for money spent, the professional way (a "location" tag apart from budgets
+       and labels, as accounting systems keep it): an awareness trip to three cities shows what was spent in each, and
+       the entries list and reports filter by place. Labels must not be used for places (owner: only official,
+       professional ways in the books). Also: the entries list filters by label.
      PLANNED, next build (owner, 2026-11-15, agreed as an improvement): notifications sent sturdily. Now the phone
        that saved something tells the helper (Push.tell) in the app's own background; the helper on Render may sleep
        and take about 45 seconds to wake, and if the app is closed or the phone locked meanwhile, the message can be
