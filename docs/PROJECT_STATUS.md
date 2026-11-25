@@ -1783,6 +1783,10 @@ Branding is kept as organisation data, so both use the same code.
        correcting a contact's name offers "Also use this name on their N payments" (on by default; not rejected or
        cancelled ones). Only the name changes, so amounts and approvals stay and nothing waits again; the database
        allows an entry's name to change alone only to its contact's name (correctingName). One history line.
+     PLANNED (owner, 2026-11-25, asked whether an event report shows everything): the event report today has dates,
+       money raised by giver, spent by kind, surplus or shortfall, and each line planned / spent / left or over (unused
+       lines show 0 spent). Missing: the amount passed and what is left of it; a "Not on a line" row with its total;
+       and, for checking, the payments under each line and under "Not on a line" (date, who, amount, remark).
      PLANNED (owner, 2026-11-25): a place for money spent, the professional way (a "location" tag apart from budgets
        and labels, as accounting systems keep it): an awareness trip to three cities shows what was spent in each, and
        the entries list and reports filter by place. Labels must not be used for places (owner: only official,
