@@ -1783,6 +1783,22 @@ Branding is kept as organisation data, so both use the same code.
        correcting a contact's name offers "Also use this name on their N payments" (on by default; not rejected or
        cancelled ones). Only the name changes, so amounts and approvals stay and nothing waits again; the database
        allows an entry's name to change alone only to its contact's name (correctingName). One history line.
+     TO FIX (owner, 2026-11-26, saw "2027" in Budgets and thought it a budget): the "Plan 2027: N activities held
+       every year" button reads like a 2027 budget. Say what it is ("Ideas for 2027's plan: N events held every
+       year", with one line of help), show it only to those who manage budgets (today anyone who sees budgets gets
+       it), and perhaps only in the last months of the year, when plans are made.
+     IDEAS TO DECIDE (owner, 2026-11-26: good, as settings each organisation turns on or off; he will comment on
+       each later; build nothing before):
+       - What members see of the finance (organisation setting): nothing (default); published reports only (the
+         board approves an event report or the yearly accounts, then "Publish to members", read or heard in the
+         app); or a live summary (raised and spent by programme, each approved budget planned against spent, totals
+         only, donors named only with their consent). Payments stay with the board and finance team.
+       - For ordinary members: My membership (number, joined, category, digital card, fees paid with receipts);
+         events (sign up, who is going, reminders, check-in from one's phone); ask the organisation (help, a
+         reference letter, a document; routed to the right person, followed by the member); volunteer (offer help,
+         choose a role, hours recorded); have your say (surveys, suggestions answered and shown back); the general
+         meeting in the app (agenda, report read aloud, voting for those who cannot attend); a library
+         (constitution, past reports, recordings); a Today page said in one spoken summary.
      PLANNED (owner, 2026-11-25, asked whether an event report shows everything): the event report today has dates,
        money raised by giver, spent by kind, surplus or shortfall, and each line planned / spent / left or over (unused
        lines show 0 spent). Missing: the amount passed and what is left of it; a "Not on a line" row with its total;
