@@ -1803,6 +1803,22 @@ Branding is kept as organisation data, so both use the same code.
        - Statistics from any question the organisation built, as counts only, never names.
        - Moving in: existing finance contacts, activity guests and outside students become people, the app asking
          to confirm likely duplicates.
+       - Telling people apart (owner, 2026-11-27): a person is known by a permanent id, never by the name. Each
+         organisation chooses the details that tell people apart (for example phone, place, year of birth, an id
+         number); they are said wherever a person is chosen: "Aminath Ali, Hithadhoo, member 147, volunteer". The
+         People list filters by role; Members stays as the membership view (numbers, categories, positions) of the
+         same people. Choosing a person anywhere uses one shared picker; a typed name never silently makes a person.
+       - Every module stores the person's id, so any later app (Telegram bot or mini app, Windows, iOS, web) works
+         on the same people through the same rules.
+     AGREED DIRECTION (owner, 2026-11-27, example: white canes given to anyone who asks by phone): REQUESTS, built on
+       the people register. Each organisation makes its own request types (a white cane, legal help, saplings, a
+       waste pick-up...), each with its own questions, who handles it, and its steps (for example received,
+       approved, given or done, declined). Whoever answers the phone records it: choose or add the person (they
+       join the register with the organisation's role for people it serves), answer the type's questions, save.
+       Managers see waiting, in progress, done and overdue, assign and note; the handler is told. Members can ask
+       in the app too (replaces the "Ask the organisation" idea); later a public form or the Telegram bot. A type
+       can give out stock: with the planned module for things the organisation owns and gives (owner's earlier
+       idea), giving one lowers the stock. Counts: requests by type, place and month, never names.
        Order: part 1 register, roles, own questions, sensitive questions with agreement, volunteers, activity
        guests and helpers linked; part 2 finance contacts and outside students moved in, person page, merging;
        part 3 statistics.
