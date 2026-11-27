@@ -1783,6 +1783,29 @@ Branding is kept as organisation data, so both use the same code.
        correcting a contact's name offers "Also use this name on their N payments" (on by default; not rejected or
        cancelled ones). Only the name changes, so amounts and approvals stay and nothing waits again; the database
        allows an entry's name to change alone only to its contact's name (correctingName). One history line.
+     AGREED DESIGN, to build after the waiting work passes (owner, 2026-11-27): ONE PEOPLE REGISTER.
+       Why: today a person is in up to four unconnected places (members; finance contacts, linked to a member or a
+       bare name; activity guests and outside class students, typed names only), and there is nowhere for
+       volunteers or for people the organisation meets and serves who are not members.
+       - One record per person for everyone the organisation deals with; roles on it, each organisation choosing
+         and naming its own (for example Member, Volunteer, Someone we serve, Contact, Guest). Partner bodies
+         (councils, companies) are organisations, not people.
+       - Nothing about any disability or cause is built in (owner: a universal system for any NGO and any
+         service). Each organisation builds its own questions per role, with the member form builder (text,
+         choices, conditional questions, documents). A question can be marked sensitive: it then needs the
+         person's agreement, kept with its date, and only those given a separate permission see it; who that is
+         is the organisation's choice.
+       - Everything points to the person: activity guests and helpers, payment contacts, class students,
+         volunteer hours. A person's page shows their whole history (membership, activities, help given,
+         payments, classes).
+       - Adding is quick and duplicates are hard: names typed anywhere offer existing people first; a likely
+         duplicate asks "Same person?"; two records can be merged.
+       - Statistics from any question the organisation built, as counts only, never names.
+       - Moving in: existing finance contacts, activity guests and outside students become people, the app asking
+         to confirm likely duplicates.
+       Order: part 1 register, roles, own questions, sensitive questions with agreement, volunteers, activity
+       guests and helpers linked; part 2 finance contacts and outside students moved in, person page, merging;
+       part 3 statistics.
      TO FIX (owner, 2026-11-26, saw "2027" in Budgets and thought it a budget): the "Plan 2027: N activities held
        every year" button reads like a 2027 budget. Say what it is ("Ideas for 2027's plan: N events held every
        year", with one line of help), show it only to those who manage budgets (today anyone who sees budgets gets
