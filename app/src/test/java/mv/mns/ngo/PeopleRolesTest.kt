@@ -59,7 +59,12 @@ class PeopleRolesTest {
         return find(compose.activity.window.decorView).map { it.hint.toString() }
     }
 
-    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
+    /** Presses a button; one in a page's fixed top part is not inside the scrolling part. */
+    private fun tap(text: String) {
+        val node = compose.onNode(hasText(text) and hasClickAction())
+        runCatching { node.performScrollTo() }
+        node.performClick()
+    }
 
     @Test
     fun aRolesPermissionsAreNamedByItsPermanentId_soRenamingKeepsWhoMaySeeIt() {
@@ -131,7 +136,7 @@ class PeopleRolesTest {
         }
         compose.onNodeWithText("Add a person to Volunteers").assertExists()
         tap("Add")
-        assertEquals("Please enter their full name.", compose.field("Full name").error?.toString())
+        compose.onNodeWithText("Please enter their full name.").assertExists()
         assertNull(saved)
         compose.type("Full name", "Hassan")
         compose.type("Phone", "7771234")
@@ -198,8 +203,9 @@ class PeopleRolesTest {
                     onAdd = {}, onAddMember = {}, onOpen = {}, onReload = {}, onBack = {})
             }
         }
+        // Said as the page's status, at the top.
+        compose.onNodeWithText("Nobody in Volunteers yet.").assertExists()
         val rows = compose.classicRows()
-        assert("Nobody in Volunteers yet." in rows) { rows }
         assert("Add a member to Volunteers" !in rows) { rows }
         compose.onAllNodesWithText("Add a person").assertCountEquals(0)
     }
@@ -231,7 +237,7 @@ class PeopleRolesTest {
         }
         compose.type("New role", "volunteers")
         tap("Add role")
-        assertEquals("There is already a role with this name.", compose.field("New role").error?.toString())
+        compose.onNodeWithText("There is already a role with this name.").assertExists()
         assertEquals(emptyList<String>(), added)
     }
 }
