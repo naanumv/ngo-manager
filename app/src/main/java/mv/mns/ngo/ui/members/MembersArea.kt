@@ -362,6 +362,21 @@ fun MembersArea(
         is Place.Details -> {
             val leave = { if (startAt != null) onBack() else go(Place.List) }
             BackHandler(onBack = leave)
+            // Their answers to People's questions asked of members (kept once per person), sensitive ones for those who may.
+            val peopleQuestions = remember { mv.mns.ngo.data.PeopleQuestionsSource() }
+            var peopleForm by remember { mutableStateOf(MemberForm(emptyList())) }
+            var shared by remember(shown.person.id) { mutableStateOf<Map<String, Any>>(emptyMap()) }
+            var sharedSensitive by remember(shown.person.id) { mutableStateOf<Map<String, Any>>(emptyMap()) }
+            val seesSensitive = membership.can(Permission.SensitivePeople.id)
+            LaunchedEffect(Unit) { peopleQuestions.watchForm(orgId).collect { a -> a.getOrNull()?.let { peopleForm = it } } }
+            LaunchedEffect(shown.person.id, canSeeDetails) {
+                if (canSeeDetails) peopleQuestions.watch(orgId, shown.person.id).collect { a -> shared = a.getOrNull()?.values.orEmpty() }
+            }
+            LaunchedEffect(shown.person.id, seesSensitive) {
+                if (seesSensitive) peopleQuestions.watchSensitive(orgId, shown.person.id).collect { a -> sharedSensitive = a.getOrNull()?.first.orEmpty() }
+            }
+            val sharedAsked = mv.mns.ngo.data.PeopleAnswers.askedOf(peopleForm, listOf(mv.mns.ngo.data.Everyone.MEMBERS))
+                .filter { !it.sensitive || seesSensitive }
             val emails = links.filterValues { it == shown.person.id }.keys.sorted()
             val entry = accessList?.firstOrNull { it.email in emails }
             val appAccess = if (!canSeeAccess || accessList == null) null else AppAccess(
@@ -390,6 +405,7 @@ fun MembersArea(
                     else mv.mns.ngo.ui.meetings.rememberAttendance(membership, actor.email, shown.person.name, null, shown.person.id, shown.person,
                         leadingOnly = true)?.takeIf { it.isNotEmpty() },
                 appAccess = appAccess,
+                peopleAnswers = if (canSeeDetails && sharedAsked.isNotEmpty()) Triple(peopleForm, sharedAsked, shared + sharedSensitive) else null,
                 backText = if (fromAccess) stringResource(R.string.back_to_people) else null,
                 onService = if (canSeeDetails) ({
                     // When they joined: the built-in date, else when the register first had them (the first "joined",

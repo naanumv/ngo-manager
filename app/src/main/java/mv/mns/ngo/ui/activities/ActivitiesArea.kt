@@ -79,6 +79,11 @@ fun ActivitiesArea(
     LaunchedEffect(reload) { if (canListMembers) holdersSource.watch(orgId).collect { answer -> answer.getOrNull()?.let { officeHolders = it } } }
     // People in roles who are not members, offered as guests so their page lists the activity (owner, 2026-12-01).
     val others = mv.mns.ngo.ui.people.rememberOthersInPeople(membership, members.orEmpty().map { it.id }.toSet(), reload)
+    // The groups this person may add people to, so a guest typed by name can be kept in People.
+    val rolesSource = remember { mv.mns.ngo.data.RolesSource() }
+    var allRoles by remember { mutableStateOf<List<mv.mns.ngo.data.PeopleRole>>(emptyList()) }
+    LaunchedEffect(reload) { rolesSource.watchRoles(orgId).collect { a -> a.getOrNull()?.let { allRoles = it } } }
+    val keepIn = allRoles.filter { it.on && membership.can(it.editPermission) }
     LaunchedEffect(reload) {
         source.watchList(orgId).collect { answer ->
             state = answer.fold(
@@ -164,7 +169,16 @@ fun ActivitiesArea(
                 onCancel = back,
                 memberForm = memberForm,
                 officeHolders = officeHolders,
-                others = others.values.filter { it.current }.map { mv.mns.ngo.data.ActivityMember(it.id, it.name) to it.roles }
+                others = others.values.filter { it.current }.map { mv.mns.ngo.data.ActivityMember(it.id, it.name) to it.roles },
+                keepIn = keepIn.map { it.id to it.name },
+                onKeepGuest = { name, group, kept ->
+                    keepIn.firstOrNull { it.id == group }?.let { role ->
+                        val id = rolesSource.newId(orgId)
+                        run(R.string.activity_guest_kept, {
+                            rolesSource.save(orgId, role, null, id, name, true, mv.mns.ngo.data.Conditions.today(), "", actor)
+                        }) { kept(mv.mns.ngo.data.ActivityMember(id, name)) }
+                    }
+                }
             )
         }
         Place.Report -> {

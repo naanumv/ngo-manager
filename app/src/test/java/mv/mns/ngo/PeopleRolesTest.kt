@@ -454,4 +454,40 @@ class PeopleRolesTest {
         assertEquals(listOf("p1", "v1"), all.single().ids)
         assertEquals(listOf("c1"), all.single().contacts.map { it.id })
     }
+
+    @Test
+    fun aMembersPageInMembers_showsTheirAnswersToQuestionsAskedOfMembersInPeople() {
+        val island = FormField("fisland", "Island", FieldType.Text, askedOf = listOf(Everyone.MEMBERS))
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.members.MemberDetailsScreen(MemberForm(emptyList()), aminath,
+                    mv.mns.ngo.ui.members.DetailsState.Loaded(mv.mns.ngo.data.PersonDetails(emptyMap(), emptyList())),
+                    canEdit = false, notice = null, onEdit = {}, onReload = {}, onBack = {},
+                    peopleAnswers = Triple(MemberForm(listOf(island)), listOf(island), mapOf<String, Any>("fisland" to "Hithadhoo")))
+            }
+        }
+        val rows = compose.classicRows()
+        assert("Island: Hithadhoo" in rows) { rows }
+        assert("More of their details are filled in on their page in People." in rows) { rows }
+    }
+
+    @Test
+    fun aGuestTypedByName_canBeKeptInPeople_andIsThenLinkedAsThatPerson() {
+        var saved: mv.mns.ngo.data.Activity? = null
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.activities.ActivityEditScreen(null, emptyList(), mv.mns.ngo.data.ActivitySettings(kinds = listOf("Workshop"), guests = listOf("Ali Hassan")),
+                    emptyList(), busy = false, notice = null, onSave = { saved = it }, onCancel = {},
+                    keepIn = listOf("rvol" to "Volunteers"),
+                    onKeepGuest = { name, _, kept -> kept(mv.mns.ngo.data.ActivityMember("v7", name)) })
+            }
+        }
+        compose.chooseFromDropDown("Kind of activity", "Workshop")
+        compose.chooseFromDropDown("Add a guest", "Ali Hassan")
+        compose.chooseFromDropDown("Keep Ali Hassan in People as", "Volunteers")
+        tap("Add")
+        compose.waitForIdle()
+        assertEquals(listOf(mv.mns.ngo.data.ActivityMember("v7", "Ali Hassan")), saved?.people)
+        assertEquals(emptyList<String>(), saved?.guests)
+    }
 }

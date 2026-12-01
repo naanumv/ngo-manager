@@ -40,6 +40,7 @@ import mv.mns.ngo.data.FieldInput
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
+import mv.mns.ngo.data.MemberQuestionMove
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.PeopleAnswers
 import mv.mns.ngo.data.PeopleGroups
@@ -457,7 +458,26 @@ fun PeopleArea(
                 if (earlier.isNotEmpty()) questions.saveForm(orgId, form, MemberForm(form.fields + earlier), actor)
             }
             var focusField by remember { mutableStateOf(returnTo) }
+            var asking by remember { mutableStateOf<FormField?>(null) }
+            asking?.let { field ->
+                ConfirmDialog(
+                    title = stringResource(R.string.people_ask_others_title, field.label),
+                    body = stringResource(R.string.people_ask_others_body, field.label),
+                    yes = stringResource(R.string.people_ask_others_yes), no = stringResource(R.string.cancel),
+                    onYes = {
+                        asking = null
+                        val mf = memberForm ?: return@ConfirmDialog
+                        run(R.string.people_ask_others_done, {
+                            MemberQuestionMove().move(orgId, field, members.orEmpty(), form,
+                                savePeopleForm = { after -> questions.saveForm(orgId, form, after, actor) },
+                                saveMemberForm = { people.saveForm(orgId, mf, mf.withField(field.copy(retired = true)), actor) }, actor)
+                        }) { place = Place.Question(shown.group, field.id, members = false) }
+                    },
+                    onDismiss = { asking = null })
+            }
             QuestionsScreen(form, memberForm, allGroups, shown.group, busy, notice, focusField,
+                onAskOthers = if (membership.can(Permission.EditPeople.id) && membership.can(Permission.ViewPeople.id) && members != null)
+                    ({ asking = it }) else null,
                 onGroup = { go(Place.Questions(it)) },
                 onField = { field, isMember -> go(Place.Question(shown.group, field?.id, isMember)) },
                 onMove = { field, by -> focusField = field.id

@@ -4285,4 +4285,13 @@
     <string name="people_join_yes">Join</string>
     <string name="people_joined">Joined. They are one person now.</string>
     <string name="history_person_joined">%1$s joined %2$s into %3$s (the same person).</string>
+    <string name="member_people_answers_note">More of their details are filled in on their page in People.</string>
+    <string name="activity_keep_guest">Keep %1$s in People as</string>
+    <string name="activity_guest_kept">Kept in People and linked as this guest. Save the activity to keep the change.</string>
+    <string name="people_ask_others_too">Ask one of these of other groups too</string>
+    <string name="people_ask_others_title">Ask \"%1$s\" of other groups too?</string>
+    <string name="people_ask_others_body">Each member\'s answer to \"%1$s\" is copied once into their details, so it is kept once per person. The question then stops being one of members\' own (it leaves the members list and its filters) and you choose the other groups to ask it of.</string>
+    <string name="people_ask_others_yes">Copy and continue</string>
+    <string name="people_ask_others_done">Answers copied. Now tick the other groups to ask it of.</string>
+    <string name="people_move_failed">%1$s answers could not be copied, so nothing was changed. Check the connection and try again.</string>
 </resources>

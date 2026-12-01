@@ -4284,4 +4284,13 @@
     <string name="people_join_yes">އެއްކުރުން</string>
     <string name="people_joined">އެއްކުރެވިއްޖެ. މިހާރު އެއީ އެއް މީހެއް.</string>
     <string name="history_person_joined">%1$s، %2$s، %3$s އާ އެއްކުރި (އެއް މީހެއް).</string>
+    <string name="member_people_answers_note">އިތުރު މަޢުލޫމާތު ފުރެވެނީ މީހުންގެ ބައިގައިވާ އެމީހެއްގެ ޞަފްޙާގައި.</string>
+    <string name="activity_keep_guest">%1$s މީހުންގެ ބައިގައި ބަހައްޓާނީ</string>
+    <string name="activity_guest_kept">މީހުންގެ ބައިގައި ބަހައްޓައި މި މެހެމާނާ ގުޅުވައިފި. ބަދަލު ބެހެއްޓުމަށް ހަރަކާތް ސޭވްކުރައްވާ.</string>
+    <string name="people_ask_others_too">މިއިން ސުވާލެއް އެހެން ގްރޫޕުތަކާވެސް ކުރުން</string>
+    <string name="people_ask_others_title">\"%1$s\" އެހެން ގްރޫޕުތަކާވެސް ކުރަންތަ؟</string>
+    <string name="people_ask_others_body">\"%1$s\" އަށް ކޮންމެ މެމްބަރަކު ދީފައިވާ ޖަވާބު އެއްފަހަރު އެމީހެއްގެ މަޢުލޫމާތަށް ކޮޕީކުރެވޭނެ، އެހެންވެ އެއް މީހަކަށް އެއް ޖަވާބު ބެހެއްޓޭނެ. އޭގެ ފަހުން އެ ސުވާލަކީ މެމްބަރުންގެ ސުވާލެއް ނޫން ވާނެ (މެމްބަރުންގެ ލިސްޓާއި ފިލްޓަރުތަކުން ނުފެންނާނެ)، އަދި އެ ސުވާލު ކުރާނެ އެހެން ގްރޫޕުތައް ހޮވާލެވޭނެ.</string>
+    <string name="people_ask_others_yes">ކޮޕީކޮށް ކުރިއަށް</string>
+    <string name="people_ask_others_done">ޖަވާބުތައް ކޮޕީކުރެވިއްޖެ. މިހާރު އެ ސުވާލު ކުރާނެ އެހެން ގްރޫޕުތައް ފާހަގަކުރައްވާ.</string>
+    <string name="people_move_failed">%1$s ޖަވާބު ކޮޕީ ނުކުރެވުނީމާ އެއްވެސް ބަދަލެއް ނުގެނެވުނު. ކަނެކްޝަން ބައްލަވައި އަލުން މަސައްކަތްކުރައްވާ.</string>
 </resources>

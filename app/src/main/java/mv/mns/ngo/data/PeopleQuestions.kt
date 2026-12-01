@@ -6,6 +6,7 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
+import mv.mns.ngo.R
 
 /**
  * The groups a person can be in, as People's questions and answers use them (owner, 2026-12-01: groups are the
@@ -147,6 +148,44 @@ class PeopleQuestionsSource(private val db: FirebaseFirestore = FirebaseFirestor
     }
 
     private fun strings(stored: Any?) = (stored as? List<*>).orEmpty().filterIsInstance<String>()
+}
+
+/**
+ * One of members' own questions asked of other groups too (owner, 2026-12-01): its answers are copied once into each
+ * member's answers kept once per person, then the question becomes one of People's (asked of members to start with,
+ * the other groups ticked after) and is retired from members' own, its old answers still kept in member records.
+ * Nothing changes in the questions until every answer is copied; copying again is safe.
+ */
+class MemberQuestionMove(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    suspend fun move(orgId: String, field: FormField, members: List<Person>, peopleForm: MemberForm,
+                     savePeopleForm: suspend (MemberForm) -> ActionResult, saveMemberForm: suspend () -> ActionResult, actor: Actor): ActionResult = try {
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        var failed = 0
+        for (m in members) {
+            val value = if (field.inList) m.listValues[field.id]
+                else runCatching { db.document("organizations/$orgId/people/${m.id}/private/details").get(Source.SERVER).await().get("values") as? Map<*, *> }
+                    .getOrNull()?.get(field.id)
+            if (value == null || value == "" || (value is Collection<*> && value.isEmpty())) continue
+            runCatching {
+                db.document("organizations/$orgId/personDetails/${m.id}").set(mapOf(
+                    "values" to mapOf(field.id to value),
+                    "readers" to FieldValue.arrayUnion(*PeopleGroups.readers(Everyone.MEMBERS).toTypedArray()),
+                    "editors" to FieldValue.arrayUnion(PeopleGroups.editor(Everyone.MEMBERS)),
+                    "sensitiveReaders" to FieldValue.arrayUnion(PeopleGroups.sensitive(Everyone.MEMBERS)),
+                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge()).await()
+            }.onFailure { failed++ }
+        }
+        when {
+            failed > 0 -> ActionResult.Problem(R.string.people_move_failed, args = listOf(failed.toString()))
+            else -> {
+                val moved = field.copy(askedOf = listOf(Everyone.MEMBERS), inList = false, unique = false, retired = false)
+                val saved = savePeopleForm(MemberForm(peopleForm.fields.filter { it.id != field.id } + moved))
+                if (saved != ActionResult.Done) saved else saveMemberForm()
+            }
+        }
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
 }
 
 /** Which of People's questions a person is asked, and which they have not answered yet. */

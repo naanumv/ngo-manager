@@ -364,7 +364,11 @@ fun ActivityEditScreen(
     /** Member id -> position, offered first when choosing who took part. */
     officeHolders: Map<String, String> = emptyMap(),
     /** People in roles who are not members (for those given the roles), offered as guests with their roles' names. */
-    others: List<Pair<ActivityMember, String>> = emptyList()
+    others: List<Pair<ActivityMember, String>> = emptyList(),
+    /** The groups this person may add people to (id to name): a guest typed by name can be kept in People in one. */
+    keepIn: List<Pair<String, String>> = emptyList(),
+    /** Keeps a typed guest in People in a group, then hands back the person to link as this guest. */
+    onKeepGuest: (name: String, group: String, kept: (ActivityMember) -> Unit) -> Unit = { _, _, _ -> }
 ) {
     val isNew = start == null || start.id.isEmpty()
     var date by rememberSaveable { mutableStateOf(start?.date ?: today()) }
@@ -378,7 +382,9 @@ fun ActivityEditScreen(
     var guests by rememberSaveable { mutableStateOf(start?.guests.orEmpty()) }
     // Guests chosen from People, by id, so their page lists this activity (owner, 2026-12-01: one person, linked everywhere).
     var guestIds by rememberSaveable { mutableStateOf(start?.people?.map { it.id }.orEmpty()) }
-    val knownGuests = (others.map { it.first } + start?.people.orEmpty()).distinctBy { it.id }
+    // Guests kept in People from this page, known before the list of People shows them.
+    var keptHere by remember { mutableStateOf<List<ActivityMember>>(emptyList()) }
+    val knownGuests = (others.map { it.first } + start?.people.orEmpty() + keptHere).distinctBy { it.id }
     var newGuest by rememberSaveable { mutableStateOf<String?>(null) }
     // What the app filled in from earlier activities, said once so nothing changes unnoticed.
     var placeSuggested by remember { mutableStateOf<String?>(null) }
@@ -622,6 +628,14 @@ fun ActivityEditScreen(
                     Text(guest, style = MaterialTheme.typography.bodyLarge)
                     TextButton(onClick = { guests = guests - guest }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.activity_remove_named, guest))
+                    }
+                    // A person kept nowhere yet: kept in People in a group, then linked as this guest (one person).
+                    if (keepIn.isNotEmpty()) DropDownChoice(stringResource(R.string.activity_keep_guest, guest), keepIn, null, !busy) { group ->
+                        onKeepGuest(guest, group) { person ->
+                            keptHere = keptHere + person
+                            guests = guests - guest
+                            guestIds = guestIds + person.id
+                        }
                     }
                 }
             }

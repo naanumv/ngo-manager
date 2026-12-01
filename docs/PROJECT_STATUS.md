@@ -69,10 +69,12 @@ BUILT (2026-12-01, commits 9ba13d2..6bd47e8): steps 2-7.
    activities and classes recorded under either show on one page; only by someone who changes every group of both;
    never two members; can be done again safely if stopped.
  - Questions each role had of its own (build 183) are taken into People's questions once.
-STILL TO DO (said plainly): asking one of members' existing own questions of other groups too (its answers copied
-once, after asking); a "Keep in People" button for a guest typed by name in an activity (today: add them to a group
-in People, then choose them as a guest); People's answers shown on a member's page inside Members (they show on the
-person's page in People).
+BUILT after build 185 (the three left): one of members' own questions can be asked of other groups too (People >
+Questions about people, shown for Members: "Ask one of these of other groups too"; asks first; each member's answer
+is copied once into their details, nothing changes unless every answer copied; the question then becomes People's,
+retired from members' own, and its groups are ticked next; questions with unique answers stay members' own). A guest
+typed by name in an activity: "Keep {name} in People as" a chosen group, then linked as that person. A member's page
+in Members shows their answers to People's questions asked of members (sensitive ones only with people.sensitive).
 PROGRESS (earlier): step 1 done (commit c1f5cca, all tests pass). Database protection for step 3/4 proved (commit d79ec19,
 rules tests pass, including listing a group's answers by asking for that group: readers array-contains).
 STORAGE PLAN for steps 2-4 (to build next): memberForm stays the members-only questions, their answers in member

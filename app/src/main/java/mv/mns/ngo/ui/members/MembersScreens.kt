@@ -234,6 +234,8 @@ fun MemberDetailsScreen(
     attendance: List<mv.mns.ngo.ui.meetings.GroupAttendance>? = null,
     /** Whether the member can use the app; null when this person may not see access. */
     appAccess: AppAccess? = null,
+    /** Their answers to People's questions asked of members (the form, the questions, the answers); null: none. */
+    peopleAnswers: Triple<MemberForm, List<mv.mns.ngo.data.FormField>, Map<String, Any>>? = null,
     /** What Back says when the page was opened from somewhere else (People with access). */
     backText: String? = null,
     /** Opens the member's service record and reference letters, for those who may see member details. */
@@ -274,6 +276,11 @@ fun MemberDetailsScreen(
             }
             is DetailsState.Loaded -> {
                 addAll(detailRows(form, form.inUse, details.details.values) { link -> runCatching { uriHandler.openUri(link) } })
+                // Asked of members in People (and maybe of other groups): kept once for the person, filled in in People.
+                peopleAnswers?.let { (pForm, asked, values) ->
+                    addAll(detailRows(pForm, asked.filter { pForm.shows(it, values) }, values) { link -> runCatching { uriHandler.openUri(link) } })
+                    add(ClassicRow.Line("people-answers", stringResource(R.string.member_people_answers_note)))
+                }
                 add(ClassicRow.Heading("h-history", stringResource(R.string.member_history_heading)))
                 addAll(historyRows(details.details.history))
             }
