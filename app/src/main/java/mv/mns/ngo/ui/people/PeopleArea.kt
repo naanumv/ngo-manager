@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,12 +41,15 @@ import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.PeopleAnswers
+import mv.mns.ngo.data.PeopleGroups
+import mv.mns.ngo.data.PeopleQuestionsSource
 import mv.mns.ngo.data.PeopleRole
+import mv.mns.ngo.data.PersonAnswers
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.PersonInput
-import mv.mns.ngo.data.RolePeople
 import mv.mns.ngo.data.RolePerson
 import mv.mns.ngo.data.RolesSource
 import mv.mns.ngo.data.editsRole
@@ -68,7 +72,6 @@ import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.members.FieldAnswer
 import mv.mns.ngo.ui.members.FieldEditScreen
-import mv.mns.ngo.ui.members.FieldRows
 import mv.mns.ngo.ui.members.Heading
 import mv.mns.ngo.ui.members.answersSaver
 import mv.mns.ngo.ui.members.asAnswer
@@ -77,26 +80,31 @@ import mv.mns.ngo.ui.shown
 import mv.mns.ngo.ui.shownChoice
 import mv.mns.ngo.ui.spoken
 
-/** Where People is. People and roles are kept by id, so what anyone saves meanwhile shows at once. */
+/** Where People is. People, roles and questions are kept by id, so what anyone saves meanwhile shows at once. */
 private sealed interface Place {
     data object Everyone : Place
-    /** One person: everything they belong to that the reader may see. */
+    /** One person: everything they belong to and their details, as far as the reader may see. */
     data class One(val person: String) : Place
+    /** Filling in or changing one person's details (the questions asked of their groups). */
+    data class Details(val person: String) : Place
     data class PickMember(val role: String) : Place
-    /** One person's record in one role (their answers there), from their page. */
+    /** One person's place in one role (since when, still in it), from their page. */
     data class InRole(val role: String, val person: String) : Place
     /** Adding ([person] null) or changing; [member]: a member being added to the role, who keeps their id and name. */
     data class Edit(val role: String, val person: String?, val member: mv.mns.ngo.data.Person? = null) : Place
     data object Setup : Place
     data class RoleSetup(val role: String) : Place
-    data class Question(val role: String, val field: String?) : Place
+    /** The questions about people, filtered to one group ([group] "" for all). */
+    data class Questions(val group: String) : Place
+    /** One question; [members]: one of members' own questions (settings/memberForm). */
+    data class Question(val group: String, val field: String?, val members: Boolean) : Place
 }
 
 /**
- * People (owner, 2026-12-01: one person, linked everywhere, seen in one view): everyone the organisation keeps, members
- * and the people of its own roles (volunteers, people it serves, donors...), in one list with a filter, each person
- * once with everything they belong to. Each reader sees the groups they were given; those who set up members name the
- * roles and their questions. Members keep their own register (Members), opened from a member's page here.
+ * People (owner, 2026-12-01: one place; one person, linked everywhere, seen in one view): everyone the organisation
+ * keeps, members and the people of its own groups (volunteers, people it serves, donors...), in one list with a filter,
+ * each person once with everything they belong to and their details. Each reader sees the groups they were given; those
+ * who set up members make the groups and the questions about people, each asked of the groups chosen.
  */
 @Composable
 fun PeopleArea(
@@ -112,7 +120,8 @@ fun PeopleArea(
     /** The row to return to when coming back here ("members-list"). */
     startFocus: String? = null,
     source: RolesSource = RolesSource(),
-    people: PeopleSource = PeopleSource()
+    people: PeopleSource = PeopleSource(),
+    questions: PeopleQuestionsSource = PeopleQuestionsSource()
 ) {
     val orgId = membership.orgId
     val canSetUp = membership.can(Permission.SetUpMembers.id)
@@ -120,8 +129,9 @@ fun PeopleArea(
     var place by remember { mutableStateOf<Place>(if (startAt != null) Place.One(startAt) else Place.Everyone) }
     // Back from a member's page in Members: focus on their membership line.
     var returnTo by remember { mutableStateOf(if (startAt != null) "member" else startFocus) }
-    // Which group the list shows; kept while in People.
+    // Which group the list shows, and whether only those with missing answers; kept while in People.
     var group by rememberSaveable { mutableStateOf(Everyone.ALL) }
+    var onlyMissing by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var reload by remember { mutableIntStateOf(0) }
@@ -164,37 +174,83 @@ fun PeopleArea(
     }
     val everyone = if (members != null && rolePeople != null && contacts != null) Everyone.merge(members!!, rolePeople!!, visible, contacts!!) else null
 
-    // The role open now (adding, changing, setting up) and its questions, live.
-    val roleId = when (val p = place) {
-        is Place.PickMember -> p.role
-        is Place.InRole -> p.role
-        is Place.Edit -> p.role
-        is Place.RoleSetup -> p.role
-        is Place.Question -> p.role
+    // The questions about people (each asked of the groups chosen), and members' own questions for those who set them up.
+    var form by remember { mutableStateOf(MemberForm(emptyList())) }
+    LaunchedEffect(reload) { questions.watchForm(orgId).collect { a -> a.getOrNull()?.let { form = it } } }
+    var memberForm by remember { mutableStateOf<MemberForm?>(null) }
+    LaunchedEffect(reload) { if (canSetUp) people.watchForm(orgId).collect { a -> a.getOrNull()?.let { memberForm = it } } }
+
+    // The groups offered (members, then each role in use), and what this person may do with each.
+    val membersName = stringResource(R.string.members_heading)
+    val allGroups = buildList { add(Everyone.MEMBERS to membersName); roles.filter { it.on }.forEach { add(it.id to it.name) } }
+    fun groupsOf(entry: EveryoneEntry): kotlin.collections.List<String> =
+        listOfNotNull(Everyone.MEMBERS.takeIf { entry.member != null }) + entry.roles.map { it.first.id }
+    fun editsAny(groups: Collection<String>) = groups.any { PeopleGroups.edits(membership, it) }
+    fun seesSensitiveAny(groups: Collection<String>) = groups.any { PeopleGroups.seesSensitive(membership, it) }
+
+    // The open person's answers, live (empty when nothing is kept yet or this person may not see them).
+    val personId = when (val p = place) {
+        is Place.One -> p.person
+        is Place.Details -> p.person
+        is Place.Edit -> p.person ?: p.member?.id
         else -> null
     }
-    val role = roles.firstOrNull { it.id == roleId }
-    var form by remember(roleId) { mutableStateOf(MemberForm(emptyList())) }
-    LaunchedEffect(roleId, reload) { if (roleId != null) source.watchForm(orgId, roleId).collect { a -> a.getOrNull()?.let { form = it } } }
-    val settingUp = place is Place.RoleSetup || place is Place.Question
-
-    // A role turned off or out of reach while open: back to everyone.
-    if (roleId != null && (role == null || (!settingUp && !membership.seesRole(role)))) {
-        LaunchedEffect(roleId) { place = Place.Everyone }
-        return
+    var answers by remember(personId) { mutableStateOf(PersonAnswers()) }
+    var sensitive by remember(personId) { mutableStateOf<Pair<Map<String, Any>, String>?>(null) }
+    LaunchedEffect(personId, reload) { if (personId != null) questions.watch(orgId, personId).collect { a -> answers = a.getOrNull() ?: PersonAnswers() } }
+    val openGroups = everyone?.firstOrNull { it.id == personId }?.let(::groupsOf).orEmpty() +
+        listOfNotNull((place as? Place.Edit)?.role, Everyone.MEMBERS.takeIf { (place as? Place.Edit)?.member != null })
+    val readsSensitive = personId != null && seesSensitiveAny(openGroups)
+    LaunchedEffect(personId, readsSensitive, reload) {
+        sensitive = null
+        if (personId != null && readsSensitive) questions.watchSensitive(orgId, personId).collect { a -> sensitive = a.getOrNull() ?: (emptyMap<String, Any>() to "") }
     }
-    // A group no longer offered (a role turned off, members no longer seen) shows everyone.
+    /** Their answers as the forms start from: role answers kept before People's questions, then theirs, then sensitive ones. */
+    fun startAnswers(legacy: Map<String, Any>): Map<String, Any> = legacy + answers.values + sensitive?.first.orEmpty()
+
+    // A group's answers, for "Missing answers": read with a permission of that group this person has.
     val shownGroup = when {
         group == Everyone.MEMBERS -> if (canListMembers) group else Everyone.ALL
         group == Everyone.CONTACTS -> if (canSeeFinance) group else Everyone.ALL
         group == Everyone.ALL || visible.any { it.id == group } -> group
         else -> Everyone.ALL
     }
+    val groupReader = PeopleGroups.readers(shownGroup).firstOrNull { membership.can(it) }
+        .takeIf { shownGroup != Everyone.ALL && shownGroup != Everyone.CONTACTS }
+    val requiredHere = PeopleAnswers.askedOf(form, listOf(shownGroup)).any { it.required }
+    var groupAnswers by remember(shownGroup) { mutableStateOf<Map<String, Map<String, Any>>?>(null) }
+    LaunchedEffect(shownGroup, groupReader, requiredHere, reload) {
+        groupAnswers = null
+        if (groupReader != null && requiredHere) questions.watchGroup(orgId, shownGroup, groupReader).collect { a -> groupAnswers = a.getOrNull() }
+    }
+    val missingCounts = groupAnswers?.let { all ->
+        val seesSensitiveHere = PeopleGroups.seesSensitive(membership, shownGroup)
+        everyone.orEmpty().filter { it.inGroup(shownGroup) }.associate { e ->
+            val legacy = e.roles.firstOrNull { it.first.id == shownGroup }?.second?.values.orEmpty()
+            e.id to PeopleAnswers.missing(form, listOf(shownGroup), legacy + all[e.id].orEmpty(), seesSensitiveHere).size
+        }
+    }
+
+    // The role open now (adding, changing, setting up).
+    val roleId = when (val p = place) {
+        is Place.PickMember -> p.role
+        is Place.InRole -> p.role
+        is Place.Edit -> p.role
+        is Place.RoleSetup -> p.role
+        else -> null
+    }
+    val role = roles.firstOrNull { it.id == roleId }
+    // A role turned off or out of reach while open: back to everyone.
+    if (roleId != null && (role == null || (place !is Place.RoleSetup && !membership.seesRole(role)))) {
+        LaunchedEffect(roleId) { place = Place.Everyone }
+        return
+    }
     val groupRole = visible.firstOrNull { it.id == shownGroup }
 
     when (val shown = place) {
         Place.Everyone -> EveryoneScreen(
-            everyone, problem, visible, canListMembers, shownGroup, onGroup = { group = it }, canSeeFinance = canSeeFinance,
+            everyone?.let { list -> if (onlyMissing && missingCounts != null) list.filter { (missingCounts[it.id] ?: 0) > 0 } else list },
+            problem, visible, canListMembers, shownGroup, onGroup = { group = it; onlyMissing = false }, canSeeFinance = canSeeFinance,
             canSetUp = canSetUp, notice = notice, returnTo = returnTo,
             onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
             onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers }?.let { r -> { go(Place.PickMember(r.id)) } },
@@ -202,7 +258,10 @@ fun PeopleArea(
             onOpenMembers = onOpenMembers.takeIf { canListMembers },
             onSetUp = { go(Place.Setup) },
             onReload = { problem = null; reload++ },
-            onBack = onBack)
+            onBack = onBack,
+            missing = missingCounts?.values?.count { it > 0 },
+            onlyMissing = onlyMissing,
+            onOnlyMissing = { onlyMissing = it })
 
         is Place.One -> {
             val entry = everyone?.firstOrNull { it.id == shown.person }
@@ -211,13 +270,46 @@ fun PeopleArea(
             if (entry == null) {
                 // Not loaded yet, or removed by someone else meanwhile.
                 LaunchedEffect(everyone) { if (everyone != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
-            } else PersonScreen(entry, notice, returnTo,
-                money = personMoney(orgId, entry, canSeeFinance),
-                classes = personClasses(orgId, entry, membership.can(Permission.ViewClasses.id) || membership.can(Permission.ManageClasses.id)),
-                activities = personActivities(orgId, entry, canSeeActivities),
-                onOpenMember = { entry.member?.let(onOpenMember) },
-                onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
-                onBack = back)
+            } else {
+                val groups = groupsOf(entry)
+                val legacy = entry.roles.fold(emptyMap<String, Any>()) { all, (_, p) -> all + p.values }
+                PersonScreen(entry, notice, returnTo,
+                    money = personMoney(orgId, entry, canSeeFinance),
+                    classes = personClasses(orgId, entry, membership.can(Permission.ViewClasses.id) || membership.can(Permission.ManageClasses.id)),
+                    activities = personActivities(orgId, entry, canSeeActivities),
+                    details = PersonDetails(form, PeopleAnswers.askedOf(form, groups).filter { !it.sensitive || seesSensitiveAny(groups) },
+                        startAnswers(legacy), sensitive?.second.orEmpty(),
+                        PeopleAnswers.missing(form, groups, startAnswers(legacy), seesSensitiveAny(groups)).size),
+                    onDetails = if (editsAny(groups) && PeopleAnswers.askedOf(form, groups).isNotEmpty()) ({ go(Place.Details(entry.id)) }) else null,
+                    onOpenMember = { entry.member?.let(onOpenMember) },
+                    onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
+                    onBack = back)
+            }
+        }
+
+        is Place.Details -> {
+            val entry = everyone?.firstOrNull { it.id == shown.person }
+            val back = { go(Place.One(shown.person), "details") }
+            BackHandler(enabled = !busy, onBack = back)
+            if (entry == null) {
+                LaunchedEffect(everyone) { if (everyone != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
+            } else {
+                val groups = groupsOf(entry).filter { PeopleGroups.edits(membership, it) }
+                val withSensitive = seesSensitiveAny(groups)
+                val legacy = entry.roles.fold(emptyMap<String, Any>()) { all, (_, p) -> all + p.values }
+                key(entry.id, sensitive != null || !withSensitive) {
+                    PersonEditScreen(
+                        title = entry.name, form = form,
+                        asked = PeopleAnswers.askedOf(form, groups).filter { !it.sensitive || withSensitive },
+                        start = startAnswers(legacy), agreedOn = sensitive?.second.orEmpty(), busy = busy, notice = notice,
+                        onSave = { values, agreed ->
+                            run(R.string.access_saved, { questions.save(orgId, entry.id, entry.name, form, groups, values, withSensitive, agreed, actor) }) {
+                                place = Place.One(entry.id); returnTo = "details"
+                            }
+                        },
+                        onCancel = back)
+                }
+            }
         }
 
         is Place.PickMember -> {
@@ -241,7 +333,7 @@ fun PeopleArea(
             BackHandler(enabled = !busy, onBack = back)
             if (person == null) {
                 LaunchedEffect(rolePeople) { if (rolePeople != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
-            } else RolePersonScreen(role!!, form, person, membership.editsRole(role), busy, notice,
+            } else RolePersonScreen(role!!, person, membership.editsRole(role), busy, notice,
                 onEdit = { go(Place.Edit(shown.role, person.id)) },
                 onDelete = { run(R.string.roles_person_deleted, { source.delete(orgId, role, person, actor) }) { returnTo = null; place = Place.Everyone } },
                 onBack = back)
@@ -256,20 +348,39 @@ fun PeopleArea(
             }
             val back = { if (shown.person != null) go(Place.InRole(shown.role, shown.person)) else go(Place.Everyone) }
             BackHandler(enabled = !busy, onBack = back)
-            RolePersonEditScreen(role!!, form, existing, shown.member, busy, notice,
-                otherNames = rolePeople?.get(shown.role).orEmpty().filter { it.id != shown.person }.map { it.name },
-                elsewhere = everyone.orEmpty().filter { e -> !e.contactOnly && e.roles.none { it.first.id == shown.role } }
-                    .map { e -> SameCandidate(e.id, e.name, groupWords(e), e.member != null) },
-                onSave = { name, current, since, until, answers, same ->
-                    val sameId = shown.member?.id ?: same?.id
-                    run(if (existing == null) R.string.roles_person_added else R.string.access_saved,
-                        { source.save(orgId, role, form, existing, name, current, since, until, answers, actor,
-                            samePerson = sameId, isMember = shown.member != null || same?.member == true) }) {
-                        place = if (existing != null) Place.InRole(shown.role, existing.id) else Place.Everyone
-                        returnTo = existing?.id ?: sameId
-                    }
-                },
-                onCancel = back)
+            // Someone new is asked the role's questions with their name; changing their place in the role asks only that.
+            val groups = listOf(shown.role) + listOfNotNull(Everyone.MEMBERS.takeIf { shown.member != null })
+            val withSensitive = PeopleGroups.seesSensitive(membership, shown.role)
+            val asked = if (existing == null) PeopleAnswers.askedOf(form, listOf(shown.role)).filter { !it.sensitive || withSensitive } else emptyList()
+            key(sensitive != null || !withSensitive || existing != null) {
+                RolePersonEditScreen(role!!, form, asked, existing, shown.member, busy, notice,
+                    start = if (shown.member != null) startAnswers(emptyMap()) else emptyMap(),
+                    otherNames = rolePeople?.get(shown.role).orEmpty().filter { it.id != shown.person }.map { it.name },
+                    elsewhere = if (existing != null) emptyList() else everyone.orEmpty().filter { e -> !e.contactOnly && e.roles.none { it.first.id == shown.role } }
+                        .map { e -> SameCandidate(e.id, e.name, groupWords(e), e.member != null) },
+                    onSave = { name, current, since, until, values, same, agreed ->
+                        val joined = shown.member?.id ?: same?.id
+                        val id = existing?.id ?: joined ?: source.newId(orgId)
+                        val isMember = shown.member != null || same?.member == true
+                        run(if (existing == null) R.string.roles_person_added else R.string.access_saved, {
+                            val saved = source.save(orgId, role, existing, id, name, current, since, until, actor, isMember)
+                            when {
+                                saved != ActionResult.Done || existing != null -> saved
+                                else -> {
+                                    // Someone already kept elsewhere: this role now sees their details too.
+                                    if (joined != null) questions.join(orgId, id, role.id, actor)
+                                    if (asked.isEmpty()) saved
+                                    else questions.save(orgId, id, name, form, listOf(role.id) + listOfNotNull(Everyone.MEMBERS.takeIf { isMember }),
+                                        values, withSensitive, agreed, actor)
+                                }
+                            }
+                        }) {
+                            place = if (existing != null) Place.InRole(shown.role, existing.id) else Place.Everyone
+                            returnTo = existing?.id ?: joined
+                        }
+                    },
+                    onCancel = back)
+            }
         }
 
         Place.Setup -> {
@@ -280,40 +391,91 @@ fun PeopleArea(
                     run(R.string.roles_added, { source.saveRoles(orgId, roles, roles + added, actor) }) { returnTo = added.id; place = Place.RoleSetup(added.id) }
                 },
                 onOpen = { go(Place.RoleSetup(it.id)) },
+                onQuestions = { go(Place.Questions(Everyone.ALL)) },
                 onBack = { go(Place.Everyone, "setup") })
         }
 
         is Place.RoleSetup -> {
-            var focusField by remember { mutableStateOf(returnTo) }
             val back = { go(Place.Setup, shown.role) }
             BackHandler(enabled = !busy, onBack = back)
-            RoleSetupScreen(role!!, roles, form, busy, notice, focusField,
+            RoleSetupScreen(role!!, roles, PeopleAnswers.askedOf(form, listOf(role.id)).size, busy, notice,
                 onRename = { name -> run(R.string.access_saved, { source.saveRoles(orgId, roles, roles.map { if (it.id == role.id) it.copy(name = name.trim()) else it }, actor) }) {} },
                 onOn = { on -> run(if (on) R.string.roles_turned_on else R.string.roles_turned_off,
                     { source.saveRoles(orgId, roles, roles.map { if (it.id == role.id) it.copy(on = on) else it }, actor) }) {} },
-                onField = { go(Place.Question(shown.role, it?.id)) },
+                onQuestions = { go(Place.Questions(role.id)) },
+                onBack = back)
+        }
+
+        is Place.Questions -> {
+            val back = { go(Place.Setup, "questions") }
+            BackHandler(enabled = !busy, onBack = back)
+            // Questions each role had of its own before (build 183) are taken in once, asked of that role, so none is lost.
+            LaunchedEffect(form.fields.map { it.id }) {
+                val earlier = source.earlierRoleQuestions(orgId, roles).filter { f -> form.field(f.id) == null }
+                if (earlier.isNotEmpty()) questions.saveForm(orgId, form, MemberForm(form.fields + earlier), actor)
+            }
+            var focusField by remember { mutableStateOf(returnTo) }
+            QuestionsScreen(form, memberForm, allGroups, shown.group, busy, notice, focusField,
+                onGroup = { go(Place.Questions(it)) },
+                onField = { field, isMember -> go(Place.Question(shown.group, field?.id, isMember)) },
                 onMove = { field, by -> focusField = field.id
-                    run(R.string.setup_moved, { source.saveForm(orgId, role, form, form.move(field.id, by), actor) }) {} },
+                    run(R.string.setup_moved, { questions.saveForm(orgId, form, QuestionOrder.moved(form, field.id, by, shown.group), actor) }) {} },
+                onMoveMember = { field, by -> focusField = field.id
+                    memberForm?.let { mf -> run(R.string.setup_moved, { people.saveForm(orgId, mf, mf.move(field.id, by), actor) }) {} } },
                 onBack = back)
         }
 
         is Place.Question -> {
-            val back = { go(Place.RoleSetup(shown.role), shown.field) }
+            val back = { go(Place.Questions(shown.group), shown.field) }
             BackHandler(enabled = !busy, onBack = back)
-            FieldEditScreen(
-                form = form, existing = shown.field?.let { form.field(it) }, canMoveAnswers = false, busy = busy, notice = notice,
-                onSave = { field ->
-                    val after = form.withField(field)
-                    run(R.string.access_saved, { source.saveForm(orgId, role!!, form, after, actor) }) {
-                        returnTo = field.id.takeIf { !field.retired }
-                        place = Place.RoleSetup(shown.role)
-                    }
-                },
-                onCancel = back,
-                forMembers = false,
-                requiredHelp = R.string.field_required_person
-            )
+            val mf = memberForm
+            if (shown.members && mf != null) {
+                // One of members' own questions: as in Members' set up (shown in the members list, unique answers...).
+                FieldEditScreen(
+                    form = mf, existing = shown.field?.let { mf.field(it) }, canMoveAnswers = membership.can(Permission.EditPeople.id),
+                    busy = busy, notice = notice,
+                    onSave = { field ->
+                        run(R.string.access_saved, { people.saveForm(orgId, mf, mf.withField(field), actor) }) {
+                            returnTo = field.id.takeIf { !field.retired }; place = Place.Questions(shown.group)
+                        }
+                    },
+                    onCancel = back)
+            } else {
+                FieldEditScreen(
+                    form = form, existing = shown.field?.let { form.field(it) }, canMoveAnswers = false, busy = busy, notice = notice,
+                    onSave = { field ->
+                        // A new question asked of members only, and not sensitive, is one of members' own: everything
+                        // Members does with its questions (the list, filters, unique answers) works with it.
+                        val membersOwn = shown.field == null && mf != null && field.askedOf == listOf(Everyone.MEMBERS) && !field.sensitive
+                        run(R.string.access_saved, {
+                            if (membersOwn) people.saveForm(orgId, mf!!, mf.withField(field.copy(askedOf = emptyList())), actor)
+                            else questions.saveForm(orgId, form, form.withField(field), actor)
+                        }) {
+                            returnTo = field.id.takeIf { !field.retired }; place = Place.Questions(shown.group)
+                        }
+                    },
+                    onCancel = back,
+                    forMembers = false,
+                    requiredHelp = R.string.field_required_person,
+                    groups = allGroups,
+                    startGroups = listOf(shown.group).filter { g -> allGroups.any { it.first == g } },
+                    offerSensitive = true)
+            }
         }
+    }
+}
+
+/** Moving one of People's questions while the list shows one group: it changes places with the next one shown. */
+internal object QuestionOrder {
+    fun moved(form: MemberForm, id: String, by: Int, group: String): MemberForm {
+        val shown = form.inUse.filter { group == Everyone.ALL || group in it.askedOf }
+        val at = shown.indexOfFirst { it.id == id }
+        val other = shown.getOrNull(at + by) ?: return form
+        val fields = form.fields.toMutableList()
+        val i = fields.indexOfFirst { it.id == id }
+        val j = fields.indexOfFirst { it.id == other.id }
+        fields[i] = fields[j].also { fields[j] = fields[i] }
+        return MemberForm(fields)
     }
 }
 
@@ -340,7 +502,11 @@ internal fun EveryoneScreen(
     onOpenMembers: (() -> Unit)? = null,
     onSetUp: () -> Unit,
     onReload: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** How many in the chosen group have required answers missing; null when not known (no group, nothing required). */
+    missing: Int? = null,
+    onlyMissing: Boolean = false,
+    onOnlyMissing: (Boolean) -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val openLabel = stringResource(R.string.org_open)
@@ -370,6 +536,9 @@ internal fun EveryoneScreen(
                     if (canSeeFinance) add(Everyone.CONTACTS to stringResource(R.string.people_contacts_count, all.count { it.inGroup(Everyone.CONTACTS) }))
                 }
                 if (options.size > 1) add(ClassicRow.Choice("group", stringResource(R.string.people_show), options, group, onGroup))
+                // Who still has required answers missing in this group, to complete their details.
+                if (missing != null) add(ClassicRow.Toggle("missing", stringResource(R.string.people_only_missing),
+                    pluralStringResource(R.plurals.people_missing_count, missing, missing), onlyMissing, onChange = onOnlyMissing))
                 // Members keep their own tools (adding, filters, import, export, set up), one step away.
                 if (onOpenMembers != null && (group == Everyone.ALL || group == Everyone.MEMBERS))
                     add(ClassicRow.Action("members-list", stringResource(R.string.people_members_list), onClick = onOpenMembers))
@@ -418,14 +587,28 @@ internal fun PersonScreen(
     activities: PersonActivities? = null,
     /** The classes they teach (true) or learn in, for those who see classes; null: not shown. */
     classes: kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>? = null,
+    /** Their answers to the questions asked of their groups; null when none are asked. */
+    details: PersonDetails? = null,
+    /** Fills in or changes their details, for those who change one of their groups; null: not offered. */
+    onDetails: (() -> Unit)? = null,
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit
 ) {
     var showActivities by rememberSaveable(entry.id) { mutableStateOf(false) }
     var showMoney by rememberSaveable(entry.id) { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        // Their details first: the answers asked of their groups, what is still missing, and filling them in.
+        if (details != null && details.asked.isNotEmpty()) {
+            add(ClassicRow.Heading("h-details", stringResource(R.string.people_details_heading)))
+            if (details.missing > 0) add(ClassicRow.Line("details-missing", pluralStringResource(R.plurals.people_details_missing, details.missing, details.missing)))
+            addAll(detailRows(details.form, details.asked.filter { details.form.shows(it, details.values) }, details.values) { runCatching { uriHandler.openUri(it) } })
+            if (details.agreedOn.isNotEmpty()) add(ClassicRow.Line("agreed", stringResource(R.string.people_agreed_on, Dates.shown(details.agreedOn))))
+            if (onDetails != null) add(ClassicRow.Action("details", stringResource(if (details.missing > 0) R.string.people_fill_details else R.string.people_change_details),
+                ClassicRow.FILLED, onClick = onDetails))
+        }
         add(ClassicRow.Heading("h-belongs", stringResource(R.string.people_belongs_heading)))
         entry.member?.let { m ->
             add(ClassicRow.Item("member", when {
@@ -467,11 +650,10 @@ internal fun PersonScreen(
     ClassicPage(top = { Heading(entry.name) }, rows = rows, focusId = returnTo)
 }
 
-/** One person in a role: whether they are still in it and since when, the role's answers, and changing them. */
+/** One person's place in a role: whether they are still in it and since when, changing it, or removing a mistake. */
 @Composable
 internal fun RolePersonScreen(
     role: PeopleRole,
-    form: MemberForm,
     person: RolePerson,
     canEdit: Boolean,
     busy: Boolean,
@@ -481,7 +663,6 @@ internal fun RolePersonScreen(
     onBack: () -> Unit
 ) {
     var confirming by remember { mutableStateOf(false) }
-    val uriHandler = LocalUriHandler.current
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
@@ -494,11 +675,6 @@ internal fun RolePersonScreen(
             else -> stringResource(R.string.roles_status_former, role.name)
         }))
         if (person.member) add(ClassicRow.Line("member", stringResource(R.string.roles_member_line)))
-        val asked = form.inUse
-        if (asked.isNotEmpty()) {
-            add(ClassicRow.Heading("h-answers", stringResource(R.string.roles_answers_heading)))
-            addAll(detailRows(form, asked, person.values) { runCatching { uriHandler.openUri(it) } })
-        }
         if (canEdit) {
             add(ClassicRow.Action("edit", stringResource(R.string.roles_change), ClassicRow.FILLED, enabled = !busy, onClick = onEdit))
             add(ClassicRow.Action("delete", stringResource(R.string.roles_delete), ClassicRow.DANGER, enabled = !busy) { confirming = true })
@@ -516,22 +692,65 @@ internal fun RolePersonScreen(
 }
 
 /**
- * Adding a person to a role or changing them: the name (a member's comes from Members and is changed there), when
- * they started, whether they are still in the role and until when, and the role's own questions.
+ * Adding a person to a role or changing their place in it: the name (a member's comes from Members and is changed
+ * there), when they started, whether they are still in the role and until when; someone new is also asked [asked],
+ * the questions asked of the role.
  */
 @Composable
 internal fun RolePersonEditScreen(
     role: PeopleRole,
     form: MemberForm,
+    asked: kotlin.collections.List<FormField>,
     existing: RolePerson?,
     member: Person?,
     busy: Boolean,
     notice: Notice?,
     otherNames: kotlin.collections.List<String>,
-    onSave: (name: String, current: Boolean, since: String, until: String, answers: Map<String, Any?>, same: SameCandidate?) -> Unit,
+    onSave: (name: String, current: Boolean, since: String, until: String, answers: Map<String, Any?>, same: SameCandidate?, agreedOn: String) -> Unit,
     onCancel: () -> Unit,
     /** Everyone else in the register this person may see (members, other roles): someone new with one of their names is asked "Same person?". */
-    elsewhere: kotlin.collections.List<SameCandidate> = emptyList()
+    elsewhere: kotlin.collections.List<SameCandidate> = emptyList(),
+    /** Answers already kept (a member being added: their answers to questions also asked of members). */
+    start: Map<String, Any> = emptyMap()
+) = PersonFormScreen(existing?.name ?: member?.name ?: stringResource(R.string.roles_add_person_to, role.name), role, form, asked,
+    existing, member, start, "", busy, notice, otherNames, elsewhere, onSave, onCancel)
+
+/** Filling in or changing one person's details: the questions asked of their groups, sensitive ones with their agreement. */
+@Composable
+internal fun PersonEditScreen(
+    title: String,
+    form: MemberForm,
+    asked: kotlin.collections.List<FormField>,
+    start: Map<String, Any>,
+    agreedOn: String,
+    busy: Boolean,
+    notice: Notice?,
+    onSave: (answers: Map<String, Any?>, agreedOn: String) -> Unit,
+    onCancel: () -> Unit
+) = PersonFormScreen(title, null, form, asked, null, null, start, agreedOn, busy, notice, emptyList(), emptyList(),
+    { _, _, _, _, answers, _, agreed -> onSave(answers, agreed) }, onCancel)
+
+/**
+ * The one form for a person, for both screens above: with a [role], their name and place in it; without, their
+ * details only. Answers are checked as everywhere (required, formats), conditions show and hide questions, long lists
+ * open as their own page, and focus returns to the question after choosing.
+ */
+@Composable
+private fun PersonFormScreen(
+    title: String,
+    role: PeopleRole?,
+    form: MemberForm,
+    asked: kotlin.collections.List<FormField>,
+    existing: RolePerson?,
+    member: Person?,
+    start: Map<String, Any>,
+    startAgreedOn: String,
+    busy: Boolean,
+    notice: Notice?,
+    otherNames: kotlin.collections.List<String>,
+    elsewhere: kotlin.collections.List<SameCandidate>,
+    onSave: (name: String, current: Boolean, since: String, until: String, answers: Map<String, Any?>, same: SameCandidate?, agreedOn: String) -> Unit,
+    onCancel: () -> Unit
 ) {
     val fromMembers = member != null || existing?.member == true
     var name by rememberSaveable { mutableStateOf(existing?.name ?: member?.name.orEmpty()) }
@@ -539,8 +758,11 @@ internal fun RolePersonEditScreen(
     var since by rememberSaveable { mutableStateOf(existing?.since ?: Conditions.today()) }
     var until by rememberSaveable { mutableStateOf(existing?.until.orEmpty()) }
     val answers = rememberSaveable(saver = answersSaver) {
-        mutableStateMapOf<String, Any?>().apply { existing?.values?.forEach { (id, value) -> put(id, asAnswer(value)) } }
+        mutableStateMapOf<String, Any?>().apply { start.forEach { (id, value) -> put(id, asAnswer(value)) } }
     }
+    // Sensitive answers are kept only with the person's agreement, recorded with its date.
+    val asksSensitive = asked.any { it.sensitive }
+    var agreed by rememberSaveable { mutableStateOf(startAgreedOn.isNotEmpty()) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     val errors = remember { mutableStateMapOf<String, Int>() }
     val nameFocus = remember { InputFocus() }
@@ -565,11 +787,15 @@ internal fun RolePersonEditScreen(
         }
     }
 
+    /** The date they agreed: as recorded before, or today when ticked now; "" when not agreed. */
+    fun agreedDate() = if (asksSensitive && agreed) startAgreedOn.ifEmpty { Conditions.today() } else startAgreedOn.takeIf { !asksSensitive }.orEmpty()
+
     fun save() {
-        nameError = PersonInput.nameProblem(name)
+        nameError = if (role != null) PersonInput.nameProblem(name) else null
         errors.clear()
-        val asked = form.inUse.filter { form.shows(it, answers) }
-        asked.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { errors[field.id] = it } }
+        val shown = asked.filter { form.shows(it, answers) }
+        shown.forEach { field -> FieldInput.problem(field, answers[field.id])?.let { errors[field.id] = it } }
+        val sensitiveGiven = shown.any { it.sensitive && answers[it.id].let { v -> v != null && v != "" && v != emptyList<String>() } }
         // The same name as someone already in this role is asked once (two people may share a name).
         val sameName = name.trim().takeIf { !fromMembers && !it.equals(existing?.name, ignoreCase = true) }
             ?.let { typed -> otherNames.firstOrNull { it.trim().equals(typed, ignoreCase = true) } }
@@ -577,15 +803,16 @@ internal fun RolePersonEditScreen(
             nameError != null -> nameFocus.request()
             errors.isNotEmpty() -> {
                 summary = Notice(R.string.member_check_answers)
-                asked.firstOrNull { it.id in errors }?.let { focuses[it.id]?.request() }
+                shown.firstOrNull { it.id in errors }?.let { focuses[it.id]?.request() }
             }
+            sensitiveGiven && !agreed -> summary = Notice(R.string.people_agreement_needed)
             sameName != null && confirmedName != name.trim() -> {
                 confirmedName = name.trim()
                 summary = Notice(if (existing == null) R.string.member_same_name_add else R.string.member_same_name_save, args = listOf(sameName))
             }
-            existing == null && !fromMembers && someoneElse != SamePeople.simple(name) &&
+            role != null && existing == null && !fromMembers && someoneElse != SamePeople.simple(name) &&
                 SamePeople.named(elsewhere, name).also { asking = it }.isNotEmpty() -> summary = null
-            else -> { summary = null; asking = emptyList(); onSave(name, current, since, until, answers.toMap(), null) }
+            else -> { summary = null; asking = emptyList(); onSave(name, current, since, until, answers.toMap(), null, agreedDate()) }
         }
     }
 
@@ -604,16 +831,18 @@ internal fun RolePersonEditScreen(
     }
 
     Page {
-        Heading(existing?.name ?: member?.name ?: stringResource(R.string.roles_add_person_to, role.name))
-        Section {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (fromMembers) Text(stringResource(R.string.roles_name_from_members, name), style = MaterialTheme.typography.bodyLarge)
-                else TextInput(name, { name = it; nameError = null }, stringResource(R.string.member_name),
-                    kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy, focus = nameFocus)
+        Heading(title)
+        if (role != null) {
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (fromMembers) Text(stringResource(R.string.roles_name_from_members, name), style = MaterialTheme.typography.bodyLarge)
+                    else TextInput(name, { name = it; nameError = null }, stringResource(R.string.member_name),
+                        kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy, focus = nameFocus)
+                }
             }
+            Section { DateChoice(stringResource(R.string.roles_since, role.name), since.ifEmpty { null }, !busy) { since = it.orEmpty() } }
         }
-        Section { DateChoice(stringResource(R.string.roles_since, role.name), since.ifEmpty { null }, !busy) { since = it.orEmpty() } }
-        form.inUse.filter { form.shows(it, answers) }.forEach { field ->
+        asked.filter { form.shows(it, answers) }.forEach { field ->
             Section {
                 Column(Modifier.padding(vertical = 8.dp)) {
                     FieldAnswer(
@@ -629,7 +858,14 @@ internal fun RolePersonEditScreen(
                 }
             }
         }
-        if (existing != null) {
+        if (asksSensitive) {
+            Section {
+                CheckRow(stringResource(R.string.people_agreed_title),
+                    if (startAgreedOn.isNotEmpty()) stringResource(R.string.people_agreed_on, Dates.shown(startAgreedOn)) else stringResource(R.string.people_agreed_description),
+                    agreed, !busy) { agreed = it; summary = null }
+            }
+        }
+        if (role != null && existing != null) {
             Section {
                 CheckRow(stringResource(R.string.roles_current_title, role.name), stringResource(R.string.roles_current_description), current, !busy) {
                     current = it
@@ -649,7 +885,7 @@ internal fun RolePersonEditScreen(
                     StatusText(stringResource(R.string.people_same_question, name.trim()), isError = false,
                         modifier = Modifier.focusRequester(askFocus))
                     asking.forEach { c ->
-                        Button(onClick = { asking = emptyList(); onSave(c.name, current, since, until, answers.toMap(), c) }, enabled = !busy,
+                        Button(onClick = { asking = emptyList(); onSave(c.name, current, since, until, answers.toMap(), c, agreedDate()) }, enabled = !busy,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                             Text(stringResource(R.string.people_same_yes, c.described))
                         }
@@ -663,7 +899,7 @@ internal fun RolePersonEditScreen(
             LaunchedEffect(asking) { runCatching { askFocus.requestFocus() } }
         }
         Button(onClick = { save() }, enabled = !busy && asking.isEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
+            Text(stringResource(if (role != null && existing == null) R.string.access_add_button else R.string.access_save_button))
         }
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false)
@@ -686,6 +922,7 @@ internal fun RolesSetupScreen(
     returnTo: String?,
     onAdd: (String) -> Unit,
     onOpen: (PeopleRole) -> Unit,
+    onQuestions: () -> Unit,
     onBack: () -> Unit
 ) {
     var newName by rememberSaveable { mutableStateOf("") }
@@ -697,6 +934,7 @@ internal fun RolesSetupScreen(
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.roles_setup_intro)))
+        add(ClassicRow.Action("questions", stringResource(R.string.people_questions_heading), ClassicRow.FILLED, enabled = !busy, onClick = onQuestions))
         if (roles.isNotEmpty()) add(ClassicRow.Heading("h-roles", stringResource(R.string.roles_list_heading)))
         roles.forEach { add(ClassicRow.Item(it.id, it.name, stringResource(if (it.on) R.string.roles_in_use else R.string.roles_off), openLabel) { onOpen(it) }) }
         add(ClassicRow.Action("back", stringResource(R.string.roles_back), enabled = !busy, onClick = onBack))
@@ -712,19 +950,17 @@ internal fun RolesSetupScreen(
     }, rows = rows, focusId = returnTo)
 }
 
-/** One role's set up: its name, whether it is in use, who may see its people, and its own questions. */
+/** One role's set up: its name, whether it is in use, who may see its people, and the questions asked of it. */
 @Composable
 internal fun RoleSetupScreen(
     role: PeopleRole,
     roles: kotlin.collections.List<PeopleRole>,
-    form: MemberForm,
+    questionCount: Int,
     busy: Boolean,
     notice: Notice?,
-    focusField: String?,
     onRename: (String) -> Unit,
     onOn: (Boolean) -> Unit,
-    onField: (FormField?) -> Unit,
-    onMove: (FormField, Int) -> Unit,
+    onQuestions: () -> Unit,
     onBack: () -> Unit
 ) {
     var name by rememberSaveable(role.id) { mutableStateOf(role.name) }
@@ -747,11 +983,11 @@ internal fun RoleSetupScreen(
         SectionTitle(stringResource(R.string.roles_who_heading))
         Text(stringResource(R.string.roles_who_intro, role.name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         SectionTitle(stringResource(R.string.roles_questions_heading))
-        Text(stringResource(if (form.inUse.isEmpty()) R.string.roles_questions_none else R.string.roles_questions_intro),
+        Text(if (questionCount == 0) stringResource(R.string.roles_questions_none)
+            else pluralStringResource(R.plurals.roles_questions_count, questionCount, questionCount, role.name),
             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        if (form.inUse.isNotEmpty()) FieldRows(form, busy, focusField, { onField(it) }, onMove, forMembers = false)
-        Button(onClick = { onField(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.setup_add_field))
+        Button(onClick = onQuestions, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.roles_questions_open, role.name))
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.roles_back_to_setup))

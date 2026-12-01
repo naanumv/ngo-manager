@@ -41,16 +41,21 @@ val LocalPeopleRoles = staticCompositionLocalOf<List<PeopleRole>> { emptyList() 
 /** One role permission as a choice: its words, and the permission that includes it (seeing is included in changing). */
 private data class RoleChoice(val id: String, val title: String, val description: String, val includedIn: String?)
 
-/** Each role's two permissions, for roles in use and for any role whose permission is already given. */
+/**
+ * Each role's own permissions (seeing, adding and changing, and seeing sensitive details), for roles in use and for any
+ * role whose permission is already given. Seeing is included in each of the other two.
+ */
 @Composable
 private fun roleChoices(chosen: Collection<String>): List<RoleChoice> =
-    LocalPeopleRoles.current.filter { it.on || it.viewPermission in chosen || it.editPermission in chosen }.flatMap { role ->
+    LocalPeopleRoles.current.filter { r -> r.on || listOf(r.viewPermission, r.editPermission, r.sensitivePermission).any { it in chosen } }.flatMap { role ->
         listOf(
             RoleChoice(role.viewPermission, stringResource(R.string.perm_role_view_title, role.name),
                 stringResource(R.string.perm_role_view_description, role.name),
-                role.editPermission.takeIf { it in chosen }),
+                listOf(role.editPermission, role.sensitivePermission).firstOrNull { it in chosen }),
             RoleChoice(role.editPermission, stringResource(R.string.perm_role_edit_title, role.name),
-                stringResource(R.string.perm_role_edit_description, role.name), null)
+                stringResource(R.string.perm_role_edit_description, role.name), null),
+            RoleChoice(role.sensitivePermission, stringResource(R.string.perm_role_sensitive_title, role.name),
+                stringResource(R.string.perm_role_sensitive_description, role.name), null)
         )
     }
 

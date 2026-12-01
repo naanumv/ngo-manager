@@ -1986,6 +1986,28 @@ describe("a person's answers, kept once and seen through any of their groups", (
     await assertSucceeds(setDoc(doc(as(member), `${path("v1")}/sensitive/answers`), { values: { q9: "no" }, ...stamp(member) }));
   });
 
+  it("whoever adds someone to their group joins that group to the person's answers, and nothing more", async () => {
+    await seed();
+    // p1 is a member (in people/) and a volunteer; s1 is someone the organisation serves, now added to Volunteers.
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/roleMembers/rvol/people/s1`), { name: "Ali", status: "current", member: false, values: {}, updatedBy: "seed", updatedAt: new Date() });
+    });
+    const joined = (extra) => ({ values: {}, readers: ["people.role.rserved.view", VOLV, VOLE], editors: [VOLE],
+      sensitiveReaders: ["people.role.rvol.sensitive"], joining: "rvol", ...stamp(member), ...extra });
+    await give([VOLE]);
+    await assertFails(getDoc(doc(as(member), path("s1"))));
+    // Taking another group's place away, changing an answer, or adding another group's permission: refused.
+    await assertFails(setDoc(doc(as(member), path("s1")), joined({ readers: [VOLV, VOLE] })));
+    await assertFails(setDoc(doc(as(member), path("s1")), joined({ values: { q1: "x" } })));
+    await assertFails(setDoc(doc(as(member), path("s1")), joined({ readers: ["people.role.rserved.view", VOLV, VOLE, "people.view"] })));
+    await assertSucceeds(setDoc(doc(as(member), path("s1")), joined()));
+    await assertSucceeds(getDoc(doc(as(member), path("s1"))));
+    // Not in that group: refused (v1 is not a member).
+    await give(["people.edit", "people.view"]);
+    await assertFails(setDoc(doc(as(member), path("v1")), { values: { q1: "7771234" }, readers: [VOLV, VOLE, "people.view", "people.edit"],
+      editors: [VOLE, "people.edit"], sensitiveReaders: ["people.role.rvol.sensitive"], joining: "@members", ...stamp(member) }));
+  });
+
   it("the owner sees and changes everyone's answers", async () => {
     await seed();
     await assertSucceeds(getDoc(doc(as(owner), path("s1"))));

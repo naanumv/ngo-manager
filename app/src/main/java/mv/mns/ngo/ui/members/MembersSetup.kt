@@ -223,15 +223,19 @@ internal fun FieldRows(
     onField: (FormField) -> Unit,
     onMove: (FormField, Int) -> Unit,
     forMembers: Boolean = true,
-    fixed: List<mv.mns.ngo.data.FixedCondition> = emptyList()
+    fixed: List<mv.mns.ngo.data.FixedCondition> = emptyList(),
+    /** Only these of the form's questions are listed (People's questions filtered to one group); all when null. */
+    only: ((FormField) -> Boolean)? = null,
+    /** More to say about each question after its summary ("Asked of: Members, Volunteers. Sensitive."). */
+    extra: @Composable (FormField) -> String? = { null }
 ) {
-    val fields = form.inUse
+    val fields = form.inUse.filter { only?.invoke(it) ?: true }
     val returnFocus = remember { FocusRequester() }
     val changeLabel = stringResource(R.string.access_change)
     Section {
         fields.forEachIndexed { index, field ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val about = fieldSummary(form, field, forMembers, fixed)
+            val about = listOfNotNull(fieldSummary(form, field, forMembers, fixed), extra(field)).joinToString(" ")
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
@@ -323,9 +327,20 @@ fun FieldEditScreen(
     /** What "Required" means on this form ("An activity can't be saved..."); the members form has its own words. */
     requiredHelp: Int = R.string.field_required_activity,
     /** Conditions the app answers by itself (money in or out, the kind), offered before the form's questions. */
-    fixed: List<mv.mns.ngo.data.FixedCondition> = emptyList()
+    fixed: List<mv.mns.ngo.data.FixedCondition> = emptyList(),
+    /**
+     * People's questions: the groups it can be asked of (id to name), ticked as the person chooses, at least one;
+     * null on the other forms. [startGroups]: ticked for a new question (the group the questions were filtered to).
+     */
+    groups: List<Pair<String, String>>? = null,
+    startGroups: List<String> = emptyList(),
+    /** People's questions: whether the answer can be marked sensitive (kept apart, seen only with the group's permission). */
+    offerSensitive: Boolean = false
 ) {
     var label by rememberSaveable { mutableStateOf(existing?.label.orEmpty()) }
+    var askedOf by rememberSaveable { mutableStateOf(existing?.askedOf ?: startGroups) }
+    var sensitive by rememberSaveable { mutableStateOf(existing?.sensitive ?: false) }
+    var groupsError by remember { mutableStateOf(false) }
     var type by rememberSaveable { mutableStateOf(existing?.type?.id ?: FieldType.Text.id) }
     var choicesFrom by rememberSaveable { mutableStateOf(existing?.choicesFrom.orEmpty()) }
     var choices by rememberSaveable { mutableStateOf(existing?.let { ChoiceText.of(it) }.orEmpty()) }
@@ -376,6 +391,7 @@ fun FieldEditScreen(
             if (choiceList.size < 2) choicesError = Notice(R.string.error_field_choices)
         }
         conditionError = if ((condition != null || fixedCondition != null) && showWhenValue.isEmpty()) R.string.error_field_condition_value else null
+        groupsError = groups != null && askedOf.none { id -> groups.any { it.first == id } }
         // Choices in other languages are read only once the choices themselves are right.
         choiceWordsError = null
         val choiceWordsByLanguage = mutableMapOf<String, Map<String, String>>()
@@ -390,6 +406,7 @@ fun FieldEditScreen(
             choicesError != null -> choicesFocus.request()
             choiceWordsError != null -> choiceWordsError?.first?.let { choiceWordsFocus[it]?.request() }
             conditionError != null -> Unit // said aloud where the answer is chosen
+            groupsError -> Unit // said aloud under the groups
             else -> onSave(
                 FormField(
                     id = existing?.id ?: FormField.newId(),
@@ -408,7 +425,9 @@ fun FieldEditScreen(
                     linkText = if (fieldType == FieldType.Link) linkText.trim() else "",
                     showAs = if (isChoice) showAs else FormField.SHOW_AUTO,
                     words = wordsIn.mapValues { it.value.value.trim() }.filterValues { it.isNotEmpty() },
-                    choiceWords = ChoiceWords.byChoice(choiceWordsByLanguage)
+                    choiceWords = ChoiceWords.byChoice(choiceWordsByLanguage),
+                    askedOf = if (groups != null) askedOf.filter { id -> groups.any { it.first == id } } else existing?.askedOf.orEmpty(),
+                    sensitive = if (offerSensitive) sensitive else existing?.sensitive ?: false
                 )
             )
         }
@@ -565,7 +584,26 @@ fun FieldEditScreen(
                 }
             }
         }
+        // Whom it is asked of: each group the organisation has, ticked (owner, 2026-12-01).
+        if (groups != null) {
+            SectionTitle(stringResource(R.string.field_asked_of))
+            Section {
+                groups.forEachIndexed { index, (id, name) ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(name, null, id in askedOf, !busy) { on ->
+                        askedOf = if (on) askedOf + id else askedOf - id
+                        groupsError = false
+                    }
+                }
+            }
+            if (groupsError) StatusText(stringResource(R.string.field_asked_of_missing), isError = true, Modifier.padding(horizontal = 4.dp))
+        }
         Section {
+            if (offerSensitive) {
+                CheckRow(stringResource(R.string.field_sensitive_title), stringResource(R.string.field_sensitive_description),
+                    sensitive, !busy) { sensitive = it }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
             CheckRow(stringResource(R.string.field_required_title),
                 stringResource(if (forMembers) R.string.field_required_description else requiredHelp),
                 required, !busy) { required = it }

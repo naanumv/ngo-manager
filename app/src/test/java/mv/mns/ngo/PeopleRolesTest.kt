@@ -21,7 +21,6 @@ import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.PeopleRole
 import mv.mns.ngo.data.Person
-import mv.mns.ngo.data.RolePeople
 import mv.mns.ngo.data.RolePerson
 import mv.mns.ngo.data.RolesSource
 import mv.mns.ngo.ui.access.LocalPeopleRoles
@@ -47,7 +46,7 @@ class PeopleRolesTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val volunteers = PeopleRole("rvol", "Volunteers")
-    private val phone = FormField("fphone", "Phone", FieldType.Phone)
+    private val phone = FormField("fphone", "Phone", FieldType.Phone, askedOf = listOf("rvol"))
     private val form = MemberForm(listOf(phone))
 
     /** The names of the text fields on screen (a member's name is not one: it is changed in Members). */
@@ -72,9 +71,7 @@ class PeopleRolesTest {
     fun aRolesPermissionsAreNamedByItsPermanentId_soRenamingKeepsWhoMaySeeIt() {
         assertEquals("people.role.rvol.view", volunteers.viewPermission)
         assertEquals("people.role.rvol.edit", volunteers.copy(name = "Helpers").editPermission)
-        assertEquals("rvol" to true, PeopleRole.ofPermission("people.role.rvol.edit"))
-        assertEquals("rvol" to false, PeopleRole.ofPermission("people.role.rvol.view"))
-        assertNull(PeopleRole.ofPermission("people.view"))
+        assertEquals("people.role.rvol.sensitive", volunteers.sensitivePermission)
         // A new id is letters and digits only, as permission names and paths need.
         assert(Regex("r[a-z0-9]{10}").matches(PeopleRole.newId()))
     }
@@ -103,13 +100,6 @@ class PeopleRolesTest {
     }
 
     @Test
-    fun aRolesListShowsCurrentPeopleFirst_eachPartByName() {
-        val list = listOf(RolePerson("1", "zahir"), RolePerson("2", "Ali", current = false), RolePerson("3", "Aisha"))
-        assertEquals(listOf("Aisha", "zahir", "Ali"), RolePeople.sorted(list).map { it.name })
-        assertEquals(listOf("Ali"), RolePeople.matching(list, " al ").map { it.name })
-    }
-
-    @Test
     fun eachRoleHasItsOwnPermissionsWithTheMembers_andChangingIncludesSeeing() {
         val chosen = mutableStateOf(emptyList<String>())
         compose.setContent {
@@ -132,8 +122,8 @@ class PeopleRolesTest {
         var saved: List<Any?>? = null
         compose.setContent {
             NgoTheme {
-                RolePersonEditScreen(volunteers, form, existing = null, member = null, busy = false, notice = null, otherNames = listOf("Mariyam"),
-                    onSave = { name, current, since, until, answers, _ -> saved = listOf(name, current, since, until, answers) }, onCancel = {})
+                RolePersonEditScreen(volunteers, form, form.inUse, existing = null, member = null, busy = false, notice = null, otherNames = listOf("Mariyam"),
+                    onSave = { name, current, since, until, answers, _, _ -> saved = listOf(name, current, since, until, answers) }, onCancel = {})
             }
         }
         compose.onNodeWithText("Add a person to Volunteers").assertExists()
@@ -153,8 +143,8 @@ class PeopleRolesTest {
         val member = Person("p1", "Aminath Ali")
         compose.setContent {
             NgoTheme {
-                RolePersonEditScreen(volunteers, MemberForm(emptyList()), existing = null, member = member, busy = false, notice = null, otherNames = emptyList(),
-                    onSave = { name, _, _, _, _, _ -> savedName = name }, onCancel = {})
+                RolePersonEditScreen(volunteers, MemberForm(emptyList()), emptyList(), existing = null, member = member, busy = false, notice = null, otherNames = emptyList(),
+                    onSave = { name, _, _, _, _, _, _ -> savedName = name }, onCancel = {})
             }
         }
         compose.onNodeWithText("Name: Aminath Ali. A member's name is changed in Members.").assertExists()
@@ -170,8 +160,8 @@ class PeopleRolesTest {
         val existing = RolePerson("v1", "Hassan", since = "2026-01-05")
         compose.setContent {
             NgoTheme {
-                RolePersonEditScreen(volunteers, form, existing = existing, member = null, busy = false, notice = null, otherNames = emptyList(),
-                    onSave = { name, current, since, until, _, _ -> saved = listOf(name, current, since, until) }, onCancel = {})
+                RolePersonEditScreen(volunteers, form, emptyList(), existing = existing, member = null, busy = false, notice = null, otherNames = emptyList(),
+                    onSave = { name, current, since, until, _, _, _ -> saved = listOf(name, current, since, until) }, onCancel = {})
             }
         }
         compose.onNode(hasText("Now in Volunteers") and isToggleable()).performScrollTo().performClick()
@@ -261,11 +251,10 @@ class PeopleRolesTest {
         var deleted = false
         compose.setContent {
             NgoTheme {
-                RolePersonScreen(volunteers, form, RolePerson("v1", "Hassan", since = "2026-01-05", values = mapOf("fphone" to "7771234")),
+                RolePersonScreen(volunteers, RolePerson("v1", "Hassan", since = "2026-01-05"),
                     canEdit = true, busy = false, notice = null, onEdit = {}, onDelete = { deleted = true }, onBack = {})
             }
         }
-        assert("Phone: 7771234" in compose.classicRows()) { compose.classicRows() }
         compose.tapRow("Remove, added by mistake")
         compose.waitForIdle()
         val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
@@ -279,7 +268,7 @@ class PeopleRolesTest {
     fun aNewRoleNeedsANameNoOtherRoleHas() {
         val added = mutableListOf<String>()
         compose.setContent {
-            NgoTheme { RolesSetupScreen(listOf(volunteers), busy = false, notice = null, returnTo = null, onAdd = { added += it }, onOpen = {}, onBack = {}) }
+            NgoTheme { RolesSetupScreen(listOf(volunteers), busy = false, notice = null, returnTo = null, onAdd = { added += it }, onOpen = {}, onQuestions = {}, onBack = {}) }
         }
         compose.type("New role", "volunteers")
         tap("Add role")
@@ -321,8 +310,8 @@ class PeopleRolesTest {
         val elsewhere = listOf(mv.mns.ngo.ui.people.SameCandidate("p1", "Aminath Ali", "Member", member = true))
         compose.setContent {
             NgoTheme {
-                RolePersonEditScreen(volunteers, MemberForm(emptyList()), existing = null, member = null, busy = false, notice = null, otherNames = emptyList(),
-                    onSave = { name, _, _, _, _, same -> saved = name to same?.id }, onCancel = {}, elsewhere = elsewhere)
+                RolePersonEditScreen(volunteers, MemberForm(emptyList()), emptyList(), existing = null, member = null, busy = false, notice = null, otherNames = emptyList(),
+                    onSave = { name, _, _, _, _, same, _ -> saved = name to same?.id }, onCancel = {}, elsewhere = elsewhere)
             }
         }
         compose.type("Full name", "aminath  ali")
@@ -341,8 +330,8 @@ class PeopleRolesTest {
         val elsewhere = listOf(mv.mns.ngo.ui.people.SameCandidate("p1", "Aminath Ali", "Member", member = true))
         compose.setContent {
             NgoTheme {
-                RolePersonEditScreen(volunteers, MemberForm(emptyList()), existing = null, member = null, busy = false, notice = null, otherNames = emptyList(),
-                    onSave = { name, _, _, _, _, same -> saved = name to same?.id }, onCancel = {}, elsewhere = elsewhere)
+                RolePersonEditScreen(volunteers, MemberForm(emptyList()), emptyList(), existing = null, member = null, busy = false, notice = null, otherNames = emptyList(),
+                    onSave = { name, _, _, _, _, same, _ -> saved = name to same?.id }, onCancel = {}, elsewhere = elsewhere)
             }
         }
         compose.type("Full name", "Aminath Ali")
@@ -370,5 +359,88 @@ class PeopleRolesTest {
         }
         compose.tapRow("Members list: add, find, filters, import and more")
         assertEquals(true, opened)
+    }
+
+    private val island = FormField("fisland", "Island", FieldType.Text, askedOf = listOf(Everyone.MEMBERS, "rvol"))
+    private val health = FormField("fhealth", "Health", FieldType.Text, required = true, askedOf = listOf("rserved"), sensitive = true)
+    private val peopleForm = MemberForm(listOf(phone.copy(required = true), island, health))
+
+    @Test
+    fun eachQuestionIsAskedOfTheGroupsChosen_andMissingAnswersAreTheRequiredOnesSeen() {
+        assertEquals(listOf("fphone", "fisland"), mv.mns.ngo.data.PeopleAnswers.askedOf(peopleForm, listOf("rvol")).map { it.id })
+        assertEquals(listOf("fisland"), mv.mns.ngo.data.PeopleAnswers.askedOf(peopleForm, listOf(Everyone.MEMBERS)).map { it.id })
+        assertEquals(listOf("fphone"), mv.mns.ngo.data.PeopleAnswers.missing(peopleForm, listOf("rvol"), mapOf("fphone" to " "), seesSensitive = false).map { it.id })
+        // A sensitive question counts as missing only for those who may see it.
+        assertEquals(emptyList<String>(), mv.mns.ngo.data.PeopleAnswers.missing(peopleForm, listOf("rserved"), emptyMap(), seesSensitive = false).map { it.id })
+        assertEquals(listOf("fhealth"), mv.mns.ngo.data.PeopleAnswers.missing(peopleForm, listOf("rserved"), emptyMap(), seesSensitive = true).map { it.id })
+    }
+
+    @Test
+    fun eachGroupHasItsOwnReadersChangersAndSensitiveReaders() {
+        assertEquals(listOf("people.view", "people.edit", "people.sensitive"), mv.mns.ngo.data.PeopleGroups.readers(Everyone.MEMBERS))
+        assertEquals(listOf("people.role.rvol.view", "people.role.rvol.edit", "people.role.rvol.sensitive"), mv.mns.ngo.data.PeopleGroups.readers("rvol"))
+        assertEquals("people.role.rvol.edit", mv.mns.ngo.data.PeopleGroups.editor("rvol"))
+        assertEquals("people.sensitive", mv.mns.ngo.data.PeopleGroups.sensitive(Everyone.MEMBERS))
+    }
+
+    @Test
+    fun movingAQuestionWhileOneGroupIsShown_swapsItWithTheNextOneShown() {
+        // Shown for Volunteers: Phone, then Island; Health (asked of people we help only) is not among them.
+        val moved = mv.mns.ngo.ui.people.QuestionOrder.moved(peopleForm, "fisland", -1, "rvol")
+        assertEquals(listOf("fisland", "fphone", "fhealth"), moved.fields.map { it.id })
+        // The first one shown does not move up.
+        assertEquals(peopleForm, mv.mns.ngo.ui.people.QuestionOrder.moved(peopleForm, "fphone", -1, "rvol"))
+    }
+
+    @Test
+    fun sensitiveAnswersAreKeptOnlyWithThePersonsAgreement_andItsDate() {
+        var saved: Pair<Map<String, Any?>, String>? = null
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.people.PersonEditScreen("Ali", peopleForm, listOf(health), start = emptyMap(), agreedOn = "", busy = false, notice = null,
+                    onSave = { a, d -> saved = a to d }, onCancel = {})
+            }
+        }
+        compose.type("Health", "Diabetes")
+        tap("Save")
+        compose.onNodeWithText("Sensitive answers are kept only with the person's agreement. Tick that they agreed, or leave those answers empty.").assertExists()
+        assertNull(saved)
+        compose.onNode(hasText("They agreed to their sensitive details being kept") and isToggleable()).performScrollTo().performClick()
+        tap("Save")
+        compose.waitForIdle()
+        assertEquals(mapOf<String, Any?>("fhealth" to "Diabetes") to Conditions.today(), saved)
+    }
+
+    @Test
+    fun aNewQuestion_isAskedOfTheGroupShown_andCanBeAskedOfMoreAndMarkedSensitive() {
+        var saved: FormField? = null
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.members.FieldEditScreen(peopleForm, null, canMoveAnswers = false, busy = false, notice = null, onSave = { saved = it }, onCancel = {},
+                    forMembers = false, groups = listOf(Everyone.MEMBERS to "Members", "rvol" to "Volunteers"), startGroups = listOf("rvol"), offerSensitive = true)
+            }
+        }
+        compose.type("Field name", "Blood group")
+        compose.onNode(hasText("Members") and isToggleable()).performScrollTo().performClick()
+        compose.onNode(hasText("Sensitive") and isToggleable()).performScrollTo().performClick()
+        tap("Add")
+        compose.waitForIdle()
+        assertEquals(listOf("rvol", Everyone.MEMBERS), saved?.askedOf)
+        assertEquals(true, saved?.sensitive)
+    }
+
+    @Test
+    fun aQuestionMustBeAskedOfSomeone() {
+        var saved: FormField? = null
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.members.FieldEditScreen(peopleForm, null, canMoveAnswers = false, busy = false, notice = null, onSave = { saved = it }, onCancel = {},
+                    forMembers = false, groups = listOf(Everyone.MEMBERS to "Members"), startGroups = emptyList(), offerSensitive = true)
+            }
+        }
+        compose.type("Field name", "Blood group")
+        tap("Add")
+        compose.onNodeWithText("Choose at least one group to ask it of.").assertExists()
+        assertNull(saved)
     }
 }

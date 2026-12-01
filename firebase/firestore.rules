@@ -278,12 +278,35 @@ service cloud.firestore {
           && (isOwner(org) || request.resource.data.editors.hasAny(mine()));
         allow update: if member(org) && featureOn(org, 'people.edit') && validDetails() && stamped()
           && (isOwner(org) || (resource.data.editors.hasAny(mine()) && request.resource.data.editors.hasAny(mine())));
+        // Someone already kept in other groups joins one more: whoever adds them to it adds only that group's own
+        // permissions, changes no answer, and only when the person really is in that group.
+        function added(field) {
+          return request.resource.data.get(field, []).toSet().difference(resource.data.get(field, []).toSet());
+        }
+        function joins(group) {
+          return group == '@members'
+            ? can(org, 'people.edit') && exists(/databases/$(database)/documents/organizations/$(org)/people/$(person))
+              && added('readers').hasOnly(['people.view', 'people.edit', 'people.sensitive']) && added('editors').hasOnly(['people.edit'])
+              && added('sensitiveReaders').hasOnly(['people.sensitive'])
+            : can(org, 'people.role.' + group + '.edit')
+              && exists(/databases/$(database)/documents/organizations/$(org)/roleMembers/$(group)/people/$(person))
+              && added('readers').hasOnly(['people.role.' + group + '.view', 'people.role.' + group + '.edit', 'people.role.' + group + '.sensitive'])
+              && added('editors').hasOnly(['people.role.' + group + '.edit'])
+              && added('sensitiveReaders').hasOnly(['people.role.' + group + '.sensitive']);
+        }
+        allow update: if member(org) && featureOn(org, 'people.edit') && validDetails() && stamped()
+          && request.resource.data.joining is string && joins(request.resource.data.joining)
+          && request.resource.data.values == resource.data.values
+          && resource.data.readers.toSet().difference(request.resource.data.readers.toSet()).size() == 0
+          && resource.data.editors.toSet().difference(request.resource.data.editors.toSet()).size() == 0
+          && resource.data.get('sensitiveReaders', []).toSet().difference(request.resource.data.get('sensitiveReaders', []).toSet()).size() == 0;
         allow delete: if clearingTests(org);
 
         // Sensitive answers (marked per question): only with the sensitive permission of one of the person's groups.
         match /sensitive/{part} {
           function details() { return get(/databases/$(database)/documents/organizations/$(org)/personDetails/$(person)).data; }
-          function seesSensitive() { return isOwner(org) || details().get('sensitiveReaders', []).hasAny(mine()); }
+          // Their group's sensitive permission, and seeing them at all.
+          function seesSensitive() { return isOwner(org) || (details().get('sensitiveReaders', []).hasAny(mine()) && details().readers.hasAny(mine())); }
           function changesPerson() { return isOwner(org) || details().editors.hasAny(mine()); }
           allow read: if member(org) && featureOn(org, 'people.view') && seesSensitive();
           allow write: if member(org) && featureOn(org, 'people.edit') && seesSensitive() && changesPerson()
@@ -304,7 +327,7 @@ service cloud.firestore {
             && request.resource.data.member is bool
             && request.resource.data.get('values', {}) is map;
         }
-        allow read: if can(org, 'people.role.' + role + '.view') || editsRole();
+        allow read: if can(org, 'people.role.' + role + '.view') || editsRole() || can(org, 'people.role.' + role + '.sensitive');
         allow create: if editsRole() && validRolePerson() && stamped();
         allow update: if (editsRole() && validRolePerson() && stamped())
           // Members keeps a member's name here in step, and says when their member record was deleted.

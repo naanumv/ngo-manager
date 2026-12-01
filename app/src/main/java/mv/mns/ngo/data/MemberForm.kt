@@ -71,7 +71,15 @@ data class FormField(
      * Each choice in other languages: the choice as stored -> (language tag -> words). Answers stay
      * stored once, in the choice's own words, so changing a translation never changes an answer.
      */
-    val choiceWords: Map<String, Map<String, String>> = emptyMap()
+    val choiceWords: Map<String, Map<String, String>> = emptyMap(),
+    /**
+     * Whom a question about people is asked of (People's questions, settings/peopleForm; owner, 2026-12-01): group
+     * ids, "@members" for members ([Everyone.MEMBERS]) and each role's id. Empty on the other forms (members' own
+     * questions, activities, finance), which say whom they are for by where they are kept.
+     */
+    val askedOf: List<String> = emptyList(),
+    /** The answer is sensitive (health, for example): kept apart, seen only with the group's "See sensitive details". */
+    val sensitive: Boolean = false
 ) {
 
     /** The question in [language], or the organisation's own words when it has none in that language. */
@@ -440,7 +448,9 @@ object FormFields {
             // Language tags are safe map keys; choices are not (they may hold dots), so choices go in a list.
             "words" to field.words.filterValues { it.isNotBlank() },
             "choiceWords" to field.choiceWords.mapValues { it.value.filterValues { w -> w.isNotBlank() } }.filterValues { it.isNotEmpty() }
-                .map { (choice, words) -> mapOf("choice" to choice, "words" to words) }
+                .map { (choice, words) -> mapOf("choice" to choice, "words" to words) },
+            "askedOf" to field.askedOf,
+            "sensitive" to field.sensitive
         )
     }
 
@@ -465,7 +475,9 @@ object FormFields {
             words = wordsOf(it["words"]),
             choiceWords = (it["choiceWords"] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
                 .mapNotNull { c -> (c["choice"] as? String)?.let { choice -> choice to wordsOf(c["words"]) } }
-                .filter { (_, words) -> words.isNotEmpty() }.toMap()
+                .filter { (_, words) -> words.isNotEmpty() }.toMap(),
+            askedOf = (it["askedOf"] as? List<*>).orEmpty().filterIsInstance<String>(),
+            sensitive = it["sensitive"] == true
         )
     }
 

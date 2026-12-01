@@ -1,0 +1,173 @@
+package mv.mns.ngo.data
+
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.tasks.await
+
+/**
+ * The groups a person can be in, as People's questions and answers use them (owner, 2026-12-01: groups are the
+ * organisation's own, never fixed in the app): members ([Everyone.MEMBERS]) and each role by its id. Each group gives
+ * its own readers, changers and sensitive readers, so seeing one group never shows another's people or answers.
+ */
+object PeopleGroups {
+    fun readers(group: String): List<String> =
+        if (group == Everyone.MEMBERS) listOf(Permission.ViewPeople.id, Permission.EditPeople.id, Permission.SensitivePeople.id)
+        else listOf(PeopleRole.viewPermissionOf(group), PeopleRole.editPermissionOf(group), sensitive(group))
+
+    fun editor(group: String): String = if (group == Everyone.MEMBERS) Permission.EditPeople.id else PeopleRole.editPermissionOf(group)
+
+    fun sensitive(group: String): String = if (group == Everyone.MEMBERS) Permission.SensitivePeople.id else "people.role.$group.sensitive"
+
+    /** Whether this person may change people of [group]. */
+    fun edits(m: Membership, group: String): Boolean = m.can(editor(group))
+
+    /** Whether this person may see the sensitive answers of people of [group]. */
+    fun seesSensitive(m: Membership, group: String): Boolean = m.can(sensitive(group))
+}
+
+/** One person's everyday answers to People's questions (sensitive ones are read apart, by those who may). */
+data class PersonAnswers(val values: Map<String, Any> = emptyMap())
+
+/**
+ * People's questions (settings/peopleForm): every question about people except members' own (settings/memberForm), each
+ * saying whom it is asked of ([FormField.askedOf]); and each person's answers to them, kept once per person
+ * (personDetails/{person}, sensitive ones in personDetails/{person}/sensitive/answers), seen through any of their groups.
+ */
+class PeopleQuestionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    private fun formDoc(orgId: String) = db.document("organizations/$orgId/settings/peopleForm")
+    private fun details(orgId: String) = db.collection("organizations/$orgId/personDetails")
+    private fun sensitiveDoc(orgId: String, id: String) = db.document("organizations/$orgId/personDetails/$id/sensitive/answers")
+    private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
+
+    fun watchForm(orgId: String): Flow<Result<MemberForm>> =
+        formDoc(orgId).watch { MemberForm(FormFields.fromStored(it.get("fields"))) }
+
+    suspend fun saveForm(orgId: String, before: MemberForm, after: MemberForm, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .set(formDoc(orgId), mapOf("fields" to FormFields.toStored(after.fields),
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            .set(history(orgId), historyEntry(actor, "member", "peopleForm.changed", null, MemberForm.changes(before, after)))
+            .commit().await()
+        ActionResult.Done
+    }
+
+    /** One person's everyday answers, live; empty when none are kept or this person may not see them. */
+    fun watch(orgId: String, id: String): Flow<Result<PersonAnswers>> = details(orgId).document(id).watch { doc ->
+        @Suppress("UNCHECKED_CAST")
+        PersonAnswers((doc.get("values") as? Map<String, Any>).orEmpty())
+    }
+
+    /** One person's sensitive answers and when they agreed, live (for those with their group's sensitive permission). */
+    fun watchSensitive(orgId: String, id: String): Flow<Result<Pair<Map<String, Any>, String>>> = sensitiveDoc(orgId, id).watch { doc ->
+        @Suppress("UNCHECKED_CAST")
+        (doc.get("values") as? Map<String, Any>).orEmpty() to doc.getString("agreedOn").orEmpty()
+    }
+
+    /** Everyday answers of everyone in [group] this person may see, live, by person id (for lists, filters and "Missing answers"). */
+    fun watchGroup(orgId: String, group: String, readerPermission: String): Flow<Result<Map<String, Map<String, Any>>>> =
+        details(orgId).whereArrayContains("readers", readerPermission).watch { s ->
+            @Suppress("UNCHECKED_CAST")
+            s.documents.associate { it.id to (it.get("values") as? Map<String, Any>).orEmpty() }
+        }
+
+    /**
+     * Saves one person's answers to [form]'s questions asked of their [groups]: everyday ones once per person, sensitive
+     * ones apart (only when this person may change them, [sensitiveToo]), with [agreedOn]. Answers to questions
+     * not asked of them, or whose condition is not met, are not kept. The groups' permissions are added to what the
+     * record already has (never taken away: another group may still see them).
+     */
+    suspend fun save(
+        orgId: String,
+        id: String,
+        name: String,
+        form: MemberForm,
+        groups: List<String>,
+        answers: Map<String, Any?>,
+        sensitiveToo: Boolean,
+        agreedOn: String,
+        actor: Actor
+    ): ActionResult = attempt(orgId, actor) {
+        val asked = PeopleAnswers.askedOf(form, groups).filter { form.shows(it, answers) }
+        fun stored(fields: List<FormField>) = fields.associate { it.id to FieldInput.stored(it, answers[it.id]) }
+            .filterValues { it != null }.mapValues { it.value!! }
+        val everyday = stored(asked.filter { !it.sensitive })
+        // Answers to questions not asked here (another group's) stay as they are.
+        // Read fresh from the server, never from a screen that may not have loaded: nothing anyone else saved is lost.
+        val before = runCatching { details(orgId).document(id).get(Source.SERVER).await() }.getOrNull()
+        @Suppress("UNCHECKED_CAST")
+        val beforeValues = (before?.get("values") as? Map<String, Any>).orEmpty()
+        val keptElsewhere = beforeValues.filterKeys { key -> asked.none { it.id == key } }
+        val batch = db.batch()
+        batch.set(details(orgId).document(id), mapOf(
+            "values" to keptElsewhere + everyday,
+            "readers" to (strings(before?.get("readers")) + groups.flatMap { PeopleGroups.readers(it) }).distinct(),
+            "editors" to (strings(before?.get("editors")) + groups.map { PeopleGroups.editor(it) }).distinct(),
+            "sensitiveReaders" to (strings(before?.get("sensitiveReaders")) + groups.map { PeopleGroups.sensitive(it) }).distinct(),
+            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+        if (sensitiveToo) {
+            val sensitive = stored(asked.filter { it.sensitive })
+            @Suppress("UNCHECKED_CAST")
+            val beforeSensitive = runCatching { sensitiveDoc(orgId, id).get(Source.SERVER).await().get("values") as? Map<String, Any> }.getOrNull().orEmpty()
+            val keptSensitive = beforeSensitive.filterKeys { key -> asked.none { it.id == key } }
+            batch.set(sensitiveDoc(orgId, id), mapOf("values" to keptSensitive + sensitive, "agreedOn" to agreedOn,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+        }
+        batch.set(history(orgId), historyEntry(actor, "member", "person.details", name,
+            MemberForm.answerChanges(form, null, name, beforeValues, keptElsewhere + everyday)))
+        batch.commit().await()
+        ActionResult.Done
+    }
+
+    /**
+     * Someone already kept in other groups joins [group] (added to a role, or a member given a role): that group's
+     * permissions are added to their answers, so whoever sees the group sees them. Nothing happens when nothing is kept
+     * yet (the first save makes the record), or when it already has them.
+     */
+    suspend fun join(orgId: String, id: String, group: String, actor: Actor) {
+        runCatching {
+            val ref = details(orgId).document(id)
+            ref.set(mapOf(
+                "readers" to FieldValue.arrayUnion(*PeopleGroups.readers(group).toTypedArray()),
+                "editors" to FieldValue.arrayUnion(PeopleGroups.editor(group)),
+                "sensitiveReaders" to FieldValue.arrayUnion(PeopleGroups.sensitive(group)),
+                "joining" to group,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge()).await()
+        }
+    }
+
+    private suspend fun attempt(orgId: String, actor: Actor, write: suspend () -> ActionResult): ActionResult = try {
+        // Ask the server first, so that offline a change is refused now instead of queued silently.
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        write()
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    private fun strings(stored: Any?) = (stored as? List<*>).orEmpty().filterIsInstance<String>()
+}
+
+/** Which of People's questions a person is asked, and which they have not answered yet. */
+object PeopleAnswers {
+    /** The questions in use asked of any of [groups], in the form's order. */
+    fun askedOf(form: MemberForm, groups: Collection<String>): List<FormField> =
+        form.inUse.filter { f -> f.askedOf.any { it in groups } }
+
+    /**
+     * The required questions [values] leave unanswered, among those asked of [groups] and shown by their answers
+     * (a question whose condition is not met is not missing). [seesSensitive]: sensitive ones count only for those who see them.
+     */
+    fun missing(form: MemberForm, groups: Collection<String>, values: Map<String, Any?>, seesSensitive: Boolean): List<FormField> =
+        askedOf(form, groups).filter { it.required && (seesSensitive || !it.sensitive) && form.shows(it, values) }
+            .filter { isEmpty(values[it.id]) }
+
+    private fun isEmpty(value: Any?): Boolean = when (value) {
+        null -> true
+        is String -> value.isBlank()
+        is Collection<*> -> value.isEmpty()
+        is Map<*, *> -> value.isEmpty()
+        else -> false
+    }
+}

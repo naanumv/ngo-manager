@@ -21,17 +21,14 @@ data class PeopleRole(val id: String, val name: String, val on: Boolean = true) 
     val viewPermission: String get() = viewPermissionOf(id)
     /** Who may add and change this role's people (includes seeing them). */
     val editPermission: String get() = editPermissionOf(id)
+    /** Who may see this role's people's sensitive answers (with seeing them): each group its own (owner, 2026-12-01). */
+    val sensitivePermission: String get() = "people.role.$id.sensitive"
 
     companion object {
         /** Letters and digits only: the id goes into permission names ("people.role.r1a2.view") and paths. */
         fun newId(): String = "r" + UUID.randomUUID().toString().replace("-", "").take(10)
         fun viewPermissionOf(id: String) = "people.role.$id.view"
         fun editPermissionOf(id: String) = "people.role.$id.edit"
-        private val PERMISSION = Regex("""people\.role\.([A-Za-z0-9]+)\.(view|edit)""")
-
-        /** The role a permission belongs to and whether it is the edit one, or null for any other permission. */
-        fun ofPermission(permission: String): Pair<String, Boolean>? =
-            PERMISSION.matchEntire(permission)?.let { it.groupValues[1] to (it.groupValues[2] == "edit") }
 
         /** Checks for a role's name: given, and not the name of another role. */
         fun nameProblem(name: String, others: List<PeopleRole>, id: String?): Int? = when {
@@ -43,12 +40,13 @@ data class PeopleRole(val id: String, val name: String, val on: Boolean = true) 
 }
 
 /** What someone with these permissions may do with a role's people. */
-fun Membership.seesRole(role: PeopleRole): Boolean = can(role.viewPermission) || can(role.editPermission)
+fun Membership.seesRole(role: PeopleRole): Boolean = can(role.viewPermission) || can(role.editPermission) || can(role.sensitivePermission)
+fun Membership.seesSensitive(role: PeopleRole): Boolean = can(role.sensitivePermission)
 fun Membership.editsRole(role: PeopleRole): Boolean = can(role.editPermission)
 
 /**
  * One person in a role. [id] is the person's id in the whole register: a member given a role keeps their member
- * id ([member] true), so the two records are one person. [values]: answers to the role's own questions.
+ * id ([member] true), so the two records are one person. [values]: answers kept here before People's questions (build 183), read with theirs.
  * [since] and [until] ("2026-12-01", "" not known): when they started and stopped in this role.
  */
 data class RolePerson(
@@ -61,18 +59,9 @@ data class RolePerson(
     val values: Map<String, Any> = emptyMap()
 )
 
-/** The people of a role in the order lists show them: current ones first, each part by name. */
-object RolePeople {
-    fun sorted(list: List<RolePerson>): List<RolePerson> =
-        list.sortedWith(compareBy<RolePerson> { !it.current }.thenBy { it.name.lowercase() })
-
-    fun matching(list: List<RolePerson>, query: String): List<RolePerson> =
-        query.trim().let { q -> if (q.isEmpty()) list else list.filter { it.name.contains(q, ignoreCase = true) } }
-}
-
 /**
- * Reads and saves the roles (settings/roles), each role's questions (settings/roleForm_{role}) and each role's
- * people (roleMembers/{role}/people/{person}). Each role's people sit under the role, so the database rules can
+ * Reads and saves the roles (settings/roles) and each role's people (roleMembers/{role}/people/{person}); the
+ * questions asked of them are People's questions ([PeopleQuestionsSource]). Each role's people sit under the role, so the database rules can
  * give each role to its own readers: a volunteer coordinator sees volunteers without seeing members.
  */
 class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
@@ -83,8 +72,6 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
 
     fun watchRoles(orgId: String): Flow<Result<List<PeopleRole>>> = rolesDoc(orgId).watch { readRoles(it) }
 
-    fun watchForm(orgId: String, roleId: String): Flow<Result<MemberForm>> =
-        formDoc(orgId, roleId).watch { MemberForm(FormFields.fromStored(it.get("fields"))) }
 
     fun watchPeople(orgId: String, roleId: String): Flow<Result<List<RolePerson>>> =
         people(orgId, roleId).watch { snapshot -> snapshot.documents.map { personOf(it) } }
@@ -100,56 +87,52 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         ActionResult.Done
     }
 
-    /** Saves a role's questions. Answers are kept under each question's permanent id, so nothing recorded is lost. */
-    suspend fun saveForm(orgId: String, role: PeopleRole, before: MemberForm, after: MemberForm, actor: Actor): ActionResult = attempt(orgId, actor) {
-        db.batch()
-            .set(formDoc(orgId, role.id), mapOf("fields" to FormFields.toStored(after.fields),
-                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
-            .set(history(orgId), historyEntry(actor, "member", "roleForm.changed", role.name, MemberForm.changes(before, after)))
-            .commit().await()
-        ActionResult.Done
+    /**
+     * The questions each role had of its own before People's questions (build 183, settings/roleForm_{role}), as
+     * People's questions asked of that role, so the questions screen takes them in once and nothing asked is lost.
+     */
+    suspend fun earlierRoleQuestions(orgId: String, roles: List<PeopleRole>): List<FormField> = roles.flatMap { role ->
+        runCatching { formDoc(orgId, role.id).get(Source.SERVER).await() }.getOrNull()
+            ?.let { FormFields.fromStored(it.get("fields")) }.orEmpty()
+            .map { it.copy(askedOf = it.askedOf.ifEmpty { listOf(role.id) }) }
     }
 
+    /** A new person's id in the register's own id space (so a role's person and a member never share one by chance). */
+    fun newId(orgId: String): String = db.collection("organizations/$orgId/people").document().id
+
     /**
-     * Adds a person to [role] ([before] null) or changes one. [samePerson] is given when someone already in the
-     * register is added (a member, or someone in another role, confirmed as the same person), so they stay one person
-     * by keeping their id ([isMember]: they are a member); otherwise a new id is made in the register's own
-     * collection. Only answers to questions asked (their condition met) are kept.
+     * Adds a person with [id] to [role] ([before] null) or changes their place in it: name, still in it or not, since
+     * and until when. [id] is someone already in the register when they were confirmed as the same person (a member,
+     * [isMember], or someone in another role), so they stay one person. Their answers are kept apart, once per person
+     * ([PeopleQuestionsSource]); answers kept here before that (role questions of build 183) are left as they are.
      */
     suspend fun save(
         orgId: String,
         role: PeopleRole,
-        form: MemberForm,
         before: RolePerson?,
+        id: String,
         name: String,
         current: Boolean,
         since: String,
         until: String,
-        answers: Map<String, Any?>,
         actor: Actor,
-        samePerson: String? = null,
         isMember: Boolean = false
     ): ActionResult = attempt(orgId, actor) {
-        val id = before?.id ?: samePerson ?: db.collection("organizations/$orgId/people").document().id
-        val stored = form.inUse.filter { form.shows(it, answers) }
-            .associate { it.id to FieldInput.stored(it, answers[it.id]) }
-            .filterValues { it != null }.mapValues { it.value!! }
         val change = when {
             before == null -> "person.added"
             before.current && !current -> "person.ended"
             !before.current && current -> "person.again"
             else -> "person.changed"
         }
-        val details = listOf(role.name) +
-            if (change == "person.changed") MemberForm.answerChanges(form, before?.name, name.trim(), before?.values.orEmpty(), stored) else emptyList()
+        val details = listOf(role.name) + listOfNotNull("@name".takeIf { change == "person.changed" && before?.name != name.trim() })
         db.batch()
             .set(people(orgId, role.id).document(id), mapOf(
                 "name" to name.trim(),
                 "status" to if (current) "current" else "former",
-                "member" to (before?.member ?: (samePerson != null && isMember)),
+                "member" to (before?.member ?: isMember),
                 "since" to since,
                 "until" to if (current) "" else until,
-                "values" to stored,
+                "values" to before?.values.orEmpty(),
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()))
             .set(history(orgId), historyEntry(actor, "member", change, name.trim(), details))

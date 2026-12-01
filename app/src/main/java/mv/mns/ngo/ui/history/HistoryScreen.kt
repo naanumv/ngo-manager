@@ -312,6 +312,12 @@ fun historySentence(entry: HistoryEntry): String {
         "person.ended" -> stringResource(R.string.history_person_ended, who, about, entry.details.firstOrNull().orEmpty())
         "person.again" -> stringResource(R.string.history_person_again, who, about, entry.details.firstOrNull().orEmpty())
         "person.deleted" -> stringResource(R.string.history_person_deleted, who, about, entry.details.firstOrNull().orEmpty())
+        "person.details" ->
+            if (entry.details.isEmpty()) stringResource(R.string.history_person_details, who, about)
+            else stringResource(R.string.history_person_details_what, who, about, entry.details.map { detailName(it) }.joinToString(", "))
+        "peopleForm.changed" ->
+            if (entry.details.isEmpty()) stringResource(R.string.history_people_form_changed, who)
+            else stringResource(R.string.history_people_form_changed_what, who, entry.details.map { detailName(it) }.joinToString("; "))
         "roles.changed" -> stringResource(R.string.history_roles_changed, who, entry.details.map { detailName(it) }.joinToString("; "))
         "roleForm.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_role_form_changed, who, about)

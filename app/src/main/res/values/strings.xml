@@ -4157,7 +4157,6 @@
     <string name="roles_who_intro">Owners see everyone. To let others see %1$s or add and change them, give \"See %1$s\" or \"Add and change %1$s\" in People with access, in a position or in a group. Seeing members does not show them, and seeing them does not show the members.</string>
     <string name="roles_questions_heading">Questions</string>
     <string name="roles_questions_none">No questions yet: only the name is asked. Add the questions this role needs, such as a phone number.</string>
-    <string name="roles_questions_intro">Asked when someone is added to this role or changed, after the name.</string>
     <string name="roles_back">Back to People</string>
     <string name="roles_back_to_setup">Back to Set up roles</string>
     <string name="roles_back_to">Back to %1$s</string>
@@ -4171,7 +4170,6 @@
     <string name="roles_status_until">No longer in %1$s, since %2$s.</string>
     <string name="roles_status_former">No longer in %1$s.</string>
     <string name="roles_member_line">Also a member: their name and member details are kept in Members.</string>
-    <string name="roles_answers_heading">Answers</string>
     <string name="roles_change">Change</string>
     <string name="roles_delete">Remove, added by mistake</string>
     <string name="roles_delete_title">Remove %1$s from %2$s?</string>
@@ -4233,4 +4231,49 @@
     <string name="people_same_yes">Yes, the same as %1$s</string>
     <string name="people_same_no">No, someone else</string>
     <string name="people_members_list">Members list: add, find, filters, import and more</string>
+    <string name="perm_people_sensitive_title">See members\' sensitive details</string>
+    <string name="perm_people_sensitive_description">Answers to questions marked sensitive, for members. Includes seeing members\' details.</string>
+    <string name="perm_role_sensitive_title">See sensitive details of %1$s</string>
+    <string name="perm_role_sensitive_description">Answers to questions marked sensitive, for %1$s. Includes seeing them.</string>
+    <string name="field_asked_of">Asked of</string>
+    <string name="field_asked_of_missing">Choose at least one group to ask it of.</string>
+    <string name="field_sensitive_title">Sensitive</string>
+    <string name="field_sensitive_description">Kept apart. Only those given \"See sensitive details\" for the person\'s group see the answer, and the person\'s agreement is recorded.</string>
+    <string name="history_person_details">%1$s changed the details of %2$s.</string>
+    <string name="history_person_details_what">%1$s changed the details of %2$s: %3$s.</string>
+    <string name="history_people_form_changed">%1$s changed the questions about people.</string>
+    <string name="history_people_form_changed_what">%1$s changed the questions about people: %2$s.</string>
+    <string name="people_only_missing">Only those with missing answers</string>
+    <string name="people_details_heading">Details</string>
+    <string name="people_agreed_on">Agreed to their sensitive details being kept, on %1$s.</string>
+    <string name="people_fill_details">Fill in their details</string>
+    <string name="people_change_details">Change their details</string>
+    <string name="people_agreement_needed">Sensitive answers are kept only with the person\'s agreement. Tick that they agreed, or leave those answers empty.</string>
+    <string name="people_agreed_title">They agreed to their sensitive details being kept</string>
+    <string name="people_agreed_description">Ask them first. The date is recorded.</string>
+    <string name="people_questions_heading">Questions about people</string>
+    <string name="people_questions_intro">Each question says whom it is asked of: members, any of your groups, or several. Show one group to see what that group is asked; a new question is then asked of that group.</string>
+    <string name="people_questions_for">Show questions for</string>
+    <string name="people_questions_all">All groups</string>
+    <string name="people_questions_members_own">Members\' own questions</string>
+    <string name="people_questions_of">Asked of %1$s</string>
+    <string name="people_questions_groups">Questions for your groups</string>
+    <string name="people_questions_none_of">No questions asked of %1$s yet, apart from the name.</string>
+    <string name="people_questions_none">No questions for your groups yet.</string>
+    <string name="people_question_asked_of">Asked of: %1$s.</string>
+    <string name="people_question_sensitive">Sensitive.</string>
+    <string name="people_question_add_for">Add a question for %1$s</string>
+    <string name="roles_questions_open">Questions for %1$s</string>
+    <plurals name="people_missing_count">
+        <item quantity="one">%d with missing answers</item>
+        <item quantity="other">%d with missing answers</item>
+    </plurals>
+    <plurals name="people_details_missing">
+        <item quantity="one">%d required answer missing</item>
+        <item quantity="other">%d required answers missing</item>
+    </plurals>
+    <plurals name="roles_questions_count">
+        <item quantity="one">%1$d question is asked of %2$s.</item>
+        <item quantity="other">%1$d questions are asked of %2$s.</item>
+    </plurals>
 </resources>

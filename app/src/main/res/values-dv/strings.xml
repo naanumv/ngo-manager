@@ -4156,7 +4156,6 @@
     <string name="roles_who_intro">އޯނަރުންނަށް ހުރިހާ މީހުން ފެންނާނެ. އެހެން މީހުންނަށް %1$s ބެލުމަށް ނުވަތަ އިތުރުކޮށް ބަދަލުކުރުމަށް، \"އެކްސެސް ލިބިފައިވާ މީހުން\"ގައި، މަޤާމެއްގައި ނުވަތަ ގްރޫޕެއްގައި \"%1$s ބެލުން\" ނުވަތަ \"%1$s އިތުރުކުރުމާއި ބަދަލުކުރުން\" ދެއްވާ. މެމްބަރުން ފެނުމުން މިމީހުން ނުފެންނާނެ، އަދި މިމީހުން ފެނުމުން މެމްބަރުން ނުފެންނާނެ.</string>
     <string name="roles_questions_heading">ސުވާލުތައް</string>
     <string name="roles_questions_none">އަދި ސުވާލެއް ނެތް: ސުވާލުކުރެވޭނީ ނަން އެކަނި. މި ދައުރަށް ބޭނުންވާ ސުވާލުތައް އިތުރުކުރައްވާ، މިސާލަކަށް ފޯނު ނަންބަރު.</string>
-    <string name="roles_questions_intro">މި ދައުރަށް މީހަކު އިތުރުކުރާއިރު ނުވަތަ ބަދަލުކުރާއިރު، ނަމުގެ ފަހުން ސުވާލުކުރެވޭނެ.</string>
     <string name="roles_back">މީހުންނަށް އެނބުރި</string>
     <string name="roles_back_to_setup">ދައުރުތައް ސެޓަޕްކުރުމަށް އެނބުރި</string>
     <string name="roles_back_to">%1$s އަށް އެނބުރި</string>
@@ -4170,7 +4169,6 @@
     <string name="roles_status_until">%2$s އިން ފެށިގެން %1$s ގައި ނޫން.</string>
     <string name="roles_status_former">މިހާރު %1$s ގައި ނޫން.</string>
     <string name="roles_member_line">މެމްބަރެއްވެސް: ނަމާއި މެމްބަރުގެ މަޢުލޫމާތު ހުންނަނީ މެމްބަރުންގެ ބައިގައި.</string>
-    <string name="roles_answers_heading">ޖަވާބުތައް</string>
     <string name="roles_change">ބަދަލުކުރުން</string>
     <string name="roles_delete">ފޮހެލުން، ގޯހުން އިތުރުކުރެވުނީ</string>
     <string name="roles_delete_title">%1$s، %2$s އިން ފޮހެލަންތަ؟</string>
@@ -4232,4 +4230,49 @@
     <string name="people_same_yes">އާދެ، %1$s އާ އެއް މީހާ</string>
     <string name="people_same_no">ނޫން، އެހެން މީހެއް</string>
     <string name="people_members_list">މެމްބަރުންގެ ލިސްޓު: އިތުރުކުރުން، ހޯދުން، ފިލްޓަރު، އިމްޕޯޓް އަދި އެހެނިހެން</string>
+    <string name="perm_people_sensitive_title">މެމްބަރުންގެ ހަސާސް މަޢުލޫމާތު ބެލުން</string>
+    <string name="perm_people_sensitive_description">ހަސާސްކަމަށް ފާހަގަކޮށްފައިވާ ސުވާލުތަކުގެ ޖަވާބު، މެމްބަރުންގެ. މެމްބަރުންގެ މަޢުލޫމާތު ބެލުންވެސް ހިމެނޭ.</string>
+    <string name="perm_role_sensitive_title">%1$s ގެ ހަސާސް މަޢުލޫމާތު ބެލުން</string>
+    <string name="perm_role_sensitive_description">ހަސާސްކަމަށް ފާހަގަކޮށްފައިވާ ސުވާލުތަކުގެ ޖަވާބު، %1$s ގެ. އެމީހުން ބެލުންވެސް ހިމެނޭ.</string>
+    <string name="field_asked_of">ސުވާލުކުރެވޭނީ</string>
+    <string name="field_asked_of_missing">ސުވާލުކުރާނެ އެންމެ ކުޑަމިނުން އެއް ގްރޫޕެއް ހޮވައިދެއްވާ.</string>
+    <string name="field_sensitive_title">ހަސާސް</string>
+    <string name="field_sensitive_description">ވަކިން ބަހައްޓާނެ. ޖަވާބު ފެންނާނީ އެމީހެއްގެ ގްރޫޕުގެ \"ހަސާސް މަޢުލޫމާތު ބެލުން\" ލިބިފައިވާ މީހުންނަށް އެކަނި، އަދި އެމީހެއްގެ ރުހުން ރެކޯޑުކުރެވޭނެ.</string>
+    <string name="history_person_details">%1$s، %2$s ގެ މަޢުލޫމާތު ބަދަލުކުރި.</string>
+    <string name="history_person_details_what">%1$s، %2$s ގެ މަޢުލޫމާތު ބަދަލުކުރި: %3$s.</string>
+    <string name="history_people_form_changed">%1$s، މީހުންގެ ސުވާލުތައް ބަދަލުކުރި.</string>
+    <string name="history_people_form_changed_what">%1$s، މީހުންގެ ސުވާލުތައް ބަދަލުކުރި: %2$s.</string>
+    <string name="people_only_missing">ޖަވާބު ދީފައިނުވާ މީހުން އެކަނި</string>
+    <string name="people_details_heading">މަޢުލޫމާތު</string>
+    <string name="people_agreed_on">ހަސާސް މަޢުލޫމާތު ބެހެއްޓުމަށް ރުހުން ދިނީ %1$s ގައި.</string>
+    <string name="people_fill_details">މަޢުލޫމާތު ފުރުން</string>
+    <string name="people_change_details">މަޢުލޫމާތު ބަދަލުކުރުން</string>
+    <string name="people_agreement_needed">ހަސާސް ޖަވާބުތައް ބަހައްޓަނީ އެމީހެއްގެ ރުހުމާއެކު އެކަނި. ރުހުން ދިންކަން ފާހަގަކުރައްވާ، ނުވަތަ އެ ޖަވާބުތައް ހުސްކޮށް ބަހައްޓަވާ.</string>
+    <string name="people_agreed_title">ހަސާސް މަޢުލޫމާތު ބެހެއްޓުމަށް އެމީހަކު ރުހުން ދީފި</string>
+    <string name="people_agreed_description">ފުރަތަމަ އެމީހަކާ ސުވާލުކުރައްވާ. ތާރީޚު ރެކޯޑުކުރެވޭނެ.</string>
+    <string name="people_questions_heading">މީހުންގެ ސުވާލުތައް</string>
+    <string name="people_questions_intro">ކޮންމެ ސުވާލަކީ ކާކާ ކުރާ ސުވާލެއްކަން އެނގޭނެ: މެމްބަރުން، ތިޔަ ގްރޫޕުތަކުން ކޮންމެ ގްރޫޕަކާ، ނުވަތަ ގިނަ ގްރޫޕުތަކަކާ. އެއް ގްރޫޕެއް ދެއްކުމުން އެ ގްރޫޕާ ކުރާ ސުވާލުތައް ފެނޭނެ؛ އޭރު އައު ސުވާލެއް ކުރެވޭނީ އެ ގްރޫޕާ.</string>
+    <string name="people_questions_for">ސުވާލުތައް ދައްކާނީ</string>
+    <string name="people_questions_all">ހުރިހާ ގްރޫޕެއް</string>
+    <string name="people_questions_members_own">މެމްބަރުންގެ ސުވާލުތައް</string>
+    <string name="people_questions_of">%1$s އާ ކުރާ ސުވާލުތައް</string>
+    <string name="people_questions_groups">ތިޔަ ގްރޫޕުތަކުގެ ސުވާލުތައް</string>
+    <string name="people_questions_none_of">ނަމަށް ފިޔަވައި %1$s އާ އަދި އެއްވެސް ސުވާލެއް ނުކުރެވޭ.</string>
+    <string name="people_questions_none">ތިޔަ ގްރޫޕުތަކަށް އަދި އެއްވެސް ސުވާލެއް ނެތް.</string>
+    <string name="people_question_asked_of">ސުވާލުކުރެވޭނީ: %1$s.</string>
+    <string name="people_question_sensitive">ހަސާސް.</string>
+    <string name="people_question_add_for">%1$s އަށް ސުވާލެއް އިތުރުކުރުން</string>
+    <string name="roles_questions_open">%1$s ގެ ސުވާލުތައް</string>
+    <plurals name="people_missing_count">
+        <item quantity="one">ޖަވާބު ދީފައިނުވާ %d މީހަކު</item>
+        <item quantity="other">ޖަވާބު ދީފައިނުވާ %d މީހުން</item>
+    </plurals>
+    <plurals name="people_details_missing">
+        <item quantity="one">ލާޒިމް %d ޖަވާބެއް ނެތް</item>
+        <item quantity="other">ލާޒިމް %d ޖަވާބު ނެތް</item>
+    </plurals>
+    <plurals name="roles_questions_count">
+        <item quantity="one">%2$s އާ %1$d ސުވާލެއް ކުރެވޭ.</item>
+        <item quantity="other">%2$s އާ %1$d ސުވާލު ކުރެވޭ.</item>
+    </plurals>
 </resources>
