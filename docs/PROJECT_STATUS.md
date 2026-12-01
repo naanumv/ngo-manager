@@ -4,7 +4,16 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-01.
 
-## LAST BUILD (2026-12-01, build 181, commit e3993fc: classes second part, independent review fixes, a neater look)
+## LAST BUILD (2026-12-01, build 183, commit bbf8881: people in the organisation's own roles)
+Built on next-build, every check passed (all app tests with 14 new ones, compile, all database rules tests with 7 new
+ones), published to main; the APK built and the rules installed. Build 182 (a0740e1): a new class says what its usual
+parts are and its first page leads on with "Go on to the other parts"; "Delete my account" removed (to come back as an
+in-app request to the organisation). Build 183 adds People on Home: roles each organisation names (volunteers, people
+it serves, donors...), each with its own questions and its own "See" and "Add and change" permissions, given with the
+members' permissions; a member added to a role stays one person (name follows Members); someone who stops is kept as
+former with the date; clearing test member records includes them. Next: step 2, sensitive questions with agreement.
+
+## BUILD 181 (2026-12-01, commit e3993fc: classes second part, independent review fixes, a neater look)
 Built on next-build, every check passed (478 app tests, compile, all database rules tests), published to main; the APK
 built and the rules installed. Includes: classes v2 (committee link, monitors, teacher attendance, lesson notes,
 conditions on any part, one student per page, usual plan, private roster); the review fixes (focus back on buttons,
