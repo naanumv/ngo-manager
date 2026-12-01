@@ -35,6 +35,7 @@ import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.ui.access.AccessArea
 import mv.mns.ngo.ui.history.HistoryArea
 import mv.mns.ngo.ui.members.MembersArea
+import mv.mns.ngo.data.seesRole
 import mv.mns.ngo.data.PlatformSource
 import mv.mns.ngo.ui.platform.PlatformArea
 import java.util.Locale
@@ -197,6 +198,13 @@ fun SignedInArea(
         if (!m.owner) return@LaunchedEffect
         mv.mns.ngo.data.TestEntriesSource().watchLive(m.orgId).collect { answer -> liveSince = answer.getOrNull() }
     }
+    // The organisation's roles of people (volunteers, people it serves...): for People on Home and for giving permissions.
+    var peopleRoles by remember { mutableStateOf<List<mv.mns.ngo.data.PeopleRole>>(emptyList()) }
+    LaunchedEffect(current?.orgId) {
+        peopleRoles = emptyList()
+        val m = current ?: return@LaunchedEffect
+        mv.mns.ngo.data.RolesSource().watchRoles(m.orgId).collect { answer -> answer.getOrNull()?.let { peopleRoles = it } }
+    }
     val today = mv.mns.ngo.data.Conditions.today()
     val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
     val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST)
@@ -213,6 +221,8 @@ fun SignedInArea(
                 moneySeen = Seen.moneySince(context, current.orgId)).collect { waiting = it }
         }
     }
+    // Every place that gives permissions offers each role's own (see LocalPeopleRoles).
+    androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.access.LocalPeopleRoles provides peopleRoles) {
     if (asking) {
         mv.mns.ngo.ui.welcome.OrgRequestArea(person, onSignOut, requests)
     } else if (features && current != null) {
@@ -236,7 +246,7 @@ fun SignedInArea(
     } else if (settings) {
         BackHandler { settings = false }
         SettingsScreen(onBack = { settings = false },
-            homeTools = current?.let { m -> toolsFor(m) {} })
+            homeTools = current?.let { m -> toolsFor(m, peopleRoles) {} })
     } else if (myDetails && current != null && mine != null) {
         MyDetailsArea(self, people, current, actor, mine, onBack = {
             myDetails = false
@@ -260,6 +270,8 @@ fun SignedInArea(
         MembersArea(people, current, actor, startAtRequests = atRequests, onBack = {
             if (atRequests) { atRequests = false; backFromTool = WAITING_REQUESTS; tool = null } else leaveTool()
         })
+    } else if (current != null && tool == TOOL_PEOPLE && canSeePeople(current, peopleRoles)) {
+        mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = leaveTool)
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_FINANCE && canSeeFinance(current)) {
@@ -320,7 +332,7 @@ fun SignedInArea(
             onMenu = { backFromMenu = false; menu = true },
             focusMenu = backFromMenu,
             // In this person's order, without the ones they hid (Settings, Arrange Home).
-            tools = HomeLayout.apply(toolsFor(current) { backFromTool = null; groupsStart = null; tool = it }),
+            tools = HomeLayout.apply(toolsFor(current, peopleRoles) { backFromTool = null; groupsStart = null; tool = it }),
             // Live first, under its own heading: started on another day, its date is said.
             liveNow = coming.filter { it.meeting.live }.map { c ->
                 val m = c.meeting
@@ -394,9 +406,11 @@ fun SignedInArea(
             focusMenu = backFromMenu
         )
     }
+    }
 }
 
 private const val TOOL_MEMBERS = "members"
+private const val TOOL_PEOPLE = "people"
 private const val TOOL_ACCESS = "access"
 private const val TOOL_ACTIVITIES = "activities"
 private const val TOOL_FINANCE = "finance"
@@ -444,14 +458,19 @@ private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m
 private fun canSeeMembers(m: Membership) =
     m.can(Permission.ListPeople.id) || m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
 
+/** People (roles besides members): for whoever was given a role in use, and for those who set up members, who make the roles. */
+private fun canSeePeople(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>) =
+    m.can(Permission.SetUpMembers.id) || roles.any { it.on && m.seesRole(it) }
+
 /**
  * The tools this person may use, in the order they appear on Home (owner, 2026-11-17): what members open most first
  * (the notice board), then the daily work, then the organisation's papers, and the administration last. Someone who
  * arranged Home keeps their own order (Settings, Arrange Home).
  */
-private fun toolsFor(m: Membership, open: (String) -> Unit): List<HomeTool> = buildList {
+private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, open: (String) -> Unit): List<HomeTool> = buildList {
     if (m.has(mv.mns.ngo.data.Feature.Notices)) add(HomeTool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail) { open(TOOL_NOTICES) })
     if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
+    if (canSeePeople(m, roles)) add(HomeTool(TOOL_PEOPLE, R.string.people_heading, R.string.people_entry_detail) { open(TOOL_PEOPLE) })
     if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
     if (canSeeFinance(m)) add(HomeTool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail) { open(TOOL_FINANCE) })
     if (m.can(Permission.ViewReports.id)) add(HomeTool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail) { open(TOOL_REPORTS) })

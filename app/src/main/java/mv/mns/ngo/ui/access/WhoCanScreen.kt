@@ -44,6 +44,14 @@ fun WhoCanScreen(everyone: List<AccessEntry>, returnTo: String?, onOpen: (Permis
                     if (count == 0) stringResource(R.string.who_can_only_owners) else pluralStringResource(R.plurals.who_can_count, count, count),
                     openLabel) { onOpen(permission) })
             }
+            // Each role's own permissions (given on a person's, position's or group's page), with how many have them.
+            if (area == PermissionArea.Members) LocalPeopleRoles.current.filter { it.on }.forEach { role ->
+                listOf(role.viewPermission to R.string.perm_role_view_title, role.editPermission to R.string.perm_role_edit_title).forEach { (id, title) ->
+                    val count = everyone.count { it.active && !it.owner && id in it.permissions }
+                    add(ClassicRow.Line(id, stringResource(title, role.name) + ": " +
+                        if (count == 0) stringResource(R.string.who_can_only_owners) else pluralStringResource(R.plurals.who_can_count, count, count)))
+                }
+            }
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_people), onClick = onBack))
     }

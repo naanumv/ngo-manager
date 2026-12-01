@@ -36,7 +36,7 @@ enum class TestPart(val id: String) {
 
 /** One part of a module the owner can clear on its own (a module with one part is cleared whole). */
 enum class TestPiece(val part: TestPart, val id: String) {
-    /** The register: records with their private parts, unique answers and links to app accounts. */
+    /** The register: records with their private parts, unique answers, links to app accounts, and the people in roles. */
     MEMBER_RECORDS(TestPart.MEMBERS, "members.records"),
     MEMBER_CHANGES(TestPart.MEMBERS, "members.changes"),
     /** Letters, and their numbering starts again. */
@@ -78,6 +78,10 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
     /** When real use started ("2026-11-03"), live; null while the organisation is still trying the app. */
     fun watchLive(orgId: String): Flow<Result<String?>> = liveDoc(orgId).watch { d -> if (d.exists()) d.getString("since").orEmpty() else null }
 
+    /** The organisation's roles of people: their people are member records too (see [RolesSource]). */
+    private suspend fun roleIds(orgId: String): List<String> =
+        RolesSource.readRoles(db.document("${org(orgId)}/settings/roles").get(Source.SERVER).await()).map { it.id }
+
     private suspend fun ids(path: String): List<DocumentReference> = db.collection(path).get(Source.SERVER).await().documents.map { it.reference }
 
     /** Every document a part removes (read from the server, so nothing is missed by a cache). */
@@ -86,7 +90,8 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         return when (piece) {
             TestPiece.MEMBER_RECORDS -> {
                 val people = ids("$o/people")
-                people.flatMap { ids("${it.path}/private") } + people + ids("$o/unique") + ids("$o/selfLinks")
+                people.flatMap { ids("${it.path}/private") } + people + ids("$o/unique") + ids("$o/selfLinks") +
+                    roleIds(orgId).flatMap { ids("$o/roleMembers/$it/people") }
             }
             TestPiece.MEMBER_CHANGES -> ids("$o/changeRequests")
             TestPiece.MEMBER_LETTERS -> ids("$o/letters")
@@ -115,7 +120,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         val groups = ids("$o/groups")
         val accounts = FinanceSource.readSettings(financeDoc(orgId).get(Source.SERVER).await()).accounts
         TestCounts(mapOf(
-            TestPiece.MEMBER_RECORDS to size("$o/people"),
+            TestPiece.MEMBER_RECORDS to size("$o/people") + roleIds(orgId).sumOf { size("$o/roleMembers/$it/people") },
             TestPiece.MEMBER_CHANGES to size("$o/changeRequests"),
             TestPiece.MEMBER_LETTERS to size("$o/letters"),
             TestPiece.ACTIVITIES to size("$o/activities"),

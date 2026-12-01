@@ -240,6 +240,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                         else -> emptyList()
                     }))
             .commit().await()
+        // A member in roles (a volunteer too) is said by the same name there.
+        if (before != null && before.name != name.trim()) RolesSource(db).followMember(orgId, before.id, name, stillMember = true, actor = actor)
         ActionResult.Done
     }
 
@@ -317,6 +319,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             delete(people(orgId).document(person.id))
             set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "member.deleted", person.name))
         }.commit().await()
+        // Kept in their roles (a volunteer stays a volunteer), no longer said to be a member.
+        RolesSource(db).followMember(orgId, person.id, null, stillMember = false, actor = actor)
         ActionResult.Done
     }
 

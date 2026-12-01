@@ -1814,16 +1814,24 @@ Branding is kept as organisation data, so both use the same code.
        - Every module stores the person's id, so any later app (Telegram bot or mini app, Windows, iOS, web) works
          on the same people through the same rules.
      TECHNICAL DESIGN of the people register (2026-12-01, building it):
-       - Stays in organizations/{org}/people (no copying of records). New field roles: [roleId]; a record without it is
-         read as ["member"] (every record today is a member), so nothing is rewritten. Membership's own fields (status,
-         joinedOn, leftOn, leftReason) belong to the Member role.
+       - BUILT 2026-12-01 (part 1, step 1), storage decided while building: members stay in organizations/{org}/people
+         exactly as before (Members, annual report, finance and every list of members are untouched). Each other role's
+         people are kept under the role: roleMembers/{role}/people/{person} {name, status current/former, member,
+         since, until, values}. Why: the database rules can then give each role to its own readers by the path (a
+         volunteer coordinator reads volunteers and nothing else; someone who sees members does not see the people
+         a role serves), which one shared collection could not do safely. A member given a role keeps their member
+         id there (member: true) and their name follows Members (Members copies a changed name; deleting the member
+         record leaves them in the role with member false). Someone who stops is kept as former with the date.
        - Roles: settings/roles {roles: [{id, name, on}]}; "member" is built in (its name changeable, never removed); each
          organisation adds its own. Questions: the people's common questions (name and the questions every person has,
          settings/memberForm as today, so members lose nothing) plus each role's own (settings/roleForm_{roleId}, the same
          form builder). A question can be marked sensitive: kept in people/{id}/sensitive/answers, read only with the new
          permission "See sensitive details" ("people.sensitive"), with the person's agreement and its date.
        - Who sees whom: today's members permissions stay for members; each other role gets "See" and "Add and change"
-         permissions of its own (people.role.{roleId}.view / .edit), so a volunteer coordinator need not see members.
+         permissions of its own (people.role.{roleId}.view / .edit), given with the members' permissions in People with
+         access, positions and groups, so a volunteer coordinator need not see members. BUILT: Home shows "People" to
+         whoever was given a role in use and to those who set up members (who name the roles, turn them off, and give
+         each role its own questions; the members' "asked of everyone" questions come with step 3).
        - The shared picker reads a small directory, peopleIndex/{id}: name, the identifying details the organisation
          chose, roles. Kept by the app with every save; readable by anyone who records something about people (finance,
          activities, classes, requests), so picking a person never needs the right to see their record.

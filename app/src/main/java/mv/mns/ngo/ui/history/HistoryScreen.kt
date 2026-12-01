@@ -143,6 +143,12 @@ private fun detailName(detail: String): String = when {
     detail == "@import:off" -> stringResource(R.string.history_detail_import_off)
     detail == "@name:on" -> stringResource(R.string.history_detail_name_check_on)
     detail == "@name:off" -> stringResource(R.string.history_detail_name_check_off)
+    detail.startsWith("@role_added:") -> stringResource(R.string.history_detail_role_added, detail.removePrefix("@role_added:"))
+    detail.startsWith("@role_renamed:") -> detail.removePrefix("@role_renamed:").split(">", limit = 2).let {
+        stringResource(R.string.history_detail_role_renamed, it.first(), it.getOrElse(1) { "" })
+    }
+    detail.startsWith("@role_on:") -> stringResource(R.string.history_detail_role_on, detail.removePrefix("@role_on:"))
+    detail.startsWith("@role_off:") -> stringResource(R.string.history_detail_role_off, detail.removePrefix("@role_off:"))
     detail.startsWith("+") -> stringResource(R.string.history_detail_added, detail.drop(1))
     detail.startsWith("-") -> stringResource(R.string.history_detail_retired, detail.drop(1))
     else -> stringResource(R.string.history_detail_changed, detail)
@@ -297,6 +303,19 @@ fun historySentence(entry: HistoryEntry): String {
             if (entry.details.isEmpty()) stringResource(R.string.history_form_changed, who)
             else stringResource(R.string.history_form_changed_what, who, entry.details.map { detailName(it) }.joinToString("; "))
         "members.imported" -> stringResource(R.string.history_members_imported, who, about)
+        // People in roles: the role's name comes first in the details, then what changed.
+        "person.added" -> stringResource(R.string.history_person_added, who, about, entry.details.firstOrNull().orEmpty())
+        "person.changed" -> entry.details.drop(1).let { what ->
+            if (what.isEmpty()) stringResource(R.string.history_person_changed, who, about, entry.details.firstOrNull().orEmpty())
+            else stringResource(R.string.history_person_changed_what, who, about, entry.details.first(), what.map { detailName(it) }.joinToString(", "))
+        }
+        "person.ended" -> stringResource(R.string.history_person_ended, who, about, entry.details.firstOrNull().orEmpty())
+        "person.again" -> stringResource(R.string.history_person_again, who, about, entry.details.firstOrNull().orEmpty())
+        "person.deleted" -> stringResource(R.string.history_person_deleted, who, about, entry.details.firstOrNull().orEmpty())
+        "roles.changed" -> stringResource(R.string.history_roles_changed, who, entry.details.map { detailName(it) }.joinToString("; "))
+        "roleForm.changed" ->
+            if (entry.details.isEmpty()) stringResource(R.string.history_role_form_changed, who, about)
+            else stringResource(R.string.history_role_form_changed_what, who, about, entry.details.map { detailName(it) }.joinToString("; "))
         else -> stringResource(R.string.history_other, who, entry.action)
     }
 }

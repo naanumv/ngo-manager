@@ -1848,3 +1848,79 @@ describe("annual report", () => {
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/reportFormat`), { sections: [], ...stamp(member) }));
   });
 });
+
+describe("people in the organisation's own roles", () => {
+  const VOL = "rvol1";
+  const SERVED = "rserved1";
+  const path = (role, id) => `organizations/${ORG}/roleMembers/${role}/people/${id}`;
+  const person = (who, extra = {}) => ({ name: "Hassan", status: "current", member: false, since: "2026-12-01", until: "", values: {}, ...stamp(who), ...extra });
+  const give = (permissions) => env.withSecurityRulesDisabled((c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions }));
+  const seed = () => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, path(VOL, "v1")), { name: "Mariyam", status: "current", member: false, values: {}, updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, path(SERVED, "s1")), { name: "Ali", status: "current", member: false, values: {}, updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, path(VOL, "p1")), { name: "Aminath", status: "current", member: true, values: {}, updatedBy: "seed", updatedAt: new Date() });
+  });
+
+  it("someone given a role's permission sees that role's people, and not another role's or the members", async () => {
+    await seed();
+    await give([`people.role.${VOL}.view`]);
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/roleMembers/${VOL}/people`)));
+    await assertSucceeds(getDoc(doc(as(member), path(VOL, "v1"))));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/roleMembers/${SERVED}/people`)));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/people`)));
+  });
+
+  it("seeing members does not show the people of other roles", async () => {
+    await seed();
+    await give(["people.list", "people.view", "people.edit"]);
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/roleMembers/${VOL}/people`)));
+  });
+
+  it("only those who add and change a role's people add, change or remove them; seeing is not enough", async () => {
+    await seed();
+    await give([`people.role.${VOL}.view`]);
+    await assertFails(setDoc(doc(as(member), path(VOL, "v2")), person(member)));
+    await give([`people.role.${VOL}.edit`]);
+    await assertSucceeds(setDoc(doc(as(member), path(VOL, "v2")), person(member)));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/roleMembers/${VOL}/people`)));
+    await assertSucceeds(setDoc(doc(as(member), path(VOL, "v2")), person(member, { status: "former", until: "2026-12-31" })));
+    await assertSucceeds(deleteDoc(doc(as(member), path(VOL, "v2"))));
+    await assertFails(setDoc(doc(as(member), path(SERVED, "s2")), person(member)));
+  });
+
+  it("a record needs a name, a known status and whether the person is a member", async () => {
+    await give([`people.role.${VOL}.edit`]);
+    await assertFails(setDoc(doc(as(member), path(VOL, "v3")), person(member, { name: "" })));
+    await assertFails(setDoc(doc(as(member), path(VOL, "v3")), person(member, { status: "active" })));
+    await assertFails(setDoc(doc(as(member), path(VOL, "v3")), { name: "Hassan", status: "current", values: {}, ...stamp(member) }));
+  });
+
+  it("whoever changes members keeps a member's name in step in their roles, and nothing else", async () => {
+    await seed();
+    await give(["people.list", "people.view", "people.edit"]);
+    await assertSucceeds(updateDoc(doc(as(member), path(VOL, "p1")), { name: "Aminath Ali", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), path(VOL, "p1")), { status: "former", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), path(VOL, "p1")), { values: { f1: "x" }, ...stamp(member) }));
+  });
+
+  it("the owner sees and changes every role's people", async () => {
+    await seed();
+    await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/roleMembers/${SERVED}/people`)));
+    await assertSucceeds(setDoc(doc(as(owner), path(SERVED, "s3")), person(owner)));
+  });
+
+  it("the roles and their questions are set up by those who set up members; every member reads them", async () => {
+    const roles = { roles: [{ id: VOL, name: "Volunteers", on: true }] };
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/roles`), { ...roles, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/roleForm_${VOL}`), { fields: [], ...stamp(member) }));
+    await give(["org.manage"]);
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/roles`), { ...roles, ...stamp(member) }));
+    await give(["people.setup", "people.list"]);
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/roles`), { ...roles, ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/roleForm_${VOL}`), { fields: [], ...stamp(member) }));
+    await give([]);
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/roles`)));
+  });
+});

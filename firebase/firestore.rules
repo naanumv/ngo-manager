@@ -257,6 +257,29 @@ service cloud.firestore {
         }
       }
 
+      // -- People in the organisation's own roles (volunteers, people it serves, donors...): each role's people
+      //    under the role, so each role is given to its own readers (people.role.{role}.view / .edit) and a
+      //    volunteer coordinator sees volunteers without seeing members. A member given a role keeps their id. --
+      match /roleMembers/{role}/people/{person} {
+        function editsRole() { return can(org, 'people.role.' + role + '.edit'); }
+        function validRolePerson() {
+          return request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.status in ['current', 'former']
+            && request.resource.data.member is bool
+            && request.resource.data.get('values', {}) is map;
+        }
+        allow read: if can(org, 'people.role.' + role + '.view') || editsRole();
+        allow create: if editsRole() && validRolePerson() && stamped();
+        allow update: if (editsRole() && validRolePerson() && stamped())
+          // Members keeps a member's name here in step, and says when their member record was deleted.
+          || ((can(org, 'people.edit') || can(org, 'people.delete'))
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'member', 'updatedBy', 'updatedAt'])
+              && validRolePerson() && stamped());
+        // Someone who stops is kept as former; only a record added by mistake is deleted.
+        allow delete: if editsRole() || clearingTests(org);
+      }
+
       // -- Unique answers (for example ID card numbers): one document per answer, keyed by the field
       //    and a fingerprint of the answer. A claim can be created or removed, never taken over, so
       //    the database itself refuses a second member with the same answer. --
@@ -806,6 +829,8 @@ service cloud.firestore {
         // setting needs org.manage.
         allow create, update: if stamped()
           && ((name == 'memberForm' && can(org, 'people.setup'))
+              // The roles of people and each role's questions: those who set up members.
+              || ((name == 'roles' || name.matches('roleForm_[A-Za-z0-9]+')) && can(org, 'people.setup'))
               || (name == 'activities' && can(org, 'activities.setup'))
               || (name == 'activityNames' && can(org, 'activities.edit'))
               // Finance: accounts, kinds and approval rules.
@@ -819,7 +844,8 @@ service cloud.firestore {
                   && request.resource.data.next == (resource == null ? 1 : resource.data.next) + 1)
               // Real use started: said once by the owner; clearing test entries is then refused for good.
               || (name == 'live' && isOwner(org) && resource == null && request.resource.data.since is string)
-              || (!(name in ['memberForm', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live']) && can(org, 'org.manage')));
+              || (!(name in ['memberForm', 'roles', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live'])
+                  && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
         allow delete: if name == 'letterCounter' && clearingTests(org);
       }
