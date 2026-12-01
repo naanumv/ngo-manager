@@ -2804,7 +2804,7 @@
     <string name="tests_intro">Before your organisation starts real use, remove what was entered while trying the app. Ticking a module ticks all its parts, listed under it; untick any part you want to keep. People with access, positions, groups, the accounts and every set-up stay. The activity history is never cleared: one line in it says what was cleared. Only the owner can do this, and only until real use starts.</string>
     <string name="tests_unreadable">The entries could not be counted. Check the connection and open this page again.</string>
     <string name="tests_what">What to clear</string>
-    <string name="tests_members">Members register (with suggested changes and letters)</string>
+    <string name="tests_members">People (members, everyone in every group, their answers, suggested changes and letters)</string>
     <string name="tests_activities">Activities</string>
     <string name="tests_meetings">Meetings and notices</string>
     <string name="tests_finance">Finance (entries, requests, budgets and contacts)</string>
@@ -2936,7 +2936,7 @@
         <item quantity="one">(with %1$d entry)</item>
         <item quantity="other">(with %1$d entries)</item>
     </plurals>
-    <string name="tests_piece_member_records">Member records</string>
+    <string name="tests_piece_member_records">Members and everyone in every group, with their answers</string>
     <string name="tests_piece_member_changes">Suggested changes</string>
     <string name="tests_piece_member_letters">Letters</string>
     <string name="tests_piece_meetings">Meetings and their votes</string>
@@ -4334,5 +4334,10 @@
     <plurals name="finance_sort_keep">
         <item quantity="one">Keep the %d ticked in People</item>
         <item quantity="other">Keep the %d ticked in People</item>
+    </plurals>
+    <string name="tests_classes">Classes</string>
+    <plurals name="tests_count_classes">
+        <item quantity="one">%d class</item>
+        <item quantity="other">%d classes</item>
     </plurals>
 </resources>

@@ -25,6 +25,7 @@ enum class TestPart(val id: String) {
     MEETINGS("meetings"),
     FINANCE("finance"),
     ANNUAL_REPORTS("reports"),
+    CLASSES("classes"),
     PAST_HOLDERS("pastHolders");
 
     val pieces: List<TestPiece> get() = TestPiece.entries.filter { it.part == this }
@@ -36,7 +37,11 @@ enum class TestPart(val id: String) {
 
 /** One part of a module the owner can clear on its own (a module with one part is cleared whole). */
 enum class TestPiece(val part: TestPart, val id: String) {
-    /** The register: records with their private parts, unique answers, links to app accounts, and the people in roles. */
+    /**
+     * People: member records with their private parts, unique answers and links to app accounts; the people in every
+     * group (the built-in Guests and Paid or paying too); everyone's answers to the questions about people, sensitive
+     * ones included; and which records were joined into one.
+     */
     MEMBER_RECORDS(TestPart.MEMBERS, "members.records"),
     MEMBER_CHANGES(TestPart.MEMBERS, "members.changes"),
     /** Letters, and their numbering starts again. */
@@ -53,6 +58,8 @@ enum class TestPiece(val part: TestPart, val id: String) {
     /** Not removed: each account's starting balance and date are set back to empty (the accounts stay). */
     FINANCE_STARTS(TestPart.FINANCE, "finance.starts"),
     ANNUAL_REPORTS(TestPart.ANNUAL_REPORTS, "reports"),
+    /** Every class with its students, sessions, tests and each student's own view. */
+    CLASSES(TestPart.CLASSES, "classes"),
     /** Not removed: the office holders' record is rewritten without who held a position before. */
     PAST_HOLDERS(TestPart.PAST_HOLDERS, "pastHolders");
 
@@ -78,9 +85,20 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
     /** When real use started ("2026-11-03"), live; null while the organisation is still trying the app. */
     fun watchLive(orgId: String): Flow<Result<String?>> = liveDoc(orgId).watch { d -> if (d.exists()) d.getString("since").orEmpty() else null }
 
-    /** The organisation's roles of people: their people are member records too (see [RolesSource]). */
+    /**
+     * Every group of people: the organisation's own and the built-in ones (Guests, Paid or paying), which are not in
+     * settings/roles unless renamed, so they are added here or their people would stay behind (owner, 2026-12-01).
+     */
     private suspend fun roleIds(orgId: String): List<String> =
-        RolesSource.readRoles(db.document("${org(orgId)}/settings/roles").get(Source.SERVER).await()).map { it.id }
+        (RolesSource.readRoles(db.document("${org(orgId)}/settings/roles").get(Source.SERVER).await()).map { it.id } +
+            BuiltInGroups.GUESTS + BuiltInGroups.PAYEES).distinct()
+
+    /**
+     * Whether the organisation has [feature]: the database refuses even to look at a feature's records without it,
+     * so a part of a feature not given (classes, most often) is counted as empty and left alone.
+     */
+    private suspend fun has(orgId: String, feature: Feature): Boolean =
+        feature.id in Feature.given((db.document(org(orgId)).get(Source.SERVER).await().get("features") as? List<*>)?.filterIsInstance<String>())
 
     private suspend fun ids(path: String): List<DocumentReference> = db.collection(path).get(Source.SERVER).await().documents.map { it.reference }
 
@@ -90,8 +108,10 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         return when (piece) {
             TestPiece.MEMBER_RECORDS -> {
                 val people = ids("$o/people")
+                val details = ids("$o/personDetails")
                 people.flatMap { ids("${it.path}/private") } + people + ids("$o/unique") + ids("$o/selfLinks") +
-                    roleIds(orgId).flatMap { ids("$o/roleMembers/$it/people") }
+                    roleIds(orgId).flatMap { ids("$o/roleMembers/$it/people") } +
+                    details.flatMap { ids("${it.path}/sensitive") } + details + ids("$o/joinedPeople")
             }
             TestPiece.MEMBER_CHANGES -> ids("$o/changeRequests")
             TestPiece.MEMBER_LETTERS -> ids("$o/letters")
@@ -108,8 +128,31 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.FINANCE_CONTACTS -> ids("$o/contacts")
             // Who was working on each report goes with it.
             TestPiece.ANNUAL_REPORTS -> ids("$o/annualReports").flatMap { ids("${it.path}/presence") + it }
+            TestPiece.CLASSES -> if (!has(orgId, Feature.Classes)) emptyList() else ids("$o/classes").flatMap { c ->
+                listOf("roster", "sessions", "tests", "mine").flatMap { ids("${c.path}/$it") } + c
+            }
             // Rewritten, not removed (see [clear]).
             TestPiece.FINANCE_STARTS, TestPiece.PAST_HOLDERS -> emptyList()
+        }
+    }
+
+    private suspend fun unlinkContacts(orgId: String, stamp: Map<String, Any>) {
+        val linked = db.collection("${org(orgId)}/contacts").whereNotEqualTo("person", "").get(Source.SERVER).await().documents
+        linked.chunked(BATCH).forEach { chunk -> db.batch().apply { chunk.forEach { update(it.reference, mapOf("person" to "") + stamp) } }.commit().await() }
+    }
+
+    private suspend fun unlinkGuests(orgId: String, stamp: Map<String, Any>) {
+        val withPeople = db.collection("${org(orgId)}/activities").get(Source.SERVER).await().documents
+            .filter { (it.get("peopleIds") as? List<*>).orEmpty().isNotEmpty() }
+        withPeople.chunked(BATCH).forEach { chunk ->
+            db.batch().apply {
+                chunk.forEach { d ->
+                    val names = (d.get("people") as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.get("name") as? String }
+                    val guests = (d.get("guests") as? List<*>).orEmpty().filterIsInstance<String>()
+                    update(d.reference, mapOf("guests" to TestLinks.guestsAgain(guests, names), "people" to emptyList<Any>(),
+                        "peopleIds" to emptyList<String>()) + stamp)
+                }
+            }.commit().await()
         }
     }
 
@@ -132,6 +175,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.FINANCE_CONTACTS to size("$o/contacts"),
             TestPiece.FINANCE_STARTS to accounts.count { it.opening != 0L || it.openingDate.isNotEmpty() },
             TestPiece.ANNUAL_REPORTS to size("$o/annualReports"),
+            TestPiece.CLASSES to if (has(orgId, Feature.Classes)) size("$o/classes") else 0,
             TestPiece.PAST_HOLDERS to OfficeHoldersSource.read(holdersDoc(orgId).get(Source.SERVER).await().data.orEmpty()).past.size))
     }
 
@@ -148,6 +192,12 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
                 refs(orgId, piece).chunked(BATCH).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
                 when (piece) {
                     TestPiece.MEMBER_LETTERS -> db.document("${org(orgId)}/settings/letterCounter").delete().await()
+                    // People cleared but money or activities kept: nothing points at someone no longer there. A
+                    // contact is a plain contact again (to sort again); an activity's guests are typed names again.
+                    TestPiece.MEMBER_RECORDS -> {
+                        if (TestPiece.FINANCE_CONTACTS !in pieces && has(orgId, Feature.Finance)) unlinkContacts(orgId, stamp)
+                        if (TestPiece.ACTIVITIES !in pieces && has(orgId, Feature.Activities)) unlinkGuests(orgId, stamp)
+                    }
                     TestPiece.FINANCE_STARTS -> {
                         val s = FinanceSource.readSettings(financeDoc(orgId).get(Source.SERVER).await())
                         financeDoc(orgId).set(FinanceSource.writeSettings(s.copy(accounts = s.accounts.map { it.copy(opening = 0, openingDate = "") })) + stamp).await()
@@ -202,3 +252,10 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
 
 /** What clearing did: the parts [cleared]; the part it stopped at ([failedAt], null: none) and why ([reason], a message). */
 data class Cleared(val cleared: Set<TestPiece>, val failedAt: TestPiece?, val reason: Int?)
+
+/** What clearing people leaves in the records that named them (pure, so it is tested). */
+object TestLinks {
+    /** An activity's typed guests and the names of the people it had chosen, each name once. */
+    fun guestsAgain(guests: List<String>, people: List<String>): List<String> =
+        (guests + people).map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+}

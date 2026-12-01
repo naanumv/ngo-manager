@@ -42,4 +42,18 @@ class ClearTestsTest {
         compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
         assertEquals(setOf(TestPiece.FINANCE_ENTRIES, TestPiece.FINANCE_STARTS), cleared)
     }
+
+    @Test
+    fun classesAreClearedTooAndClearingPeopleGivesActivitiesTheirGuestsByName() {
+        val counts = TestCounts(mapOf(TestPiece.CLASSES to 3))
+        var cleared: Set<TestPiece>? = null
+        compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { p, _ -> cleared = p }, onBack = {}) } }
+        val app = compose.activity
+        compose.onNodeWithText(app.getString(R.string.tests_classes)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
+        assertEquals(setOf(TestPiece.CLASSES), cleared)
+        // People cleared, activities kept: the people an activity had chosen are its typed guests again, each once.
+        assertEquals(listOf("Ali", "Aminath Sofaa"), mv.mns.ngo.data.TestLinks.guestsAgain(listOf("Ali", " "), listOf("Aminath Sofaa", "ali")))
+    }
 }
