@@ -11,7 +11,14 @@ parts are and its first page leads on with "Go on to the other parts"; "Delete m
 in-app request to the organisation). Build 183 adds People on Home: roles each organisation names (volunteers, people
 it serves, donors...), each with its own questions and its own "See" and "Add and change" permissions, given with the
 members' permissions; a member added to a role stays one person (name follows Members); someone who stops is kept as
-former with the date; clearing test member records includes them. Next: step 2, sensitive questions with agreement.
+former with the date; clearing test member records includes them.
+NEXT BUILD (owner, 2026-12-01, after seeing 183: "one person, linked everywhere, in one view; the system for every kind
+of NGO, never limited to disability"): People opens on Everyone: members and every role the reader may see, each person
+once (joined by id), with a filter (Everyone, Members, each role, with counts) and a search; a person's page says
+everything they belong to, each opening its details (a member's page in Members, Back returns to them in People).
+Agreed order after it: finance contacts, activity guests and class students linked to the same person; "Same
+person?" check and joining; questions asked of everyone (any of them can be marked sensitive, seen only with "See
+sensitive details", with the person's agreement). Nothing about disability or health is built in.
 
 ## BUILD 181 (2026-12-01, commit e3993fc: classes second part, independent review fixes, a neater look)
 Built on next-build, every check passed (478 app tests, compile, all database rules tests), published to main; the APK

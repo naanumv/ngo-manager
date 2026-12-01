@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
 import mv.mns.ngo.data.Conditions
+import mv.mns.ngo.data.Everyone
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
@@ -25,7 +26,8 @@ import mv.mns.ngo.data.RolePerson
 import mv.mns.ngo.data.RolesSource
 import mv.mns.ngo.ui.access.LocalPeopleRoles
 import mv.mns.ngo.ui.access.PermissionChecks
-import mv.mns.ngo.ui.people.RoleListScreen
+import mv.mns.ngo.ui.people.EveryoneScreen
+import mv.mns.ngo.ui.people.PersonScreen
 import mv.mns.ngo.ui.people.RolePersonEditScreen
 import mv.mns.ngo.ui.people.RolePersonScreen
 import mv.mns.ngo.ui.people.RolesSetupScreen
@@ -178,36 +180,73 @@ class PeopleRolesTest {
         assertEquals(listOf("Hassan", false, "2026-01-05", Conditions.today()), saved)
     }
 
+    private val served = PeopleRole("rserved", "People we help")
+    private val aminath = Person("p1", "Aminath")
+    private val former = Person("p2", "Ibrahim", current = false)
+    private val people = mapOf(
+        "rvol" to listOf(RolePerson("p1", "Aminath", member = true), RolePerson("v1", "Hassan"), RolePerson("v2", "Ali", current = false, until = "2026-06-30")),
+        "rserved" to listOf(RolePerson("v1", "Hassan")))
+
     @Test
-    fun aRolesList_saysWhoIsInItNowAndWhoStopped_andOffersAddingAMember() {
-        val list = listOf(RolePerson("v1", "Hassan"), RolePerson("p1", "Aminath", member = true), RolePerson("v2", "Ali", current = false, until = "2026-06-30"))
-        compose.setContent {
-            NgoTheme {
-                RoleListScreen(volunteers, list, problem = null, canEdit = true, canListMembers = true, notice = null, returnTo = null,
-                    onAdd = {}, onAddMember = {}, onOpen = {}, onReload = {}, onBack = {})
-            }
-        }
-        val rows = compose.classicRows()
-        assert(compose.classicHeading("Now, 2")) { rows }
-        assert(compose.classicHeading("No longer, 1")) { rows }
-        assert(rows.any { it.startsWith("Aminath") && it.contains("Also a member") }) { rows }
-        assert("Add a member to Volunteers" in rows) { rows }
-        compose.onNodeWithText("Add a person").assertExists()
+    fun onePersonInSeveralPlaces_isOneEntry_withEverythingTheyBelongTo() {
+        val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
+        assertEquals(listOf("Ali", "Aminath", "Hassan", "Ibrahim"), all.map { it.name })
+        val hassan = all.first { it.id == "v1" }
+        assertEquals(listOf("Volunteers", "People we help"), hassan.roles.map { it.first.name })
+        val member = all.first { it.id == "p1" }
+        assertEquals(aminath, member.member)
+        assertEquals(listOf("Volunteers"), member.roles.map { it.first.name })
+        // In a group now, or left: a former member who is nowhere else has left everything.
+        assertEquals(listOf("Aminath", "Hassan"), all.filter { it.currentIn(Everyone.ALL) }.map { it.name })
+        assertEquals(listOf("Aminath"), all.filter { it.currentIn(Everyone.MEMBERS) }.map { it.name })
+        assertEquals(listOf("Ali", "Aminath", "Hassan"), all.filter { it.inGroup("rvol") }.map { it.name })
+        // A role the reader may not see adds nobody.
+        assertEquals(listOf("Aminath", "Ibrahim"), Everyone.merge(listOf(aminath, former), people, emptyList()).map { it.name })
     }
 
     @Test
-    fun seeingARoleWithoutChangingIt_offersNoAdding() {
+    fun everyoneIsInOneList_withAFilterByGroup() {
+        val group = mutableStateOf(Everyone.ALL)
+        val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
         compose.setContent {
             NgoTheme {
-                RoleListScreen(volunteers, emptyList(), problem = null, canEdit = false, canListMembers = true, notice = null, returnTo = null,
-                    onAdd = {}, onAddMember = {}, onOpen = {}, onReload = {}, onBack = {})
+                EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = group.value, onGroup = { group.value = it },
+                    canSetUp = false, notice = null, returnTo = null,
+                    onAdd = if (group.value == "rvol") ({}) else null, onAddMember = if (group.value == "rvol") ({}) else null,
+                    onOpen = {}, onSetUp = {}, onReload = {}, onBack = {})
             }
         }
-        // Said as the page's status, at the top.
-        compose.onNodeWithText("Nobody in Volunteers yet.").assertExists()
+        var rows = compose.classicRows()
+        assert(compose.classicHeading("Now, 2")) { rows }
+        assert(rows.any { it.startsWith("Hassan") && it.contains("Volunteers; People we help") }) { rows }
+        assert(rows.any { it.startsWith("Aminath") && it.contains("Member; Volunteers") }) { rows }
+        assert(rows.none { it.startsWith("Add a person") }) { rows }
+        compose.chooseFromRow("Show", "Volunteers, 2")
+        rows = compose.classicRows()
+        assert(compose.classicHeading("Now, 2")) { rows }
+        assert(compose.classicHeading("No longer, 1")) { rows }
+        assert(rows.any { it.startsWith("Ali") && it.contains("Volunteers until") }) { rows }
+        assert("Add a person to Volunteers" in rows) { rows }
+        assert("Add a member to Volunteers" in rows) { rows }
+        compose.chooseFromRow("Show", "Members, 1")
+        rows = compose.classicRows()
+        assert(rows.none { it.startsWith("Hassan") }) { rows }
+    }
+
+    @Test
+    fun aPersonsPage_saysEverythingTheyBelongTo_eachOpeningItsDetails() {
+        val opened = mutableListOf<String>()
+        val entry = Everyone.merge(listOf(aminath.copy(joinedOn = "2019-03-01")), people, listOf(volunteers)).first { it.id == "p1" }
+        compose.setContent {
+            NgoTheme {
+                PersonScreen(entry, notice = null, returnTo = null, onOpenMember = { opened += "member" }, onOpenRole = { opened += it.id }, onBack = {})
+            }
+        }
         val rows = compose.classicRows()
-        assert("Add a member to Volunteers" !in rows) { rows }
-        compose.onAllNodesWithText("Add a person").assertCountEquals(0)
+        assert(compose.classicHeading("What they belong to")) { rows }
+        compose.tapRow("Member since")
+        compose.tapRow("In Volunteers")
+        assertEquals(listOf("member", "rvol"), opened)
     }
 
     @Test

@@ -200,6 +200,9 @@ fun SignedInArea(
     }
     // The organisation's roles of people (volunteers, people it serves...): for People on Home and for giving permissions.
     var peopleRoles by remember { mutableStateOf<List<mv.mns.ngo.data.PeopleRole>>(emptyList()) }
+    // A member opened from People, and the person to return to there afterwards.
+    var memberFromPeople by remember { mutableStateOf<mv.mns.ngo.data.Person?>(null) }
+    var backToPerson by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(current?.orgId) {
         peopleRoles = emptyList()
         val m = current ?: return@LaunchedEffect
@@ -270,8 +273,16 @@ fun SignedInArea(
         MembersArea(people, current, actor, startAtRequests = atRequests, onBack = {
             if (atRequests) { atRequests = false; backFromTool = WAITING_REQUESTS; tool = null } else leaveTool()
         })
+    } else if (current != null && tool == TOOL_PEOPLE && memberFromPeople != null && canSeeMembers(current)) {
+        // A member opened from their page in People: Back returns to that person there.
+        MembersArea(people, current, actor, startAt = memberFromPeople, onBack = {
+            backToPerson = memberFromPeople?.id; memberFromPeople = null
+        })
     } else if (current != null && tool == TOOL_PEOPLE && canSeePeople(current, peopleRoles)) {
-        mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = leaveTool)
+        key(backToPerson) {
+            mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = { backToPerson = null; leaveTool() },
+                onOpenMember = { memberFromPeople = it }, startAt = backToPerson)
+        }
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_FINANCE && canSeeFinance(current)) {

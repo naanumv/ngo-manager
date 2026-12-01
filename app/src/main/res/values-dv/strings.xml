@@ -4134,8 +4134,6 @@
     <!-- People in the organisation's own roles (2026-12-01). -->
     <string name="people_heading">މީހުން</string>
     <string name="people_entry_detail">ވޮލަންޓިއަރުން، ޚިދުމަތް ދޭ މީހުން އަދި އެހެނިހެން މީހުން، ދައުރަށް ބަލައިގެން</string>
-    <string name="roles_intro">ތިޔަ ޖަމްޢިއްޔާގެ މެމްބަރުން ހުންނަނީ މެމްބަރުންގެ ބައިގައި. މިތާ ހުންނަނީ ޖަމްޢިއްޔާއިން ބަލަހައްޓާ އެހެން މީހުން، ދައުރަށް ބަލައިގެން: ވޮލަންޓިއަރުން، ޚިދުމަތް ދޭ މީހުން، ހިލޭ އެހީ ދޭ މީހުން އަދި އެހެނިހެން މީހުން.</string>
-    <string name="roles_none">އަދި ތިބާއަށް އެއްވެސް ދައުރެއް ދީފައެއް ނުވޭ.</string>
     <string name="roles_none_setup">އަދި ދައުރެއް ނެތް. ފުރަތަމަ ދައުރު \"ދައުރުތައް ސެޓަޕްކުރުން\"ގައި އިތުރުކުރައްވާ.</string>
     <string name="roles_setup_heading">ދައުރުތައް ސެޓަޕްކުރުން</string>
     <string name="roles_setup_intro">ދައުރަކީ މެމްބަރުންނަށް ފިޔަވައި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ބާވަތެއްގެ މީހުން، އެމީހުންނަށް ޚާއްޞަ ސުވާލުތަކާއެކު. މެމްބަރަކަށްވެސް ދައުރެއްގައި ހުރެވިދާނެ. ދައުރުތައް ފޮހެލެވެނީ ނޫން، ހުއްޓާލެވެނީ، އެހެންވެ ރެކޯޑުކުރި އެއްވެސް އެއްޗެއް ގެއްލިގެން ނުދާނެ.</string>
@@ -4163,14 +4161,11 @@
     <string name="roles_back">މީހުންނަށް އެނބުރި</string>
     <string name="roles_back_to_setup">ދައުރުތައް ސެޓަޕްކުރުމަށް އެނބުރި</string>
     <string name="roles_back_to">%1$s އަށް އެނބުރި</string>
-    <string name="roles_add_person">މީހަކު އިތުރުކުރުން</string>
     <string name="roles_add_person_to">%1$s އަށް މީހަކު އިތުރުކުރުން</string>
     <string name="roles_add_member">%1$s އަށް މެމްބަރަކު އިތުރުކުރުން</string>
     <string name="roles_people_none">އަދި %1$s ގައި އެއްވެސް މީހެއް ނެތް.</string>
     <string name="roles_current_count">މިހާރު، %1$d</string>
     <string name="roles_former_count">މިހާރު ނޫން، %1$d</string>
-    <string name="roles_also_member">މެމްބަރެއްވެސް</string>
-    <string name="roles_until">%1$s އާ ހަމައަށް</string>
     <string name="roles_status_since">%2$s އިން ފެށިގެން %1$s ގައި.</string>
     <string name="roles_status_current">%1$s ގައި.</string>
     <string name="roles_status_until">%2$s އިން ފެށިގެން %1$s ގައި ނޫން.</string>
@@ -4207,4 +4202,17 @@
     <string name="history_detail_role_renamed">%1$s ގެ ނަން %2$s އަށް ބަދަލުކުރި</string>
     <string name="history_detail_role_on">%1$s ބޭނުންކުރަން ފެށި</string>
     <string name="history_detail_role_off">%1$s ހުއްޓާލި</string>
+    <string name="people_show">ދައްކާނީ</string>
+    <string name="people_all_count">ހުރިހާ މީހުން، %1$d</string>
+    <string name="people_members_count">މެމްބަރުން، %1$d</string>
+    <string name="people_role_count">%1$s، %2$d</string>
+    <string name="people_member">މެމްބަރެއް</string>
+    <string name="people_former_member">ކުރީގެ މެމްބަރެއް</string>
+    <string name="people_role_until">%2$s އާ ހަމައަށް %1$s</string>
+    <string name="people_role_stopped">%1$s، ހުއްޓާލާފައި</string>
+    <string name="people_none">އަދި މިތާ އެއްވެސް މީހެއް ނެތް.</string>
+    <string name="people_belongs_heading">ހިމެނޭ ތަންތަން</string>
+    <string name="people_member_since">%1$s އިން ފެށިގެން މެމްބަރެއް</string>
+    <string name="people_member_left">ކުރީގެ މެމްބަރެއް، %1$s ގައި ދޫކޮށްލި</string>
+    <string name="people_open_members">މެމްބަރުންގެ ބައިގައި ހުޅުވުން</string>
 </resources>

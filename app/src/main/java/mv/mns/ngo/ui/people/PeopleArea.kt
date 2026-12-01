@@ -32,6 +32,8 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Conditions
+import mv.mns.ngo.data.Everyone
+import mv.mns.ngo.data.EveryoneEntry
 import mv.mns.ngo.data.FieldInput
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
@@ -74,12 +76,14 @@ import mv.mns.ngo.ui.shown
 import mv.mns.ngo.ui.shownChoice
 import mv.mns.ngo.ui.spoken
 
-/** Where People is. Role and person are kept by id, so what anyone saves meanwhile shows at once. */
+/** Where People is. People and roles are kept by id, so what anyone saves meanwhile shows at once. */
 private sealed interface Place {
-    data object Roles : Place
-    data class List(val role: String) : Place
+    data object Everyone : Place
+    /** One person: everything they belong to that the reader may see. */
+    data class One(val person: String) : Place
     data class PickMember(val role: String) : Place
-    data class Person(val role: String, val person: String) : Place
+    /** One person's record in one role (their answers there), from their page. */
+    data class InRole(val role: String, val person: String) : Place
     /** Adding ([person] null) or changing; [member]: a member being added to the role, who keeps their id and name. */
     data class Edit(val role: String, val person: String?, val member: mv.mns.ngo.data.Person? = null) : Place
     data object Setup : Place
@@ -88,9 +92,10 @@ private sealed interface Place {
 }
 
 /**
- * People in the organisation's own roles (volunteers, people it serves, donors...), apart from its members, who
- * keep their own register in Members (owner, 2026-11-27: one register of people). Each person sees the roles they
- * were given; those who set up members name the roles and their questions here.
+ * People (owner, 2026-12-01: one person, linked everywhere, seen in one view): everyone the organisation keeps, members
+ * and the people of its own roles (volunteers, people it serves, donors...), in one list with a filter, each person
+ * once with everything they belong to. Each reader sees the groups they were given; those who set up members name the
+ * roles and their questions. Members keep their own register (Members), opened from a member's page here.
  */
 @Composable
 fun PeopleArea(
@@ -98,14 +103,20 @@ fun PeopleArea(
     actor: Actor,
     roles: kotlin.collections.List<PeopleRole>,
     onBack: () -> Unit,
+    /** Opens a member's own page in Members; back from there returns here, to that person ([startAt]). */
+    onOpenMember: (Person) -> Unit = {},
+    startAt: String? = null,
     source: RolesSource = RolesSource(),
     people: PeopleSource = PeopleSource()
 ) {
     val orgId = membership.orgId
     val canSetUp = membership.can(Permission.SetUpMembers.id)
     val canListMembers = membership.can(Permission.ListPeople.id) || membership.can(Permission.ViewPeople.id) || membership.can(Permission.EditPeople.id)
-    var place by remember { mutableStateOf<Place>(Place.Roles) }
-    var returnTo by remember { mutableStateOf<String?>(null) }
+    var place by remember { mutableStateOf<Place>(if (startAt != null) Place.One(startAt) else Place.Everyone) }
+    // Back from a member's page in Members: focus on their membership line.
+    var returnTo by remember { mutableStateOf(if (startAt != null) "member" else null) }
+    // Which group the list shows; kept while in People.
+    var group by rememberSaveable { mutableStateOf(Everyone.ALL) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var reload by remember { mutableIntStateOf(0) }
@@ -124,11 +135,27 @@ fun PeopleArea(
         }
     }
 
-    // The role open now, its questions and its people, live.
+    // Everyone the reader may see, live: the members (with the right to see them) and each role in use they were given.
+    val visible = roles.filter { it.on && membership.seesRole(it) }
+    var members by remember { mutableStateOf<kotlin.collections.List<Person>?>(if (canListMembers) null else emptyList()) }
+    var rolePeople by remember { mutableStateOf<Map<String, kotlin.collections.List<RolePerson>>?>(null) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(reload) {
+        if (canListMembers) people.watchList(orgId).collect { a -> a.fold({ members = it }, { problem = messageForDatabaseError(it) }) }
+    }
+    LaunchedEffect(visible.map { it.id }, reload) {
+        if (visible.isEmpty()) { rolePeople = emptyMap(); return@LaunchedEffect }
+        kotlinx.coroutines.flow.combine(visible.map { role -> source.watchPeople(orgId, role.id) }) { answers -> answers.toList() }.collect { answers ->
+            answers.firstOrNull { it.isFailure }?.exceptionOrNull()?.let { problem = messageForDatabaseError(it) }
+            if (answers.all { it.isSuccess }) { problem = null; rolePeople = visible.map { it.id }.zip(answers.map { it.getOrThrow() }).toMap() }
+        }
+    }
+    val everyone = if (members != null && rolePeople != null) Everyone.merge(members!!, rolePeople!!, visible) else null
+
+    // The role open now (adding, changing, setting up) and its questions, live.
     val roleId = when (val p = place) {
-        is Place.List -> p.role
         is Place.PickMember -> p.role
-        is Place.Person -> p.role
+        is Place.InRole -> p.role
         is Place.Edit -> p.role
         is Place.RoleSetup -> p.role
         is Place.Question -> p.role
@@ -136,47 +163,52 @@ fun PeopleArea(
     }
     val role = roles.firstOrNull { it.id == roleId }
     var form by remember(roleId) { mutableStateOf(MemberForm(emptyList())) }
-    var list by remember(roleId) { mutableStateOf<kotlin.collections.List<RolePerson>?>(null) }
-    var listProblem by remember(roleId) { mutableStateOf<Int?>(null) }
     LaunchedEffect(roleId, reload) { if (roleId != null) source.watchForm(orgId, roleId).collect { a -> a.getOrNull()?.let { form = it } } }
-    val readsPeople = role != null && membership.seesRole(role) && place !is Place.RoleSetup && place !is Place.Question
-    LaunchedEffect(roleId, readsPeople, reload) {
-        if (roleId != null && readsPeople) source.watchPeople(orgId, roleId).collect { a ->
-            a.fold({ list = it; listProblem = null }, { listProblem = messageForDatabaseError(it) })
-        }
-    }
-    var members by remember { mutableStateOf<kotlin.collections.List<Person>?>(null) }
-    val picking = place is Place.PickMember
-    LaunchedEffect(picking) { if (picking && canListMembers) people.watchList(orgId).collect { a -> a.getOrNull()?.let { members = it } } }
+    val settingUp = place is Place.RoleSetup || place is Place.Question
 
-    // A role turned off or out of reach while open: back to the roles.
-    if (roleId != null && (role == null || (!membership.seesRole(role) && place !is Place.RoleSetup && place !is Place.Question))) {
-        LaunchedEffect(roleId) { place = Place.Roles }
+    // A role turned off or out of reach while open: back to everyone.
+    if (roleId != null && (role == null || (!settingUp && !membership.seesRole(role)))) {
+        LaunchedEffect(roleId) { place = Place.Everyone }
         return
     }
+    // A group no longer offered (a role turned off, members no longer seen) shows everyone.
+    val shownGroup = when {
+        group == Everyone.MEMBERS -> if (canListMembers) group else Everyone.ALL
+        group == Everyone.ALL || visible.any { it.id == group } -> group
+        else -> Everyone.ALL
+    }
+    val groupRole = visible.firstOrNull { it.id == shownGroup }
 
     when (val shown = place) {
-        Place.Roles -> RolesScreen(roles.filter { it.on && membership.seesRole(it) }, canSetUp, notice, returnTo,
-            onOpen = { go(Place.List(it.id)) }, onSetUp = { go(Place.Setup) }, onBack = onBack)
+        Place.Everyone -> EveryoneScreen(
+            everyone, problem, visible, canListMembers, shownGroup, onGroup = { group = it },
+            canSetUp = canSetUp, notice = notice, returnTo = returnTo,
+            onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
+            onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers }?.let { r -> { go(Place.PickMember(r.id)) } },
+            onOpen = { go(Place.One(it.id)) },
+            onSetUp = { go(Place.Setup) },
+            onReload = { problem = null; reload++ },
+            onBack = onBack)
 
-        is Place.List -> {
-            BackHandler { go(Place.Roles, shown.role) }
-            RoleListScreen(role!!, list, listProblem, membership.editsRole(role), canListMembers, notice, returnTo,
-                onAdd = { go(Place.Edit(shown.role, null)) },
-                onAddMember = { go(Place.PickMember(shown.role)) },
-                onOpen = { go(Place.Person(shown.role, it.id)) },
-                onReload = { reload++ },
-                onBack = { go(Place.Roles, shown.role) })
+        is Place.One -> {
+            val entry = everyone?.firstOrNull { it.id == shown.person }
+            val back = { go(Place.Everyone, shown.person) }
+            BackHandler(enabled = !busy, onBack = back)
+            if (entry == null) {
+                // Not loaded yet, or removed by someone else meanwhile.
+                LaunchedEffect(everyone) { if (everyone != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
+            } else PersonScreen(entry, notice, returnTo,
+                onOpenMember = { entry.member?.let(onOpenMember) },
+                onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
+                onBack = back)
         }
 
         is Place.PickMember -> {
-            val back = { go(Place.List(shown.role), "add-member") }
+            val back = { go(Place.Everyone, "add-member") }
             BackHandler(onBack = back)
-            val taken = list.orEmpty().map { it.id }.toSet()
+            val taken = rolePeople?.get(shown.role).orEmpty().map { it.id }.toSet()
             val choices = PersonInput.sorted(members.orEmpty().filter { it.current && it.id !in taken })
-            if (members == null) {
-                Page { Heading(stringResource(R.string.roles_add_member, role!!.name)); StatusText(stringResource(R.string.working), isError = false) }
-            } else ChoicePage(
+            ChoicePage(
                 title = stringResource(R.string.roles_add_member, role!!.name),
                 options = choices.map { it.id to it.name },
                 selected = null,
@@ -186,35 +218,33 @@ fun PeopleArea(
             )
         }
 
-        is Place.Person -> {
-            val person = list?.firstOrNull { it.id == shown.person }
-            val back = { go(Place.List(shown.role), shown.person) }
+        is Place.InRole -> {
+            val person = rolePeople?.get(shown.role)?.firstOrNull { it.id == shown.person }
+            val back = { go(Place.One(shown.person), shown.role) }
             BackHandler(enabled = !busy, onBack = back)
             if (person == null) {
-                // Not loaded yet, or removed by someone else meanwhile.
-                LaunchedEffect(list) { if (list != null && !busy) { place = Place.List(shown.role); notice = Notice(R.string.removed_elsewhere, isError = false) } }
+                LaunchedEffect(rolePeople) { if (rolePeople != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
             } else RolePersonScreen(role!!, form, person, membership.editsRole(role), busy, notice,
                 onEdit = { go(Place.Edit(shown.role, person.id)) },
-                onDelete = { run(R.string.roles_person_deleted, { source.delete(orgId, role, person, actor) }) { returnTo = null; place = Place.List(shown.role) } },
+                onDelete = { run(R.string.roles_person_deleted, { source.delete(orgId, role, person, actor) }) { returnTo = null; place = Place.Everyone } },
                 onBack = back)
         }
 
         is Place.Edit -> {
-            val existing = shown.person?.let { id -> list?.firstOrNull { it.id == id } }
+            val existing = shown.person?.let { id -> rolePeople?.get(shown.role)?.firstOrNull { it.id == id } }
             // Removed by someone else while being changed: never saved again as someone new.
             if (shown.person != null && existing == null) {
-                LaunchedEffect(list) { if (!busy) { place = Place.List(shown.role); notice = Notice(R.string.removed_elsewhere, isError = false) } }
+                LaunchedEffect(rolePeople) { if (!busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
                 return
             }
-            val back = { if (shown.person != null) go(Place.Person(shown.role, shown.person)) else go(Place.List(shown.role)) }
+            val back = { if (shown.person != null) go(Place.InRole(shown.role, shown.person)) else go(Place.Everyone) }
             BackHandler(enabled = !busy, onBack = back)
             RolePersonEditScreen(role!!, form, existing, shown.member, busy, notice,
-                otherNames = list.orEmpty().filter { it.id != shown.person }.map { it.name },
+                otherNames = rolePeople?.get(shown.role).orEmpty().filter { it.id != shown.person }.map { it.name },
                 onSave = { name, current, since, until, answers ->
                     run(if (existing == null) R.string.roles_person_added else R.string.access_saved,
                         { source.save(orgId, role, form, existing, name, current, since, until, answers, actor, memberId = shown.member?.id) }) {
-                        // A new person's id is known once the list shows them; back at the list, by name.
-                        place = if (existing != null) Place.Person(shown.role, existing.id) else Place.List(shown.role)
+                        place = if (existing != null) Place.InRole(shown.role, existing.id) else Place.Everyone
                         returnTo = existing?.id ?: shown.member?.id
                     }
                 },
@@ -222,14 +252,14 @@ fun PeopleArea(
         }
 
         Place.Setup -> {
-            BackHandler(enabled = !busy) { go(Place.Roles, "setup") }
+            BackHandler(enabled = !busy) { go(Place.Everyone, "setup") }
             RolesSetupScreen(roles, busy, notice, returnTo,
                 onAdd = { name ->
                     val added = PeopleRole(PeopleRole.newId(), name.trim())
                     run(R.string.roles_added, { source.saveRoles(orgId, roles, roles + added, actor) }) { returnTo = added.id; place = Place.RoleSetup(added.id) }
                 },
                 onOpen = { go(Place.RoleSetup(it.id)) },
-                onBack = { go(Place.Roles, "setup") })
+                onBack = { go(Place.Everyone, "setup") })
         }
 
         is Place.RoleSetup -> {
@@ -266,91 +296,130 @@ fun PeopleArea(
     }
 }
 
-/** The roles this person may see, each opening its people; set up for those who set up members. */
+/**
+ * Everyone the organisation keeps that this person may see, each once, with a filter (Everyone, Members, each role)
+ * and a search: who is in the group now first, then who left or stopped. Adding is offered while a role is chosen.
+ */
 @Composable
-internal fun RolesScreen(
+internal fun EveryoneScreen(
+    everyone: kotlin.collections.List<EveryoneEntry>?,
+    problem: Int?,
     roles: kotlin.collections.List<PeopleRole>,
+    canListMembers: Boolean,
+    group: String,
+    onGroup: (String) -> Unit,
     canSetUp: Boolean,
     notice: Notice?,
     returnTo: String?,
-    onOpen: (PeopleRole) -> Unit,
+    onAdd: (() -> Unit)?,
+    onAddMember: (() -> Unit)?,
+    onOpen: (EveryoneEntry) -> Unit,
     onSetUp: () -> Unit,
-    onBack: () -> Unit
-) {
-    val openLabel = stringResource(R.string.org_open)
-    val rows = buildList {
-        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        add(ClassicRow.Line("intro", stringResource(R.string.roles_intro)))
-        if (roles.isEmpty()) add(ClassicRow.Line("none", stringResource(if (canSetUp) R.string.roles_none_setup else R.string.roles_none)))
-        roles.forEach { add(ClassicRow.Item(it.id, it.name, clickLabel = openLabel) { onOpen(it) }) }
-        if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.roles_setup_heading), onClick = onSetUp))
-        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
-    }
-    ClassicPage(top = { Heading(stringResource(R.string.people_heading)) }, rows = rows, focusId = returnTo)
-}
-
-/** One role's people: current first, then those who stopped, with a search; adding for those who may. */
-@Composable
-internal fun RoleListScreen(
-    role: PeopleRole,
-    list: kotlin.collections.List<RolePerson>?,
-    problem: Int?,
-    canEdit: Boolean,
-    canListMembers: Boolean,
-    notice: Notice?,
-    returnTo: String?,
-    onAdd: () -> Unit,
-    onAddMember: () -> Unit,
-    onOpen: (RolePerson) -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val openLabel = stringResource(R.string.org_open)
-    val memberWord = stringResource(R.string.roles_also_member)
-    val sorted = RolePeople.matching(RolePeople.sorted(list.orEmpty()), query)
-    val current = sorted.filter { it.current }
-    val former = sorted.filter { !it.current }
+    val role = roles.firstOrNull { it.id == group }
+    val inGroup = everyone.orEmpty().filter { it.inGroup(group) }
+    val found = Everyone.matching(inGroup, query)
+    val now = found.filter { it.currentIn(group) }
+    val before = found.filter { !it.currentIn(group) }
+    val memberWord = stringResource(R.string.people_member)
+    val formerMemberWord = stringResource(R.string.people_former_member)
     @Composable
-    fun row(person: RolePerson) = ClassicRow.Item(person.id, person.name,
-        detail = listOfNotNull(memberWord.takeIf { person.member },
-            person.until.takeIf { !person.current && it.isNotEmpty() }?.let { stringResource(R.string.roles_until, Dates.shown(it)) })
+    fun row(entry: EveryoneEntry) = ClassicRow.Item(entry.id, entry.name,
+        // What they belong to, as far as this person may see: "Member; Volunteers, until 30 Jun 2026".
+        detail = (listOfNotNull(entry.member?.let { if (it.current) memberWord else formerMemberWord }) +
+            entry.roles.map { (r, p) -> when {
+                p.current -> r.name
+                p.until.isNotEmpty() -> stringResource(R.string.people_role_until, r.name, Dates.shown(p.until))
+                else -> stringResource(R.string.people_role_stopped, r.name)
+            } })
             .joinToString("; ").ifEmpty { null },
-        clickLabel = openLabel) { onOpen(person) }
+        clickLabel = openLabel) { onOpen(entry) }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (canEdit && canListMembers) add(ClassicRow.Action("add-member", stringResource(R.string.roles_add_member, role.name), onClick = onAddMember))
         when {
             problem != null -> {
                 add(ClassicRow.Line("problem", stringResource(problem), error = true, live = true))
                 add(ClassicRow.Action("retry", stringResource(R.string.check_again), ClassicRow.FILLED, onClick = onReload))
             }
-            list == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
-            list.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.roles_people_none, role.name), live = true))
+            everyone == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
             else -> {
-                if (query.isNotBlank()) add(ClassicRow.Line("found", if (sorted.isEmpty()) stringResource(R.string.members_no_match)
-                    else stringResource(R.string.members_found, sorted.size), live = true))
-                if (current.isNotEmpty()) {
-                    add(ClassicRow.Heading("h-current", stringResource(R.string.roles_current_count, current.size)))
-                    current.forEach { add(row(it)) }
+                // The groups offered, each with how many are in it now.
+                val all = everyone
+                val options = buildList {
+                    add(Everyone.ALL to stringResource(R.string.people_all_count, all.count { it.currentIn(Everyone.ALL) }))
+                    if (canListMembers) add(Everyone.MEMBERS to stringResource(R.string.people_members_count, all.count { it.currentIn(Everyone.MEMBERS) }))
+                    roles.forEach { r -> add(r.id to stringResource(R.string.people_role_count, r.name, all.count { it.currentIn(r.id) })) }
                 }
-                if (former.isNotEmpty()) {
-                    add(ClassicRow.Heading("h-former", stringResource(R.string.roles_former_count, former.size)))
-                    former.forEach { add(row(it)) }
+                if (options.size > 1) add(ClassicRow.Choice("group", stringResource(R.string.people_show), options, group, onGroup))
+                if (onAdd != null && role != null) add(ClassicRow.Action("add", stringResource(R.string.roles_add_person_to, role.name), onClick = onAdd))
+                if (onAddMember != null && role != null) add(ClassicRow.Action("add-member", stringResource(R.string.roles_add_member, role.name), onClick = onAddMember))
+                when {
+                    inGroup.isEmpty() -> add(ClassicRow.Line("none", when {
+                        role != null -> stringResource(R.string.roles_people_none, role.name)
+                        roles.isEmpty() && canSetUp -> stringResource(R.string.roles_none_setup)
+                        else -> stringResource(R.string.people_none)
+                    }))
+                    query.isNotBlank() -> add(ClassicRow.Line("found", if (found.isEmpty()) stringResource(R.string.members_no_match)
+                        else stringResource(R.string.members_found, found.size), live = true))
+                }
+                if (now.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-now", stringResource(R.string.roles_current_count, now.size)))
+                    now.forEach { add(row(it)) }
+                }
+                if (before.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-before", stringResource(R.string.roles_former_count, before.size)))
+                    before.forEach { add(row(it)) }
                 }
             }
+        }
+        if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.roles_setup_heading), onClick = onSetUp))
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
+    }
+    ClassicPage(top = {
+        Heading(stringResource(R.string.people_heading))
+        if (!everyone.isNullOrEmpty()) TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
+    }, rows = rows, focusId = returnTo)
+}
+
+/**
+ * One person in one view: everything they belong to that this person may see (their membership, each role), each
+ * opening its own details. Finance, activities and classes join here as they are linked to the same person.
+ */
+@Composable
+internal fun PersonScreen(
+    entry: EveryoneEntry,
+    notice: Notice?,
+    returnTo: String?,
+    onOpenMember: () -> Unit,
+    onOpenRole: (PeopleRole) -> Unit,
+    onBack: () -> Unit
+) {
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        add(ClassicRow.Heading("h-belongs", stringResource(R.string.people_belongs_heading)))
+        entry.member?.let { m ->
+            add(ClassicRow.Item("member", when {
+                m.current && m.joinedOn.isNotEmpty() -> stringResource(R.string.people_member_since, Dates.shown(m.joinedOn))
+                m.current -> stringResource(R.string.people_member)
+                m.leftOn.isNotEmpty() -> stringResource(R.string.people_member_left, Dates.shown(m.leftOn))
+                else -> stringResource(R.string.people_former_member)
+            }, clickLabel = stringResource(R.string.people_open_members), onClick = onOpenMember))
+        }
+        entry.roles.forEach { (role, person) ->
+            add(ClassicRow.Item(role.id, when {
+                person.current && person.since.isNotEmpty() -> stringResource(R.string.roles_status_since, role.name, Dates.shown(person.since))
+                person.current -> stringResource(R.string.roles_status_current, role.name)
+                person.until.isNotEmpty() -> stringResource(R.string.roles_status_until, role.name, Dates.shown(person.until))
+                else -> stringResource(R.string.roles_status_former, role.name)
+            }, clickLabel = stringResource(R.string.org_open)) { onOpenRole(role) })
         }
         add(ClassicRow.Action("back", stringResource(R.string.roles_back), onClick = onBack))
     }
-    ClassicPage(top = {
-        Heading(role.name)
-        if (canEdit) {
-            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.roles_add_person))
-            }
-        }
-        if (!list.isNullOrEmpty()) TextInput(query, { query = it }, stringResource(R.string.members_search), kind = InputKind.Words)
-    }, rows = rows, focusId = returnTo)
+    ClassicPage(top = { Heading(entry.name) }, rows = rows, focusId = returnTo)
 }
 
 /** One person in a role: whether they are still in it and since when, the role's answers, and changing them. */
@@ -389,7 +458,7 @@ internal fun RolePersonScreen(
             add(ClassicRow.Action("edit", stringResource(R.string.roles_change), ClassicRow.FILLED, enabled = !busy, onClick = onEdit))
             add(ClassicRow.Action("delete", stringResource(R.string.roles_delete), ClassicRow.DANGER, enabled = !busy) { confirming = true })
         }
-        add(ClassicRow.Action("back", stringResource(R.string.roles_back_to, role.name), enabled = !busy, onClick = onBack))
+        add(ClassicRow.Action("back", stringResource(R.string.roles_back_to, person.name), enabled = !busy, onClick = onBack))
     }
     ClassicPage(top = { Heading(person.name) }, rows = rows)
     if (confirming) ConfirmDialog(

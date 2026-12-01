@@ -217,3 +217,43 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         }
     }
 }
+
+/**
+ * One person as People's Everyone list shows them (owner, 2026-12-01: one person, linked everywhere, seen in one
+ * view): their member record when the reader may see members, and each role they are in that the reader may see.
+ * They are one person because the records share one id.
+ */
+data class EveryoneEntry(val id: String, val member: Person?, val roles: List<Pair<PeopleRole, RolePerson>>) {
+    /** A member's name is kept in Members; otherwise the name in their first role. */
+    val name: String get() = member?.name ?: roles.firstOrNull()?.second?.name.orEmpty()
+
+    /** In [group] now: [Everyone.ALL] anywhere, [Everyone.MEMBERS] as a member, or a role's id. */
+    fun inGroup(group: String): Boolean = when (group) {
+        Everyone.ALL -> member != null || roles.isNotEmpty()
+        Everyone.MEMBERS -> member != null
+        else -> roles.any { it.first.id == group }
+    }
+
+    /** Still in [group] (a member who has not left, someone who has not stopped); anywhere at all for [Everyone.ALL]. */
+    fun currentIn(group: String): Boolean = when (group) {
+        Everyone.ALL -> member?.current == true || roles.any { it.second.current }
+        Everyone.MEMBERS -> member?.current == true
+        else -> roles.any { it.first.id == group && it.second.current }
+    }
+}
+
+object Everyone {
+    const val ALL = ""
+    const val MEMBERS = "@members"
+
+    /** Members and the people of [roles], joined by their id, sorted by name. */
+    fun merge(members: List<Person>, rolePeople: Map<String, List<RolePerson>>, roles: List<PeopleRole>): List<EveryoneEntry> {
+        val byRole = roles.flatMap { role -> rolePeople[role.id].orEmpty().map { it.id to (role to it) } }.groupBy({ it.first }, { it.second })
+        val memberIds = members.associateBy { it.id }
+        val ids = (members.map { it.id } + byRole.keys).distinct()
+        return ids.map { id -> EveryoneEntry(id, memberIds[id], byRole[id].orEmpty()) }.sortedBy { it.name.lowercase() }
+    }
+
+    fun matching(list: List<EveryoneEntry>, query: String): List<EveryoneEntry> =
+        query.trim().let { q -> if (q.isEmpty()) list else list.filter { it.name.contains(q, ignoreCase = true) } }
+}

@@ -4135,8 +4135,6 @@
     <!-- People in the organisation's own roles (2026-12-01). -->
     <string name="people_heading">People</string>
     <string name="people_entry_detail">Volunteers, people you serve and others, by role</string>
-    <string name="roles_intro">Your members are in Members. Here are the other people your organisation keeps, by role: volunteers, people it serves, donors and others.</string>
-    <string name="roles_none">No roles have been given to you yet.</string>
     <string name="roles_none_setup">No roles yet. Add the first in Set up roles.</string>
     <string name="roles_setup_heading">Set up roles</string>
     <string name="roles_setup_intro">A role is a kind of person your organisation keeps besides its members, with its own questions. A member can be in a role too. Roles are turned off, never removed, so nothing recorded is lost.</string>
@@ -4164,14 +4162,11 @@
     <string name="roles_back">Back to People</string>
     <string name="roles_back_to_setup">Back to Set up roles</string>
     <string name="roles_back_to">Back to %1$s</string>
-    <string name="roles_add_person">Add a person</string>
     <string name="roles_add_person_to">Add a person to %1$s</string>
     <string name="roles_add_member">Add a member to %1$s</string>
     <string name="roles_people_none">Nobody in %1$s yet.</string>
     <string name="roles_current_count">Now, %1$d</string>
     <string name="roles_former_count">No longer, %1$d</string>
-    <string name="roles_also_member">Also a member</string>
-    <string name="roles_until">until %1$s</string>
     <string name="roles_status_since">In %1$s since %2$s.</string>
     <string name="roles_status_current">In %1$s.</string>
     <string name="roles_status_until">No longer in %1$s, since %2$s.</string>
@@ -4208,4 +4203,17 @@
     <string name="history_detail_role_renamed">renamed %1$s to %2$s</string>
     <string name="history_detail_role_on">%1$s in use</string>
     <string name="history_detail_role_off">%1$s turned off</string>
+    <string name="people_show">Show</string>
+    <string name="people_all_count">Everyone, %1$d</string>
+    <string name="people_members_count">Members, %1$d</string>
+    <string name="people_role_count">%1$s, %2$d</string>
+    <string name="people_member">Member</string>
+    <string name="people_former_member">Former member</string>
+    <string name="people_role_until">%1$s until %2$s</string>
+    <string name="people_role_stopped">%1$s, stopped</string>
+    <string name="people_none">Nobody here yet.</string>
+    <string name="people_belongs_heading">What they belong to</string>
+    <string name="people_member_since">Member since %1$s</string>
+    <string name="people_member_left">Former member, left on %1$s</string>
+    <string name="people_open_members">Open in Members</string>
 </resources>
