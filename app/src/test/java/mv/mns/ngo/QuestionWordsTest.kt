@@ -137,5 +137,13 @@ class QuestionWordsTest {
         assertTrue(mv.mns.ngo.data.ContactKinds.looksLikeBody("City Taxi Pvt Ltd"))
         assertTrue(mv.mns.ngo.data.ContactKinds.looksLikeBody("Seagull Cafe"))
         assertFalse(mv.mns.ngo.data.ContactKinds.looksLikeBody("Ali Ahmed"))
+        assertTrue(mv.mns.ngo.data.ContactKinds.looksLikeBody("MTCC"))
+        assertTrue(mv.mns.ngo.data.ContactKinds.looksLikeBody("LEMONGRASS P.L."))
+        assertTrue(mv.mns.ngo.data.ContactKinds.looksLikeBody("Khidhumaiy Jamiyyaa"))
+        assertTrue(mv.mns.ngo.data.ContactKinds.looksLikeBody("ތިނަދޫ ކައުންސިލް"))
+        assertFalse(mv.mns.ngo.data.ContactKinds.looksLikeBody("DAVID IAN JESSUP"))
+        assertFalse(mv.mns.ngo.data.ContactKinds.looksLikeBody("Mohamed"))
+        assertFalse(mv.mns.ngo.data.ContactKinds.looksLikeBody("ALI"))
+        assertFalse(mv.mns.ngo.data.ContactKinds.looksLikeBody("އަޙްމަދު ޢަލީ"))
     }
 }

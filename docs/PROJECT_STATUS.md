@@ -32,6 +32,10 @@ ticks (FinanceImport.newContacts; ticked from the file's Person column — Yes/N
 ContactKinds.looksLikeBody). Importing uses the ticks (FinanceImport.decided). Unlinking a contact from a person kept in
 Paid or paying takes them out of the group too (FinanceSource.leavePaidOrPaying) when no other contact names them; the
 rules let a money recorder delete a payees record only when it is not a member and People keeps no details about them.
+People list (owner, 2026-12-01): the phone's back leaves People like its Back button (it closed the app: the list
+had no BackHandler). Adding to the group shown ("Add a person to X" / "Add a member") and "Set up groups" are at the
+top, out of the scrolling list. The shop-or-company guess also knows Dhivehi words, P.L./PLC/Jamiyyaa and acronyms
+("MTCC"); brand names ("Dhiraagu") still need the tick changed by hand.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

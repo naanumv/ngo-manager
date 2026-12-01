@@ -306,9 +306,23 @@ object ContactKinds {
         "council", "ministry", "secretariat", "department", "authority", "office", "association", "society", "club",
         "foundation", "organisation", "organization", "ngo", "trust", "committee", "shop", "store", "mart", "market",
         "grocer", "grocery", "plaza", "mall", "pharmacy", "clinic", "hospital", "print", "printing", "media", "catering",
-        "services", "solutions", "garden", "centre", "center", "anonymous", "donor", "unknown", "sports", "recreation", "ports"
+        "services", "solutions", "garden", "centre", "center", "anonymous", "donor", "unknown", "sports", "recreation", "ports",
+        "plc", "pl", "gmbh", "sdn", "bhd", "jamiyya", "jamiyyaa", "jamiyyathu",
+        // Dhivehi: company, office, council, association, shop, school, hospital.
+        "ކުންފުނި", "އޮފީސް", "ކައުންސިލް", "ޖަމިއްޔާ", "ފިހާރަ", "ސްކޫލް", "ހޮސްޕިޓަލް"
     )
 
-    fun looksLikeBody(name: String): Boolean =
-        name.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).any { it in BODY_WORDS }
+    /**
+     * Whether a contact's name looks like a shop, company or office rather than a person: a word such bodies use
+     * ("Pvt Ltd", "Cafe", "Council"...), or one short word of capitals standing for words ("MTCC"). Only a first guess, shown to be
+     * checked: a brand name ("Dhiraagu") cannot be told from a person's name.
+     */
+    fun looksLikeBody(name: String): Boolean {
+        // Marks are kept inside words, so a Dhivehi word is not cut at its vowel signs.
+        val words = name.trim().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() }
+        // Letters standing for words, with hardly a vowel ("MTCC", "BML"), unlike a short name in capitals ("ALI").
+        val acronym = words.size == 1 && words[0].length in 2..6 && words[0].all { it.isUpperCase() || it.isDigit() } &&
+            words[0].any { it.isLetter() } && words[0].count { it in "AEIOU" } <= 1
+        return acronym || words.any { it.lowercase() in BODY_WORDS }
+    }
 }

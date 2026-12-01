@@ -216,13 +216,14 @@ class PeopleRolesTest {
         assert(compose.classicHeading("Now, 2")) { rows }
         assert(rows.any { it.startsWith("Hassan") && it.contains("Volunteers; People we help") }) { rows }
         assert(rows.any { it.startsWith("Aminath") && it.contains("Member; Volunteers") }) { rows }
-        assert(rows.none { it.startsWith("Add a person") }) { rows }
+        compose.onAllNodesWithText("Add a person", substring = true).assertCountEquals(0)
         compose.chooseFromRow("Show", "Volunteers, 2")
         rows = compose.classicRows()
         assert(compose.classicHeading("Now, 2")) { rows }
         assert(compose.classicHeading("No longer, 1")) { rows }
         assert(rows.any { it.startsWith("Ali") && it.contains("Volunteers until") }) { rows }
-        assert("Add a person to Volunteers" in rows) { rows }
+        // Adding to the group shown is at the top, out of the list.
+        compose.onNodeWithText("Add a person to Volunteers").assertExists()
         assert("Add a member to Volunteers" in rows) { rows }
         compose.chooseFromRow("Show", "Members, 1")
         rows = compose.classicRows()
@@ -357,13 +358,13 @@ class PeopleRolesTest {
                     onOpen = {}, onOpenMembers = { opened += it }, canAddMembers = true, onSetUp = {}, onReload = {}, onBack = {})
             }
         }
-        compose.tapRow("Add a member")
+        compose.onNodeWithText("Add a member").performClick()
         compose.tapRow("Filter, import or export members")
         compose.tapRow("Set up members")
         assertEquals(listOf("add", "tools", "setup"), opened)
         group.value = Everyone.ALL
         compose.waitForIdle()
-        assert(compose.classicRows().none { it == "Add a member" }) { compose.classicRows() }
+        compose.onAllNodesWithText("Add a member").assertCountEquals(0)
     }
 
     private val island = FormField("fisland", "Island", FieldType.Text, askedOf = listOf(Everyone.MEMBERS, "rvol"))
