@@ -4,7 +4,13 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-01.
 
-## LAST BUILD (2026-12-01, build 183, commit bbf8881: people in the organisation's own roles)
+## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
+Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one
+place on Home; questions about people asked of the groups chosen; one answer per person; sensitive answers per group
+with agreement; missing-answers filter; finance contacts, guests and class people linked to the same person; "Same
+person?" and joining two records. See the PEOPLE REGISTER notes below for what is still to do.
+
+## BUILD 183 (2026-12-01, commit bbf8881: people in the organisation's own roles)
 Built on next-build, every check passed (all app tests with 14 new ones, compile, all database rules tests with 7 new
 ones), published to main; the APK built and the rules installed. Build 182 (a0740e1): a new class says what its usual
 parts are and its first page leads on with "Go on to the other parts"; "Delete my account" removed (to come back as an
