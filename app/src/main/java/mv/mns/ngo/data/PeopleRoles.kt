@@ -213,8 +213,13 @@ data class EveryoneEntry(
     val id: String,
     val member: Person?,
     val roles: List<Pair<PeopleRole, RolePerson>>,
-    val contacts: List<Contact> = emptyList()
+    val contacts: List<Contact> = emptyList(),
+    /** Records joined into this one ([PeopleJoin]): money, activities and classes recorded under them are theirs too. */
+    val joined: List<String> = emptyList()
 ) {
+    /** Every id this person was recorded under: their own and those joined into it. */
+    val ids: List<String> get() = listOf(id) + joined
+
     /** A member's name is kept in Members; otherwise the name in their first role, or as a contact. */
     val name: String get() = member?.name ?: roles.firstOrNull()?.second?.name ?: contacts.firstOrNull()?.name.orEmpty()
 
@@ -249,12 +254,15 @@ object Everyone {
 
     /** Members, the people of [roles] and the finance [contacts], joined by the person's id, sorted by name. */
     fun merge(members: List<Person>, rolePeople: Map<String, List<RolePerson>>, roles: List<PeopleRole>,
-              contacts: List<Contact> = emptyList()): List<EveryoneEntry> {
+              contacts: List<Contact> = emptyList(), joined: Map<String, String> = emptyMap()): List<EveryoneEntry> {
         val byRole = roles.flatMap { role -> rolePeople[role.id].orEmpty().map { it.id to (role to it) } }.groupBy({ it.first }, { it.second })
         val memberIds = members.associateBy { it.id }
-        val linked = contacts.filter { it.linkedTo.isNotEmpty() }.groupBy { it.linkedTo }
+        // A record joined into another is that person: whatever points to it points to the one kept.
+        fun kept(id: String): String { var at = id; repeat(10) { at = joined[at] ?: return at }; return at }
+        val linked = contacts.filter { it.linkedTo.isNotEmpty() }.groupBy { kept(it.linkedTo) }
+        val joinedInto = joined.keys.groupBy { kept(it) }
         val ids = (members.map { it.id } + byRole.keys + linked.keys).distinct()
-        return (ids.map { id -> EveryoneEntry(id, memberIds[id], byRole[id].orEmpty(), linked[id].orEmpty()) } +
+        return (ids.map { id -> EveryoneEntry(id, memberIds[id], byRole[id].orEmpty(), linked[id].orEmpty(), joinedInto[id].orEmpty()) } +
             contacts.filter { it.linkedTo.isEmpty() }.map { EveryoneEntry(CONTACT_PREFIX + it.id, null, emptyList(), listOf(it)) })
             .sortedBy { it.name.lowercase() }
     }

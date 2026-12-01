@@ -2008,6 +2008,19 @@ describe("a person's answers, kept once and seen through any of their groups", (
       editors: [VOLE, "people.edit"], sensitiveReaders: ["people.role.rvol.sensitive"], joining: "@members", ...stamp(member) }));
   });
 
+  it("joining two records: written once by someone who changes the kept person's details, read by every member", async () => {
+    await seed();
+    const j = (from, into) => doc(as(member), `organizations/${ORG}/joinedPeople/${from}`);
+    await give([VOLV]);
+    await assertFails(setDoc(j("v9", "v1"), { into: "v1", ...stamp(member) }));
+    await give([VOLE]);
+    await assertFails(setDoc(j("v1", "v1"), { into: "v1", ...stamp(member) }));
+    await assertSucceeds(setDoc(j("v9", "v1"), { into: "v1", ...stamp(member) }));
+    await assertFails(setDoc(j("v9", "v1"), { into: "p1", ...stamp(member) }));
+    await give([]);
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/joinedPeople`)));
+  });
+
   it("the owner sees and changes everyone's answers", async () => {
     await seed();
     await assertSucceeds(getDoc(doc(as(owner), path("s1"))));

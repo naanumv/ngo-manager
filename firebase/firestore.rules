@@ -315,6 +315,17 @@ service cloud.firestore {
         }
       }
 
+      // -- Two records found to be one person, joined (owner, 2026-12-01): the record joined in ({from}) points to
+      //    the one kept ({into}), so money, activities and classes recorded under either show on one page. Only the
+      //    id is kept here; it is written once, by someone who changes the kept person's details, and never changed. --
+      match /joinedPeople/{from} {
+        allow read: if member(org);
+        allow create: if member(org) && request.resource.data.into is string && request.resource.data.into != from && stamped()
+          && (isOwner(org) || get(/databases/$(database)/documents/organizations/$(org)/personDetails/$(request.resource.data.into)).data.editors
+                .hasAny(get(accountPath(org)).data.permissions));
+        allow delete: if clearingTests(org);
+      }
+
       // -- People in the organisation's own roles (volunteers, people it serves, donors...): each role's people
       //    under the role, so each role is given to its own readers (people.role.{role}.view / .edit) and a
       //    volunteer coordinator sees volunteers without seeing members. A member given a role keeps their id. --

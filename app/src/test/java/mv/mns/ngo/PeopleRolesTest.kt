@@ -401,7 +401,7 @@ class PeopleRolesTest {
                     onSave = { a, d -> saved = a to d }, onCancel = {})
             }
         }
-        compose.type("Health", "Diabetes")
+        compose.type("Health (required)", "Diabetes")
         tap("Save")
         compose.onNodeWithText("Sensitive answers are kept only with the person's agreement. Tick that they agreed, or leave those answers empty.").assertExists()
         assertNull(saved)
@@ -442,5 +442,16 @@ class PeopleRolesTest {
         tap("Add")
         compose.onNodeWithText("Choose at least one group to ask it of.").assertExists()
         assertNull(saved)
+    }
+
+    @Test
+    fun aRecordJoinedIntoAnother_isThatPerson_soWhatPointedToItShowsOnTheirPage() {
+        // v1 (Hassan, a volunteer) was found to be the member p1 and joined into them; a contact still points to v1.
+        val roles = mapOf("rvol" to listOf(RolePerson("p1", "Aminath", member = true)))
+        val all = Everyone.merge(listOf(aminath), roles, listOf(volunteers),
+            listOf(mv.mns.ngo.data.Contact("c1", "Hassan", person = "v1")), joined = mapOf("v1" to "p1"))
+        assertEquals(listOf("p1"), all.map { it.id })
+        assertEquals(listOf("p1", "v1"), all.single().ids)
+        assertEquals(listOf("c1"), all.single().contacts.map { it.id })
     }
 }

@@ -171,3 +171,64 @@ object PeopleAnswers {
         else -> false
     }
 }
+
+/**
+ * Joins two records found to be one person (owner, 2026-12-01): [from] is joined into [into], which is kept (a member
+ * is always the one kept; two members are not joined here). Each role of [from] moves to [into] (or is dropped where
+ * [into] already has it, keeping theirs), [from]'s answers fill what [into] has not answered, and joinedPeople/{from}
+ * points to [into], so money, activities and classes recorded under [from] show on [into]'s page without being
+ * rewritten. Each step can be done again safely, so a join stopped half way is finished by joining again.
+ */
+class PeopleJoin(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    private fun org(orgId: String) = "organizations/$orgId"
+
+    fun watchJoined(orgId: String): Flow<Result<Map<String, String>>> =
+        db.collection("${org(orgId)}/joinedPeople").watch { s -> s.documents.associate { it.id to it.getString("into").orEmpty() } }
+
+    suspend fun join(orgId: String, from: EveryoneEntry, into: EveryoneEntry, actor: Actor): ActionResult = try {
+        db.document("${org(orgId)}/accounts/${actor.email}").get(Source.SERVER).await()
+        val details = db.collection("${org(orgId)}/personDetails")
+        // Their answers first, while both records are still seen: what [into] has not answered comes from [from].
+        @Suppress("UNCHECKED_CAST")
+        fun valuesOf(doc: com.google.firebase.firestore.DocumentSnapshot?) = (doc?.get("values") as? Map<String, Any>).orEmpty()
+        fun listOf(doc: com.google.firebase.firestore.DocumentSnapshot?, field: String) = (doc?.get(field) as? List<*>).orEmpty().filterIsInstance<String>()
+        val fromDoc = runCatching { details.document(from.id).get(Source.SERVER).await() }.getOrNull()
+        val intoDoc = runCatching { details.document(into.id).get(Source.SERVER).await() }.getOrNull()
+        val groups = listOfNotNull(Everyone.MEMBERS.takeIf { into.member != null || from.member != null }) +
+            (into.roles + from.roles).map { it.first.id }
+        db.batch().set(details.document(into.id), mapOf(
+            "values" to valuesOf(fromDoc) + valuesOf(intoDoc),
+            "readers" to (listOf(intoDoc, "readers") + listOf(fromDoc, "readers") + groups.flatMap { PeopleGroups.readers(it) }).distinct(),
+            "editors" to (listOf(intoDoc, "editors") + listOf(fromDoc, "editors") + groups.map { PeopleGroups.editor(it) }).distinct(),
+            "sensitiveReaders" to (listOf(intoDoc, "sensitiveReaders") + listOf(fromDoc, "sensitiveReaders") + groups.map { PeopleGroups.sensitive(it) }).distinct(),
+            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).commit().await()
+        // Sensitive answers too, for those who may (others leave them where they are, still kept and still locked).
+        runCatching {
+            val fromSensitive = details.document(from.id).collection("sensitive").document("answers").get(Source.SERVER).await()
+            val intoSensitive = details.document(into.id).collection("sensitive").document("answers").get(Source.SERVER).await()
+            if (fromSensitive.exists()) details.document(into.id).collection("sensitive").document("answers").set(mapOf(
+                "values" to valuesOf(fromSensitive) + valuesOf(intoSensitive),
+                "agreedOn" to (intoSensitive.getString("agreedOn")?.ifEmpty { null } ?: fromSensitive.getString("agreedOn").orEmpty()),
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+        }
+        // Each role moves across; where [into] is already in it, theirs is kept.
+        val batch = db.batch()
+        for ((role, person) in from.roles) {
+            val path = "${org(orgId)}/roleMembers/${role.id}/people"
+            if (into.roles.none { it.first.id == role.id }) batch.set(db.document("$path/${into.id}"), mapOf(
+                "name" to into.name, "status" to if (person.current) "current" else "former", "member" to (into.member != null),
+                "since" to person.since, "until" to person.until, "values" to person.values,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            batch.delete(db.document("$path/${from.id}"))
+        }
+        // Written once: joining again after a stop finds it there and leaves it.
+        val pointer = db.document("${org(orgId)}/joinedPeople/${from.id}")
+        if (runCatching { pointer.get(Source.SERVER).await().exists() }.getOrDefault(false).not())
+            batch.set(pointer, mapOf("into" to into.id, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+        batch.set(db.collection("${org(orgId)}/auditLog").document(), historyEntry(actor, "member", "person.joined", into.name, kotlin.collections.listOf(from.name)))
+        batch.commit().await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+}

@@ -43,6 +43,7 @@ import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.PeopleAnswers
 import mv.mns.ngo.data.PeopleGroups
+import mv.mns.ngo.data.PeopleJoin
 import mv.mns.ngo.data.PeopleQuestionsSource
 import mv.mns.ngo.data.PeopleRole
 import mv.mns.ngo.data.PersonAnswers
@@ -87,6 +88,8 @@ private sealed interface Place {
     data class One(val person: String) : Place
     /** Filling in or changing one person's details (the questions asked of their groups). */
     data class Details(val person: String) : Place
+    /** Choosing the other record of the same person, to join the two. */
+    data class Join(val person: String) : Place
     data class PickMember(val role: String) : Place
     /** One person's place in one role (since when, still in it), from their page. */
     data class InRole(val role: String, val person: String) : Place
@@ -172,7 +175,11 @@ fun PeopleArea(
     LaunchedEffect(reload) {
         if (canSeeFinance) mv.mns.ngo.data.FinanceSource().watchContacts(orgId).collect { a -> a.fold({ contacts = it }, { problem = messageForDatabaseError(it) }) }
     }
-    val everyone = if (members != null && rolePeople != null && contacts != null) Everyone.merge(members!!, rolePeople!!, visible, contacts!!) else null
+    // Records joined into others ("Same person": one kept), so what was recorded under either shows as one person.
+    val joiner = remember { PeopleJoin() }
+    var joined by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(reload) { joiner.watchJoined(orgId).collect { a -> a.getOrNull()?.let { joined = it } } }
+    val everyone = if (members != null && rolePeople != null && contacts != null) Everyone.merge(members!!, rolePeople!!, visible, contacts!!, joined) else null
 
     // The questions about people (each asked of the groups chosen), and members' own questions for those who set them up.
     var form by remember { mutableStateOf(MemberForm(emptyList())) }
@@ -186,6 +193,11 @@ fun PeopleArea(
     fun groupsOf(entry: EveryoneEntry): kotlin.collections.List<String> =
         listOfNotNull(Everyone.MEMBERS.takeIf { entry.member != null }) + entry.roles.map { it.first.id }
     fun editsAny(groups: Collection<String>) = groups.any { PeopleGroups.edits(membership, it) }
+    // Joining two records of one person: only by someone who changes every group of both, and never two members.
+    fun canJoin(entry: EveryoneEntry) = !entry.contactOnly && groupsOf(entry).isNotEmpty() && groupsOf(entry).all { PeopleGroups.edits(membership, it) }
+    fun joinable(entry: EveryoneEntry) = everyone.orEmpty().filter { other ->
+        other.id != entry.id && canJoin(other) && !(other.member != null && entry.member != null)
+    }
     fun seesSensitiveAny(groups: Collection<String>) = groups.any { PeopleGroups.seesSensitive(membership, it) }
 
     // The open person's answers, live (empty when nothing is kept yet or this person may not see them).
@@ -281,6 +293,7 @@ fun PeopleArea(
                         startAnswers(legacy), sensitive?.second.orEmpty(),
                         PeopleAnswers.missing(form, groups, startAnswers(legacy), seesSensitiveAny(groups)).size),
                     onDetails = if (editsAny(groups) && PeopleAnswers.askedOf(form, groups).isNotEmpty()) ({ go(Place.Details(entry.id)) }) else null,
+                    onJoin = if (canJoin(entry) && joinable(entry).isNotEmpty()) ({ go(Place.Join(entry.id)) }) else null,
                     onOpenMember = { entry.member?.let(onOpenMember) },
                     onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
                     onBack = back)
@@ -308,6 +321,35 @@ fun PeopleArea(
                             }
                         },
                         onCancel = back)
+                }
+            }
+        }
+
+        is Place.Join -> {
+            val entry = everyone?.firstOrNull { it.id == shown.person }
+            val back = { go(Place.One(shown.person), "join") }
+            BackHandler(enabled = !busy, onBack = back)
+            var chosen by remember { mutableStateOf<EveryoneEntry?>(null) }
+            if (entry == null) {
+                LaunchedEffect(everyone) { if (everyone != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
+            } else {
+                // The same name first, then everyone else this person may join, each said with what they belong to.
+                val others = joinable(entry).sortedBy { if (SamePeople.simple(it.name) == SamePeople.simple(entry.name)) 0 else 1 }
+                val options = others.map { it.id to "${it.name} (${groupWords(it)})" }
+                ChoicePage(title = stringResource(R.string.people_join_which, entry.name), options = options, selected = null, noneLabel = null,
+                    onPick = { id -> chosen = others.firstOrNull { it.id == id } }, onCancel = back)
+                chosen?.let { other ->
+                    // A member is always the one kept; otherwise the record whose page this is.
+                    val (from, into) = if (other.member != null) entry to other else other to entry
+                    ConfirmDialog(
+                        title = stringResource(R.string.people_join_title, from.name, into.name),
+                        body = stringResource(R.string.people_join_body, "${from.name} (${groupWords(from)})", "${into.name} (${groupWords(into)})"),
+                        yes = stringResource(R.string.people_join_yes), no = stringResource(R.string.cancel),
+                        onYes = {
+                            chosen = null
+                            run(R.string.people_joined, { joiner.join(orgId, from, into, actor) }) { place = Place.One(into.id); returnTo = null }
+                        },
+                        onDismiss = { chosen = null })
                 }
             }
         }
@@ -591,6 +633,8 @@ internal fun PersonScreen(
     details: PersonDetails? = null,
     /** Fills in or changes their details, for those who change one of their groups; null: not offered. */
     onDetails: (() -> Unit)? = null,
+    /** Joins this record with another of the same person; null: not offered. */
+    onJoin: (() -> Unit)? = null,
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit
@@ -645,6 +689,7 @@ internal fun PersonScreen(
             })
             if (showMoney) money.entries.forEach { (id, words) -> add(ClassicRow.Line("money-$id", words)) }
         }
+        if (onJoin != null) add(ClassicRow.Action("join", stringResource(R.string.people_join), onClick = onJoin))
         add(ClassicRow.Action("back", stringResource(R.string.roles_back), onClick = onBack))
     }
     ClassicPage(top = { Heading(entry.name) }, rows = rows, focusId = returnTo)
@@ -1012,8 +1057,10 @@ private fun personMoney(orgId: String, entry: EveryoneEntry, canSee: Boolean): P
     var entries by remember(entry.id) { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.FinanceEntry>?>(null) }
     var settings by remember { mutableStateOf<mv.mns.ngo.data.FinanceSettings?>(null) }
     LaunchedEffect(entry.id) {
-        val flow = if (entry.contactOnly) finance.watchForContact(orgId, entry.contacts.first().id) else finance.watchForPerson(orgId, entry.id)
-        flow.collect { entries = it.getOrNull() }
+        if (entry.contactOnly) finance.watchForContact(orgId, entry.contacts.first().id).collect { entries = it.getOrNull() }
+        else kotlinx.coroutines.flow.combine(entry.ids.map { finance.watchForPerson(orgId, it) }) { all ->
+            runCatching { mv.mns.ngo.data.FinanceMath.sorted(all.flatMap { it.getOrThrow() }.distinctBy { it.id }) }
+        }.collect { entries = it.getOrNull() }
     }
     LaunchedEffect(orgId) { finance.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
     val s = settings ?: return null
@@ -1028,7 +1075,11 @@ private fun personActivities(orgId: String, entry: EveryoneEntry, canSee: Boolea
     val source = remember { mv.mns.ngo.data.ActivitiesSource() }
     var list by remember(entry.id) { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.Activity>?>(null) }
     var settings by remember { mutableStateOf(mv.mns.ngo.data.ActivitySettings()) }
-    LaunchedEffect(entry.id) { source.watchForPerson(orgId, entry.id).collect { list = it.getOrNull() } }
+    LaunchedEffect(entry.id) {
+        kotlinx.coroutines.flow.combine(entry.ids.map { source.watchForPerson(orgId, it) }) { all ->
+            runCatching { all.flatMap { it.getOrThrow() }.distinctBy { it.id }.sortedByDescending { it.date } }
+        }.collect { list = it.getOrNull() }
+    }
     LaunchedEffect(orgId) { source.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
     return list?.let { PersonActivities(it, settings) }
 }
@@ -1040,7 +1091,7 @@ private fun personClasses(orgId: String, entry: EveryoneEntry, canSee: Boolean):
     var found by remember(entry.id) { mutableStateOf<kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>?>(null) }
     LaunchedEffect(entry.id) {
         // A member is in classes by their member key; someone in People by their person key.
-        val keys = setOf(mv.mns.ngo.data.ClassPerson.keyFor(entry.id, null, ""), mv.mns.ngo.data.ClassPerson.keyForPerson(entry.id))
+        val keys = entry.ids.flatMap { listOf(mv.mns.ngo.data.ClassPerson.keyFor(it, null, ""), mv.mns.ngo.data.ClassPerson.keyForPerson(it)) }.toSet()
         found = mv.mns.ngo.data.ClassesSource().classesOf(orgId, keys).getOrNull()
     }
     return found

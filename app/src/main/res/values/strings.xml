@@ -4278,4 +4278,11 @@
     </plurals>
     <string name="finance_contact_add_to_people">Keep them in People as</string>
     <string name="finance_contact_added_to_people">Kept in People and linked. Fill in their details in People.</string>
+    <string name="people_join">Same person as another record? Join them</string>
+    <string name="people_join_which">Which record is also %1$s?</string>
+    <string name="people_join_title">Join %1$s into %2$s?</string>
+    <string name="people_join_body">%1$s and %2$s become one person, kept as %2$s. Their groups, answers, money, activities and classes all show on one page. This cannot be undone.</string>
+    <string name="people_join_yes">Join</string>
+    <string name="people_joined">Joined. They are one person now.</string>
+    <string name="history_person_joined">%1$s joined %2$s into %3$s (the same person).</string>
 </resources>

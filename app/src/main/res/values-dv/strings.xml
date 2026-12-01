@@ -4277,4 +4277,11 @@
     </plurals>
     <string name="finance_contact_add_to_people">މީހުންގެ ބައިގައި ބަހައްޓާނީ</string>
     <string name="finance_contact_added_to_people">މީހުންގެ ބައިގައި ބަހައްޓައި ގުޅުވައިފި. އެމީހެއްގެ މަޢުލޫމާތު މީހުންގެ ބައިގައި ފުރުއްވާ.</string>
+    <string name="people_join">އެހެން ރެކޯޑަކާ އެއް މީހެއްތަ؟ އެއްކުރުން</string>
+    <string name="people_join_which">%1$s ގެ އަނެއް ރެކޯޑަކީ ކޮބާ؟</string>
+    <string name="people_join_title">%1$s، %2$s އާ އެއްކުރަންތަ؟</string>
+    <string name="people_join_body">%1$s އާއި %2$s އެއް މީހަކަށް ވާނެ، %2$s ގެ ގޮތުގައި ބެހެއްޓޭނެ. ގްރޫޕުތަކާއި، ޖަވާބުތަކާއި، ފައިސާއާއި، ހަރަކާތްތަކާއި، ކްލާސްތައް ހުރިހާ އެއްޗެއް އެއް ޞަފްޙާއެއްގައި ފެންނާނެ. މިކަން އަނބުރާ ބަދަލެއް ނުކުރެވޭނެ.</string>
+    <string name="people_join_yes">އެއްކުރުން</string>
+    <string name="people_joined">އެއްކުރެވިއްޖެ. މިހާރު އެއީ އެއް މީހެއް.</string>
+    <string name="history_person_joined">%1$s، %2$s، %3$s އާ އެއްކުރި (އެއް މީހެއް).</string>
 </resources>
