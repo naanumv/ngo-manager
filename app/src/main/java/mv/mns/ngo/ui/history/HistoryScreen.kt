@@ -314,6 +314,8 @@ fun historySentence(entry: HistoryEntry): String {
         "person.deleted" -> stringResource(R.string.history_person_deleted, who, about, entry.details.firstOrNull().orEmpty())
         "people.opensOn" -> stringResource(R.string.history_people_opens_on, who, about)
         "guests.kept" -> stringResource(R.string.history_guests_kept, who, about)
+        "people.exported" -> stringResource(R.string.history_people_exported, who, about, entry.details.firstOrNull().orEmpty(),
+            entry.details.drop(1).joinToString(", "))
         "contacts.kept" -> stringResource(R.string.history_contacts_kept, who, about)
         "person.joined" -> stringResource(R.string.history_person_joined, who, entry.details.firstOrNull().orEmpty(), about)
         "person.details" ->

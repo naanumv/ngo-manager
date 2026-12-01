@@ -91,6 +91,11 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
     private fun people(orgId: String, roleId: String) = db.collection("organizations/$orgId/roleMembers/$roleId/people")
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
 
+    /** An export of a group's people, said in the history like members' exports: who, how many, which columns. */
+    suspend fun recordExport(orgId: String, actor: Actor, groupName: String, count: Int, columns: List<String>) {
+        runCatching { history(orgId).set(historyEntry(actor, "member", "people.exported", count.toString(), listOf(groupName) + columns)).await() }
+    }
+
     fun watchRoles(orgId: String): Flow<Result<List<PeopleRole>>> = rolesDoc(orgId).watch { readRoles(it) }
 
     /** The group People opens on, as the organisation chose (settings/peopleView); "" for everyone. */

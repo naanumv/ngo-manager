@@ -201,6 +201,33 @@ class PeopleRolesTest {
     }
 
     @Test
+    fun aGroupShown_hasMembersOwnTools_filterOneAnswerAndExport_onThoseItsFilterShows() {
+        val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
+        val opened = mutableListOf<String>()
+        val onlyAli = mutableStateOf(false)
+        compose.setContent {
+            NgoTheme {
+                EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = "rvol", onGroup = {},
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    onOpen = {}, onSetUp = {}, onReload = {}, onBack = {},
+                    filterLine = "Everyone", onFilter = { opened += "filter" },
+                    matches = { !onlyAli.value || it.name == "Ali" },
+                    onSetAnswer = { opened += "set" }, onExport = { opened += "export" })
+            }
+        }
+        val inVolunteers = all.count { it.inGroup("rvol") }
+        compose.tapRow("Filter: Everyone")
+        compose.tapRow("Set one answer for the $inVolunteers shown")
+        compose.tapRow("Export the $inVolunteers shown")
+        assertEquals(listOf("filter", "set", "export"), opened)
+        // The filter narrows the list and what the tools act on.
+        onlyAli.value = true
+        compose.waitForIdle()
+        assert("Export the 1 shown" in compose.classicRows()) { compose.classicRows() }
+        assert(compose.classicRows().none { it.startsWith("Hassan") }) { compose.classicRows() }
+    }
+
+    @Test
     fun everyoneIsInOneList_withAFilterByGroup() {
         val group = mutableStateOf(Everyone.ALL)
         val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))

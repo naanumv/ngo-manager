@@ -4345,4 +4345,49 @@
         <item quantity="other">އާ ކޮންތާކްޓް %1$d: މީހުން %2$d، ފިހާރަ، ކުންފުނި ނުވަތަ އޮފީސް %3$d.</item>
     </plurals>
     <string name="finance_sort_save">ސޭވްކުރުން: މީހުން %1$d، މީހުން ނޫން %2$d</string>
+    <string name="group_tools_show_whose">މީހުން ދައްކާނީ</string>
+    <string name="group_tools_who_current">މިހާރު ގްރޫޕުގައި ތިބި</string>
+    <string name="group_tools_who_former">ގްރޫޕުގައި ދެން ނެތް</string>
+    <string name="group_tools_only_empty">ހަމައެކަނި ޖަވާބެއް ނުދީ ތިބި މީހުން</string>
+    <string name="group_tools_export_heading">އެކްސްޕޯޓް</string>
+    <string name="group_tools_export_filter_heading">އެކްސްޕޯޓް ކުރާނީ ކާކު</string>
+    <string name="group_tools_export_who">ކާކު</string>
+    <string name="group_tools_back">މީހުންގެ ބައިއަށް އެނބުރި</string>
+    <string name="group_tools_filter">ފިލްޓަރ: %1$s</string>
+    <string name="group_tools_filter_heading">%1$s ފިލްޓަރކުރުން</string>
+    <string name="group_tools_export_file">%1$s %2$s</string>
+    <plurals name="group_tools_match">
+        <item quantity="one">%d މީހަކު ދިމާވޭ</item>
+        <item quantity="other">%d މީހުން ދިމާވޭ</item>
+    </plurals>
+    <plurals name="group_tools_show_count">
+        <item quantity="one">%d މީހަކު ދެއްކުން</item>
+        <item quantity="other">%d މީހުން ދެއްކުން</item>
+    </plurals>
+    <plurals name="group_tools_updated">
+        <item quantity="one">%d މީހަކު އަޕްޑޭޓްކުރެވިއްޖެ.</item>
+        <item quantity="other">%d މީހުން އަޕްޑޭޓްކުރެވިއްޖެ.</item>
+    </plurals>
+    <plurals name="group_tools_set_button">
+        <item quantity="one">%d މީހަކަށް ލުން</item>
+        <item quantity="other">%d މީހުންނަށް ލުން</item>
+    </plurals>
+    <plurals name="group_tools_set_intro">
+        <item quantity="one">ލިސްޓުގައި ފެންނަ %d މީހާއަށް.</item>
+        <item quantity="other">ލިސްޓުގައި ފެންނަ %d މީހުންނަށް.</item>
+    </plurals>
+    <plurals name="group_tools_export_count">
+        <item quantity="one">%d މީހަކު</item>
+        <item quantity="other">%d މީހުން</item>
+    </plurals>
+    <plurals name="group_tools_set_open">
+        <item quantity="one">ފެންނަ %d މީހާއަށް އެއް ޖަވާބެއް ލުން</item>
+        <item quantity="other">ފެންނަ %d މީހުންނަށް އެއް ޖަވާބެއް ލުން</item>
+    </plurals>
+    <plurals name="group_tools_export_open">
+        <item quantity="one">ފެންނަ %d މީހާ އެކްސްޕޯޓްކުރުން</item>
+        <item quantity="other">ފެންނަ %d މީހުން އެކްސްޕޯޓްކުރުން</item>
+    </plurals>
+    <string name="history_people_exported">%1$s، %3$s ން %2$s މީހުން އެކްސްޕޯޓް ކުރެއްވި: %4$s.</string>
+    <string name="group_tools_none_match">މި ގްރޫޕުގައި ފިލްޓަރާ ދިމާވާ އެއްވެސް މީހެއް ނެތް.</string>
 </resources>

@@ -72,12 +72,12 @@ fun SetAnswerScreen(
     Page(top = {
         Heading(stringResource(R.string.set_answer_heading))
         Button(onClick = { onApply(updates) }, enabled = !busy && updates.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(pluralStringResource(R.plurals.set_answer_button, updates.size, updates.size))
+            Text(pluralStringResource(LocalToolWords.current.setButton, updates.size, updates.size))
         }
     }) {
         Text(
             if (members == null) stringResource(R.string.working)
-            else pluralStringResource(R.plurals.set_answer_intro, members.size, members.size),
+            else pluralStringResource(LocalToolWords.current.setIntro, members.size, members.size),
             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp)
         )
         Section {
@@ -87,7 +87,7 @@ fun SetAnswerScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (field != null) AnswerInput(field, value, !busy) { value = it }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CheckRow(stringResource(R.string.set_answer_only_empty), stringResource(R.string.set_answer_only_empty_help), onlyEmpty, !busy) {
+            CheckRow(stringResource(LocalToolWords.current.onlyEmpty), stringResource(R.string.set_answer_only_empty_help), onlyEmpty, !busy) {
                 onlyEmpty = it
             }
         }
@@ -95,13 +95,13 @@ fun SetAnswerScreen(
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
             result?.problem != null -> StatusText(stringResource(result.problem), isError = true, Modifier.padding(horizontal = 4.dp))
             result != null -> {
-                StatusText(pluralStringResource(R.plurals.import_updated, result.imported, result.imported), isError = false,
+                StatusText(pluralStringResource(LocalToolWords.current.updated, result.imported, result.imported), isError = false,
                     Modifier.padding(horizontal = 4.dp))
                 ProblemRows(result.skipped)
             }
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_members))
+            Text(stringResource(LocalToolWords.current.back))
         }
     }
 }

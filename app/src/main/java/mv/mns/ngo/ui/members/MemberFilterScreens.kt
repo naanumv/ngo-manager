@@ -48,13 +48,14 @@ fun filterSummary(filter: MemberFilter, form: MemberForm): String =
     (listOf(whoName(filter.who)) + filter.conditions.mapNotNull { c -> form.field(c.field)?.let { conditionText(it, c) } }).joinToString(". ")
 
 @Composable
-private fun whoName(who: String) = stringResource(
-    when (who) {
-        MemberFilter.FORMER -> R.string.filter_who_former
+private fun whoName(who: String): String {
+    val words = LocalToolWords.current
+    return stringResource(when (who) {
+        MemberFilter.FORMER -> words.whoFormer
         MemberFilter.EVERYONE -> R.string.filter_who_everyone
-        else -> R.string.filter_who_current
-    }
-)
+        else -> words.whoCurrent
+    })
+}
 
 /** One condition in words, for example "Island: Hithadhoo or Maradhoo". */
 @Composable
@@ -113,11 +114,11 @@ fun MemberFilterPage(
     Page(top = {
         Heading(title)
         Button(onClick = { onDone(filter) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(if (matching == null) stringResource(R.string.filter_show) else pluralStringResource(R.plurals.filter_show_count, matching, matching))
+            Text(if (matching == null) stringResource(R.string.filter_show) else pluralStringResource(LocalToolWords.current.filterShowCount, matching, matching))
         }
     }) {
         // Said as the filter changes, so the effect of each choice is heard at once.
-        if (matching != null) StatusText(pluralStringResource(R.plurals.filter_match, matching, matching), isError = false, Modifier.padding(horizontal = 4.dp))
+        if (matching != null) StatusText(pluralStringResource(LocalToolWords.current.filterMatch, matching, matching), isError = false, Modifier.padding(horizontal = 4.dp))
         Section {
             DropDownChoice(
                 label = stringResource(R.string.filter_who),
@@ -182,7 +183,7 @@ private fun ConditionPage(field: FormField, start: Condition?, choices: List<Pai
     Page(top = { Heading(field.shown) }) {
         Section {
             DropDownChoice(
-                stringResource(R.string.filter_show_whose),
+                stringResource(LocalToolWords.current.showWhose),
                 listOf("" to stringResource(R.string.filter_by_answer), Condition.FILLED to stringResource(R.string.filter_has_answer),
                     Condition.EMPTY to stringResource(R.string.filter_no_answer)),
                 presence

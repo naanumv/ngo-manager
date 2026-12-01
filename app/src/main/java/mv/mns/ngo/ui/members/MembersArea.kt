@@ -24,15 +24,9 @@ import mv.mns.ngo.data.ChangeRequest
 import mv.mns.ngo.data.SelfServiceSource
 import mv.mns.ngo.data.Activity
 import mv.mns.ngo.data.Conditions
-import mv.mns.ngo.data.ExportChoice
-import mv.mns.ngo.data.ExportStore
-import mv.mns.ngo.data.ExportTable
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.MemberFilter
 import mv.mns.ngo.data.OfficeHoldersSource
-import mv.mns.ngo.data.Xlsx
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.Membership
@@ -135,20 +129,7 @@ fun MembersArea(
     // Every member with all their answers, loaded only when a filter or an export needs answers
     // kept outside the members list.
     var answers by remember { mutableStateOf<List<Pair<Person, Map<String, Any>>>?>(null) }
-    // An export waiting for the person to choose where to save it.
-    var pendingExport by remember { mutableStateOf<Pair<ByteArray, Int>?>(null) }
-    var exportNotice by remember { mutableStateOf<Notice?>(null) }
-    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-    fun saveTo(uri: android.net.Uri?) {
-        val (bytes, count) = pendingExport ?: return
-        pendingExport = null
-        if (uri == null) return
-        exportNotice = runCatching { context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) } }
-            .fold({ Notice(R.string.export_done, isError = false, args = listOf(count.toString())) }, { Notice(R.string.export_failed) })
-    }
-    val saveXlsx = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { saveTo(it) }
-    val saveCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { saveTo(it) }
+    val exporter = rememberExporter()
 
     // Live (data/Live.kt): the form, the register and the changes waiting are watched, so what
     // anyone saves shows here at once. Try again ([reload]) watches afresh.
@@ -257,7 +238,7 @@ fun MembersArea(
                 onAdd = { go(Place.Edit(null)) },
                 onImport = if (canEdit && form.importOn) ({ importResult = null; go(Place.Import) }) else null,
                 // Member data leaving the app: for people who may add and change members (owner, 2026-10-25).
-                onExport = if (canEdit) ({ exportNotice = null; go(Place.Export) }) else null,
+                onExport = if (canEdit) ({ exporter.notice = null; go(Place.Export) }) else null,
                 onRequests = if (canEdit && waitingCount > 0) ({ requests = null; go(Place.Requests) }) else null,
                 waitingCount = waitingCount,
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
@@ -331,36 +312,16 @@ fun MembersArea(
                 form = form,
                 everyone = answers,
                 listFilter = listFilter,
-                start = remember { ExportStore.last(context, orgId) ?: ExportChoice() },
-                quick = remember(exportNotice) { ExportStore.quick(context, orgId) },
+                start = remember { exporter.start(orgId) },
+                quick = remember(exporter.notice) { exporter.quick(orgId) },
                 busy = busy,
-                notice = exportNotice,
+                notice = exporter.notice,
                 choicesFor = ::choicesFor,
                 onExport = { choice, rows, share ->
-                    ExportStore.saveLast(context, orgId, choice)
-                    val count = rows.size - 1
-                    scope.launch { source.recordExport(orgId, actor, count, rows.first()) }
-                    when (choice.format) {
-                        ExportChoice.TEXT -> {
-                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(ExportTable.text(rows)))
-                            exportNotice = Notice(R.string.export_copied, isError = false, args = listOf(count.toString()))
-                        }
-                        else -> {
-                            val xlsx = choice.format == ExportChoice.XLSX
-                            val bytes = if (xlsx) Xlsx.write(rows, membership.name ?: "Members") else ExportTable.csv(rows).toByteArray(Charsets.UTF_8)
-                            if (share) {
-                                exportNotice = shareExport(context, bytes, nameForFile + if (xlsx) ".xlsx" else ".csv", xlsx)
-                            } else {
-                                pendingExport = bytes to count
-                                if (xlsx) saveXlsx.launch("$nameForFile.xlsx") else saveCsv.launch("$nameForFile.csv")
-                            }
-                        }
-                    }
+                    scope.launch { source.recordExport(orgId, actor, rows.size - 1, rows.first()) }
+                    exporter.export(orgId, choice, rows, share, nameForFile, membership.name ?: "Members")
                 },
-                onSaveQuick = { name, choice ->
-                    ExportStore.saveQuick(context, orgId, name, choice)
-                    exportNotice = Notice(R.string.export_quick_saved, isError = false, args = listOf(name))
-                },
+                onSaveQuick = { name, choice -> exporter.saveQuick(orgId, name, choice) },
                 onBack = { go(Place.List) }
             )
         }
@@ -582,23 +543,6 @@ fun MembersArea(
         }
     }
 }
-
-/**
- * Hands an export to another app (WhatsApp, Telegram, email...) through Android's share sheet. The
- * file is written to the app's own cache folder and shared read-only, so no storage permission
- * is needed and nothing is left in the phone's shared storage.
- */
-private fun shareExport(context: android.content.Context, bytes: ByteArray, fileName: String, xlsx: Boolean): Notice? = runCatching {
-    val folder = java.io.File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-    val file = java.io.File(folder, fileName).apply { writeBytes(bytes) }
-    val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", file)
-    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
-        .setType(if (xlsx) "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" else "text/csv")
-        .putExtra(android.content.Intent.EXTRA_STREAM, uri)
-        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(android.content.Intent.createChooser(send, null))
-    null
-}.getOrElse { Notice(R.string.export_failed) }
 
 /** Where Members opens when People opens it at one of the members' tools (see MembersArea's startWith). */
 const val START_ADD = "add"

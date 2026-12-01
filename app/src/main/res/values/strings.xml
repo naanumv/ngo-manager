@@ -4346,4 +4346,49 @@
         <item quantity="other">%1$d new contacts. People: %2$d. Shops, companies or offices: %3$d.</item>
     </plurals>
     <string name="finance_sort_save">Save: %1$d people, %2$d not people</string>
+    <string name="group_tools_show_whose">Show people by</string>
+    <string name="group_tools_who_current">In the group now</string>
+    <string name="group_tools_who_former">No longer in the group</string>
+    <string name="group_tools_only_empty">Only those with no answer yet</string>
+    <string name="group_tools_export_heading">Export</string>
+    <string name="group_tools_export_filter_heading">Who to export</string>
+    <string name="group_tools_export_who">Who</string>
+    <string name="group_tools_back">Back to People</string>
+    <string name="group_tools_filter">Filter: %1$s</string>
+    <string name="group_tools_filter_heading">Filter %1$s</string>
+    <string name="group_tools_export_file">%1$s %2$s</string>
+    <plurals name="group_tools_match">
+        <item quantity="one">%d person matches</item>
+        <item quantity="other">%d people match</item>
+    </plurals>
+    <plurals name="group_tools_show_count">
+        <item quantity="one">Show %d person</item>
+        <item quantity="other">Show %d people</item>
+    </plurals>
+    <plurals name="group_tools_updated">
+        <item quantity="one">Updated %d person.</item>
+        <item quantity="other">Updated %d people.</item>
+    </plurals>
+    <plurals name="group_tools_set_button">
+        <item quantity="one">Set it for %d person</item>
+        <item quantity="other">Set it for %d people</item>
+    </plurals>
+    <plurals name="group_tools_set_intro">
+        <item quantity="one">For the %d person the list shows.</item>
+        <item quantity="other">For the %d people the list shows.</item>
+    </plurals>
+    <plurals name="group_tools_export_count">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <plurals name="group_tools_set_open">
+        <item quantity="one">Set one answer for the %d shown</item>
+        <item quantity="other">Set one answer for the %d shown</item>
+    </plurals>
+    <plurals name="group_tools_export_open">
+        <item quantity="one">Export the %d shown</item>
+        <item quantity="other">Export the %d shown</item>
+    </plurals>
+    <string name="history_people_exported">%1$s exported %2$s people from %3$s: %4$s.</string>
+    <string name="group_tools_none_match">No one in this group matches the filter.</string>
 </resources>

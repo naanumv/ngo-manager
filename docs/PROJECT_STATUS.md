@@ -40,6 +40,13 @@ Contact.notPerson (owner, 2026-12-01: "is it always going to show?"): a contact 
 unticked when sorting, "not a person" on the import page, or added by hand with "A person" left unticked where asked —
 is not counted or asked about again. Sorting saves both lists ("Save: N people, M not people"). The save/keep/done
 buttons of the three tick pages (sorting contacts, past guests, the import's people page) are at the top, out of the list.
+Group tools (owner, 2026-12-01: "every group can work with it"): a group of People shown in People has members' own
+list tools — "Filter: …" (MemberFilterPage), "Set one answer for the N shown" (SetAnswerScreen, saved through
+PeopleQuestionsSource.save, one change by hand each) and "Export the N shown" (ExportScreen; history people.exported)
+— on its everyday questions (sensitive ones are kept apart, not offered). The same screens serve members; their words
+come from LocalToolWords (members' by default, ToolWords.GROUP says "people"). Export plumbing is one Exporter
+(rememberExporter) for both. Members keep their own tools through "Filter, import or export members". Still to come:
+importing into a group (with the same-person check).
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

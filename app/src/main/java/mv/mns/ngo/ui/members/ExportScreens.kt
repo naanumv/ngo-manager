@@ -68,7 +68,7 @@ fun ExportScreen(
     var quickName by rememberSaveable { mutableStateOf("") }
     val today = remember { Conditions.today() }
     val nameColumn = stringResource(R.string.member_name)
-    val activeColumn = stringResource(R.string.member_current_title)
+    val activeColumn = stringResource(LocalToolWords.current.activeColumn)
     val joinedColumn = stringResource(R.string.member_joined_on)
     val leftColumn = stringResource(R.string.member_left_on)
     val allColumns = listOf(ExportChoice.NAME to nameColumn, ExportChoice.ACTIVE to activeColumn, ExportChoice.JOINED to joinedColumn,
@@ -81,7 +81,7 @@ fun ExportScreen(
 
     when (page) {
         "filter" -> {
-            MemberFilterPage(stringResource(R.string.export_filter_heading), form, form.inUse, filter,
+            MemberFilterPage(stringResource(LocalToolWords.current.exportFilterHeading), form, form.inUse, filter,
                 count = { f -> matching(f).size }, choicesFor = choicesFor,
                 onDone = { choice = choice.copy(filter = it, leftOut = emptySet()); page = "" }, onCancel = { page = "" })
             return
@@ -100,7 +100,7 @@ fun ExportScreen(
 
     BackHandler(enabled = !busy, onBack = onBack)
     Page(top = {
-        Heading(stringResource(R.string.export_heading))
+        Heading(stringResource(LocalToolWords.current.exportHeading))
         Button(
             onClick = { onExport(choice, ExportTable.rows(form.inUse, columns, chosen, nameColumn, activeColumn, joinedColumn, leftColumn), share && choice.format != ExportChoice.TEXT) },
             enabled = !busy && everyone != null && chosen.isNotEmpty() && columns.isNotEmpty(),
@@ -108,7 +108,7 @@ fun ExportScreen(
         ) {
             // Copying says Copy, so the button is found by what it does (owner, 2026-11-16).
             Text(stringResource(if (choice.format == ExportChoice.TEXT) R.string.activity_export_copy_go else R.string.export_go,
-                pluralStringResource(R.plurals.export_members, chosen.size, chosen.size),
+                pluralStringResource(LocalToolWords.current.exportCount, chosen.size, chosen.size),
                 pluralStringResource(R.plurals.export_columns, columns.size, columns.size)))
         }
     }) {
@@ -126,7 +126,7 @@ fun ExportScreen(
         }
         Section {
             DropDownChoice(
-                stringResource(R.string.export_members),
+                stringResource(LocalToolWords.current.exportWho),
                 listOf(
                     "list" to stringResource(R.string.export_members_list, filterSummary(listFilter, form), matching(listFilter).size),
                     "own" to stringResource(R.string.export_members_own)
@@ -184,7 +184,7 @@ fun ExportScreen(
             }
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.back_to_members))
+            Text(stringResource(LocalToolWords.current.back))
         }
     }
 }

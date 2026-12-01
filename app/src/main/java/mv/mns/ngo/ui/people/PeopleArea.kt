@@ -39,6 +39,7 @@ import mv.mns.ngo.data.EveryoneEntry
 import mv.mns.ngo.data.FieldInput
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
+import mv.mns.ngo.data.MemberFilter
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.MemberQuestionMove
 import mv.mns.ngo.data.Membership
@@ -102,6 +103,10 @@ private sealed interface Place {
     data class Questions(val group: String) : Place
     /** One question; [members]: one of members' own questions (settings/memberForm). */
     data class Question(val group: String, val field: String?, val members: Boolean) : Place
+    /** The list tools of the group shown (the same as members'): its filter, one answer for many, its export. */
+    data object GroupFilter : Place
+    data object GroupSetAnswer : Place
+    data object GroupExport : Place
 }
 
 /**
@@ -235,9 +240,11 @@ fun PeopleArea(
         .takeIf { shownGroup != Everyone.ALL }
     val requiredHere = PeopleAnswers.askedOf(form, listOf(shownGroup)).any { it.required }
     var groupAnswers by remember(shownGroup) { mutableStateOf<Map<String, Map<String, Any>>?>(null) }
+    // A group of People (not members, not everyone) has the list tools, which read its answers.
+    val toolGroup = visible.firstOrNull { it.id == shownGroup }
     LaunchedEffect(shownGroup, groupReader, requiredHere, reload) {
         groupAnswers = null
-        if (groupReader != null && requiredHere) questions.watchGroup(orgId, shownGroup, groupReader).collect { a -> groupAnswers = a.getOrNull() }
+        if (groupReader != null && (requiredHere || toolGroup != null)) questions.watchGroup(orgId, shownGroup, groupReader).collect { a -> groupAnswers = a.getOrNull() }
     }
     val missingCounts = groupAnswers?.let { all ->
         val seesSensitiveHere = PeopleGroups.seesSensitive(membership, shownGroup)
@@ -246,6 +253,29 @@ fun PeopleArea(
             e.id to PeopleAnswers.missing(form, listOf(shownGroup), legacy + all[e.id].orEmpty(), seesSensitiveHere).size
         }
     }
+
+    // The group's list tools (owner, 2026-12-01: "every group can work with it"): members' own filter, one answer for
+    // many and export, on the group's everyday questions (sensitive answers are kept apart and not offered here).
+    val toolForm = toolGroup?.let { g -> MemberForm(form.fields.filter { g.id in it.askedOf && !it.sensitive }) }
+    var groupFilters by remember { mutableStateOf<Map<String, MemberFilter>>(emptyMap()) }
+    val groupFilter = toolGroup?.let { groupFilters[it.id] } ?: MemberFilter(MemberFilter.EVERYONE)
+    val today = remember { Conditions.today() }
+    /** Everyone in the group as the tools read them: in it now or not, since and until, their answers. */
+    val toolPeople = toolGroup?.let { g ->
+        everyone.orEmpty().filter { it.inGroup(g.id) }.map { e ->
+            val inIt = e.roles.firstOrNull { it.first.id == g.id }?.second
+            Person(e.id, e.name, current = e.currentIn(g.id), joinedOn = inIt?.since.orEmpty(), leftOn = inIt?.until.orEmpty()) to
+                (inIt?.values.orEmpty() + groupAnswers?.get(e.id).orEmpty())
+        }
+    }
+    val filteredIds = toolPeople?.filter { (p, a) -> groupFilter.matches(toolForm!!, p, a, today) }?.map { it.first.id }?.toSet()
+    fun toolChoices(field: FormField): kotlin.collections.List<Pair<String, String>> = when (field.type) {
+        FieldType.Country -> toolPeople.orEmpty().mapNotNull { it.second[field.id] as? String }.distinct()
+            .map { it to mv.mns.ngo.ui.Countries.name(it) }.sortedBy { it.second }
+        else -> (field.choices + field.choiceGroups.values.flatten()).distinct().map { it to field.shownChoice(it) }
+    }
+    val exporter = mv.mns.ngo.ui.members.rememberExporter()
+    var setResult by remember { mutableStateOf<mv.mns.ngo.data.ImportResult?>(null) }
 
     // The role open now (adding, changing, setting up).
     val roleId = when (val p = place) {
@@ -267,21 +297,85 @@ fun PeopleArea(
         Place.Everyone -> {
             // The phone's back leaves People from its list, as the Back button does (owner, 2026-12-01: it closed the app).
             BackHandler(onBack = onBack)
-            EveryoneScreen(
-                everyone?.let { list -> if (onlyMissing && missingCounts != null) list.filter { (missingCounts[it.id] ?: 0) > 0 } else list },
-                problem, visible, canListMembers, shownGroup, onGroup = { chosenGroup = it; onlyMissing = false },
-                canSetUp = canSetUp, notice = notice, returnTo = returnTo,
-                onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
-                onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers }?.let { r -> { go(Place.PickMember(r.id)) } },
-                onOpen = { go(Place.One(it.id)) },
-                onOpenMembers = onOpenMembers.takeIf { canListMembers },
-                canAddMembers = membership.can(Permission.EditPeople.id),
-                onSetUp = { go(Place.Setup) },
-                onReload = { problem = null; reload++ },
-                onBack = onBack,
-                missing = missingCounts?.values?.count { it > 0 },
-                onlyMissing = onlyMissing,
-                onOnlyMissing = { onlyMissing = it })
+            // The filter in words is said of the group's people, not of members.
+            androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.members.LocalToolWords provides mv.mns.ngo.ui.members.ToolWords.GROUP) {
+                EveryoneScreen(
+                    everyone?.let { list -> if (onlyMissing && missingCounts != null) list.filter { (missingCounts[it.id] ?: 0) > 0 } else list },
+                    problem, visible, canListMembers, shownGroup, onGroup = { chosenGroup = it; onlyMissing = false },
+                    canSetUp = canSetUp, notice = notice, returnTo = returnTo,
+                    onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
+                    onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers }?.let { r -> { go(Place.PickMember(r.id)) } },
+                    onOpen = { go(Place.One(it.id)) },
+                    onOpenMembers = onOpenMembers.takeIf { canListMembers },
+                    canAddMembers = membership.can(Permission.EditPeople.id),
+                    onSetUp = { go(Place.Setup) },
+                    onReload = { problem = null; reload++ },
+                    onBack = onBack,
+                    missing = missingCounts?.values?.count { it > 0 },
+                    onlyMissing = onlyMissing,
+                    onOnlyMissing = { onlyMissing = it },
+                    filterLine = toolForm?.let { f -> mv.mns.ngo.ui.members.filterSummary(groupFilter, f) },
+                    onFilter = { go(Place.GroupFilter) },
+                    matches = { filteredIds == null || it.id in filteredIds },
+                    onSetAnswer = toolGroup?.takeIf { PeopleGroups.edits(membership, it.id) && toolForm!!.inUse.isNotEmpty() && groupAnswers != null }
+                        ?.let { { setResult = null; go(Place.GroupSetAnswer) } },
+                    onExport = toolGroup?.takeIf { PeopleGroups.edits(membership, it.id) && groupAnswers != null }
+                        ?.let { { exporter.notice = null; go(Place.GroupExport) } })
+            }
+        }
+
+        Place.GroupFilter, Place.GroupSetAnswer, Place.GroupExport -> {
+            val g = toolGroup
+            val back = { go(Place.Everyone, when (shown) { Place.GroupFilter -> "tools-filter"; Place.GroupSetAnswer -> "tools-set"; else -> "tools-export" }) }
+            if (g == null || toolForm == null || toolPeople == null) { LaunchedEffect(Unit) { back() }; return }
+            val inFilter = toolPeople.filter { it.first.id in filteredIds.orEmpty() }
+            androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.members.LocalToolWords provides mv.mns.ngo.ui.members.ToolWords.GROUP) {
+                when (shown) {
+                    Place.GroupFilter -> {
+                        BackHandler(onBack = back)
+                        mv.mns.ngo.ui.members.MemberFilterPage(stringResource(R.string.group_tools_filter_heading, g.name), toolForm, toolForm.inUse, groupFilter,
+                            count = { f -> toolPeople.count { (p, a) -> f.matches(toolForm, p, a, today) } },
+                            choicesFor = ::toolChoices,
+                            onDone = { groupFilters = groupFilters + (g.id to it); back() },
+                            onCancel = back)
+                    }
+                    Place.GroupSetAnswer -> mv.mns.ngo.ui.members.SetAnswerScreen(toolForm, inFilter, busy, setResult,
+                        onApply = { updates ->
+                            busy = true
+                            setResult = null
+                            scope.launch {
+                                var done = 0
+                                val refused = mutableListOf<mv.mns.ngo.data.ImportProblem>()
+                                // Each person saved as a change by hand: their other answers stay, the history says it.
+                                updates.forEach { u ->
+                                    when (val r = questions.save(orgId, u.person.id, u.person.name, form, listOf(g.id), u.before + u.changes,
+                                        sensitiveToo = false, agreedOn = "", actor = actor)) {
+                                        ActionResult.Done -> done++
+                                        is ActionResult.Problem -> refused += mv.mns.ngo.data.ImportProblem(u.line, r.message, r.args)
+                                    }
+                                }
+                                setResult = mv.mns.ngo.data.ImportResult(done, refused, null)
+                                busy = false
+                            }
+                        },
+                        onBack = back)
+                    else -> {
+                        BackHandler(enabled = !busy, onBack = back)
+                        val key = "$orgId/${g.id}"
+                        val file = stringResource(R.string.group_tools_export_file, membership.name.orEmpty(), g.name).trim()
+                        mv.mns.ngo.ui.members.ExportScreen(toolForm, toolPeople, groupFilter,
+                            start = remember { exporter.start(key) },
+                            quick = remember(exporter.notice) { exporter.quick(key) },
+                            busy = busy, notice = exporter.notice, choicesFor = ::toolChoices,
+                            onExport = { choice, rows, share ->
+                                scope.launch { source.recordExport(orgId, actor, g.name, rows.size - 1, rows.first()) }
+                                exporter.export(key, choice, rows, share, file, g.name)
+                            },
+                            onSaveQuick = { name, choice -> exporter.saveQuick(key, name, choice) },
+                            onBack = back)
+                    }
+                }
+            }
         }
 
         is Place.One -> {
@@ -581,12 +675,21 @@ internal fun EveryoneScreen(
     /** How many in the chosen group have required answers missing; null when not known (no group, nothing required). */
     missing: Int? = null,
     onlyMissing: Boolean = false,
-    onOnlyMissing: (Boolean) -> Unit = {}
+    onOnlyMissing: (Boolean) -> Unit = {},
+    /** The group's filter in words ("Everyone. Island: Hithadhoo"), offered while a group of People is shown; null: none. */
+    filterLine: String? = null,
+    onFilter: () -> Unit = {},
+    /** Whether someone in the group passes its filter. */
+    matches: (EveryoneEntry) -> Boolean = { true },
+    /** One answer for everyone shown, and exporting them, for those who change the group; null: not offered. */
+    onSetAnswer: (() -> Unit)? = null,
+    onExport: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val openLabel = stringResource(R.string.org_open)
     val role = roles.firstOrNull { it.id == group }
-    val inGroup = everyone.orEmpty().filter { it.inGroup(group) }
+    val wholeGroup = everyone.orEmpty().filter { it.inGroup(group) }
+    val inGroup = wholeGroup.filter(matches)
     val found = Everyone.matching(inGroup, query)
     val now = found.filter { it.currentIn(group) }
     val before = found.filter { !it.currentIn(group) }
@@ -613,6 +716,14 @@ internal fun EveryoneScreen(
                 // Who still has required answers missing in this group, to complete their details.
                 if (missing != null) add(ClassicRow.Toggle("missing", stringResource(R.string.people_only_missing),
                     pluralStringResource(R.plurals.people_missing_count, missing, missing), onlyMissing, onChange = onOnlyMissing))
+                // The group's tools, the same as members': filter, one answer for those shown, export.
+                if (filterLine != null && wholeGroup.isNotEmpty()) {
+                    add(ClassicRow.Action("tools-filter", stringResource(R.string.group_tools_filter, filterLine), dropDown = true, onClick = onFilter))
+                    if (onSetAnswer != null && inGroup.isNotEmpty()) add(ClassicRow.Action("tools-set",
+                        pluralStringResource(R.plurals.group_tools_set_open, inGroup.size, inGroup.size), onClick = onSetAnswer))
+                    if (onExport != null && inGroup.isNotEmpty()) add(ClassicRow.Action("tools-export",
+                        pluralStringResource(R.plurals.group_tools_export_open, inGroup.size, inGroup.size), onClick = onExport))
+                }
                 // Members shown: their own tools, each one step away (nothing else lists them a second time).
                 if (onOpenMembers != null && group == Everyone.MEMBERS) {
                     add(ClassicRow.Action("members-${mv.mns.ngo.ui.members.START_TOOLS}", stringResource(R.string.people_members_tools)) {
@@ -622,6 +733,7 @@ internal fun EveryoneScreen(
                 }
                 if (onAddMember != null && role != null) add(ClassicRow.Action("add-member", stringResource(R.string.roles_add_member, role.name), onClick = onAddMember))
                 when {
+                    wholeGroup.isNotEmpty() && inGroup.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.group_tools_none_match), live = true))
                     inGroup.isEmpty() -> add(ClassicRow.Line("none", when {
                         role != null -> stringResource(R.string.roles_people_none, role.name)
                         roles.isEmpty() && canSetUp -> stringResource(R.string.roles_none_setup)
