@@ -320,4 +320,25 @@ class ActivitiesTest {
         compose.onNode(hasText("Everyone else") and isHeading).assertExists()
         assertEquals(listOf("p1"), ActivityRules.oftenTakePart(listOf(session1, meeting), "@workshop", emptyList(), setOf("p3")))
     }
+
+    @Test
+    fun aGuestChosenFromPeople_isLinkedByTheirId_andCountedAsAGuestNotAMember() {
+        var saved: Activity? = null
+        val hassan = ActivityMember("v1", "Hassan")
+        compose.setContent {
+            NgoTheme {
+                ActivityEditScreen(null, emptyList(), settings, members, busy = false, notice = null, onSave = { saved = it }, onCancel = {},
+                    others = listOf(hassan to "Volunteers"))
+            }
+        }
+        compose.chooseFromDropDown("Kind of activity", "Workshop")
+        // People in People come first among the guests offered, said with their roles.
+        assertEquals("Hassan, Volunteers", compose.chooseFromDropDown("Add a guest", "Hassan, Volunteers").first())
+        compose.onNodeWithText("Hassan, Volunteers").assertExists()
+        tap("Add")
+        compose.waitForIdle()
+        assertEquals(listOf(hassan), saved?.people)
+        assertEquals(emptyList<ActivityMember>(), saved?.members)
+        assertEquals(listOf("Hassan"), saved?.guestNames)
+    }
 }

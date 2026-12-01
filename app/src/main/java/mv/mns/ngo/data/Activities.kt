@@ -37,8 +37,17 @@ data class Activity(
      */
     val area: String = "",
     /** How many people the activity reached, as a number (owner, 2026-11-16: an audience of 200 is not named one by one). */
-    val reached: Reached? = null
+    val reached: Reached? = null,
+    /**
+     * Guests who are in People (a volunteer, someone the organisation serves...), by id with their names (owner,
+     * 2026-12-01: one person, linked everywhere), so their page lists the activity. Kept apart from [members], so
+     * member counts stay members only; said with the [guests] everywhere ([guestNames]).
+     */
+    val people: List<ActivityMember> = emptyList()
 ) {
+    /** Every guest's name: those typed and those chosen from People. */
+    val guestNames: List<String> get() = guests + people.map { it.name }
+
     companion object {
         const val HELD = "held"
         const val ATTENDED = "attended"
@@ -277,7 +286,7 @@ object ActivityRules {
         val q = query.trim()
         if (q.isEmpty()) return all
         return all.filter { a ->
-            (listOf(a.title, a.place, a.series, a.notes) + a.partners + a.guests + a.members.map { it.name })
+            (listOf(a.title, a.place, a.series, a.notes) + a.partners + a.guestNames + a.members.map { it.name })
                 .any { it.contains(q, ignoreCase = true) }
         }
     }
@@ -316,13 +325,23 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             notes = doc.getString("notes").orEmpty(),
             values = (doc.get("values") as? Map<String, Any>).orEmpty(),
             area = doc.getString("area").orEmpty(),
-            reached = Reached.read(doc.get("reached"))
+            reached = Reached.read(doc.get("reached")),
+            people = (doc.get("people") as? List<Map<String, Any?>>).orEmpty().mapNotNull { m ->
+                (m["id"] as? String)?.let { ActivityMember(it, m["name"] as? String ?: "") }
+            }
         )
     }
 
     /** The activities one member took part in (found by memberIds, which every save keeps). */
     fun watchForMember(orgId: String, memberId: String): Flow<Result<List<Activity>>> =
         activities(orgId).whereArrayContains("memberIds", memberId).watch { snapshot -> snapshot.documents.map { activityOf(it) } }
+
+    /** The activities anyone in the register took part in: as a member, or as a guest chosen from People. Newest first. */
+    fun watchForPerson(orgId: String, id: String): Flow<Result<List<Activity>>> =
+        combine(watchForMember(orgId, id),
+            activities(orgId).whereArrayContains("peopleIds", id).watch { snapshot -> snapshot.documents.map { activityOf(it) } }) { a, b ->
+            runCatching { (a.getOrThrow() + b.getOrThrow()).distinctBy { it.id }.sortedByDescending { it.date } }
+        }
 
     /** Kinds, the activity form and the remembered names, live (two documents, watched together). */
     fun watchSettings(orgId: String): Flow<Result<ActivitySettings>> =
@@ -362,6 +381,9 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                 // Lets a member's page find their activities with one search.
                 "memberIds" to activity.members.map { it.id },
                 "guests" to activity.guests,
+                "people" to activity.people.map { mapOf("id" to it.id, "name" to it.name) },
+                // Lets a person's page in People find the activities they were a guest at.
+                "peopleIds" to activity.people.map { it.id },
                 "series" to activity.series.trim(),
                 "notes" to activity.notes.trim(),
                 "values" to activity.values,

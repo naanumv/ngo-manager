@@ -306,4 +306,12 @@ class PeopleRolesTest {
         // Linked as someone in People, never as a member, and named as there.
         assertEquals(Triple("Hassan", "", "v1"), saved?.let { Triple(it.name, it.member, it.person) })
     }
+
+    @Test
+    fun othersInPeople_areThePeopleInRolesWhoAreNotMembers_eachOnceWithAllTheirRoles() {
+        val others = mv.mns.ngo.ui.people.OthersInPeople.of(listOf(volunteers, served), people, memberIds = setOf("p1"))
+        assertEquals(setOf("v1", "v2"), others.keys)
+        assertEquals("Volunteers, People we help", others.getValue("v1").roles)
+        assertEquals(false, others.getValue("v2").current)
+    }
 }

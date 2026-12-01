@@ -77,6 +77,8 @@ fun ActivitiesArea(
     var officeHolders by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(reload) { if (canListMembers) people.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
     LaunchedEffect(reload) { if (canListMembers) holdersSource.watch(orgId).collect { answer -> answer.getOrNull()?.let { officeHolders = it } } }
+    // People in roles who are not members, offered as guests so their page lists the activity (owner, 2026-12-01).
+    val others = mv.mns.ngo.ui.people.rememberOthersInPeople(membership, members.orEmpty().map { it.id }.toSet(), reload)
     LaunchedEffect(reload) {
         source.watchList(orgId).collect { answer ->
             state = answer.fold(
@@ -161,7 +163,8 @@ fun ActivitiesArea(
                 },
                 onCancel = back,
                 memberForm = memberForm,
-                officeHolders = officeHolders
+                officeHolders = officeHolders,
+                others = others.values.filter { it.current }.map { mv.mns.ngo.data.ActivityMember(it.id, it.name) to it.roles }
             )
         }
         Place.Report -> {

@@ -122,7 +122,7 @@ internal fun summaryLines(a: Activity, settings: ActivitySettings): Pair<String,
             ActivitySettings.PART_INVOLVEMENT -> involvementName(a.involvement)
             ActivitySettings.PART_PARTNERS -> a.partners.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.activity_with, it.joinToString(", ")) }
             ActivitySettings.PART_PLACE -> a.place.takeIf { it.isNotBlank() }?.let { stringResource(R.string.report_in, it) }
-            ActivitySettings.PART_PEOPLE -> (a.members.size + a.guests.size).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.activity_people, it, it) }
+            ActivitySettings.PART_PEOPLE -> (a.members.size + a.guestNames.size).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.activity_people, it, it) }
             ActivitySettings.PART_SERIES -> a.series.takeIf { it.isNotBlank() }?.let { stringResource(R.string.activity_series_part, it) }
             else -> settings.form.field(part)?.let { field -> shownValue(field, a.values[field.id])?.let { "${field.shown}: $it" } }
         }
@@ -291,7 +291,7 @@ fun ActivityDetailsScreen(
             if (activity.area.isNotBlank()) add(stringResource(R.string.activity_area_name) to activity.area)
             add(stringResource(R.string.activity_members) to
                 (activity.members.map { it.name }.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: stringResource(R.string.member_not_given)))
-            if (activity.guests.isNotEmpty()) add(stringResource(R.string.activity_guests) to activity.guests.joinToString(", "))
+            if (activity.guestNames.isNotEmpty()) add(stringResource(R.string.activity_guests) to activity.guestNames.joinToString(", "))
             activity.reached?.let { add(stringResource(R.string.activity_reach_heading) to reachedWords(it)) }
             if (activity.notes.isNotBlank()) add(stringResource(R.string.activity_notes) to activity.notes)
         }
@@ -338,6 +338,8 @@ fun ActivityDetailsScreen(
 }
 
 private const val NEW = "@new"
+/** Before a person's id among the guests offered: someone in People, not a typed name. */
+private const val PERSON = "@person:"
 private const val NONE = ""
 
 /**
@@ -360,7 +362,9 @@ fun ActivityEditScreen(
     /** The member form, so each member in the list shows what the members list shows (tells namesakes apart). */
     memberForm: MemberForm? = null,
     /** Member id -> position, offered first when choosing who took part. */
-    officeHolders: Map<String, String> = emptyMap()
+    officeHolders: Map<String, String> = emptyMap(),
+    /** People in roles who are not members (for those given the roles), offered as guests with their roles' names. */
+    others: List<Pair<ActivityMember, String>> = emptyList()
 ) {
     val isNew = start == null || start.id.isEmpty()
     var date by rememberSaveable { mutableStateOf(start?.date ?: today()) }
@@ -372,6 +376,9 @@ fun ActivityEditScreen(
     var newPlace by rememberSaveable { mutableStateOf(false) }
     var chosenIds by rememberSaveable { mutableStateOf(start?.members?.map { it.id }.orEmpty()) }
     var guests by rememberSaveable { mutableStateOf(start?.guests.orEmpty()) }
+    // Guests chosen from People, by id, so their page lists this activity (owner, 2026-12-01: one person, linked everywhere).
+    var guestIds by rememberSaveable { mutableStateOf(start?.people?.map { it.id }.orEmpty()) }
+    val knownGuests = (others.map { it.first } + start?.people.orEmpty()).distinctBy { it.id }
     var newGuest by rememberSaveable { mutableStateOf<String?>(null) }
     // What the app filled in from earlier activities, said once so nothing changes unnoticed.
     var placeSuggested by remember { mutableStateOf<String?>(null) }
@@ -500,6 +507,7 @@ fun ActivityEditScreen(
             place = place.trim(),
             members = chosenIds.mapNotNull { byId[it] },
             guests = guests,
+            people = guestIds.mapNotNull { id -> knownGuests.firstOrNull { it.id == id } },
             series = series.trim(),
             notes = notes.trim(),
             area = if (settings.askArea) area.trim() else start?.area.orEmpty(),
@@ -617,13 +625,31 @@ fun ActivityEditScreen(
                     }
                 }
             }
-            if (guests.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            guestIds.mapNotNull { id -> knownGuests.firstOrNull { it.id == id } }.forEachIndexed { index, guest ->
+                if (index > 0 || guests.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    // Said with their roles, so a namesake is told apart: "Hassan, Volunteers".
+                    Text(others.firstOrNull { it.first.id == guest.id }?.let { "${guest.name}, ${it.second}" } ?: guest.name, style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { guestIds = guestIds - guest.id }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.activity_remove_named, guest.name))
+                    }
+                }
+            }
+            if (guests.isNotEmpty() || guestIds.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DropDownChoice(
                 stringResource(R.string.activity_add_guest),
-                settings.guests.filter { g -> guests.none { it.equals(g, ignoreCase = true) } }.map { it to it } +
+                // People in People first (one person, linked), then names used before, then someone new.
+                others.filter { it.first.id !in guestIds }.map { (m, roles) -> PERSON + m.id to "${m.name}, $roles" } +
+                    settings.guests.filter { g -> guests.none { it.equals(g, ignoreCase = true) } }.map { it to it } +
                     (NEW to stringResource(R.string.activity_someone_new)),
                 null, !busy
-            ) { if (it == NEW) newGuest = "" else guests = guests + it }
+            ) {
+                when {
+                    it == NEW -> newGuest = ""
+                    it.startsWith(PERSON) -> guestIds = guestIds + it.removePrefix(PERSON)
+                    else -> guests = guests + it
+                }
+            }
             if (newGuest != null) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextInput(newGuest.orEmpty(), { newGuest = it }, stringResource(R.string.activity_guest_name), kind = InputKind.Words, enabled = !busy)

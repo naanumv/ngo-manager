@@ -465,7 +465,7 @@ object ActivityImport {
         val questions = form.inUse
         val rows = activities.sortedWith(compareBy<Activity> { it.date }.thenBy { it.title.lowercase(Locale.ROOT) }).map { a ->
             listOf(a.date, kindWord[a.kind] ?: a.kind, involvementWord[a.involvement] ?: a.involvement, a.partners.joinToString("; "), a.place,
-                a.members.joinToString("; ") { it.name }, a.guests.joinToString("; "), a.series, a.title, a.notes,
+                a.members.joinToString("; ") { it.name }, a.guestNames.joinToString("; "), a.series, a.title, a.notes,
                 reachedCell(a.reached), reachedByCell(a.reached)) +
                 questions.map { FinanceImport.answerText(a.values[it.id]) }
         }

@@ -745,14 +745,14 @@ private fun personMoney(orgId: String, entry: EveryoneEntry, canSee: Boolean): P
     return PersonMoney(mv.mns.ngo.ui.finance.moneySummary(list, s), list.map { e -> e.id to mv.mns.ngo.ui.finance.entryForMember(e, s, entry.member) })
 }
 
-/** The activities [entry] took part in, live, for those who see activities (members are recorded in activities by id). */
+/** The activities [entry] took part in, live, for those who see activities: as a member, or as a guest chosen from People. */
 @Composable
 private fun personActivities(orgId: String, entry: EveryoneEntry, canSee: Boolean): PersonActivities? {
-    if (!canSee || entry.member == null) return null
+    if (!canSee || entry.contactOnly) return null
     val source = remember { mv.mns.ngo.data.ActivitiesSource() }
     var list by remember(entry.id) { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.Activity>?>(null) }
     var settings by remember { mutableStateOf(mv.mns.ngo.data.ActivitySettings()) }
-    LaunchedEffect(entry.id) { source.watchForMember(orgId, entry.id).collect { list = it.getOrNull() } }
+    LaunchedEffect(entry.id) { source.watchForPerson(orgId, entry.id).collect { list = it.getOrNull() } }
     LaunchedEffect(orgId) { source.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
     return list?.let { PersonActivities(it, settings) }
 }
