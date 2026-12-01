@@ -4215,4 +4215,7 @@
     <string name="people_member_since">%1$s އިން ފެށިގެން މެމްބަރެއް</string>
     <string name="people_member_left">ކުރީގެ މެމްބަރެއް، %1$s ގައި ދޫކޮށްލި</string>
     <string name="people_open_members">މެމްބަރުންގެ ބައިގައި ހުޅުވުން</string>
+    <string name="people_contacts_count">ފައިސާގެ ކޮންޓެކްޓުތައް، %1$d</string>
+    <string name="people_contact">ފައިސާގެ ކޮންޓެކްޓެއް</string>
+    <string name="people_contact_line">ފައިސާގެ ކޮންޓެކްޓެއް: %1$s</string>
 </resources>

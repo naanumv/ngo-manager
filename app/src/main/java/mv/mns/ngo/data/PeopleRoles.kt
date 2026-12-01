@@ -220,24 +220,38 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
 
 /**
  * One person as People's Everyone list shows them (owner, 2026-12-01: one person, linked everywhere, seen in one
- * view): their member record when the reader may see members, and each role they are in that the reader may see.
- * They are one person because the records share one id.
+ * view): their member record when the reader may see members, each role they are in that the reader may see, and the
+ * finance contacts that are them (for those who see finance). They are one person because the records share one id;
+ * a finance contact linked to no one is its own entry ([Everyone.CONTACT_PREFIX] and its id) until it is linked.
  */
-data class EveryoneEntry(val id: String, val member: Person?, val roles: List<Pair<PeopleRole, RolePerson>>) {
-    /** A member's name is kept in Members; otherwise the name in their first role. */
-    val name: String get() = member?.name ?: roles.firstOrNull()?.second?.name.orEmpty()
+data class EveryoneEntry(
+    val id: String,
+    val member: Person?,
+    val roles: List<Pair<PeopleRole, RolePerson>>,
+    val contacts: List<Contact> = emptyList()
+) {
+    /** A member's name is kept in Members; otherwise the name in their first role, or as a contact. */
+    val name: String get() = member?.name ?: roles.firstOrNull()?.second?.name ?: contacts.firstOrNull()?.name.orEmpty()
 
-    /** In [group] now: [Everyone.ALL] anywhere, [Everyone.MEMBERS] as a member, or a role's id. */
+    /** A finance contact linked to no one in the register (a shop, a supplier, or someone not added to People yet). */
+    val contactOnly: Boolean get() = id.startsWith(Everyone.CONTACT_PREFIX)
+
+    /** In [group]: [Everyone.ALL] anywhere, [Everyone.MEMBERS] as a member, [Everyone.CONTACTS] as a finance contact, or a role's id. */
     fun inGroup(group: String): Boolean = when (group) {
-        Everyone.ALL -> member != null || roles.isNotEmpty()
+        Everyone.ALL -> member != null || roles.isNotEmpty() || contacts.isNotEmpty()
         Everyone.MEMBERS -> member != null
+        Everyone.CONTACTS -> contacts.isNotEmpty()
         else -> roles.any { it.first.id == group }
     }
 
-    /** Still in [group] (a member who has not left, someone who has not stopped); anywhere at all for [Everyone.ALL]. */
+    /**
+     * Still in [group]: a member who has not left, someone who has not stopped in a role. A finance contact has no
+     * end, so it always counts as now; for [Everyone.ALL], anyone still in any group.
+     */
     fun currentIn(group: String): Boolean = when (group) {
-        Everyone.ALL -> member?.current == true || roles.any { it.second.current }
+        Everyone.ALL -> member?.current == true || roles.any { it.second.current } || contacts.isNotEmpty()
         Everyone.MEMBERS -> member?.current == true
+        Everyone.CONTACTS -> contacts.isNotEmpty()
         else -> roles.any { it.first.id == group && it.second.current }
     }
 }
@@ -245,13 +259,19 @@ data class EveryoneEntry(val id: String, val member: Person?, val roles: List<Pa
 object Everyone {
     const val ALL = ""
     const val MEMBERS = "@members"
+    const val CONTACTS = "@contacts"
+    const val CONTACT_PREFIX = "contact:"
 
-    /** Members and the people of [roles], joined by their id, sorted by name. */
-    fun merge(members: List<Person>, rolePeople: Map<String, List<RolePerson>>, roles: List<PeopleRole>): List<EveryoneEntry> {
+    /** Members, the people of [roles] and the finance [contacts], joined by the person's id, sorted by name. */
+    fun merge(members: List<Person>, rolePeople: Map<String, List<RolePerson>>, roles: List<PeopleRole>,
+              contacts: List<Contact> = emptyList()): List<EveryoneEntry> {
         val byRole = roles.flatMap { role -> rolePeople[role.id].orEmpty().map { it.id to (role to it) } }.groupBy({ it.first }, { it.second })
         val memberIds = members.associateBy { it.id }
-        val ids = (members.map { it.id } + byRole.keys).distinct()
-        return ids.map { id -> EveryoneEntry(id, memberIds[id], byRole[id].orEmpty()) }.sortedBy { it.name.lowercase() }
+        val linked = contacts.filter { it.member.isNotEmpty() }.groupBy { it.member }
+        val ids = (members.map { it.id } + byRole.keys + linked.keys).distinct()
+        return (ids.map { id -> EveryoneEntry(id, memberIds[id], byRole[id].orEmpty(), linked[id].orEmpty()) } +
+            contacts.filter { it.member.isEmpty() }.map { EveryoneEntry(CONTACT_PREFIX + it.id, null, emptyList(), listOf(it)) })
+            .sortedBy { it.name.lowercase() }
     }
 
     fun matching(list: List<EveryoneEntry>, query: String): List<EveryoneEntry> =

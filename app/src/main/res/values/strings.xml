@@ -4216,4 +4216,7 @@
     <string name="people_member_since">Member since %1$s</string>
     <string name="people_member_left">Former member, left on %1$s</string>
     <string name="people_open_members">Open in Members</string>
+    <string name="people_contacts_count">Finance contacts, %1$d</string>
+    <string name="people_contact">Finance contact</string>
+    <string name="people_contact_line">Finance contact: %1$s</string>
 </resources>

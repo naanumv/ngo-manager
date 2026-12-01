@@ -823,6 +823,12 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 }
             }
 
+    /** The money paid to or received from one contact not linked to anyone in the register, live; approved only, newest first. */
+    fun watchForContact(orgId: String, contactId: String): Flow<Result<List<FinanceEntry>>> =
+        entries(orgId).whereEqualTo("contact", contactId).whereEqualTo("status", FinanceEntry.APPROVED).watch { s ->
+            FinanceMath.sorted(s.documents.map { read(it.id, it.data.orEmpty()) })
+        }
+
     fun watchContacts(orgId: String): Flow<Result<List<Contact>>> = contacts(orgId).watch { s ->
         s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),
             it.getString("member").orEmpty(), it.getString("importId").orEmpty(), it.getBoolean("wellWisher") == true,

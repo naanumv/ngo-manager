@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -150,7 +151,14 @@ fun PeopleArea(
             if (answers.all { it.isSuccess }) { problem = null; rolePeople = visible.map { it.id }.zip(answers.map { it.getOrThrow() }).toMap() }
         }
     }
-    val everyone = if (members != null && rolePeople != null) Everyone.merge(members!!, rolePeople!!, visible) else null
+    // Finance contacts, for those who see finance: one linked to someone joins them; the others are listed as they are.
+    val canSeeFinance = membership.can(Permission.ViewFinance.id)
+    val canSeeActivities = membership.can(Permission.ViewActivities.id) || membership.can(Permission.EditActivities.id)
+    var contacts by remember { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.Contact>?>(if (canSeeFinance) null else emptyList()) }
+    LaunchedEffect(reload) {
+        if (canSeeFinance) mv.mns.ngo.data.FinanceSource().watchContacts(orgId).collect { a -> a.fold({ contacts = it }, { problem = messageForDatabaseError(it) }) }
+    }
+    val everyone = if (members != null && rolePeople != null && contacts != null) Everyone.merge(members!!, rolePeople!!, visible, contacts!!) else null
 
     // The role open now (adding, changing, setting up) and its questions, live.
     val roleId = when (val p = place) {
@@ -174,6 +182,7 @@ fun PeopleArea(
     // A group no longer offered (a role turned off, members no longer seen) shows everyone.
     val shownGroup = when {
         group == Everyone.MEMBERS -> if (canListMembers) group else Everyone.ALL
+        group == Everyone.CONTACTS -> if (canSeeFinance) group else Everyone.ALL
         group == Everyone.ALL || visible.any { it.id == group } -> group
         else -> Everyone.ALL
     }
@@ -181,7 +190,7 @@ fun PeopleArea(
 
     when (val shown = place) {
         Place.Everyone -> EveryoneScreen(
-            everyone, problem, visible, canListMembers, shownGroup, onGroup = { group = it },
+            everyone, problem, visible, canListMembers, shownGroup, onGroup = { group = it }, canSeeFinance = canSeeFinance,
             canSetUp = canSetUp, notice = notice, returnTo = returnTo,
             onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
             onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers }?.let { r -> { go(Place.PickMember(r.id)) } },
@@ -198,6 +207,8 @@ fun PeopleArea(
                 // Not loaded yet, or removed by someone else meanwhile.
                 LaunchedEffect(everyone) { if (everyone != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
             } else PersonScreen(entry, notice, returnTo,
+                money = personMoney(orgId, entry, canSeeFinance),
+                activities = personActivities(orgId, entry, canSeeActivities),
                 onOpenMember = { entry.member?.let(onOpenMember) },
                 onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
                 onBack = back)
@@ -308,6 +319,7 @@ internal fun EveryoneScreen(
     canListMembers: Boolean,
     group: String,
     onGroup: (String) -> Unit,
+    canSeeFinance: Boolean = false,
     canSetUp: Boolean,
     notice: Notice?,
     returnTo: String?,
@@ -327,6 +339,7 @@ internal fun EveryoneScreen(
     val before = found.filter { !it.currentIn(group) }
     val memberWord = stringResource(R.string.people_member)
     val formerMemberWord = stringResource(R.string.people_former_member)
+    val contactWord = stringResource(R.string.people_contact)
     @Composable
     fun row(entry: EveryoneEntry) = ClassicRow.Item(entry.id, entry.name,
         // What they belong to, as far as this person may see: "Member; Volunteers, until 30 Jun 2026".
@@ -335,7 +348,7 @@ internal fun EveryoneScreen(
                 p.current -> r.name
                 p.until.isNotEmpty() -> stringResource(R.string.people_role_until, r.name, Dates.shown(p.until))
                 else -> stringResource(R.string.people_role_stopped, r.name)
-            } })
+            } } + listOfNotNull(contactWord.takeIf { entry.contacts.isNotEmpty() }))
             .joinToString("; ").ifEmpty { null },
         clickLabel = openLabel) { onOpen(entry) }
     val rows = buildList {
@@ -353,6 +366,7 @@ internal fun EveryoneScreen(
                     add(Everyone.ALL to stringResource(R.string.people_all_count, all.count { it.currentIn(Everyone.ALL) }))
                     if (canListMembers) add(Everyone.MEMBERS to stringResource(R.string.people_members_count, all.count { it.currentIn(Everyone.MEMBERS) }))
                     roles.forEach { r -> add(r.id to stringResource(R.string.people_role_count, r.name, all.count { it.currentIn(r.id) })) }
+                    if (canSeeFinance) add(Everyone.CONTACTS to stringResource(R.string.people_contacts_count, all.count { it.inGroup(Everyone.CONTACTS) }))
                 }
                 if (options.size > 1) add(ClassicRow.Choice("group", stringResource(R.string.people_show), options, group, onGroup))
                 if (onAdd != null && role != null) add(ClassicRow.Action("add", stringResource(R.string.roles_add_person_to, role.name), onClick = onAdd))
@@ -394,10 +408,16 @@ internal fun PersonScreen(
     entry: EveryoneEntry,
     notice: Notice?,
     returnTo: String?,
+    /** Their money in words (a summary, then each entry), for those who see finance; null: not shown. */
+    money: PersonMoney? = null,
+    /** The activities they took part in, for those who see activities; null: not shown. */
+    activities: PersonActivities? = null,
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit
 ) {
+    var showActivities by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var showMoney by rememberSaveable(entry.id) { mutableStateOf(false) }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         add(ClassicRow.Heading("h-belongs", stringResource(R.string.people_belongs_heading)))
@@ -416,6 +436,19 @@ internal fun PersonScreen(
                 person.until.isNotEmpty() -> stringResource(R.string.roles_status_until, role.name, Dates.shown(person.until))
                 else -> stringResource(R.string.roles_status_former, role.name)
             }, clickLabel = stringResource(R.string.org_open)) { onOpenRole(role) })
+        }
+        entry.contacts.forEach { c ->
+            add(ClassicRow.Line("contact-" + c.id, stringResource(R.string.people_contact_line, c.described)))
+        }
+        // What they took part in and their money, each a count and a summary first, the list opened with one button.
+        if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities.list, activities.settings, showActivities) { showActivities = it })
+        if (money != null && money.entries.isNotEmpty()) {
+            add(ClassicRow.Heading("h-money", pluralStringResource(R.plurals.member_money_heading, money.entries.size, money.entries.size)))
+            money.summary?.let { add(ClassicRow.Line("money-summary", it)) }
+            add(ClassicRow.Action("money-show", stringResource(if (showMoney) R.string.section_hide_entries else R.string.section_show_entries)) {
+                showMoney = !showMoney
+            })
+            if (showMoney) money.entries.forEach { (id, words) -> add(ClassicRow.Line("money-$id", words)) }
         }
         add(ClassicRow.Action("back", stringResource(R.string.roles_back), onClick = onBack))
     }
@@ -684,4 +717,42 @@ internal fun RoleSetupScreen(
             Text(stringResource(R.string.roles_back_to_setup))
         }
     }
+}
+
+/** A person's money as their page says it: the summary line, and each entry's words by id. */
+internal data class PersonMoney(val summary: String?, val entries: kotlin.collections.List<Pair<String, String>>)
+
+/** The activities a person took part in, and how the organisation shows activities in lists. */
+internal data class PersonActivities(val list: kotlin.collections.List<mv.mns.ngo.data.Activity>, val settings: mv.mns.ngo.data.ActivitySettings)
+
+/**
+ * The money paid to or received from [entry], live: through the finance contacts linked to them, or the contact itself
+ * when it is linked to no one. Approved entries only, as on a member's page. Null while loading or when not seen.
+ */
+@Composable
+private fun personMoney(orgId: String, entry: EveryoneEntry, canSee: Boolean): PersonMoney? {
+    if (!canSee || entry.contacts.isEmpty()) return null
+    val finance = remember { mv.mns.ngo.data.FinanceSource() }
+    var entries by remember(entry.id) { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.FinanceEntry>?>(null) }
+    var settings by remember { mutableStateOf<mv.mns.ngo.data.FinanceSettings?>(null) }
+    LaunchedEffect(entry.id) {
+        val flow = if (entry.contactOnly) finance.watchForContact(orgId, entry.contacts.first().id) else finance.watchForMember(orgId, entry.id)
+        flow.collect { entries = it.getOrNull() }
+    }
+    LaunchedEffect(orgId) { finance.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
+    val s = settings ?: return null
+    val list = entries ?: return null
+    return PersonMoney(mv.mns.ngo.ui.finance.moneySummary(list, s), list.map { e -> e.id to mv.mns.ngo.ui.finance.entryForMember(e, s, entry.member) })
+}
+
+/** The activities [entry] took part in, live, for those who see activities (members are recorded in activities by id). */
+@Composable
+private fun personActivities(orgId: String, entry: EveryoneEntry, canSee: Boolean): PersonActivities? {
+    if (!canSee || entry.member == null) return null
+    val source = remember { mv.mns.ngo.data.ActivitiesSource() }
+    var list by remember(entry.id) { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.Activity>?>(null) }
+    var settings by remember { mutableStateOf(mv.mns.ngo.data.ActivitySettings()) }
+    LaunchedEffect(entry.id) { source.watchForMember(orgId, entry.id).collect { list = it.getOrNull() } }
+    LaunchedEffect(orgId) { source.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
+    return list?.let { PersonActivities(it, settings) }
 }
