@@ -173,7 +173,10 @@ fun ActivitiesListScreen(
     onExport: (() -> Unit)? = null,
     /** How many groups of partner names are written differently (offered to tidy when more than none). */
     partnerGroups: Int = 0,
-    onPartners: () -> Unit = {}
+    onPartners: () -> Unit = {},
+    /** How many guest names in past activities are not kept in People yet (offered to bring in when more than none). */
+    pastGuests: Int = 0,
+    onPastGuests: () -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which activities are shown (owner, 2026-11-16): this year unless the person chooses otherwise. Each condition
@@ -202,6 +205,7 @@ fun ActivitiesListScreen(
         if (onImport != null) add(ClassicRow.Action("import", stringResource(R.string.activity_import_heading), onClick = onImport))
         if (onExport != null && hasActivities) add(ClassicRow.Action("export", stringResource(R.string.activity_export), onClick = onExport))
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.activity_setup_heading), onClick = onKinds))
+        if (pastGuests > 0) add(ClassicRow.Action("past-guests", pluralStringResource(R.plurals.activity_past_guests_offer, pastGuests, pastGuests), onClick = onPastGuests))
         if (partnerGroups > 0) add(ClassicRow.Action("partners", pluralStringResource(R.plurals.partner_names_offer, partnerGroups, partnerGroups), onClick = onPartners))
         when (state) {
             ActivitiesList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
@@ -1074,4 +1078,31 @@ internal fun memberActivityRows(activities: List<Activity>, settings: ActivitySe
 internal fun reachedWords(r: mv.mns.ngo.data.Reached): String {
     val number = if (r.estimate) stringResource(R.string.activity_reach_about, r.people) else r.people.toString()
     return if (r.parts.isEmpty()) number else number + ": " + r.parts.joinToString(", ") { (g, n) -> "$g $n" }
+}
+
+/**
+ * "Bring in past guests" (owner, 2026-12-01): every guest name typed in past activities, with how many activities name
+ * them, each ticked to keep in People (in Guests) and link to those activities. Untick a name that is not one person.
+ */
+@Composable
+internal fun PastGuestsPage(all: List<Activity>, busy: Boolean, notice: Notice?, onKeep: (List<String>) -> Unit, onBack: () -> Unit) {
+    val names = mv.mns.ngo.data.PastGuests.of(all)
+    var ticked by rememberSaveable { mutableStateOf(names.map { it.first }) }
+    val chosen = names.map { it.first }.filter { it in ticked }
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        add(ClassicRow.Line("intro", stringResource(R.string.activity_past_guests_intro)))
+        add(ClassicRow.Action("keep", pluralStringResource(R.plurals.activity_past_guests_keep, chosen.size, chosen.size), ClassicRow.FILLED,
+            enabled = !busy && chosen.isNotEmpty()) { onKeep(chosen) })
+        names.forEach { (name, count) ->
+            add(ClassicRow.Toggle("g-$name", name, pluralStringResource(R.plurals.activity_past_guests_count, count, count), name in ticked, !busy) { on ->
+                ticked = if (on) ticked + name else ticked - name
+            })
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.back_to_activities), enabled = !busy, onClick = onBack))
+    }
+    ClassicPage(top = { Heading(stringResource(R.string.activity_past_guests_heading)) }, rows = rows)
 }

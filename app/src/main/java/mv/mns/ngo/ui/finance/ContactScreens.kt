@@ -154,7 +154,9 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
                           /** Contacts with a member's name, not linked yet (see [mv.mns.ngo.data.ContactMembers.sameNamed]). */
                           sameNamed: Map<String, List<Person>> = emptyMap(),
                           /** The roles of people in People who are not members, by id (see [shown]). */
-                          others: Map<String, String> = emptyMap()) {
+                          others: Map<String, String> = emptyMap(),
+                          /** Opens "Which of your contacts are people?", for those who keep people in People; null: not offered. */
+                          onSortPeople: (() -> Unit)? = null) {
     var query by rememberSaveable { mutableStateOf("") }
     var removing by rememberSaveable { mutableStateOf(false) }
     // Only the contacts that may be members, to check one by one (owner, 2026-11-15: someone paid joins later).
@@ -182,6 +184,10 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
                 add(ClassicRow.Action("unused-keep", stringResource(R.string.finance_contacts_unused_keep)) { removing = false })
             }
         }
+        // Contacts kept before People (a person or a shop, not said): sorted once, the person deciding each.
+        val unsorted = contacts.count { it.linkedTo.isEmpty() }
+        if (onSortPeople != null && unsorted > 0 && q.isEmpty())
+            add(ClassicRow.Action("sort-people", pluralStringResource(R.plurals.finance_contacts_sort, unsorted, unsorted), onClick = onSortPeople))
         if (toCheck.isNotEmpty() && q.isEmpty()) {
             if (!checking) add(ClassicRow.Action("check-members", pluralStringResource(R.plurals.finance_contacts_maybe_members, toCheck.size, toCheck.size)) { checking = true })
             else {
@@ -364,4 +370,39 @@ private fun MemberChoicePage(contactName: String, choices: List<Contact>, onPick
         FinanceHeading(stringResource(if (choices.any { it.person.isNotEmpty() }) R.string.finance_contact_which_person else R.string.finance_contact_which_member, contactName))
         TextInput(query, { query = it }, stringResource(R.string.finance_member_search), kind = InputKind.Words)
     }, rows = rows)
+}
+
+/**
+ * "Which of your contacts are people?" (owner, 2026-12-01): every contact linked to no one, each with a tick. Names that
+ * look like a shop, company or other body start unticked, the others ticked; the person corrects any. One that may be
+ * a member is listed apart, to check in Contacts first. Keeping puts the ticked ones in People, in Paid or paying, linked.
+ */
+@Composable
+internal fun SortContactsPage(contacts: List<Contact>, sameNamed: Set<String>, busy: Boolean, notice: Notice?,
+                              onKeep: (List<Contact>) -> Unit, onBack: () -> Unit) {
+    val candidates = contacts.filter { it.linkedTo.isEmpty() && it.id !in sameNamed }.sortedBy { it.name.lowercase() }
+    var ticked by rememberSaveable { mutableStateOf(candidates.filter { !mv.mns.ngo.data.ContactKinds.looksLikeBody(it.name) }.map { it.id }) }
+    val chosen = candidates.filter { it.id in ticked }
+    val bodyWords = stringResource(R.string.finance_sort_looks_body)
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        add(ClassicRow.Line("intro", stringResource(R.string.finance_sort_intro)))
+        add(ClassicRow.Action("keep", pluralStringResource(R.plurals.finance_sort_keep, chosen.size, chosen.size), ClassicRow.FILLED,
+            enabled = !busy && chosen.isNotEmpty()) { onKeep(chosen) })
+        candidates.forEach { c ->
+            add(ClassicRow.Toggle(c.id, c.described, bodyWords.takeIf { mv.mns.ngo.data.ContactKinds.looksLikeBody(c.name) }, c.id in ticked, !busy) { on ->
+                ticked = if (on) ticked + c.id else ticked - c.id
+            })
+        }
+        val maybe = contacts.filter { it.linkedTo.isEmpty() && it.id in sameNamed }
+        if (maybe.isNotEmpty()) {
+            add(ClassicRow.Heading("h-maybe", stringResource(R.string.finance_sort_maybe_members)))
+            maybe.forEach { add(ClassicRow.Line("maybe-" + it.id, it.described)) }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.finance_back), enabled = !busy, onClick = onBack))
+    }
+    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_sort_heading)) }, rows = rows)
 }

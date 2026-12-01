@@ -341,4 +341,29 @@ class ActivitiesTest {
         assertEquals(emptyList<ActivityMember>(), saved?.members)
         assertEquals(listOf("Hassan"), saved?.guestNames)
     }
+
+    @Test
+    fun pastGuestsAreEachNameOnceWithHowManyActivitiesNameThem() {
+        val all = listOf(
+            Activity("1", "2026-01-02", "k", "", guests = listOf("Aiminath Sofaa", " ", "Hafsee Abdulla")),
+            Activity("2", "2026-02-03", "k", "", guests = listOf("aiminath sofaa ", "Aiminath Sofaa")),
+            Activity("3", "2026-03-04", "k", ""))
+        assertEquals(listOf("Aiminath Sofaa" to 2, "Hafsee Abdulla" to 1), mv.mns.ngo.data.PastGuests.of(all))
+        assertEquals(emptyList<Pair<String, Int>>(), mv.mns.ngo.data.PastGuests.of(listOf(all[2])))
+    }
+
+    @Test
+    fun pastGuestsStartTickedAndAnUntickedNameIsNotKept() {
+        val all = listOf(Activity("1", "2026-01-02", "k", "", guests = listOf("Aiminath Sofaa", "Hafsee Abdulla")),
+            Activity("2", "2026-02-03", "k", "", guests = listOf("Aiminath Sofaa")))
+        val kept = mutableListOf<List<String>>()
+        compose.setContent {
+            NgoTheme { mv.mns.ngo.ui.activities.PastGuestsPage(all, busy = false, notice = null, onKeep = { kept += it }, onBack = {}) }
+        }
+        compose.onNode(hasText("Bring in past guests") and isHeading).assertExists()
+        assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Keep the 2 ticked in People"))
+        compose.tapRow("Hafsee Abdulla")
+        compose.tapRow("Keep the 1 ticked in People")
+        assertEquals(listOf(listOf("Aiminath Sofaa")), kept)
+    }
 }

@@ -336,6 +336,37 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     fun watchForMember(orgId: String, memberId: String): Flow<Result<List<Activity>>> =
         activities(orgId).whereArrayContains("memberIds", memberId).watch { snapshot -> snapshot.documents.map { activityOf(it) } }
 
+    /**
+     * Guests typed by name in past activities, kept in People in Guests at last (owner, 2026-12-01: "bring in past
+     * guests"): one person for each name in [names], and every activity naming them now links that person instead.
+     */
+    suspend fun keepPastGuests(orgId: String, names: List<String>, all: List<Activity>, actor: Actor): ActionResult = try {
+        db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
+        val wanted = names.map { it.trim() }.filter { it.isNotEmpty() }.associateBy { it.lowercase() }
+        val ids = wanted.mapValues { db.collection("organizations/$orgId/people").document().id }
+        val firstDay = wanted.keys.associateWith { key -> all.filter { a -> a.guests.any { it.trim().lowercase() == key } }.minOfOrNull { it.date }.orEmpty() }
+        val writes = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
+        wanted.forEach { (key, name) ->
+            writes += { b -> b.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.GUESTS}/people/${ids.getValue(key)}"), mapOf(
+                "name" to name, "status" to "current", "member" to false, "since" to firstDay[key].orEmpty(), "until" to "",
+                "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())) }
+        }
+        all.filter { a -> a.guests.any { it.trim().lowercase() in wanted } }.forEach { a ->
+            val moving = a.guests.filter { it.trim().lowercase() in wanted }
+            val people = (a.people + moving.map { ActivityMember(ids.getValue(it.trim().lowercase()), it.trim()) }).distinctBy { it.id }
+            writes += { b -> b.update(activities(orgId).document(a.id), mapOf(
+                "guests" to a.guests - moving.toSet(),
+                "people" to people.map { mapOf("id" to it.id, "name" to it.name) }, "peopleIds" to people.map { it.id },
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())) }
+        }
+        writes.chunked(400).forEach { chunk -> db.batch().apply { chunk.forEach { it(this) } }.commit().await() }
+        db.collection("organizations/$orgId/auditLog").document()
+            .set(historyEntry(actor, "member", "guests.kept", wanted.size.toString())).await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
     /** The activities anyone in the register took part in: as a member, or as a guest chosen from People. Newest first. */
     fun watchForPerson(orgId: String, id: String): Flow<Result<List<Activity>>> =
         combine(watchForMember(orgId, id),
@@ -408,19 +439,37 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
      * Adds checked activities ([ActivityImport]) in batches, remembers their partners, places and
      * guests, and records one history entry with how many were imported.
      */
-    suspend fun importActivities(orgId: String, rows: List<ActivityRow>, settings: ActivitySettings, actor: Actor): ImportResult = try {
+    suspend fun importActivities(orgId: String, rows: List<ActivityRow>, settings: ActivitySettings, actor: Actor,
+                                 /** Guests are kept in People in Guests ([BuiltInGroups.GUESTS]) and linked, one person per name. */
+                                 keepGuests: Boolean = false): ImportResult = try {
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         var names = settings
-        rows.chunked(400).forEach { chunk ->
+        // One person per guest name across the whole file (the same name twice is the same guest; People can join or part them).
+        val guestIds = mutableMapOf<String, String>()
+        rows.chunked(200).forEach { chunk ->
             val batch = db.batch()
             chunk.forEach { row ->
-                val a = row.activity
+                val a = if (!keepGuests || row.activity.guests.isEmpty()) row.activity else {
+                    val people = row.activity.guests.map { name ->
+                        val key = name.trim().lowercase()
+                        val id = guestIds.getOrPut(key) {
+                            db.collection("organizations/$orgId/people").document().id.also { id ->
+                                batch.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.GUESTS}/people/$id"), mapOf(
+                                    "name" to name.trim(), "status" to "current", "member" to false, "since" to row.activity.date, "until" to "",
+                                    "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                            }
+                        }
+                        ActivityMember(id, name.trim())
+                    }
+                    row.activity.copy(guests = emptyList(), people = (row.activity.people + people).distinctBy { it.id })
+                }
                 names = names.remembering(a)
                 batch.set(activities(orgId).document(), mapOf(
                     "date" to a.date, "kind" to a.kind, "involvement" to a.involvement, "title" to a.title,
                     "partners" to a.partners, "place" to a.place,
                     "members" to a.members.map { mapOf("id" to it.id, "name" to it.name) }, "memberIds" to a.members.map { it.id },
                     "guests" to a.guests, "series" to a.series, "notes" to a.notes, "values" to a.values, "area" to a.area,
+                    "people" to a.people.map { mapOf("id" to it.id, "name" to it.name) }, "peopleIds" to a.people.map { it.id },
                     "reached" to Reached.write(a.reached), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
                 ))
             }
@@ -502,4 +551,11 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
     }
+}
+
+/** Guest names typed in activities, not kept in People yet: each name once (as first written), with how many activities name it. */
+object PastGuests {
+    fun of(all: List<Activity>): List<Pair<String, Int>> =
+        all.flatMap { a -> a.guests.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() } }
+            .groupBy { it.lowercase() }.map { (_, same) -> same.first() to same.size }.sortedBy { it.first.lowercase() }
 }

@@ -905,7 +905,7 @@ service cloud.firestore {
         allow create, update: if stamped()
           && ((name == 'memberForm' && can(org, 'people.setup'))
               // The roles of people and each role's questions: those who set up members.
-              || ((name == 'roles' || name.matches('roleForm_[A-Za-z0-9]+')) && can(org, 'people.setup'))
+              || ((name == 'roles' || name == 'peopleView' || name.matches('roleForm_[A-Za-z0-9]+')) && can(org, 'people.setup'))
               || (name == 'activities' && can(org, 'activities.setup'))
               || (name == 'activityNames' && can(org, 'activities.edit'))
               // Finance: accounts, kinds and approval rules.
@@ -919,7 +919,7 @@ service cloud.firestore {
                   && request.resource.data.next == (resource == null ? 1 : resource.data.next) + 1)
               // Real use started: said once by the owner; clearing test entries is then refused for good.
               || (name == 'live' && isOwner(org) && resource == null && request.resource.data.since is string)
-              || (!(name in ['memberForm', 'roles', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live'])
+              || (!(name in ['memberForm', 'roles', 'peopleView', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live'])
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
         allow delete: if name == 'letterCounter' && clearingTests(org);

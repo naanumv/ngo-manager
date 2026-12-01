@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Everyone
+import mv.mns.ngo.data.EveryoneEntry
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
@@ -190,13 +191,11 @@ class PeopleRolesTest {
         assertEquals(listOf("Aminath", "Hassan"), all.filter { it.currentIn(Everyone.ALL) }.map { it.name })
         assertEquals(listOf("Aminath"), all.filter { it.currentIn(Everyone.MEMBERS) }.map { it.name })
         assertEquals(listOf("Ali", "Aminath", "Hassan"), all.filter { it.inGroup("rvol") }.map { it.name })
-        // A finance contact linked to someone joins them; one linked to no one (a shop) is listed as it is.
+        // A finance contact linked to someone joins them (for their money); one linked to no one (a shop) is not a person.
         val withContacts = Everyone.merge(listOf(aminath), people, listOf(volunteers), listOf(
             mv.mns.ngo.data.Contact("c1", "Aminath", detail = "7712345", member = "p1"), mv.mns.ngo.data.Contact("c2", "Ever Fresh")))
-        assertEquals(listOf("Ali", "Aminath", "Ever Fresh", "Hassan"), withContacts.map { it.name })
+        assertEquals(listOf("Ali", "Aminath", "Hassan"), withContacts.map { it.name })
         assertEquals(listOf("c1"), withContacts.first { it.id == "p1" }.contacts.map { it.id })
-        val shop = withContacts.first { it.name == "Ever Fresh" }
-        assert(shop.contactOnly && shop.inGroup(Everyone.CONTACTS) && shop.currentIn(Everyone.ALL) && !shop.inGroup(Everyone.MEMBERS))
         // A role the reader may not see adds nobody.
         assertEquals(listOf("Aminath", "Ibrahim"), Everyone.merge(listOf(aminath, former), people, emptyList()).map { it.name })
     }
@@ -348,17 +347,23 @@ class PeopleRolesTest {
     }
 
     @Test
-    fun theMembersListAndItsTools_areOneStepAwayInPeople() {
-        var opened = false
+    fun withMembersShown_theirOwnToolsAreOneStepAway_andNotOfferedForOtherGroups() {
+        val opened = mutableListOf<String>()
+        val group = mutableStateOf(Everyone.MEMBERS)
         compose.setContent {
             NgoTheme {
-                EveryoneScreen(emptyList(), problem = null, roles = emptyList(), canListMembers = true, group = Everyone.ALL, onGroup = {},
-                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
-                    onOpen = {}, onOpenMembers = { opened = true }, onSetUp = {}, onReload = {}, onBack = {})
+                EveryoneScreen(listOf(EveryoneEntry("p1", aminath, emptyList())), problem = null, roles = emptyList(), canListMembers = true,
+                    group = group.value, onGroup = {}, canSetUp = true, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    onOpen = {}, onOpenMembers = { opened += it }, canAddMembers = true, onSetUp = {}, onReload = {}, onBack = {})
             }
         }
-        compose.tapRow("Members list: add, find, filters, import and more")
-        assertEquals(true, opened)
+        compose.tapRow("Add a member")
+        compose.tapRow("Filter, import or export members")
+        compose.tapRow("Set up members")
+        assertEquals(listOf("add", "tools", "setup"), opened)
+        group.value = Everyone.ALL
+        compose.waitForIdle()
+        assert(compose.classicRows().none { it == "Add a member" }) { compose.classicRows() }
     }
 
     private val island = FormField("fisland", "Island", FieldType.Text, askedOf = listOf(Everyone.MEMBERS, "rvol"))

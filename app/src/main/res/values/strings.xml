@@ -4134,31 +4134,31 @@
     <!-- People in the organisation's own roles (2026-12-01). -->
     <string name="people_heading">People</string>
     <string name="people_entry_detail">Members, volunteers and everyone your organisation keeps</string>
-    <string name="roles_none_setup">No roles yet. Add the first in Set up roles.</string>
-    <string name="roles_setup_heading">Set up roles</string>
-    <string name="roles_setup_intro">A role is a kind of person your organisation keeps besides its members, with its own questions. A member can be in a role too. Roles are turned off, never removed, so nothing recorded is lost.</string>
-    <string name="roles_list_heading">Roles</string>
+    <string name="roles_none_setup">No groups yet. Add the first in Set up groups.</string>
+    <string name="roles_setup_heading">Set up groups</string>
+    <string name="roles_setup_intro">A group is a kind of person your organisation keeps besides its members, such as volunteers or people you serve, each asked its own questions. A member can be in a group too. Groups are turned off, never removed, so nothing recorded is lost.</string>
+    <string name="roles_list_heading">Groups</string>
     <string name="roles_in_use">In use</string>
     <string name="roles_off">Turned off</string>
-    <string name="roles_new_name">New role</string>
+    <string name="roles_new_name">New group</string>
     <string name="roles_new_name_help">For example: Volunteers, People we help, Donors, Partners</string>
-    <string name="roles_add">Add role</string>
-    <string name="roles_added">Role added. Now add its questions.</string>
-    <string name="roles_name_missing">Please write the role\'s name.</string>
-    <string name="roles_name_taken">There is already a role with this name.</string>
+    <string name="roles_add">Add group</string>
+    <string name="roles_added">Group added. Now choose the questions asked of it.</string>
+    <string name="roles_name_missing">Please write the group\'s name.</string>
+    <string name="roles_name_taken">There is already a group with this name.</string>
     <string name="roles_setup_one">Set up %1$s</string>
-    <string name="roles_name">Name of the role</string>
+    <string name="roles_name">Name of the group</string>
     <string name="roles_rename">Save the new name</string>
     <string name="roles_on_title">In use</string>
-    <string name="roles_on_description">When off, the role is hidden and nobody can be added to it. Everyone in it is kept.</string>
-    <string name="roles_turned_on">The role is in use.</string>
-    <string name="roles_turned_off">The role is turned off. Everyone in it is kept.</string>
+    <string name="roles_on_description">When off, the group is hidden and nobody can be added to it. Everyone in it is kept.</string>
+    <string name="roles_turned_on">The group is in use.</string>
+    <string name="roles_turned_off">The group is turned off. Everyone in it is kept.</string>
     <string name="roles_who_heading">Who sees them</string>
-    <string name="roles_who_intro">Owners see everyone. To let others see %1$s or add and change them, give \"See %1$s\" or \"Add and change %1$s\" in People with access, in a position or in a group. Seeing members does not show them, and seeing them does not show the members.</string>
+    <string name="roles_who_intro">Owners see everyone. To let others see %1$s, add and change them, or see their sensitive details, give \"See %1$s\", \"Add and change %1$s\" or \"See sensitive details of %1$s\" in People with access, in a position, or in a committee or team. Seeing members does not show them, and seeing them does not show the members.</string>
     <string name="roles_questions_heading">Questions</string>
-    <string name="roles_questions_none">No questions yet: only the name is asked. Add the questions this role needs, such as a phone number.</string>
+    <string name="roles_questions_none">No questions yet: only the name is asked. Choose the questions this group needs, such as a phone number.</string>
     <string name="roles_back">Back to People</string>
-    <string name="roles_back_to_setup">Back to Set up roles</string>
+    <string name="roles_back_to_setup">Back to Set up groups</string>
     <string name="roles_back_to">Back to %1$s</string>
     <string name="roles_add_person_to">Add a person to %1$s</string>
     <string name="roles_add_member">Add a member to %1$s</string>
@@ -4193,7 +4193,7 @@
     <string name="history_person_ended">%1$s recorded that %2$s is no longer in %3$s.</string>
     <string name="history_person_again">%1$s recorded that %2$s is in %3$s again.</string>
     <string name="history_person_deleted">%1$s removed %2$s from %3$s (added by mistake).</string>
-    <string name="history_roles_changed">%1$s changed the roles of people: %2$s.</string>
+    <string name="history_roles_changed">%1$s changed the groups of people: %2$s.</string>
     <string name="history_role_form_changed">%1$s changed the questions for %2$s.</string>
     <string name="history_role_form_changed_what">%1$s changed the questions for %2$s: %3$s.</string>
     <string name="history_detail_role_added">added %1$s</string>
@@ -4213,8 +4213,6 @@
     <string name="people_member_since">Member since %1$s</string>
     <string name="people_member_left">Former member, left on %1$s</string>
     <string name="people_open_members">Open in Members</string>
-    <string name="people_contacts_count">Finance contacts, %1$d</string>
-    <string name="people_contact">Finance contact</string>
     <string name="people_contact_line">Finance contact: %1$s</string>
     <string name="finance_contact_in_people">in People</string>
     <string name="finance_contact_person_is">This is %1$s, in People (%2$s). Their record there stays as it is.</string>
@@ -4230,7 +4228,6 @@
     <string name="people_same_question">Is %1$s someone already in your records?</string>
     <string name="people_same_yes">Yes, the same as %1$s</string>
     <string name="people_same_no">No, someone else</string>
-    <string name="people_members_list">Members list: add, find, filters, import and more</string>
     <string name="perm_people_sensitive_title">See members\' sensitive details</string>
     <string name="perm_people_sensitive_description">Answers to questions marked sensitive, for members. Includes seeing members\' details.</string>
     <string name="perm_role_sensitive_title">See sensitive details of %1$s</string>
@@ -4302,4 +4299,40 @@
     <string name="finance_contact_is_person_help">Kept in People too, so their details and everything they were paid or gave show on one page.</string>
     <string name="group_guests">Guests</string>
     <string name="group_payees">Paid or paying</string>
+    <string name="people_opens_on">People opens on</string>
+    <string name="people_everyone">Everyone</string>
+    <string name="history_people_opens_on">%1$s chose what People opens on: %2$s.</string>
+    <string name="people_add_member">Add a member</string>
+    <string name="people_members_tools">Filter, import or export members</string>
+    <string name="people_members_setup">Set up members</string>
+    <string name="activity_past_guests_heading">Bring in past guests</string>
+    <string name="activity_past_guests_intro">These guests were typed by name in past activities. Each ticked name becomes one person in People, in Guests, and their activities show them. Untick a name that is not a person, or that is spelled two ways for the same person (keep one).</string>
+    <string name="activity_past_guests_done">Kept in People. Their activities now show them.</string>
+    <string name="finance_sort_heading">Which contacts are people?</string>
+    <string name="finance_sort_intro">Ticked contacts become people in People, in Paid or paying, and stay linked to their payments. Shops, companies and other bodies stay only in Contacts. Names that look like a shop or a company start unticked. Check each and change any that are wrong.</string>
+    <string name="finance_sort_looks_body">Looks like a shop or a company</string>
+    <string name="finance_sort_maybe_members">Maybe a member: check in Contacts</string>
+    <string name="finance_sort_kept">Kept in People, in Paid or paying.</string>
+    <string name="history_guests_kept">%1$s kept %2$s past guests in People.</string>
+    <string name="history_contacts_kept">%1$s kept %2$s contacts in People, in Paid or paying.</string>
+    <plurals name="activity_past_guests_offer">
+        <item quantity="one">Bring in %d past guest</item>
+        <item quantity="other">Bring in %d past guests</item>
+    </plurals>
+    <plurals name="activity_past_guests_keep">
+        <item quantity="one">Keep the %d ticked in People</item>
+        <item quantity="other">Keep the %d ticked in People</item>
+    </plurals>
+    <plurals name="activity_past_guests_count">
+        <item quantity="one">In %d activity</item>
+        <item quantity="other">In %d activities</item>
+    </plurals>
+    <plurals name="finance_contacts_sort">
+        <item quantity="one">Which contacts are people? %d to check</item>
+        <item quantity="other">Which contacts are people? %d to check</item>
+    </plurals>
+    <plurals name="finance_sort_keep">
+        <item quantity="one">Keep the %d ticked in People</item>
+        <item quantity="other">Keep the %d ticked in People</item>
+    </plurals>
 </resources>

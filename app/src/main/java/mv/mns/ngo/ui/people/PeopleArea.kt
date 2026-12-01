@@ -119,8 +119,8 @@ fun PeopleArea(
     /** Opens a member's own page in Members; back from there returns here, to that person ([startAt]). */
     onOpenMember: (Person) -> Unit = {},
     startAt: String? = null,
-    /** Opens the members' own list and tools (add, find, filters, import, export, set up); back returns here. */
-    onOpenMembers: () -> Unit = {},
+    /** Opens one of the members' own tools ([mv.mns.ngo.ui.members.START_ADD], START_TOOLS, START_SETUP); back returns here. */
+    onOpenMembers: (String) -> Unit = {},
     /** The row to return to when coming back here ("members-list"). */
     startFocus: String? = null,
     source: RolesSource = RolesSource(),
@@ -134,7 +134,11 @@ fun PeopleArea(
     // Back from a member's page in Members: focus on their membership line.
     var returnTo by remember { mutableStateOf(if (startAt != null) "member" else startFocus) }
     // Which group the list shows, and whether only those with missing answers; kept while in People.
-    var group by rememberSaveable { mutableStateOf(Everyone.ALL) }
+    // The group the organisation chose for People to open on, until this person chooses another.
+    var opensOn by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { source.watchOpensOn(orgId).collect { a -> a.getOrNull()?.let { opensOn = it } } }
+    var chosenGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    val group = chosenGroup ?: opensOn ?: Everyone.ALL
     var onlyMissing by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -195,7 +199,7 @@ fun PeopleArea(
         listOfNotNull(Everyone.MEMBERS.takeIf { entry.member != null }) + entry.roles.map { it.first.id }
     fun editsAny(groups: Collection<String>) = groups.any { PeopleGroups.edits(membership, it) }
     // Joining two records of one person: only by someone who changes every group of both, and never two members.
-    fun canJoin(entry: EveryoneEntry) = !entry.contactOnly && groupsOf(entry).isNotEmpty() && groupsOf(entry).all { PeopleGroups.edits(membership, it) }
+    fun canJoin(entry: EveryoneEntry) = groupsOf(entry).isNotEmpty() && groupsOf(entry).all { PeopleGroups.edits(membership, it) }
     fun joinable(entry: EveryoneEntry) = everyone.orEmpty().filter { other ->
         other.id != entry.id && canJoin(other) && !(other.member != null && entry.member != null)
     }
@@ -224,12 +228,11 @@ fun PeopleArea(
     // A group's answers, for "Missing answers": read with a permission of that group this person has.
     val shownGroup = when {
         group == Everyone.MEMBERS -> if (canListMembers) group else Everyone.ALL
-        group == Everyone.CONTACTS -> if (canSeeFinance) group else Everyone.ALL
         group == Everyone.ALL || visible.any { it.id == group } -> group
         else -> Everyone.ALL
     }
     val groupReader = PeopleGroups.readers(shownGroup).firstOrNull { membership.can(it) }
-        .takeIf { shownGroup != Everyone.ALL && shownGroup != Everyone.CONTACTS }
+        .takeIf { shownGroup != Everyone.ALL }
     val requiredHere = PeopleAnswers.askedOf(form, listOf(shownGroup)).any { it.required }
     var groupAnswers by remember(shownGroup) { mutableStateOf<Map<String, Map<String, Any>>?>(null) }
     LaunchedEffect(shownGroup, groupReader, requiredHere, reload) {
@@ -263,12 +266,13 @@ fun PeopleArea(
     when (val shown = place) {
         Place.Everyone -> EveryoneScreen(
             everyone?.let { list -> if (onlyMissing && missingCounts != null) list.filter { (missingCounts[it.id] ?: 0) > 0 } else list },
-            problem, visible, canListMembers, shownGroup, onGroup = { group = it; onlyMissing = false }, canSeeFinance = canSeeFinance,
+            problem, visible, canListMembers, shownGroup, onGroup = { chosenGroup = it; onlyMissing = false },
             canSetUp = canSetUp, notice = notice, returnTo = returnTo,
             onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
             onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers }?.let { r -> { go(Place.PickMember(r.id)) } },
             onOpen = { go(Place.One(it.id)) },
             onOpenMembers = onOpenMembers.takeIf { canListMembers },
+            canAddMembers = membership.can(Permission.EditPeople.id),
             onSetUp = { go(Place.Setup) },
             onReload = { problem = null; reload++ },
             onBack = onBack,
@@ -399,7 +403,7 @@ fun PeopleArea(
                 RolePersonEditScreen(role!!, form, asked, existing, shown.member, busy, notice,
                     start = if (shown.member != null) startAnswers(emptyMap()) else emptyMap(),
                     otherNames = rolePeople?.get(shown.role).orEmpty().filter { it.id != shown.person }.map { it.name },
-                    elsewhere = if (existing != null) emptyList() else everyone.orEmpty().filter { e -> !e.contactOnly && e.roles.none { it.first.id == shown.role } }
+                    elsewhere = if (existing != null) emptyList() else everyone.orEmpty().filter { e -> e.roles.none { it.first.id == shown.role } }
                         .map { e -> SameCandidate(e.id, e.name, groupWords(e), e.member != null) },
                     onSave = { name, current, since, until, values, same, agreed ->
                         val joined = shown.member?.id ?: same?.id
@@ -428,7 +432,12 @@ fun PeopleArea(
 
         Place.Setup -> {
             BackHandler(enabled = !busy) { go(Place.Everyone, "setup") }
+            val openChoices = listOf(Everyone.ALL to stringResource(R.string.people_everyone)) +
+                listOf(Everyone.MEMBERS to stringResource(R.string.members_heading)) + roles.filter { it.on }.map { it.id to it.name }
             RolesSetupScreen(roles, busy, notice, returnTo,
+                opensOn = opensOn.orEmpty(),
+                groups = openChoices,
+                onOpensOn = { g -> run(R.string.access_saved, { source.saveOpensOn(orgId, g, openChoices.firstOrNull { it.first == g }?.second.orEmpty(), actor) }) {} },
                 onAdd = { name ->
                     val added = PeopleRole(PeopleRole.newId(), name.trim())
                     run(R.string.roles_added, { source.saveRoles(orgId, roles, roles + added, actor) }) { returnTo = added.id; place = Place.RoleSetup(added.id) }
@@ -553,15 +562,15 @@ internal fun EveryoneScreen(
     canListMembers: Boolean,
     group: String,
     onGroup: (String) -> Unit,
-    canSeeFinance: Boolean = false,
     canSetUp: Boolean,
     notice: Notice?,
     returnTo: String?,
     onAdd: (() -> Unit)?,
     onAddMember: (() -> Unit)?,
     onOpen: (EveryoneEntry) -> Unit,
-    /** The members' own list and tools, for those who see members; null: not offered. */
-    onOpenMembers: (() -> Unit)? = null,
+    /** The members' own tools (adding, the list's filters, import and export, set up), for those who see members; null: not offered. */
+    onOpenMembers: ((String) -> Unit)? = null,
+    canAddMembers: Boolean = false,
     onSetUp: () -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit,
@@ -595,15 +604,20 @@ internal fun EveryoneScreen(
                     add(Everyone.ALL to stringResource(R.string.people_all_count, all.count { it.currentIn(Everyone.ALL) }))
                     if (canListMembers) add(Everyone.MEMBERS to stringResource(R.string.people_members_count, all.count { it.currentIn(Everyone.MEMBERS) }))
                     roles.forEach { r -> add(r.id to stringResource(R.string.people_role_count, r.name, all.count { it.currentIn(r.id) })) }
-                    if (canSeeFinance) add(Everyone.CONTACTS to stringResource(R.string.people_contacts_count, all.count { it.inGroup(Everyone.CONTACTS) }))
                 }
                 if (options.size > 1) add(ClassicRow.Choice("group", stringResource(R.string.people_show), options, group, onGroup))
                 // Who still has required answers missing in this group, to complete their details.
                 if (missing != null) add(ClassicRow.Toggle("missing", stringResource(R.string.people_only_missing),
                     pluralStringResource(R.plurals.people_missing_count, missing, missing), onlyMissing, onChange = onOnlyMissing))
-                // Members keep their own tools (adding, filters, import, export, set up), one step away.
-                if (onOpenMembers != null && (group == Everyone.ALL || group == Everyone.MEMBERS))
-                    add(ClassicRow.Action("members-list", stringResource(R.string.people_members_list), onClick = onOpenMembers))
+                // Members shown: their own tools, each one step away (nothing else lists them a second time).
+                if (onOpenMembers != null && group == Everyone.MEMBERS) {
+                    if (canAddMembers) add(ClassicRow.Action("members-${mv.mns.ngo.ui.members.START_ADD}", stringResource(R.string.people_add_member)) {
+                        onOpenMembers(mv.mns.ngo.ui.members.START_ADD) })
+                    add(ClassicRow.Action("members-${mv.mns.ngo.ui.members.START_TOOLS}", stringResource(R.string.people_members_tools)) {
+                        onOpenMembers(mv.mns.ngo.ui.members.START_TOOLS) })
+                    if (canSetUp) add(ClassicRow.Action("members-${mv.mns.ngo.ui.members.START_SETUP}", stringResource(R.string.people_members_setup)) {
+                        onOpenMembers(mv.mns.ngo.ui.members.START_SETUP) })
+                }
                 if (onAdd != null && role != null) add(ClassicRow.Action("add", stringResource(R.string.roles_add_person_to, role.name), onClick = onAdd))
                 if (onAddMember != null && role != null) add(ClassicRow.Action("add-member", stringResource(R.string.roles_add_member, role.name), onClick = onAddMember))
                 when {
@@ -988,7 +1002,11 @@ internal fun RolesSetupScreen(
     onAdd: (String) -> Unit,
     onOpen: (PeopleRole) -> Unit,
     onQuestions: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** The group People opens on ("" everyone), the groups to choose from, and choosing. */
+    opensOn: String = "",
+    groups: kotlin.collections.List<Pair<String, String>> = emptyList(),
+    onOpensOn: (String) -> Unit = {}
 ) {
     var newName by rememberSaveable { mutableStateOf("") }
     var nameError by remember { mutableStateOf<Int?>(null) }
@@ -1000,6 +1018,7 @@ internal fun RolesSetupScreen(
         }
         add(ClassicRow.Line("intro", stringResource(R.string.roles_setup_intro)))
         add(ClassicRow.Action("questions", stringResource(R.string.people_questions_heading), ClassicRow.FILLED, enabled = !busy, onClick = onQuestions))
+        if (groups.size > 1) add(ClassicRow.Choice("opens-on", stringResource(R.string.people_opens_on), groups, opensOn, onOpensOn))
         if (roles.isNotEmpty()) add(ClassicRow.Heading("h-roles", stringResource(R.string.roles_list_heading)))
         roles.forEach { add(ClassicRow.Item(it.id, it.name, stringResource(if (it.on) R.string.roles_in_use else R.string.roles_off), openLabel) { onOpen(it) }) }
         add(ClassicRow.Action("back", stringResource(R.string.roles_back), enabled = !busy, onClick = onBack))
@@ -1077,8 +1096,7 @@ private fun personMoney(orgId: String, entry: EveryoneEntry, canSee: Boolean): P
     var entries by remember(entry.id) { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.FinanceEntry>?>(null) }
     var settings by remember { mutableStateOf<mv.mns.ngo.data.FinanceSettings?>(null) }
     LaunchedEffect(entry.id) {
-        if (entry.contactOnly) finance.watchForContact(orgId, entry.contacts.first().id).collect { entries = it.getOrNull() }
-        else kotlinx.coroutines.flow.combine(entry.ids.map { finance.watchForPerson(orgId, it) }) { all ->
+        kotlinx.coroutines.flow.combine(entry.ids.map { finance.watchForPerson(orgId, it) }) { all ->
             runCatching { mv.mns.ngo.data.FinanceMath.sorted(all.flatMap { it.getOrThrow() }.distinctBy { it.id }) }
         }.collect { entries = it.getOrNull() }
     }
@@ -1091,7 +1109,7 @@ private fun personMoney(orgId: String, entry: EveryoneEntry, canSee: Boolean): P
 /** The activities [entry] took part in, live, for those who see activities: as a member, or as a guest chosen from People. */
 @Composable
 private fun personActivities(orgId: String, entry: EveryoneEntry, canSee: Boolean): PersonActivities? {
-    if (!canSee || entry.contactOnly) return null
+    if (!canSee) return null
     val source = remember { mv.mns.ngo.data.ActivitiesSource() }
     var list by remember(entry.id) { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.Activity>?>(null) }
     var settings by remember { mutableStateOf(mv.mns.ngo.data.ActivitySettings()) }
@@ -1107,7 +1125,7 @@ private fun personActivities(orgId: String, entry: EveryoneEntry, canSee: Boolea
 /** The classes [entry] teaches or learns in, read once when their page opens, for those who see classes. */
 @Composable
 private fun personClasses(orgId: String, entry: EveryoneEntry, canSee: Boolean): kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>? {
-    if (!canSee || entry.contactOnly) return null
+    if (!canSee) return null
     var found by remember(entry.id) { mutableStateOf<kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>?>(null) }
     LaunchedEffect(entry.id) {
         // A member is in classes by their member key; someone in People by their person key.
@@ -1127,7 +1145,7 @@ internal fun groupWords(entry: EveryoneEntry): String = (listOfNotNull(entry.mem
         p.until.isNotEmpty() -> stringResource(R.string.people_role_until, r.name, Dates.shown(p.until))
         else -> stringResource(R.string.people_role_stopped, r.name)
     }
-} + listOfNotNull(stringResource(R.string.people_contact).takeIf { entry.contacts.isNotEmpty() })).joinToString("; ")
+}).joinToString("; ")
 
 /** Someone already in the register, offered when someone new has their name: their id, name, what they belong to, and whether a member. */
 data class SameCandidate(val id: String, val name: String, val belongs: String, val member: Boolean) {

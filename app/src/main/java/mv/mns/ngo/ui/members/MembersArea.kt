@@ -84,6 +84,8 @@ fun MembersArea(
     /** Opened from People with access: the member's app access is said, but not opened again from here. */
     fromAccess: Boolean = false,
     access: AccessSource = AccessSource(),
+    /** Opened from People at one of the members' tools ([START_ADD], [START_SETUP] or the list's tools): back from it returns there. */
+    startWith: String? = null,
     holdersSource: OfficeHoldersSource = OfficeHoldersSource()
 ) {
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
@@ -109,6 +111,8 @@ fun MembersArea(
         mutableStateOf<Place>(when {
             startAt != null -> Place.Details(startAt)
             startAtRequests && membership.can(Permission.EditPeople.id) -> Place.Requests
+            startWith == START_ADD && membership.can(Permission.EditPeople.id) -> Place.Edit(null)
+            startWith == START_SETUP && membership.can(Permission.SetUpMembers.id) -> Place.SetUp
             else -> Place.List
         })
     }
@@ -242,7 +246,8 @@ fun MembersArea(
         }
     }
 
-    fun go(to: Place) { notice = null; place = to }
+    // Opened from People at one tool (adding, setting up): its way back is People, never a second list.
+    fun go(to: Place) { notice = null; if (to == Place.List && (startWith == START_ADD || startWith == START_SETUP)) onBack() else place = to }
 
     when (shown) {
         Place.List -> {
@@ -594,3 +599,8 @@ private fun shareExport(context: android.content.Context, bytes: ByteArray, file
     context.startActivity(android.content.Intent.createChooser(send, null))
     null
 }.getOrElse { Notice(R.string.export_failed) }
+
+/** Where Members opens when People opens it at one of the members' tools (see MembersArea's startWith). */
+const val START_ADD = "add"
+const val START_SETUP = "setup"
+const val START_TOOLS = "tools"

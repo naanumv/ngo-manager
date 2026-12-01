@@ -93,6 +93,19 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
 
     fun watchRoles(orgId: String): Flow<Result<List<PeopleRole>>> = rolesDoc(orgId).watch { readRoles(it) }
 
+    /** The group People opens on, as the organisation chose (settings/peopleView); "" for everyone. */
+    fun watchOpensOn(orgId: String): Flow<Result<String>> =
+        db.document("organizations/$orgId/settings/peopleView").watch { it.getString("opensOn").orEmpty() }
+
+    suspend fun saveOpensOn(orgId: String, group: String, groupName: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+        db.batch()
+            .set(db.document("organizations/$orgId/settings/peopleView"), mapOf("opensOn" to group,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            .set(history(orgId), historyEntry(actor, "member", "people.opensOn", groupName))
+            .commit().await()
+        ActionResult.Done
+    }
+
 
     fun watchPeople(orgId: String, roleId: String): Flow<Result<List<RolePerson>>> =
         people(orgId, roleId).watch { snapshot -> snapshot.documents.map { personOf(it) } }
@@ -226,9 +239,9 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
 
 /**
  * One person as People's Everyone list shows them (owner, 2026-12-01: one person, linked everywhere, seen in one
- * view): their member record when the reader may see members, each role they are in that the reader may see, and the
- * finance contacts that are them (for those who see finance). They are one person because the records share one id;
- * a finance contact linked to no one is its own entry ([Everyone.CONTACT_PREFIX] and its id) until it is linked.
+ * view; People shows people only): their member record when the reader may see members, and each group they are in
+ * that the reader may see. The finance contacts that are them ride along (for their money); a contact linked to no
+ * one (a shop) is not a person and stays in Finance. They are one person because the records share one id.
  */
 data class EveryoneEntry(
     val id: String,
@@ -241,28 +254,20 @@ data class EveryoneEntry(
     /** Every id this person was recorded under: their own and those joined into it. */
     val ids: List<String> get() = listOf(id) + joined
 
-    /** A member's name is kept in Members; otherwise the name in their first role, or as a contact. */
-    val name: String get() = member?.name ?: roles.firstOrNull()?.second?.name ?: contacts.firstOrNull()?.name.orEmpty()
+    /** A member's name is kept in Members; otherwise the name in their first group. */
+    val name: String get() = member?.name ?: roles.firstOrNull()?.second?.name.orEmpty()
 
-    /** A finance contact linked to no one in the register (a shop, a supplier, or someone not added to People yet). */
-    val contactOnly: Boolean get() = id.startsWith(Everyone.CONTACT_PREFIX)
-
-    /** In [group]: [Everyone.ALL] anywhere, [Everyone.MEMBERS] as a member, [Everyone.CONTACTS] as a finance contact, or a role's id. */
+    /** In [group]: [Everyone.ALL] anywhere, [Everyone.MEMBERS] as a member, or a group's id. */
     fun inGroup(group: String): Boolean = when (group) {
-        Everyone.ALL -> member != null || roles.isNotEmpty() || contacts.isNotEmpty()
+        Everyone.ALL -> member != null || roles.isNotEmpty()
         Everyone.MEMBERS -> member != null
-        Everyone.CONTACTS -> contacts.isNotEmpty()
         else -> roles.any { it.first.id == group }
     }
 
-    /**
-     * Still in [group]: a member who has not left, someone who has not stopped in a role. A finance contact has no
-     * end, so it always counts as now; for [Everyone.ALL], anyone still in any group.
-     */
+    /** Still in [group]: a member who has not left, someone who has not stopped; for [Everyone.ALL], still in any. */
     fun currentIn(group: String): Boolean = when (group) {
-        Everyone.ALL -> member?.current == true || roles.any { it.second.current } || contacts.isNotEmpty()
+        Everyone.ALL -> member?.current == true || roles.any { it.second.current }
         Everyone.MEMBERS -> member?.current == true
-        Everyone.CONTACTS -> contacts.isNotEmpty()
         else -> roles.any { it.first.id == group && it.second.current }
     }
 }
@@ -270,10 +275,8 @@ data class EveryoneEntry(
 object Everyone {
     const val ALL = ""
     const val MEMBERS = "@members"
-    const val CONTACTS = "@contacts"
-    const val CONTACT_PREFIX = "contact:"
 
-    /** Members, the people of [roles] and the finance [contacts], joined by the person's id, sorted by name. */
+    /** Members and the people of [roles], joined by the person's id, sorted by name, with the finance [contacts] that are them. */
     fun merge(members: List<Person>, rolePeople: Map<String, List<RolePerson>>, roles: List<PeopleRole>,
               contacts: List<Contact> = emptyList(), joined: Map<String, String> = emptyMap()): List<EveryoneEntry> {
         val byRole = roles.flatMap { role -> rolePeople[role.id].orEmpty().map { it.id to (role to it) } }.groupBy({ it.first }, { it.second })
@@ -282,12 +285,30 @@ object Everyone {
         fun kept(id: String): String { var at = id; repeat(10) { at = joined[at] ?: return at }; return at }
         val linked = contacts.filter { it.linkedTo.isNotEmpty() }.groupBy { kept(it.linkedTo) }
         val joinedInto = joined.keys.groupBy { kept(it) }
-        val ids = (members.map { it.id } + byRole.keys + linked.keys).distinct()
-        return (ids.map { id -> EveryoneEntry(id, memberIds[id], byRole[id].orEmpty(), linked[id].orEmpty(), joinedInto[id].orEmpty()) } +
-            contacts.filter { it.linkedTo.isEmpty() }.map { EveryoneEntry(CONTACT_PREFIX + it.id, null, emptyList(), listOf(it)) })
+        val ids = (members.map { it.id } + byRole.keys).distinct()
+        return ids.map { id -> EveryoneEntry(id, memberIds[id], byRole[id].orEmpty(), linked[id].orEmpty(), joinedInto[id].orEmpty()) }
             .sortedBy { it.name.lowercase() }
     }
 
     fun matching(list: List<EveryoneEntry>, query: String): List<EveryoneEntry> =
         query.trim().let { q -> if (q.isEmpty()) list else list.filter { it.name.contains(q, ignoreCase = true) } }
+}
+
+/**
+ * A first guess at whether a contact's name is a shop, company or other body rather than a person, so "Which of your
+ * contacts are people?" starts with sensible ticks (the person always decides). Whole words only, in any case.
+ */
+object ContactKinds {
+    private val BODY_WORDS = setOf(
+        "pvt", "ltd", "limited", "llc", "llp", "inc", "co", "company", "corporation", "corp", "enterprise", "enterprises",
+        "investment", "investments", "trading", "group", "holdings", "bank", "cafe", "café", "restaurant", "bar", "hotel", "inn",
+        "lodge", "resort", "travel", "travels", "tours", "airline", "airlines", "airways", "school", "college", "university",
+        "council", "ministry", "secretariat", "department", "authority", "office", "association", "society", "club",
+        "foundation", "organisation", "organization", "ngo", "trust", "committee", "shop", "store", "mart", "market",
+        "grocer", "grocery", "plaza", "mall", "pharmacy", "clinic", "hospital", "print", "printing", "media", "catering",
+        "services", "solutions", "garden", "centre", "center", "anonymous", "donor", "unknown", "sports", "recreation", "ports"
+    )
+
+    fun looksLikeBody(name: String): Boolean =
+        name.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).any { it in BODY_WORDS }
 }

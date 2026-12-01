@@ -860,12 +860,6 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 }
             }
 
-    /** The money paid to or received from one contact not linked to anyone in the register, live; approved only, newest first. */
-    fun watchForContact(orgId: String, contactId: String): Flow<Result<List<FinanceEntry>>> =
-        entries(orgId).whereEqualTo("contact", contactId).whereEqualTo("status", FinanceEntry.APPROVED).watch { s ->
-            FinanceMath.sorted(s.documents.map { read(it.id, it.data.orEmpty()) })
-        }
-
     fun watchContacts(orgId: String): Flow<Result<List<Contact>>> = contacts(orgId).watch { s ->
         s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),
             it.getString("member").orEmpty(), it.getString("importId").orEmpty(), it.getBoolean("wellWisher") == true,
@@ -1017,14 +1011,34 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * kept in People at once, in "Paid or paying" ([BuiltInGroups.PAYEES]), and linked (owner, 2026-12-01: one network,
      * the recorder's own permission); a shop or organisation stays just a contact.
      */
-    private fun addContact(batch: com.google.firebase.firestore.WriteBatch, orgId: String, c: Contact, actor: Actor) {
+    private fun addContact(batch: com.google.firebase.firestore.WriteBatch, orgId: String, c: Contact, actor: Actor, importId: String = "") {
         val person = if (c.person == Contact.NEW_PERSON) db.collection("organizations/$orgId/people").document().id.also { id ->
             batch.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.PAYEES}/people/$id"), mapOf(
                 "name" to c.name.trim(), "status" to "current", "member" to false, "since" to Conditions.today(), "until" to "",
                 "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
         } else c.person
         batch.set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member, "person" to person,
-            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()) + (if (importId.isNotEmpty()) mapOf("importId" to importId) else emptyMap()))
+    }
+
+    /**
+     * Contacts who are people, kept in People at last (owner, 2026-12-01: "which of your contacts are people?"): each
+     * of [chosen] is kept in Paid or paying ([BuiltInGroups.PAYEES]) and linked, so their money shows on their page.
+     */
+    suspend fun keepContactsAsPeople(orgId: String, chosen: List<Contact>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        chosen.filter { it.linkedTo.isEmpty() }.chunked(200).forEach { chunk ->
+            db.batch().apply {
+                chunk.forEach { c ->
+                    val id = db.collection("organizations/$orgId/people").document().id
+                    set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.PAYEES}/people/$id"), mapOf(
+                        "name" to c.name.trim(), "status" to "current", "member" to false, "since" to "", "until" to "",
+                        "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                    update(contacts(orgId).document(c.id), mapOf("person" to id, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                }
+            }.commit().await()
+        }
+        history(orgId).set(historyEntry(actor, "member", "contacts.kept", chosen.size.toString())).await()
+        ActionResult.Done
     }
 
     private fun receipts(orgId: String) = db.collection("organizations/$orgId/receipts")
@@ -1121,12 +1135,15 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * named person or shop becoming a contact unless one with that name exists; one history entry.
      */
     suspend fun importEntries(orgId: String, rows: List<FinanceImport.Row>, known: List<Contact>, actor: Actor,
+                              /** A new contact the file says is a person is kept in People, in Paid or paying ([BuiltInGroups.PAYEES]). */
+                              keepPeople: Boolean = false,
                               /** Told, once saved, each row's Entry (from the file) -> its new entry's id, so an audit pack's files follow. */
                               saved: (Map<String, String>) -> Unit = {}): ActionResult = attempt(orgId, actor) {
         // Rows come linked when their name is one contact's (FinanceImport.check). A name some
         // contacts share stays as written, linked to nobody (never guessed); a new name becomes one
         // new contact, shared by all its rows.
         val knownNames = known.map { it.name.trim().lowercase() }.toSet()
+        fun personMark(row: FinanceImport.Row) = if (keepPeople && row.person) Contact.NEW_PERSON else ""
         val ids = mutableMapOf<String, String>()
         // Every entry of this import carries its number, so the import can be undone as a whole.
         val importId = FinanceImports.newId()
@@ -1141,15 +1158,16 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     newContactId(orgId).also { newContacts += Contact(it, name, member = row.member) } })
                 // Answered "someone new" on the page: one new contact for that name, shared by its rows.
                 row.newContact -> entry.copy(contact = ids.getOrPut("new:" + name.lowercase()) {
-                    newContactId(orgId).also { newContacts += Contact(it, name) } })
+                    newContactId(orgId).also { newContacts += Contact(it, name, person = personMark(row)) } })
                 name.isEmpty() || entry.contact.isNotEmpty() || name.lowercase() in knownNames -> entry
-                else -> entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name) } })
+                else -> entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name, person = personMark(row)) } })
             }
         }
         val writes: List<(com.google.firebase.firestore.WriteBatch) -> Unit> =
             newContacts.map { c -> { b: com.google.firebase.firestore.WriteBatch ->
                 // Each new contact keeps its import's number: undoing the import removes it too, when nothing else names it.
-                b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "member" to c.member, "importId" to importId, "updatedBy" to actor.uid,
+                if (c.person == Contact.NEW_PERSON) addContact(b, orgId, c, actor, importId)
+                else b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "member" to c.member, "importId" to importId, "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp())); Unit } } +
             entries.mapIndexed { i, e ->
                 val ref = entries(orgId).document()

@@ -4,6 +4,22 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-01.
 
+## BUILT AFTER BUILD 187 (2026-12-01: groups everywhere, one list of people who are paid or pay)
+Owner's asks after build 187, all built: "Groups" is the word everywhere (no "roles" in the app). Finance contacts are
+no longer a group in People: a contact who is a person is kept in "Paid or paying" (built-in group "payees") and
+linked (Contact.person); shops, companies and other bodies stay only in Finance contacts. Whoever sets up people
+chooses which group People opens on (People > Set up groups; settings/peopleView.opensOn, rules: people.setup). The
+Members view inside People carries the member tools (add, import and other tools, set up), opening Members at that
+place (MembersArea startWith); there is no second members list button. One-time pages to sort what came in before:
+ - Finance > Contacts > "Which contacts are people?": every unlinked contact, ticked unless the name looks like a
+   shop or company (ContactKinds.looksLikeBody); a name a member has is listed apart, to link in Contacts. Keeping
+   puts the ticked ones in Paid or paying, linked (FinanceSource.keepContactsAsPeople).
+ - Activities > "Bring in past guests": every guest name typed in activities, with its count, all ticked; keeping
+   makes one person in Guests per name and moves the name in each activity to that person (keepPastGuests).
+ - Imports: a money file can have a "Person" column (yes for a person): a new contact marked so is kept in Paid or
+   paying. Activity imports keep typed guests as people in Guests when the importer may record there.
+Undoing a finance import leaves people it created in Paid or paying; remove them in People if wanted.
+
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one
 place on Home; questions about people asked of the groups chosen; one answer per person; sensitive answers per group

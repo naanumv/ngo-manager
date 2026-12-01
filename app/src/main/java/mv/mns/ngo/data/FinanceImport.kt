@@ -21,7 +21,9 @@ object FinanceImport {
 
     /** A row ready to import; [member]: the member of the register it names (a contact linked to them is made). */
     /** [group]: the file's Entry cell; rows with the same one are one payment (see [joinParts]). */
-    data class Row(val line: Int, val entry: FinanceEntry, val member: String = "", val newContact: Boolean = false, val group: String = "")
+    data class Row(val line: Int, val entry: FinanceEntry, val member: String = "", val newContact: Boolean = false, val group: String = "",
+                   /** The file says the contact is a person, not a shop (column "Person"): a new contact is kept in People too. */
+                   val person: Boolean = false)
 
     /** How a shared name was answered on the page: one contact, one member, or someone new. */
     const val NEW_PERSON = "new"
@@ -102,7 +104,7 @@ object FinanceImport {
 
     /** What a column can be matched to on the page (the names it is read by). */
     val COLUMN_NAMES = listOf("Date", "Remark", "Contact", "Category", "Cash in", "Cash out", "Mode", "Budget", "Budget line", "Label", "Reference", "Other account",
-        "Made by", "Approved by", "Signed by", "Entry")
+        "Made by", "Approved by", "Signed by", "Entry", "Person")
 
     private val DATE = listOf("date", "day")
     private val IN = listOf("cash in", "in", "credit", "money in", "received", "income")
@@ -126,6 +128,9 @@ object FinanceImport {
     private val SIGNED_BY = listOf("signed by", "signatories", "cheque signed by")
     /** What a row belongs to across budgets and years ("T-shirt fundraising"), next to its budget. */
     private val LABEL = listOf("label", "tag", "campaign")
+    /** Whether the contact is a person rather than a shop or organisation (owner, 2026-12-01): yes or no. */
+    private val PERSON = listOf("person", "is a person", "a person")
+    private val YES = listOf("yes", "y", "true", "1", "person", "އާނ", "އާދެ")
     /** The organisation's other account in a transfer between its own accounts (its name or number). */
     private val OTHER_ACCOUNT = listOf("other account", "to account", "from account", "to or from account", "to/from account", "account to", "transfer account")
     /**
@@ -336,6 +341,7 @@ object FinanceImport {
         val lineAt = column(BUDGET_LINE)
         val entryAt = column(ENTRY)
         val labelAt = column(LABEL)
+        val personAt = column(PERSON)
         val madeByAt = column(MADE_BY)
         val approvedByAt = column(APPROVED_BY)
         val signedByAt = column(SIGNED_BY)
@@ -558,7 +564,7 @@ object FinanceImport {
             when {
                 startOf.isNotEmpty() && day < startOf -> beforeStart += line
                 same(entry) in inBooks -> duplicates += line
-                else -> ready += Row(line, withAnswers, member, newContact, cell(entryAt))
+                else -> ready += Row(line, withAnswers, member, newContact, cell(entryAt), person = cell(personAt).trim().lowercase() in YES)
             }
         }
         // A part of a payment whose other part still needs fixing (or waits for its budget) waits with it, so a

@@ -4133,31 +4133,31 @@
     <!-- People in the organisation's own roles (2026-12-01). -->
     <string name="people_heading">މީހުން</string>
     <string name="people_entry_detail">މެމްބަރުން، ވޮލަންޓިއަރުން، އަދި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ހުރިހާ މީހުން</string>
-    <string name="roles_none_setup">އަދި ދައުރެއް ނެތް. ފުރަތަމަ ދައުރު \"ދައުރުތައް ސެޓަޕްކުރުން\"ގައި އިތުރުކުރައްވާ.</string>
-    <string name="roles_setup_heading">ދައުރުތައް ސެޓަޕްކުރުން</string>
-    <string name="roles_setup_intro">ދައުރަކީ މެމްބަރުންނަށް ފިޔަވައި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ބާވަތެއްގެ މީހުން، އެމީހުންނަށް ޚާއްޞަ ސުވާލުތަކާއެކު. މެމްބަރަކަށްވެސް ދައުރެއްގައި ހުރެވިދާނެ. ދައުރުތައް ފޮހެލެވެނީ ނޫން، ހުއްޓާލެވެނީ، އެހެންވެ ރެކޯޑުކުރި އެއްވެސް އެއްޗެއް ގެއްލިގެން ނުދާނެ.</string>
-    <string name="roles_list_heading">ދައުރުތައް</string>
+    <string name="roles_none_setup">އަދި ގްރޫޕެއް ނެތް. ފުރަތަމަ ގްރޫޕު \"ގްރޫޕުތައް ސެޓަޕްކުރުން\"ގައި އިތުރުކުރައްވާ.</string>
+    <string name="roles_setup_heading">ގްރޫޕުތައް ސެޓަޕްކުރުން</string>
+    <string name="roles_setup_intro">ގްރޫޕަކީ މެމްބަރުންނަށް ފިޔަވައި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ބާވަތެއްގެ މީހުން، މިސާލަކަށް ވޮލަންޓިއަރުން ނުވަތަ ޚިދުމަތް ދޭ މީހުން، ކޮންމެ ގްރޫޕަކާ އޭގެ ސުވާލުތަކާއެކު. މެމްބަރަކަށްވެސް ގްރޫޕެއްގައި ހުރެވިދާނެ. ގްރޫޕުތައް ފޮހެލެވެނީ ނޫން، ހުއްޓާލެވެނީ، އެހެންވެ ރެކޯޑުކުރި އެއްވެސް އެއްޗެއް ގެއްލިގެން ނުދާނެ.</string>
+    <string name="roles_list_heading">ގްރޫޕުތައް</string>
     <string name="roles_in_use">ބޭނުންކުރަމުން</string>
     <string name="roles_off">ހުއްޓާލާފައި</string>
-    <string name="roles_new_name">އައު ދައުރު</string>
+    <string name="roles_new_name">އައު ގްރޫޕު</string>
     <string name="roles_new_name_help">މިސާލަކަށް: ވޮލަންޓިއަރުން، އެހީތެރިކަން ދޭ މީހުން، ހިލޭ އެހީ ދޭ މީހުން، ބައިވެރި ފަރާތްތައް</string>
-    <string name="roles_add">ދައުރު އިތުރުކުރުން</string>
-    <string name="roles_added">ދައުރު އިތުރުކުރެވިއްޖެ. މިހާރު އޭގެ ސުވާލުތައް އިތުރުކުރައްވާ.</string>
-    <string name="roles_name_missing">ދައުރުގެ ނަން ލިޔުއްވާ.</string>
-    <string name="roles_name_taken">މި ނަމުގައި ދައުރެއް ކުރިންވެސް އެބަހުރި.</string>
+    <string name="roles_add">ގްރޫޕު އިތުރުކުރުން</string>
+    <string name="roles_added">ގްރޫޕު އިތުރުކުރެވިއްޖެ. މިހާރު އޭގެ ސުވާލުތައް ހޮވައިދެއްވާ.</string>
+    <string name="roles_name_missing">ގްރޫޕުގެ ނަން ލިޔުއްވާ.</string>
+    <string name="roles_name_taken">މި ނަމުގައި ގްރޫޕެއް ކުރިންވެސް އެބަހުރި.</string>
     <string name="roles_setup_one">%1$s ސެޓަޕްކުރުން</string>
-    <string name="roles_name">ދައުރުގެ ނަން</string>
+    <string name="roles_name">ގްރޫޕުގެ ނަން</string>
     <string name="roles_rename">އައު ނަން ސޭވްކުރުން</string>
     <string name="roles_on_title">ބޭނުންކުރަމުން</string>
-    <string name="roles_on_description">ހުއްޓާލާފައިވާއިރު ދައުރު ފެންނާނެ ނޫން، އަދި އެއަށް އެއްވެސް މީހަކު އިތުރެއް ނުކުރެވޭނެ. އޭގައި ތިބި ހުރިހާ މީހުން ބެހެއްޓޭނެ.</string>
-    <string name="roles_turned_on">ދައުރު ބޭނުންކުރަމުން.</string>
-    <string name="roles_turned_off">ދައުރު ހުއްޓާލެވިއްޖެ. އޭގައި ތިބި ހުރިހާ މީހުން ބެހެއްޓޭނެ.</string>
+    <string name="roles_on_description">ހުއްޓާލާފައިވާއިރު ގްރޫޕު ފެންނާނެ ނޫން، އަދި އެއަށް އެއްވެސް މީހަކު އިތުރެއް ނުކުރެވޭނެ. އޭގައި ތިބި ހުރިހާ މީހުން ބެހެއްޓޭނެ.</string>
+    <string name="roles_turned_on">ގްރޫޕު ބޭނުންކުރަމުން.</string>
+    <string name="roles_turned_off">ގްރޫޕު ހުއްޓާލެވިއްޖެ. އޭގައި ތިބި ހުރިހާ މީހުން ބެހެއްޓޭނެ.</string>
     <string name="roles_who_heading">ފެންނާނީ ކާކަށް</string>
-    <string name="roles_who_intro">އޯނަރުންނަށް ހުރިހާ މީހުން ފެންނާނެ. އެހެން މީހުންނަށް %1$s ބެލުމަށް ނުވަތަ އިތުރުކޮށް ބަދަލުކުރުމަށް، \"އެކްސެސް ލިބިފައިވާ މީހުން\"ގައި، މަޤާމެއްގައި ނުވަތަ ގްރޫޕެއްގައި \"%1$s ބެލުން\" ނުވަތަ \"%1$s އިތުރުކުރުމާއި ބަދަލުކުރުން\" ދެއްވާ. މެމްބަރުން ފެނުމުން މިމީހުން ނުފެންނާނެ، އަދި މިމީހުން ފެނުމުން މެމްބަރުން ނުފެންނާނެ.</string>
+    <string name="roles_who_intro">އޯނަރުންނަށް ހުރިހާ މީހުން ފެންނާނެ. އެހެން މީހުންނަށް %1$s ބެލުމަށް، އިތުރުކޮށް ބަދަލުކުރުމަށް، ނުވަތަ ހަސާސް މަޢުލޫމާތު ބެލުމަށް، \"އެކްސެސް ލިބިފައިވާ މީހުން\"ގައި، މަޤާމެއްގައި، ނުވަތަ ކޮމިޓީއެއް ނުވަތަ ޓީމެއްގައި \"%1$s ބެލުން\"، \"%1$s އިތުރުކުރުމާއި ބަދަލުކުރުން\" ނުވަތަ \"%1$s ގެ ހަސާސް މަޢުލޫމާތު ބެލުން\" ދެއްވާ. މެމްބަރުން ފެނުމުން މިމީހުން ނުފެންނާނެ، އަދި މިމީހުން ފެނުމުން މެމްބަރުން ނުފެންނާނެ.</string>
     <string name="roles_questions_heading">ސުވާލުތައް</string>
-    <string name="roles_questions_none">އަދި ސުވާލެއް ނެތް: ސުވާލުކުރެވޭނީ ނަން އެކަނި. މި ދައުރަށް ބޭނުންވާ ސުވާލުތައް އިތުރުކުރައްވާ، މިސާލަކަށް ފޯނު ނަންބަރު.</string>
+    <string name="roles_questions_none">އަދި ސުވާލެއް ނެތް: ސުވާލުކުރެވޭނީ ނަން އެކަނި. މި ގްރޫޕަށް ބޭނުންވާ ސުވާލުތައް ހޮވައިދެއްވާ، މިސާލަކަށް ފޯނު ނަންބަރު.</string>
     <string name="roles_back">މީހުންނަށް އެނބުރި</string>
-    <string name="roles_back_to_setup">ދައުރުތައް ސެޓަޕްކުރުމަށް އެނބުރި</string>
+    <string name="roles_back_to_setup">ގްރޫޕުތައް ސެޓަޕްކުރުމަށް އެނބުރި</string>
     <string name="roles_back_to">%1$s އަށް އެނބުރި</string>
     <string name="roles_add_person_to">%1$s އަށް މީހަކު އިތުރުކުރުން</string>
     <string name="roles_add_member">%1$s އަށް މެމްބަރަކު އިތުރުކުރުން</string>
@@ -4192,7 +4192,7 @@
     <string name="history_person_ended">%1$s ފާހަގަކުރި، %2$s މިހާރު %3$s ގައި ނޫން.</string>
     <string name="history_person_again">%1$s ފާހަގަކުރި، %2$s އަލުން %3$s ގައި.</string>
     <string name="history_person_deleted">%1$s، %2$s، %3$s އިން ފޮހެލި (ގޯހުން އިތުރުކުރެވުނީ).</string>
-    <string name="history_roles_changed">%1$s، މީހުންގެ ދައުރުތައް ބަދަލުކުރި: %2$s.</string>
+    <string name="history_roles_changed">%1$s، މީހުންގެ ގްރޫޕުތައް ބަދަލުކުރި: %2$s.</string>
     <string name="history_role_form_changed">%1$s، %2$s ގެ ސުވާލުތައް ބަދަލުކުރި.</string>
     <string name="history_role_form_changed_what">%1$s، %2$s ގެ ސުވާލުތައް ބަދަލުކުރި: %3$s.</string>
     <string name="history_detail_role_added">%1$s އިތުރުކުރި</string>
@@ -4212,8 +4212,6 @@
     <string name="people_member_since">%1$s އިން ފެށިގެން މެމްބަރެއް</string>
     <string name="people_member_left">ކުރީގެ މެމްބަރެއް، %1$s ގައި ދޫކޮށްލި</string>
     <string name="people_open_members">މެމްބަރުންގެ ބައިގައި ހުޅުވުން</string>
-    <string name="people_contacts_count">ފައިސާގެ ކޮންޓެކްޓުތައް، %1$d</string>
-    <string name="people_contact">ފައިސާގެ ކޮންޓެކްޓެއް</string>
     <string name="people_contact_line">ފައިސާގެ ކޮންޓެކްޓެއް: %1$s</string>
     <string name="finance_contact_in_people">މީހުންގެ ބައިގައި</string>
     <string name="finance_contact_person_is">މިއީ މީހުންގެ ބައިގައިވާ %1$s (%2$s). އެތާނގައިވާ ރެކޯޑު ބަދަލެއް ނުވާނެ.</string>
@@ -4229,7 +4227,6 @@
     <string name="people_same_question">%1$s އަކީ ކުރިންވެސް ރެކޯޑުތަކުގައިވާ މީހެއްތަ؟</string>
     <string name="people_same_yes">އާދެ، %1$s އާ އެއް މީހާ</string>
     <string name="people_same_no">ނޫން، އެހެން މީހެއް</string>
-    <string name="people_members_list">މެމްބަރުންގެ ލިސްޓު: އިތުރުކުރުން، ހޯދުން، ފިލްޓަރު، އިމްޕޯޓް އަދި އެހެނިހެން</string>
     <string name="perm_people_sensitive_title">މެމްބަރުންގެ ހަސާސް މަޢުލޫމާތު ބެލުން</string>
     <string name="perm_people_sensitive_description">ހަސާސްކަމަށް ފާހަގަކޮށްފައިވާ ސުވާލުތަކުގެ ޖަވާބު، މެމްބަރުންގެ. މެމްބަރުންގެ މަޢުލޫމާތު ބެލުންވެސް ހިމެނޭ.</string>
     <string name="perm_role_sensitive_title">%1$s ގެ ހަސާސް މަޢުލޫމާތު ބެލުން</string>
@@ -4301,4 +4298,40 @@
     <string name="finance_contact_is_person_help">މީހުންގެ ބައިގައިވެސް ބެހެއްޓޭނެ، އެހެންވެ އެމީހެއްގެ މަޢުލޫމާތާއި ދެއްކި ނުވަތަ ލިބުނު ހުރިހާ ފައިސާއެއް އެއް ޞަފްޙާއެއްގައި ފެންނާނެ.</string>
     <string name="group_guests">މެހެމާނުން</string>
     <string name="group_payees">ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން</string>
+    <string name="people_opens_on">މީހުންގެ ބައި ހުޅުވޭނީ</string>
+    <string name="people_everyone">ހުރިހާ މީހުން</string>
+    <string name="history_people_opens_on">%1$s، މީހުންގެ ބައި ހުޅުވޭނެ ގޮތް ހޮވި: %2$s.</string>
+    <string name="people_add_member">މެމްބަރެއް އިތުރުކުރުން</string>
+    <string name="people_members_tools">މެމްބަރުން ފިލްޓަރުކުރުން، އިމްޕޯޓް ނުވަތަ އެކްސްޕޯޓް</string>
+    <string name="people_members_setup">މެމްބަރުން ސެޓަޕްކުރުން</string>
+    <string name="activity_past_guests_heading">ކުރީގެ ހަރަކާތްތަކުގެ މެހުމާނުން ގެނައުން</string>
+    <string name="activity_past_guests_intro">މި މެހުމާނުންގެ ނަން ލިޔެވިފައިވަނީ ކުރީގެ ހަރަކާތްތަކުގައި. ޓިކް ޖަހާފައިވާ ކޮންމެ ނަމެއް، މީހުންގެ ބައިގައި މެހުމާނުންގެ ގޮތުގައި އެއް މީހަކަށް ވާނެ، އަދި އެމީހުންގެ ހަރަކާތްތަކުގައި އެމީހުން ފެންނާނެ. މީހެއްގެ ނަމެއް ނޫން ނަމެއް، ނުވަތަ އެއް މީހެއްގެ ނަން ދެ ގޮތަކަށް ލިޔެވިފައިވާނަމަ، ޓިކް ނަގާލައްވާ (އެއް ނަމެއް ބަހައްޓަވާ).</string>
+    <string name="activity_past_guests_done">މީހުންގެ ބައިގައި ބެހެއްޓީ. އެމީހުންގެ ހަރަކާތްތަކުގައި މިހާރު އެމީހުން ފެންނާނެ.</string>
+    <string name="finance_sort_heading">ކޮންތާކްޓުތަކުގެ ތެރެއިން މީހުންނަކީ ކާކު؟</string>
+    <string name="finance_sort_intro">ޓިކް ޖަހާފައިވާ ކޮންތާކްޓުތައް، މީހުންގެ ބައިގައި "ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން" ގެ ގޮތުގައި ބަހައްޓާނެ، އަދި އެމީހުންގެ ފައިސާއާ ގުޅިފައި ހުންނާނެ. ފިހާރަތަކާއި ކުންފުނިތަކާއި އެހެން ތަންތަން ހުންނާނީ ކޮންތާކްޓުތަކުގައި ހަމައެކަނި. ފިހާރައެއް ނުވަތަ ކުންފުންޏެއް ފަދަ ނަންތަކުގައި ޓިކް ނުޖަހާ ހުންނާނެ. ކޮންމެ ނަމެއް ބައްލަވާފައި، ގޯސްވާ ތަންތަން ބަދަލުކުރައްވާ.</string>
+    <string name="finance_sort_looks_body">ފިހާރައެއް ނުވަތަ ކުންފުންޏެއް ފަދަ</string>
+    <string name="finance_sort_maybe_members">މެމްބަރެއް ކަމަށް ވެދާނެ: ކޮންތާކްޓުތަކުގައި ބައްލަވާ</string>
+    <string name="finance_sort_kept">މީހުންގެ ބައިގައި، "ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން" ގައި ބެހެއްޓީ.</string>
+    <string name="history_guests_kept">%1$s، ކުރީގެ މެހުމާނުން %2$s މީހުން މީހުންގެ ބައިގައި ބެހެއްޓި.</string>
+    <string name="history_contacts_kept">%1$s، ކޮންތާކްޓް %2$s މީހުން މީހުންގެ ބައިގައި، "ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން" ގައި ބެހެއްޓި.</string>
+    <plurals name="activity_past_guests_offer">
+        <item quantity="one">ކުރީގެ މެހުމާނުން %d މީހުން ގެނައުން</item>
+        <item quantity="other">ކުރީގެ މެހުމާނުން %d މީހުން ގެނައުން</item>
+    </plurals>
+    <plurals name="activity_past_guests_keep">
+        <item quantity="one">ޓިކް ޖަހާފައިވާ %d މީހުން މީހުންގެ ބައިގައި ބެހެއްޓުން</item>
+        <item quantity="other">ޓިކް ޖަހާފައިވާ %d މީހުން މީހުންގެ ބައިގައި ބެހެއްޓުން</item>
+    </plurals>
+    <plurals name="activity_past_guests_count">
+        <item quantity="one">%d ހަރަކާތެއްގައި</item>
+        <item quantity="other">%d ހަރަކާތެއްގައި</item>
+    </plurals>
+    <plurals name="finance_contacts_sort">
+        <item quantity="one">ކޮންތާކްޓުތަކުގެ ތެރެއިން މީހުންނަކީ ކާކު؟ ބަލަންޖެހޭ %d</item>
+        <item quantity="other">ކޮންތާކްޓުތަކުގެ ތެރެއިން މީހުންނަކީ ކާކު؟ ބަލަންޖެހޭ %d</item>
+    </plurals>
+    <plurals name="finance_sort_keep">
+        <item quantity="one">ޓިކް ޖަހާފައިވާ %d މީހުން މީހުންގެ ބައިގައި ބެހެއްޓުން</item>
+        <item quantity="other">ޓިކް ޖަހާފައިވާ %d މީހުން މީހުންގެ ބައިގައި ބެހެއްޓުން</item>
+    </plurals>
 </resources>

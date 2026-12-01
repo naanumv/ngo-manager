@@ -204,7 +204,7 @@ fun SignedInArea(
     var memberFromPeople by remember { mutableStateOf<mv.mns.ngo.data.Person?>(null) }
     var backToPerson by remember { mutableStateOf<String?>(null) }
     // The members' list opened from People, and the row to return to there.
-    var membersFromPeople by remember { mutableStateOf(false) }
+    var membersFromPeople by remember { mutableStateOf<String?>(null) }
     var peopleFocus by remember { mutableStateOf<String?>(null) }
     val today = mv.mns.ngo.data.Conditions.today()
     val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
@@ -271,9 +271,10 @@ fun SignedInArea(
         MembersArea(people, current, actor, startAtRequests = atRequests, onBack = {
             if (atRequests) { atRequests = false; backFromTool = WAITING_REQUESTS; tool = null } else leaveTool()
         })
-    } else if (current != null && tool == TOOL_PEOPLE && membersFromPeople && canSeeMembers(current)) {
-        // The members' own list and tools (add, find, filters, import, export, set up), opened from People.
-        MembersArea(people, current, actor, onBack = { membersFromPeople = false; backToPerson = null; peopleFocus = "members-list" })
+    } else if (current != null && tool == TOOL_PEOPLE && membersFromPeople != null && canSeeMembers(current)) {
+        // One of the members' own tools (adding, the list's filters, import and export, set up), opened from People.
+        val mode = membersFromPeople
+        MembersArea(people, current, actor, startWith = mode, onBack = { membersFromPeople = null; backToPerson = null; peopleFocus = "members-$mode" })
     } else if (current != null && tool == TOOL_PEOPLE && memberFromPeople != null && canSeeMembers(current)) {
         // A member opened from their page in People: Back returns to that person there.
         MembersArea(people, current, actor, startAt = memberFromPeople, onBack = {
@@ -283,7 +284,7 @@ fun SignedInArea(
         key(backToPerson, peopleFocus) {
             mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = { backToPerson = null; peopleFocus = null; leaveTool() },
                 onOpenMember = { memberFromPeople = it }, startAt = backToPerson,
-                onOpenMembers = { membersFromPeople = true }, startFocus = peopleFocus)
+                onOpenMembers = { membersFromPeople = it }, startFocus = peopleFocus)
         }
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)

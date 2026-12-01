@@ -107,4 +107,22 @@ class QuestionWordsTest {
         assertEquals("Male", c.ready.single().entry.values["g"])
         assertTrue(c.unknownColumns.isEmpty())
     }
+
+    @Test
+    fun aPersonColumnMarksWhichNewContactsArePeople() {
+        val table = listOf(listOf("Date", "Category", "Cash out", "Contact", "Person"),
+            listOf("07/01/2025", "Taxi", "50", "Ali Ahmed", "Yes"),
+            listOf("08/01/2025", "Taxi", "60", "City Taxi Pvt Ltd", ""))
+        val c = FinanceImport.check(table, "main", Actor("u", "naanu@x.mv"), "Naanu", kindNames = mapOf("taxi" to "Taxi"))
+        assertTrue(c.problems.toString(), c.problems.isEmpty())
+        assertEquals(listOf(true, false), c.ready.map { it.person })
+        assertTrue(c.unknownColumns.isEmpty())
+    }
+
+    @Test
+    fun namesOfShopsAndCompaniesAreToldApartFromPeople() {
+        assertTrue(mv.mns.ngo.data.ContactKinds.looksLikeBody("City Taxi Pvt Ltd"))
+        assertTrue(mv.mns.ngo.data.ContactKinds.looksLikeBody("Seagull Cafe"))
+        assertFalse(mv.mns.ngo.data.ContactKinds.looksLikeBody("Ali Ahmed"))
+    }
 }

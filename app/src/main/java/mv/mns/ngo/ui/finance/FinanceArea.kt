@@ -105,6 +105,8 @@ private sealed interface Place {
     data class Request(val id: String) : Place
     data class RequestForm(val start: MoneyRequest) : Place
     data object Contacts : Place
+    /** "Which of your contacts are people?": each unlinked contact ticked as a person or not, then kept in People. */
+    data object SortContacts : Place
     /** "Your money entries": to correct, decided since last looked, waiting for approval. */
     data object Mine : Place
     data class OneContact(val id: String) : Place
@@ -735,8 +737,15 @@ fun FinanceArea(
             BackHandler { go(Place.Home) }
             ContactsPage(contacts, all, requests, returnTo, busy, notice, onOpen = { returnTo = it; go(Place.OneContact(it)) },
                 people = peopleById, sameNamed = sameNamed, others = othersRoles,
+                onSortPeople = if (keepsNewPeople) ({ go(Place.SortContacts) }) else null,
                 onRemoveUnused = { unused -> run(R.string.finance_contacts_removed, { source.removeContacts(orgId, unused, actor) }) { returnTo = null } },
                 onBack = { go(Place.Home) })
+        }
+        Place.SortContacts -> {
+            BackHandler(enabled = !busy) { go(Place.Contacts) }
+            SortContactsPage(contacts, sameNamed.keys, busy, notice,
+                onKeep = { chosen -> run(R.string.finance_sort_kept, { source.keepContactsAsPeople(orgId, chosen, actor) }) { returnTo = "sort-people"; place = Place.Contacts } },
+                onBack = { returnTo = "sort-people"; go(Place.Contacts) })
         }
         is Place.OneContact -> {
             val c = contacts.firstOrNull { it.id == shown.id }
@@ -796,7 +805,7 @@ fun FinanceArea(
                                 source.saveSettings(orgId, s.copy(accounts = s.accounts.map { if (it.id == a.id) a else it }), actor, a.name)
                             } ?: ActionResult.Done
                             var made = emptyMap<String, String>()
-                            val imported = if (started is ActionResult.Problem) started else source.importEntries(orgId, rows, contacts, actor) { made = it }
+                            val imported = if (started is ActionResult.Problem) started else source.importEntries(orgId, rows, contacts, actor, keepPeople = keepsNewPeople) { made = it }
                             // Then the lines it took over, covered from other lines as chosen on the page.
                             val result = if (imported is ActionResult.Problem) imported else moves.groupBy({ it.first }, { it.second }).entries.fold(imported) { done, (budgetId, moved) ->
                                 val b = budgets.firstOrNull { it.id == budgetId }

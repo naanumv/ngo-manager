@@ -38,6 +38,8 @@ private sealed interface Place {
     data object Report : Place
     data object Export : Place
     data object Partners : Place
+    /** "Bring in past guests": guest names typed before, kept in People in Guests and linked. */
+    data object PastGuests : Place
 }
 
 /**
@@ -131,7 +133,9 @@ fun ActivitiesArea(
                 onExport = if (canEdit || membership.can(Permission.ReportActivities.id)) ({ go(Place.Export) }) else null,
                 // Partner names written differently, for those who record activities: shown together, the person chooses.
                 partnerGroups = if (canEdit) mv.mns.ngo.data.PartnerNames.alike(all, settings.partnersApart).size else 0,
-                onPartners = { returnTo = "partners"; go(Place.Partners) }
+                onPartners = { returnTo = "partners"; go(Place.Partners) },
+                pastGuests = if (canEdit && keepIn.any { it.id == mv.mns.ngo.data.BuiltInGroups.GUESTS }) mv.mns.ngo.data.PastGuests.of(all).size else 0,
+                onPastGuests = { returnTo = "past-guests"; go(Place.PastGuests) }
             )
         }
         is Place.Details -> {
@@ -187,6 +191,13 @@ fun ActivitiesArea(
             BackHandler { go(Place.List) }
             ReportScreen(all, settings.allKinds, membership.name.orEmpty(), onBack = { go(Place.List) })
         }
+        Place.PastGuests -> {
+            val back = { go(Place.List) }
+            BackHandler(enabled = !busy, onBack = back)
+            PastGuestsPage(all, busy, notice,
+                onKeep = { names -> run(R.string.activity_past_guests_done, { source.keepPastGuests(orgId, names, all, actor) }) { place = Place.List } },
+                onBack = back)
+        }
         Place.Partners -> {
             val back = { go(Place.List) }
             BackHandler(enabled = !busy, onBack = back)
@@ -220,7 +231,7 @@ fun ActivitiesArea(
                     busy = true
                     importResult = null
                     scope.launch {
-                        importResult = source.importActivities(orgId, rows, settings, actor)
+                        importResult = source.importActivities(orgId, rows, settings, actor, keepGuests = keepIn.any { it.id == mv.mns.ngo.data.BuiltInGroups.GUESTS })
                         busy = false
                     }
                 },

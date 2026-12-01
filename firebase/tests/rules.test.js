@@ -1937,6 +1937,16 @@ describe("people in the organisation's own roles", () => {
     await give([]);
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/roles`)));
   });
+
+  it("which group People opens on is chosen by those who set up people, not by those who manage the organisation", async () => {
+    const view = { opensOn: "@members" };
+    await give(["org.manage"]);
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/settings/peopleView`), { ...view, ...stamp(member) }));
+    await give(["people.setup", "people.list"]);
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/settings/peopleView`), { ...view, ...stamp(member) }));
+    await give([]);
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/peopleView`)));
+  });
 });
 
 describe("a person's answers, kept once and seen through any of their groups", () => {
