@@ -2,15 +2,18 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-11-17.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-01.
 
-## LAST BUILD (2026-11-16, build 174: questions in every language, audit pack backup, activities filter, people reached, notice responses, sturdier notifications)
-Built on next-build, checked, then published to main. What it does is under "BUILT 2026-11-08 (build 130" in Next
-steps (the builds before: 129, 128, 127, 126, 125).
-Later, still to agree (not built): account opening asking
-where held money came from, "Check against the bank", cash per person shown as one Cash line, import rows of one
-payment as one entry with parts, group tools (tasks, checklists, budget link), a question whose choices are the
-people holding a permission, "Start a report for another year".
+## LAST BUILD (2026-12-01, build 181, commit e3993fc: classes second part, independent review fixes, a neater look)
+Built on next-build, every check passed (478 app tests, compile, all database rules tests), published to main; the APK
+built and the rules installed. Includes: classes v2 (committee link, monitors, teacher attendance, lesson notes,
+conditions on any part, one student per page, usual plan, private roster); the review fixes (focus back on buttons,
+no speaking over typing, removing a notice says what goes, response files limited by the rules, responses close at
+the end of their last day, delete my account, signing out clears the phone, edits that meet a change, Android's own
+dialogs, grouped cards and tool pictures); any currency; "place" not "island"; class results file names in the
+person's language; "Ideas for 2027's plan". GitHub minutes: November's allowance ran out on 17 Nov (builds blocked
+until the 1 Dec reset); workflows now cancel older runs and test once. Next: the people register (agreed design
+below, "ONE PEOPLE REGISTER"), then requests and stock, then the rest of classes and the event report.
 
 ## What it is
 A native Android app (Kotlin, Jetpack Compose) that runs a whole NGO in one place: people,
