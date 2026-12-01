@@ -257,6 +257,41 @@ service cloud.firestore {
         }
       }
 
+      // -- A person's answers to questions asked of more than one group (owner, 2026-12-01: one answer per person),
+      //    kept once per person. [readers]: the permissions that let one see this person in any of their groups
+      //    (members: people.view / people.edit; each role: its view / edit), [editors]: those that let one change
+      //    them, [sensitiveReaders]: those that let one see their sensitive answers (each group its own: members
+      //    people.sensitive, each role people.role.{role}.sensitive; owner, 2026-12-01: sensitive details of one
+      //    group are not seen through another). The app keeps all three in step with the person's groups. --
+      match /personDetails/{person} {
+        function mine() { return get(accountPath(org)).data.permissions; }
+        function validDetails() {
+          return request.resource.data.values is map
+            && request.resource.data.readers is list
+            && request.resource.data.editors is list
+            && request.resource.data.editors.hasOnly(request.resource.data.readers)
+            && request.resource.data.get('sensitiveReaders', []) is list;
+        }
+        allow read: if member(org) && featureOn(org, 'people.view')
+          && (isOwner(org) || resource.data.readers.hasAny(mine()));
+        allow create: if member(org) && featureOn(org, 'people.edit') && validDetails() && stamped()
+          && (isOwner(org) || request.resource.data.editors.hasAny(mine()));
+        allow update: if member(org) && featureOn(org, 'people.edit') && validDetails() && stamped()
+          && (isOwner(org) || (resource.data.editors.hasAny(mine()) && request.resource.data.editors.hasAny(mine())));
+        allow delete: if clearingTests(org);
+
+        // Sensitive answers (marked per question): only with the sensitive permission of one of the person's groups.
+        match /sensitive/{part} {
+          function details() { return get(/databases/$(database)/documents/organizations/$(org)/personDetails/$(person)).data; }
+          function seesSensitive() { return isOwner(org) || details().get('sensitiveReaders', []).hasAny(mine()); }
+          function changesPerson() { return isOwner(org) || details().editors.hasAny(mine()); }
+          allow read: if member(org) && featureOn(org, 'people.view') && seesSensitive();
+          allow write: if member(org) && featureOn(org, 'people.edit') && seesSensitive() && changesPerson()
+            && request.resource.data.values is map && stamped();
+          allow delete: if clearingTests(org);
+        }
+      }
+
       // -- People in the organisation's own roles (volunteers, people it serves, donors...): each role's people
       //    under the role, so each role is given to its own readers (people.role.{role}.view / .edit) and a
       //    volunteer coordinator sees volunteers without seeing members. A member given a role keeps their id. --

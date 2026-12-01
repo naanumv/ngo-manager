@@ -33,8 +33,11 @@ each step tested before the next:
     see that person in any of their groups. Existing member answers stay where they are; asking an existing member
     question of another group copies its answers once, after the app asks. The database protection for this is
     proved by its own rules tests before anything is built on it.
- 4. Sensitive questions: marked per question, answers in a separate locked part, seen only with "See sensitive
-    details", with the person's agreement and its date recorded.
+ 4. Sensitive questions: marked per question, answers in a separate locked part, with the person's agreement and its
+    date recorded. Permissions per group, never hard-coded (owner, 2026-12-01): every group the organisation makes
+    gets its own "See", "Add and change" and "See sensitive details" (members: today's members permissions and
+    people.sensitive; each role: people.role.{id}.view / .edit / .sensitive), given in the same places as all
+    permissions; seeing one group (or its sensitive details) never shows another's.
  5. Complete / incomplete ("Missing answers") filter per group, and filters by answers.
  6. Finance contacts and activity guests who are people: "Add their details" puts them in People in a chosen group,
     asked that group's questions; a shop stays just a contact.

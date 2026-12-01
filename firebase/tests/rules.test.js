@@ -1924,3 +1924,71 @@ describe("people in the organisation's own roles", () => {
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/settings/roles`)));
   });
 });
+
+describe("a person's answers, kept once and seen through any of their groups", () => {
+  const path = (id) => `organizations/${ORG}/personDetails/${id}`;
+  const VOLV = "people.role.rvol.view";
+  const VOLE = "people.role.rvol.edit";
+  const give = (permissions) => env.withSecurityRulesDisabled((c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions }));
+  const seed = () => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, path("v1")), { values: { q1: "7771234" }, readers: [VOLV, VOLE], editors: [VOLE], sensitiveReaders: ["people.role.rvol.sensitive"], updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, path("p1")), { values: { q1: "7770000" }, readers: ["people.view", "people.edit", VOLV, VOLE], editors: ["people.edit", VOLE], updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, path("s1")), { values: {}, readers: ["people.role.rserved.view"], editors: [], updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `${path("v1")}/sensitive/answers`), { values: { q9: "yes" }, updatedBy: "seed", updatedAt: new Date() });
+  });
+
+  it("someone who sees one of the person's groups reads their answers; others do not", async () => {
+    await seed();
+    await give([VOLV]);
+    await assertSucceeds(getDoc(doc(as(member), path("v1"))));
+    await assertSucceeds(getDoc(doc(as(member), path("p1"))));
+    await assertFails(getDoc(doc(as(member), path("s1"))));
+    await give(["people.view"]);
+    await assertSucceeds(getDoc(doc(as(member), path("p1"))));
+    await assertFails(getDoc(doc(as(member), path("v1"))));
+  });
+
+  it("a group's answers are listed by asking for that group", async () => {
+    await seed();
+    await give([VOLV]);
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/personDetails`), where("readers", "array-contains", VOLV))));
+    await assertFails(getDocs(query(collection(as(member), `organizations/${ORG}/personDetails`), where("readers", "array-contains", "people.view"))));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/personDetails`)));
+  });
+
+  it("only those who change one of the person's groups change their answers, and keep themselves among the editors", async () => {
+    await seed();
+    const after = (extra) => ({ values: { q1: "7779999" }, readers: [VOLV, VOLE], editors: [VOLE], ...stamp(member), ...extra });
+    await give([VOLV]);
+    await assertFails(setDoc(doc(as(member), path("v1")), after()));
+    await give([VOLE]);
+    await assertSucceeds(setDoc(doc(as(member), path("v1")), after()));
+    await assertFails(setDoc(doc(as(member), path("v1")), after({ editors: ["people.edit"], readers: ["people.edit"] })));
+    // Editors are always readers too.
+    await assertFails(setDoc(doc(as(member), path("v2")), after({ readers: [VOLV] })));
+    await assertSucceeds(setDoc(doc(as(member), path("v2")), after()));
+  });
+
+  it("sensitive answers need the sensitive permission of one of the person's own groups", async () => {
+    await seed();
+    const VOLS = "people.role.rvol.sensitive";
+    await give([VOLV]);
+    await assertFails(getDoc(doc(as(member), `${path("v1")}/sensitive/answers`)));
+    // Members' sensitive permission does not show a volunteer's sensitive answers.
+    await give([VOLV, "people.sensitive"]);
+    await assertFails(getDoc(doc(as(member), `${path("v1")}/sensitive/answers`)));
+    await give([VOLV, VOLS]);
+    await assertSucceeds(getDoc(doc(as(member), `${path("v1")}/sensitive/answers`)));
+    await assertFails(setDoc(doc(as(member), `${path("v1")}/sensitive/answers`), { values: { q9: "no" }, ...stamp(member) }));
+    await give([VOLE, VOLS]);
+    await assertSucceeds(setDoc(doc(as(member), `${path("v1")}/sensitive/answers`), { values: { q9: "no" }, ...stamp(member) }));
+  });
+
+  it("the owner sees and changes everyone's answers", async () => {
+    await seed();
+    await assertSucceeds(getDoc(doc(as(owner), path("s1"))));
+    await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/personDetails`)));
+  });
+});
