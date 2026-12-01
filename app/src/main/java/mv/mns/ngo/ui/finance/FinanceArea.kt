@@ -745,7 +745,7 @@ fun FinanceArea(
         Place.SortContacts -> {
             BackHandler(enabled = !busy) { go(Place.Contacts) }
             SortContactsPage(contacts, sameNamed.keys, busy, notice,
-                onKeep = { chosen -> run(R.string.finance_sort_kept, { source.keepContactsAsPeople(orgId, chosen, actor) }) { returnTo = "sort-people"; place = Place.Contacts } },
+                onKeep = { chosen, notPeople -> run(R.string.finance_sort_kept, { source.keepContactsAsPeople(orgId, chosen, notPeople, actor) }) { returnTo = "sort-people"; place = Place.Contacts } },
                 onBack = { returnTo = "sort-people"; go(Place.Contacts) })
         }
         is Place.OneContact -> {

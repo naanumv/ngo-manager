@@ -361,9 +361,10 @@ class ActivitiesTest {
             NgoTheme { mv.mns.ngo.ui.activities.PastGuestsPage(all, busy = false, notice = null, onKeep = { kept += it }, onBack = {}) }
         }
         compose.onNode(hasText("Bring in past guests") and isHeading).assertExists()
-        assertTrue(compose.classicRows().toString(), compose.classicRows().contains("Keep the 2 ticked in People"))
+        // The button is at the top, out of the list.
+        compose.onNodeWithText("Keep the 2 ticked in People").assertExists()
         compose.tapRow("Hafsee Abdulla")
-        compose.tapRow("Keep the 1 ticked in People")
+        compose.onNodeWithText("Keep the 1 ticked in People").performClick()
         assertEquals(listOf(listOf("Aiminath Sofaa")), kept)
     }
 }

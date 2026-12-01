@@ -400,7 +400,12 @@ data class Contact(
      * 2026-12-01: one person, linked everywhere); [member] stays for members only, so everything about members works
      * as before. Empty when not linked.
      */
-    val person: String = ""
+    val person: String = "",
+    /**
+     * Said to be a shop, company or office, not a person (sorted, or answered on importing or adding it), so "Which
+     * contacts are people?" does not ask again (owner, 2026-12-01). Adding them to People later still works.
+     */
+    val notPerson: Boolean = false
 ) {
     /** Who in the register this contact is: the member, or someone in People; empty for a shop or someone not added. */
     val linkedTo: String get() = member.ifEmpty { person.takeIf { it != NEW_PERSON }.orEmpty() }
@@ -864,7 +869,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     fun watchContacts(orgId: String): Flow<Result<List<Contact>>> = contacts(orgId).watch { s ->
         s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),
             it.getString("member").orEmpty(), it.getString("importId").orEmpty(), it.getBoolean("wellWisher") == true,
-            (it.get("notMembers") as? List<*>)?.filterIsInstance<String>().orEmpty(), it.getString("person").orEmpty()) }
+            (it.get("notMembers") as? List<*>)?.filterIsInstance<String>().orEmpty(), it.getString("person").orEmpty(),
+            it.getBoolean("notPerson") == true) }
             .sortedBy { it.name.lowercase() }
     }
 
@@ -1019,14 +1025,18 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
         } else c.person
         batch.set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member, "person" to person,
-            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()) + (if (importId.isNotEmpty()) mapOf("importId" to importId) else emptyMap()))
+            "notPerson" to c.notPerson, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()) + (if (importId.isNotEmpty()) mapOf("importId" to importId) else emptyMap()))
     }
 
     /**
      * Contacts who are people, kept in People at last (owner, 2026-12-01: "which of your contacts are people?"): each
-     * of [chosen] is kept in Paid or paying ([BuiltInGroups.PAYEES]) and linked, so their money shows on their page.
+     * of [chosen] is kept in Paid or paying ([BuiltInGroups.PAYEES]) and linked, so their money shows on their page;
+     * each of [notPeople] is marked a shop, company or office, so it is not asked about again.
      */
-    suspend fun keepContactsAsPeople(orgId: String, chosen: List<Contact>, actor: Actor): ActionResult = attempt(orgId, actor) {
+    suspend fun keepContactsAsPeople(orgId: String, chosen: List<Contact>, notPeople: List<Contact>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        notPeople.filter { !it.notPerson }.chunked(400).forEach { chunk ->
+            db.batch().apply { chunk.forEach { update(contacts(orgId).document(it.id), mapOf("notPerson" to true) + stamp(actor)) } }.commit().await()
+        }
         chosen.filter { it.linkedTo.isEmpty() }.chunked(200).forEach { chunk ->
             db.batch().apply {
                 chunk.forEach { c ->
@@ -1038,7 +1048,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 }
             }.commit().await()
         }
-        history(orgId).set(historyEntry(actor, "member", "contacts.kept", chosen.size.toString())).await()
+        if (chosen.isNotEmpty()) history(orgId).set(historyEntry(actor, "member", "contacts.kept", chosen.size.toString())).await()
         ActionResult.Done
     }
 
@@ -1145,6 +1155,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         // new contact, shared by all its rows.
         val knownNames = known.map { it.name.trim().lowercase() }.toSet()
         fun personMark(row: FinanceImport.Row) = if (keepPeople && row.person == true) Contact.NEW_PERSON else ""
+        // Answered "not a person" on the import page: not asked again when sorting contacts.
+        fun newContact(id: String, name: String, row: FinanceImport.Row) =
+            Contact(id, name, person = personMark(row), notPerson = keepPeople && row.person == false)
         val ids = mutableMapOf<String, String>()
         // Every entry of this import carries its number, so the import can be undone as a whole.
         val importId = FinanceImports.newId()
@@ -1159,16 +1172,17 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     newContactId(orgId).also { newContacts += Contact(it, name, member = row.member) } })
                 // Answered "someone new" on the page: one new contact for that name, shared by its rows.
                 row.newContact -> entry.copy(contact = ids.getOrPut("new:" + name.lowercase()) {
-                    newContactId(orgId).also { newContacts += Contact(it, name, person = personMark(row)) } })
+                    newContactId(orgId).also { newContacts += newContact(it, name, row) } })
                 name.isEmpty() || entry.contact.isNotEmpty() || name.lowercase() in knownNames -> entry
-                else -> entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += Contact(it, name, person = personMark(row)) } })
+                else -> entry.copy(contact = ids.getOrPut(name.lowercase()) { newContactId(orgId).also { newContacts += newContact(it, name, row) } })
             }
         }
         val writes: List<(com.google.firebase.firestore.WriteBatch) -> Unit> =
             newContacts.map { c -> { b: com.google.firebase.firestore.WriteBatch ->
                 // Each new contact keeps its import's number: undoing the import removes it too, when nothing else names it.
                 if (c.person == Contact.NEW_PERSON) addContact(b, orgId, c, actor, importId)
-                else b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "member" to c.member, "importId" to importId, "updatedBy" to actor.uid,
+                else b.set(contacts(orgId).document(c.id), mapOf("name" to c.name, "detail" to "", "place" to "", "member" to c.member, "importId" to importId,
+                    "notPerson" to c.notPerson, "updatedBy" to actor.uid,
                     "updatedAt" to FieldValue.serverTimestamp())); Unit } } +
             entries.mapIndexed { i, e ->
                 val ref = entries(orgId).document()
@@ -1277,7 +1291,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             val name = contact.name.trim()
             contacts(orgId).document(contact.id).set(mapOf("name" to name, "detail" to contact.detail.trim(),
                 "place" to contact.place.trim(), "member" to contact.member, "person" to contact.person, "importId" to contact.importId, "wellWisher" to contact.wellWisher,
-                "notMembers" to contact.notMembers, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+                "notMembers" to contact.notMembers, "notPerson" to contact.notPerson, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
             if (renameIn.isNotEmpty()) {
                 renameIn.chunked(200).forEach { chunk ->
                     db.batch().apply { chunk.forEach { id -> update(entries(orgId).document(id), mapOf("contactName" to name) + stamp(actor)) } }.commit().await()

@@ -1095,8 +1095,6 @@ internal fun PastGuestsPage(all: List<Activity>, busy: Boolean, notice: Notice?,
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.activity_past_guests_intro)))
-        add(ClassicRow.Action("keep", pluralStringResource(R.plurals.activity_past_guests_keep, chosen.size, chosen.size), ClassicRow.FILLED,
-            enabled = !busy && chosen.isNotEmpty()) { onKeep(chosen) })
         names.forEach { (name, count) ->
             add(ClassicRow.Toggle("g-$name", name, pluralStringResource(R.plurals.activity_past_guests_count, count, count), name in ticked, !busy) { on ->
                 ticked = if (on) ticked + name else ticked - name
@@ -1104,5 +1102,11 @@ internal fun PastGuestsPage(all: List<Activity>, busy: Boolean, notice: Notice?,
         }
         add(ClassicRow.Action("back", stringResource(R.string.back_to_activities), enabled = !busy, onClick = onBack))
     }
-    ClassicPage(top = { Heading(stringResource(R.string.activity_past_guests_heading)) }, rows = rows)
+    // The button stays at the top, out of the list: after checking a long list it is one step away (owner, 2026-12-01).
+    ClassicPage(top = {
+        Heading(stringResource(R.string.activity_past_guests_heading))
+        Button(onClick = { onKeep(chosen) }, enabled = !busy && chosen.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(pluralStringResource(R.plurals.activity_past_guests_keep, chosen.size, chosen.size))
+        }
+    }, rows = rows)
 }

@@ -4312,7 +4312,7 @@
     <string name="finance_sort_intro">Ticked contacts become people in People, in Paid or paying, and stay linked to their payments. Shops, companies and other bodies stay only in Contacts. Names that look like a shop or a company start unticked. Check each and change any that are wrong.</string>
     <string name="finance_sort_looks_body">Looks like a shop or a company</string>
     <string name="finance_sort_maybe_members">Maybe a member: check in Contacts</string>
-    <string name="finance_sort_kept">Kept in People, in Paid or paying.</string>
+    <string name="finance_sort_kept">Saved. The people are in People, in Paid or paying; the others stay in Contacts and are not asked about again.</string>
     <string name="history_guests_kept">%1$s kept %2$s past guests in People.</string>
     <string name="history_contacts_kept">%1$s kept %2$s contacts in People, in Paid or paying.</string>
     <plurals name="activity_past_guests_offer">
@@ -4331,10 +4331,6 @@
         <item quantity="one">Which contacts are people? %d to check</item>
         <item quantity="other">Which contacts are people? %d to check</item>
     </plurals>
-    <plurals name="finance_sort_keep">
-        <item quantity="one">Keep the %d ticked in People</item>
-        <item quantity="other">Keep the %d ticked in People</item>
-    </plurals>
     <string name="tests_classes">Classes</string>
     <plurals name="tests_count_classes">
         <item quantity="one">%d class</item>
@@ -4349,4 +4345,5 @@
         <item quantity="one">%1$d new contact. People: %2$d. Shops, companies or offices: %3$d.</item>
         <item quantity="other">%1$d new contacts. People: %2$d. Shops, companies or offices: %3$d.</item>
     </plurals>
+    <string name="finance_sort_save">Save: %1$d people, %2$d not people</string>
 </resources>

@@ -36,6 +36,10 @@ People list (owner, 2026-12-01): the phone's back leaves People like its Back bu
 had no BackHandler). Adding to the group shown ("Add a person to X" / "Add a member") and "Set up groups" are at the
 top, out of the scrolling list. The shop-or-company guess also knows Dhivehi words, P.L./PLC/Jamiyyaa and acronyms
 ("MTCC"); brand names ("Dhiraagu") still need the tick changed by hand.
+Contact.notPerson (owner, 2026-12-01: "is it always going to show?"): a contact said to be a shop, company or office —
+unticked when sorting, "not a person" on the import page, or added by hand with "A person" left unticked where asked —
+is not counted or asked about again. Sorting saves both lists ("Save: N people, M not people"). The save/keep/done
+buttons of the three tick pages (sorting contacts, past guests, the import's people page) are at the top, out of the list.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

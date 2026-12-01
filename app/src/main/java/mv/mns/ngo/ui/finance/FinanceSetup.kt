@@ -926,9 +926,12 @@ internal fun NewPeoplePage(contacts: List<Pair<String, Boolean>>, onTick: (Strin
         contacts.forEach { (name, on) ->
             add(ClassicRow.Toggle("p-" + name.lowercase(), name, shop.takeIf { mv.mns.ngo.data.ContactKinds.looksLikeBody(name) }, on, true) { onTick(name, it) })
         }
-        add(ClassicRow.Action("done", stringResource(R.string.finance_import_people_done), ClassicRow.FILLED, onClick = onDone))
     }
-    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_import_people_heading)) }, rows = rows)
+    // Done stays at the top, out of the list: after checking a long list it is one step away (owner, 2026-12-01).
+    ClassicPage(top = {
+        FinanceHeading(stringResource(R.string.finance_import_people_heading))
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_import_people_done)) }
+    }, rows = rows)
 }
 
 /**

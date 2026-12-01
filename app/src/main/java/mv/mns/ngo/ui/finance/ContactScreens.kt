@@ -128,7 +128,9 @@ private fun NewContactPage(title: String, start: String, hasNamesake: Boolean, o
         if (keepsPeople) Section {
             mv.mns.ngo.ui.CheckRow(stringResource(R.string.finance_contact_is_person), stringResource(R.string.finance_contact_is_person_help), isPerson) { isPerson = it }
         }
-        Button(onClick = { onAdd(Contact("", name.trim(), detail.trim(), place.trim(), person = if (keepsPeople && isPerson) Contact.NEW_PERSON else "")) },
+        // Left unticked where asked: a shop, company or office, so sorting contacts does not ask about it again.
+        Button(onClick = { onAdd(Contact("", name.trim(), detail.trim(), place.trim(), person = if (keepsPeople && isPerson) Contact.NEW_PERSON else "",
+            notPerson = keepsPeople && !isPerson)) },
             enabled = name.isNotBlank() && (!hasNamesake || detail.isNotBlank() || place.isNotBlank()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_contact_add)) }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
@@ -185,7 +187,7 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
             }
         }
         // Contacts kept before People (a person or a shop, not said): sorted once, the person deciding each.
-        val unsorted = contacts.count { it.linkedTo.isEmpty() }
+        val unsorted = contacts.count { it.linkedTo.isEmpty() && !it.notPerson }
         if (onSortPeople != null && unsorted > 0 && q.isEmpty())
             add(ClassicRow.Action("sort-people", pluralStringResource(R.plurals.finance_contacts_sort, unsorted, unsorted), onClick = onSortPeople))
         if (toCheck.isNotEmpty() && q.isEmpty()) {
@@ -379,8 +381,9 @@ private fun MemberChoicePage(contactName: String, choices: List<Contact>, onPick
  */
 @Composable
 internal fun SortContactsPage(contacts: List<Contact>, sameNamed: Set<String>, busy: Boolean, notice: Notice?,
-                              onKeep: (List<Contact>) -> Unit, onBack: () -> Unit) {
-    val candidates = contacts.filter { it.linkedTo.isEmpty() && it.id !in sameNamed }.sortedBy { it.name.lowercase() }
+                              onKeep: (people: List<Contact>, notPeople: List<Contact>) -> Unit, onBack: () -> Unit) {
+    // Only those not sorted yet: one said to be a shop or company is not asked about again.
+    val candidates = contacts.filter { it.linkedTo.isEmpty() && !it.notPerson && it.id !in sameNamed }.sortedBy { it.name.lowercase() }
     var ticked by rememberSaveable { mutableStateOf(candidates.filter { !mv.mns.ngo.data.ContactKinds.looksLikeBody(it.name) }.map { it.id }) }
     val chosen = candidates.filter { it.id in ticked }
     val bodyWords = stringResource(R.string.finance_sort_looks_body)
@@ -390,19 +393,24 @@ internal fun SortContactsPage(contacts: List<Contact>, sameNamed: Set<String>, b
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(R.string.finance_sort_intro)))
-        add(ClassicRow.Action("keep", pluralStringResource(R.plurals.finance_sort_keep, chosen.size, chosen.size), ClassicRow.FILLED,
-            enabled = !busy && chosen.isNotEmpty()) { onKeep(chosen) })
         candidates.forEach { c ->
             add(ClassicRow.Toggle(c.id, c.described, bodyWords.takeIf { mv.mns.ngo.data.ContactKinds.looksLikeBody(c.name) }, c.id in ticked, !busy) { on ->
                 ticked = if (on) ticked + c.id else ticked - c.id
             })
         }
-        val maybe = contacts.filter { it.linkedTo.isEmpty() && it.id in sameNamed }
+        val maybe = contacts.filter { it.linkedTo.isEmpty() && !it.notPerson && it.id in sameNamed }
         if (maybe.isNotEmpty()) {
             add(ClassicRow.Heading("h-maybe", stringResource(R.string.finance_sort_maybe_members)))
             maybe.forEach { add(ClassicRow.Line("maybe-" + it.id, it.described)) }
         }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), enabled = !busy, onClick = onBack))
     }
-    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_sort_heading)) }, rows = rows)
+    // The button stays at the top, out of the list: after checking a long list it is one step away (owner, 2026-12-01).
+    ClassicPage(top = {
+        FinanceHeading(stringResource(R.string.finance_sort_heading))
+        Button(onClick = { onKeep(chosen, candidates.filter { it.id !in ticked }) }, enabled = !busy && candidates.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.finance_sort_save, chosen.size, candidates.size - chosen.size))
+        }
+    }, rows = rows)
 }
