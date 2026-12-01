@@ -170,8 +170,12 @@ class ChoicesAndListsTest {
         compose.onNodeWithText("admin@mns.mv (you)").assertExists()
         compose.onNode(hasContentDescription("Remove admin@mns.mv")).assertDoesNotExist()
         compose.onNode(hasContentDescription("Remove helper@mns.mv")).performScrollTo().performClick()
-        // The dialog's button (the row's own button is named with the email).
-        compose.onNode(hasText("Remove") and hasClickAction() and !hasContentDescription("Remove helper@mns.mv")).performClick()
+        // Asked in Android's own dialog (independent review, 2026-11-17), as the other confirmations are.
+        compose.waitForIdle()
+        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
+        assertEquals("Remove helper@mns.mv from the platform admins?", org.robolectric.Shadows.shadowOf(dialog).title.toString())
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        compose.waitForIdle()
         assertEquals(listOf("helper@mns.mv"), removed)
 
         fun add(email: String) {
