@@ -756,10 +756,34 @@ internal fun reportLines(title: String, budget: Budget?, purpose: String, all: L
         r.spentOn.forEach { (kind, v) -> add("- ${kindName(kind)}: ${money(v)}${share(v, r.spent)}") }
         add("")
         add(stringResource(if (r.surplus >= 0) R.string.finance_report_surplus else R.string.finance_report_shortfall, money(kotlin.math.abs(r.surplus))))
+        if (budget != null) {
+            // The amount passed, and what is left of it (or how far over).
+            add("")
+            add(stringResource(R.string.finance_report_passed, planWords(budget.total, FinanceMath.spent(budget, all))))
+        }
         if (budget != null && budget.lines.isNotEmpty()) {
             add("")
             add(stringResource(R.string.finance_report_budget))
             budget.lines.forEach { l -> add("- ${l.name}: " + planWords(budget.planned(l.id), FinanceMath.spent(budget, l.id, all))) }
+            // Paid from the budget without a line: said with its total, so the lines and this add up to what was spent.
+            val notOnALine = FinanceMath.spent(budget, "", all)
+            if (notOnALine != 0L) add("- " + stringResource(R.string.finance_report_not_on_line, money(notOnALine)))
+        }
+        if (budget != null) {
+            // For checking: each payment under each line, and under "Not on a line".
+            val parts = budget.lines.map { it.name to FinanceMath.paymentsOn(budget, it.id, all) } +
+                listOf(stringResource(R.string.finance_report_not_on_line_name) to FinanceMath.paymentsOn(budget, "", all))
+            if (parts.any { it.second.isNotEmpty() }) {
+                add("")
+                add(stringResource(R.string.finance_report_payments))
+                parts.filter { it.second.isNotEmpty() }.forEach { (name, payments) ->
+                    add("$name:")
+                    payments.forEach { (e, v) ->
+                        add("- " + listOfNotNull(Dates.shown(e.date), giverName(e.contactName).ifBlank { null }, money(v),
+                            e.note.trim().ifEmpty { null }).joinToString(", "))
+                    }
+                }
+            }
         }
     }
 }

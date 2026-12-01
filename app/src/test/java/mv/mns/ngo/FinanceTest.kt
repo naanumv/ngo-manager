@@ -527,6 +527,22 @@ class FinanceTest {
     }
 
     @Test
+    fun anEventReportsPaymentsAreListedLineByLine_andThoseWithoutALineApart() {
+        val camp = Budget("b1", "Camp", lines = listOf(BudgetLine("food", "Food", amount = 100000)), amount = 150000)
+        val entries = listOf(
+            FinanceEntry("1", FinanceEntry.OUT, "2026-03-02", "main", listOf(EntryLine(40000, "@meals", budget = "b1", budgetLine = "food")), contactName = "Ever Fresh"),
+            FinanceEntry("2", FinanceEntry.OUT, "2026-03-01", "main", listOf(EntryLine(20000, "@meals", budget = "b1", budgetLine = "food"),
+                EntryLine(5000, "@supplies", budget = "b1"))),
+            FinanceEntry("3", FinanceEntry.REFUND, "2026-03-05", "main", listOf(EntryLine(2000, "@meals", budget = "b1", budgetLine = "food"))),
+            FinanceEntry("4", FinanceEntry.OUT, "2026-03-06", "main", listOf(EntryLine(9000, "@meals", budget = "b1", budgetLine = "food")), status = FinanceEntry.WAITING))
+        // Approved only, oldest first, money given back below zero; each payment's own part on that line.
+        assertEquals(listOf("2" to 20000L, "1" to 40000L, "3" to -2000L), FinanceMath.paymentsOn(camp, "food", entries).map { it.first.id to it.second })
+        assertEquals(listOf("2" to 5000L), FinanceMath.paymentsOn(camp, "", entries).map { it.first.id to it.second })
+        // The lines and "Not on a line" add up to what the budget spent.
+        assertEquals(FinanceMath.spent(camp, entries), FinanceMath.spent(camp, "food", entries) + FinanceMath.spent(camp, "", entries))
+    }
+
+    @Test
     fun anAdvanceIsGivenSpentAndGivenBack_throughItsOwnPlaceInTheBooks() {
         val r = MoneyRequest("r1", MoneyRequest.ADVANCE, "2026-10-27", "Sweets and banners", listOf(EntryLine(50000, "@supplies")),
             "ali@x.mv", "Ali", status = FinanceEntry.APPROVED)

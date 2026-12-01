@@ -4294,4 +4294,8 @@
     <string name="people_ask_others_yes">Copy and continue</string>
     <string name="people_ask_others_done">Answers copied. Now tick the other groups to ask it of.</string>
     <string name="people_move_failed">%1$s answers could not be copied, so nothing was changed. Check the connection and try again.</string>
+    <string name="finance_report_passed">Amount passed: %1$s</string>
+    <string name="finance_report_not_on_line">Not on a line: spent %1$s</string>
+    <string name="finance_report_not_on_line_name">Not on a line</string>
+    <string name="finance_report_payments">Payments, line by line</string>
 </resources>

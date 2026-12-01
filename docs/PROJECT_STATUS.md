@@ -1955,6 +1955,9 @@ Branding is kept as organisation data, so both use the same code.
          choose a role, hours recorded); have your say (surveys, suggestions answered and shown back); the general
          meeting in the app (agenda, report read aloud, voting for those who cannot attend); a library
          (constitution, past reports, recordings); a Today page said in one spoken summary.
+     BUILT 2026-12-01: the event report now says the amount passed with spent and left (or over), a "Not on a line"
+       row with its total under the lines (so the lines and it add up to what was spent), and "Payments, line by line"
+       (date, who, amount, remark; money given back below zero; approved only, oldest first).
      PLANNED (owner, 2026-11-25, asked whether an event report shows everything): the event report today has dates,
        money raised by giver, spent by kind, surplus or shortfall, and each line planned / spent / left or over (unused
        lines show 0 spent). Missing: the amount passed and what is left of it; a "Not on a line" row with its total;

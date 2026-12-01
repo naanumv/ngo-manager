@@ -4293,4 +4293,8 @@
     <string name="people_ask_others_yes">ކޮޕީކޮށް ކުރިއަށް</string>
     <string name="people_ask_others_done">ޖަވާބުތައް ކޮޕީކުރެވިއްޖެ. މިހާރު އެ ސުވާލު ކުރާނެ އެހެން ގްރޫޕުތައް ފާހަގަކުރައްވާ.</string>
     <string name="people_move_failed">%1$s ޖަވާބު ކޮޕީ ނުކުރެވުނީމާ އެއްވެސް ބަދަލެއް ނުގެނެވުނު. ކަނެކްޝަން ބައްލަވައި އަލުން މަސައްކަތްކުރައްވާ.</string>
+    <string name="finance_report_passed">ފާސްކުރި އަދަދު: %1$s</string>
+    <string name="finance_report_not_on_line">އެއްވެސް ލައިނަކަށް ނޫން: ހޭދަވީ %1$s</string>
+    <string name="finance_report_not_on_line_name">އެއްވެސް ލައިނަކަށް ނޫން</string>
+    <string name="finance_report_payments">ފައިސާ ދެއްކުންތައް، ލައިނުން ލައިނަށް</string>
 </resources>

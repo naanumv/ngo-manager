@@ -690,6 +690,18 @@ object FinanceMath {
             first = dates.minOrNull().orEmpty(), last = dates.maxOrNull().orEmpty())
     }
 
+    /**
+     * The payments under one line of [budget] ([lineId] "" for those linked to the budget without a line), for checking
+     * an event report (owner, 2026-11-25): approved payments and money given back, oldest first, each with its amount
+     * on that line (given back below zero).
+     */
+    fun paymentsOn(budget: Budget, lineId: String, entries: List<FinanceEntry>): List<Pair<FinanceEntry, Long>> =
+        entries.filter { it.status == FinanceEntry.APPROVED && (it.type == FinanceEntry.OUT || it.type == FinanceEntry.REFUND) }
+            .mapNotNull { e ->
+                val on = e.lines.filter { it.budget == budget.id && it.budgetLine == lineId }.sumOf { it.amount }
+                if (on == 0L) null else e to if (e.type == FinanceEntry.REFUND) -on else on
+            }.sortedBy { it.first.date }
+
     /** What has been paid for [request] (approved payments linked to it, less money given back). */
     fun paid(request: MoneyRequest, entries: List<FinanceEntry>): Long =
         entries.filter { it.request == request.id && it.status == FinanceEntry.APPROVED }.sumOf { e ->
