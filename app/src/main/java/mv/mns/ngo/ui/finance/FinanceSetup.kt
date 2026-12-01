@@ -602,7 +602,7 @@ internal fun FinanceImportPage(
     val newContacts = if (keepsPeople) check?.let { mv.mns.ngo.data.FinanceImport.newContacts(it.ready, contacts) }.orEmpty() else emptyList()
     fun isPerson(n: mv.mns.ngo.data.FinanceImport.NewContact) = personIs[n.name.lowercase()] ?: n.startsAsPerson
     if (choosingPeople) {
-        val done = { choosingPeople = false; backFromPeople++ }
+        val done: () -> Unit = { choosingPeople = false; backFromPeople += 1 }
         BackHandler(onBack = done)
         NewPeoplePage(newContacts.map { it.name to isPerson(it) }, onTick = { name, on -> personIs = personIs + (name.lowercase() to on) }, onDone = done)
         return

@@ -351,11 +351,11 @@ service cloud.firestore {
           || ((can(org, 'people.edit') || can(org, 'people.delete'))
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'member', 'updatedBy', 'updatedAt'])
               && validRolePerson() && stamped());
-        // Someone who stops is kept as former; only a record added by mistake is deleted. A recorder takes out of their
-        // own group someone it holds only as a name (not a member, no details kept in People): a shop kept as a person
-        // by mistake, unlinked from its contact (owner, 2026-12-01).
+        // Someone who stops is kept as former; only a record added by mistake is deleted. Whoever records money takes
+        // out of Paid or paying someone held there only as a name (not a member, no details kept in People): a shop kept
+        // as a person by mistake, unlinked from its contact (owner, 2026-12-01). Guests are removed in People only.
         allow delete: if editsRole() || clearingTests(org)
-          || (recordsInto() && resource.data.member == false
+          || (role == 'payees' && recordsInto() && resource.data.member == false
               && !exists(/databases/$(database)/documents/organizations/$(org)/personDetails/$(person)));
       }
 
