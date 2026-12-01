@@ -323,6 +323,8 @@ object ContactKinds {
         // Letters standing for words, with hardly a vowel ("MTCC", "BML"), unlike a short name in capitals ("ALI").
         val acronym = words.size == 1 && words[0].length in 2..6 && words[0].all { it.isUpperCase() || it.isDigit() } &&
             words[0].any { it.isLetter() } && words[0].count { it in "AEIOU" } <= 1
-        return acronym || words.any { it.lowercase() in BODY_WORDS }
+        // Letters with dots between them read as one word too ("P.L." is "pl").
+        val joined = name.replace(".", "").split(Regex("[^\\p{L}\\p{M}\\p{N}]+"))
+        return acronym || (words + joined).any { it.lowercase() in BODY_WORDS }
     }
 }
