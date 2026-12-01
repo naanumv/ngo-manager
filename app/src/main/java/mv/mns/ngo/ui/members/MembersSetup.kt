@@ -332,7 +332,7 @@ fun FieldEditScreen(
      * People's questions: the groups it can be asked of (id to name), ticked as the person chooses, at least one;
      * null on the other forms. [startGroups]: ticked for a new question (the group the questions were filtered to).
      */
-    groups: List<Pair<String, String>>? = null,
+    askGroups: List<Pair<String, String>>? = null,
     startGroups: List<String> = emptyList(),
     /** People's questions: whether the answer can be marked sensitive (kept apart, seen only with the group's permission). */
     offerSensitive: Boolean = false
@@ -391,7 +391,7 @@ fun FieldEditScreen(
             if (choiceList.size < 2) choicesError = Notice(R.string.error_field_choices)
         }
         conditionError = if ((condition != null || fixedCondition != null) && showWhenValue.isEmpty()) R.string.error_field_condition_value else null
-        groupsError = groups != null && askedOf.none { id -> groups.any { it.first == id } }
+        groupsError = askGroups != null && askedOf.none { id -> askGroups.any { it.first == id } }
         // Choices in other languages are read only once the choices themselves are right.
         choiceWordsError = null
         val choiceWordsByLanguage = mutableMapOf<String, Map<String, String>>()
@@ -426,7 +426,7 @@ fun FieldEditScreen(
                     showAs = if (isChoice) showAs else FormField.SHOW_AUTO,
                     words = wordsIn.mapValues { it.value.value.trim() }.filterValues { it.isNotEmpty() },
                     choiceWords = ChoiceWords.byChoice(choiceWordsByLanguage),
-                    askedOf = if (groups != null) askedOf.filter { id -> groups.any { it.first == id } } else existing?.askedOf.orEmpty(),
+                    askedOf = if (askGroups != null) askedOf.filter { id -> askGroups.any { it.first == id } } else existing?.askedOf.orEmpty(),
                     sensitive = if (offerSensitive) sensitive else existing?.sensitive ?: false
                 )
             )
@@ -585,10 +585,10 @@ fun FieldEditScreen(
             }
         }
         // Whom it is asked of: each group the organisation has, ticked (owner, 2026-12-01).
-        if (groups != null) {
+        if (askGroups != null) {
             SectionTitle(stringResource(R.string.field_asked_of))
             Section {
-                groups.forEachIndexed { index, (id, name) ->
+                askGroups.forEachIndexed { index, (id, name) ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     CheckRow(name, null, id in askedOf, !busy) { on ->
                         askedOf = if (on) askedOf + id else askedOf - id

@@ -457,7 +457,7 @@ fun PeopleArea(
                     onCancel = back,
                     forMembers = false,
                     requiredHelp = R.string.field_required_person,
-                    groups = allGroups,
+                    askGroups = allGroups,
                     startGroups = listOf(shown.group).filter { g -> allGroups.any { it.first == g } },
                     offerSensitive = true)
             }

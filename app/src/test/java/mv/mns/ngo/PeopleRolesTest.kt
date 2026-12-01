@@ -417,7 +417,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 mv.mns.ngo.ui.members.FieldEditScreen(peopleForm, null, canMoveAnswers = false, busy = false, notice = null, onSave = { saved = it }, onCancel = {},
-                    forMembers = false, groups = listOf(Everyone.MEMBERS to "Members", "rvol" to "Volunteers"), startGroups = listOf("rvol"), offerSensitive = true)
+                    forMembers = false, askGroups = listOf(Everyone.MEMBERS to "Members", "rvol" to "Volunteers"), startGroups = listOf("rvol"), offerSensitive = true)
             }
         }
         compose.type("Field name", "Blood group")
@@ -435,7 +435,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 mv.mns.ngo.ui.members.FieldEditScreen(peopleForm, null, canMoveAnswers = false, busy = false, notice = null, onSave = { saved = it }, onCancel = {},
-                    forMembers = false, groups = listOf(Everyone.MEMBERS to "Members"), startGroups = emptyList(), offerSensitive = true)
+                    forMembers = false, askGroups = listOf(Everyone.MEMBERS to "Members"), startGroups = emptyList(), offerSensitive = true)
             }
         }
         compose.type("Field name", "Blood group")

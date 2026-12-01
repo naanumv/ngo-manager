@@ -4276,4 +4276,6 @@
         <item quantity="one">%1$d question is asked of %2$s.</item>
         <item quantity="other">%1$d questions are asked of %2$s.</item>
     </plurals>
+    <string name="finance_contact_add_to_people">Keep them in People as</string>
+    <string name="finance_contact_added_to_people">Kept in People and linked. Fill in their details in People.</string>
 </resources>

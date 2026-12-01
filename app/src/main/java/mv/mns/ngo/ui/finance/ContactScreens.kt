@@ -212,7 +212,10 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                              /** "No, someone else": not asked about this member again. */
                              onNotThem: (Person) -> Unit = {},
                              /** Someone in People who is not a member, by id: their name and roles (null: not known, or not seen). */
-                             otherOf: (String) -> Pair<String, String>? = { null }) {
+                             otherOf: (String) -> Pair<String, String>? = { null },
+                             /** The groups this person may add people to (id to name), offered for a contact linked to no one. */
+                             addTo: List<Pair<String, String>> = emptyList(),
+                             onAddTo: (String) -> Unit = {}) {
     var name by rememberSaveable(c.id) { mutableStateOf(c.name) }
     var detail by rememberSaveable(c.id) { mutableStateOf(c.detail) }
     var place by rememberSaveable(c.id) { mutableStateOf(c.place) }
@@ -279,6 +282,10 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                 if (memberChoices.isNotEmpty()) OutlinedButton(onClick = { picking = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(if (memberChoices.any { it.person.isNotEmpty() }) R.string.finance_contact_is_someone else R.string.finance_contact_is_a_member))
                 }
+                // Someone not kept anywhere yet (not a shop): kept in People, in a group of the organisation's, and
+                // linked, so their details are filled in there (owner, 2026-12-01).
+                if (addTo.isNotEmpty() && c.linkedTo.isEmpty() && c.id.isNotEmpty()) mv.mns.ngo.ui.DropDownChoice(stringResource(R.string.finance_contact_add_to_people),
+                    addTo, null, !busy, onSelect = onAddTo)
             }
         }
         // Their money first, as a summary; each entry when opened (owner, 2026-11-11), as on a member's page.

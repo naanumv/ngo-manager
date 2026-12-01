@@ -214,6 +214,11 @@ fun FinanceArea(
     // People in roles who are not members (volunteers, people served...), for those given those roles: chosen and
     // linked like members (owner, 2026-12-01: one person, linked everywhere).
     val others = mv.mns.ngo.ui.people.rememberOthersInPeople(membership, peopleById.keys, reload)
+    // The groups this person may add people to, for a contact who is a person kept nowhere yet.
+    val rolesSource = remember { mv.mns.ngo.data.RolesSource() }
+    var allRoles by remember { mutableStateOf<List<mv.mns.ngo.data.PeopleRole>>(emptyList()) }
+    LaunchedEffect(reload) { rolesSource.watchRoles(orgId).collect { a -> a.getOrNull()?.let { allRoles = it } } }
+    val addableRoles = allRoles.filter { it.on && membership.can(it.editPermission) }
     val othersRoles = remember(others) { others.mapValues { it.value.roles } }
     val members = people.map { p ->
         Contact(MEMBER_CHOICE + p.id, p.name, mv.mns.ngo.ui.activities.memberDetail(p, memberForm, null).orEmpty(), member = p.id)
@@ -745,7 +750,18 @@ fun FinanceArea(
                 namedOtherwise = { name -> FinanceMath.namedOtherwise(all, c.id, name).size },
                 onRemove = { run(R.string.finance_contact_removed, { source.removeContact(orgId, c, actor) }) { returnTo = null; place = Place.Contacts } },
                 onCancel = { go(Place.Contacts) },
-                money = theirs.map { e -> e.id to entryForMember(e, s, peopleById[c.member]) }, moneySummary = moneySummary(theirs, s))
+                money = theirs.map { e -> e.id to entryForMember(e, s, peopleById[c.member]) }, moneySummary = moneySummary(theirs, s),
+                addTo = addableRoles.map { it.id to it.name },
+                onAddTo = { roleId ->
+                    val role = addableRoles.firstOrNull { it.id == roleId } ?: return@ContactEditPage
+                    // Kept in People in that group, then linked: one person, their details filled in in People.
+                    val id = rolesSource.newId(orgId)
+                    run(R.string.finance_contact_added_to_people, {
+                        rolesSource.save(orgId, role, null, id, c.name, true, mv.mns.ngo.data.Conditions.today(), "", actor).let { saved ->
+                            if (saved != mv.mns.ngo.data.ActionResult.Done) saved else source.saveContact(orgId, c.copy(person = id), actor)
+                        }
+                    }) {}
+                })
         }
         Place.Import -> {
             // What to import, on the page itself (owner, 2026-11-10): entries unless this person may only make budgets.
