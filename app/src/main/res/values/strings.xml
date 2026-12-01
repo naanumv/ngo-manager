@@ -1372,7 +1372,7 @@
     <string name="finance_contact_namesake">Someone with this name is already there. Say what tells this one apart.</string>
     <string name="finance_contact_detail">Account or phone number</string>
     <string name="finance_contact_detail_help">Tells apart people with the same name.</string>
-    <string name="finance_contact_place">Where (island)</string>
+    <string name="finance_contact_place">Where (place)</string>
     <string name="finance_contact_add">Add them</string>
     <string name="finance_contact_none">Not said</string>
     <string name="finance_purpose_search">Event or project</string>
@@ -2166,7 +2166,7 @@
     <string name="finance_contact_name">Name</string>
     <string name="finance_contacts">Contacts</string>
     <string name="finance_contacts_empty">Nobody yet. People and shops are added here when an entry names them.</string>
-    <string name="finance_contacts_search_help">Type part of a name, number or island to find them.</string>
+    <string name="finance_contacts_search_help">Type part of a name, number or place to find them.</string>
     <string name="finance_contact_member_help">A member of the register. Their record in Members stays as it is.</string>
     <string name="finance_contact_remove">Remove, added by mistake</string>
     <string name="finance_contact_remove_sure">Remove %1$s? No entry names them.</string>
@@ -3233,8 +3233,8 @@
     <string name="plan_suggestion_note">Based on %1$s (%2$s), which spent %3$s.</string>
     <string name="reports_plans_missing">Held every year but not planned for %1$s yet: %2$s. Finance, Budgets, Plan %1$s makes their budgets.</string>
     <plurals name="plan_suggestions_open">
-        <item quantity="one">Plan %1$s: %2$d activity held every year</item>
-        <item quantity="other">Plan %1$s: %2$d activities held every year</item>
+        <item quantity="one">Ideas for %1$s\'s plan: %2$d activity held every year</item>
+        <item quantity="other">Ideas for %1$s\'s plan: %2$d activities held every year</item>
     </plurals>
     <string name="finance_import_problem_line">%1$s: %2$s. The budget %3$s has no line of that name; its lines are: %4$s. Write one of them, or leave it empty to choose on this page.</string>
     <plurals name="finance_export_for_import_left">
@@ -4131,4 +4131,6 @@
         <item quantity="one">Read it but not responded yet: %1$d, %2$s.</item>
         <item quantity="other">Read it but not responded yet: %1$d, %2$s.</item>
     </plurals>
+    <string name="class_results_sheet">Results</string>
+    <string name="class_results_file">%1$s results.xlsx</string>
 </resources>

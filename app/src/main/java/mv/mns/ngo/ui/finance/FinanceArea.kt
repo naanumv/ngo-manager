@@ -260,7 +260,7 @@ fun FinanceArea(
     }
     val today = Conditions.today()
     val context = LocalContext.current
-    val currency = s.openAccounts.firstOrNull()?.currency ?: "MVR"
+    val currency = Currencies.first(s.openAccounts)
     // Next year's plan: what is held every year and not planned yet (owner, 2026-11-10).
     val nextYear = ((today.take(4).toIntOrNull() ?: 0) + 1).toString()
     val suggestions = remember(budgets, all, nextYear) { PlanSuggestions.of(budgets, all, nextYear) }

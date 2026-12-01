@@ -84,8 +84,11 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
                 busy = false
             }
         })
+        // The sheet's and the file's names in the person's language, as the notices' export does.
+        val sheetName = stringResource(R.string.class_results_sheet)
+        val fileName = stringResource(R.string.class_results_file, c.name.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-"))
         if (table.isNotEmpty()) add(ClassicRow.Action("share", stringResource(R.string.class_results_share)) {
-            notice = ShareFile.table(context, sheet, "Results", c.name.take(60).replace(Regex("[\\\\/:*?\"<>|]"), "-") + " results.xlsx")
+            notice = ShareFile.table(context, sheet, sheetName, fileName)
         })
         add(ClassicRow.Heading("h-students", stringResource(R.string.class_results_heading)))
         if (table.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))

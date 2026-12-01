@@ -264,7 +264,7 @@ private fun AccountEditPage(
     var cash by rememberSaveable { mutableStateOf(existing?.cash ?: false) }
     var bank by rememberSaveable { mutableStateOf(existing?.bank.orEmpty()) }
     var number by rememberSaveable { mutableStateOf(existing?.number.orEmpty()) }
-    var currency by rememberSaveable { mutableStateOf(existing?.currency ?: "MVR") }
+    var currency by rememberSaveable { mutableStateOf(existing?.currency ?: Currencies.first(others)) }
     var opening by rememberSaveable { mutableStateOf(existing?.opening?.let { Money.typed(it) }.orEmpty()) }
     var openingDate by rememberSaveable { mutableStateOf(existing?.openingDate ?: Conditions.today()) }
     var held by rememberSaveable { mutableStateOf(existing?.held?.let { Money.typed(it) }.orEmpty()) }
@@ -292,7 +292,7 @@ private fun AccountEditPage(
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DropDownChoice(stringResource(R.string.finance_account_currency), (CURRENCIES + currency).distinct().map { it to it }, currency, !busy) { currency = it }
+            DropDownChoice(stringResource(R.string.finance_account_currency), Currencies.choices(others, currency), currency, !busy) { currency = it }
         }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -452,7 +452,28 @@ private fun ApprovalPage(type: String, start: ApprovalRule, busy: Boolean, onSav
     }
 }
 
-private val CURRENCIES = listOf("MVR", "USD", "EUR", "GBP", "INR", "LKR", "AED", "SAR")
+/**
+ * The currencies an account can be kept in: every currency the phone knows, not a fixed list (independent review,
+ * 2026-11-17: the app is for organisations anywhere). Those already used, and the phone's own, come first.
+ */
+internal object Currencies {
+    /** For a new account: the currency of the organisation's other accounts, else the phone's country's, else US dollars. */
+    fun first(others: List<FinanceAccount>): String = others.firstOrNull { !it.closed }?.currency
+        ?: runCatching { java.util.Currency.getInstance(java.util.Locale.getDefault()).currencyCode }.getOrNull()
+        ?: "USD"
+
+    /** "MVR, Maldivian Rufiyaa": the ones in use and the phone's first, then all by code. */
+    fun choices(others: List<FinanceAccount>, current: String): List<Pair<String, String>> {
+        val all = java.util.Currency.getAvailableCurrencies().map { it.currencyCode }.sorted()
+        val near = (listOf(current) + others.map { it.currency } + listOf(first(emptyList()))).filter { it.isNotBlank() }
+        return (near + all).distinct().map { code -> code to words(code) }
+    }
+
+    private fun words(code: String): String = runCatching {
+        val name = java.util.Currency.getInstance(code).getDisplayName(java.util.Locale.getDefault())
+        if (name.isBlank() || name == code) code else "$code, $name"
+    }.getOrDefault(code)
+}
 private const val ACCOUNT = "account-"
 private const val NEW_ACCOUNT = "new-account"
 private const val INCOME = "income"

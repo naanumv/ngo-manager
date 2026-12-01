@@ -1824,8 +1824,8 @@ Branding is kept as organisation data, so both use the same code.
        part 3 statistics.
      TO FIX (owner, 2026-11-26, saw "2027" in Budgets and thought it a budget): the "Plan 2027: N activities held
        every year" button reads like a 2027 budget. Say what it is ("Ideas for 2027's plan: N events held every
-       year", with one line of help), show it only to those who manage budgets (today anyone who sees budgets gets
-       it), and perhaps only in the last months of the year, when plans are made.
+       year", with one line of help). Checked 2026-12-01: it is already shown only to those who manage budgets (the
+       owner saw it as owner); wording changed in the build after the reset.
      IDEAS TO DECIDE (owner, 2026-11-26: good, as settings each organisation turns on or off; he will comment on
        each later; build nothing before):
        - What members see of the finance (organisation setting): nothing (default); published reports only (the

@@ -1371,7 +1371,7 @@
     <string name="finance_contact_namesake">މި ނަމުގައި މީހަކު ކުރިންވެސް އެބަހުރި. މި މީހާ ވަކިކޮށް އެނގޭނެ ކަމެއް ލިޔުއްވާ.</string>
     <string name="finance_contact_detail">އެކައުންޓް ނުވަތަ ފޯނު ނަންބަރު</string>
     <string name="finance_contact_detail_help">އެއް ނަމުގެ މީހުން ވަކިކޮށް އެނގޭނެ.</string>
-    <string name="finance_contact_place">ކޮންތާކު (ރަށް)</string>
+    <string name="finance_contact_place">ކޮންތާކު (ތަން)</string>
     <string name="finance_contact_add">އިތުރުކުރުމަށް</string>
     <string name="finance_contact_none">ބުނެފައެއް ނެތް</string>
     <string name="finance_purpose_search">ހަރަކާތް ނުވަތަ މަޝްރޫޢު</string>
@@ -2165,7 +2165,7 @@
     <string name="finance_contact_name">ނަން</string>
     <string name="finance_contacts">ފައިސާ ދޫކުރި އަދި ލިބުނު ފަރާތްތައް</string>
     <string name="finance_contacts_empty">އަދި އެއްވެސް ފަރާތެއް ނެތް. ލިޔުމެއްގައި ނަން ލިޔުއްވުމުން މީހުންނާއި ފިހާރަތައް މިތަނަށް އިތުރުވާނެ.</string>
-    <string name="finance_contacts_search_help">ހޯދުމަށް ނަމުގެ، ނަންބަރުގެ ނުވަތަ ރަށުގެ ބައެއް ލިޔުއްވާ.</string>
+    <string name="finance_contacts_search_help">ހޯދުމަށް ނަމުގެ، ނަންބަރުގެ ނުވަތަ ތަނުގެ ބައެއް ލިޔުއްވާ.</string>
     <string name="finance_contact_member_help">މެމްބަރުންގެ ރަޖިސްޓަރީގައިވާ މެމްބަރެއް. މެމްބަރުންގައިވާ އެ މީހެއްގެ ރެކޯޑަށް ބަދަލެއް ނާދޭނެ.</string>
     <string name="finance_contact_remove">ނައްތާލާ، ގޯހުން އިތުރުކުރެވުނީ</string>
     <string name="finance_contact_remove_sure">%1$s ނައްތާލަންތޯ؟ އެއްވެސް ލިޔުމެއްގައި މި ނަމެއް ނެތް.</string>
@@ -3232,8 +3232,8 @@
     <string name="plan_suggestion_note">%1$s (%2$s) ގެ މައްޗަށް، އޭރު ހަރަދުވީ %3$s.</string>
     <string name="reports_plans_missing">ކޮންމެ އަހަރަކު ބާއްވާ، އެކަމަކު %1$s އަށް އަދި ރާވާފައި ނުވާ: %2$s. ފައިނޭންސް، ބަޖެޓްތައް، %1$s ގެ ރޭވުމުން އެތަކެތީގެ ބަޖެޓް ހެދޭނެ.</string>
     <plurals name="plan_suggestions_open">
-        <item quantity="one">%1$s ގެ ރޭވުން: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
-        <item quantity="other">%1$s ގެ ރޭވުން: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
+        <item quantity="one">%1$s ގެ ރޭވުމަށް ޚިޔާލު: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
+        <item quantity="other">%1$s ގެ ރޭވުމަށް ޚިޔާލު: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
     </plurals>
     <string name="finance_import_problem_line">%1$s: %2$s. %3$s ބަޖެޓުގައި އެ ނަމުގައި ލައިނެއް ނެތް؛ އޭގެ ލައިންތަކަކީ: %4$s. އޭގެ ތެރެއިން އެއްޗެއް ލިޔުއްވާ، ނުވަތަ މި ޞަފްޙާގައި ހޮވުމަށް ހުސްކޮށް ބަހައްޓަވާ.</string>
     <plurals name="finance_export_for_import_left">
@@ -4130,4 +4130,6 @@
         <item quantity="one">ކިޔާފައި، އަދި ޖަވާބު ނުދީ: %1$d، %2$s.</item>
         <item quantity="other">ކިޔާފައި، އަދި ޖަވާބު ނުދީ: %1$d، %2$s.</item>
     </plurals>
+    <string name="class_results_sheet">ނަތީޖާ</string>
+    <string name="class_results_file">%1$s ނަތީޖާ.xlsx</string>
 </resources>

@@ -288,10 +288,11 @@ service cloud.firestore {
         return r.get('closesOn', '') == '' || request.time < timestamp.value(r.closesOn + 'T23:59:59Z') + duration.value(14, 'h');
       }
       // The files one person keeps with a response, by id (responses/{reader}/tally/files): each added or taken off
-      // in the same step as the file, never more than the notice asks for (independent review, 2026-11-17).
-      function tallyGrows(before, after, most, filePath) {
-        return after.size() == before.size() + 1 && after.hasAll(before) && after.size() <= most
-          && existsAfter(filePath(after[after.size() - 1])) && !exists(filePath(after[after.size() - 1]));
+      // in the same step as the file, never more than the notice asks for (independent review, 2026-11-17). That the
+      // new id's file is written in the same step is checked where the file's path is known (rules cannot pass a
+      // function to a function).
+      function tallyGrows(before, after, most) {
+        return after.size() == before.size() + 1 && after.hasAll(before) && after.size() <= most;
       }
 
       // Who keeps a group's rules and procedures (owner, 2026-11-17): its chairs unless it chose places (kept flat on
@@ -541,14 +542,18 @@ service cloud.firestore {
             function groupFilePath(id) {
               return /databases/$(database)/documents/organizations/$(org)/groups/$(group)/board/$(notice)/responses/$(reader)/files/$(id);
             }
+            // The last id in [ids] has its file written in this same step.
+            function groupFileAdded(ids) {
+              return existsAfter(groupFilePath(ids[ids.size() - 1])) && !exists(groupFilePath(ids[ids.size() - 1]));
+            }
             match /tally/{name} {
               allow read: if managesHome() || (member(org) && reader == myEmail());
               allow create: if member(org) && reader == myEmail() && name == 'files' && groupResponding() != null
                 && request.resource.data.keys().hasOnly(['ids'])
-                && tallyGrows([], request.resource.data.ids, groupResponding().get('files', 0), groupFilePath);
+                && tallyGrows([], request.resource.data.ids, groupResponding().get('files', 0)) && groupFileAdded(request.resource.data.ids);
               allow update: if member(org) && reader == myEmail() && name == 'files' && groupResponding() != null
                 && request.resource.data.keys().hasOnly(['ids'])
-                && (tallyGrows(resource.data.ids, request.resource.data.ids, groupResponding().get('files', 0), groupFilePath)
+                && ((tallyGrows(resource.data.ids, request.resource.data.ids, groupResponding().get('files', 0)) && groupFileAdded(request.resource.data.ids))
                     || (request.resource.data.ids.size() == resource.data.ids.size() - 1 && resource.data.ids.hasAll(request.resource.data.ids)
                         && !existsAfter(groupFilePath(resource.data.ids.removeAll(request.resource.data.ids)[0]))));
               allow delete: if managesHome() || clearingTests(org);
@@ -1146,13 +1151,17 @@ service cloud.firestore {
           function filePath(id) {
             return /databases/$(database)/documents/organizations/$(org)/notices/$(notice)/responses/$(reader)/files/$(id);
           }
+          // The last id in [ids] has its file written in this same step.
+          function fileAdded(ids) {
+            return existsAfter(filePath(ids[ids.size() - 1])) && !exists(filePath(ids[ids.size() - 1]));
+          }
           match /tally/{name} {
             allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
             allow create: if member(org) && reader == myEmail() && name == 'files' && responding() != null
-              && request.resource.data.keys().hasOnly(['ids']) && tallyGrows([], request.resource.data.ids, responding().get('files', 0), filePath);
+              && request.resource.data.keys().hasOnly(['ids']) && tallyGrows([], request.resource.data.ids, responding().get('files', 0)) && fileAdded(request.resource.data.ids);
             allow update: if member(org) && reader == myEmail() && name == 'files' && responding() != null
               && request.resource.data.keys().hasOnly(['ids'])
-              && (tallyGrows(resource.data.ids, request.resource.data.ids, responding().get('files', 0), filePath)
+              && ((tallyGrows(resource.data.ids, request.resource.data.ids, responding().get('files', 0)) && fileAdded(request.resource.data.ids))
                   || (request.resource.data.ids.size() == resource.data.ids.size() - 1 && resource.data.ids.hasAll(request.resource.data.ids)
                       && !existsAfter(filePath(resource.data.ids.removeAll(request.resource.data.ids)[0]))));
             allow delete: if can(org, 'notices.post') || clearingTests(org);

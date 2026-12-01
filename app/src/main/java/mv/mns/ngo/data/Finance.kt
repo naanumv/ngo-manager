@@ -53,6 +53,7 @@ data class FinanceAccount(
     val cash: Boolean = false,
     val bank: String = "",
     val number: String = "",
+    /** Chosen for each account (any currency); "MVR" only reads accounts kept before the choice existed (the first organisation's). */
     val currency: String = "MVR",
     val opening: Long = 0,
     val openingDate: String = "",
