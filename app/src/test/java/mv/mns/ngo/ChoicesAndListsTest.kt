@@ -100,14 +100,15 @@ class ChoicesAndListsTest {
 
     @Test
     fun severalChoicesInOneDropDown_saidAsAllOrByName() {
-        var chosen by mutableStateOf(setOf("work", "talk", "walk"))
+        var chosen by mutableStateOf(setOf("work", "talk", "walk", "camp"))
         compose.setContent {
             NgoTheme {
-                MultiDropDownChoice("Kinds", listOf("work" to "Workshop", "talk" to "Talk", "walk" to "Walk"), chosen) { chosen = it }
+                MultiDropDownChoice("Kinds", listOf("work" to "Workshop", "talk" to "Talk", "walk" to "Walk", "camp" to "Camp"), chosen) { chosen = it }
             }
         }
+        // A longer list wholly chosen: All. A few chosen are named, even when they are every choice offered.
         compose.onNode(hasContentDescription("Kinds: All") and isDropDown).assertExists()
-        compose.tickInDropDown("Kinds", "Talk", "Walk")
+        compose.tickInDropDown("Kinds", "Talk", "Walk", "Camp")
         assertEquals(setOf("work"), chosen)
         compose.onNode(hasContentDescription("Kinds: Workshop")).assertExists()
     }
