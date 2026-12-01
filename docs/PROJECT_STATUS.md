@@ -1813,6 +1813,27 @@ Branding is kept as organisation data, so both use the same code.
          same people. Choosing a person anywhere uses one shared picker; a typed name never silently makes a person.
        - Every module stores the person's id, so any later app (Telegram bot or mini app, Windows, iOS, web) works
          on the same people through the same rules.
+     TECHNICAL DESIGN of the people register (2026-12-01, building it):
+       - Stays in organizations/{org}/people (no copying of records). New field roles: [roleId]; a record without it is
+         read as ["member"] (every record today is a member), so nothing is rewritten. Membership's own fields (status,
+         joinedOn, leftOn, leftReason) belong to the Member role.
+       - Roles: settings/roles {roles: [{id, name, on}]}; "member" is built in (its name changeable, never removed); each
+         organisation adds its own. Questions: the people's common questions (name and the questions every person has,
+         settings/memberForm as today, so members lose nothing) plus each role's own (settings/roleForm_{roleId}, the same
+         form builder). A question can be marked sensitive: kept in people/{id}/sensitive/answers, read only with the new
+         permission "See sensitive details" ("people.sensitive"), with the person's agreement and its date.
+       - Who sees whom: today's members permissions stay for members; each other role gets "See" and "Add and change"
+         permissions of its own (people.role.{roleId}.view / .edit), so a volunteer coordinator need not see members.
+       - The shared picker reads a small directory, peopleIndex/{id}: name, the identifying details the organisation
+         chose, roles. Kept by the app with every save; readable by anyone who records something about people (finance,
+         activities, classes, requests), so picking a person never needs the right to see their record.
+       - Same person: the picker offers matches as names are typed; adding someone like an existing person asks "Same
+         person?" (name, phone and identifying details compared); merging two records keeps one id, moves what points
+         to the other, and records it in the history.
+       - Order of building: (1) roles and their questions, the People list by role, Members as the member role's view,
+         rules and tests; (2) sensitive questions with agreement; (3) peopleIndex and the shared picker, "Same person?";
+         (4) activity guests and helpers as people, volunteer hours; then part 2 (finance contacts and outside students
+         moved in, the person's page with everything, merging) and part 3 (statistics).
      AGREED DIRECTION (owner, 2026-11-27, example: white canes given to anyone who asks by phone): REQUESTS, built on
        the people register. Each organisation makes its own request types (a white cane, legal help, saplings, a
        waste pick-up...), each with its own questions, who handles it, and its steps (for example received,
