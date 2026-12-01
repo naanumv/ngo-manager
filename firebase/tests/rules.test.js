@@ -131,6 +131,31 @@ describe("clearing test entries before real use", () => {
     }
   });
 
+  it("the owner reads and clears people in every group (the built-in ones too), their answers and joined records, and unlinks contacts", async () => {
+    await notLive();
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      const stamp = { updatedBy: "seed", updatedAt: new Date() };
+      await setDoc(doc(db, `organizations/${ORG}/roleMembers/guests/people/g1`), { name: "Aiminath Sofaa", status: "current", member: false, since: "", until: "", values: {}, ...stamp });
+      await setDoc(doc(db, `organizations/${ORG}/roleMembers/payees/people/c1`), { name: "Ali Ahmed", status: "current", member: false, since: "", until: "", values: {}, ...stamp });
+      await setDoc(doc(db, `organizations/${ORG}/personDetails/g1`), { name: "Aiminath Sofaa", values: {}, readers: ["people.role.guests.view"], editors: [], sensitiveReaders: [], ...stamp });
+      await setDoc(doc(db, `organizations/${ORG}/personDetails/g1/sensitive/answers`), { values: {}, ...stamp });
+      await setDoc(doc(db, `organizations/${ORG}/joinedPeople/g2`), { into: "g1", ...stamp });
+      await setDoc(doc(db, `organizations/${ORG}/contacts/k1`), { name: "Ali Ahmed", person: "c1", ...stamp });
+    });
+    const db = as(owner);
+    for (const path of ["roleMembers/guests/people", "roleMembers/payees/people", "personDetails", "personDetails/g1/sensitive", "joinedPeople"]) {
+      await assertSucceeds(getDocs(collection(db, `organizations/${ORG}/${path}`)));
+    }
+    await assertSucceeds(getDocs(query(collection(db, `organizations/${ORG}/contacts`), where("person", "!=", ""))));
+    await assertSucceeds(updateDoc(doc(db, `organizations/${ORG}/contacts/k1`), { person: "", updatedBy: owner.uid, updatedAt: serverTimestamp() }));
+    const batch = writeBatch(db);
+    for (const p of ["roleMembers/guests/people/g1", "roleMembers/payees/people/c1", "personDetails/g1/sensitive/answers", "personDetails/g1", "joinedPeople/g2"]) {
+      batch.delete(doc(db, `organizations/${ORG}/${p}`));
+    }
+    await assertSucceeds(batch.commit());
+  });
+
   it("nobody but the owner clears them, and other settings are never removed", async () => {
     await notLive();
     await env.withSecurityRulesDisabled((c) =>
