@@ -198,7 +198,6 @@
 
     <!-- Members register -->
     <string name="members_heading">މެމްބަރުން</string>
-    <string name="members_entry_detail">މެމްބަރުންގެ ރަޖިސްޓަރީ: ޖަމްޢިއްޔާގެ ހުރިހާ މެމްބަރުން</string>
     <string name="members_add">މެމްބަރަކު އިތުރުކުރުން</string>
     <string name="members_search">ނަމުން ހޯދާ</string>
     <string name="members_none">އަދި އެއްވެސް މެމްބަރެއް ނެތް.</string>
@@ -4133,7 +4132,7 @@
     <string name="class_part_next">އެހެން ބައިތަކަށް</string>
     <!-- People in the organisation's own roles (2026-12-01). -->
     <string name="people_heading">މީހުން</string>
-    <string name="people_entry_detail">ވޮލަންޓިއަރުން، ޚިދުމަތް ދޭ މީހުން އަދި އެހެނިހެން މީހުން، ދައުރަށް ބަލައިގެން</string>
+    <string name="people_entry_detail">މެމްބަރުން، ވޮލަންޓިއަރުން، އަދި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ހުރިހާ މީހުން</string>
     <string name="roles_none_setup">އަދި ދައުރެއް ނެތް. ފުރަތަމަ ދައުރު \"ދައުރުތައް ސެޓަޕްކުރުން\"ގައި އިތުރުކުރައްވާ.</string>
     <string name="roles_setup_heading">ދައުރުތައް ސެޓަޕްކުރުން</string>
     <string name="roles_setup_intro">ދައުރަކީ މެމްބަރުންނަށް ފިޔަވައި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ބާވަތެއްގެ މީހުން، އެމީހުންނަށް ޚާއްޞަ ސުވާލުތަކާއެކު. މެމްބަރަކަށްވެސް ދައުރެއްގައި ހުރެވިދާނެ. ދައުރުތައް ފޮހެލެވެނީ ނޫން، ހުއްޓާލެވެނީ، އެހެންވެ ރެކޯޑުކުރި އެއްވެސް އެއްޗެއް ގެއްލިގެން ނުދާނެ.</string>
@@ -4232,4 +4231,5 @@
     <string name="people_same_question">%1$s އަކީ ކުރިންވެސް ރެކޯޑުތަކުގައިވާ މީހެއްތަ؟</string>
     <string name="people_same_yes">އާދެ، %1$s އާ އެއް މީހާ</string>
     <string name="people_same_no">ނޫން، އެހެން މީހެއް</string>
+    <string name="people_members_list">މެމްބަރުންގެ ލިސްޓު: އިތުރުކުރުން، ހޯދުން، ފިލްޓަރު، އިމްޕޯޓް އަދި އެހެނިހެން</string>
 </resources>

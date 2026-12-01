@@ -107,6 +107,10 @@ fun PeopleArea(
     /** Opens a member's own page in Members; back from there returns here, to that person ([startAt]). */
     onOpenMember: (Person) -> Unit = {},
     startAt: String? = null,
+    /** Opens the members' own list and tools (add, find, filters, import, export, set up); back returns here. */
+    onOpenMembers: () -> Unit = {},
+    /** The row to return to when coming back here ("members-list"). */
+    startFocus: String? = null,
     source: RolesSource = RolesSource(),
     people: PeopleSource = PeopleSource()
 ) {
@@ -115,7 +119,7 @@ fun PeopleArea(
     val canListMembers = membership.can(Permission.ListPeople.id) || membership.can(Permission.ViewPeople.id) || membership.can(Permission.EditPeople.id)
     var place by remember { mutableStateOf<Place>(if (startAt != null) Place.One(startAt) else Place.Everyone) }
     // Back from a member's page in Members: focus on their membership line.
-    var returnTo by remember { mutableStateOf(if (startAt != null) "member" else null) }
+    var returnTo by remember { mutableStateOf(if (startAt != null) "member" else startFocus) }
     // Which group the list shows; kept while in People.
     var group by rememberSaveable { mutableStateOf(Everyone.ALL) }
     var busy by remember { mutableStateOf(false) }
@@ -195,6 +199,7 @@ fun PeopleArea(
             onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
             onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers }?.let { r -> { go(Place.PickMember(r.id)) } },
             onOpen = { go(Place.One(it.id)) },
+            onOpenMembers = onOpenMembers.takeIf { canListMembers },
             onSetUp = { go(Place.Setup) },
             onReload = { problem = null; reload++ },
             onBack = onBack)
@@ -331,6 +336,8 @@ internal fun EveryoneScreen(
     onAdd: (() -> Unit)?,
     onAddMember: (() -> Unit)?,
     onOpen: (EveryoneEntry) -> Unit,
+    /** The members' own list and tools, for those who see members; null: not offered. */
+    onOpenMembers: (() -> Unit)? = null,
     onSetUp: () -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit
@@ -363,6 +370,9 @@ internal fun EveryoneScreen(
                     if (canSeeFinance) add(Everyone.CONTACTS to stringResource(R.string.people_contacts_count, all.count { it.inGroup(Everyone.CONTACTS) }))
                 }
                 if (options.size > 1) add(ClassicRow.Choice("group", stringResource(R.string.people_show), options, group, onGroup))
+                // Members keep their own tools (adding, filters, import, export, set up), one step away.
+                if (onOpenMembers != null && (group == Everyone.ALL || group == Everyone.MEMBERS))
+                    add(ClassicRow.Action("members-list", stringResource(R.string.people_members_list), onClick = onOpenMembers))
                 if (onAdd != null && role != null) add(ClassicRow.Action("add", stringResource(R.string.roles_add_person_to, role.name), onClick = onAdd))
                 if (onAddMember != null && role != null) add(ClassicRow.Action("add-member", stringResource(R.string.roles_add_member, role.name), onClick = onAddMember))
                 when {

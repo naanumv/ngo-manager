@@ -23,8 +23,24 @@ for those allowed to see it; finance contacts, activity guests and class teacher
 People (people in roles who are not members), kept by id (Contact.person, Activity.people/peopleIds,
 ClassPerson.personId "p:{id}") apart from members, so member counts and every member feature work as before; someone
 new added to a role with the name of someone in the records is asked "Same person?" (never joined by itself).
-WAITING FOR THE OWNER (data classification): how questions asked of everyone and sensitive answers are kept and who
-sees them; then joining two records already kept apart (merging). Nothing about disability or health is built in.
+AGREED WITH THE OWNER (2026-12-01, "make sure the plan is universal and working for the future"), built in this order,
+each step tested before the next:
+ 1. One place: People. Members leaves Home and becomes a group inside People (all member tools kept there).
+ 2. One questions screen: each question says whom it is asked of (Members, each role, everyone; several can be
+    ticked); filtered to one group it shows that group's questions and a new question goes to that group; every kind
+    of question as today (drop-downs, tick boxes, dates, conditions).
+ 3. One answer per person: a question asked of several groups is answered once per person and seen by whoever may
+    see that person in any of their groups. Existing member answers stay where they are; asking an existing member
+    question of another group copies its answers once, after the app asks. The database protection for this is
+    proved by its own rules tests before anything is built on it.
+ 4. Sensitive questions: marked per question, answers in a separate locked part, seen only with "See sensitive
+    details", with the person's agreement and its date recorded.
+ 5. Complete / incomplete ("Missing answers") filter per group, and filters by answers.
+ 6. Finance contacts and activity guests who are people: "Add their details" puts them in People in a chosen group,
+    asked that group's questions; a shop stays just a contact.
+ 7. Joining two records of the same person (merging), moving everything that points to either.
+Every screen: real headings, clear labels, focus returns, large text, fewest steps. Nothing about disability or
+health is built in.
 
 ## BUILD 181 (2026-12-01, commit e3993fc: classes second part, independent review fixes, a neater look)
 Built on next-build, every check passed (478 app tests, compile, all database rules tests), published to main; the APK

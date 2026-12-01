@@ -431,7 +431,7 @@ class ReadingOrderTest {
     @Test
     fun homeWithTools() = assertNoReadingGroups {
         OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {},
-            tools = listOf(HomeTool("members", R.string.members_heading, R.string.members_entry_detail) {}))
+            tools = listOf(HomeTool("members", R.string.members_heading, R.string.people_entry_detail) {}))
     }
 
     @Test

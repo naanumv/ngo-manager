@@ -199,7 +199,6 @@
 
     <!-- Members register -->
     <string name="members_heading">Members</string>
-    <string name="members_entry_detail">The members register: everyone in the organisation</string>
     <string name="members_add">Add a member</string>
     <string name="members_search">Search by name</string>
     <string name="members_none">No members yet.</string>
@@ -4134,7 +4133,7 @@
     <string name="class_part_next">Go on to the other parts</string>
     <!-- People in the organisation's own roles (2026-12-01). -->
     <string name="people_heading">People</string>
-    <string name="people_entry_detail">Volunteers, people you serve and others, by role</string>
+    <string name="people_entry_detail">Members, volunteers and everyone your organisation keeps</string>
     <string name="roles_none_setup">No roles yet. Add the first in Set up roles.</string>
     <string name="roles_setup_heading">Set up roles</string>
     <string name="roles_setup_intro">A role is a kind of person your organisation keeps besides its members, with its own questions. A member can be in a role too. Roles are turned off, never removed, so nothing recorded is lost.</string>
@@ -4233,4 +4232,5 @@
     <string name="people_same_question">Is %1$s someone already in your records?</string>
     <string name="people_same_yes">Yes, the same as %1$s</string>
     <string name="people_same_no">No, someone else</string>
+    <string name="people_members_list">Members list: add, find, filters, import and more</string>
 </resources>

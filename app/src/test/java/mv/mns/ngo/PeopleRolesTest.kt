@@ -351,4 +351,24 @@ class PeopleRolesTest {
         compose.waitForIdle()
         assertEquals("Aminath Ali" to null, saved)
     }
+
+    @Test
+    fun aPlaceOnHomeGivenToMembers_isPeoplesNow() {
+        assertEquals(listOf("notices", "people", "finance"), mv.mns.ngo.ui.home.HomeLayout.movedIntoPeople(listOf("notices", "members", "finance")))
+        assertEquals(listOf("people", "finance"), mv.mns.ngo.ui.home.HomeLayout.movedIntoPeople(listOf("people", "members", "finance")))
+    }
+
+    @Test
+    fun theMembersListAndItsTools_areOneStepAwayInPeople() {
+        var opened = false
+        compose.setContent {
+            NgoTheme {
+                EveryoneScreen(emptyList(), problem = null, roles = emptyList(), canListMembers = true, group = Everyone.ALL, onGroup = {},
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    onOpen = {}, onOpenMembers = { opened = true }, onSetUp = {}, onReload = {}, onBack = {})
+            }
+        }
+        compose.tapRow("Members list: add, find, filters, import and more")
+        assertEquals(true, opened)
+    }
 }

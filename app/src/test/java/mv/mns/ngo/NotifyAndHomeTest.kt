@@ -73,7 +73,7 @@ class NotifyAndHomeTest {
         assertTrue(compose.classicRows().any { it.startsWith("From") })
     }
 
-    private val tools = listOf(HomeTool("members", R.string.members_heading, R.string.members_entry_detail) {},
+    private val tools = listOf(HomeTool("members", R.string.members_heading, R.string.people_entry_detail) {},
         HomeTool("finance", R.string.finance_heading, R.string.finance_entry_detail) {},
         HomeTool("groups", R.string.groups_heading, R.string.groups_entry_detail) {})
 

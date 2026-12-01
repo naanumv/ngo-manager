@@ -203,6 +203,9 @@ fun SignedInArea(
     // A member opened from People, and the person to return to there afterwards.
     var memberFromPeople by remember { mutableStateOf<mv.mns.ngo.data.Person?>(null) }
     var backToPerson by remember { mutableStateOf<String?>(null) }
+    // The members' list opened from People, and the row to return to there.
+    var membersFromPeople by remember { mutableStateOf(false) }
+    var peopleFocus by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(current?.orgId) {
         peopleRoles = emptyList()
         val m = current ?: return@LaunchedEffect
@@ -273,15 +276,19 @@ fun SignedInArea(
         MembersArea(people, current, actor, startAtRequests = atRequests, onBack = {
             if (atRequests) { atRequests = false; backFromTool = WAITING_REQUESTS; tool = null } else leaveTool()
         })
+    } else if (current != null && tool == TOOL_PEOPLE && membersFromPeople && canSeeMembers(current)) {
+        // The members' own list and tools (add, find, filters, import, export, set up), opened from People.
+        MembersArea(people, current, actor, onBack = { membersFromPeople = false; backToPerson = null; peopleFocus = "members-list" })
     } else if (current != null && tool == TOOL_PEOPLE && memberFromPeople != null && canSeeMembers(current)) {
         // A member opened from their page in People: Back returns to that person there.
         MembersArea(people, current, actor, startAt = memberFromPeople, onBack = {
             backToPerson = memberFromPeople?.id; memberFromPeople = null
         })
     } else if (current != null && tool == TOOL_PEOPLE && canSeePeople(current, peopleRoles)) {
-        key(backToPerson) {
-            mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = { backToPerson = null; leaveTool() },
-                onOpenMember = { memberFromPeople = it }, startAt = backToPerson)
+        key(backToPerson, peopleFocus) {
+            mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = { backToPerson = null; peopleFocus = null; leaveTool() },
+                onOpenMember = { memberFromPeople = it }, startAt = backToPerson,
+                onOpenMembers = { membersFromPeople = true }, startFocus = peopleFocus)
         }
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
@@ -469,9 +476,12 @@ private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m
 private fun canSeeMembers(m: Membership) =
     m.can(Permission.ListPeople.id) || m.can(Permission.ViewPeople.id) || m.can(Permission.EditPeople.id)
 
-/** People (roles besides members): for whoever was given a role in use, and for those who set up members, who make the roles. */
+/**
+ * People, the one place for everyone the organisation keeps (owner, 2026-12-01): for whoever sees members, was given
+ * a role in use, or sets up members (who make the roles).
+ */
 private fun canSeePeople(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>) =
-    m.can(Permission.SetUpMembers.id) || roles.any { it.on && m.seesRole(it) }
+    canSeeMembers(m) || m.can(Permission.SetUpMembers.id) || roles.any { it.on && m.seesRole(it) }
 
 /**
  * The tools this person may use, in the order they appear on Home (owner, 2026-11-17): what members open most first
@@ -480,7 +490,6 @@ private fun canSeePeople(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>)
  */
 private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, open: (String) -> Unit): List<HomeTool> = buildList {
     if (m.has(mv.mns.ngo.data.Feature.Notices)) add(HomeTool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail) { open(TOOL_NOTICES) })
-    if (canSeeMembers(m)) add(HomeTool(TOOL_MEMBERS, R.string.members_heading, R.string.members_entry_detail) { open(TOOL_MEMBERS) })
     if (canSeePeople(m, roles)) add(HomeTool(TOOL_PEOPLE, R.string.people_heading, R.string.people_entry_detail) { open(TOOL_PEOPLE) })
     if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
     if (canSeeFinance(m)) add(HomeTool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail) { open(TOOL_FINANCE) })

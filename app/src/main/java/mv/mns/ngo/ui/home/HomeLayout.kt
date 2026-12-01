@@ -20,9 +20,16 @@ object HomeLayout {
 
     fun load(context: Context) {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        order = p.getString("order", "").orEmpty().split(",").filter { it.isNotBlank() }
-        hidden = p.getStringSet("hidden", emptySet()).orEmpty().toSet()
+        order = movedIntoPeople(p.getString("order", "").orEmpty().split(",").filter { it.isNotBlank() })
+        hidden = movedIntoPeople(p.getStringSet("hidden", emptySet()).orEmpty().toList()).toSet()
     }
+
+    /**
+     * Members became a group inside People (owner, 2026-12-01: one place), so a place given to Members on Home is
+     * People's now; People keeps its own place when it already had one.
+     */
+    fun movedIntoPeople(ids: List<String>): List<String> =
+        if ("people" in ids) ids - "members" else ids.map { if (it == "members") "people" else it }
 
     /** [ids] in this person's order: the arranged ones first, then the others as the app lists them. */
     fun arranged(ids: List<String>, order: List<String> = this.order): List<String> =
