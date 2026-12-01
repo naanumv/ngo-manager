@@ -201,7 +201,8 @@ object FinanceImport {
      */
     fun asFile(account: FinanceAccount, accounts: List<FinanceAccount>, entries: List<FinanceEntry>, budgets: List<Budget>,
                questions: List<FormField>, kindName: (String) -> String, opening: Boolean): List<List<String>> {
-        val header = COLUMN_NAMES.filter { it != "Mode" } + questions.map { it.label }
+        // Not Mode or Person: whether a contact is a person is kept in People, not with the entry.
+        val header = COLUMN_NAMES.filter { it != "Mode" && it != "Person" } + questions.map { it.label }
         val first = if (opening && account.openingDate.isNotEmpty() && account.opening > 0)
             listOf(listOf(account.openingDate, "Opening balance", "", "", Money.typed(account.opening)) + List(header.size - 5) { "" })
             else emptyList()
@@ -348,7 +349,7 @@ object FinanceImport {
         val other = column(OTHER_ACCOUNT)
         val asked = MemberImport.byDependency(questions).map { q -> q to header.indexOfFirst { q.isNamed(it) } }.filter { it.second >= 0 }
         // Columns read by nothing: listed, so the person matches them (never guessed) or leaves them out.
-        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + BUDGET_LINE + ENTRY + LABEL + MADE_BY + APPROVED_BY + SIGNED_BY +
+        val known = (DATE + IN + OUT + WORDS + WHO + KIND + REFERENCE + MODE + BUDGET + BUDGET_LINE + ENTRY + LABEL + PERSON + MADE_BY + APPROVED_BY + SIGNED_BY +
             NOT_NEEDED + OTHER_ACCOUNT).toSet() + questions.inUse.flatMap { (listOf(it.label) + it.words.values).map { w -> w.trim().lowercase(Locale.ROOT) } }
         val unknownColumns = table.getOrNull(start).orEmpty().map { it.trim() }
             .filter { it.isNotEmpty() && it.lowercase(Locale.ROOT) !in known && columns[it.lowercase(Locale.ROOT)] == null }

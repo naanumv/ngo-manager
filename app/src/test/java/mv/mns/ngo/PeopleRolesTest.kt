@@ -269,9 +269,9 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme { RolesSetupScreen(listOf(volunteers), busy = false, notice = null, returnTo = null, onAdd = { added += it }, onOpen = {}, onQuestions = {}, onBack = {}) }
         }
-        compose.type("New role", "volunteers")
-        tap("Add role")
-        compose.onNodeWithText("There is already a role with this name.").assertExists()
+        compose.type("New group", "volunteers")
+        tap("Add group")
+        compose.onNodeWithText("There is already a group with this name.").assertExists()
         assertEquals(emptyList<String>(), added)
     }
 
