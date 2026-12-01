@@ -71,7 +71,10 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
     LaunchedEffect(orgId) { if (canSeeAccess) PeopleSource().watchLinks(orgId).collect { a -> a.getOrNull()?.let { links = it } } }
     LaunchedEffect(orgId) { PositionsSource().watchList(orgId).collect { a -> a.getOrNull()?.let { positions = it } } }
     val emailOf = links.entries.associate { (email, member) -> member to email }
+    // People in roles who are not members (for those given the roles): taught or teaching as the same person (owner, 2026-12-01).
+    val others = mv.mns.ngo.ui.people.rememberOthersInPeople(membership, register.map { it.id }.toSet())
     val candidates = (register.filter { it.current }.map { p -> ClassPerson(ClassPerson.keyFor(p.id, null, p.name), p.name, p.id, emailOf[p.id]) } +
+        others.values.filter { it.current }.map { o -> ClassPerson(ClassPerson.keyForPerson(o.id), o.name, personId = o.id) } +
         everyone.filter { it.active && it.email !in emailOf.values }.map { e -> ClassPerson(ClassPerson.keyFor(null, e.email, e.email), e.email, null, e.email) })
         .sortedBy { it.name.lowercase() }
     val tests = stringResource(R.string.class_part_tests)

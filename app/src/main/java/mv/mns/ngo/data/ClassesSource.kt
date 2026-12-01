@@ -36,6 +36,23 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     private fun roster(orgId: String, c: String) = classes(orgId).document(c).collection("roster").document("current")
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
 
+    /**
+     * The classes someone in the register teaches or learns in (for a person's page in People, for those who manage
+     * or view classes): each class with whether they teach it. [keys]: their keys in classes ("m:" member, "p:" person).
+     */
+    suspend fun classesOf(orgId: String, keys: Set<String>): Result<List<Pair<SchoolClass, Boolean>>> = runCatching {
+        classes(orgId).get(Source.SERVER).await().documents.map { read(it.id, it.data.orEmpty()) }.sortedWith(ORDER).mapNotNull { c ->
+            val teaches = c.teachers.any { it.key in keys }
+            val students = (roster(orgId, c.id).get(Source.SERVER).await().get("students") as? List<*>).orEmpty()
+                .filterIsInstance<Map<*, *>>().mapNotNull(::readPerson)
+            when {
+                teaches -> c to true
+                students.any { it.key in keys } -> c to false
+                else -> null
+            }
+        }
+    }
+
     /** Every class (for those who manage or view classes), newest first. */
     fun watchAll(orgId: String): Flow<Result<List<SchoolClass>>> = classes(orgId).watch { s ->
         s.documents.map { read(it.id, it.data.orEmpty()) }.sortedWith(ORDER)
@@ -226,9 +243,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         /** Classes still running first, then the newest. */
         val ORDER: Comparator<SchoolClass> = compareBy<SchoolClass> { it.finished }.thenByDescending { it.startsOn }.thenBy { it.name.lowercase() }
 
-        private fun person(p: ClassPerson) = mapOf("key" to p.key, "name" to p.name, "memberId" to p.memberId, "email" to p.email)
+        private fun person(p: ClassPerson) = mapOf("key" to p.key, "name" to p.name, "memberId" to p.memberId, "email" to p.email, "personId" to p.personId)
         private fun readPerson(m: Map<*, *>) = (m["key"] as? String)?.let {
-            ClassPerson(it, m["name"] as? String ?: "", m["memberId"] as? String, m["email"] as? String)
+            ClassPerson(it, m["name"] as? String ?: "", m["memberId"] as? String, m["email"] as? String, m["personId"] as? String)
         }
 
         fun write(c: SchoolClass): Map<String, Any?> = mapOf(

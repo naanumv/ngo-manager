@@ -4224,4 +4224,10 @@
     <string name="finance_contact_person_help">Someone in People. Their record there stays as it is.</string>
     <string name="finance_contact_is_someone">This is someone in People</string>
     <string name="finance_contact_which_person">Who is %1$s?</string>
+    <plurals name="people_classes">
+        <item quantity="one">Classes (%d)</item>
+        <item quantity="other">Classes (%d)</item>
+    </plurals>
+    <string name="people_class_teaches">Teaches %1$s</string>
+    <string name="people_class_learns">Learns in %1$s</string>
 </resources>

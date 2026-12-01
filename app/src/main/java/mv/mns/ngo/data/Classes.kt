@@ -14,10 +14,14 @@ import kotlin.math.roundToInt
  * classes see every class, and those who may only view classes see released marks unless the class lets them see all.
  */
 
-/** A teacher or a student: a member from the register, someone with app access, or someone from outside by name. */
-data class ClassPerson(val key: String, val name: String, val memberId: String? = null, val email: String? = null) {
+/**
+ * A teacher or a student: a member from the register, someone in People who is not a member ([personId], owner,
+ * 2026-12-01: one person, linked everywhere), someone with app access, or someone from outside by name.
+ */
+data class ClassPerson(val key: String, val name: String, val memberId: String? = null, val email: String? = null, val personId: String? = null) {
     companion object {
         fun keyFor(memberId: String?, email: String?, name: String): String = GroupPerson.keyFor(memberId, email, name)
+        fun keyForPerson(personId: String): String = "p:$personId"
     }
 }
 

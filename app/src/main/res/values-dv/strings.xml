@@ -4223,4 +4223,10 @@
     <string name="finance_contact_person_help">މީހުންގެ ބައިގައިވާ މީހެއް. އެތާނގައިވާ ރެކޯޑު ބަދަލެއް ނުވާނެ.</string>
     <string name="finance_contact_is_someone">މިއީ މީހުންގެ ބައިގައިވާ މީހެއް</string>
     <string name="finance_contact_which_person">%1$s އަކީ ކާކު؟</string>
+    <plurals name="people_classes">
+        <item quantity="one">ކްލާސްތައް (%d)</item>
+        <item quantity="other">ކްލާސްތައް (%d)</item>
+    </plurals>
+    <string name="people_class_teaches">%1$s ކިޔަވައިދެނީ</string>
+    <string name="people_class_learns">%1$s ގައި ކިޔަވަނީ</string>
 </resources>

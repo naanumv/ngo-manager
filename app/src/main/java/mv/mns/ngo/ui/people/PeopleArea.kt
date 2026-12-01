@@ -208,6 +208,7 @@ fun PeopleArea(
                 LaunchedEffect(everyone) { if (everyone != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
             } else PersonScreen(entry, notice, returnTo,
                 money = personMoney(orgId, entry, canSeeFinance),
+                classes = personClasses(orgId, entry, membership.can(Permission.ViewClasses.id) || membership.can(Permission.ManageClasses.id)),
                 activities = personActivities(orgId, entry, canSeeActivities),
                 onOpenMember = { entry.member?.let(onOpenMember) },
                 onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
@@ -412,6 +413,8 @@ internal fun PersonScreen(
     money: PersonMoney? = null,
     /** The activities they took part in, for those who see activities; null: not shown. */
     activities: PersonActivities? = null,
+    /** The classes they teach (true) or learn in, for those who see classes; null: not shown. */
+    classes: kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>? = null,
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit
@@ -441,6 +444,12 @@ internal fun PersonScreen(
             add(ClassicRow.Line("contact-" + c.id, stringResource(R.string.people_contact_line, c.described)))
         }
         // What they took part in and their money, each a count and a summary first, the list opened with one button.
+        if (!classes.isNullOrEmpty()) {
+            add(ClassicRow.Heading("h-classes", pluralStringResource(R.plurals.people_classes, classes.size, classes.size)))
+            classes.forEach { (c, teaches) ->
+                add(ClassicRow.Line("class-" + c.id, stringResource(if (teaches) R.string.people_class_teaches else R.string.people_class_learns, c.name)))
+            }
+        }
         if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities.list, activities.settings, showActivities) { showActivities = it })
         if (money != null && money.entries.isNotEmpty()) {
             add(ClassicRow.Heading("h-money", pluralStringResource(R.plurals.member_money_heading, money.entries.size, money.entries.size)))
@@ -755,4 +764,17 @@ private fun personActivities(orgId: String, entry: EveryoneEntry, canSee: Boolea
     LaunchedEffect(entry.id) { source.watchForPerson(orgId, entry.id).collect { list = it.getOrNull() } }
     LaunchedEffect(orgId) { source.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
     return list?.let { PersonActivities(it, settings) }
+}
+
+/** The classes [entry] teaches or learns in, read once when their page opens, for those who see classes. */
+@Composable
+private fun personClasses(orgId: String, entry: EveryoneEntry, canSee: Boolean): kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>? {
+    if (!canSee || entry.contactOnly) return null
+    var found by remember(entry.id) { mutableStateOf<kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>?>(null) }
+    LaunchedEffect(entry.id) {
+        // A member is in classes by their member key; someone in People by their person key.
+        val keys = setOf(mv.mns.ngo.data.ClassPerson.keyFor(entry.id, null, ""), mv.mns.ngo.data.ClassPerson.keyForPerson(entry.id))
+        found = mv.mns.ngo.data.ClassesSource().classesOf(orgId, keys).getOrNull()
+    }
+    return found
 }
