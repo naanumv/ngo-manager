@@ -16,9 +16,15 @@ NEXT BUILD (owner, 2026-12-01, after seeing 183: "one person, linked everywhere,
 of NGO, never limited to disability"): People opens on Everyone: members and every role the reader may see, each person
 once (joined by id), with a filter (Everyone, Members, each role, with counts) and a search; a person's page says
 everything they belong to, each opening its details (a member's page in Members, Back returns to them in People).
-Agreed order after it: finance contacts, activity guests and class students linked to the same person; "Same
-person?" check and joining; questions asked of everyone (any of them can be marked sensitive, seen only with "See
-sensitive details", with the person's agreement). Nothing about disability or health is built in.
+BUILT the same day (build 184, commit da4a820): finance contacts in Everyone (a "Finance contacts" filter for those
+who see finance; one linked to someone joins them, a shop stays its own entry); a person's page shows their money
+(approved, summary then each entry), the activities they took part in and the classes they teach or learn in, each
+for those allowed to see it; finance contacts, activity guests and class teachers and students can be chosen from
+People (people in roles who are not members), kept by id (Contact.person, Activity.people/peopleIds,
+ClassPerson.personId "p:{id}") apart from members, so member counts and every member feature work as before; someone
+new added to a role with the name of someone in the records is asked "Same person?" (never joined by itself).
+WAITING FOR THE OWNER (data classification): how questions asked of everyone and sensitive answers are kept and who
+sees them; then joining two records already kept apart (merging). Nothing about disability or health is built in.
 
 ## BUILD 181 (2026-12-01, commit e3993fc: classes second part, independent review fixes, a neater look)
 Built on next-build, every check passed (478 app tests, compile, all database rules tests), published to main; the APK
