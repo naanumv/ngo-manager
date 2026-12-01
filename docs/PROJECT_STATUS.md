@@ -1822,6 +1822,10 @@ Branding is kept as organisation data, so both use the same code.
        in the app too (replaces the "Ask the organisation" idea); later a public form or the Telegram bot. A type
        can give out stock: with the planned module for things the organisation owns and gives (owner's earlier
        idea), giving one lowers the stock. Counts: requests by type, place and month, never names.
+       - Account deletion (owner, 2026-12-01): no "Delete my account" button (removed after build 181: it deleted only the
+         sign-in while access by email stayed). Instead a request in the app, to the organisation, as one of the built-in
+         request types of Requests; nothing outside the app. If Google Play's form later asks for a deletion link, deal
+         with it then.
        Order: part 1 register, roles, own questions, sensitive questions with agreement, volunteers, activity
        guests and helpers linked; part 2 finance contacts and outside students moved in, person page, merging;
        part 3 statistics.

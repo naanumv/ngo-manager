@@ -57,8 +57,6 @@ fun SignedInArea(
     registering: Boolean = false,
     /** Emails this person a link to set or change their password (Menu, Account). */
     onPasswordLink: suspend () -> mv.mns.ngo.auth.AuthResult,
-    /** Deletes this person's account (Menu, Account). */
-    onDeleteAccount: (suspend () -> mv.mns.ngo.auth.AuthResult)? = null,
     /** The account is not registered with any organisation: sign it out and say so. */
     onNotRegistered: (email: String) -> Unit,
     activities: ActivitiesSource = ActivitiesSource(),
@@ -248,7 +246,7 @@ fun SignedInArea(
         mv.mns.ngo.ui.meetings.MyAttendanceArea(current, actor.email, person.name?.ifBlank { null } ?: actor.email, mine, onBack = { myAttendance = false })
     } else if (menu) {
         BackHandler { menu = false; backFromMenu = true }
-        MenuScreen(person, onSignOut = onSignOut, onPasswordLink = onPasswordLink, onDeleteAccount = onDeleteAccount, onBack = { menu = false; backFromMenu = true }, membership = current,
+        MenuScreen(person, onSignOut = onSignOut, onPasswordLink = onPasswordLink, onBack = { menu = false; backFromMenu = true }, membership = current,
             // My details belongs to Members: only while the organisation has it.
             onMyDetails = if (mine != null && current?.has(mv.mns.ngo.data.Feature.Members) == true) ({ myDetails = true }) else null,
             onMyAttendance = if (current?.has(mv.mns.ngo.data.Feature.Meetings) == true) ({ myAttendance = true }) else null,

@@ -151,6 +151,9 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                             DropDownChoice(stringResource(R.string.class_start_plan), listOf(START_USUAL to stringResource(R.string.class_start_usual),
                                 START_EMPTY to stringResource(R.string.class_start_empty)) +
                                 others.map { it.id to stringResource(R.string.class_start_copy, it.name) }, start, !busy) { start = it }
+                            // What the choice gives, said in full (owner, 2026-12-01: "the usual parts" said nothing by itself).
+                            Text(planSaid(startPlanOf(start, others, usual)), style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -239,7 +242,10 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                     }
                 }
             }
-            Button(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
+            // A new class's first part leads on to the others (owner, 2026-12-01: "Done" read as if the class were finished).
+            Button(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(if (existing == null) R.string.class_part_next else R.string.class_part_done))
+            }
         }
         return
     }
@@ -283,6 +289,15 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         add(ClassicRow.Action("cancel", stringResource(R.string.notice_cancel), enabled = !busy, onClick = onCancel))
     }
     ClassicPage(top = { ClassHeading(existing?.name ?: stringResource(R.string.class_add)) }, rows = rows, focusId = backFrom)
+}
+
+/** "Attendance (20 points), Class tests (30 points)... Grades: A from 85, B from 70... You can change all of it later." */
+@Composable
+private fun planSaid(plan: AssessmentPlan): String {
+    if (plan.parts.isEmpty()) return stringResource(R.string.class_start_empty_said)
+    val parts = plan.parts.map { stringResource(R.string.class_part_weight, it.name, it.weight) }.joinToString(", ")
+    val grades = plan.grades.sortedByDescending { it.from }.map { stringResource(R.string.class_grade_from_said, it.grade, it.from) }.joinToString(", ")
+    return stringResource(R.string.class_start_said, parts, grades)
 }
 
 /** A new class's plan from the start chosen: the [usual] parts, nothing, or another class's, copied whole. */

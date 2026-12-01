@@ -65,4 +65,17 @@ class ClassScreensTest {
         assertTrue(rows.toString(), rows.any { it.startsWith("Ibrahim.") && "May not sit Final exam yet." in it && "Attendance at least 75% (now 50%)." in it && "Attending the next 2 sessions in a row reaches it." in it && "Does not use the app." in it })
         assertTrue(rows.toString(), rows.any { it.startsWith("Aisha.") && "Attendance 100% (2 of 2 sessions)." in it })
     }
+
+    @Test
+    fun aNewClassSaysWhatTheUsualPartsAre_andLeadsOnToTheOtherParts() {
+        // Owner, 2026-12-01: "the usual parts" said nothing by itself, and "Done" read as if the class were finished.
+        val usual = AssessmentPlan.starting { when (it) {
+            AssessmentPlan.TESTS_NAME -> "Class tests"; AssessmentPlan.FINAL_NAME -> "Final exam"
+            AssessmentPart.ATTENDANCE -> "Attendance"; else -> "Class participation" } }
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.classes.ClassSetupPage(null, emptyList(), emptyList(), emptyList(), emptyList(),
+            busy = false, notice = null, onSave = {}, onCancel = {}, usual = usual) } }
+        compose.onNodeWithText("Attendance (20 points), Class tests (30 points), Class participation (10 points), Final exam (40 points). Grades:",
+            substring = true).assertExists()
+        compose.onNode(hasText("Go on to the other parts") and hasClickAction()).assertExists()
+    }
 }

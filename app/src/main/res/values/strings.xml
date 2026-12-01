@@ -4119,11 +4119,6 @@
         <item quantity="one">Take this notice down for good? Its %d response and any files sent with it are deleted too.</item>
         <item quantity="other">Take this notice down for good? Its %d responses and the files sent with them are deleted too.</item>
     </plurals>
-    <string name="account_delete">Delete my account</string>
-    <string name="account_delete_ask">Delete your account for good? You can no longer sign in with it, and this phone is cleared. Each organisation keeps its own records of you (membership, finance, minutes); to have those removed, ask the organisation.</string>
-    <string name="account_delete_yes">Yes, delete my account</string>
-    <string name="account_delete_no">Keep my account</string>
-    <string name="account_delete_sign_in_again">For your safety, sign out and sign in again, then delete your account.</string>
     <string name="notice_asks_response">Asks for a response.</string>
     <string name="notice_asks_response_until">Asks for a response by %1$s.</string>
     <string name="notice_tap_no_app">No app on this phone can open this.</string>
@@ -4133,4 +4128,8 @@
     </plurals>
     <string name="class_results_sheet">Results</string>
     <string name="class_results_file">%1$s results.xlsx</string>
+    <string name="class_start_said">%1$s. Grades: %2$s. You can change all of it later, in \"How it is assessed\".</string>
+    <string name="class_start_empty_said">No parts yet: you add your own later, in \"How it is assessed\".</string>
+    <string name="class_grade_from_said">%1$s from %2$d</string>
+    <string name="class_part_next">Go on to the other parts</string>
 </resources>

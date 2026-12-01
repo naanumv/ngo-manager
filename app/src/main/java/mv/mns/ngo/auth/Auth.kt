@@ -165,21 +165,6 @@ class Auth(
         }
     }
 
-    /**
-     * Deletes this person's sign-in account (Google Play's account deletion rule; independent review, 2026-11-17), then
-     * clears the phone as signing out does. The organisations keep their own records (membership, finance, minutes):
-     * the screen says so, and that removing them is asked of the organisation.
-     */
-    suspend fun deleteAccount(activity: Activity): AuthResult {
-        val result = attempt {
-            mv.mns.ngo.data.Push.forget()
-            auth.currentUser?.delete()?.await()
-            AuthResult.Done
-        }
-        if (result == AuthResult.Done) signOut(activity)
-        return result
-    }
-
     private inline fun attempt(block: () -> AuthResult): AuthResult = try {
         block()
     } catch (error: Exception) {
@@ -210,8 +195,6 @@ class Auth(
 
         /** Turns Firebase's technical errors into plain sentences for people. */
         fun messageFor(error: Exception): Int = when (error) {
-            // Deleting an account needs a fresh sign-in (Firebase's own safety rule).
-            is com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException -> R.string.account_delete_sign_in_again
             is FirebaseAuthWeakPasswordException -> R.string.error_password_short
             is FirebaseAuthUserCollisionException -> R.string.error_account_exists
             is FirebaseAuthInvalidUserException -> R.string.error_wrong_email_or_password

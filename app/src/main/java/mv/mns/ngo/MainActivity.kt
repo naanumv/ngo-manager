@@ -147,7 +147,6 @@ class MainActivity : AppCompatActivity() {
                 onSignOut = { scope.launch { auth.signOut(this@MainActivity); registering = false; notice = null } },
                 registering = registering,
                 onPasswordLink = { auth.sendPasswordLink(this@MainActivity, current.email) },
-                onDeleteAccount = { auth.deleteAccount(this@MainActivity) },
                 onNotRegistered = { email ->
                     scope.launch { auth.signOut(this@MainActivity, clearPhone = false); notice = Notice(R.string.signed_out_not_registered, args = listOf(email)) }
                 }

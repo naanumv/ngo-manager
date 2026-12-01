@@ -4118,11 +4118,6 @@
         <item quantity="one">މި ނޯޓިސް އަބަދަށް ނަގާލަންތޯ؟ އޭގެ %d ޖަވާބާއި އެއާއެކު ފޮނުވި ފައިލުތައް ވެސް ފޮހެވޭނެ.</item>
         <item quantity="other">މި ނޯޓިސް އަބަދަށް ނަގާލަންތޯ؟ އޭގެ %d ޖަވާބާއި އެއާއެކު ފޮނުވި ފައިލުތައް ވެސް ފޮހެވޭނެ.</item>
     </plurals>
-    <string name="account_delete">އަހަރެންގެ އެކައުންޓް ފޮހެލާ</string>
-    <string name="account_delete_ask">އެކައުންޓް އަބަދަށް ފޮހެލަންތޯ؟ ދެން އެ އެކައުންޓުން ސައިން އިން ނުވެވޭނެ، އަދި މި ފޯނުން ހުރިހާ އެއްޗެއް ފޮހެވޭނެ. ކޮންމެ ޖަމްޢިއްޔާއެއްގައި ތިޔަބޭފުޅާއާ ބެހޭ އެ ޖަމްޢިއްޔާގެ ރެކޯޑުތައް (މެމްބަރުކަން، ފައިނޭންސް، ޔައުމިއްޔާ) ހުންނާނެ؛ އެ ފޮހެލަން ބޭނުންނަމަ ޖަމްޢިއްޔާއަށް އެދިވަޑައިގަންނަވާ.</string>
-    <string name="account_delete_yes">އާނ، އެކައުންޓް ފޮހެލާ</string>
-    <string name="account_delete_no">އެކައުންޓް ބަހައްޓާ</string>
-    <string name="account_delete_sign_in_again">ރައްކާތެރިކަމަށްޓަކައި، ސައިން އައުޓްކޮށް އަލުން ސައިން އިން ކުރައްވާ، ދެން އެކައުންޓް ފޮހެލައްވާ.</string>
     <string name="notice_asks_response">ޖަވާބަކަށް އެދޭ.</string>
     <string name="notice_asks_response_until">%1$s އާ ހަމައަށް ޖަވާބަކަށް އެދޭ.</string>
     <string name="notice_tap_no_app">މި ފޯނުގައި މިއީ ހުޅުވޭނެ އެޕެއް ނެތް.</string>
@@ -4132,4 +4127,8 @@
     </plurals>
     <string name="class_results_sheet">ނަތީޖާ</string>
     <string name="class_results_file">%1$s ނަތީޖާ.xlsx</string>
+    <string name="class_start_said">%1$s. ގްރޭޑުތައް: %2$s. މިހުރިހާ ކަމެއް ފަހުން \"ވަޒަން ކުރާ ގޮތް\" ގައި ބަދަލުކުރެވޭނެ.</string>
+    <string name="class_start_empty_said">އަދި އެއްވެސް ބައެއް ނެތް: ފަހުން \"ވަޒަން ކުރާ ގޮތް\" ގައި ބައިތައް އިތުރުކުރެވޭނެ.</string>
+    <string name="class_grade_from_said">%1$s، %2$d އިން މަތި</string>
+    <string name="class_part_next">އެހެން ބައިތަކަށް</string>
 </resources>
