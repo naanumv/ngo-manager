@@ -111,9 +111,10 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
     }
 
     /**
-     * Adds a person to [role] ([before] null) or changes one. [id] is given when a member is added to the role,
-     * so they stay one person; otherwise a new id is made in the register's own collection. Only answers to
-     * questions asked (their condition met) are kept.
+     * Adds a person to [role] ([before] null) or changes one. [samePerson] is given when someone already in the
+     * register is added (a member, or someone in another role, confirmed as the same person), so they stay one person
+     * by keeping their id ([isMember]: they are a member); otherwise a new id is made in the register's own
+     * collection. Only answers to questions asked (their condition met) are kept.
      */
     suspend fun save(
         orgId: String,
@@ -126,9 +127,10 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         until: String,
         answers: Map<String, Any?>,
         actor: Actor,
-        memberId: String? = null
+        samePerson: String? = null,
+        isMember: Boolean = false
     ): ActionResult = attempt(orgId, actor) {
-        val id = before?.id ?: memberId ?: db.collection("organizations/$orgId/people").document().id
+        val id = before?.id ?: samePerson ?: db.collection("organizations/$orgId/people").document().id
         val stored = form.inUse.filter { form.shows(it, answers) }
             .associate { it.id to FieldInput.stored(it, answers[it.id]) }
             .filterValues { it != null }.mapValues { it.value!! }
@@ -144,7 +146,7 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             .set(people(orgId, role.id).document(id), mapOf(
                 "name" to name.trim(),
                 "status" to if (current) "current" else "former",
-                "member" to (before?.member ?: (memberId != null)),
+                "member" to (before?.member ?: (samePerson != null && isMember)),
                 "since" to since,
                 "until" to if (current) "" else until,
                 "values" to stored,

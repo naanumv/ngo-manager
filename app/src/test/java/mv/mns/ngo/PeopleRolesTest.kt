@@ -133,7 +133,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 RolePersonEditScreen(volunteers, form, existing = null, member = null, busy = false, notice = null, otherNames = listOf("Mariyam"),
-                    onSave = { name, current, since, until, answers -> saved = listOf(name, current, since, until, answers) }, onCancel = {})
+                    onSave = { name, current, since, until, answers, _ -> saved = listOf(name, current, since, until, answers) }, onCancel = {})
             }
         }
         compose.onNodeWithText("Add a person to Volunteers").assertExists()
@@ -154,7 +154,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 RolePersonEditScreen(volunteers, MemberForm(emptyList()), existing = null, member = member, busy = false, notice = null, otherNames = emptyList(),
-                    onSave = { name, _, _, _, _ -> savedName = name }, onCancel = {})
+                    onSave = { name, _, _, _, _, _ -> savedName = name }, onCancel = {})
             }
         }
         compose.onNodeWithText("Name: Aminath Ali. A member's name is changed in Members.").assertExists()
@@ -171,7 +171,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 RolePersonEditScreen(volunteers, form, existing = existing, member = null, busy = false, notice = null, otherNames = emptyList(),
-                    onSave = { name, current, since, until, _ -> saved = listOf(name, current, since, until) }, onCancel = {})
+                    onSave = { name, current, since, until, _, _ -> saved = listOf(name, current, since, until) }, onCancel = {})
             }
         }
         compose.onNode(hasText("Now in Volunteers") and isToggleable()).performScrollTo().performClick()
@@ -313,5 +313,42 @@ class PeopleRolesTest {
         assertEquals(setOf("v1", "v2"), others.keys)
         assertEquals("Volunteers, People we help", others.getValue("v1").roles)
         assertEquals(false, others.getValue("v2").current)
+    }
+
+    @Test
+    fun someoneNewWithTheNameOfSomeoneInTheRecords_isAskedSamePerson_neverJoinedByItself() {
+        var saved: Pair<String, String?>? = null
+        val elsewhere = listOf(mv.mns.ngo.ui.people.SameCandidate("p1", "Aminath Ali", "Member", member = true))
+        compose.setContent {
+            NgoTheme {
+                RolePersonEditScreen(volunteers, MemberForm(emptyList()), existing = null, member = null, busy = false, notice = null, otherNames = emptyList(),
+                    onSave = { name, _, _, _, _, same -> saved = name to same?.id }, onCancel = {}, elsewhere = elsewhere)
+            }
+        }
+        compose.type("Full name", "aminath  ali")
+        tap("Add")
+        assertNull(saved)
+        compose.onNodeWithText("Is aminath  ali someone already in your records?").assertExists()
+        tap("Yes, the same as Aminath Ali (Member)")
+        compose.waitForIdle()
+        // Joined as the same person: their id, and their name as kept.
+        assertEquals("Aminath Ali" to "p1", saved)
+    }
+
+    @Test
+    fun someoneElseWithTheSameName_isAddedAsSomeoneNew() {
+        var saved: Pair<String, String?>? = null
+        val elsewhere = listOf(mv.mns.ngo.ui.people.SameCandidate("p1", "Aminath Ali", "Member", member = true))
+        compose.setContent {
+            NgoTheme {
+                RolePersonEditScreen(volunteers, MemberForm(emptyList()), existing = null, member = null, busy = false, notice = null, otherNames = emptyList(),
+                    onSave = { name, _, _, _, _, same -> saved = name to same?.id }, onCancel = {}, elsewhere = elsewhere)
+            }
+        }
+        compose.type("Full name", "Aminath Ali")
+        tap("Add")
+        tap("No, someone else")
+        compose.waitForIdle()
+        assertEquals("Aminath Ali" to null, saved)
     }
 }

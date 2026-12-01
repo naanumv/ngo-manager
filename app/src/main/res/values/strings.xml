@@ -4230,4 +4230,7 @@
     </plurals>
     <string name="people_class_teaches">Teaches %1$s</string>
     <string name="people_class_learns">Learns in %1$s</string>
+    <string name="people_same_question">Is %1$s someone already in your records?</string>
+    <string name="people_same_yes">Yes, the same as %1$s</string>
+    <string name="people_same_no">No, someone else</string>
 </resources>

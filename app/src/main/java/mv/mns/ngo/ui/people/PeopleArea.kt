@@ -253,11 +253,15 @@ fun PeopleArea(
             BackHandler(enabled = !busy, onBack = back)
             RolePersonEditScreen(role!!, form, existing, shown.member, busy, notice,
                 otherNames = rolePeople?.get(shown.role).orEmpty().filter { it.id != shown.person }.map { it.name },
-                onSave = { name, current, since, until, answers ->
+                elsewhere = everyone.orEmpty().filter { e -> !e.contactOnly && e.roles.none { it.first.id == shown.role } }
+                    .map { e -> SameCandidate(e.id, e.name, groupWords(e), e.member != null) },
+                onSave = { name, current, since, until, answers, same ->
+                    val sameId = shown.member?.id ?: same?.id
                     run(if (existing == null) R.string.roles_person_added else R.string.access_saved,
-                        { source.save(orgId, role, form, existing, name, current, since, until, answers, actor, memberId = shown.member?.id) }) {
+                        { source.save(orgId, role, form, existing, name, current, since, until, answers, actor,
+                            samePerson = sameId, isMember = shown.member != null || same?.member == true) }) {
                         place = if (existing != null) Place.InRole(shown.role, existing.id) else Place.Everyone
-                        returnTo = existing?.id ?: shown.member?.id
+                        returnTo = existing?.id ?: sameId
                     }
                 },
                 onCancel = back)
@@ -338,19 +342,8 @@ internal fun EveryoneScreen(
     val found = Everyone.matching(inGroup, query)
     val now = found.filter { it.currentIn(group) }
     val before = found.filter { !it.currentIn(group) }
-    val memberWord = stringResource(R.string.people_member)
-    val formerMemberWord = stringResource(R.string.people_former_member)
-    val contactWord = stringResource(R.string.people_contact)
     @Composable
-    fun row(entry: EveryoneEntry) = ClassicRow.Item(entry.id, entry.name,
-        // What they belong to, as far as this person may see: "Member; Volunteers, until 30 Jun 2026".
-        detail = (listOfNotNull(entry.member?.let { if (it.current) memberWord else formerMemberWord }) +
-            entry.roles.map { (r, p) -> when {
-                p.current -> r.name
-                p.until.isNotEmpty() -> stringResource(R.string.people_role_until, r.name, Dates.shown(p.until))
-                else -> stringResource(R.string.people_role_stopped, r.name)
-            } } + listOfNotNull(contactWord.takeIf { entry.contacts.isNotEmpty() }))
-            .joinToString("; ").ifEmpty { null },
+    fun row(entry: EveryoneEntry) = ClassicRow.Item(entry.id, entry.name, detail = groupWords(entry).ifEmpty { null },
         clickLabel = openLabel) { onOpen(entry) }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
@@ -525,8 +518,10 @@ internal fun RolePersonEditScreen(
     busy: Boolean,
     notice: Notice?,
     otherNames: kotlin.collections.List<String>,
-    onSave: (name: String, current: Boolean, since: String, until: String, answers: Map<String, Any?>) -> Unit,
-    onCancel: () -> Unit
+    onSave: (name: String, current: Boolean, since: String, until: String, answers: Map<String, Any?>, same: SameCandidate?) -> Unit,
+    onCancel: () -> Unit,
+    /** Everyone else in the register this person may see (members, other roles): someone new with one of their names is asked "Same person?". */
+    elsewhere: kotlin.collections.List<SameCandidate> = emptyList()
 ) {
     val fromMembers = member != null || existing?.member == true
     var name by rememberSaveable { mutableStateOf(existing?.name ?: member?.name.orEmpty()) }
@@ -542,6 +537,10 @@ internal fun RolePersonEditScreen(
     val focuses = remember { mutableMapOf<String, InputFocus>() }
     var summary by remember { mutableStateOf<Notice?>(null) }
     var confirmedName by rememberSaveable { mutableStateOf<String?>(null) }
+    // Someone new with the name of someone already in the register: asked whether they are the same person, never joined by itself.
+    var asking by remember { mutableStateOf<kotlin.collections.List<SameCandidate>>(emptyList()) }
+    var someoneElse by rememberSaveable { mutableStateOf<String?>(null) }
+    val askFocus = remember { FocusRequester() }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedFrom by remember { mutableStateOf<String?>(null) }
     val pickFocus = remember { FocusRequester() }
@@ -574,7 +573,9 @@ internal fun RolePersonEditScreen(
                 confirmedName = name.trim()
                 summary = Notice(if (existing == null) R.string.member_same_name_add else R.string.member_same_name_save, args = listOf(sameName))
             }
-            else -> { summary = null; onSave(name, current, since, until, answers.toMap()) }
+            existing == null && !fromMembers && someoneElse != SamePeople.simple(name) &&
+                SamePeople.named(elsewhere, name).also { asking = it }.isNotEmpty() -> summary = null
+            else -> { summary = null; asking = emptyList(); onSave(name, current, since, until, answers.toMap(), null) }
         }
     }
 
@@ -631,7 +632,27 @@ internal fun RolePersonEditScreen(
             }
         }
         summary?.let { StatusText(it.spoken(), it.isError, modifier = Modifier.padding(horizontal = 4.dp)) }
-        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        if (asking.isNotEmpty()) {
+            // Same person? Each one found with that name, said with what they belong to; or someone else.
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusText(stringResource(R.string.people_same_question, name.trim()), isError = false,
+                        modifier = Modifier.focusRequester(askFocus))
+                    asking.forEach { c ->
+                        Button(onClick = { asking = emptyList(); onSave(c.name, current, since, until, answers.toMap(), c) }, enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.people_same_yes, c.described))
+                        }
+                    }
+                    OutlinedButton(onClick = { someoneElse = SamePeople.simple(name); asking = emptyList(); save() }, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.people_same_no))
+                    }
+                }
+            }
+            LaunchedEffect(asking) { runCatching { askFocus.requestFocus() } }
+        }
+        Button(onClick = { save() }, enabled = !busy && asking.isEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
         }
         when {
@@ -777,4 +798,31 @@ private fun personClasses(orgId: String, entry: EveryoneEntry, canSee: Boolean):
         found = mv.mns.ngo.data.ClassesSource().classesOf(orgId, keys).getOrNull()
     }
     return found
+}
+
+/** What someone belongs to, as far as this person may see: "Member; Volunteers until 30 Jun 2026; Finance contact". */
+@Composable
+internal fun groupWords(entry: EveryoneEntry): String = (listOfNotNull(entry.member?.let {
+    stringResource(if (it.current) R.string.people_member else R.string.people_former_member)
+}) + entry.roles.map { (r, p) ->
+    when {
+        p.current -> r.name
+        p.until.isNotEmpty() -> stringResource(R.string.people_role_until, r.name, Dates.shown(p.until))
+        else -> stringResource(R.string.people_role_stopped, r.name)
+    }
+} + listOfNotNull(stringResource(R.string.people_contact).takeIf { entry.contacts.isNotEmpty() })).joinToString("; ")
+
+/** Someone already in the register, offered when someone new has their name: their id, name, what they belong to, and whether a member. */
+data class SameCandidate(val id: String, val name: String, val belongs: String, val member: Boolean) {
+    /** "Aminath Ali (Member; Volunteers)". */
+    val described: String get() = if (belongs.isEmpty()) name else "$name ($belongs)"
+}
+
+object SamePeople {
+    /** A name as compared: case, spaces around and between words aside. */
+    fun simple(name: String): String = name.trim().lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
+
+    /** Those in [elsewhere] with [name]; nobody for an empty name. */
+    fun named(elsewhere: kotlin.collections.List<SameCandidate>, name: String): kotlin.collections.List<SameCandidate> =
+        simple(name).takeIf { it.isNotEmpty() }?.let { n -> elsewhere.filter { simple(it.name) == n } }.orEmpty()
 }

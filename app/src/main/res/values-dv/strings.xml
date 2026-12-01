@@ -4229,4 +4229,7 @@
     </plurals>
     <string name="people_class_teaches">%1$s ކިޔަވައިދެނީ</string>
     <string name="people_class_learns">%1$s ގައި ކިޔަވަނީ</string>
+    <string name="people_same_question">%1$s އަކީ ކުރިންވެސް ރެކޯޑުތަކުގައިވާ މީހެއްތަ؟</string>
+    <string name="people_same_yes">އާދެ، %1$s އާ އެއް މީހާ</string>
+    <string name="people_same_no">ނޫން، އެހެން މީހެއް</string>
 </resources>
