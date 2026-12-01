@@ -44,7 +44,30 @@ each step tested before the next:
  7. Joining two records of the same person (merging), moving everything that points to either.
 Every screen: real headings, clear labels, focus returns, large text, fewest steps. Nothing about disability or
 health is built in.
-PROGRESS: step 1 done (commit c1f5cca, all tests pass). Database protection for step 3/4 proved (commit d79ec19,
+BUILT (2026-12-01, commits 9ba13d2..6bd47e8): steps 2-7.
+ - Questions about people (People > Set up roles > Questions about people): one screen, filter by group, each
+   question's "Asked of" ticked per group, Sensitive tick; members' own questions listed with them while members
+   are shown (edited as in Members' set up). A new question asked of members only and not sensitive becomes one of
+   members' own (so the members list, filters and reports use it); every other question is People's (peopleForm).
+ - One answer per person (personDetails), seen through any of their groups; sensitive answers apart, only with the
+   group's own "See sensitive details" (members: people.sensitive, new permission; each role: .sensitive), kept only
+   when the person's agreement is ticked (date recorded). A person's page: Details first (answers, missing count,
+   agreement date), "Fill in their details" / "Change their details".
+ - "Only those with missing answers" filter per group (required questions; sensitive ones only for those who see them).
+ - Adding someone to a role asks the questions asked of that role with their name; someone already kept elsewhere
+   (a member, or "Same person?") joins the role and keeps their answers.
+ - Finance: a contact who is a person kept nowhere yet can be kept in People in a chosen group ("Keep them in People
+   as"), linked, details filled in in People.
+ - Joining two records of one person (person's page: "Same person as another record? Join them"): the member is
+   always kept; roles move, answers fill what is missing, joinedPeople/{from} points to the one kept so money,
+   activities and classes recorded under either show on one page; only by someone who changes every group of both;
+   never two members; can be done again safely if stopped.
+ - Questions each role had of its own (build 183) are taken into People's questions once.
+STILL TO DO (said plainly): asking one of members' existing own questions of other groups too (its answers copied
+once, after asking); a "Keep in People" button for a guest typed by name in an activity (today: add them to a group
+in People, then choose them as a guest); People's answers shown on a member's page inside Members (they show on the
+person's page in People).
+PROGRESS (earlier): step 1 done (commit c1f5cca, all tests pass). Database protection for step 3/4 proved (commit d79ec19,
 rules tests pass, including listing a group's answers by asking for that group: readers array-contains).
 STORAGE PLAN for steps 2-4 (to build next): memberForm stays the members-only questions, their answers in member
 records exactly as today. Every other question (asked of one role, several groups, or members and others) lives in
