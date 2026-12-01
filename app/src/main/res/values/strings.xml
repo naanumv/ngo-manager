@@ -4340,4 +4340,13 @@
         <item quantity="one">%d class</item>
         <item quantity="other">%d classes</item>
     </plurals>
+    <string name="finance_import_people_heading">Which new contacts are people?</string>
+    <string name="finance_import_people_intro">Ticked: a person. They are kept in People, in Paid or paying, linked to their payments. Not ticked: a shop, company or office, kept in Contacts only. The ticks start from the file, or from the name when the file does not say. Change any that are wrong.</string>
+    <string name="finance_import_people_check">Check which are people</string>
+    <string name="finance_import_people_done">Done, back to the import</string>
+    <string name="finance_contact_left_people">Saved. They are also taken out of Paid or paying in People.</string>
+    <plurals name="finance_import_people_summary">
+        <item quantity="one">%1$d new contact. People: %2$d. Shops, companies or offices: %3$d.</item>
+        <item quantity="other">%1$d new contacts. People: %2$d. Shops, companies or offices: %3$d.</item>
+    </plurals>
 </resources>

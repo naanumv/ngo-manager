@@ -1,6 +1,8 @@
 package mv.mns.ngo.ui.finance
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -525,7 +527,9 @@ internal fun FinanceImportPage(
      */
     budgetForm: (@Composable (mv.mns.ngo.data.Budget, () -> Unit) -> Unit)? = null,
     /** "What to import" (entries or budgets), at the top of the page, for those who may import both. */
-    chooser: @Composable () -> Unit = {}
+    chooser: @Composable () -> Unit = {},
+    /** Whether new contacts who are people are kept in People too (asked here, before importing). */
+    keepsPeople: Boolean = false
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -577,6 +581,10 @@ internal fun FinanceImportPage(
     var keptAsNames by remember { mutableStateOf(setOf<String>()) }
     // Names that are an existing budget written differently: the name (lower case) -> that budget.
     var budgetIs by remember { mutableStateOf(mapOf<String, String>()) }
+    // New contacts ticked or unticked as people on their own page (name in lower case -> a person), over the first guess.
+    var personIs by remember { mutableStateOf(mapOf<String, Boolean>()) }
+    var choosingPeople by remember { mutableStateOf(false) }
+    var backFromPeople by remember { mutableStateOf(0) }
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
@@ -590,6 +598,14 @@ internal fun FinanceImportPage(
             budgetForm(prefill) { making = null }
             return
         }
+    }
+    val newContacts = if (keepsPeople) check?.let { mv.mns.ngo.data.FinanceImport.newContacts(it.ready, contacts) }.orEmpty() else emptyList()
+    fun isPerson(n: mv.mns.ngo.data.FinanceImport.NewContact) = personIs[n.name.lowercase()] ?: n.startsAsPerson
+    if (choosingPeople) {
+        val done = { choosingPeople = false; backFromPeople++ }
+        BackHandler(onBack = done)
+        NewPeoplePage(newContacts.map { it.name to isPerson(it) }, onTick = { name, on -> personIs = personIs + (name.lowercase() to on) }, onDone = done)
+        return
     }
     // Every old category that matches no kind by name, and every unknown column, still listed once matched.
     val unmatched = checked(emptyMap(), columnsMatched)?.newCategories.orEmpty()
@@ -861,6 +877,20 @@ internal fun FinanceImportPage(
                     } else StatusText(stringResource(R.string.finance_import_opening_setup, "${Money.shown(amount)} $cur".trim(), mv.mns.ngo.ui.Dates.shown(day)),
                         isError = false, paragraph)
                 }
+                // New contacts: which are people, decided on a page of ticks before importing (owner, 2026-12-01: "an
+                // easy view", never editing the file). The file's Person column, or a guess from the name, ticks them first.
+                if (newContacts.isNotEmpty()) {
+                    val people = newContacts.count { isPerson(it) }
+                    SectionTitle(stringResource(R.string.finance_import_people_heading))
+                    Text(pluralStringResource(R.plurals.finance_import_people_summary, newContacts.size, newContacts.size, people, newContacts.size - people),
+                        style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+                    OutlinedButton(onClick = { choosingPeople = true }, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRequester(focus)) {
+                        Text(stringResource(R.string.finance_import_people_check))
+                    }
+                    LaunchedEffect(backFromPeople) { if (backFromPeople > 0) runCatching { focus.requestFocus() } }
+                }
                 if (c.ready.isNotEmpty()) {
                     Button(onClick = {
                         // The covering moves, recorded with the import as moves between lines (who, when and why).
@@ -870,7 +900,8 @@ internal fun FinanceImportPage(
                                     actorName, mv.mns.ngo.data.Conditions.today())
                             }
                         }
-                        onImport(c.ready, c.opening?.takeIf { canSetStart && useOpening }?.let { (amount, day) -> a?.copy(opening = amount, openingDate = day) }, moves, pack)
+                        val people = newContacts.filter { isPerson(it) }.map { it.name.lowercase() }.toSet()
+                        onImport(mv.mns.ngo.data.FinanceImport.decided(c.ready, people), c.opening?.takeIf { canSetStart && useOpening }?.let { (amount, day) -> a?.copy(opening = amount, openingDate = day) }, moves, pack)
                     }, enabled = !busy && a != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.finance_import_go, c.ready.size))
                     }
@@ -879,6 +910,25 @@ internal fun FinanceImportPage(
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_back)) }
     }
+}
+
+/**
+ * "Which new contacts are people?" on importing money: each new contact with a tick, ticked for a person (kept in
+ * People, in Paid or paying, and linked) and not for a shop, company or office (kept in Contacts only).
+ */
+@Composable
+internal fun NewPeoplePage(contacts: List<Pair<String, Boolean>>, onTick: (String, Boolean) -> Unit, onDone: () -> Unit) {
+    val people = contacts.count { it.second }
+    val shop = stringResource(R.string.finance_sort_looks_body)
+    val rows = buildList {
+        add(ClassicRow.Line("intro", stringResource(R.string.finance_import_people_intro)))
+        add(ClassicRow.Line("count", pluralStringResource(R.plurals.finance_import_people_summary, contacts.size, contacts.size, people, contacts.size - people), live = true))
+        contacts.forEach { (name, on) ->
+            add(ClassicRow.Toggle("p-" + name.lowercase(), name, shop.takeIf { mv.mns.ngo.data.ContactKinds.looksLikeBody(name) }, on, true) { onTick(name, it) })
+        }
+        add(ClassicRow.Action("done", stringResource(R.string.finance_import_people_done), ClassicRow.FILLED, onClick = onDone))
+    }
+    ClassicPage(top = { FinanceHeading(stringResource(R.string.finance_import_people_heading)) }, rows = rows)
 }
 
 /**

@@ -22,8 +22,35 @@ object FinanceImport {
     /** A row ready to import; [member]: the member of the register it names (a contact linked to them is made). */
     /** [group]: the file's Entry cell; rows with the same one are one payment (see [joinParts]). */
     data class Row(val line: Int, val entry: FinanceEntry, val member: String = "", val newContact: Boolean = false, val group: String = "",
-                   /** The file says the contact is a person, not a shop (column "Person"): a new contact is kept in People too. */
-                   val person: Boolean = false)
+                   /**
+                    * Whether the contact is a person rather than a shop or organisation: as the file's "Person" column says
+                    * (null: not said), then as chosen on the import page ([decided]). A new contact who is a person is kept
+                    * in People too.
+                    */
+                   val person: Boolean? = null)
+
+    /** A contact this import makes, with what the file said about them ([fromFile] null: not said). */
+    data class NewContact(val name: String, val fromFile: Boolean?) {
+        /** Ticked as a person to begin with: as the file says, or else unless the name looks like a shop or company. */
+        val startsAsPerson: Boolean get() = fromFile ?: !ContactKinds.looksLikeBody(name)
+    }
+
+    /**
+     * The contacts [rows] would make (names no member and no contact has, or answered "someone new"), each once, in
+     * the order of the file, so the import page asks which are people before anything is saved (owner, 2026-12-01).
+     */
+    fun newContacts(rows: List<Row>, contacts: List<Contact>): List<NewContact> {
+        val known = contacts.map { it.name.trim().lowercase() }.toSet()
+        return rows.filter { r ->
+            val name = r.entry.contactName.trim()
+            r.member.isEmpty() && name.isNotEmpty() && (r.newContact || (r.entry.contact.isEmpty() && name.lowercase() !in known))
+        }.groupBy { it.entry.contactName.trim().lowercase() }
+            .map { (_, same) -> NewContact(same.first().entry.contactName.trim(), same.firstNotNullOfOrNull { it.person }) }
+    }
+
+    /** [rows] with each new contact's answer: a person when their name (lower case) is in [people]. */
+    fun decided(rows: List<Row>, people: Set<String>): List<Row> =
+        rows.map { it.copy(person = it.entry.contactName.trim().lowercase() in people) }
 
     /** How a shared name was answered on the page: one contact, one member, or someone new. */
     const val NEW_PERSON = "new"
@@ -131,6 +158,7 @@ object FinanceImport {
     /** Whether the contact is a person rather than a shop or organisation (owner, 2026-12-01): yes or no. */
     private val PERSON = listOf("person", "is a person", "a person")
     private val YES = listOf("yes", "y", "true", "1", "person", "އާނ", "އާދެ")
+    private val NO = listOf("no", "n", "false", "0", "ނޫން")
     /** The organisation's other account in a transfer between its own accounts (its name or number). */
     private val OTHER_ACCOUNT = listOf("other account", "to account", "from account", "to or from account", "to/from account", "account to", "transfer account")
     /**
@@ -565,7 +593,7 @@ object FinanceImport {
             when {
                 startOf.isNotEmpty() && day < startOf -> beforeStart += line
                 same(entry) in inBooks -> duplicates += line
-                else -> ready += Row(line, withAnswers, member, newContact, cell(entryAt), person = cell(personAt).trim().lowercase() in YES)
+                else -> ready += Row(line, withAnswers, member, newContact, cell(entryAt), person = cell(personAt).trim().lowercase().let { if (it in YES) true else if (it in NO) false else null })
             }
         }
         // A part of a payment whose other part still needs fixing (or waits for its budget) waits with it, so a

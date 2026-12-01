@@ -1,5 +1,6 @@
 package mv.mns.ngo.data
 
+import android.util.Log
 import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -1143,7 +1144,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         // contacts share stays as written, linked to nobody (never guessed); a new name becomes one
         // new contact, shared by all its rows.
         val knownNames = known.map { it.name.trim().lowercase() }.toSet()
-        fun personMark(row: FinanceImport.Row) = if (keepPeople && row.person) Contact.NEW_PERSON else ""
+        fun personMark(row: FinanceImport.Row) = if (keepPeople && row.person == true) Contact.NEW_PERSON else ""
         val ids = mutableMapOf<String, String>()
         // Every entry of this import carries its number, so the import can be undone as a whole.
         val importId = FinanceImports.newId()
@@ -1285,6 +1286,29 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             }
             ActionResult.Done
         }
+
+    /**
+     * A contact unlinked from the person it was kept as in Paid or paying ([BuiltInGroups.PAYEES]): that person is
+     * taken out of the group too, when no other contact names them and People holds nothing more about them (not a
+     * member, no details; the database checks this too). Owner, 2026-12-01: a shop kept as a person by mistake is
+     * undone in one step. True when they were taken out; false when they stay (still named elsewhere, or with
+     * details in People, which only People changes).
+     */
+    suspend fun leavePaidOrPaying(orgId: String, personId: String, contactId: String, groupName: String, actor: Actor): Boolean = try {
+        val stillNamed = contacts(orgId).whereEqualTo("person", personId).get(Source.SERVER).await().documents.any { it.id != contactId }
+        val ref = db.document("organizations/$orgId/roleMembers/${BuiltInGroups.PAYEES}/people/$personId")
+        val held = if (stillNamed) null else ref.get(Source.SERVER).await().takeIf { it.exists() && it.getBoolean("member") != true }
+        if (held == null) false else {
+            db.batch().delete(ref)
+                .set(history(orgId), historyEntry(actor, "member", "person.deleted", held.getString("name").orEmpty(), listOf(groupName)))
+                .commit().await()
+            true
+        }
+    } catch (error: Exception) {
+        // Refused when People holds details about them: they stay, as People decides.
+        Log.w("Finance", "Kept in Paid or paying", error)
+        false
+    }
 
     /** Saves the finance set-up, said in the history. */
     /**

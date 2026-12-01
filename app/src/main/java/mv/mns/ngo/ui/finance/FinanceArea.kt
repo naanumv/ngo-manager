@@ -225,6 +225,7 @@ fun FinanceArea(
         (membership.can(it.editPermission) || mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, it.id)) }
     val addableRoles = allRoles.filter { it.on && (membership.can(it.editPermission) || mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, it.id)) }
     val othersRoles = remember(others) { others.mapValues { it.value.roles } }
+    val paidOrPayingName = allRoles.firstOrNull { it.id == mv.mns.ngo.data.BuiltInGroups.PAYEES }?.name.orEmpty()
     val members = people.map { p ->
         Contact(MEMBER_CHOICE + p.id, p.name, mv.mns.ngo.ui.activities.memberDetail(p, memberForm, null).orEmpty(), member = p.id)
     }
@@ -759,7 +760,18 @@ fun FinanceArea(
                 onNotThem = { p -> run(R.string.finance_contact_saved, { source.saveContact(orgId, c.copy(notMembers = (c.notMembers + p.id).distinct()), actor) }) {} },
                 onSave = { after, alsoPayments ->
                     val renameIn = if (alsoPayments) FinanceMath.namedOtherwise(all, c.id, after.name).map { it.id } else emptyList()
-                    run(R.string.finance_contact_saved, { source.saveContact(orgId, after, actor, renameIn, oldName = c.name) }) { place = Place.Contacts }
+                    // Unlinked from the person kept for them in Paid or paying: taken out of it too, when nothing else needs them.
+                    val unlinked = c.person.takeIf { it.isNotEmpty() && after.person.isEmpty() && after.member.isEmpty() }
+                    var leftPeople = false
+                    run(R.string.finance_contact_saved, {
+                        source.saveContact(orgId, after, actor, renameIn, oldName = c.name).also { saved ->
+                            if (saved == ActionResult.Done && unlinked != null)
+                                leftPeople = source.leavePaidOrPaying(orgId, unlinked, c.id, paidOrPayingName, actor)
+                        }
+                    }) {
+                        if (leftPeople) notice = Notice(R.string.finance_contact_left_people, isError = false)
+                        place = Place.Contacts
+                    }
                 },
                 namedOtherwise = { name -> FinanceMath.namedOtherwise(all, c.id, name).size },
                 onRemove = { run(R.string.finance_contact_removed, { source.removeContact(orgId, c, actor) }) { returnTo = null; place = Place.Contacts } },
@@ -789,7 +801,7 @@ fun FinanceArea(
             } else {
                 BackHandler(enabled = !busy) { go(Place.Home) }
                 FinanceImportPage(s, actor.email, myName, busy, notice, canSetStart = canSetUp, all = all, budgets = budgets, contacts = contacts,
-                    members = members.map { it.copy(id = it.member) }, canBudget = canBudget, chooser = chooser,
+                    members = members.map { it.copy(id = it.member) }, canBudget = canBudget, chooser = chooser, keepsPeople = keepsNewPeople,
                     budgetForm = if (canBudget) ({ prefill, close ->
                         BudgetEditPage(null, s, busy, notice, myName = myName, meetings = sharedMeetings, prefill = prefill,
                             programmes = budgets.map { it.programme }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sorted(),

@@ -1944,6 +1944,25 @@ describe("people in the organisation's own roles", () => {
     await assertFails(setDoc(doc(as(member), path("guests", "g2")), person(member)));
   });
 
+  it("whoever records money takes out of Paid or paying someone held there only as a name, never one with details, a member, or a guest", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      const stamp = { updatedBy: "seed", updatedAt: new Date() };
+      const name = (n, member = false) => ({ name: n, status: "current", member, since: "", until: "", values: {}, ...stamp });
+      await setDoc(doc(db, `organizations/${ORG}/roleMembers/payees/people/shop`), name("Seagull Cafe"));
+      await setDoc(doc(db, `organizations/${ORG}/roleMembers/payees/people/kept`), name("Hawwa Leeshaa"));
+      await setDoc(doc(db, `organizations/${ORG}/personDetails/kept`), { name: "Hawwa Leeshaa", values: {}, readers: [], editors: [], sensitiveReaders: [], ...stamp });
+      await setDoc(doc(db, `organizations/${ORG}/roleMembers/payees/people/p1`), name("Aminath", true));
+      await setDoc(doc(db, `organizations/${ORG}/roleMembers/guests/people/g1`), name("Ali"));
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.record"] });
+    });
+    const db = as(member);
+    await assertFails(deleteDoc(doc(db, `organizations/${ORG}/roleMembers/payees/people/kept`)));
+    await assertFails(deleteDoc(doc(db, `organizations/${ORG}/roleMembers/payees/people/p1`)));
+    await assertFails(deleteDoc(doc(db, `organizations/${ORG}/roleMembers/guests/people/g1`)));
+    await assertSucceeds(deleteDoc(doc(db, `organizations/${ORG}/roleMembers/payees/people/shop`)));
+  });
+
   it("the owner sees and changes every role's people", async () => {
     await seed();
     await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/roleMembers/${SERVED}/people`)));

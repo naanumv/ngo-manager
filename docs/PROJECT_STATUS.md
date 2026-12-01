@@ -26,6 +26,12 @@ roster, sessions, tests, mine), offered only when the organisation has Classes. 
 activities stay: contacts are unlinked (person "", to sort again) and activities' chosen people become typed guest
 names again, so nothing points at someone gone. Any new module adds its records to TestPiece and refs().
 Import files with a "Person" column (yes/no per contact, for the owner to check): scratchpad/full/person/.
+Import asks which new contacts are people (owner, 2026-12-01: "an easy view", never editing the file): the import
+check shows "N new contacts. People: x. Shops, companies or offices: y." and "Check which are people" opens one page of
+ticks (FinanceImport.newContacts; ticked from the file's Person column — Yes/No, blank = not said — or else by
+ContactKinds.looksLikeBody). Importing uses the ticks (FinanceImport.decided). Unlinking a contact from a person kept in
+Paid or paying takes them out of the group too (FinanceSource.leavePaidOrPaying) when no other contact names them; the
+rules let a money recorder delete a payees record only when it is not a member and People keeps no details about them.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

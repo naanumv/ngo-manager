@@ -4339,4 +4339,13 @@
         <item quantity="one">ކްލާސް %d</item>
         <item quantity="other">ކްލާސް %d</item>
     </plurals>
+    <string name="finance_import_people_heading">އާ ކޮންތާކްޓުތަކުގެ ތެރެއިން މީހުންނަކީ ކާކު؟</string>
+    <string name="finance_import_people_intro">ޓިކް ޖަހާފައިވާނަމަ: މީހެއް. އެމީހުން މީހުންގެ ބައިގައި، "ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން" ގައި، އެމީހުންގެ ފައިސާއާ ގުޅިގެން ހުންނާނެ. ޓިކް ނުޖަހާނަމަ: ފިހާރައެއް، ކުންފުންޏެއް ނުވަތަ އޮފީހެއް، ހުންނާނީ ކޮންތާކްޓުތަކުގައި ހަމައެކަނި. ޓިކްތައް ޖެހިފައި ހުންނަނީ ފައިލުން، ނުވަތަ ފައިލުގައި ނުބުނާނަމަ ނަމުން. ގޯސްވާ ތަންތަން ބަދަލުކުރައްވާ.</string>
+    <string name="finance_import_people_check">މީހުންނަކީ ކާކުކަން ބެއްލެވުން</string>
+    <string name="finance_import_people_done">ނިމުނީ، އިމްޕޯޓަށް އެނބުރި</string>
+    <string name="finance_contact_left_people">ސޭވްކުރެވިއްޖެ. މީހުންގެ ބައިގެ "ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން" ން ވެސް ނަގާލެވިއްޖެ.</string>
+    <plurals name="finance_import_people_summary">
+        <item quantity="one">އާ ކޮންތާކްޓް %1$d: މީހުން %2$d، ފިހާރަ، ކުންފުނި ނުވަތަ އޮފީސް %3$d.</item>
+        <item quantity="other">އާ ކޮންތާކްޓް %1$d: މީހުން %2$d، ފިހާރަ، ކުންފުނި ނުވަތަ އޮފީސް %3$d.</item>
+    </plurals>
 </resources>

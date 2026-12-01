@@ -112,11 +112,24 @@ class QuestionWordsTest {
     fun aPersonColumnMarksWhichNewContactsArePeople() {
         val table = listOf(listOf("Date", "Category", "Cash out", "Contact", "Person"),
             listOf("07/01/2025", "Taxi", "50", "Ali Ahmed", "Yes"),
-            listOf("08/01/2025", "Taxi", "60", "City Taxi Pvt Ltd", ""))
+            listOf("08/01/2025", "Taxi", "60", "City Taxi Pvt Ltd", ""),
+            listOf("09/01/2025", "Taxi", "70", "Seagull Cafe", "No"),
+            listOf("10/01/2025", "Taxi", "80", "Hawwa Leeshaa", ""),
+            listOf("11/01/2025", "Taxi", "90", "ali ahmed", ""),
+            listOf("12/01/2025", "Taxi", "20", "Old Shop", ""))
         val c = FinanceImport.check(table, "main", Actor("u", "naanu@x.mv"), "Naanu", kindNames = mapOf("taxi" to "Taxi"))
         assertTrue(c.problems.toString(), c.problems.isEmpty())
-        assertEquals(listOf(true, false), c.ready.map { it.person })
+        // Yes, not said, No: as the file says, nothing guessed yet.
+        assertEquals(listOf(true, null, false, null, null, null), c.ready.map { it.person })
         assertTrue(c.unknownColumns.isEmpty())
+        // The new contacts, each once (not one already in Contacts), ticked as the file says or else by the name.
+        val known = listOf(mv.mns.ngo.data.Contact("k1", "Old Shop"))
+        val new = FinanceImport.newContacts(c.ready, known)
+        assertEquals(listOf("Ali Ahmed", "City Taxi Pvt Ltd", "Seagull Cafe", "Hawwa Leeshaa"), new.map { it.name })
+        assertEquals(listOf(true, false, false, true), new.map { it.startsAsPerson })
+        // Decided on the page: only the names ticked are people, on every row that names them.
+        val decided = FinanceImport.decided(c.ready, setOf("ali ahmed", "seagull cafe"))
+        assertEquals(listOf(true, false, true, false, true, false), decided.map { it.person })
     }
 
     @Test
