@@ -1905,6 +1905,20 @@ describe("people in the organisation's own roles", () => {
     await assertFails(updateDoc(doc(as(member), path(VOL, "p1")), { values: { f1: "x" }, ...stamp(member) }));
   });
 
+  it("whoever records activities adds guests, and whoever records money adds those paid or paying, each only to their own group", async () => {
+    await give(["activities.edit"]);
+    await assertSucceeds(setDoc(doc(as(member), path("guests", "g1")), person(member)));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/roleMembers/guests/people`)));
+    await assertFails(setDoc(doc(as(member), path("payees", "c1")), person(member)));
+    await assertFails(setDoc(doc(as(member), path(VOL, "v5")), person(member)));
+    // Changing or removing them stays with People.
+    await assertFails(setDoc(doc(as(member), path("guests", "g1")), person(member, { name: "Other" })));
+    await assertFails(deleteDoc(doc(as(member), path("guests", "g1"))));
+    await give(["finance.record", "finance.view"]);
+    await assertSucceeds(setDoc(doc(as(member), path("payees", "c1")), person(member)));
+    await assertFails(setDoc(doc(as(member), path("guests", "g2")), person(member)));
+  });
+
   it("the owner sees and changes every role's people", async () => {
     await seed();
     await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/roleMembers/${SERVED}/people`)));

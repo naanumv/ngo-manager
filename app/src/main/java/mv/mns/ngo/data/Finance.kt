@@ -402,7 +402,12 @@ data class Contact(
     val person: String = ""
 ) {
     /** Who in the register this contact is: the member, or someone in People; empty for a shop or someone not added. */
-    val linkedTo: String get() = member.ifEmpty { person }
+    val linkedTo: String get() = member.ifEmpty { person.takeIf { it != NEW_PERSON }.orEmpty() }
+
+    companion object {
+        /** In [person] of a contact not saved yet: a person, to be kept in People when the contact is saved. */
+        const val NEW_PERSON = "@new"
+    }
 
     /** "Mohamed Ahmed, 7712345, Hithadhoo": said whenever namesakes must be told apart. */
     val described: String get() = listOf(name, detail, place).filter { it.isNotBlank() }.joinToString(", ")
@@ -885,10 +890,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         val isNew = request.id.isEmpty()
         val ref = if (isNew) requests(orgId).document() else requests(orgId).document(request.id)
         db.batch().apply {
-            newContact?.let { c ->
-                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member, "person" to c.person,
-                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
-            }
+            newContact?.let { c -> addContact(this, orgId, c, actor) }
             set(ref, writeRequest(request) + stamp(actor))
             set(history(orgId), historyEntry(actor, "member", if (isNew) "request.added" else "request.changed", request.about))
         }.commit().await()
@@ -1001,16 +1003,28 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             if (receipt != null) set(receipts(orgId).document(ref.id), mapOf("data" to Blob.fromBytes(receipt), "type" to "image/jpeg",
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             else if (!entry.receipt && !isNew) delete(receipts(orgId).document(ref.id))
-            newContact?.let { c ->
-                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member, "person" to c.person,
-                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
-            }
+            newContact?.let { c -> addContact(this, orgId, c, actor) }
             set(ref, write(entry) + stamp(actor))
             set(history(orgId), historyEntry(actor, "member", if (isNew) "finance.added" else "finance.changed", about))
         }.commit().await()
         // Waiting for approval: the approvers hear of it.
         if (entry.status == FinanceEntry.WAITING) Push.tell(orgId, Push.ENTRY, ref.id)
         ActionResult.Done
+    }
+
+    /**
+     * A new contact, written with the entry or request that names it. One said to be a person ([Contact.NEW_PERSON]) is
+     * kept in People at once, in "Paid or paying" ([BuiltInGroups.PAYEES]), and linked (owner, 2026-12-01: one network,
+     * the recorder's own permission); a shop or organisation stays just a contact.
+     */
+    private fun addContact(batch: com.google.firebase.firestore.WriteBatch, orgId: String, c: Contact, actor: Actor) {
+        val person = if (c.person == Contact.NEW_PERSON) db.collection("organizations/$orgId/people").document().id.also { id ->
+            batch.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.PAYEES}/people/$id"), mapOf(
+                "name" to c.name.trim(), "status" to "current", "member" to false, "since" to Conditions.today(), "until" to "",
+                "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+        } else c.person
+        batch.set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member, "person" to person,
+            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
     }
 
     private fun receipts(orgId: String) = db.collection("organizations/$orgId/receipts")

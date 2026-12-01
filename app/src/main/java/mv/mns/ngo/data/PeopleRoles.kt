@@ -39,6 +39,27 @@ data class PeopleRole(val id: String, val name: String, val on: Boolean = true) 
     }
 }
 
+/**
+ * The groups each area records people into by itself (owner, 2026-12-01: one network, many ways in): whoever records
+ * activities adds a new guest to Guests, whoever records money adds a new person paid or paying to "Paid or paying",
+ * each with their own area's permission and without seeing anything else in People. They are the organisation's
+ * groups like any other (renamed, turned off, questions asked of them, given to readers); only their ids are fixed,
+ * because the database rules know them ("guests", "payees").
+ */
+object BuiltInGroups {
+    const val GUESTS = "guests"
+    const val PAYEES = "payees"
+
+    /** [stored] with the built-in groups of the areas the organisation has, named [guestsName] and [payeesName] until renamed. */
+    fun with(stored: List<PeopleRole>, m: Membership, guestsName: String, payeesName: String): List<PeopleRole> = stored + listOfNotNull(
+        PeopleRole(GUESTS, guestsName).takeIf { m.has(Feature.Activities) && stored.none { it.id == GUESTS } },
+        PeopleRole(PAYEES, payeesName).takeIf { m.has(Feature.Finance) && stored.none { it.id == PAYEES } })
+
+    /** Whether this person adds people to [roleId] through their own area's work (recording activities or money). */
+    fun recordsInto(m: Membership, roleId: String): Boolean =
+        (roleId == GUESTS && m.can(Permission.EditActivities.id)) || (roleId == PAYEES && m.can(Permission.RecordFinance.id))
+}
+
 /** What someone with these permissions may do with a role's people. */
 fun Membership.seesRole(role: PeopleRole): Boolean = can(role.viewPermission) || can(role.editPermission) || can(role.sensitivePermission)
 fun Membership.seesSensitive(role: PeopleRole): Boolean = can(role.sensitivePermission)

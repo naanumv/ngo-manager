@@ -113,6 +113,9 @@ private fun NewContactPage(title: String, start: String, hasNamesake: Boolean, o
     var name by rememberSaveable { mutableStateOf(start) }
     var detail by rememberSaveable { mutableStateOf("") }
     var place by rememberSaveable { mutableStateOf("") }
+    // A person (not a shop or organisation) is kept in People when saved, linked, so the same person is one everywhere.
+    val keepsPeople = LocalKeepsNewPeople.current
+    var isPerson by rememberSaveable { mutableStateOf(false) }
     Page(top = { FinanceHeading(title) }) {
         if (hasNamesake) StatusText(stringResource(R.string.finance_contact_namesake), isError = true, Modifier.padding(horizontal = 4.dp))
         Section {
@@ -122,12 +125,18 @@ private fun NewContactPage(title: String, start: String, hasNamesake: Boolean, o
                 TextInput(place, { place = it }, stringResource(R.string.finance_contact_place), kind = InputKind.Words)
             }
         }
-        Button(onClick = { onAdd(Contact("", name.trim(), detail.trim(), place.trim())) },
+        if (keepsPeople) Section {
+            mv.mns.ngo.ui.CheckRow(stringResource(R.string.finance_contact_is_person), stringResource(R.string.finance_contact_is_person_help), isPerson) { isPerson = it }
+        }
+        Button(onClick = { onAdd(Contact("", name.trim(), detail.trim(), place.trim(), person = if (keepsPeople && isPerson) Contact.NEW_PERSON else "")) },
             enabled = name.isNotBlank() && (!hasNamesake || detail.isNotBlank() || place.isNotBlank()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_contact_add)) }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
 }
+
+/** Whether a new contact said to be a person is kept in People at once (Finance provides it for those who may). */
+internal val LocalKeepsNewPeople = androidx.compose.runtime.compositionLocalOf { false }
 
 /** How many entries and requests name [c]. A contact nothing names may be removed. */
 internal fun usesOf(c: Contact, all: List<FinanceEntry>, requests: List<MoneyRequest>): Int =

@@ -69,6 +69,14 @@ BUILT (2026-12-01, commits 9ba13d2..6bd47e8): steps 2-7.
    activities and classes recorded under either show on one page; only by someone who changes every group of both;
    never two members; can be done again safely if stopped.
  - Questions each role had of its own (build 183) are taken into People's questions once.
+AGREED AND BUILT (owner, 2026-12-01: "recording activities, recording money and managing people are different
+jobs; one network, many ways in"): each area records people into its own group with its own permission, without
+seeing anything else in People. Built-in groups (ids fixed for the rules, names the organisation's: "guests" Guests
+for activities.edit, "payees" Paid or paying for finance.record), listed and given like any group, renamed or
+turned off in Set up roles. Activities: "Someone new" as a guest goes straight into Guests and is linked (Same
+person? asked first when the name is already among those offered); without the group, a name as before. Finance: a
+new contact has "A person, not a shop or organisation"; a person is kept in Paid or paying in the same save and
+linked. Recorders see their group's names to choose from; changing or removing stays with People.
 BUILT after build 185 (the three left): one of members' own questions can be asked of other groups too (People >
 Questions about people, shown for Members: "Ask one of these of other groups too"; asks first; each member's answer
 is copied once into their details, nothing changes unless every answer copied; the question then becomes People's,

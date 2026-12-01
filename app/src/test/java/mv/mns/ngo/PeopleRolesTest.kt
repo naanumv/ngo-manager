@@ -490,4 +490,77 @@ class PeopleRolesTest {
         assertEquals(listOf(mv.mns.ngo.data.ActivityMember("v7", "Ali Hassan")), saved?.people)
         assertEquals(emptyList<String>(), saved?.guests)
     }
+
+    @Test
+    fun eachAreaRecordsPeopleIntoItsOwnGroup_withItsOwnPermission() {
+        val recorder = mv.mns.ngo.data.Membership("org", "Org", owner = false, status = mv.mns.ngo.data.Membership.Status.Open, permissions = listOf("activities.edit"))
+        assertEquals(true, mv.mns.ngo.data.BuiltInGroups.recordsInto(recorder, mv.mns.ngo.data.BuiltInGroups.GUESTS))
+        assertEquals(false, mv.mns.ngo.data.BuiltInGroups.recordsInto(recorder, mv.mns.ngo.data.BuiltInGroups.PAYEES))
+        assertEquals(false, mv.mns.ngo.data.BuiltInGroups.recordsInto(recorder, "rvol"))
+        // The built-in groups join the organisation's own, and a renamed one keeps its new name.
+        val groups = mv.mns.ngo.data.BuiltInGroups.with(listOf(volunteers, PeopleRole("guests", "Visitors")), recorder, "Guests", "Paid or paying")
+        assertEquals(listOf("Volunteers", "Visitors", "Paid or paying"), groups.map { it.name })
+    }
+
+    @Test
+    fun someoneNewTypedAsAGuest_goesStraightIntoGuests_andIsLinked() {
+        var saved: mv.mns.ngo.data.Activity? = null
+        val keptInto = mutableListOf<String>()
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.activities.ActivityEditScreen(null, emptyList(), mv.mns.ngo.data.ActivitySettings(kinds = listOf("Workshop")),
+                    emptyList(), busy = false, notice = null, onSave = { saved = it }, onCancel = {},
+                    newGuestsInto = "guests",
+                    onKeepGuest = { name, group, kept -> keptInto += group; kept(mv.mns.ngo.data.ActivityMember("g1", name)) })
+            }
+        }
+        compose.chooseFromDropDown("Kind of activity", "Workshop")
+        compose.chooseFromDropDown("Add a guest", "Someone new…")
+        compose.type("Guest's name", "Ali Hassan")
+        tap("Add this guest")
+        tap("Add")
+        compose.waitForIdle()
+        assertEquals(listOf("guests"), keptInto)
+        assertEquals(listOf(mv.mns.ngo.data.ActivityMember("g1", "Ali Hassan")), saved?.people)
+    }
+
+    @Test
+    fun aNewGuestWithTheNameOfSomeoneInPeople_isAskedSamePersonFirst() {
+        var saved: mv.mns.ngo.data.Activity? = null
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.activities.ActivityEditScreen(null, emptyList(), mv.mns.ngo.data.ActivitySettings(kinds = listOf("Workshop")),
+                    emptyList(), busy = false, notice = null, onSave = { saved = it }, onCancel = {},
+                    others = listOf(mv.mns.ngo.data.ActivityMember("v1", "Hassan") to "Volunteers"),
+                    newGuestsInto = "guests",
+                    onKeepGuest = { _, _, _ -> error("not someone new") })
+            }
+        }
+        compose.chooseFromDropDown("Kind of activity", "Workshop")
+        compose.chooseFromDropDown("Add a guest", "Someone new…")
+        compose.type("Guest's name", "hassan")
+        tap("Add this guest")
+        tap("Yes, the same as Hassan (Volunteers)")
+        tap("Add")
+        compose.waitForIdle()
+        assertEquals(listOf(mv.mns.ngo.data.ActivityMember("v1", "Hassan")), saved?.people)
+    }
+
+    @Test
+    fun aNewFinanceContactSaidToBeAPerson_isKeptInPeopleWhenSaved() {
+        var added: mv.mns.ngo.data.Contact? = null
+        compose.setContent {
+            CompositionLocalProvider(mv.mns.ngo.ui.finance.LocalKeepsNewPeople provides true) {
+                NgoTheme {
+                    mv.mns.ngo.ui.finance.ContactPage("Paid to", emptyList(), "", onPick = {}, onNew = { added = it }, onNone = {}, onCancel = {})
+                }
+            }
+        }
+        compose.type("Name", "Ali Hassan")
+        compose.tapRow("Someone new: Ali Hassan")
+        compose.onNode(hasText("A person, not a shop or organisation") and isToggleable()).performScrollTo().performClick()
+        tap("Add them")
+        compose.waitForIdle()
+        assertEquals("Ali Hassan" to mv.mns.ngo.data.Contact.NEW_PERSON, added?.let { it.name to it.person })
+    }
 }

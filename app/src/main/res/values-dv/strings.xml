@@ -4297,4 +4297,8 @@
     <string name="finance_report_not_on_line">އެއްވެސް ލައިނަކަށް ނޫން: ހޭދަވީ %1$s</string>
     <string name="finance_report_not_on_line_name">އެއްވެސް ލައިނަކަށް ނޫން</string>
     <string name="finance_report_payments">ފައިސާ ދެއްކުންތައް، ލައިނުން ލައިނަށް</string>
+    <string name="finance_contact_is_person">ފިހާރައެއް ނުވަތަ ޖަމާޢަތެއް ނޫން، މީހެއް</string>
+    <string name="finance_contact_is_person_help">މީހުންގެ ބައިގައިވެސް ބެހެއްޓޭނެ، އެހެންވެ އެމީހެއްގެ މަޢުލޫމާތާއި ދެއްކި ނުވަތަ ލިބުނު ހުރިހާ ފައިސާއެއް އެއް ޞަފްޙާއެއްގައި ފެންނާނެ.</string>
+    <string name="group_guests">މެހެމާނުން</string>
+    <string name="group_payees">ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން</string>
 </resources>

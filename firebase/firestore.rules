@@ -338,8 +338,14 @@ service cloud.firestore {
             && request.resource.data.member is bool
             && request.resource.data.get('values', {}) is map;
         }
-        allow read: if can(org, 'people.role.' + role + '.view') || editsRole() || can(org, 'people.role.' + role + '.sensitive');
-        allow create: if editsRole() && validRolePerson() && stamped();
+        // Each area that records people adds them to its own group with its own permission (owner, 2026-12-01: one
+        // network, many ways in): whoever records activities adds guests; whoever records money adds the people paid
+        // or paying. They see that group's names to choose from; changing or removing stays with People.
+        function recordsInto() {
+          return (role == 'guests' && can(org, 'activities.edit')) || (role == 'payees' && can(org, 'finance.record'));
+        }
+        allow read: if can(org, 'people.role.' + role + '.view') || editsRole() || can(org, 'people.role.' + role + '.sensitive') || recordsInto();
+        allow create: if (editsRole() || recordsInto()) && validRolePerson() && stamped();
         allow update: if (editsRole() && validRolePerson() && stamped())
           // Members keeps a member's name here in step, and says when their member record was deleted.
           || ((can(org, 'people.edit') || can(org, 'people.delete'))

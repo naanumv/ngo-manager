@@ -368,7 +368,12 @@ fun ActivityEditScreen(
     /** The groups this person may add people to (id to name): a guest typed by name can be kept in People in one. */
     keepIn: List<Pair<String, String>> = emptyList(),
     /** Keeps a typed guest in People in a group, then hands back the person to link as this guest. */
-    onKeepGuest: (name: String, group: String, kept: (ActivityMember) -> Unit) -> Unit = { _, _, _ -> }
+    onKeepGuest: (name: String, group: String, kept: (ActivityMember) -> Unit) -> Unit = { _, _, _ -> },
+    /**
+     * The group someone new typed as a guest goes into at once (Guests, for whoever records activities); null: they stay
+     * a name, as before. Someone with the same name among those offered is asked about first ("Same person?").
+     */
+    newGuestsInto: String? = null
 ) {
     val isNew = start == null || start.id.isEmpty()
     var date by rememberSaveable { mutableStateOf(start?.date ?: today()) }
@@ -384,6 +389,8 @@ fun ActivityEditScreen(
     var guestIds by rememberSaveable { mutableStateOf(start?.people?.map { it.id }.orEmpty()) }
     // Guests kept in People from this page, known before the list of People shows them.
     var keptHere by remember { mutableStateOf<List<ActivityMember>>(emptyList()) }
+    // People offered with the name just typed for a new guest, asked about before adding someone new.
+    var sameGuests by remember { mutableStateOf<List<Pair<ActivityMember, String>>>(emptyList()) }
     val knownGuests = (others.map { it.first } + start?.people.orEmpty() + keptHere).distinctBy { it.id }
     var newGuest by rememberSaveable { mutableStateOf<String?>(null) }
     // What the app filled in from earlier activities, said once so nothing changes unnoticed.
@@ -666,11 +673,35 @@ fun ActivityEditScreen(
             }
             if (newGuest != null) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextInput(newGuest.orEmpty(), { newGuest = it }, stringResource(R.string.activity_guest_name), kind = InputKind.Words, enabled = !busy)
+                    TextInput(newGuest.orEmpty(), { newGuest = it; sameGuests = emptyList() }, stringResource(R.string.activity_guest_name), kind = InputKind.Words, enabled = !busy)
+                    // Same person? Someone already in People with that name is offered first, never joined by itself.
+                    if (sameGuests.isNotEmpty()) {
+                        StatusText(stringResource(R.string.people_same_question, newGuest.orEmpty().trim()), isError = false)
+                        sameGuests.forEach { (m, roles) ->
+                            Button(onClick = { guestIds = guestIds + m.id; newGuest = null; sameGuests = emptyList() }, enabled = !busy,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                Text(stringResource(R.string.people_same_yes, "${m.name} ($roles)"))
+                            }
+                        }
+                    }
                     Button(
-                        onClick = { newGuest?.trim()?.takeIf { it.isNotEmpty() }?.let { guests = guests + it }; newGuest = null },
+                        onClick = {
+                            val name = newGuest?.trim().orEmpty()
+                            val group = newGuestsInto
+                            val same = mv.mns.ngo.ui.people.SamePeople.simple(name)
+                            val found = others.filter { (m, _) -> m.id !in guestIds && mv.mns.ngo.ui.people.SamePeople.simple(m.name) == same }
+                            when {
+                                name.isEmpty() -> newGuest = null
+                                group == null -> { guests = guests + name; newGuest = null }
+                                found.isNotEmpty() && sameGuests.isEmpty() -> sameGuests = found
+                                else -> {
+                                    onKeepGuest(name, group) { person -> keptHere = keptHere + person; guestIds = guestIds + person.id }
+                                    newGuest = null; sameGuests = emptyList()
+                                }
+                            }
+                        },
                         enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                    ) { Text(stringResource(R.string.activity_add_this_guest)) }
+                    ) { Text(stringResource(if (sameGuests.isNotEmpty()) R.string.people_same_no else R.string.activity_add_this_guest)) }
                 }
             }
         }

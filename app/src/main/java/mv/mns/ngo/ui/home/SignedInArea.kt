@@ -199,18 +199,13 @@ fun SignedInArea(
         mv.mns.ngo.data.TestEntriesSource().watchLive(m.orgId).collect { answer -> liveSince = answer.getOrNull() }
     }
     // The organisation's roles of people (volunteers, people it serves...): for People on Home and for giving permissions.
-    var peopleRoles by remember { mutableStateOf<List<mv.mns.ngo.data.PeopleRole>>(emptyList()) }
+    val peopleRoles = current?.let { mv.mns.ngo.ui.people.rememberPeopleRoles(it) }.orEmpty()
     // A member opened from People, and the person to return to there afterwards.
     var memberFromPeople by remember { mutableStateOf<mv.mns.ngo.data.Person?>(null) }
     var backToPerson by remember { mutableStateOf<String?>(null) }
     // The members' list opened from People, and the row to return to there.
     var membersFromPeople by remember { mutableStateOf(false) }
     var peopleFocus by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(current?.orgId) {
-        peopleRoles = emptyList()
-        val m = current ?: return@LaunchedEffect
-        mv.mns.ngo.data.RolesSource().watchRoles(m.orgId).collect { answer -> answer.getOrNull()?.let { peopleRoles = it } }
-    }
     val today = mv.mns.ngo.data.Conditions.today()
     val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
     val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST)

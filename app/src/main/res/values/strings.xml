@@ -4298,4 +4298,8 @@
     <string name="finance_report_not_on_line">Not on a line: spent %1$s</string>
     <string name="finance_report_not_on_line_name">Not on a line</string>
     <string name="finance_report_payments">Payments, line by line</string>
+    <string name="finance_contact_is_person">A person, not a shop or organisation</string>
+    <string name="finance_contact_is_person_help">Kept in People too, so their details and everything they were paid or gave show on one page.</string>
+    <string name="group_guests">Guests</string>
+    <string name="group_payees">Paid or paying</string>
 </resources>

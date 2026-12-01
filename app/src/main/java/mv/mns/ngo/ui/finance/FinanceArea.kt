@@ -216,9 +216,12 @@ fun FinanceArea(
     val others = mv.mns.ngo.ui.people.rememberOthersInPeople(membership, peopleById.keys, reload)
     // The groups this person may add people to, for a contact who is a person kept nowhere yet.
     val rolesSource = remember { mv.mns.ngo.data.RolesSource() }
-    var allRoles by remember { mutableStateOf<List<mv.mns.ngo.data.PeopleRole>>(emptyList()) }
-    LaunchedEffect(reload) { rolesSource.watchRoles(orgId).collect { a -> a.getOrNull()?.let { allRoles = it } } }
-    val addableRoles = allRoles.filter { it.on && membership.can(it.editPermission) }
+    val allRoles = mv.mns.ngo.ui.people.rememberPeopleRoles(membership, reload)
+    // Their own group ("Paid or paying") for whoever records money, and any group they were given to add people to.
+    // Whether a new contact said to be a person is kept in People at once (their own group, "Paid or paying").
+    val keepsNewPeople = allRoles.any { it.id == mv.mns.ngo.data.BuiltInGroups.PAYEES && it.on &&
+        (membership.can(it.editPermission) || mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, it.id)) }
+    val addableRoles = allRoles.filter { it.on && (membership.can(it.editPermission) || mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, it.id)) }
     val othersRoles = remember(others) { others.mapValues { it.value.roles } }
     val members = people.map { p ->
         Contact(MEMBER_CHOICE + p.id, p.name, mv.mns.ngo.ui.activities.memberDetail(p, memberForm, null).orEmpty(), member = p.id)
@@ -520,6 +523,7 @@ fun FinanceArea(
                 }
             }
             BackHandler(enabled = !busy, onBack = back)
+            androidx.compose.runtime.CompositionLocalProvider(LocalKeepsNewPeople provides keepsNewPeople) {
             EntryForm(shown.start, sv, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, all, busy, notice,
                 members = choices,
                 startReceipt = if (shown.shared) SharedReceipt.waiting else null,
@@ -543,6 +547,7 @@ fun FinanceArea(
                     }
                 },
                 onCancel = back)
+            }
         }
         is Place.Shared -> {
             val bytes = SharedReceipt.waiting
@@ -906,6 +911,7 @@ fun FinanceArea(
             val existing = shown.start.id.takeIf { it.isNotEmpty() }
             val back = { if (existing != null) go(Place.Request(existing)) else if (canView) go(Place.Home) else go(Place.Requests("")) }
             BackHandler(enabled = !busy, onBack = back)
+            androidx.compose.runtime.CompositionLocalProvider(LocalKeepsNewPeople provides keepsNewPeople) {
             RequestForm(shown.start, s, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
                 members = choices,
                 all = all,
@@ -918,6 +924,7 @@ fun FinanceArea(
                     }
                 },
                 onCancel = back)
+            }
         }
         is Place.NotApproveRequest -> {
             BackHandler(enabled = !busy) { go(Place.Request(shown.id)) }

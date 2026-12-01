@@ -81,9 +81,9 @@ fun ActivitiesArea(
     val others = mv.mns.ngo.ui.people.rememberOthersInPeople(membership, members.orEmpty().map { it.id }.toSet(), reload)
     // The groups this person may add people to, so a guest typed by name can be kept in People.
     val rolesSource = remember { mv.mns.ngo.data.RolesSource() }
-    var allRoles by remember { mutableStateOf<List<mv.mns.ngo.data.PeopleRole>>(emptyList()) }
-    LaunchedEffect(reload) { rolesSource.watchRoles(orgId).collect { a -> a.getOrNull()?.let { allRoles = it } } }
-    val keepIn = allRoles.filter { it.on && membership.can(it.editPermission) }
+    val allRoles = mv.mns.ngo.ui.people.rememberPeopleRoles(membership, reload)
+    // Guests for whoever records activities, and any group they were given to add people to.
+    val keepIn = allRoles.filter { it.on && (membership.can(it.editPermission) || mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, it.id)) }
     LaunchedEffect(reload) {
         source.watchList(orgId).collect { answer ->
             state = answer.fold(
@@ -171,6 +171,8 @@ fun ActivitiesArea(
                 officeHolders = officeHolders,
                 others = others.values.filter { it.current }.map { mv.mns.ngo.data.ActivityMember(it.id, it.name) to it.roles },
                 keepIn = keepIn.map { it.id to it.name },
+                // Someone new typed as a guest goes straight into Guests, linked (one step, the recorder's own permission).
+                newGuestsInto = keepIn.firstOrNull { it.id == mv.mns.ngo.data.BuiltInGroups.GUESTS }?.id,
                 onKeepGuest = { name, group, kept ->
                     keepIn.firstOrNull { it.id == group }?.let { role ->
                         val id = rolesSource.newId(orgId)
