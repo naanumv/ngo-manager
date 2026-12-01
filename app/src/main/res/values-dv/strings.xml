@@ -4218,4 +4218,9 @@
     <string name="people_contacts_count">ފައިސާގެ ކޮންޓެކްޓުތައް، %1$d</string>
     <string name="people_contact">ފައިސާގެ ކޮންޓެކްޓެއް</string>
     <string name="people_contact_line">ފައިސާގެ ކޮންޓެކްޓެއް: %1$s</string>
+    <string name="finance_contact_in_people">މީހުންގެ ބައިގައި</string>
+    <string name="finance_contact_person_is">މިއީ މީހުންގެ ބައިގައިވާ %1$s (%2$s). އެތާނގައިވާ ރެކޯޑު ބަދަލެއް ނުވާނެ.</string>
+    <string name="finance_contact_person_help">މީހުންގެ ބައިގައިވާ މީހެއް. އެތާނގައިވާ ރެކޯޑު ބަދަލެއް ނުވާނެ.</string>
+    <string name="finance_contact_is_someone">މިއީ މީހުންގެ ބައިގައިވާ މީހެއް</string>
+    <string name="finance_contact_which_person">%1$s އަކީ ކާކު؟</string>
 </resources>

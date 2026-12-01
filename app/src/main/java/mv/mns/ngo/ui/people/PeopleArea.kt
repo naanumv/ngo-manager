@@ -736,7 +736,7 @@ private fun personMoney(orgId: String, entry: EveryoneEntry, canSee: Boolean): P
     var entries by remember(entry.id) { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.FinanceEntry>?>(null) }
     var settings by remember { mutableStateOf<mv.mns.ngo.data.FinanceSettings?>(null) }
     LaunchedEffect(entry.id) {
-        val flow = if (entry.contactOnly) finance.watchForContact(orgId, entry.contacts.first().id) else finance.watchForMember(orgId, entry.id)
+        val flow = if (entry.contactOnly) finance.watchForContact(orgId, entry.contacts.first().id) else finance.watchForPerson(orgId, entry.id)
         flow.collect { entries = it.getOrNull() }
     }
     LaunchedEffect(orgId) { finance.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }

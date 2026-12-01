@@ -393,8 +393,17 @@ data class Contact(
      */
     val wellWisher: Boolean = false,
     /** Members the finance team said this contact is not (a namesake), so the app does not ask again (see [ContactMembers]). */
-    val notMembers: List<String> = emptyList()
+    val notMembers: List<String> = emptyList(),
+    /**
+     * Someone in People who is not a member (a volunteer, someone the organisation serves...) this contact is (owner,
+     * 2026-12-01: one person, linked everywhere); [member] stays for members only, so everything about members works
+     * as before. Empty when not linked.
+     */
+    val person: String = ""
 ) {
+    /** Who in the register this contact is: the member, or someone in People; empty for a shop or someone not added. */
+    val linkedTo: String get() = member.ifEmpty { person }
+
     /** "Mohamed Ahmed, 7712345, Hithadhoo": said whenever namesakes must be told apart. */
     val described: String get() = listOf(name, detail, place).filter { it.isNotBlank() }.joinToString(", ")
 }
@@ -807,9 +816,20 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * linked to their record (owner, 2026-11-01). Approved only (owner, 2026-11-11: a waiting entry belongs to
      * Finance until approved). Newest first.
      */
+    fun watchForMember(orgId: String, memberId: String): Flow<Result<List<FinanceEntry>>> = watchLinked(orgId, "member", memberId)
+
+    /**
+     * The money paid to or received from anyone in the register (a member, or someone in People), live: through the
+     * contacts linked to them either way. Approved only, newest first.
+     */
+    fun watchForPerson(orgId: String, id: String): Flow<Result<List<FinanceEntry>>> =
+        kotlinx.coroutines.flow.combine(watchLinked(orgId, "member", id), watchLinked(orgId, "person", id)) { a, b ->
+            runCatching { FinanceMath.sorted((a.getOrThrow() + b.getOrThrow()).distinctBy { it.id }) }
+        }
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun watchForMember(orgId: String, memberId: String): Flow<Result<List<FinanceEntry>>> =
-        contacts(orgId).whereEqualTo("member", memberId).watch { s -> s.documents.map { it.id } }
+    private fun watchLinked(orgId: String, field: String, id: String): Flow<Result<List<FinanceEntry>>> =
+        contacts(orgId).whereEqualTo(field, id).watch { s -> s.documents.map { it.id } }
             .flatMapLatest { found ->
                 val ids = found.getOrNull()
                 when {
@@ -832,7 +852,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     fun watchContacts(orgId: String): Flow<Result<List<Contact>>> = contacts(orgId).watch { s ->
         s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),
             it.getString("member").orEmpty(), it.getString("importId").orEmpty(), it.getBoolean("wellWisher") == true,
-            (it.get("notMembers") as? List<*>)?.filterIsInstance<String>().orEmpty()) }
+            (it.get("notMembers") as? List<*>)?.filterIsInstance<String>().orEmpty(), it.getString("person").orEmpty()) }
             .sortedBy { it.name.lowercase() }
     }
 
@@ -854,7 +874,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         val ref = if (isNew) requests(orgId).document() else requests(orgId).document(request.id)
         db.batch().apply {
             newContact?.let { c ->
-                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member,
+                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member, "person" to c.person,
                     "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             }
             set(ref, writeRequest(request) + stamp(actor))
@@ -970,7 +990,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             else if (!entry.receipt && !isNew) delete(receipts(orgId).document(ref.id))
             newContact?.let { c ->
-                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member,
+                set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member, "person" to c.person,
                     "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             }
             set(ref, write(entry) + stamp(actor))
@@ -1211,7 +1231,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         attempt(orgId, actor) {
             val name = contact.name.trim()
             contacts(orgId).document(contact.id).set(mapOf("name" to name, "detail" to contact.detail.trim(),
-                "place" to contact.place.trim(), "member" to contact.member, "importId" to contact.importId, "wellWisher" to contact.wellWisher,
+                "place" to contact.place.trim(), "member" to contact.member, "person" to contact.person, "importId" to contact.importId, "wellWisher" to contact.wellWisher,
                 "notMembers" to contact.notMembers, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
             if (renameIn.isNotEmpty()) {
                 renameIn.chunked(200).forEach { chunk ->

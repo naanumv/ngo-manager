@@ -286,4 +286,24 @@ class PeopleRolesTest {
         compose.onNodeWithText("There is already a role with this name.").assertExists()
         assertEquals(emptyList<String>(), added)
     }
+
+    @Test
+    fun aFinanceContactIsLinkedToSomeoneInPeople_whoIsNotAMember() {
+        var saved: mv.mns.ngo.data.Contact? = null
+        val contact = mv.mns.ngo.data.Contact("c1", "hassan")
+        val choices = listOf(mv.mns.ngo.data.Contact("@m:v1", "Hassan", "Volunteers", person = "v1"))
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.finance.ContactEditPage(contact, 0, busy = false, notice = null, onSave = { c, _ -> saved = c }, onRemove = {}, onCancel = {},
+                    memberChoices = choices, otherOf = { if (it == "v1") "Hassan" to "Volunteers" else null })
+            }
+        }
+        tap("This is someone in People")
+        compose.tapRow("Hassan, Volunteers")
+        compose.onNodeWithText("This is Hassan, in People (Volunteers). Their record there stays as it is.").assertExists()
+        tap("Save")
+        compose.waitForIdle()
+        // Linked as someone in People, never as a member, and named as there.
+        assertEquals(Triple("Hassan", "", "v1"), saved?.let { Triple(it.name, it.member, it.person) })
+    }
 }

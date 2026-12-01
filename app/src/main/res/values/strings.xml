@@ -4219,4 +4219,9 @@
     <string name="people_contacts_count">Finance contacts, %1$d</string>
     <string name="people_contact">Finance contact</string>
     <string name="people_contact_line">Finance contact: %1$s</string>
+    <string name="finance_contact_in_people">in People</string>
+    <string name="finance_contact_person_is">This is %1$s, in People (%2$s). Their record there stays as it is.</string>
+    <string name="finance_contact_person_help">Someone in People. Their record there stays as it is.</string>
+    <string name="finance_contact_is_someone">This is someone in People</string>
+    <string name="finance_contact_which_person">Who is %1$s?</string>
 </resources>

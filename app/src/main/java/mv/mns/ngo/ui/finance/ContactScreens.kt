@@ -43,10 +43,14 @@ import mv.mns.ngo.ui.spoken
  * "unchecked, unchecked" without names after scrolling back, once members made it long).
  */
 
-/** What a contact says in lists: "Mohamed Ahmed, 7712345, Hithadhoo, member" ("former member" once they left, when known). */
+/**
+ * What a contact says in lists: "Mohamed Ahmed, 7712345, Hithadhoo, member" ("former member" once they left, when known),
+ * or the roles of someone in People who is not a member ("Volunteers"; [others] by id, as far as this person may see).
+ */
 @Composable
-private fun shown(c: Contact, people: Map<String, Person> = emptyMap()): String = when {
-    c.member.isEmpty() -> c.described
+private fun shown(c: Contact, people: Map<String, Person> = emptyMap(), others: Map<String, String> = emptyMap()): String = when {
+    c.linkedTo.isEmpty() -> c.described
+    c.member.isEmpty() -> "${c.described}, ${others[c.person] ?: stringResource(R.string.finance_contact_in_people)}"
     people[c.member]?.current == false -> "${c.described}, ${stringResource(R.string.finance_contact_is_former_member)}"
     else -> "${c.described}, ${stringResource(R.string.finance_contact_is_member)}"
 }
@@ -64,14 +68,16 @@ internal fun ContactPage(title: String, contacts: List<Contact>, selected: Strin
                          /** Members of the register (when this person may see the list), found with the contacts. */
                          members: List<Contact> = emptyList(),
                          /** Contacts used lately for this kind of money, most recent first: offered first. */
-                         recent: List<String> = emptyList()) {
+                         recent: List<String> = emptyList(),
+                         /** The roles of people in People who are not members, by id (see [shown]). */
+                         others: Map<String, String> = emptyMap()) {
     var query by rememberSaveable { mutableStateOf("") }
     var adding by rememberSaveable { mutableStateOf(false) }
     val q = query.trim()
-    // A member already linked to a contact is offered once, as that contact.
-    val linked = contacts.map { it.member }.filter { it.isNotEmpty() }.toSet()
+    // Someone already linked to a contact is offered once, as that contact.
+    val linked = contacts.map { it.linkedTo }.filter { it.isNotEmpty() }.toSet()
     val everyone = contacts.sortedBy { recent.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } } +
-        members.filter { it.member !in linked }
+        members.filter { it.linkedTo !in linked }
     val found = everyone.filter { q.isEmpty() || it.described.contains(q, ignoreCase = true) }
     val namesakes = everyone.filter { it.name.equals(q, ignoreCase = true) }
 
@@ -85,9 +91,9 @@ internal fun ContactPage(title: String, contacts: List<Contact>, selected: Strin
     val rows = buildList {
         if (q.isNotEmpty()) add(ClassicRow.Line("found", pluralStringResource(R.plurals.finance_contacts_found, found.size, found.size), live = true))
         found.forEach { c ->
-            add(ClassicRow.Item(c.id, shown(c), chosen.takeIf { c.id == selected && selected.isNotEmpty() }, choose) {
-                // Choosing a member makes a contact linked to their record, named as in the register.
-                if (c in members) onNew(Contact("", c.name, member = c.member)) else onPick(c.id)
+            add(ClassicRow.Item(c.id, shown(c, others = others), chosen.takeIf { c.id == selected && selected.isNotEmpty() }, choose) {
+                // Choosing someone in the register makes a contact linked to them, named as there.
+                if (c in members) onNew(Contact("", c.name, member = c.member, person = c.person)) else onPick(c.id)
             })
         }
         if (q.isNotEmpty()) add(ClassicRow.Action("new", stringResource(R.string.finance_contact_new, q)) { adding = true })
@@ -137,7 +143,9 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
                           /** The register's members by id (for those who may see it), to say member or former member. */
                           people: Map<String, Person> = emptyMap(),
                           /** Contacts with a member's name, not linked yet (see [mv.mns.ngo.data.ContactMembers.sameNamed]). */
-                          sameNamed: Map<String, List<Person>> = emptyMap()) {
+                          sameNamed: Map<String, List<Person>> = emptyMap(),
+                          /** The roles of people in People who are not members, by id (see [shown]). */
+                          others: Map<String, String> = emptyMap()) {
     var query by rememberSaveable { mutableStateOf("") }
     var removing by rememberSaveable { mutableStateOf(false) }
     // Only the contacts that may be members, to check one by one (owner, 2026-11-15: someone paid joins later).
@@ -175,7 +183,7 @@ internal fun ContactsPage(contacts: List<Contact>, all: List<FinanceEntry>, requ
         found.forEach { c ->
             val uses = usesOf(c, all, requests)
             val usesWords = pluralStringResource(R.plurals.finance_contact_uses, uses, uses)
-            add(ClassicRow.Item(c.id, shown(c, people), if (c.id in sameNamed) "$usesWords. $maybeMember" else usesWords, change) { onOpen(c.id) })
+            add(ClassicRow.Item(c.id, shown(c, people, others), if (c.id in sameNamed) "$usesWords. $maybeMember" else usesWords, change) { onOpen(c.id) })
         }
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
@@ -202,7 +210,9 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                              /** The members to choose from for "This is a member" (as the choosing page offers them). */
                              memberChoices: List<Contact> = emptyList(),
                              /** "No, someone else": not asked about this member again. */
-                             onNotThem: (Person) -> Unit = {}) {
+                             onNotThem: (Person) -> Unit = {},
+                             /** Someone in People who is not a member, by id: their name and roles (null: not known, or not seen). */
+                             otherOf: (String) -> Pair<String, String>? = { null }) {
     var name by rememberSaveable(c.id) { mutableStateOf(c.name) }
     var detail by rememberSaveable(c.id) { mutableStateOf(c.detail) }
     var place by rememberSaveable(c.id) { mutableStateOf(c.place) }
@@ -213,14 +223,21 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
     val toCorrect = if (name.isBlank()) 0 else namedOtherwise(name)
     // The member this contact is: changed here, kept with Save (with the register's name, offered on their payments too).
     var memberId by rememberSaveable(c.id) { mutableStateOf(c.member) }
+    // Or someone in People who is not a member (a volunteer...): one link or the other, never both.
+    var personId by rememberSaveable(c.id) { mutableStateOf(c.person) }
     var picking by rememberSaveable(c.id) { mutableStateOf(false) }
-    fun link(p: Person) { memberId = p.id; name = p.name }
+    fun link(p: Person) { memberId = p.id; personId = ""; name = p.name }
+    fun linkTo(id: String) {
+        personOf(id)?.let { link(it); return }
+        otherOf(id)?.let { (n, _) -> personId = id; memberId = ""; name = n }
+    }
     if (picking) {
         BackHandler { picking = false }
-        MemberChoicePage(c.name, memberChoices, onPick = { id -> personOf(id)?.let(::link); picking = false }, onCancel = { picking = false })
+        MemberChoicePage(c.name, memberChoices, onPick = { id -> linkTo(id); picking = false }, onCancel = { picking = false })
         return
     }
     val member = memberId.takeIf { it.isNotEmpty() }?.let(personOf)
+    val other = personId.takeIf { it.isNotEmpty() }?.let(otherOf)
     Page(top = { FinanceHeading(c.name) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
@@ -228,20 +245,22 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
         }
         // Who they are in the register: linked (member or former member), may be (same name, asked), or not.
         when {
-            memberId.isNotEmpty() -> {
+            memberId.isNotEmpty() || personId.isNotEmpty() -> {
                 Text(when {
+                    personId.isNotEmpty() -> other?.let { (n, roles) -> stringResource(R.string.finance_contact_person_is, n, roles) }
+                        ?: stringResource(R.string.finance_contact_person_help)
                     member == null -> stringResource(R.string.finance_contact_member_help)
                     member.current -> stringResource(R.string.finance_contact_member_is, member.name)
                     member.leftOn.isNotEmpty() -> stringResource(R.string.finance_contact_former_member_on, member.name, mv.mns.ngo.ui.Dates.shown(member.leftOn))
                     else -> stringResource(R.string.finance_contact_former_member, member.name)
                 }, modifier = Modifier.padding(horizontal = 4.dp))
-                if (memberId != c.member) StatusText(stringResource(R.string.finance_contact_linked_save), isError = false, Modifier.padding(horizontal = 4.dp))
-                OutlinedButton(onClick = { memberId = "" }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                if (memberId != c.member || personId != c.person) StatusText(stringResource(R.string.finance_contact_linked_save), isError = false, Modifier.padding(horizontal = 4.dp))
+                OutlinedButton(onClick = { memberId = ""; personId = "" }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.finance_contact_unlink))
                 }
             }
             else -> {
-                if (c.member.isNotEmpty()) StatusText(stringResource(R.string.finance_contact_unlinked_save), isError = false, Modifier.padding(horizontal = 4.dp))
+                if (c.linkedTo.isNotEmpty()) StatusText(stringResource(R.string.finance_contact_unlinked_save), isError = false, Modifier.padding(horizontal = 4.dp))
                 sameNamed.forEach { p ->
                     Section {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -258,7 +277,7 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                     }
                 }
                 if (memberChoices.isNotEmpty()) OutlinedButton(onClick = { picking = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.finance_contact_is_a_member))
+                    Text(stringResource(if (memberChoices.any { it.person.isNotEmpty() }) R.string.finance_contact_is_someone else R.string.finance_contact_is_a_member))
                 }
             }
         }
@@ -289,7 +308,7 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                 stringResource(R.string.finance_contact_rename_payments_help), alsoPayments, !busy) { alsoPayments = it }
         }
         Button(onClick = {
-            onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim(), wellWisher = wellWisher, member = memberId,
+            onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim(), wellWisher = wellWisher, member = memberId, person = personId,
                 notMembers = c.notMembers - memberId), alsoPayments && toCorrect > 0)
         },
             enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
@@ -322,11 +341,11 @@ private fun MemberChoicePage(contactName: String, choices: List<Contact>, onPick
     val choose = stringResource(R.string.choice_choose)
     val rows = buildList {
         add(ClassicRow.Line("found", pluralStringResource(R.plurals.finance_members_found, found.size, found.size), live = true))
-        found.forEach { m -> add(ClassicRow.Item(m.member, m.described, null, choose) { onPick(m.member) }) }
+        found.forEach { m -> add(ClassicRow.Item(m.linkedTo, m.described, null, choose) { onPick(m.linkedTo) }) }
         add(ClassicRow.Action("cancel", stringResource(R.string.cancel), onClick = onCancel))
     }
     ClassicPage(top = {
-        FinanceHeading(stringResource(R.string.finance_contact_which_member, contactName))
+        FinanceHeading(stringResource(if (choices.any { it.person.isNotEmpty() }) R.string.finance_contact_which_person else R.string.finance_contact_which_member, contactName))
         TextInput(query, { query = it }, stringResource(R.string.finance_member_search), kind = InputKind.Words)
     }, rows = rows)
 }

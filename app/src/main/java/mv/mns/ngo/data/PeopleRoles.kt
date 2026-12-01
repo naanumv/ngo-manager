@@ -267,10 +267,10 @@ object Everyone {
               contacts: List<Contact> = emptyList()): List<EveryoneEntry> {
         val byRole = roles.flatMap { role -> rolePeople[role.id].orEmpty().map { it.id to (role to it) } }.groupBy({ it.first }, { it.second })
         val memberIds = members.associateBy { it.id }
-        val linked = contacts.filter { it.member.isNotEmpty() }.groupBy { it.member }
+        val linked = contacts.filter { it.linkedTo.isNotEmpty() }.groupBy { it.linkedTo }
         val ids = (members.map { it.id } + byRole.keys + linked.keys).distinct()
         return (ids.map { id -> EveryoneEntry(id, memberIds[id], byRole[id].orEmpty(), linked[id].orEmpty()) } +
-            contacts.filter { it.member.isEmpty() }.map { EveryoneEntry(CONTACT_PREFIX + it.id, null, emptyList(), listOf(it)) })
+            contacts.filter { it.linkedTo.isEmpty() }.map { EveryoneEntry(CONTACT_PREFIX + it.id, null, emptyList(), listOf(it)) })
             .sortedBy { it.name.lowercase() }
     }
 

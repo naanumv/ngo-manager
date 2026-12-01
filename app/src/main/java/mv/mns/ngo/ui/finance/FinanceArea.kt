@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.finance
 
+import mv.mns.ngo.data.seesRole
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
@@ -211,9 +212,31 @@ fun FinanceArea(
     val peopleById = remember(people) { people.associateBy { it.id } }
     // Contacts with a member's name, not linked yet: the finance team is asked whether they are the same person.
     val sameNamed = remember(contacts, people) { mv.mns.ngo.data.ContactMembers.sameNamed(contacts, people) }
+    // People in roles who are not members (volunteers, people served...), for those given those roles: chosen and
+    // linked like members (owner, 2026-12-01: one person, linked everywhere). Id -> their name and the roles' names.
+    var peopleRoles by remember { mutableStateOf<List<mv.mns.ngo.data.PeopleRole>>(emptyList()) }
+    var rolePeople by remember { mutableStateOf<Map<String, List<mv.mns.ngo.data.RolePerson>>>(emptyMap()) }
+    val rolesSource = remember { mv.mns.ngo.data.RolesSource() }
+    LaunchedEffect(reload) { rolesSource.watchRoles(orgId).collect { a -> a.getOrNull()?.let { peopleRoles = it } } }
+    val seenRoles = peopleRoles.filter { it.on && membership.seesRole(it) }
+    LaunchedEffect(seenRoles.map { it.id }, reload) {
+        if (seenRoles.isEmpty()) { rolePeople = emptyMap(); return@LaunchedEffect }
+        kotlinx.coroutines.flow.combine(seenRoles.map { r -> rolesSource.watchPeople(orgId, r.id) }) { it.toList() }.collect { answers ->
+            if (answers.all { it.isSuccess }) rolePeople = seenRoles.map { it.id }.zip(answers.map { it.getOrThrow() }).toMap()
+        }
+    }
+    val others = remember(rolePeople, peopleById, seenRoles) {
+        seenRoles.flatMap { r -> rolePeople[r.id].orEmpty().map { it to r.name } }.filter { (p, _) -> p.id !in peopleById }
+            .groupBy({ it.first.id }, { it }).mapValues { (_, list) -> list.first().first.name to list.joinToString(", ") { it.second } }
+    }
+    val othersRoles = remember(others) { others.mapValues { it.value.second } }
     val members = people.map { p ->
         Contact(MEMBER_CHOICE + p.id, p.name, mv.mns.ngo.ui.activities.memberDetail(p, memberForm, null).orEmpty(), member = p.id)
     }
+    // Who can be chosen as paid or paying, and linked to a contact: members, then people in roles still in them (said
+    // with their roles). Imports and bank holders keep to members.
+    val choices = members + others.filterKeys { id -> rolePeople.values.flatten().any { it.id == id && it.current } }
+        .map { (id, v) -> Contact(MEMBER_CHOICE + id, v.first, v.second, person = id) }
     LaunchedEffect(reload) { if (canView) source.watchBudgets(orgId).collect { answer -> answer.getOrNull()?.let { budgets = it } } }
     // The papers behind payments and requests (bills, slips, quotations): their details, for those who see finance.
     val paperSource = remember { mv.mns.ngo.data.FinanceDocumentsSource() }
@@ -509,7 +532,7 @@ fun FinanceArea(
             }
             BackHandler(enabled = !busy, onBack = back)
             EntryForm(shown.start, sv, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, all, busy, notice,
-                members = members,
+                members = choices,
                 startReceipt = if (shown.shared) SharedReceipt.waiting else null,
                 newContactId = { source.newContactId(orgId) },
                 onSave = { entry, newContact, receipt ->
@@ -717,7 +740,7 @@ fun FinanceArea(
         Place.Contacts -> {
             BackHandler { go(Place.Home) }
             ContactsPage(contacts, all, requests, returnTo, busy, notice, onOpen = { returnTo = it; go(Place.OneContact(it)) },
-                people = peopleById, sameNamed = sameNamed,
+                people = peopleById, sameNamed = sameNamed, others = othersRoles,
                 onRemoveUnused = { unused -> run(R.string.finance_contacts_removed, { source.removeContacts(orgId, unused, actor) }) { returnTo = null } },
                 onBack = { go(Place.Home) })
         }
@@ -729,7 +752,7 @@ fun FinanceArea(
             // Removed (by this person or someone else): back to the list.
             if (c == null) LaunchedEffect(shown.id) { go(Place.Contacts) }
             else ContactEditPage(c, usesOf(c, all, requests), busy, notice,
-                personOf = { peopleById[it] }, sameNamed = sameNamed[c.id].orEmpty(), memberChoices = members,
+                personOf = { peopleById[it] }, sameNamed = sameNamed[c.id].orEmpty(), memberChoices = choices, otherOf = { others[it] },
                 onNotThem = { p -> run(R.string.finance_contact_saved, { source.saveContact(orgId, c.copy(notMembers = (c.notMembers + p.id).distinct()), actor) }) {} },
                 onSave = { after, alsoPayments ->
                     val renameIn = if (alsoPayments) FinanceMath.namedOtherwise(all, c.id, after.name).map { it.id } else emptyList()
@@ -884,7 +907,7 @@ fun FinanceArea(
             val back = { if (existing != null) go(Place.Request(existing)) else if (canView) go(Place.Home) else go(Place.Requests("")) }
             BackHandler(enabled = !busy, onBack = back)
             RequestForm(shown.start, s, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
-                members = members,
+                members = choices,
                 all = all,
                 newContactId = { source.newContactId(orgId) },
                 onSave = { req, newContact ->
