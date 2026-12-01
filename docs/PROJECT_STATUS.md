@@ -47,6 +47,11 @@ PeopleQuestionsSource.save, one change by hand each) and "Export the N shown" (E
 come from LocalToolWords (members' by default, ToolWords.GROUP says "people"). Export plumbing is one Exporter
 (rememberExporter) for both. Members keep their own tools through "Filter, import or export members". Still to come:
 importing into a group (with the same-person check).
+Committees and teams (owner, 2026-12-01): "Who plans / chairs / takes the minutes" offer "Anyone in the group"
+(Places.EVERYONE, chosen alone; not for a group of all members). It is kept flat for the rules as every email in the
+group and every organisation position it uses (Group.positionsIn), so the rules did not change. Choices with several
+ticks name what is chosen while three or fewer ("Team leader"), "All" only for a longer list wholly chosen: "All" for
+the only position offered read as "everyone".
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

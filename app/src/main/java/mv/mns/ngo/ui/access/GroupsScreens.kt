@@ -185,15 +185,18 @@ fun GroupPage(
     // For chairs, minute takers and planners: a position held by several is offered whole and by
     // each holder ("Additional board member: Ali"), so one of them can be chosen.
     val allWord = stringResource(R.string.group_place_all)
-    val rolePlaces = places.flatMap { (id, name) ->
+    // Anyone in the group first, for a group whose people are listed (not one of all members).
+    val anyone = if (draft.allMembers) emptyList() else listOf(Places.EVERYONE to stringResource(R.string.group_place_anyone))
+    val rolePlaces = anyone + places.flatMap { (id, name) ->
         val holding = (draft.people.filter { it.position == id }.mapNotNull { p -> p.email?.let { it to p.name } } +
             holders.filter { it.positionId == id && id in draft.orgPositions }.map { it.email to it.name }).distinctBy { it.first }
         if (holding.size < 2) listOf(id to name)
         else listOf(id to "$name ($allWord ${holding.size})") + holding.map { (email, person) -> Places.holder(id, email) to "$name: $person" }
     }
     /** [picked] in the list's order; a whole position chosen makes its single holders unneeded. */
-    fun rolesOf(picked: Set<String>): List<String> = rolePlaces.map { it.first }.filter { it in picked }
-        .let { chosen -> chosen.filter { Places.emailOf(it) == null || Places.positionOf(it) !in chosen } }
+    fun rolesOf(picked: Set<String>): List<String> = if (Places.EVERYONE in picked) listOf(Places.EVERYONE)
+        else rolePlaces.map { it.first }.filter { it in picked }
+            .let { chosen -> chosen.filter { Places.emailOf(it) == null || Places.positionOf(it) !in chosen } }
 
     if (editingTemplate) {
         BackHandler { editingTemplate = false }
@@ -409,7 +412,7 @@ fun GroupPage(
                 }
                 PART_MEETINGS -> {
                     Section {
-                        if (places.isEmpty()) {
+                        if (rolePlaces.isEmpty()) {
                             Text(stringResource(R.string.group_meetings_no_places), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
                         } else {
                             MultiDropDownChoice(stringResource(R.string.group_planners), rolePlaces, draft.planners.toSet(), enabled = edit) { picked ->

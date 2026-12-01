@@ -149,6 +149,10 @@ data class Group(
             approval = if (approval == place) MOST else approval)
     }
 
+    /** The organisation positions among [places], kept flat for the rules; anyone in the group: all of them. */
+    fun positionsIn(places: List<String>): List<String> =
+        if (Places.EVERYONE in places) orgPositions else places.filter { it in orgPositions }.distinct()
+
     /** Emails of those in the group holding one of [places] by a group position added by hand. */
     fun placeEmails(places: List<String>): List<String> =
         people.filter { Places.fills(places, it.position, it.email) }.mapNotNull { it.email }.distinct()
@@ -353,12 +357,12 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             // change or take down any of them.
             "postersAll" to (g.noticePosters == NoticeAudience.EVERYONE_IN),
             "posterEmails" to g.placeEmails(NoticeAudience.posterPlaces(g)),
-            "posterPositions" to NoticeAudience.posterPlaces(g).filter { it in g.orgPositions },
+            "posterPositions" to g.positionsIn(NoticeAudience.posterPlaces(g)),
             "posterHolders" to g.orgHolders(NoticeAudience.posterPlaces(g)),
             "ruleKeepers" to g.ruleKeepers, "ruleKeeperPlaces" to g.ruleKeeperPlaces,
             // Kept flat for the database rules: who keeps its rules and procedures.
             "keeperEmails" to g.placeEmails(g.ruleKeeperPlacesNow),
-            "keeperPositions" to g.ruleKeeperPlacesNow.filter { it in g.orgPositions },
+            "keeperPositions" to g.positionsIn(g.ruleKeeperPlacesNow),
             "keeperHolders" to g.orgHolders(g.ruleKeeperPlacesNow),
             "minutesTemplate" to g.minutesTemplate?.let { t -> mapOf(
                 "parts" to t.parts.map { mapOf("part" to it.part, "on" to it.on, "heading" to it.heading) },
@@ -370,12 +374,12 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             // "position|email", which the rules match against the account's position and email,
             // so it counts only while that person still holds the position.
             "recorders" to g.placeEmails(g.chairs + g.minuteTakers),
-            "recorderPositions" to (g.chairs + g.minuteTakers).filter { it in g.orgPositions }.distinct(),
+            "recorderPositions" to g.positionsIn(g.chairs + g.minuteTakers),
             "recorderHolders" to g.orgHolders(g.chairs + g.minuteTakers),
             // Who plans its meetings, and who chairs them (they see notices waiting for approval).
-            "plannerEmails" to g.placeEmails(g.planners), "plannerPositions" to g.planners.filter { it in g.orgPositions },
+            "plannerEmails" to g.placeEmails(g.planners), "plannerPositions" to g.positionsIn(g.planners),
             "plannerHolders" to g.orgHolders(g.planners),
-            "chairEmails" to g.placeEmails(g.chairs), "chairPositions" to g.chairs.filter { it in g.orgPositions },
+            "chairEmails" to g.placeEmails(g.chairs), "chairPositions" to g.positionsIn(g.chairs),
             "chairHolders" to g.orgHolders(g.chairs),
             "past" to g.past.map {
                 mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
@@ -465,11 +469,17 @@ internal fun roleFields(entry: AccessEntry, actor: Actor): Map<String, Any?> = m
 object Places {
     private const val SEPARATOR = '|'
 
+    /**
+     * Anyone in the group (owner, 2026-12-01: a loose team where anyone plans or starts its meetings): chosen alone,
+     * it stands for every place. Not offered for a group of all members, whose people are not listed by email.
+     */
+    const val EVERYONE = "@everyone"
+
     fun holder(position: String, email: String) = "$position$SEPARATOR$email"
     fun positionOf(place: String) = place.substringBefore(SEPARATOR)
     fun emailOf(place: String): String? = place.substringAfter(SEPARATOR, "").ifEmpty { null }
 
     /** Whether someone holding [position], with [email], fills one of [places]. */
-    fun fills(places: List<String>, position: String?, email: String?): Boolean = position != null &&
-        places.any { positionOf(it) == position && (emailOf(it) == null || emailOf(it) == email) }
+    fun fills(places: List<String>, position: String?, email: String?): Boolean = EVERYONE in places || (position != null &&
+        places.any { positionOf(it) == position && (emailOf(it) == null || emailOf(it) == email) })
 }

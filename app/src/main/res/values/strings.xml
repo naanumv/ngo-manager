@@ -4391,4 +4391,5 @@
     </plurals>
     <string name="history_people_exported">%1$s exported %2$s people from %3$s: %4$s.</string>
     <string name="group_tools_none_match">No one in this group matches the filter.</string>
+    <string name="group_place_anyone">Anyone in the group</string>
 </resources>

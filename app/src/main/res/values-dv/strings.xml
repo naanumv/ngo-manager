@@ -4390,4 +4390,5 @@
     </plurals>
     <string name="history_people_exported">%1$s، %3$s ން %2$s މީހުން އެކްސްޕޯޓް ކުރެއްވި: %4$s.</string>
     <string name="group_tools_none_match">މި ގްރޫޕުގައި ފިލްޓަރާ ދިމާވާ އެއްވެސް މީހެއް ނެތް.</string>
+    <string name="group_place_anyone">ގްރޫޕުގައިވާ ކޮންމެ މީހަކު</string>
 </resources>

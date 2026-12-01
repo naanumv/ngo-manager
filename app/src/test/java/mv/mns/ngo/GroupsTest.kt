@@ -210,4 +210,20 @@ class GroupsTest {
         assertEquals(listOf("raees"), written["chairPositions"])
         assertEquals(g.copy(ancestors = emptyList()), mv.mns.ngo.data.GroupsSource.read("g", written))
     }
+
+    @Test
+    fun anyoneInTheGroup_chairsAndPlans_asTheRulesReadIt() {
+        val team = exec.copy(chairs = listOf(mv.mns.ngo.data.Places.EVERYONE), planners = listOf(mv.mns.ngo.data.Places.EVERYONE),
+            orgPositions = listOf("pos_t"))
+        // Everyone added to it, with or without a position, and whoever is in it by an organisation position.
+        assert(team.holds(team.chairs, me))
+        assert(team.holds(team.chairs, ali))
+        assert(!team.holds(team.chairs, sara))
+        val written = mv.mns.ngo.data.GroupsSource.write(team, emptyList())
+        assertEquals(listOf("ali@bvism.mv", "me@bvism.mv"), written["chairEmails"])
+        assertEquals(listOf("pos_t"), written["chairPositions"])
+        assertEquals(listOf("ali@bvism.mv", "me@bvism.mv"), written["plannerEmails"])
+        // A chosen position still means only its holders.
+        assert(!report.holds(listOf("gp_chair"), me))
+    }
 }

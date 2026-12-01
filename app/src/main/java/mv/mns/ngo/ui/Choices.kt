@@ -351,10 +351,12 @@ fun MultiDropDownChoice(
     val cancel = stringResource(R.string.cancel)
     val done = stringResource(R.string.choice_done)
     val chosen = options.filter { it.first in selected }
+    // What is chosen, by name while few (owner, 2026-12-01: "All" for the only position offered read as "everyone");
+    // "All" only for a longer list wholly chosen.
     val shown = when {
-        options.isNotEmpty() && chosen.size == options.size -> stringResource(R.string.choice_all)
         chosen.isEmpty() -> stringResource(R.string.choice_none)
         chosen.size <= 3 -> chosen.joinToString(", ") { it.second }
+        chosen.size == options.size -> stringResource(R.string.choice_all)
         else -> pluralStringResource(R.plurals.choice_some, chosen.size, chosen.size)
     }
     ChoiceButton(label, shown, enabled, error = null, modifier = modifier, dropDown = true) {
