@@ -4480,6 +4480,7 @@
     <string name="connection_state_refused">ވެބްސައިޓު ކީ ބަލައިނުގަތް. އަލުން ލިޔުއްވާ.</string>
     <string name="connection_state_not_found">ވެބްސައިޓު ބުނަނީ އެ އެޑްރެހެއް ނުވަތަ ފޯމެއް ނެތް ކަމަށް.</string>
     <string name="connection_state_unreachable">ވެބްސައިޓާ ގުޅޭކަށް ނެތް.</string>
+    <string name="connection_state_not_kept">ވެބްސައިޓުން ޖަވާބުތައް ފޮނުވި، ނަމަވެސް ބަހައްޓާކަށް ނުކެރުނު. އަނެއްކާ ބަލާއިރު އަލުން އެދޭނެ.</string>
     <string name="connection_state_shape">ޖަވާބުތައް ހުރީ އުއްމީދުކުރާ ތަނެއްގައި ނޫން. ކަންކަން ހުންނަ ތަން ބައްލަވާ.</string>
     <string name="connection_state_failed">ފަހުން ބެލި ބެލުން ނުހިނގާ. އަލުން މަސައްކަތްކުރެވޭނެ.</string>
     <string name="connection_checked_at">ފަހުން ބެލީ %1$s (UTC).</string>

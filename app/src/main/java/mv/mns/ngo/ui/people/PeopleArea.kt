@@ -135,6 +135,13 @@ fun PeopleArea(
     val orgId = membership.orgId
     val canSetUp = membership.can(Permission.SetUpMembers.id)
     val canListMembers = membership.can(Permission.ListPeople.id) || membership.can(Permission.ViewPeople.id) || membership.can(Permission.EditPeople.id)
+    // New members waiting for approval, said at the top of People for those who approve them (owner, 2026-12-02).
+    val canApprove = canListMembers && membership.can(Permission.ApproveMembers.id)
+    var applicationsWaiting by remember { mutableStateOf(0) }
+    LaunchedEffect(membership.orgId, canApprove) {
+        if (canApprove) mv.mns.ngo.data.ApplicationsSource().watchWaiting(membership.orgId)
+            .collect { a -> a.getOrNull()?.let { applicationsWaiting = it.size } }
+    }
     var place by remember { mutableStateOf<Place>(if (startAt != null) Place.One(startAt) else Place.Everyone) }
     // Back from a member's page in Members: focus on their membership line.
     var returnTo by remember { mutableStateOf(if (startAt != null) "member" else startFocus) }
@@ -307,6 +314,7 @@ fun PeopleArea(
                     onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers }?.let { r -> { go(Place.PickMember(r.id)) } },
                     onOpen = { go(Place.One(it.id)) },
                     onOpenMembers = onOpenMembers.takeIf { canListMembers },
+                    applicationsWaiting = if (canApprove) applicationsWaiting else 0,
                     canAddMembers = membership.can(Permission.EditPeople.id),
                     onSetUp = { go(Place.Setup) },
                     onReload = { problem = null; reload++ },
@@ -668,6 +676,8 @@ internal fun EveryoneScreen(
     onOpen: (EveryoneEntry) -> Unit,
     /** The members' own tools (adding, the list's filters, import and export, set up), for those who see members; null: not offered. */
     onOpenMembers: ((String) -> Unit)? = null,
+    /** New members waiting for approval, shown first whatever group is chosen; 0 for none or for those who do not approve. */
+    applicationsWaiting: Int = 0,
     canAddMembers: Boolean = false,
     onSetUp: () -> Unit,
     onReload: () -> Unit,
@@ -698,6 +708,9 @@ internal fun EveryoneScreen(
         clickLabel = openLabel) { onOpen(entry) }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (applicationsWaiting > 0 && onOpenMembers != null) add(ClassicRow.Action("members-${mv.mns.ngo.ui.members.START_APPLICATIONS}",
+            pluralStringResource(R.plurals.applications_waiting, applicationsWaiting, applicationsWaiting), ClassicRow.FILLED) {
+            onOpenMembers(mv.mns.ngo.ui.members.START_APPLICATIONS) })
         when {
             problem != null -> {
                 add(ClassicRow.Line("problem", stringResource(problem), error = true, live = true))

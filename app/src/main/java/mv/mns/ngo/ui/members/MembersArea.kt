@@ -132,6 +132,7 @@ fun MembersArea(
             startAtRequests && membership.can(Permission.EditPeople.id) -> Place.Requests
             startWith == START_ADD && membership.can(Permission.EditPeople.id) -> Place.Edit(null)
             startWith == START_SETUP && membership.can(Permission.SetUpMembers.id) -> Place.SetUp
+            startWith == START_APPLICATIONS && canApprove -> Place.Applications
             else -> Place.List
         })
     }
@@ -253,7 +254,7 @@ fun MembersArea(
     }
 
     // Opened from People at one tool (adding, setting up): its way back is People, never a second list.
-    fun go(to: Place) { notice = null; if (to == Place.List && (startWith == START_ADD || startWith == START_SETUP)) onBack() else place = to }
+    fun go(to: Place) { notice = null; if (to == Place.List && startWith in OWN_PLACES) onBack() else place = to }
 
     when (shown) {
         Place.List -> {
@@ -631,3 +632,8 @@ fun MembersArea(
 const val START_ADD = "add"
 const val START_SETUP = "setup"
 const val START_TOOLS = "tools"
+/** New members waiting for approval, from People's top or Home (owner, 2026-12-02: they were one step too deep). */
+const val START_APPLICATIONS = "applications"
+
+/** Opened at one of these, its way back leaves Members: there is no list behind it to return to. */
+private val OWN_PLACES = setOf(START_ADD, START_SETUP, START_APPLICATIONS)

@@ -4481,6 +4481,7 @@
     <string name="connection_state_refused">The website refused the key. Enter it again.</string>
     <string name="connection_state_not_found">The website says that address or form does not exist.</string>
     <string name="connection_state_unreachable">The website could not be reached.</string>
+    <string name="connection_state_not_kept">The website sent answers, but they could not be kept. They are asked for again at the next check.</string>
     <string name="connection_state_shape">The answers are not where expected. Check where things are.</string>
     <string name="connection_state_failed">The last check did not work. It is tried again.</string>
     <string name="connection_checked_at">Last checked %1$s (UTC).</string>

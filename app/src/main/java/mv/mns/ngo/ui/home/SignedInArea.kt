@@ -102,6 +102,7 @@ fun SignedInArea(
     var waiting by remember { mutableStateOf<List<WaitingItem>?>(null) }
     // Members opened straight at the changes to approve, or My details opened, from "Waiting for you".
     var atRequests by rememberSaveable { mutableStateOf(false) }
+    var atApplications by rememberSaveable { mutableStateOf(false) }
     var detailsFromHome by rememberSaveable { mutableStateOf(false) }
     // Finance opened from "Waiting for you": Back returns to that item on Home.
     var financeAtWaiting by rememberSaveable { mutableStateOf(false) }
@@ -268,8 +269,13 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_ACCESS && canSeeAccess(current)) {
         AccessArea(access, current, actor, onBack = leaveTool)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {
-        MembersArea(people, current, actor, startAtRequests = atRequests, onBack = {
-            if (atRequests) { atRequests = false; backFromTool = WAITING_REQUESTS; tool = null } else leaveTool()
+        MembersArea(people, current, actor, startAtRequests = atRequests,
+            startWith = if (atApplications) mv.mns.ngo.ui.members.START_APPLICATIONS else null, onBack = {
+            when {
+                atRequests -> { atRequests = false; backFromTool = WAITING_REQUESTS; tool = null }
+                atApplications -> { atApplications = false; backFromTool = WAITING_APPLICATIONS; tool = null }
+                else -> leaveTool()
+            }
         })
     } else if (current != null && tool == TOOL_PEOPLE && membersFromPeople != null && canSeeMembers(current)) {
         // One of the members' own tools (adding, the list's filters, import and export, set up), opened from People.
@@ -383,6 +389,11 @@ fun SignedInArea(
             myGroups = myGroups,
             waiting = waiting?.map { item ->
                 when (item.kind) {
+                    WaitingItem.APPLICATIONS -> HomeWaiting(WAITING_APPLICATIONS,
+                        pluralStringResource(R.plurals.applications_waiting, item.count, item.count),
+                        stringResource(R.string.inbox_requests_detail)) {
+                        backFromTool = null; atApplications = true; tool = TOOL_MEMBERS
+                    }
                     WaitingItem.REQUESTS -> HomeWaiting(WAITING_REQUESTS,
                         pluralStringResource(R.plurals.requests_waiting, item.count, item.count),
                         stringResource(R.string.inbox_requests_detail)) {
@@ -443,6 +454,7 @@ private const val MAX_LATEST = 5
 // How far back Home looks in this person's own groups for meetings held.
 private const val RECENT_DAYS = 60
 private const val WAITING_REQUESTS = HomeWaiting.PREFIX + WaitingItem.REQUESTS
+private const val WAITING_APPLICATIONS = HomeWaiting.PREFIX + WaitingItem.APPLICATIONS
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 private const val WAITING_FINANCE = HomeWaiting.PREFIX + WaitingItem.FINANCE
 private const val WAITING_MY_MONEY = HomeWaiting.PREFIX + WaitingItem.MY_MONEY

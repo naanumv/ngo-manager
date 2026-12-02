@@ -104,6 +104,10 @@ settings is said ("checked less than a minute ago"), never shown as done; change
 at once, and saving a change in what is asked checks it. The cursor is kept only for what it was asked with
 (cursorFor), so another form name or start date starts over. "Only answers sent from" (startAt, optional) leaves out
 older answers, such as those an older system handled: sent as "since" the first time, and filtered by date too.
+New members waiting for approval are said where approvers look (owner, 2026-12-02: they were only inside "Filter,
+import or export members", so the website's applications seemed lost): first in People whatever group is shown, and on
+Home under "Waiting for you"; each opens the applications, and Back returns there. A check whose answers could not
+be kept says so ("not_kept"), never "Connected, 0 new"; the helper logs each check's counts (no names or answers).
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

@@ -228,6 +228,23 @@ class PeopleRolesTest {
     }
 
     @Test
+    fun newMembersWaitingForApproval_areFirstInPeople_whateverGroupIsShown() {
+        // Owner, 2026-12-02: they were only inside the members' tools, so applications from the website seemed lost.
+        val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            NgoTheme {
+                EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = "rvol", onGroup = {},
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    onOpen = {}, onSetUp = {}, onReload = {}, onBack = {},
+                    onOpenMembers = { opened += it }, applicationsWaiting = 3)
+            }
+        }
+        compose.tapRow("3 new members waiting for approval")
+        assertEquals(listOf(mv.mns.ngo.ui.members.START_APPLICATIONS), opened)
+    }
+
+    @Test
     fun everyoneIsInOneList_withAFilterByGroup() {
         val group = mutableStateOf(Everyone.ALL)
         val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))

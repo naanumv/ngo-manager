@@ -21,6 +21,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
         const val FINANCE = "finance"
         /** For those who record money: entries to correct, theirs decided since they looked, theirs waiting. */
         const val MY_MONEY = "my_money"
+        /** New members waiting for approval (from the app or a website form), for those who approve them. */
+        const val APPLICATIONS = "applications"
     }
 }
 
@@ -28,7 +30,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
  * Collects the waiting items for one organisation, live: a member's new suggestion or an answer
  * to one's own appears on Home at once. [seen] is when the person last looked at their answers.
  */
-class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), private val finance: FinanceSource = FinanceSource()) {
+class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), private val finance: FinanceSource = FinanceSource(),
+                  private val applications: ApplicationsSource = ApplicationsSource()) {
 
     fun watch(membership: Membership, email: String, linked: Boolean, seen: Long, moneySeen: Long = 0): Flow<List<WaitingItem>> {
         val requests: Flow<List<WaitingItem>> =
@@ -60,8 +63,14 @@ class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), pri
                 val m = MyMoney.of(back.getOrNull().orEmpty(), mine.getOrNull().orEmpty(), moneySeen)
                 listOfNotNull(m.takeIf { !it.isEmpty }?.let { WaitingItem(WaitingItem.MY_MONEY, it.toCorrect.size + it.decided.size + it.waiting.size, money = it) })
             }
+        val newMembers: Flow<List<WaitingItem>> =
+            if (!membership.can(Permission.ApproveMembers.id) || !(membership.can(Permission.ListPeople.id) ||
+                    membership.can(Permission.ViewPeople.id) || membership.can(Permission.EditPeople.id))) flowOf(emptyList())
+            else applications.watchWaiting(membership.orgId).map { answer ->
+                listOfNotNull(answer.getOrNull()?.size?.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.APPLICATIONS, it) })
+            }
         // Shown once every part is known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
-        return combine(requests, decided, money, myMoney) { a, b, c, d -> a + b + c + d }
+        return combine(newMembers, requests, decided, money, myMoney) { e, a, b, c, d -> e + a + b + c + d }
     }
 }
 

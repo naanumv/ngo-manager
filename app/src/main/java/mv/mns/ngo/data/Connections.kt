@@ -64,6 +64,7 @@ data class Connection(
             state == "not_found" -> R.string.connection_state_not_found
             state == "unreachable" -> R.string.connection_state_unreachable
             state == "shape" -> R.string.connection_state_shape
+            state == "not_kept" -> R.string.connection_state_not_kept
             state == "no_key" -> R.string.connection_state_no_key
             state == "off" -> R.string.connection_off
             state == "wait" -> R.string.connection_state_wait
