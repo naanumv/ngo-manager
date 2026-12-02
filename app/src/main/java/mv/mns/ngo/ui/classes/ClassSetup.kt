@@ -122,7 +122,8 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var teachers by remember { mutableStateOf(existing?.teachers.orEmpty()) }
     var students by remember { mutableStateOf(existing?.students.orEmpty()) }
     var outsideName by rememberSaveable { mutableStateOf("") }
-    var runBy by rememberSaveable { mutableStateOf(existing?.runBy ?: startRunBy.orEmpty()) }
+    // The committee given to begin with is for a new class only: an existing one keeps its own, or none.
+    var runBy by rememberSaveable { mutableStateOf(if (existing != null) existing.runBy.orEmpty() else startRunBy.orEmpty()) }
     var committeeKeeps by rememberSaveable { mutableStateOf(existing?.committeeKeeps ?: false) }
     var keepers by remember { mutableStateOf(existing?.keepers.orEmpty()) }
     var monitors by remember { mutableStateOf(existing?.monitors.orEmpty()) }
