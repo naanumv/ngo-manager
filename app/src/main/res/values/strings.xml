@@ -4394,5 +4394,5 @@
     <string name="class_find_student">Find or add another student</string>
     <string name="class_find_student_help">Members are in the list above. Type a name to find someone in another group of People or who uses the app, or to add someone new by name.</string>
     <string name="class_add_found">Add %1$s</string>
-    <string name="class_outside_add_named">Add "%1$s" as a new student</string>
+    <string name="class_outside_add_named">Add \"%1$s\" as a new student</string>
 </resources>
