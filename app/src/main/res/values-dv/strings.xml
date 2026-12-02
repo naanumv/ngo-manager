@@ -4205,6 +4205,22 @@
     <string name="people_all_count">ހުރިހާ މީހުން، %1$d</string>
     <string name="people_members_count">މެމްބަރުން، %1$d</string>
     <string name="people_role_count">%1$s، %2$d</string>
+    <string name="people_by_answers_count">%1$s (ޖަވާބުތަކުން)، %2$d</string>
+    <string name="people_keep_filter">މި ފިލްޓަރު ގްރޫޕެއްގެ ގޮތުގައި ބަހައްޓާ</string>
+    <string name="people_kept_filter">ބެހެއްޓިއްޖެ. ގްރޫޕު ޕީޕަލްގެ ދައްކާ ލިސްޓުގައި ހުންނާނެ، އަދި ޖަވާބުތަކުން އަމިއްލައަށް ފުރިގެންދާނެ.</string>
+    <string name="people_keep_filter_intro">%1$s ގެ ތެރެއިން އަމިއްލައަށް ފުރޭ ގްރޫޕެއް: %2$s އާ ޖަވާބު ދިމާވާ ކޮންމެ މީހަކު. އަތުން އެއްވެސް މީހަކު ނުލެވޭނެ؛ ޖަވާބެއް ބަދަލުވުމުން ގްރޫޕުވެސް ބަދަލުވާނެ. ހަމަ އެ ނަމުގައި އަލުން ބެހެއްޓުމުން އެ ގްރޫޕުގެ ޤަވާޢިދު ބަދަލުވާނެ.</string>
+    <string name="people_keep_filter_button">ގްރޫޕެއްގެ ގޮތުގައި ބަހައްޓާ</string>
+    <string name="people_by_answers_name">ގްރޫޕުގެ ނަން</string>
+    <string name="people_by_answers_name_help">މިސާލަކަށް: ލޯފަން މީހުން.</string>
+    <string name="people_by_answers_heading">ޖަވާބުތަކުން ހެދޭ ގްރޫޕުތައް</string>
+    <string name="people_by_answers_none">އަދި އެއްވެސް ނެތް. ހައްދަވަން: ޕީޕަލްގައި މެންބަރުން ނުވަތަ ގްރޫޕެއް ދައްކަވާ، އޭގެ ފިލްޓަރު ބޭނުންކުރައްވާ، ދެން މި ފިލްޓަރު ގްރޫޕެއްގެ ގޮތުގައި ބަހައްޓާ އިޚްތިޔާރުކުރައްވާ.</string>
+    <string name="people_by_answers_how">ކޮންމެ ގްރޫޕެއް ޖަވާބުތަކުން އަމިއްލައަށް ފުރޭ. އޭގައި ތިބި މީހުން ބަދަލުކުރަން، އޭގެ ގްރޫޕު އަލުން ފިލްޓަރުކޮށް ހަމަ އެ ނަމުގައި ބަހައްޓަވާ.</string>
+    <string name="people_by_answers_rule">%1$s ގެ ތެރެއިން: %2$s.</string>
+    <string name="people_by_answers_change_how">އޭގައި ތިބި މީހުން ބަދަލުކުރަން، ޕީޕަލްގައި އޭގެ ގްރޫޕު ދައްކަވައި، ފިލްޓަރުކޮށް، މި ގްރޫޕުގެ ނަމުގައި ފިލްޓަރު ބަހައްޓަވާ.</string>
+    <string name="people_by_answers_remove">މި ގްރޫޕު ނައްތާލާ</string>
+    <string name="people_by_answers_remove_title">%1$s ނައްތާލަންތޯ؟</string>
+    <string name="people_by_answers_remove_body">އެއްވެސް މީހެއްގެ ރެކޯޑަކަށް ނުވަތަ ޖަވާބަކަށް ބަދަލެއް ނާދޭ: ހަމައެކަނި ގްރޫޕު ދައްކާކަން ހުއްޓޭނެ.</string>
+    <string name="people_by_answers_removed">ނައްތާލެވިއްޖެ.</string>
     <string name="people_member">މެމްބަރެއް</string>
     <string name="people_former_member">ކުރީގެ މެމްބަރެއް</string>
     <string name="people_role_until">%2$s އާ ހަމައަށް %1$s</string>
@@ -4523,6 +4539,9 @@
     <string name="applications_unread">ފޮނުވި، ނަމަވެސް ސުވާލާ ފެތުނު: %1$s</string>
     <string name="history_connection_added">%1$s، %2$s ގުޅުއްވި.</string>
     <string name="history_connection_changed">%1$s، %2$s ގުޅުން ބަދަލުކުރެއްވި.</string>
+    <string name="history_answer_group_added">%1$s، ޖަވާބުތަކުން ހެދޭ ގްރޫޕު %2$s ހެއްދެވި.</string>
+    <string name="history_answer_group_changed">%1$s، ޖަވާބުތަކުން ހެދޭ ގްރޫޕު %2$s ބަދަލުކުރެއްވި.</string>
+    <string name="history_answer_group_removed">%1$s، ޖަވާބުތަކުން ހެދޭ ގްރޫޕު %2$s ނައްތާލެއްވި.</string>
     <string name="history_connection_removed">%1$s، %2$s ގުޅުން ނައްތާލެއްވި.</string>
     <string name="notify_application_waiting">ބަލައިގަތުމަށް މަޑުކުރާ އާ މެންބަރުން</string>
     <plurals name="notify_application_waiting_text">
@@ -4536,5 +4555,9 @@
     <plurals name="people_twice_count">
         <item quantity="one">%d ޖޯޑު ރެކޯޑަކީ ހަމަ އެއް މީހާ ދެފަހަރު ލިޔެވިފައި ކަމަށް ވެދާނެ. ބައްލަވާ</item>
         <item quantity="other">%d ޖޯޑު ރެކޯޑަކީ ހަމަ އެއް މީހާ ދެފަހަރު ލިޔެވިފައި ކަމަށް ވެދާނެ. ބައްލަވާ</item>
+    </plurals>
+    <plurals name="people_by_answers_now">
+        <item quantity="one">މިހާރު އޭގައި %d މީހުން، ތިބާއަށް ފެންނަ ވަރަކުން.</item>
+        <item quantity="other">މިހާރު އޭގައި %d މީހުން، ތިބާއަށް ފެންނަ ވަރަކުން.</item>
     </plurals>
 </resources>

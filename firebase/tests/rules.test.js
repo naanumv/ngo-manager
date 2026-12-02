@@ -2002,6 +2002,15 @@ describe("people in the organisation's own roles", () => {
     await assertFails(getDocs(collection(as(member), `organizations/${ORG}/people`)));
   });
 
+  it("groups by answers are made by those who set up members; changing people is not enough", async () => {
+    const groups = `organizations/${ORG}/settings/answerGroups`;
+    await give(["people.list", "people.view", "people.edit"]);
+    await assertFails(setDoc(doc(as(member), groups), { groups: [], ...stamp(member) }));
+    await give(["people.list", "people.view", "people.setup"]);
+    await assertSucceeds(setDoc(doc(as(member), groups), { groups: [{ id: "a1", name: "Blind people", base: "@members", who: "current", conditions: [] }], ...stamp(member) }));
+    await assertSucceeds(getDoc(doc(as(member), groups)));
+  });
+
   it("records said not to be one person are kept by those who change people; others may not", async () => {
     const apart = `organizations/${ORG}/settings/peopleApart`;
     await give(["people.list", "people.view"]);

@@ -984,6 +984,8 @@ service cloud.firestore {
           && ((name == 'memberForm' && can(org, 'people.setup'))
               // The roles of people and each role's questions: those who set up members.
               || ((name == 'roles' || name == 'peopleView' || name.matches('roleForm_[A-Za-z0-9]+')) && can(org, 'people.setup'))
+              // Groups that fill themselves from answers: those who set up members (who make the groups).
+              || (name == 'answerGroups' && can(org, 'people.setup') && request.resource.data.groups is list)
               // Records said not to be one person, so the app stops offering to join them: those who change people.
               || (name == 'peopleApart' && (can(org, 'people.edit') || can(org, 'people.setup'))
                   && request.resource.data.pairs is list && request.resource.data.pairs.size() <= 5000)
@@ -1000,7 +1002,7 @@ service cloud.firestore {
                   && request.resource.data.next == (resource == null ? 1 : resource.data.next) + 1)
               // Real use started: said once by the owner; clearing test entries is then refused for good.
               || (name == 'live' && isOwner(org) && resource == null && request.resource.data.since is string)
-              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live'])
+              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live'])
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
         allow delete: if name == 'letterCounter' && clearingTests(org);

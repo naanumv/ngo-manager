@@ -128,6 +128,14 @@ says "N pairs may be the same person recorded twice. Check them"; each pair open
 kept; or "No, different people", kept in settings/peopleApart, rules: people.edit or people.setup, not offered again).
 A person's page says "May be the same person as X (groups). Check" first; the join picker lists names written alike
 first. "Add a member to" is not offered for the built-in Guests and Paid or paying (members are recorded as members).
+Groups by answers (owner, 2026-12-02: "blind people shown through the answers of specific questions"): settings/
+answerGroups (rules: people.setup), each AnswerGroup = name, base (members or a group) and a filter (members' own
+filter, any question). Made from a filter: show Members or a group, filter it, "Keep this filter as a group" (the same
+name again over the same base changes its rule). Shown in People's Show list as "Name (by answers), N" to whoever sees
+its base, its people worked out each time from the answers that reader may see (members' private answers only with
+people.view or people.edit; sensitive questions never); nothing stored per person, nobody added by hand. Set up roles >
+"Groups by answers": rename or remove (records unchanged). Not yet: asking questions of, giving permissions to, or
+sending notices to a group by answers.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

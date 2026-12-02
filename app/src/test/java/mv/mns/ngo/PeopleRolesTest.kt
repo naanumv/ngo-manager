@@ -294,6 +294,37 @@ class PeopleRolesTest {
     }
 
     @Test
+    fun aGroupByAnswers_fillsItselfFromTheAnswers_andIsShownWithTheOtherGroups() {
+        // Owner, 2026-12-02: "blind people shown through the answers of specific questions".
+        val sight = mv.mns.ngo.data.FormField("sight", "Sight", FieldType.Choice, choices = listOf("Blind", "Low vision"))
+        val form = MemberForm(listOf(sight))
+        val blind = mv.mns.ngo.data.AnswerGroup("a1", "Blind people", Everyone.MEMBERS,
+            mv.mns.ngo.data.MemberFilter(mv.mns.ngo.data.MemberFilter.CURRENT, listOf(mv.mns.ngo.data.Condition("sight", listOf("Blind")))))
+        val candidates = listOf(Person("m1", "Aminath") to mapOf<String, Any>("sight" to "Blind"),
+            Person("m2", "Ibrahim") to mapOf<String, Any>("sight" to "Low vision"),
+            Person("m3", "Hawwa", current = false) to mapOf<String, Any>("sight" to "Blind"))
+        assertEquals(setOf("m1"), mv.mns.ngo.data.AnswerGroup.ids(blind, form, candidates, "2026-12-02"))
+        // Kept and read back as it was.
+        assertEquals(listOf(blind), mv.mns.ngo.data.AnswerGroup.fromStored(mv.mns.ngo.data.AnswerGroup.toStored(listOf(blind))))
+        // A name another group has is refused.
+        assertEquals(R.string.roles_name_taken, mv.mns.ngo.data.AnswerGroup.nameProblem("volunteers", emptyList(), listOf("Volunteers"), null))
+        val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
+        val group = mutableStateOf(Everyone.ALL)
+        compose.setContent {
+            NgoTheme {
+                EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = group.value,
+                    onGroup = { group.value = it }, canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    onOpen = {}, onSetUp = {}, onReload = {}, onBack = {},
+                    byAnswers = mapOf("a1" to mv.mns.ngo.ui.people.ByAnswers("Blind people", Everyone.MEMBERS, setOf(aminath.id))))
+            }
+        }
+        compose.chooseFromRow("Show", "Blind people (by answers), 1")
+        val rows = compose.classicRows()
+        assert(rows.any { it.startsWith("Aminath") }) { rows }
+        assert(rows.none { it.startsWith("Hassan") }) { rows }
+    }
+
+    @Test
     fun peopleSaysHowManyMayBeRecordedTwice_andOpensThem() {
         val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
         var opened = false

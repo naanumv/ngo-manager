@@ -62,6 +62,8 @@ private sealed interface Place {
     data object Export : Place
     data object GiveAccess : Place
     data object SetAnswer : Place
+    /** Keeping the list's filter as a group that fills itself from answers. */
+    data object KeepFilter : Place
     /** A member's service record and reference letters, with what their page already loaded. */
     data class Service(val person: Person, val registeredOn: String?, val activities: kotlin.collections.List<Activity>) : Place
 }
@@ -113,6 +115,10 @@ fun MembersArea(
     var applications by remember { mutableStateOf<List<mv.mns.ngo.data.Application>>(emptyList()) }
     var myApplications by remember { mutableStateOf<List<mv.mns.ngo.data.Application>>(emptyList()) }
     LaunchedEffect(orgId, canApprove) { if (canApprove) applicationsSource.watchWaiting(orgId).collect { a -> a.getOrNull()?.let { applications = it } } }
+    // Groups by answers, kept from the list's filter by those who set up members (shown in People).
+    val answerGroupsSource = remember { mv.mns.ngo.data.AnswerGroupsSource() }
+    var answerGroups by remember { mutableStateOf<List<mv.mns.ngo.data.AnswerGroup>>(emptyList()) }
+    LaunchedEffect(orgId, canSetUp) { if (canSetUp) answerGroupsSource.watch(orgId).collect { a -> a.getOrNull()?.let { answerGroups = it } } }
     // The one last opened, so focus returns to it in the list.
     var lastApplication by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(orgId, canEdit) { if (canEdit && !canApprove) applicationsSource.watchMine(orgId, actor.email).collect { a -> a.getOrNull()?.let { myApplications = it } } }
@@ -291,8 +297,25 @@ fun MembersArea(
                 matches = { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false },
                 onGiveAccess = if (canManageAccess) ({ go(Place.GiveAccess) }) else null,
                 onSetAnswer = if (canEdit) ({ importResult = null; go(Place.SetAnswer) }) else null,
-                positions = officeHolders
+                positions = officeHolders,
+                onKeepFilter = if (canSetUp && listFilter.conditions.isNotEmpty()) ({ go(Place.KeepFilter) }) else null
             )
+        }
+        Place.KeepFilter -> {
+            val back = { returnTo = "keep-filter"; go(Place.List) }
+            BackHandler(enabled = !busy, onBack = back)
+            KeepAnswerGroupScreen(stringResource(R.string.members_heading), filterSummary(listFilter, form), busy, notice,
+                onKeep = { name ->
+                    // The same name again over members changes that group's rule; otherwise it is a new one.
+                    val same = answerGroups.firstOrNull { it.base == mv.mns.ngo.data.Everyone.MEMBERS && it.name.trim().equals(name.trim(), ignoreCase = true) }
+                    mv.mns.ngo.data.AnswerGroup.nameProblem(name, answerGroups.filter { it.id != same?.id }, emptyList(), null)
+                        ?.let { notice = Notice(it) }
+                        ?: run(R.string.people_kept_filter, {
+                            answerGroupsSource.keep(orgId, answerGroups, mv.mns.ngo.data.AnswerGroup(same?.id ?: mv.mns.ngo.data.AnswerGroup.newId(),
+                                name.trim(), mv.mns.ngo.data.Everyone.MEMBERS, listFilter), actor)
+                        }) { returnTo = "keep-filter"; place = Place.List }
+                },
+                onCancel = back)
         }
         Place.SetAnswer -> {
             val shownIds = listNow.orEmpty().filter { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false }.map { it.id }.toSet()

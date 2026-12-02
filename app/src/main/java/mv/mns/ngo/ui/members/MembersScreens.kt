@@ -124,7 +124,9 @@ fun MembersListScreen(
     /** Setting one answer (a category, say) for the members the filter shows, for people who may change members. */
     onSetAnswer: (() -> Unit)? = null,
     /** Position by member id, for those who hold one. */
-    positions: Map<String, String> = emptyMap()
+    positions: Map<String, String> = emptyMap(),
+    /** Keeps the filter as a group that fills itself from answers, for those who make the groups; null: not offered. */
+    onKeepFilter: (() -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
@@ -168,6 +170,7 @@ fun MembersListScreen(
             }
             is MembersList.Loaded -> {
                 if (onFilter != null && filterLine != null && state.list.isNotEmpty()) add(ClassicRow.Action("filter", filterLine, dropDown = true, onClick = onFilter))
+                if (onKeepFilter != null && state.list.isNotEmpty()) add(ClassicRow.Action("keep-filter", stringResource(R.string.people_keep_filter), onClick = onKeepFilter))
                 if (onSetAnswer != null && sorted.isNotEmpty()) add(ClassicRow.Action("set-answer",
                     pluralStringResource(R.plurals.set_answer_open, sorted.size, sorted.size), onClick = onSetAnswer))
                 if (onGiveAccess != null && sorted.isNotEmpty()) add(ClassicRow.Action("give-access",

@@ -4206,6 +4206,22 @@
     <string name="people_all_count">Everyone, %1$d</string>
     <string name="people_members_count">Members, %1$d</string>
     <string name="people_role_count">%1$s, %2$d</string>
+    <string name="people_by_answers_count">%1$s (by answers), %2$d</string>
+    <string name="people_keep_filter">Keep this filter as a group</string>
+    <string name="people_kept_filter">Kept. The group is in People\'s Show list and fills itself from the answers.</string>
+    <string name="people_keep_filter_intro">A group of %1$s that fills itself: everyone whose answers match %2$s. Nobody is added by hand; when an answer changes, the group changes with it. Keeping the same name again changes that group\'s rule.</string>
+    <string name="people_keep_filter_button">Keep as a group</string>
+    <string name="people_by_answers_name">Name of the group</string>
+    <string name="people_by_answers_name_help">For example: Blind people.</string>
+    <string name="people_by_answers_heading">Groups by answers</string>
+    <string name="people_by_answers_none">None yet. To make one: in People, show Members or a group, use its filter, then choose Keep this filter as a group.</string>
+    <string name="people_by_answers_how">Each fills itself from the answers. To change who is in one, filter its group again and keep it with the same name.</string>
+    <string name="people_by_answers_rule">Taken from %1$s: %2$s.</string>
+    <string name="people_by_answers_change_how">To change who is in it, show its group in People, filter it, and keep the filter with this group\'s name.</string>
+    <string name="people_by_answers_remove">Remove this group</string>
+    <string name="people_by_answers_remove_title">Remove %1$s?</string>
+    <string name="people_by_answers_remove_body">Nobody\'s record or answers change: the group only stops being shown.</string>
+    <string name="people_by_answers_removed">Removed.</string>
     <string name="people_member">Member</string>
     <string name="people_former_member">Former member</string>
     <string name="people_role_until">%1$s until %2$s</string>
@@ -4524,6 +4540,9 @@
     <string name="applications_unread">Sent, but not fitting its question: %1$s</string>
     <string name="history_connection_added">%1$s connected %2$s.</string>
     <string name="history_connection_changed">%1$s changed the connection %2$s.</string>
+    <string name="history_answer_group_added">%1$s made the group by answers %2$s.</string>
+    <string name="history_answer_group_changed">%1$s changed the group by answers %2$s.</string>
+    <string name="history_answer_group_removed">%1$s removed the group by answers %2$s.</string>
     <string name="history_connection_removed">%1$s removed the connection %2$s.</string>
     <string name="notify_application_waiting">New members waiting for approval</string>
     <plurals name="notify_application_waiting_text">
@@ -4537,5 +4556,9 @@
     <plurals name="people_twice_count">
         <item quantity="one">%d pair may be the same person recorded twice. Check it</item>
         <item quantity="other">%d pairs may be the same person recorded twice. Check them</item>
+    </plurals>
+    <plurals name="people_by_answers_now">
+        <item quantity="one">%d in it now, as far as you can see.</item>
+        <item quantity="other">%d in it now, as far as you can see.</item>
     </plurals>
 </resources>
