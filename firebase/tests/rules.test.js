@@ -1595,8 +1595,15 @@ describe("group notices", () => {
     await assertSucceeds(b.commit());
     await assertSucceeds(getDoc(doc(as(owner), copy)));
     await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/groups/exec/board`)));
-    // The group's own copy is not the executive's to read.
-    await assertFails(getDoc(doc(as(owner), main)));
+    // The group's own copy: the owner (in the executive) reads it as one who runs the organisation (owner, 2026-12-02);
+    // someone in the executive who does not run the organisation does not.
+    await assertSucceeds(getDoc(doc(as(owner), main)));
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/exec`), { emails: [owner.email, formerMember.email] });
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${formerMember.email}`), { active: true, permissions: [] });
+    });
+    await assertSucceeds(getDoc(doc(as(formerMember), copy)));
+    await assertFails(getDoc(doc(as(formerMember), main)));
     await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/groups/edu/board`)));
     // A copy cannot be made on its own, nor for a group the notice does not reach.
     await assertFails(setDoc(doc(tdb, `organizations/${ORG}/groups/exec/board/n9`), notice(treasurer, { targets: ["edu", "exec"] })));
