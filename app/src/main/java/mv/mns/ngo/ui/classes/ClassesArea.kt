@@ -58,7 +58,7 @@ internal fun roleIn(c: SchoolClass, m: Membership, me: AccessEntry, groups: List
     return when {
         m.can(Permission.ManageClasses.id) || me.email in c.keepers || (c.committeeKeeps && committee?.includes(me) == true) -> ClassRole.MANAGER
         me.email in c.teacherEmails -> ClassRole.TEACHER
-        m.can(Permission.ViewClasses.id) || me.email in c.monitors || (me.position != null && me.position in c.monitorPositions) ||
+        m.can(Permission.ViewClasses.id) || m.can(Permission.ManageOrganisation.id) || me.email in c.monitors || (me.position != null && me.position in c.monitorPositions) ||
             committee?.let { it.includes(me) || me.email in it.monitors || (me.position != null && me.position in it.monitorPositions) } == true -> ClassRole.VIEWER
         c.teacherAttendance && me.email in c.teacherMarkers -> ClassRole.MARKER
         // Otherwise the class could be read only through one's own view of it, as a student (the list of students
@@ -71,8 +71,9 @@ internal fun roleIn(c: SchoolClass, m: Membership, me: AccessEntry, groups: List
 fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source: ClassesSource = ClassesSource()) {
     val orgId = membership.orgId
     val manages = membership.can(Permission.ManageClasses.id)
-    val seesAll = membership.can(Permission.ViewClasses.id)
-    val me = AccessEntry(actor.email, true, membership.owner, emptyList(), position = membership.position)
+    // Those who run the organisation see every class, as they see every committee's work (owner, 2026-12-02).
+    val seesAll = membership.can(Permission.ViewClasses.id) || membership.can(Permission.ManageOrganisation.id)
+    val me = AccessEntry(actor.email, true, membership.owner, membership.permissions, position = membership.position)
     // The committees, for those that run classes: one's own classes include those of committees one is in or watches.
     var groups by remember(orgId) { mutableStateOf<List<Group>?>(null) }
     LaunchedEffect(orgId) { GroupsSource().watchList(orgId).collect { a -> a.getOrNull()?.let { groups = it } } }

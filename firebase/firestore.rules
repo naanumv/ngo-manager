@@ -483,13 +483,13 @@ service cloud.firestore {
           && (can(org, 'org.manage') || (managesUnder(resource.data.parent) && managesUnder(request.resource.data.parent)));
         allow delete: if false;
 
-        // The group's own work: its people see it, its monitors (by name, or holding a position chosen), and the group above when the
-        // group shares its work with it. Nobody else, not even those who run the organisation,
-        // unless they are made monitors.
+        // The group's own work: its people see it, its monitors (by name, or holding a position chosen), the group above
+        // when the group shares its work with it, and those who run the organisation, as if they watched every group
+        // (owner, 2026-12-02). Nobody else.
         function seesWork() {
           let g = groupAt(group);
           return member(org)
-            && (inGroup(group) || myEmail() in g.monitors
+            && (can(org, 'org.manage') || inGroup(group) || myEmail() in g.monitors
                 || get(accountPath(org)).data.get('position', '') in g.get('monitorPositions', [])
                 || (g.get('shareWithParent', false) == true && g.parent != null && inGroup(g.parent)));
         }
@@ -1398,8 +1398,9 @@ service cloud.firestore {
         function manages() {
           return can(org, 'classes.manage');
         }
+        // Seeing every class: those who may, and those who run the organisation (owner, 2026-12-02).
         function views() {
-          return can(org, 'classes.view');
+          return can(org, 'classes.view') || (classOn() && can(org, 'org.manage'));
         }
         // Looks after this class: manages classes, chosen for it, or in the committee that runs it when it says so.
         function keeps() {

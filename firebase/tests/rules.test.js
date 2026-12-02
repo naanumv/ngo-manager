@@ -637,7 +637,7 @@ describe("groups", () => {
       { ...edu, name: "Another", ...stamp(treasurer) }));
   });
 
-  it("a group's meetings are seen by its people, its monitors and, when shared, the group above; not by others", async () => {
+  it("a group's meetings are seen by its people, its monitors, those who run the organisation and, when shared, the group above; not by others", async () => {
     await seedExecutive();
     await env.withSecurityRulesDisabled(async (c) => {
       const db = c.firestore();
@@ -647,8 +647,8 @@ describe("groups", () => {
       await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["meetings.record"] });
     });
     await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m1`)));
-    // Not even the owner, unless made a monitor.
-    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/groups/edu/meetings/m1`)));
+    // Those who run the organisation see every group's work (owner, 2026-12-02); others outside it do not.
+    await assertSucceeds(getDoc(doc(as(owner), `organizations/${ORG}/groups/edu/meetings/m1`)));
     await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { shareWithParent: true }));
     await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
@@ -661,10 +661,13 @@ describe("groups", () => {
       await updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { position: "president" });
     });
     await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
-    await assertFails(getDoc(doc(as(owner), `organizations/${ORG}/groups/edu/meetings/m1`)));
     await env.withSecurityRulesDisabled(async (c) =>
       updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { position: "treasurer" }));
     await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
+    // Someone given "manage the organisation" sees it too, without being a monitor.
+    await env.withSecurityRulesDisabled(async (c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["org.manage"] }));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { monitors: [owner.email] }));
     // Recording: people in the group who may record meetings.
     const meeting = { date: "2026-10-27", present: [], decisions: ["Hold a camp"] };

@@ -186,11 +186,12 @@ data class Group(
     }
 
     /**
-     * Whether [me] sees this group's work (meetings, decisions): its people, its monitors (by name or by the position
-     * they hold), and the
-     * group above when this group shares its work with it. Mirrors the database rules.
+     * Whether [me] sees this group's work (meetings, decisions, notices, rules): its people, its monitors (by name or
+     * by the position they hold), the group above when this group shares its work with it, and those who run the
+     * organisation, as if they watched every group (owner, 2026-12-02). Mirrors the database rules.
      */
     fun seesWork(me: AccessEntry, all: List<Group>): Boolean =
+        me.owner || Permission.ManageOrganisation.id in me.permissions ||
         includes(me) || me.email in monitors || (me.position != null && me.position in monitorPositions) ||
             (shareWithParent && all.firstOrNull { it.id == parent }?.includes(me) == true)
 

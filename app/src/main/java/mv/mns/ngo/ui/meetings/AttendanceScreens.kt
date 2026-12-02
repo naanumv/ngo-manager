@@ -157,7 +157,7 @@ internal fun rememberAttendance(membership: Membership, viewerEmail: String, nam
     LaunchedEffect(orgId) { GroupsSource().watchList(orgId).collect { answer -> groups = answer.getOrNull() ?: groups ?: emptyList() } }
     LaunchedEffect(orgId) { OfficeHoldersSource().watchAll(orgId).collect { answer -> answer.getOrNull()?.let { holders = it } } }
     val all = groups
-    val me = AccessEntry(viewerEmail, true, membership.owner, emptyList(), position = membership.position)
+    val me = AccessEntry(viewerEmail, true, membership.owner, membership.permissions, position = membership.position)
     val shown = all.orEmpty().filter { g ->
         g.seesWork(me, all.orEmpty()) && (!leadingOnly ||
             seesAllAttendance(mv.mns.ngo.ui.access.meetingRights(g, g.byPosition(holders.now), membership, viewerEmail, me), membership))

@@ -92,7 +92,11 @@ class GroupsTest {
         val saved = mv.mns.ngo.data.GroupsSource.read("r", mv.mns.ngo.data.GroupsSource.write(report.copy(monitorPositions = listOf("president")), emptyList()))
         assertEquals(listOf("president"), saved.monitorPositions)
         assertTrue(report.copy(shareWithParent = true).seesWork(ali, all))
-        assertFalse(report.seesWork(boss, all))
+        // Those who run the organisation see every group's work (owner, 2026-12-02): the owner, and anyone allowed to
+        // manage the organisation; nobody else outside it.
+        assertTrue(report.seesWork(boss, all))
+        assertTrue(report.seesWork(me.copy(permissions = listOf("org.manage")), all))
+        assertFalse(report.seesWork(me, all))
     }
 
     @Test

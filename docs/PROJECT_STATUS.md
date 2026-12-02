@@ -58,6 +58,11 @@ gives no more than the group above can do or the group could already (rules vali
 reach plus its own earlier reach), so a delegated manager still cannot grant powers nobody gave them. Classes can also
 be run by a committee without any permission: a class "Run by" a committee with "Anyone in the committee looks after
 it" is changed by its people; creating a class still needs Manage classes.
+Those who run the organisation see every committee's work (owner, 2026-12-02, option 1 of 2: "the owner ... can see
+everything"): the owner and anyone with "manage the organisation" see each group's meetings, minutes, notices and rules
+as if they were monitors (Group.seesWork, rules seesWork), and every class (rules views(), ClassesArea). Recording,
+posting and changing stay with those the group chooses. Meeting notices still waiting for a chair stay with its
+planners and chairs.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

@@ -123,7 +123,7 @@ fun GroupsArea(
     // A group not found (from Home, a meeting of a group since removed): the list is shown.
     LaunchedEffect(open, group == null) { if (open != null && open != NEW && group == null) { open = null; inside = null } }
     // This person as the groups see them: by email, and by their organisation position.
-    val me = AccessEntry(actor.email, true, membership.owner, emptyList(), position = membership.position)
+    val me = AccessEntry(actor.email, true, membership.owner, membership.permissions, position = membership.position)
     val meetingsOn = membership.has(Feature.Meetings)
 
     if (group != null && inside == INSIDE_MEETINGS) {
