@@ -463,13 +463,18 @@ service cloud.firestore {
         function managesUnder(parent) {
           return parent != null && can(org, 'groups.manage') && inGroup(parent);
         }
+        // What a group can do: anything, given by those who manage the organisation, wherever it sits (the group above
+        // oversees it and need not do its work: owner, 2026-12-02). Someone managing groups only inside a group gives
+        // no more than the group above can do, or than the group could already, so nobody gains what they were not given.
         function validGroup() {
           let g = request.resource.data;
+          let before = resource == null ? [] : resource.data.get('reach', []);
           return g.name is string && g.name.size() > 0
             && g.emails is list && g.monitors is list && g.get('monitorPositions', []) is list && g.permissions is list && g.reach is list
             && g.get('orgPositions', []) is list
             && g.permissions.hasOnly(g.reach)
-            && (g.parent == null || (g.parent != group && g.reach.hasOnly(groupAt(g.parent).reach)))
+            && (g.parent == null || (g.parent != group
+                && (can(org, 'org.manage') || g.reach.hasOnly(groupAt(g.parent).reach.concat(before)))))
             && stamped();
         }
         allow read: if member(org);

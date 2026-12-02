@@ -597,7 +597,7 @@
     <string name="group_is_closed">Closed</string>
     <string name="group_temporary">Temporary</string>
     <string name="group_temporary_until">Temporary, until %1$s</string>
-    <string name="group_limit_reason">The group above can\'t do this, so this group can\'t either.</string>
+    <string name="group_limit_reason">Only those who manage the organisation can give this: the group above can\'t do it.</string>
     <string name="group_closed_note">This group is closed. Its record is kept; it gives nothing in the app.</string>
     <string name="group_above">Set up by</string>
     <string name="group_above_none">No group above (top level)</string>

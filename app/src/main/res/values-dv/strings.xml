@@ -596,7 +596,7 @@
     <string name="group_is_closed">ބަންދުކޮށްފައި</string>
     <string name="group_temporary">ވަގުތީ</string>
     <string name="group_temporary_until">ވަގުތީ، %1$s އާ ހަމައަށް</string>
-    <string name="group_limit_reason">މިއަށް މަތީ ގްރޫޕަށް މިކަން ނުކުރެވޭތީ، މި ގްރޫޕަށްވެސް ނުކުރެވޭނެ.</string>
+    <string name="group_limit_reason">މިކަން ދެވޭނީ ޖަމްޢިއްޔާ ހިންގާ މީހުންނަށް ހަމައެކަނި: މަތީގައިވާ ގްރޫޕަށް މިކަމެއް ނުކުރެވޭ.</string>
     <string name="group_closed_note">މި ގްރޫޕް ބަންދުކޮށްފައި. އޭގެ ރެކޯޑު ރައްކާވެފައި ހުރި؛ އެޕުގައި އެއްވެސް ހުއްދައެއް ނުދޭ.</string>
     <string name="group_above">ހެދީ</string>
     <string name="group_above_none">މަތީގައި ގްރޫޕެއް ނެތް (އެންމެ މަތީ)</string>

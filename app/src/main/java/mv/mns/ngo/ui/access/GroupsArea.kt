@@ -205,7 +205,12 @@ fun GroupsArea(
             all = all,
             aboveOptions = above,
             topAllowed = topAllowed,
-            limit = { parent -> parent?.let { p -> all.firstOrNull { it.id == p }?.reach(positions) } },
+            // Those who manage the organisation give any group anything, wherever it sits: the group above oversees,
+            // it need not do the work (owner, 2026-12-02: an education committee under the executive runs the
+            // classes). Someone managing groups only inside a group gives no more than the group above can do, or
+            // than this group could already.
+            limit = { parent -> if (topAllowed) null else parent?.let { p -> all.firstOrNull { it.id == p }?.reach(positions) }
+                ?.let { it + group?.reach(positions).orEmpty() } },
             people = candidates,
             watchers = everyone.filter { it.active }.map { e -> e.email to (links[e.email]?.let { names[it] }?.let { n -> "$n, ${e.email}" } ?: e.email) },
             busy = busy,

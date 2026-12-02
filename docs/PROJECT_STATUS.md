@@ -52,6 +52,12 @@ Committees and teams (owner, 2026-12-01): "Who plans / chairs / takes the minute
 group and every organisation position it uses (Group.positionsIn), so the rules did not change. Choices with several
 ticks name what is chosen while three or fewer ("Team leader"), "All" only for a longer list wholly chosen: "All" for
 the only position offered read as "everyone".
+Group ladder (owner, 2026-12-02: the executive oversees, the education committee under it runs classes): those who
+manage the organisation give any group any permission wherever it sits; someone managing groups only inside a group
+gives no more than the group above can do or the group could already (rules validGroup: reach within the parent's
+reach plus its own earlier reach), so a delegated manager still cannot grant powers nobody gave them. Classes can also
+be run by a committee without any permission: a class "Run by" a committee with "Anyone in the committee looks after
+it" is changed by its people; creating a class still needs Manage classes.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

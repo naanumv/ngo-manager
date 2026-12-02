@@ -620,6 +620,23 @@ describe("groups", () => {
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/x`), { ...sub, name: "X", ...stamp(member) }));
   });
 
+  it("those who manage the organisation give a group under another anything; a group's own manager keeps it, adding nothing more", async () => {
+    await seedExecutive();
+    // The executive oversees; the education committee under it runs the classes, which the executive cannot do.
+    const edu = group("Education committee", { parent: "exec", ancestors: ["exec"], emails: [treasurer.email],
+      permissions: ["classes.manage"], reach: ["classes.manage"] });
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/groups/edu`), { ...edu, ...stamp(owner) }));
+    // Someone managing groups inside the executive still changes it (adds a person) without losing what it was given...
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu`),
+      { ...edu, emails: [treasurer.email, member.email], ...stamp(treasurer) }));
+    // ...but gives it nothing the executive cannot do and it could not already.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu`),
+      { ...edu, permissions: ["classes.manage", "access.manage"], reach: ["classes.manage", "access.manage"], ...stamp(treasurer) }));
+    // Nor makes a new group under the executive with it.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu2`),
+      { ...edu, name: "Another", ...stamp(treasurer) }));
+  });
+
   it("a group's meetings are seen by its people, its monitors and, when shared, the group above; not by others", async () => {
     await seedExecutive();
     await env.withSecurityRulesDisabled(async (c) => {
