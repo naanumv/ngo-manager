@@ -70,6 +70,10 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
                         { v -> parts = parts.toMutableList().also { it[i] = part.copy(weight = v.filter { ch -> ch.isDigit() }.take(3).toIntOrNull() ?: 0) } },
                         stringResource(R.string.class_plan_part_weight), kind = InputKind.Number, enabled = edit)
                     if (part.kind == AssessmentPart.MARKS) {
+                        // When this kind of work's marks reach the students (owner, 2026-12-02: set by those who look after the class).
+                        DropDownChoice(stringResource(R.string.class_plan_release), AssessmentPart.RELEASES.map { it to releaseWords(it) }, part.release, edit) { r ->
+                            parts = parts.toMutableList().also { it[i] = part.copy(release = r) }
+                        }
                         // Who may sit this part's tests (owner, 2026-11-17: any component, any condition, or none at all).
                         val conditions = rules.firstOrNull { it.part == part.id }?.conditions.orEmpty()
                         fun setConditions(list: List<SitCondition>) {
@@ -152,4 +156,12 @@ internal fun kindWords(kind: String): String = stringResource(when (kind) {
     AssessmentPart.ATTENDANCE -> R.string.class_kind_attendance
     AssessmentPart.PARTICIPATION -> R.string.class_kind_participation
     else -> R.string.class_kind_marks
+})
+
+/** When a part's marks reach the students, in words. */
+@Composable
+internal fun releaseWords(release: String): String = stringResource(when (release) {
+    AssessmentPart.RELEASE_AT_ONCE -> R.string.class_release_at_once
+    AssessmentPart.RELEASE_APPROVAL -> R.string.class_release_approval
+    else -> R.string.class_release_teacher
 })

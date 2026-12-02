@@ -40,6 +40,8 @@ object Push {
     const val MEETING = "meeting"
     const val CHANGE = "change"
     const val FEATURES = "features"
+    /** Work given to a class, or its marks reaching the students: ids are the class and the work. */
+    const val CLASS_WORK = "class_work"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val db get() = FirebaseFirestore.getInstance()

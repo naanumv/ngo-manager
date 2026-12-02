@@ -221,7 +221,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_SESSIONS -> { SessionsArea(orgId, c, sessions, keeps, actor, source, onBack = leave); return }
-        PAGE_TESTS -> { TestsArea(orgId, c, sessions.orEmpty(), tests, keeps, actor, source, onBack = leave); return }
+        PAGE_TESTS -> { TestsArea(orgId, c, sessions.orEmpty(), tests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER); return }
         PAGE_RESULTS -> { ResultsArea(orgId, c, role, sessions.orEmpty(), tests.orEmpty(), actor, source, onBack = leave); return }
         PAGE_STUDENTS -> { StudentsPage(c, sessions.orEmpty(), tests.orEmpty(), onBack = leave); return }
     }

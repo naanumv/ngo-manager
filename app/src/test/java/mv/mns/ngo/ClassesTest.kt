@@ -147,6 +147,29 @@ class ClassesTest {
     }
 
     @Test
+    fun workIsGivenWithWhatToDoAndWhenItIsDue_andMarksReachStudentsAsThePartSays() {
+        // Owner, 2026-12-02: tutorials, assignments and tests given to students; marks released per kind.
+        val tutorial = ClassTest("w1", "Reading practice", "", "2026-12-02", 0.0, how = ClassTest.HOW_NOTED,
+            instructions = "Read pages 4 to 6", link = "https://example.org/lesson", dueOn = "2026-12-05", given = true)
+        assertEquals(tutorial, ClassesSource.readTest("w1", ClassesSource.writeTest(tutorial)))
+        assertFalse(tutorial.marked)
+        // A test saved before work was given reads as marked and not given.
+        val old = ClassesSource.writeTest(test1).filterKeys { it !in setOf("how", "given", "instructions", "link", "dueOn", "releaseAsked") }
+        assertEquals(test1, ClassesSource.readTest("t1", old))
+        // The student's view holds what to do and by when, the next due first.
+        val later = tutorial.copy(id = "w2", name = "Essay", dueOn = "2026-12-20")
+        val mine = ClassesSource.readMine(mapOf("work" to mapOf("w2" to ClassesSource.mineOfWork(later, ""), "w1" to ClassesSource.mineOfWork(tutorial, ""))), "a")
+        assertEquals(listOf("w1", "w2"), mine.work.map { it.id })
+        assertEquals("Read pages 4 to 6", mine.work.first().instructions)
+        // When marks reach students is kept per part; parts needing approval are listed for the database's rules.
+        val approvalPlan = plan.copy(parts = listOf(attendance, tests.copy(release = AssessmentPart.RELEASE_AT_ONCE), participation,
+            final.copy(release = AssessmentPart.RELEASE_APPROVAL)))
+        val c = SchoolClass("c1", "Arabic", plan = approvalPlan)
+        assertEquals(approvalPlan, ClassesSource.read("c1", ClassesSource.write(c)).plan)
+        assertEquals(listOf("final"), (ClassesSource.write(c)["plan"] as Map<*, *>)["approvalParts"])
+    }
+
+    @Test
     fun aStudentsOwnViewGivesTheSameResultAsTheTeachersList() {
         val mine = ClassesSource.readMine(mapOf(
             "attendance" to sessions.associate { s -> s.id to mapOf("date" to s.date, "present" to ("a" in s.present)) },

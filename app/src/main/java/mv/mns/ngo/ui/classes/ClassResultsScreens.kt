@@ -195,6 +195,17 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                 add(ClassicRow.Line("sit-${st.part}", standingLines(c.plan, st, forStudent = true).joinToString(" "),
                     tone = if (ClassResults.warns(st)) ClassicRow.WARN else ClassicRow.GOOD))
             }
+            // Work given to them, first: what to do and by when (owner, 2026-12-02).
+            if (mine.work.isNotEmpty()) {
+                add(ClassicRow.Heading("h-work", stringResource(R.string.class_my_work)))
+                val today = Conditions.today()
+                mine.work.forEach { w ->
+                    add(ClassicRow.Line("w-${w.id}", listOfNotNull(w.name, w.part.ifBlank { null },
+                        w.dueOn.ifBlank { null }?.let { due -> stringResource(if (due < today) R.string.class_work_was_due else R.string.class_work_due, Dates.shown(due)) },
+                        w.instructions.ifBlank { null }, w.link.ifBlank { null }).joinToString(". "),
+                        tone = if (w.dueOn.isNotEmpty() && w.dueOn >= today) ClassicRow.WARN else ClassicRow.PLAIN))
+                }
+            }
             if (mine.lessons.isNotEmpty()) {
                 add(ClassicRow.Heading("h-lessons", stringResource(R.string.class_my_lessons)))
                 mine.lessons.take(10).forEachIndexed { i, (day, note) ->

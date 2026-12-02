@@ -1539,7 +1539,11 @@ service cloud.firestore {
           allow read: if teaches() || keeps() || (watches() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true));
           allow create, update: if (teaches() || keeps()) && request.resource.data.name is string && request.resource.data.part is string
             && request.resource.data.outOf is number && request.resource.data.marks is map && request.resource.data.released is bool
-            && stamped();
+            && stamped()
+            // A part whose marks need approval: only one who looks after the class releases them (owner, 2026-12-02).
+            && (keeps() || request.resource.data.released == false
+                || (resource != null && resource.data.released == true)
+                || !(request.resource.data.part in classData().plan.get('approvalParts', [])));
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
         match /mine/{email} {

@@ -80,6 +80,13 @@ object Notifications {
             "application_waiting" -> shown(IMPORTANT, R.string.notify_application_waiting,
                 c.resources.getQuantityString(R.plurals.notify_application_waiting_text, data["count"]?.toIntOrNull() ?: 1,
                     data["count"]?.toIntOrNull() ?: 1, data["source"].orEmpty()))
+            // Classes (owner, 2026-12-02): work given, marks reaching the student, work due tomorrow, marks to approve.
+            "class_work" -> shown(IMPORTANT, R.string.notify_class_work, listOf(data["title"].orEmpty(),
+                data["due"]?.let { c.getString(R.string.class_work_due, Dates.shown(it)) }.orEmpty()).filter { it.isNotBlank() }.joinToString(". "),
+                data["class"].orEmpty())
+            "class_marks" -> shown(IMPORTANT, R.string.notify_class_marks, data["title"].orEmpty(), data["class"].orEmpty())
+            "class_due" -> shown(IMPORTANT, R.string.notify_class_due, data["title"].orEmpty(), data["class"].orEmpty())
+            "class_approval" -> shown(QUIET, R.string.notify_class_approval, data["title"].orEmpty(), data["class"].orEmpty())
             "change_answered" -> shown(QUIET, if (approved) R.string.notify_change_approved else R.string.notify_change_not_approved, orgName)
             else -> null
         }

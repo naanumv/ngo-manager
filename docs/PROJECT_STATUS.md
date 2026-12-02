@@ -2724,3 +2724,14 @@ Branding is kept as organisation data, so both use the same code.
 - GitHub branch diag-labels (a finished diagnostic) can be deleted in GitHub; nothing uses it.
 - MNS bot: with its next change, add a "Settings" view to Diagnostics listing every Render setting
   with a plain explanation and whether it is set and working (never its value).
+
+## Classes: work given to students (stage 1 of 3, owner 2026-12-02)
+Work = a ClassTest with more: how (marked, the teacher records marks; or only noted as given), the part it counts
+towards ("" none: tutorials, practice), instructions and a link, given on, due on, given (the students see it). Each
+marks part sets when its marks reach the students (AssessmentPart.release): as soon as given, when the teacher releases
+them, or once one who looks after the class approves (plan.approvalParts; the database refuses a teacher's release
+of those). The teacher asks for approval (releaseAsked); the class's keepers approve. Students see "Work given to you"
+first in their own view (mine/{email}.work: what to do, due, the next due first). Saving work tells the helper
+(Push.CLASS_WORK) so students are told; due reminders come with the daily reminders.
+Next: stage 2, questions answered in the app (multiple choice, true or false, fill in the blank marked by the app;
+written answers marked by the teacher). Stage 3: Hifz (owner to explain).

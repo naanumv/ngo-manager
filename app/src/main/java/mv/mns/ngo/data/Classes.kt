@@ -30,12 +30,22 @@ data class ClassPerson(val key: String, val name: String, val memberId: String? 
  * [ATTENDANCE] (the share of sessions attended), [PARTICIPATION] (the marks given in sessions) or [MARKS] (the tests
  * and exams given under this part, such as "Class tests" or "Final exam").
  */
-data class AssessmentPart(val id: String, val name: String, val kind: String, val weight: Int) {
+data class AssessmentPart(val id: String, val name: String, val kind: String, val weight: Int,
+                          /**
+                           * When a [MARKS] part's marks reach the students (owner, 2026-12-02: set per kind of work by
+                           * those who look after the class): [RELEASE_AT_ONCE] as soon as they are given, [RELEASE_TEACHER]
+                           * when the teacher releases them, [RELEASE_APPROVAL] once one who looks after the class approves.
+                           */
+                          val release: String = RELEASE_TEACHER) {
     companion object {
         const val ATTENDANCE = "attendance"
         const val PARTICIPATION = "participation"
         const val MARKS = "marks"
         val KINDS = listOf(MARKS, ATTENDANCE, PARTICIPATION)
+        const val RELEASE_AT_ONCE = "atOnce"
+        const val RELEASE_TEACHER = "teacher"
+        const val RELEASE_APPROVAL = "approval"
+        val RELEASES = listOf(RELEASE_AT_ONCE, RELEASE_TEACHER, RELEASE_APPROVAL)
         fun newId(): String = "ap" + UUID.randomUUID().toString().replace("-", "").take(8)
     }
 }
@@ -169,14 +179,28 @@ data class ClassSession(val id: String, val date: String, val topic: String = ""
 }
 
 /**
- * A test or exam under [part], marked out of [outOf]. [marks]: each student's mark (by key); [allowed]: students let sit
- * it though they did not meet its rule, with the reason ("Ill, with a note"). [released]: students see their marks.
+ * Work given to a class (owner, 2026-12-02: tutorials, exercises, assignments, class tests, exams): under [part] when
+ * it counts towards the result ("" when it does not, such as a tutorial or practice), given on [date]. [how]: marked
+ * ([HOW_MARKED], out of [outOf]; done outside the app, the teacher records the marks) or only noted as given
+ * ([HOW_NOTED]). [given]: the students see it ([instructions], [link], due on [dueOn]) and are told. [marks]: each
+ * student's mark (by key); [allowed]: students let sit it though they did not meet its rule, with the reason.
+ * [released]: students see their marks; [releaseAsked]: the teacher asked for approval, when the part needs it.
  */
 data class ClassTest(val id: String, val name: String, val part: String, val date: String, val outOf: Double,
                      val marks: Map<String, Double> = emptyMap(), val allowed: Map<String, String> = emptyMap(),
-                     val released: Boolean = false, val releasedOn: String = "") {
+                     val released: Boolean = false, val releasedOn: String = "",
+                     val how: String = HOW_MARKED,
+                     val instructions: String = "",
+                     val link: String = "",
+                     val dueOn: String = "",
+                     val given: Boolean = false,
+                     val releaseAsked: Boolean = false) {
+    val marked: Boolean get() = how != HOW_NOTED
+
     companion object {
         fun newId(): String = "tst" + UUID.randomUUID().toString().replace("-", "").take(10)
+        const val HOW_MARKED = "marked"
+        const val HOW_NOTED = "noted"
     }
 }
 

@@ -16,7 +16,13 @@ import kotlinx.coroutines.tasks.await
  */
 data class MyClassRecord(val sessions: List<ClassSession>, val tests: List<ClassTest>, val report: StudentReport? = null,
                          /** Their lessons as the teachers noted them, newest first: (day, note). */
-                         val lessons: List<Pair<String, String>> = emptyList())
+                         val lessons: List<Pair<String, String>> = emptyList(),
+                         /** Work given to them (see [MyWork]). */
+                         val work: List<MyWork> = emptyList())
+
+/** Work as a student sees it: what it is, under which part ("" not counted), given and due when, and what to do. */
+data class MyWork(val id: String, val name: String, val part: String, val date: String, val dueOn: String,
+                  val instructions: String, val link: String, val noted: Boolean)
 
 /** A report card as released: each part's score (by part id), the total and the grade, worked out by the teacher's app. */
 data class StudentReport(val parts: Map<String, Double?>, val total: Double, val grade: String, val attendance: Int?, val on: String)
@@ -188,8 +194,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             set(tests(orgId, c.id).document(t.id), writeTest(t) + stamp(actor))
             c.students.forEach { p ->
                 val email = p.email ?: return@forEach
-                set(mine(orgId, c.id, email), mapOf("marks" to mapOf(t.id to (if (t.released) mineOfTest(t, p.key) else FieldValue.delete()))) +
-                    stamp(actor), SetOptions.merge())
+                val partName = c.plan.parts.firstOrNull { it.id == t.part }?.name.orEmpty()
+                set(mine(orgId, c.id, email), mapOf("marks" to mapOf(t.id to (if (t.released && t.marked) mineOfTest(t, p.key) else FieldValue.delete())),
+                    "work" to mapOf(t.id to (if (t.given) mineOfWork(t, partName) else FieldValue.delete()))) + stamp(actor), SetOptions.merge())
             }
             if (t.released) set(history(orgId), historyEntry(actor, "member", "class.released", c.name, listOf(t.name)))
         }.commit().await()
@@ -202,7 +209,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             delete(tests(orgId, c.id).document(t.id))
             c.students.forEach { p ->
                 val email = p.email ?: return@forEach
-                set(mine(orgId, c.id, email), mapOf("marks" to mapOf(t.id to FieldValue.delete())) + stamp(actor), SetOptions.merge())
+                set(mine(orgId, c.id, email), mapOf("marks" to mapOf(t.id to FieldValue.delete()), "work" to mapOf(t.id to FieldValue.delete())) +
+                    stamp(actor), SetOptions.merge())
             }
         }.commit().await()
         ActionResult.Done
@@ -264,7 +272,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         )
 
         fun writePlan(plan: AssessmentPlan): Map<String, Any?> = mapOf(
-            "parts" to plan.parts.map { mapOf("id" to it.id, "name" to it.name.trim(), "kind" to it.kind, "weight" to it.weight) },
+            "parts" to plan.parts.map { mapOf("id" to it.id, "name" to it.name.trim(), "kind" to it.kind, "weight" to it.weight, "release" to it.release) },
+            // For the database's rules: a teacher may not release these parts' marks themselves.
+            "approvalParts" to plan.parts.filter { it.kind == AssessmentPart.MARKS && it.release == AssessmentPart.RELEASE_APPROVAL }.map { it.id },
             "participationOutOf" to plan.participationOutOf,
             "sitRules" to plan.sitRules.map { r -> mapOf("part" to r.part, "conditions" to r.conditions.map { mapOf("source" to it.source, "min" to it.min) }) },
             "grades" to plan.grades.map { mapOf("grade" to it.grade.trim(), "from" to it.from) })
@@ -290,7 +300,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 plan = AssessmentPlan(
                     parts = maps(plan?.get("parts")).mapNotNull { p ->
                         (p["id"] as? String)?.let { AssessmentPart(it, p["name"] as? String ?: "",
-                            (p["kind"] as? String)?.takeIf { k -> k in AssessmentPart.KINDS } ?: AssessmentPart.MARKS, int(p["weight"])) }
+                            (p["kind"] as? String)?.takeIf { k -> k in AssessmentPart.KINDS } ?: AssessmentPart.MARKS, int(p["weight"]),
+                            (p["release"] as? String)?.takeIf { r -> r in AssessmentPart.RELEASES } ?: AssessmentPart.RELEASE_TEACHER) }
                     },
                     participationOutOf = (plan?.get("participationOutOf") as? Number)?.toInt() ?: 10,
                     sitRules = maps(plan?.get("sitRules")).mapNotNull { r -> (r["part"] as? String)?.let { part ->
@@ -328,13 +339,22 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             (d["teachersPresent"] as? List<*>).orEmpty().filterIsInstance<String>().toSet())
 
         fun writeTest(t: ClassTest): Map<String, Any?> = mapOf("name" to t.name.trim(), "part" to t.part, "date" to t.date, "outOf" to t.outOf,
-            "marks" to t.marks, "allowed" to t.allowed, "released" to t.released, "releasedOn" to t.releasedOn)
+            "marks" to t.marks, "allowed" to t.allowed, "released" to t.released, "releasedOn" to t.releasedOn, "how" to t.how,
+            "instructions" to t.instructions.trim(), "link" to t.link.trim(), "dueOn" to t.dueOn, "given" to t.given, "releaseAsked" to t.releaseAsked)
 
         fun readTest(id: String, d: Map<String, Any?>) = ClassTest(id, d["name"] as? String ?: "", d["part"] as? String ?: "",
             d["date"] as? String ?: "", (d["outOf"] as? Number)?.toDouble() ?: 0.0,
             (d["marks"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is Number) k to v.toDouble() else null }.toMap(),
             (d["allowed"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
-            d["released"] == true, d["releasedOn"] as? String ?: "")
+            d["released"] == true, d["releasedOn"] as? String ?: "",
+            (d["how"] as? String)?.takeIf { it == ClassTest.HOW_NOTED } ?: ClassTest.HOW_MARKED,
+            d["instructions"] as? String ?: "", d["link"] as? String ?: "", d["dueOn"] as? String ?: "",
+            // Saved before work was given: tests the students only met through their marks.
+            d["given"] == true, d["releaseAsked"] == true)
+
+        /** What given work puts in each student's own view: what it is and when it is due (not anyone's marks). */
+        fun mineOfWork(t: ClassTest, partName: String): Map<String, Any?> = mapOf("name" to t.name, "part" to partName, "date" to t.date,
+            "dueOn" to t.dueOn, "instructions" to t.instructions, "link" to t.link, "how" to t.how)
 
         /** What a session puts in student [key]'s own view: their attendance (when shown) and their participation mark. */
         fun mineOfSession(c: SchoolClass, s: ClassSession, key: String): Map<String, Any> = buildMap {
@@ -373,7 +393,14 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     (r["total"] as? Number)?.toDouble() ?: 0.0, r["grade"] as? String ?: "", (r["attendance"] as? Number)?.toInt(),
                     r["on"] as? String ?: "")
             }
-            return MyClassRecord(sessions, tests, report, lessons)
+            // Work given to them, the next due first, then the rest newest first.
+            val work = (d["work"] as? Map<*, *>).orEmpty().entries.mapNotNull { (id, v) ->
+                val m = v as? Map<*, *> ?: return@mapNotNull null
+                MyWork(id as String, m["name"] as? String ?: "", m["part"] as? String ?: "", m["date"] as? String ?: "",
+                    m["dueOn"] as? String ?: "", m["instructions"] as? String ?: "", m["link"] as? String ?: "",
+                    (m["how"] as? String) == ClassTest.HOW_NOTED)
+            }.sortedWith(compareBy<MyWork> { it.dueOn.isEmpty() }.thenBy { it.dueOn }.thenByDescending { it.date })
+            return MyClassRecord(sessions, tests, report, lessons, work)
         }
     }
 }

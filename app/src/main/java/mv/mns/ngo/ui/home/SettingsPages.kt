@@ -23,6 +23,7 @@ private fun partTitle(part: NotifyRules.Part): Pair<Int, Int> = when (part) {
     NotifyRules.Part.MONEY_ANSWERS -> R.string.notify_part_money_answers to R.string.notify_part_money_answers_about
     NotifyRules.Part.MEETINGS_TO_RECORD -> R.string.notify_part_meetings_to_record to R.string.notify_part_meetings_to_record_about
     NotifyRules.Part.MEMBER_CHANGES -> R.string.notify_part_member_changes to R.string.notify_part_member_changes_about
+    NotifyRules.Part.CLASSES -> R.string.notify_part_classes to R.string.notify_part_classes_about
     NotifyRules.Part.FEATURES -> R.string.notify_part_features to R.string.notify_part_features_about
 }
 

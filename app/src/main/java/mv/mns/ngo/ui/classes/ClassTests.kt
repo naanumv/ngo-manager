@@ -48,13 +48,14 @@ import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
 
 /**
- * A class's tests and exams, each with its part, how many are marked and whether students see it; a teacher adds one,
- * enters marks (seeing who may sit it under the plan's rules, and letting someone sit it with a reason), and releases
- * it to the students when ready.
+ * A class's work (owner, 2026-12-02): tutorials, exercises, assignments, tests and exams, each under the part it counts
+ * towards (or none), given to the students with what to do and when it is due, marked or only noted as given. A teacher
+ * enters marks (seeing who may sit it under the plan's rules), and the marks reach the students as the part says: as
+ * soon as given, when the teacher releases them, or once one who looks after the class ([approves]) approves.
  */
 @Composable
 internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSession>, tests: List<ClassTest>?, keeps: Boolean, actor: Actor,
-                       source: ClassesSource, onBack: () -> Unit) {
+                       source: ClassesSource, onBack: () -> Unit, approves: Boolean = false) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -63,14 +64,22 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
     val markParts = c.plan.parts.filter { it.kind == AssessmentPart.MARKS }
     val test = if (open == NEW) null else tests?.firstOrNull { it.id == open }
     if (open != null && (open == NEW || test != null)) {
-        TestPage(c, sessions, test, keeps, busy, notice, others = tests.orEmpty().filter { it.id != test?.id },
+        TestPage(c, sessions, test, keeps, busy, notice, others = tests.orEmpty().filter { it.id != test?.id }, approves = approves,
             onSave = { t ->
                 busy = true; notice = null
                 scope.launch {
                     when (val r = source.saveTest(orgId, c, t.copy(releasedOn = if (t.released) t.releasedOn.ifEmpty { Conditions.today() } else ""), actor)) {
                         ActionResult.Done -> {
                             returnTo = "t-${t.id}"; open = null
-                            notice = Notice(if (t.released) R.string.class_test_saved_released else R.string.class_test_saved, isError = false)
+                            notice = Notice(when {
+                                t.released -> R.string.class_test_saved_released
+                                t.releaseAsked -> R.string.class_work_saved_asked
+                                else -> R.string.class_test_saved
+                            }, isError = false)
+                            // Told once, on the change: work newly given, marks newly released, approval newly asked
+                            // (the helper reads the record and decides who hears).
+                            if ((t.given && test?.given != true) || (t.released && test?.released != true) || (t.releaseAsked && test?.releaseAsked != true))
+                                mv.mns.ngo.data.Push.tell(orgId, mv.mns.ngo.data.Push.CLASS_WORK, c.id, t.id)
                         }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }
@@ -94,23 +103,27 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (keeps && !c.finished) {
-            if (markParts.isEmpty()) add(ClassicRow.Line("no-parts", stringResource(R.string.class_tests_no_parts)))
-            else add(ClassicRow.Action("add", stringResource(R.string.class_test_add), ClassicRow.FILLED) { open = NEW; notice = null })
-        }
+        if (keeps && !c.finished) add(ClassicRow.Action("add", stringResource(R.string.class_test_add), ClassicRow.FILLED) { open = NEW; notice = null })
         when {
             tests == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
             tests.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.class_tests_none)))
         }
-        // Grouped by part, as the results are.
-        markParts.forEach { part ->
-            val inPart = tests.orEmpty().filter { it.part == part.id }
-            if (inPart.isNotEmpty()) add(ClassicRow.Heading("h-${part.id}", part.name))
+        // Grouped by part, as the results are; then work that does not count towards the result.
+        (markParts.map { it.id to it.name } + ("" to stringResource(R.string.class_work_not_counted))).forEach { (partId, partName) ->
+            val inPart = tests.orEmpty().filter { it.part == partId || (partId == "" && markParts.none { p -> p.id == it.part }) }
+            if (inPart.isNotEmpty()) add(ClassicRow.Heading("h-${partId.ifEmpty { "none" }}", partName))
             inPart.forEach { t ->
                 add(ClassicRow.Item("t-${t.id}", t.name, listOfNotNull(
                     t.date.ifBlank { null }?.let { Dates.shown(it) },
-                    stringResource(R.string.class_test_marked, t.marks.keys.count { k -> c.students.any { it.key == k } }, c.students.size),
-                    stringResource(if (t.released) R.string.class_test_released else R.string.class_test_not_released)
+                    t.dueOn.ifBlank { null }?.let { stringResource(R.string.class_work_due, Dates.shown(it)) },
+                    if (t.marked) stringResource(R.string.class_test_marked, t.marks.keys.count { k -> c.students.any { it.key == k } }, c.students.size)
+                    else stringResource(R.string.class_work_noted),
+                    when {
+                        !t.marked -> null
+                        t.released -> stringResource(R.string.class_test_released)
+                        t.releaseAsked -> stringResource(R.string.class_work_waiting_approval)
+                        else -> stringResource(R.string.class_test_not_released)
+                    }
                 ).joinToString(". "), openWord) { open = t.id; notice = null })
             }
         }
@@ -130,10 +143,21 @@ private const val NEW = "@new"
 private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: ClassTest?, keeps: Boolean, busy: Boolean, notice: Notice?,
                      onSave: (ClassTest) -> Unit, onRemove: (() -> Unit)?, onBack: () -> Unit,
                      /** The class's other tests, for conditions on other parts ("class tests at least 50%"). */
-                     others: List<ClassTest> = emptyList()) {
+                     others: List<ClassTest> = emptyList(),
+                     /** One who looks after the class: approves marks a part holds back for approval. */
+                     approves: Boolean = false) {
     val markParts = c.plan.parts.filter { it.kind == AssessmentPart.MARKS }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var part by rememberSaveable { mutableStateOf(existing?.part ?: markParts.firstOrNull()?.id.orEmpty()) }
+    var how by rememberSaveable { mutableStateOf(existing?.how ?: ClassTest.HOW_MARKED) }
+    var instructions by rememberSaveable { mutableStateOf(existing?.instructions.orEmpty()) }
+    var link by rememberSaveable { mutableStateOf(existing?.link.orEmpty()) }
+    var dueOn by rememberSaveable { mutableStateOf(existing?.dueOn.orEmpty()) }
+    // New work is given to the students as it is saved; work saved before this was only ever marks.
+    var given by rememberSaveable { mutableStateOf(existing?.given ?: true) }
+    var releaseAsked by rememberSaveable { mutableStateOf(existing?.releaseAsked ?: false) }
+    val marked = how == ClassTest.HOW_MARKED
+    val release = markParts.firstOrNull { it.id == part }?.release ?: AssessmentPart.RELEASE_TEACHER
     var date by rememberSaveable { mutableStateOf(existing?.date ?: Conditions.today()) }
     var outOf by rememberSaveable { mutableStateOf(existing?.outOf?.let { ClassResults.mark(it) } ?: "") }
     var marks by remember { mutableStateOf(existing?.marks.orEmpty().mapValues { ClassResults.mark(it.value) }) }
@@ -147,7 +171,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
     val edit = keeps && !busy
     val most = outOf.replace(',', '.').toDoubleOrNull()
     val nameProblem = if (name.isBlank()) R.string.class_test_error_name else null
-    val outOfProblem = if (most == null || most <= 0) R.string.class_test_error_out_of else null
+    val outOfProblem = if (marked && (most == null || most <= 0)) R.string.class_test_error_out_of else null
     // A mark that is not a number, or more than the most, is said on its own field.
     fun markProblem(v: String): Int? = v.trim().takeIf { it.isNotEmpty() }?.let { t ->
         val n = t.replace(',', '.').toDoubleOrNull()
@@ -169,12 +193,24 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextInput(name, { name = it }, stringResource(R.string.class_test_name), kind = InputKind.Words, enabled = edit,
                         help = stringResource(R.string.class_test_name_help), error = if (checked) nameProblem?.let { stringResource(it) } else null)
-                    DropDownChoice(stringResource(R.string.class_test_part), markParts.map { it.id to it.name }, part, edit) { part = it }
-                    TextInput(outOf, { outOf = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) }, stringResource(R.string.class_test_out_of),
+                    DropDownChoice(stringResource(R.string.class_work_how), listOf(ClassTest.HOW_MARKED to stringResource(R.string.class_work_how_marked),
+                        ClassTest.HOW_NOTED to stringResource(R.string.class_work_how_noted)), how, edit) { how = it; if (it == ClassTest.HOW_NOTED) part = "" }
+                    // Only marked work counts towards a part; tutorials and practice may count towards none.
+                    if (marked) DropDownChoice(stringResource(R.string.class_test_part),
+                        markParts.map { it.id to it.name } + ("" to stringResource(R.string.class_work_not_counted)), part, edit) { part = it }
+                    if (marked) TextInput(outOf, { outOf = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) }, stringResource(R.string.class_test_out_of),
                         kind = InputKind.Number, enabled = edit, error = if (checked) outOfProblem?.let { stringResource(it) } else null)
+                    TextInput(instructions, { instructions = it }, stringResource(R.string.class_work_instructions), kind = InputKind.Lines, enabled = edit,
+                        help = stringResource(R.string.class_work_instructions_help))
+                    TextInput(link, { link = it }, stringResource(R.string.class_work_link), kind = InputKind.Link, enabled = edit,
+                        help = stringResource(R.string.class_work_link_help))
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                DateChoice(stringResource(R.string.class_test_date), date, enabled = edit) { picked -> picked?.let { date = it } }
+                DateChoice(stringResource(R.string.class_work_given_on), date, enabled = edit) { picked -> picked?.let { date = it } }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DateChoice(stringResource(R.string.class_work_due_on), dueOn.ifEmpty { null }, enabled = edit) { picked -> dueOn = picked.orEmpty() }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.class_work_give), stringResource(R.string.class_work_give_help), given, edit) { given = it }
             }
             Button(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
         }
@@ -220,13 +256,16 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        add(ClassicRow.Line("summary", listOfNotNull(name.ifBlank { null }, markParts.firstOrNull { it.id == part }?.name, Dates.shown(date),
-            most?.let { stringResource(R.string.class_test_out_of_said, ClassResults.mark(it)) }).joinToString(". ")))
+        add(ClassicRow.Line("summary", listOfNotNull(name.ifBlank { null },
+            markParts.firstOrNull { it.id == part }?.name ?: stringResource(R.string.class_work_not_counted), Dates.shown(date),
+            dueOn.ifBlank { null }?.let { stringResource(R.string.class_work_due, Dates.shown(it)) },
+            if (marked) most?.let { stringResource(R.string.class_test_out_of_said, ClassResults.mark(it)) } else stringResource(R.string.class_work_noted),
+            stringResource(if (given) R.string.class_work_given else R.string.class_work_not_given)).joinToString(". ")))
         if (keeps) add(ClassicRow.Item("details", stringResource(R.string.class_test_details), null, openWord) { details = true })
-        add(ClassicRow.Heading("h-marks", stringResource(R.string.class_test_marks)))
-        add(ClassicRow.Line("count", stringResource(R.string.class_test_marked, marks.count { it.value.isNotBlank() }, c.students.size)))
-        if (c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
-        c.students.forEach { s ->
+        if (marked) add(ClassicRow.Heading("h-marks", stringResource(R.string.class_test_marks)))
+        if (marked) add(ClassicRow.Line("count", stringResource(R.string.class_test_marked, marks.count { it.value.isNotBlank() }, c.students.size)))
+        if (marked && c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
+        if (marked) c.students.forEach { s ->
             val st = standingOf(s.key)
             add(ClassicRow.Item("m-${s.key}", s.name, listOfNotNull(
                 marks[s.key]?.ifBlank { null }?.let { stringResource(R.string.class_mark_out_of, it, outOf.ifBlank { "?" }) } ?: stringResource(R.string.class_not_marked),
@@ -234,18 +273,40 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                     ?: stringResource(R.string.class_test_may_not_sit) }
             ).joinToString(". "), if (keeps) openWord else null, onClick = if (keeps) ({ student = s.key }) else null))
         }
-        add(ClassicRow.Toggle("released", stringResource(R.string.class_test_release), stringResource(R.string.class_test_release_help), released, edit) { released = it })
+        // When marks reach the students, as the part says (owner, 2026-12-02).
+        if (marked) when {
+            part.isNotEmpty() && release == AssessmentPart.RELEASE_AT_ONCE ->
+                add(ClassicRow.Line("released", stringResource(R.string.class_work_release_at_once)))
+            part.isNotEmpty() && release == AssessmentPart.RELEASE_APPROVAL && !approves -> {
+                if (released) add(ClassicRow.Line("released", stringResource(R.string.class_work_approved)))
+                else add(ClassicRow.Toggle("released", stringResource(R.string.class_work_ask_approval), stringResource(R.string.class_work_ask_approval_help),
+                    releaseAsked, edit) { releaseAsked = it })
+            }
+            part.isNotEmpty() && release == AssessmentPart.RELEASE_APPROVAL ->
+                add(ClassicRow.Toggle("released", stringResource(R.string.class_work_approve), stringResource(
+                    if (releaseAsked) R.string.class_work_approve_asked else R.string.class_test_release_help), released, edit) { released = it })
+            else -> add(ClassicRow.Toggle("released", stringResource(R.string.class_test_release), stringResource(R.string.class_test_release_help), released, edit) { released = it })
+        }
         if (checked && (anyMarkProblem || nameProblem != null || outOfProblem != null)) {
             add(ClassicRow.Line("problem", stringResource(R.string.class_test_error_marks), error = true, live = true))
         }
         if (keeps) add(ClassicRow.Action("save", stringResource(R.string.notice_save), ClassicRow.FILLED, enabled = !busy) {
             checked = true
             when {
-                nameProblem != null || outOfProblem != null || part.isEmpty() -> details = true
-                !anyMarkProblem -> onSave(ClassTest(existing?.id ?: ClassTest.newId(), name.trim(), part, date, most!!,
-                    marks.mapNotNull { (k, v) -> v.trim().replace(',', '.').toDoubleOrNull()?.let { k to it } }.toMap()
-                        .filterKeys { k -> c.students.any { it.key == k } },
-                    allowed.filterKeys { k -> c.students.any { it.key == k } }, released, existing?.releasedOn.orEmpty()))
+                nameProblem != null || outOfProblem != null -> details = true
+                !marked || !anyMarkProblem -> {
+                    val given0 = if (marked) marks.mapNotNull { (k, v) -> v.trim().replace(',', '.').toDoubleOrNull()?.let { k to it } }.toMap()
+                        .filterKeys { k -> c.students.any { it.key == k } } else emptyMap()
+                    // Released as the part says: at once when any mark is given; by approval only by one who looks after the class.
+                    val releasedNow = marked && when {
+                        part.isNotEmpty() && release == AssessmentPart.RELEASE_AT_ONCE -> given0.isNotEmpty()
+                        part.isNotEmpty() && release == AssessmentPart.RELEASE_APPROVAL && !approves -> existing?.released == true
+                        else -> released
+                    }
+                    onSave(ClassTest(existing?.id ?: ClassTest.newId(), name.trim(), if (marked) part else "", date, if (marked) most!! else 0.0,
+                        given0, allowed.filterKeys { k -> c.students.any { it.key == k } }, releasedNow, existing?.releasedOn.orEmpty(),
+                        how, instructions.trim(), link.trim(), dueOn, given, releaseAsked && !releasedNow))
+                }
             }
         })
         if (onRemove != null) {

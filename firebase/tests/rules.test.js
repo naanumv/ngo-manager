@@ -1793,6 +1793,20 @@ describe("classes", () => {
     await assertFails(getDoc(doc(as(stranger), path)));
   });
 
+  it("marks of a part that needs approval are released only by one who looks after the class", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), path), { plan: { parts: [], approvalParts: ["p1"] } });
+    });
+    // The teacher saves marks and asks; releasing them is refused; the owner (manages classes) releases them.
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/tests/t1`), test(treasurer, { releaseAsked: true })));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/tests/t1`), test(treasurer, { released: true })));
+    await assertSucceeds(setDoc(doc(as(owner), `${path}/tests/t1`), test(owner, { released: true })));
+    // Once approved, the teacher may still correct the work without taking the release back.
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/tests/t1`), test(treasurer, { released: true, instructions: "Pages 4 to 6" })));
+    // Another part's marks the teacher releases as before.
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/tests/t2`), test(treasurer, { part: "p2", released: true })));
+  });
+
   it("a student never reads the list of students, marks being entered, or another's view", async () => {
     await assertFails(getDoc(doc(as(member), `${path}/roster/current`)));
     await assertSucceeds(getDoc(doc(as(treasurer), `${path}/roster/current`)));
