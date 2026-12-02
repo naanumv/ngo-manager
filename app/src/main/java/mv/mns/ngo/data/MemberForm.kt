@@ -79,8 +79,16 @@ data class FormField(
      */
     val askedOf: List<String> = emptyList(),
     /** The answer is sensitive (health, for example): kept apart, seen only with the group's "See sensitive details". */
-    val sensitive: Boolean = false
+    val sensitive: Boolean = false,
+    /**
+     * People's questions: the groups it must be answered for (owner, 2026-12-02: "ID card required for members, not
+     * for others"). Empty: [required] says it for every group it is asked of, as questions saved before this did.
+     */
+    val requiredOf: List<String> = emptyList()
 ) {
+
+    /** Whether it must be answered for someone in any of [groups]. */
+    fun requiredIn(groups: Collection<String>): Boolean = if (requiredOf.isEmpty()) required else requiredOf.any { it in groups }
 
     /** The question in [language], or the organisation's own words when it has none in that language. */
     fun labelIn(language: String): String = words[language]?.trim()?.takeIf { it.isNotEmpty() } ?: label
@@ -456,7 +464,8 @@ object FormFields {
             "choiceWords" to field.choiceWords.mapValues { it.value.filterValues { w -> w.isNotBlank() } }.filterValues { it.isNotEmpty() }
                 .map { (choice, words) -> mapOf("choice" to choice, "words" to words) },
             "askedOf" to field.askedOf,
-            "sensitive" to field.sensitive
+            "sensitive" to field.sensitive,
+            "requiredOf" to field.requiredOf
         )
     }
 
@@ -483,7 +492,8 @@ object FormFields {
                 .mapNotNull { c -> (c["choice"] as? String)?.let { choice -> choice to wordsOf(c["words"]) } }
                 .filter { (_, words) -> words.isNotEmpty() }.toMap(),
             askedOf = (it["askedOf"] as? List<*>).orEmpty().filterIsInstance<String>(),
-            sensitive = it["sensitive"] == true
+            sensitive = it["sensitive"] == true,
+            requiredOf = (it["requiredOf"] as? List<*>).orEmpty().filterIsInstance<String>()
         )
     }
 

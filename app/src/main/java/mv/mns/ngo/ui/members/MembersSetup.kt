@@ -379,6 +379,8 @@ fun FieldEditScreen(
     var choicesFrom by rememberSaveable { mutableStateOf(existing?.choicesFrom.orEmpty()) }
     var choices by rememberSaveable { mutableStateOf(existing?.let { ChoiceText.of(it) }.orEmpty()) }
     var required by rememberSaveable { mutableStateOf(existing?.required ?: false) }
+    // People's questions: required per group it is asked of; one saved before this was required for all of them.
+    var requiredOf by rememberSaveable { mutableStateOf(existing?.let { f -> f.requiredOf.ifEmpty { if (f.required) f.askedOf else emptyList() } }.orEmpty()) }
     var inList by rememberSaveable { mutableStateOf(existing?.inList ?: false) }
     var retired by rememberSaveable { mutableStateOf(existing?.retired ?: false) }
     var unique by rememberSaveable { mutableStateOf(existing?.unique ?: false) }
@@ -446,12 +448,13 @@ fun FieldEditScreen(
                     id = existing?.id ?: FormField.newId(),
                     label = label.trim(),
                     type = fieldType,
-                    required = required,
+                    required = if (askGroups != null) requiredOf.any { it in askedOf } else required,
+                    requiredOf = if (askGroups != null) requiredOf.filter { it in askedOf } else emptyList(),
                     // A retired field's answers go back to the private part, out of the list.
                     inList = inList && !retired,
                     choices = choiceList,
                     retired = retired,
-                    unique = unique && fieldType in FormField.UNIQUE_TYPES,
+                    unique = unique && fieldType in FormField.UNIQUE_TYPES && !(offerSensitive && sensitive),
                     showWhenField = condition?.id ?: fixedCondition?.id,
                     showWhenValue = showWhenValue.takeIf { condition != null || fixedCondition != null },
                     choicesFrom = source?.id,
@@ -638,12 +641,25 @@ fun FieldEditScreen(
                     sensitive, !busy) { sensitive = it }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            CheckRow(stringResource(R.string.field_required_title),
+            if (askGroups == null) CheckRow(stringResource(R.string.field_required_title),
                 stringResource(if (forMembers) R.string.field_required_description else requiredHelp),
                 required, !busy) { required = it }
-            if (forMembers && fieldType in FormField.UNIQUE_TYPES) {
+            else {
+                // Required for each group it is asked of, on its own (owner, 2026-12-02: one question, a setting per group).
+                val asking = askGroups.filter { it.first in askedOf }
+                if (asking.isEmpty()) Text(stringResource(R.string.field_required_groups_none), style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(16.dp))
+                asking.forEachIndexed { index, (id, name) ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(stringResource(R.string.field_required_for, name), stringResource(requiredHelp), id in requiredOf, !busy) { on ->
+                        requiredOf = if (on) requiredOf + id else requiredOf - id
+                    }
+                }
+            }
+            if ((forMembers || askGroups != null) && fieldType in FormField.UNIQUE_TYPES && !(offerSensitive && sensitive)) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                CheckRow(stringResource(R.string.field_unique_title), stringResource(R.string.field_unique_description),
+                CheckRow(stringResource(R.string.field_unique_title),
+                    stringResource(if (forMembers) R.string.field_unique_description else R.string.field_unique_people_description),
                     unique, !busy) { unique = it }
             }
             if (forMembers) {

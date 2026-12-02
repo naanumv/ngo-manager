@@ -108,6 +108,19 @@ New members waiting for approval are said where approvers look (owner, 2026-12-0
 import or export members", so the website's applications seemed lost): first in People whatever group is shown, and on
 Home under "Waiting for you"; each opens the applications, and Back returns there. A check whose answers could not
 be kept says so ("not_kept"), never "Connected, 0 new"; the helper logs each check's counts (no names or answers).
+Applications reworked (owner, 2026-12-02: "like the money entries, a list with their names"): a list, one line each
+(name, then where it came from); one opened in full (every answer as matched, what fills no question or did not fit,
+"This may already be a member: ..." by the same name or a unique answer the list shows); "Approve: check and add"
+opens the member form filled in from it (choices, dates, tick boxes as matched; required answers and unique answers
+checked as for any new member; joined on the day it was sent, changeable), nothing added until "Approve and add";
+"Reject" asks first (reason optional, kept in History).
+Questions about people, one question with a setting per group (owner, 2026-12-02: "ID card required for members, not
+for others"): "Required for {group}" per group it is asked of (FormField.requiredOf; empty = as before, required for
+all); filling in and the missing-answers filter use the groups' own setting (PeopleAnswers.askedFor). People's
+questions can be marked "No two people share the same answer" (not for sensitive ones): checked among the answers the
+person may see (every group they may read); someone new added to a group with the same answer as someone in another
+group is asked "Same person?" (Yes joins them, as with the same name); otherwise the answer is refused, said with
+who has it. Members' own unique questions stay checked by the database, and stay members' own.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

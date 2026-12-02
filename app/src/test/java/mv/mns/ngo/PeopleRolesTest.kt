@@ -228,6 +228,43 @@ class PeopleRolesTest {
     }
 
     @Test
+    fun oneQuestion_canBeRequiredOfOneGroupAndNotAnother_andAnIdentifyingAnswerFindsTheSamePerson() {
+        // Owner, 2026-12-02: "ID card required for members, not for others".
+        val idCard = mv.mns.ngo.data.FormField("id", "ID card", mv.mns.ngo.data.FieldType.Text, required = true, unique = true,
+            askedOf = listOf(Everyone.MEMBERS, "rvol"), requiredOf = listOf(Everyone.MEMBERS))
+        val older = idCard.copy(id = "old", requiredOf = emptyList())
+        val form = mv.mns.ngo.data.MemberForm(listOf(idCard, older))
+        assertEquals(true, mv.mns.ngo.data.PeopleAnswers.askedFor(form, listOf(Everyone.MEMBERS)).first { it.id == "id" }.required)
+        assertEquals(false, mv.mns.ngo.data.PeopleAnswers.askedFor(form, listOf("rvol")).first { it.id == "id" }.required)
+        // Saved before this: required for every group it is asked of, as it was.
+        assertEquals(true, mv.mns.ngo.data.PeopleAnswers.askedFor(form, listOf("rvol")).first { it.id == "old" }.required)
+        assertEquals(listOf("old"), mv.mns.ngo.data.PeopleAnswers.missing(form, listOf("rvol"), emptyMap(), true).map { it.id })
+        // Who already gave an identifying answer, written however (spaces, case), never the person being filled in.
+        val known = mapOf("p1" to mapOf<String, Any>("id" to "A 123456"), "p2" to mapOf<String, Any>("id" to "A999"))
+        assertEquals(mapOf("a123456" to "p1", "a999" to "p2"), mv.mns.ngo.data.PeopleAnswers.taken(form, known, null)["id"])
+        assertEquals(mapOf("a999" to "p2"), mv.mns.ngo.data.PeopleAnswers.taken(form, known, "p1")["id"])
+    }
+
+    @Test
+    fun aPersonsDetails_cannotShareAnIdentifyingAnswerWithSomeoneElse() {
+        val idCard = mv.mns.ngo.data.FormField("id", "ID card", mv.mns.ngo.data.FieldType.Text, unique = true, askedOf = listOf("rvol"))
+        val form = mv.mns.ngo.data.MemberForm(listOf(idCard))
+        var saved = false
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.people.PersonEditScreen("Hassan", form, listOf(idCard), emptyMap(), "", busy = false, notice = null,
+                    onSave = { _, _ -> saved = true }, onCancel = {},
+                    taken = mapOf("id" to mapOf("a123456" to mv.mns.ngo.ui.people.SameCandidate("p1", "Aminath", "Member", true))))
+            }
+        }
+        compose.type("ID card", "a 123456")
+        compose.onNodeWithText("Save", substring = false).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(false, saved)
+        compose.onNodeWithText("ID card: Aminath already has this answer, and two people can't share it.").assertExists()
+    }
+
+    @Test
     fun newMembersWaitingForApproval_areFirstInPeople_whateverGroupIsShown() {
         // Owner, 2026-12-02: they were only inside the members' tools, so applications from the website seemed lost.
         val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
@@ -628,25 +665,36 @@ class PeopleRolesTest {
     }
 
     @Test
-    fun newMembersWaitingForApproval_showEveryAnswer_andAreApprovedOrRejectedWithAReason() {
+    fun newMembersWaitingForApproval_areAListOfNames_eachOpenedInFull_andRejectedOnlyAfterAsking() {
         val island = mv.mns.ngo.data.FormField("island", "Island", mv.mns.ngo.data.FieldType.Text)
         val form = mv.mns.ngo.data.MemberForm(listOf(island))
         val waiting = mv.mns.ngo.data.Application("a1", "Hawwa Leeshaa", mapOf("island" to "Hithadhoo"), "2026-12-02", "app",
             "ali@bvism.mv", "waiting")
-        var approved: String? = null
+        val view = mv.mns.ngo.data.ApplicationView.of(waiting, null, form)
+        val opened = mutableListOf<String>()
+        val inFull = mutableStateOf(false)
         var rejected: Pair<String, String>? = null
         compose.setContent {
             NgoTheme {
-                mv.mns.ngo.ui.members.ApplicationsScreen(form, listOf(waiting), busy = false, notice = null,
-                    onApprove = { a, _, _ -> approved = a.id }, onReject = { a, r -> rejected = a.id to r }, onBack = {})
+                if (!inFull.value) mv.mns.ngo.ui.members.ApplicationsScreen(listOf(waiting to view), notice = null, returnTo = null,
+                    onOpen = { opened += it.id; inFull.value = true }, onBack = {})
+                else mv.mns.ngo.ui.members.ApplicationScreen(form, waiting, view, emptyList(), busy = false, notice = null,
+                    onApprove = {}, onReject = { r -> rejected = waiting.id to r }, onBack = {})
             }
         }
+        assert("Hawwa Leeshaa" in compose.classicRows()) { compose.classicRows() }
+        compose.tapRow("Hawwa Leeshaa")
+        assertEquals(listOf("a1"), opened)
         compose.onNodeWithText("Added by ali@bvism.mv").assertExists()
         compose.onNodeWithText("Island: Hithadhoo").assertExists()
-        compose.onNodeWithText("Approve Hawwa Leeshaa as a member").performScrollTo().performClick()
-        assertEquals("a1", approved)
         compose.type("Reason for rejecting (optional)", "Not living in Addu")
         compose.onNodeWithText("Reject Hawwa Leeshaa").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(null, rejected) // asked first
+        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog() as android.app.AlertDialog
+        assertEquals("Reject Hawwa Leeshaa?", org.robolectric.Shadows.shadowOf(dialog).title.toString())
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        compose.waitForIdle()
         assertEquals("a1" to "Not living in Addu", rejected)
     }
 }

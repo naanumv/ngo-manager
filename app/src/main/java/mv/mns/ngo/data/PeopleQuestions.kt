@@ -190,16 +190,33 @@ class MemberQuestionMove(private val db: FirebaseFirestore = FirebaseFirestore.g
 
 /** Which of People's questions a person is asked, and which they have not answered yet. */
 object PeopleAnswers {
-    /** The questions in use asked of any of [groups], in the form's order. */
+    /** The questions in use asked of any of [groups], in the form's order, as set up (for setting them up). */
     fun askedOf(form: MemberForm, groups: Collection<String>): List<FormField> =
         form.inUse.filter { f -> f.askedOf.any { it in groups } }
+
+    /**
+     * The questions asked of someone in [groups], each required as it is for those groups (one question can be
+     * required of members and not of guests), for filling in and checking answers.
+     */
+    fun askedFor(form: MemberForm, groups: Collection<String>): List<FormField> =
+        askedOf(form, groups).map { it.copy(required = it.requiredIn(groups)) }
+
+    /**
+     * Who else already gave the same answer to a question whose answers identify a person (an ID card number), among
+     * [known] (person id -> answers, those this person may see); [except] is the person being filled in. Field id ->
+     * (answer as compared -> person id). Sensitive answers are not compared.
+     */
+    fun taken(form: MemberForm, known: Map<String, Map<String, Any>>, except: String?): Map<String, Map<String, String>> =
+        form.inUse.filter { it.unique && !it.sensitive }.associate { f ->
+            f.id to known.filterKeys { it != except }.mapNotNull { (id, values) -> f.uniqueValue(values[f.id])?.let { it to id } }.toMap()
+        }.filterValues { it.isNotEmpty() }
 
     /**
      * The required questions [values] leave unanswered, among those asked of [groups] and shown by their answers
      * (a question whose condition is not met is not missing). [seesSensitive]: sensitive ones count only for those who see them.
      */
     fun missing(form: MemberForm, groups: Collection<String>, values: Map<String, Any?>, seesSensitive: Boolean): List<FormField> =
-        askedOf(form, groups).filter { it.required && (seesSensitive || !it.sensitive) && form.shows(it, values) }
+        askedFor(form, groups).filter { it.required && (seesSensitive || !it.sensitive) && form.shows(it, values) }
             .filter { isEmpty(values[it.id]) }
 
     private fun isEmpty(value: Any?): Boolean = when (value) {

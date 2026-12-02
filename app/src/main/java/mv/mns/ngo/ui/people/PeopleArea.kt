@@ -217,6 +217,25 @@ fun PeopleArea(
     }
     fun seesSensitiveAny(groups: Collection<String>) = groups.any { PeopleGroups.seesSensitive(membership, it) }
 
+    // Answers that identify a person (an ID card number), as far as this person may see them (owner, 2026-12-02: the
+    // same person in different groups): read from every group they may read, only while such a question exists.
+    val identifying = form.inUse.filter { it.unique && !it.sensitive }.map { it.id }
+    val readable = allGroups.mapNotNull { (g, _) -> PeopleGroups.readers(g).firstOrNull { membership.can(it) }?.let { g to it } }
+    var knownAnswers by remember { mutableStateOf<Map<String, Map<String, Any>>>(emptyMap()) }
+    LaunchedEffect(identifying, readable, reload) {
+        knownAnswers = emptyMap()
+        if (identifying.isNotEmpty() && readable.isNotEmpty()) kotlinx.coroutines.flow.combine(readable.map { (g, r) -> questions.watchGroup(orgId, g, r) }) { all ->
+            all.fold(emptyMap<String, Map<String, Any>>()) { known, a -> known + a.getOrNull().orEmpty() }
+        }.collect { knownAnswers = it }
+    }
+    /** Who else gave an identifying answer, said as in "Same person?"; [except] is the person being filled in. */
+    fun takenFrom(except: String?): Map<String, Map<String, SameCandidate>> {
+        val byId = everyone.orEmpty().associateBy { it.id }
+        return PeopleAnswers.taken(form, knownAnswers, except).mapValues { (_, given) ->
+            given.mapNotNull { (value, id) -> byId[id]?.let { e -> value to SameCandidate(e.id, e.name, groupWords(e), e.member != null) } }.toMap()
+        }
+    }
+
     // The open person's answers, live (empty when nothing is kept yet or this person may not see them).
     val personId = when (val p = place) {
         is Place.One -> p.person
@@ -245,7 +264,7 @@ fun PeopleArea(
     }
     val groupReader = PeopleGroups.readers(shownGroup).firstOrNull { membership.can(it) }
         .takeIf { shownGroup != Everyone.ALL }
-    val requiredHere = PeopleAnswers.askedOf(form, listOf(shownGroup)).any { it.required }
+    val requiredHere = PeopleAnswers.askedFor(form, listOf(shownGroup)).any { it.required }
     var groupAnswers by remember(shownGroup) { mutableStateOf<Map<String, Map<String, Any>>?>(null) }
     // A group of People (not members, not everyone) has the list tools, which read its answers.
     val toolGroup = visible.firstOrNull { it.id == shownGroup }
@@ -400,7 +419,7 @@ fun PeopleArea(
                     money = personMoney(orgId, entry, canSeeFinance),
                     classes = personClasses(orgId, entry, membership.can(Permission.ViewClasses.id) || membership.can(Permission.ManageClasses.id)),
                     activities = personActivities(orgId, entry, canSeeActivities),
-                    details = PersonDetails(form, PeopleAnswers.askedOf(form, groups).filter { !it.sensitive || seesSensitiveAny(groups) },
+                    details = PersonDetails(form, PeopleAnswers.askedFor(form, groups).filter { !it.sensitive || seesSensitiveAny(groups) },
                         startAnswers(legacy), sensitive?.second.orEmpty(),
                         PeopleAnswers.missing(form, groups, startAnswers(legacy), seesSensitiveAny(groups)).size),
                     onDetails = if (editsAny(groups) && PeopleAnswers.askedOf(form, groups).isNotEmpty()) ({ go(Place.Details(entry.id)) }) else null,
@@ -424,8 +443,9 @@ fun PeopleArea(
                 key(entry.id, sensitive != null || !withSensitive) {
                     PersonEditScreen(
                         title = entry.name, form = form,
-                        asked = PeopleAnswers.askedOf(form, groups).filter { !it.sensitive || withSensitive },
+                        asked = PeopleAnswers.askedFor(form, groups).filter { !it.sensitive || withSensitive },
                         start = startAnswers(legacy), agreedOn = sensitive?.second.orEmpty(), busy = busy, notice = notice,
+                        taken = takenFrom(entry.id),
                         onSave = { values, agreed ->
                             run(R.string.access_saved, { questions.save(orgId, entry.id, entry.name, form, groups, values, withSensitive, agreed, actor) }) {
                                 place = Place.One(entry.id); returnTo = "details"
@@ -504,10 +524,11 @@ fun PeopleArea(
             // Someone new is asked the role's questions with their name; changing their place in the role asks only that.
             val groups = listOf(shown.role) + listOfNotNull(Everyone.MEMBERS.takeIf { shown.member != null })
             val withSensitive = PeopleGroups.seesSensitive(membership, shown.role)
-            val asked = if (existing == null) PeopleAnswers.askedOf(form, listOf(shown.role)).filter { !it.sensitive || withSensitive } else emptyList()
+            val asked = if (existing == null) PeopleAnswers.askedFor(form, listOf(shown.role)).filter { !it.sensitive || withSensitive } else emptyList()
             key(sensitive != null || !withSensitive || existing != null) {
                 RolePersonEditScreen(role!!, form, asked, existing, shown.member, busy, notice,
                     start = if (shown.member != null) startAnswers(emptyMap()) else emptyMap(),
+                    taken = if (existing == null) takenFrom(shown.member?.id) else emptyMap(),
                     otherNames = rolePeople?.get(shown.role).orEmpty().filter { it.id != shown.person }.map { it.name },
                     elsewhere = if (existing != null) emptyList() else everyone.orEmpty().filter { e -> e.roles.none { it.first.id == shown.role } }
                         .map { e -> SameCandidate(e.id, e.name, groupWords(e), e.member != null) },
@@ -625,7 +646,7 @@ fun PeopleArea(
                         // Members does with its questions (the list, filters, unique answers) works with it.
                         val membersOwn = shown.field == null && mf != null && field.askedOf == listOf(Everyone.MEMBERS) && !field.sensitive
                         run(R.string.access_saved, {
-                            if (membersOwn) people.saveForm(orgId, mf!!, mf.withField(field.copy(askedOf = emptyList())), actor)
+                            if (membersOwn) people.saveForm(orgId, mf!!, mf.withField(field.copy(askedOf = emptyList(), requiredOf = emptyList())), actor)
                             else questions.saveForm(orgId, form, form.withField(field), actor)
                         }) {
                             returnTo = field.id.takeIf { !field.retired }; place = Place.Questions(shown.group)
@@ -933,9 +954,11 @@ internal fun RolePersonEditScreen(
     /** Everyone else in the register this person may see (members, other roles): someone new with one of their names is asked "Same person?". */
     elsewhere: kotlin.collections.List<SameCandidate> = emptyList(),
     /** Answers already kept (a member being added: their answers to questions also asked of members). */
-    start: Map<String, Any> = emptyMap()
+    start: Map<String, Any> = emptyMap(),
+    /** Answers that identify a person already given by someone else (see [PersonFormScreen]). */
+    taken: Map<String, Map<String, SameCandidate>> = emptyMap()
 ) = PersonFormScreen(existing?.name ?: member?.name ?: stringResource(R.string.roles_add_person_to, role.name), role, form, asked,
-    existing, member, start, "", busy, notice, otherNames, elsewhere, onSave, onCancel)
+    existing, member, start, "", busy, notice, otherNames, elsewhere, onSave, onCancel, taken)
 
 /** Filling in or changing one person's details: the questions asked of their groups, sensitive ones with their agreement. */
 @Composable
@@ -948,9 +971,11 @@ internal fun PersonEditScreen(
     busy: Boolean,
     notice: Notice?,
     onSave: (answers: Map<String, Any?>, agreedOn: String) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /** Answers that identify a person already given by someone else (see [PersonFormScreen]). */
+    taken: Map<String, Map<String, SameCandidate>> = emptyMap()
 ) = PersonFormScreen(title, null, form, asked, null, null, start, agreedOn, busy, notice, emptyList(), emptyList(),
-    { _, _, _, _, answers, _, agreed -> onSave(answers, agreed) }, onCancel)
+    { _, _, _, _, answers, _, agreed -> onSave(answers, agreed) }, onCancel, taken)
 
 /**
  * The one form for a person, for both screens above: with a [role], their name and place in it; without, their
@@ -972,7 +997,12 @@ private fun PersonFormScreen(
     otherNames: kotlin.collections.List<String>,
     elsewhere: kotlin.collections.List<SameCandidate>,
     onSave: (name: String, current: Boolean, since: String, until: String, answers: Map<String, Any?>, same: SameCandidate?, agreedOn: String) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /**
+     * Answers that identify a person (an ID card number) already given by someone else: question id -> (answer as
+     * compared -> who). Someone new giving one is asked whether they are that person; otherwise two people can't share it.
+     */
+    taken: Map<String, Map<String, SameCandidate>> = emptyMap()
 ) {
     val fromMembers = member != null || existing?.member == true
     var name by rememberSaveable { mutableStateOf(existing?.name ?: member?.name.orEmpty()) }
@@ -994,6 +1024,9 @@ private fun PersonFormScreen(
     // Someone new with the name of someone already in the register: asked whether they are the same person, never joined by itself.
     var asking by remember { mutableStateOf<kotlin.collections.List<SameCandidate>>(emptyList()) }
     var someoneElse by rememberSaveable { mutableStateOf<String?>(null) }
+    // Asked because of an answer that identifies a person (question, and who gave it), not because of the name.
+    var askedFor by remember { mutableStateOf<Pair<FormField, SameCandidate>?>(null) }
+    var notSame by rememberSaveable { mutableStateOf<String?>(null) }
     val askFocus = remember { FocusRequester() }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedFrom by remember { mutableStateOf<String?>(null) }
@@ -1021,6 +1054,9 @@ private fun PersonFormScreen(
         // The same name as someone already in this role is asked once (two people may share a name).
         val sameName = name.trim().takeIf { !fromMembers && !it.equals(existing?.name, ignoreCase = true) }
             ?.let { typed -> otherNames.firstOrNull { it.trim().equals(typed, ignoreCase = true) } }
+        // An answer that identifies a person, already given by someone else.
+        val sameAnswer = shown.firstNotNullOfOrNull { f -> f.uniqueValue(answers[f.id])?.let { v -> taken[f.id]?.get(v) }?.let { f to it } }
+        val asksWhetherSame = role != null && existing == null && !fromMembers
         when {
             nameError != null -> nameFocus.request()
             errors.isNotEmpty() -> {
@@ -1028,12 +1064,21 @@ private fun PersonFormScreen(
                 shown.firstOrNull { it.id in errors }?.let { focuses[it.id]?.request() }
             }
             sensitiveGiven && !agreed -> summary = Notice(R.string.people_agreement_needed)
+            // Asked only of someone kept elsewhere; one already in this group can't be added to it again.
+            sameAnswer != null && asksWhetherSame && notSame != sameAnswer.second.id && elsewhere.any { it.id == sameAnswer.second.id } -> {
+                summary = null; askedFor = sameAnswer; asking = listOf(sameAnswer.second)
+            }
+            sameAnswer != null -> {
+                errors[sameAnswer.first.id] = R.string.field_answer_taken
+                summary = Notice(R.string.people_answer_taken, args = listOf(sameAnswer.first.shown, sameAnswer.second.name))
+                focuses[sameAnswer.first.id]?.request()
+            }
             sameName != null && confirmedName != name.trim() -> {
                 confirmedName = name.trim()
                 summary = Notice(if (existing == null) R.string.member_same_name_add else R.string.member_same_name_save, args = listOf(sameName))
             }
-            role != null && existing == null && !fromMembers && someoneElse != SamePeople.simple(name) &&
-                SamePeople.named(elsewhere, name).also { asking = it }.isNotEmpty() -> summary = null
+            asksWhetherSame && someoneElse != SamePeople.simple(name) &&
+                SamePeople.named(elsewhere, name).also { asking = it; askedFor = null }.isNotEmpty() -> summary = null
             else -> { summary = null; asking = emptyList(); onSave(name, current, since, until, answers.toMap(), null, agreedDate()) }
         }
     }
@@ -1104,7 +1149,9 @@ private fun PersonFormScreen(
             // Same person? Each one found with that name, said with what they belong to; or someone else.
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusText(stringResource(R.string.people_same_question, name.trim()), isError = false,
+                    val why = askedFor
+                    StatusText(if (why != null) stringResource(R.string.people_same_answer_question, why.second.name, why.first.shown)
+                        else stringResource(R.string.people_same_question, name.trim()), isError = false,
                         modifier = Modifier.focusRequester(askFocus))
                     asking.forEach { c ->
                         Button(onClick = { asking = emptyList(); onSave(c.name, current, since, until, answers.toMap(), c, agreedDate()) }, enabled = !busy,
@@ -1112,7 +1159,11 @@ private fun PersonFormScreen(
                             Text(stringResource(R.string.people_same_yes, c.described))
                         }
                     }
-                    OutlinedButton(onClick = { someoneElse = SamePeople.simple(name); asking = emptyList(); save() }, enabled = !busy,
+                    OutlinedButton(onClick = {
+                        // Not the same: by the name, asked no more; by an answer that identifies a person, it can't be theirs.
+                        if (askedFor != null) notSame = askedFor?.second?.id else someoneElse = SamePeople.simple(name)
+                        asking = emptyList(); askedFor = null; save()
+                    }, enabled = !busy,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.people_same_no))
                     }

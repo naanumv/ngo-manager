@@ -11,7 +11,9 @@ import mv.mns.ngo.data.ConnectionMatch
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
-import mv.mns.ngo.ui.members.ApplicationsScreen
+import mv.mns.ngo.data.ApplicationView
+import mv.mns.ngo.data.Person
+import mv.mns.ngo.ui.members.ApplicationScreen
 import mv.mns.ngo.ui.theme.NgoTheme
 import mv.mns.ngo.data.ActionResult
 import org.junit.Assert.assertEquals
@@ -69,20 +71,30 @@ class ConnectionsTest {
     }
 
     @Test
-    fun anApplicationFromTheWebsite_isApprovedWithItsAnswersMatched() {
+    fun anApplicationFromTheWebsite_isShownMatched_andApprovingOpensTheMemberFormFilledIn() {
         val a = Application("w1", "", emptyMap(), "", Application.FROM_WEBSITE, "", Application.WAITING, received = received,
             email = "p@example.com", connection = "c1", connectionName = "Website membership form", receivedOn = "2026-09-12")
-        var approved: Pair<String, Map<String, Any>>? = null
+        val view = ApplicationView.of(a, website, form)
+        assertEquals("Ahmed Ali", view.name)
+        assertEquals(mapOf<String, Any>("island" to "Hithadhoo", "phone" to "7771234"), view.values)
+        // Someone already a member (the old system handled them): by the name, or by an answer no two members share.
+        val ahmed = Person("m1", "ahmed  ali")
+        val idForm = MemberForm(listOf(island, phone.copy(unique = true)))
+        assertEquals(listOf(ahmed), ApplicationView.maybeMembers(view, form, listOf(ahmed, Person("m2", "Sara"))))
+        assertEquals(listOf("m3"), ApplicationView.maybeMembers(view.copy(name = "Someone"), idForm,
+            listOf(Person("m3", "Other", listValues = mapOf("phone" to "777 1234")))).map { it.id })
+        var approving = false
         compose.setContent {
             NgoTheme {
-                ApplicationsScreen(form, listOf(a), busy = false, notice = null, onApprove = { _, n, v -> approved = n to v },
-                    onReject = { _, _ -> }, onBack = {}, connections = listOf(website))
+                ApplicationScreen(form, a, view, listOf(ahmed), busy = false, notice = null, onApprove = { approving = true },
+                    onReject = {}, onBack = {})
             }
         }
+        compose.onNodeWithText("This may already be a member: ahmed  ali", substring = true).assertExists()
         compose.onNodeWithText("From Website membership form, 2026-09-12, p@example.com").assertExists()
         compose.onNodeWithText("Island: Hithadhoo. Phone: 7771234").assertExists()
         compose.onNodeWithText("Also sent, not matched to a question: blood_group: O+").assertExists()
-        compose.onNodeWithText("Approve Ahmed Ali as a member").performScrollTo().performClick()
-        assertEquals("Ahmed Ali" to mapOf<String, Any>("island" to "Hithadhoo", "phone" to "7771234"), approved)
+        compose.onNodeWithText("Approve: check and add Ahmed Ali").performScrollTo().performClick()
+        assertEquals(true, approving)
     }
 }

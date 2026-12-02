@@ -462,9 +462,14 @@ fun MemberEditScreen(
      */
     joinedOn: String = "",
     leftOn: String = "",
-    onDates: ((joinedOn: String, leftOn: String) -> Unit)? = null
+    onDates: ((joinedOn: String, leftOn: String) -> Unit)? = null,
+    /** A new member's name to start from (an application being approved). */
+    startName: String = "",
+    /** The heading and the add button's words, when not the usual ones (approving an application). */
+    title: String? = null,
+    addLabel: Int? = null
 ) {
-    var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(existing?.name ?: startName) }
     var current by rememberSaveable { mutableStateOf(existing?.current ?: true) }
     var leftReason by rememberSaveable { mutableStateOf(existing?.leftReason.orEmpty()) }
     var reasonError by remember { mutableStateOf(false) }
@@ -535,7 +540,7 @@ fun MemberEditScreen(
     }
 
     Page {
-        Heading(if (selfService) stringResource(R.string.my_details_heading) else existing?.name ?: stringResource(R.string.members_add))
+        Heading(title ?: if (selfService) stringResource(R.string.my_details_heading) else existing?.name ?: stringResource(R.string.members_add))
         if (selfService) {
             Text(stringResource(R.string.my_details_intro), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
@@ -597,7 +602,7 @@ fun MemberEditScreen(
         Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(when {
                 selfService -> R.string.my_details_send
-                existing == null -> R.string.access_add_button
+                existing == null -> addLabel ?: R.string.access_add_button
                 else -> R.string.access_save_button
             }))
         }

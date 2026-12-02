@@ -23,6 +23,7 @@ import mv.mns.ngo.data.ActivitiesSource
 import mv.mns.ngo.data.ChangeRequest
 import mv.mns.ngo.data.SelfServiceSource
 import mv.mns.ngo.data.Activity
+import mv.mns.ngo.data.ApplicationView
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.MemberFilter
@@ -47,8 +48,10 @@ private sealed interface Place {
     data class Field(val field: FormField?) : Place
     data object Import : Place
     data object Requests : Place
-    /** New members waiting for approval. */
+    /** New members waiting for approval: the list, one in full, and approving it through the member form. */
     data object Applications : Place
+    data class Application(val id: String) : Place
+    data class Approve(val id: String) : Place
     /** A connection (a website form) set up, or a new one (null). */
     data class ConnectionSetUp(val connection: mv.mns.ngo.data.Connection?) : Place
     /** Which member question each of a connection's fields fills. */
@@ -110,6 +113,8 @@ fun MembersArea(
     var applications by remember { mutableStateOf<List<mv.mns.ngo.data.Application>>(emptyList()) }
     var myApplications by remember { mutableStateOf<List<mv.mns.ngo.data.Application>>(emptyList()) }
     LaunchedEffect(orgId, canApprove) { if (canApprove) applicationsSource.watchWaiting(orgId).collect { a -> a.getOrNull()?.let { applications = it } } }
+    // The one last opened, so focus returns to it in the list.
+    var lastApplication by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(orgId, canEdit) { if (canEdit && !canApprove) applicationsSource.watchMine(orgId, actor.email).collect { a -> a.getOrNull()?.let { myApplications = it } } }
     // Connections (a website form): set up by those who manage the organisation, matched by those who set up members.
     val canConnect = membership.can(Permission.ManageOrganisation.id)
@@ -256,6 +261,9 @@ fun MembersArea(
     // Opened from People at one tool (adding, setting up): its way back is People, never a second list.
     fun go(to: Place) { notice = null; if (to == Place.List && startWith in OWN_PLACES) onBack() else place = to }
 
+    /** An application as matched now, through its connection when it came from a website form. */
+    fun applicationView(a: mv.mns.ngo.data.Application) = ApplicationView.of(a, connections.firstOrNull { it.id == a.connection }, form)
+
     when (shown) {
         Place.List -> {
             BackHandler(onBack = onBack)
@@ -371,7 +379,7 @@ fun MembersArea(
             LaunchedEffect(shown.person.id, seesSensitive) {
                 if (seesSensitive) peopleQuestions.watchSensitive(orgId, shown.person.id).collect { a -> sharedSensitive = a.getOrNull()?.first.orEmpty() }
             }
-            val sharedAsked = mv.mns.ngo.data.PeopleAnswers.askedOf(peopleForm, listOf(mv.mns.ngo.data.Everyone.MEMBERS))
+            val sharedAsked = mv.mns.ngo.data.PeopleAnswers.askedFor(peopleForm, listOf(mv.mns.ngo.data.Everyone.MEMBERS))
                 .filter { !it.sensitive || seesSensitive }
             val emails = links.filterValues { it == shown.person.id }.keys.sorted()
             val entry = accessList?.firstOrNull { it.email in emails }
@@ -553,17 +561,51 @@ fun MembersArea(
             )
         }
         Place.Applications -> {
-            BackHandler(enabled = !busy) { go(Place.List) }
-            ApplicationsScreen(form, applications, busy, notice,
-                onApprove = { a, name, values ->
-                    run(R.string.applications_approved, {
-                        applicationsSource.approve(orgId, a, source, form, (state as? MembersList.Loaded)?.list.orEmpty(), actor,
-                            name = name, values = values, joinedOn = a.joinedOn.ifEmpty { a.receivedOn.ifEmpty { mv.mns.ngo.data.Conditions.today() } })
-                    }) {}
-                },
-                onReject = { a, reason -> run(R.string.applications_rejected, { applicationsSource.reject(orgId, a, reason, actor) }) {} },
-                onBack = { go(Place.List) },
-                connections = connections)
+            val back = { if (startWith == START_APPLICATIONS) onBack() else go(Place.List) }
+            BackHandler(enabled = !busy, onBack = back)
+            ApplicationsScreen(applications.map { it to applicationView(it) }, notice, returnTo = lastApplication,
+                onOpen = { a -> lastApplication = a.id; go(Place.Application(a.id)) }, onBack = back)
+        }
+        is Place.Application -> {
+            val back = { go(Place.Applications) }
+            BackHandler(enabled = !busy, onBack = back)
+            val a = applications.firstOrNull { it.id == shown.id }
+            if (a == null) {
+                // Decided meanwhile (here or by someone else): back to the list.
+                LaunchedEffect(applications) { if (!busy) place = Place.Applications }
+            } else {
+                val view = applicationView(a)
+                ApplicationScreen(form, a, view, ApplicationView.maybeMembers(view, form, (state as? MembersList.Loaded)?.list.orEmpty()),
+                    busy, notice,
+                    onApprove = { go(Place.Approve(a.id)) },
+                    onReject = { reason -> run(R.string.applications_rejected, { applicationsSource.reject(orgId, a, reason, actor) }) { place = Place.Applications } },
+                    onBack = back)
+            }
+        }
+        is Place.Approve -> {
+            val back = { go(Place.Application(shown.id)) }
+            BackHandler(enabled = !busy, onBack = back)
+            val a = applications.firstOrNull { it.id == shown.id }
+            if (a == null) LaunchedEffect(applications) { if (!busy) place = Place.Applications }
+            else {
+                val view = applicationView(a)
+                val everyone = (state as? MembersList.Loaded)?.list.orEmpty()
+                // Joined when they asked (the form's date), changeable here like any new member's.
+                var joinedOn by remember(shown) { mutableStateOf(a.joinedOn.ifEmpty { a.receivedOn.ifEmpty { mv.mns.ngo.data.Conditions.today() } }) }
+                MemberEditScreen(
+                    form = form, existing = null, existingValues = view.values, busy = busy, notice = notice,
+                    otherNames = if (form.nameCheck) everyone.map { it.name } else emptyList(),
+                    onSave = { name, _, answers, _ ->
+                        run(R.string.applications_approved, {
+                            applicationsSource.approve(orgId, a, source, form, everyone, actor, name = name, values = answers, joinedOn = joinedOn)
+                        }) { place = Place.Applications }
+                    },
+                    onCancel = back,
+                    startName = view.name,
+                    title = stringResource(R.string.applications_approve_heading, view.name.ifBlank { stringResource(R.string.applications_no_name) }),
+                    addLabel = R.string.applications_approve_add,
+                    joinedOn = joinedOn, onDates = { j, _ -> joinedOn = j })
+            }
         }
         is Place.ConnectionSetUp -> {
             val back = { go(Place.SetUp) }

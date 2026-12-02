@@ -40,6 +40,40 @@ data class Application(
     }
 }
 
+/**
+ * One application as the approver sees it: the name and answers as matched now (a website form's through its
+ * connection's matching, so matching set up later counts for those already waiting), what was sent and fills no
+ * question, and what did not fit its question.
+ */
+data class ApplicationView(
+    val name: String,
+    val values: Map<String, Any>,
+    val notMatched: Map<String, String>,
+    val unread: List<String>
+) {
+    companion object {
+        fun of(a: Application, connection: Connection?, form: MemberForm): ApplicationView {
+            if (a.source != Application.FROM_WEBSITE) return ApplicationView(a.name, a.values, emptyMap(), emptyList())
+            val (values, unread) = ConnectionMatch.values(connection, a.received, form)
+            return ApplicationView(ConnectionMatch.name(connection, a.received, a.name), values,
+                ConnectionMatch.notMatched(connection, a.received), unread)
+        }
+
+        /**
+         * Members who may be the one applying (owner, 2026-12-02: those the old system already handled): the same
+         * name, or the same answer to a question no two members share (an ID card number) where the list shows it.
+         */
+        fun maybeMembers(view: ApplicationView, form: MemberForm, members: List<Person>): List<Person> {
+            fun simple(n: String) = n.trim().lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
+            val name = simple(view.name)
+            val unique = form.inUse.filter { it.unique }.mapNotNull { f -> f.uniqueValue(view.values[f.id])?.let { f to it } }
+            return members.filter { m ->
+                (name.isNotEmpty() && simple(m.name) == name) || unique.any { (f, v) -> f.uniqueValue(m.listValues[f.id]) == v }
+            }
+        }
+    }
+}
+
 class ApplicationsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
     private fun applications(orgId: String) = db.collection("organizations/$orgId/applications")
@@ -73,7 +107,7 @@ class ApplicationsSource(private val db: FirebaseFirestore = FirebaseFirestore.g
      * member's own history saying who asked), with this application's id, then the application is marked approved.
      */
     suspend fun approve(orgId: String, application: Application, people: PeopleSource, form: MemberForm, everyone: List<Person>,
-                        actor: Actor, name: String = application.name, values: Map<String, Any> = application.values,
+                        actor: Actor, name: String = application.name, values: Map<String, Any?> = application.values,
                         joinedOn: String = application.joinedOn): ActionResult {
         val added = people.save(orgId, form, null, emptyMap(), name, true, values, everyone, actor,
             requestedBy = application.requestedBy.ifEmpty { null }, joinedOn = joinedOn, newId = application.id)
