@@ -682,7 +682,7 @@ class PeopleRolesTest {
                     onApprove = {}, onReject = { r -> rejected = waiting.id to r }, onBack = {})
             }
         }
-        assert("Hawwa Leeshaa" in compose.classicRows()) { compose.classicRows() }
+        assert("Hawwa Leeshaa. Added by ali@bvism.mv" in compose.classicRows()) { compose.classicRows() }
         compose.tapRow("Hawwa Leeshaa")
         assertEquals(listOf("a1"), opened)
         compose.onNodeWithText("Added by ali@bvism.mv").assertExists()
