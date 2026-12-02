@@ -149,7 +149,7 @@ class GroupsTest {
         fun done() = compose.onNode(hasText("Done") and hasClickAction()).performScrollTo().performClick()
         compose.type("Group name", "executive committee")
         done()
-        compose.tapRow("Add")
+        compose.onNode(hasText("Add") and hasClickAction()).performClick()
         // The name is wrong: its part opens again, with the reason on the field.
         assertEquals("There is already a group with this name.", compose.field("Group name").forScreenReaders().error)
         compose.type("Group name", "Class committee")
@@ -160,7 +160,7 @@ class GroupsTest {
         compose.type("Someone from outside (name)", "Mariyam, teacher")
         compose.onNode(hasText("Add this person") and hasClickAction()).performScrollTo().performClick()
         done()
-        compose.tapRow("Add")
+        compose.onNode(hasText("Add") and hasClickAction()).performClick()
         assertEquals("Class committee", saved?.name)
         assertEquals("exec", saved?.parent)
         assertEquals(listOf("Ali Hassan", "Mariyam, teacher"), saved?.people?.map { it.name })
@@ -229,5 +229,33 @@ class GroupsTest {
         assertEquals(listOf("ali@bvism.mv", "me@bvism.mv"), written["plannerEmails"])
         // A chosen position still means only its holders.
         assert(!report.holds(listOf("gp_chair"), me))
+    }
+
+    @Test
+    fun leavingAGroupWithChangesNotSaved_asksFirst_andSaveIsAtTheTop() {
+        // Owner, 2026-12-02: positions and meeting choices were lost by going back before Save.
+        var saved: Group? = null
+        var left = false
+        compose.setContent {
+            NgoTheme {
+                GroupPage(existing = exec, all = listOf(exec), aboveOptions = emptyList(), topAllowed = true, limit = { null },
+                    people = emptyList(), watchers = emptyList(), busy = false, notice = null,
+                    onSave = { saved = it }, onCancel = { left = true })
+            }
+        }
+        compose.tapRow("Group profile")
+        compose.type("What it is for (optional)", "Runs the society")
+        compose.onNode(hasText("Done") and hasClickAction()).performScrollTo().performClick()
+        assert(compose.classicRows().any { it.startsWith("Changes not saved yet") }) { compose.classicRows() }
+        compose.tapRow("Cancel")
+        assert(!left)
+        assert(compose.classicRows().any { it.startsWith("The changes to Executive committee are not saved yet") }) { compose.classicRows() }
+        compose.tapRow("Stay here")
+        compose.tapRow("Cancel")
+        compose.tapRow("Save them")
+        assertEquals("Runs the society", saved?.purpose)
+        compose.tapRow("Cancel")
+        compose.tapRow("Leave without saving")
+        assert(left)
     }
 }

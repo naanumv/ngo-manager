@@ -52,6 +52,7 @@ import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.UnsavedChangesPage
 import mv.mns.ngo.ui.spoken
 
 /** "Set up by Executive committee. 5 people. Temporary, until 31 Dec 2026." for the list of groups. */
@@ -161,6 +162,9 @@ fun GroupPage(
     positionPast: List<PastPerson> = emptyList()
 ) {
     var draft by remember { mutableStateOf(existing ?: Group(Group.newId(), "", parent = if (topAllowed) null else aboveOptions.firstOrNull()?.id)) }
+    // As it was opened: leaving with anything changed asks first, so nothing is lost by going back before Save.
+    val startDraft = remember { draft }
+    var leaving by rememberSaveable { mutableStateOf(false) }
     var nameError by remember { mutableStateOf<Int?>(null) }
     var outsideName by rememberSaveable { mutableStateOf("") }
     var editingPosition by remember { mutableStateOf<GroupPosition?>(null) }
@@ -588,11 +592,20 @@ fun GroupPage(
     // The set-up as a short page of its parts, each saying what it holds, then Save.
     val count = draft.people.size + draft.byPosition(holders).size
     fun placeNames(ids: List<String>) = rolePlaces.filter { it.first in ids }.joinToString(", ") { it.second }
+    val changed = draft != startDraft
+    val leave: () -> Unit = { if (changed) leaving = true else onCancel() }
+    if (leaving) {
+        UnsavedChangesPage(draft.name.ifBlank { stringResource(R.string.groups_add) }, busy, notice, heading = { Heading(it) },
+            onSave = { leaving = false; save() }, onLeave = onCancel, onStay = { leaving = false })
+        return
+    }
+    BackHandler(enabled = !busy, onBack = leave)
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
+        if (changed) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
         if (draft.closed) add(ClassicRow.Line("closed", stringResource(R.string.group_closed_note)))
         val openLabel = stringResource(R.string.org_open)
         add(ClassicRow.Item(PART_PROFILE, stringResource(R.string.group_part_profile), listOfNotNull(draft.name.ifBlank { null },
@@ -633,8 +646,6 @@ fun GroupPage(
                 if (draft.termStartedOn.isEmpty()) stringResource(R.string.group_term_none) else stringResource(R.string.group_term_since, Dates.shown(draft.termStartedOn)),
                 openLabel) { part = PART_TERM })
         }
-        add(ClassicRow.Action("save", stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button), ClassicRow.FILLED,
-            enabled = !busy) { save() })
         if (existing != null && !existing.closed) {
             if (!confirmingClose) {
                 add(ClassicRow.Action("close", stringResource(R.string.group_close), enabled = !busy) { confirmingClose = true })
@@ -648,9 +659,15 @@ fun GroupPage(
         } else if (existing != null) {
             add(ClassicRow.Action("reopen", stringResource(R.string.group_reopen), enabled = !busy) { onSave(draft.copy(closed = false)) })
         }
-        add(ClassicRow.Action("cancel", stringResource(R.string.cancel), enabled = !busy, onClick = onCancel))
+        add(ClassicRow.Action("cancel", stringResource(R.string.cancel), enabled = !busy, onClick = leave))
     }
-    ClassicPage(top = { Heading(existing?.name ?: stringResource(R.string.groups_add)) }, rows = rows, focusId = backFrom)
+    // Save stays at the top, out of the list, so it is one step away from any part (owner, 2026-12-02).
+    ClassicPage(top = {
+        Heading(existing?.name ?: stringResource(R.string.groups_add))
+        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(if (existing == null) R.string.access_add_button else R.string.access_save_button))
+        }
+    }, rows = rows, focusId = backFrom)
 }
 
 /** The heading of a part of the group set-up. */

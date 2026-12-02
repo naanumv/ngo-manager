@@ -4394,4 +4394,10 @@
     <string name="class_find_student_help">މެންބަރުން މަތީގައިވާ ލިސްޓުގައި. މީހުންގެ ބައިގެ އެހެން ގްރޫޕެއްގައިވާ ނުވަތަ އެޕް ބޭނުންކުރާ މީހަކު ހޯދުމަށް، ނުވަތަ އާ މީހަކު ނަމުން އިތުރުކުރުމަށް ނަމެއް ލިޔުއްވާ.</string>
     <string name="class_add_found">%1$s އިތުރުކުރުން</string>
     <string name="class_outside_add_named">\"%1$s\" އާ ދަރިވަރެއްގެ ގޮތުގައި އިތުރުކުރުން</string>
+    <string name="unsaved_heading">ބަދަލުތައް ސޭވްކުރަންތަ؟</string>
+    <string name="unsaved_said">%1$s އަށް ގެނައި ބަދަލުތައް އަދި ސޭވެއް ނުކުރޭ.</string>
+    <string name="unsaved_save">ސޭވްކުރުން</string>
+    <string name="unsaved_leave">ސޭވްނުކޮށް ދިއުން</string>
+    <string name="unsaved_stay">މިތާނގައި ހުރުން</string>
+    <string name="unsaved_line">ބަދަލުތައް އަދި ސޭވެއް ނުކުރޭ. ބަހައްޓަން މަތީގައިވާ ސޭވް ފިތާލައްވާ.</string>
 </resources>

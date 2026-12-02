@@ -4395,4 +4395,10 @@
     <string name="class_find_student_help">Members are in the list above. Type a name to find someone in another group of People or who uses the app, or to add someone new by name.</string>
     <string name="class_add_found">Add %1$s</string>
     <string name="class_outside_add_named">Add \"%1$s\" as a new student</string>
+    <string name="unsaved_heading">Save the changes?</string>
+    <string name="unsaved_said">The changes to %1$s are not saved yet.</string>
+    <string name="unsaved_save">Save them</string>
+    <string name="unsaved_leave">Leave without saving</string>
+    <string name="unsaved_stay">Stay here</string>
+    <string name="unsaved_line">Changes not saved yet. Press Save at the top to keep them.</string>
 </resources>

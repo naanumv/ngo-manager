@@ -69,6 +69,11 @@ People's groups and app users (said with where they are from), or added by a new
 person as known now (a member given app access since gets their email). A new class started by someone whose one
 committee was given "Manage classes" is run by that committee to begin with. Still waiting: the calendar and
 timetable ("When it meets" is still words).
+Unsaved set-ups (owner, 2026-12-02: a committee's positions and meeting choices, and a new class, were lost): a
+group's and a class's set-up keep changes until Save; going back (the phone's back, now working everywhere, or
+Cancel) left silently and threw them away. Now Save is at the top, out of the list; "Changes not saved yet" shows
+while there are any; and leaving with changes asks "Save the changes?" (Save them / Leave without saving / Stay
+here: UnsavedChangesPage).
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

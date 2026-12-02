@@ -100,7 +100,7 @@ class ClassScreensTest {
         compose.type("Find or add another student", "Hawwa Leeshaa")
         compose.onNodeWithText("Add \"Hawwa Leeshaa\" as a new student").performScrollTo().performClick()
         compose.onNodeWithText(compose.activity.getString(mv.mns.ngo.R.string.class_part_done)).performScrollTo().performClick()
-        compose.tapRow("Save the change")
+        compose.onNode(hasText("Save the change") and hasClickAction()).performClick()
         val c = saved!!
         assertEquals(setOf("Sara Ibrahim", "Ali Ahmed"), c.teachers.map { it.name }.toSet())
         assertEquals(setOf("Aiminath Sofaa", "Hawwa Leeshaa"), c.students.map { it.name }.toSet())

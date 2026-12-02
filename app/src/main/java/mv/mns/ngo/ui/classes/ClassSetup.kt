@@ -49,6 +49,7 @@ import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.UnsavedChangesPage
 import mv.mns.ngo.ui.spoken
 
 /**
@@ -137,6 +138,17 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var part by rememberSaveable { mutableStateOf(if (existing == null) PART_ABOUT else null) }
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
     var checked by rememberSaveable { mutableStateOf(false) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val newId = remember { SchoolClass.newId() }
+    /** The class as set up on this page now; [plan] only for a new one (its start is chosen once). */
+    fun current(withPlan: Boolean): SchoolClass = (existing ?: SchoolClass(newId, "", plan = if (withPlan) startPlanOf(start, others, usual) else AssessmentPlan())).copy(
+        name = name.trim(), about = about.trim(), startsOn = startsOn, endsOn = endsOn, schedule = schedule.trim(),
+        teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, viewersSeeAll = viewersSeeAll,
+        reportsNeedApproval = approval, finished = finished, runBy = runBy.ifEmpty { null }, committeeKeeps = runBy.isNotEmpty() && committeeKeeps,
+        keepers = keepers, monitors = monitors, monitorPositions = monitorPositions, teacherAttendance = teacherAttendance,
+        teacherMarkers = if (teacherAttendance) markers else emptyList())
+    // As it was opened: leaving with anything changed asks first, so nothing is lost by going back before saving.
+    val startState = remember { current(withPlan = false) }
     // Those already chosen stay choosable even when the lists cannot be read (someone added before).
     val pool = (candidates + teachers + students).distinctBy { it.key }
     fun said(p: ClassPerson) = listOfNotNull(p.name, p.email?.takeIf { it != p.name }, from[p.key]).joinToString(", ")
@@ -280,11 +292,30 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         }
         return
     }
-    BackHandler(enabled = !busy, onBack = onCancel)
+    val changed = current(withPlan = false) != startState
+    val leave: () -> Unit = { if (changed) leaving = true else onCancel() }
+    fun save() {
+        checked = true
+        when {
+            nameProblem != null -> part = PART_ABOUT
+            teacherProblem != null -> part = PART_PEOPLE
+            // Each as known now: a member given app access since is chosen with their email, to use the class.
+            else -> onSave(current(withPlan = true).let { c -> c.copy(
+                teachers = c.teachers.map { t -> candidates.firstOrNull { it.key == t.key } ?: t },
+                students = c.students.map { s -> candidates.firstOrNull { it.key == s.key } ?: s }) })
+        }
+    }
+    if (leaving) {
+        UnsavedChangesPage(name.ifBlank { stringResource(R.string.class_add) }, busy, notice, heading = { ClassHeading(it) },
+            onSave = { leaving = false; save() }, onLeave = onCancel, onStay = { leaving = false })
+        return
+    }
+    BackHandler(enabled = !busy, onBack = leave)
     val openWord = stringResource(R.string.org_open)
     val committee = groups.firstOrNull { it.id == runBy }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (changed) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
         if (checked && (nameProblem != null || teacherProblem != null)) add(ClassicRow.Line("problem",
             stringResource(nameProblem ?: teacherProblem!!), error = true, live = true))
         add(ClassicRow.Item(PART_ABOUT, stringResource(R.string.class_part_about), listOfNotNull(name.ifBlank { null }, schedule.ifBlank { null },
@@ -303,25 +334,15 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
             stringResource(if (seeAttendance) R.string.class_see_attendance_on else R.string.class_see_attendance_off),
             if (approval) stringResource(R.string.class_reports_approval) else null,
             if (finished) stringResource(R.string.class_finished_said) else null).joinToString(". "), openWord) { part = PART_SETTINGS })
-        add(ClassicRow.Action("save", stringResource(if (existing == null) R.string.class_add_now else R.string.notice_save), ClassicRow.FILLED,
-            enabled = !busy) {
-            checked = true
-            when {
-                nameProblem != null -> part = PART_ABOUT
-                teacherProblem != null -> part = PART_PEOPLE
-                else -> onSave((existing ?: SchoolClass(SchoolClass.newId(), "", plan = startPlanOf(start, others, usual))).copy(
-                    name = name.trim(), about = about.trim(), startsOn = startsOn, endsOn = endsOn, schedule = schedule.trim(),
-                    // Each as known now: a member given app access since is chosen with their email, to use the class.
-                    teachers = teachers.map { t -> candidates.firstOrNull { it.key == t.key } ?: t },
-                    students = students.map { s -> candidates.firstOrNull { it.key == s.key } ?: s }, studentsSeeAttendance = seeAttendance, viewersSeeAll = viewersSeeAll,
-                    reportsNeedApproval = approval, finished = finished, runBy = runBy.ifEmpty { null }, committeeKeeps = runBy.isNotEmpty() && committeeKeeps,
-                    keepers = keepers, monitors = monitors, monitorPositions = monitorPositions, teacherAttendance = teacherAttendance,
-                    teacherMarkers = if (teacherAttendance) markers else emptyList()))
-            }
-        })
-        add(ClassicRow.Action("cancel", stringResource(R.string.notice_cancel), enabled = !busy, onClick = onCancel))
+        add(ClassicRow.Action("cancel", stringResource(R.string.notice_cancel), enabled = !busy, onClick = leave))
     }
-    ClassicPage(top = { ClassHeading(existing?.name ?: stringResource(R.string.class_add)) }, rows = rows, focusId = backFrom)
+    // Save stays at the top, out of the list, so it is one step away from any part (owner, 2026-12-02).
+    ClassicPage(top = {
+        ClassHeading(existing?.name ?: stringResource(R.string.class_add))
+        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(if (existing == null) R.string.class_add_now else R.string.notice_save))
+        }
+    }, rows = rows, focusId = backFrom)
 }
 
 /** "Attendance (20 points), Class tests (30 points)... Grades: A from 85, B from 70... You can change all of it later." */
