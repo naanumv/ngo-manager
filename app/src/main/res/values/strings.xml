@@ -4402,4 +4402,32 @@
     <string name="unsaved_stay">Stay here</string>
     <string name="unsaved_line">Changes not saved yet. Press Save at the top to keep them.</string>
     <string name="people_name_always">Name is always asked first, and every person needs one: it is how the app knows each person.</string>
+    <string name="perm_people_approve_title">Approve new members</string>
+    <string name="perm_people_approve_description">While new members need approval, adds new members and approves or rejects those others send. Give it with See or Change members.</string>
+    <string name="setup_approval_heading">Approving new members</string>
+    <string name="setup_approval_title">New members need approval</string>
+    <string name="setup_approval_description">Only those given \"Approve new members\" add new members. A new member anyone else adds waits for their approval, with every answer given. Changing members already in the register does not need it.</string>
+    <string name="applications_heading">New members waiting for approval</string>
+    <string name="applications_none">None waiting.</string>
+    <string name="applications_asked_by">Added by %1$s</string>
+    <string name="applications_no_answers">No other answers given.</string>
+    <string name="applications_approve_named">Approve %1$s as a member</string>
+    <string name="applications_reject_named">Reject %1$s</string>
+    <string name="applications_reason">Reason for rejecting (optional)</string>
+    <string name="applications_sent">Sent for approval. They are added once approved.</string>
+    <string name="applications_approved">Approved and added to the members.</string>
+    <string name="applications_rejected">Rejected.</string>
+    <string name="history_member_applied">%1$s sent %2$s to be approved as a new member.</string>
+    <string name="history_member_application_rejected">%1$s rejected %2$s as a new member: %3$s</string>
+    <plurals name="applications_waiting">
+        <item quantity="one">%d new member waiting for approval</item>
+        <item quantity="other">%d new members waiting for approval</item>
+    </plurals>
+    <plurals name="applications_mine_waiting">
+        <item quantity="one">%d new member you added is waiting for approval.</item>
+        <item quantity="other">%d new members you added are waiting for approval.</item>
+    </plurals>
+    <string name="history_detail_approval_on">made new members need approval</string>
+    <string name="history_detail_approval_off">stopped new members needing approval</string>
+    <string name="history_no_reason_given">no reason given</string>
 </resources>

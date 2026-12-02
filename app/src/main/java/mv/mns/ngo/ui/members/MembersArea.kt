@@ -47,6 +47,8 @@ private sealed interface Place {
     data class Field(val field: FormField?) : Place
     data object Import : Place
     data object Requests : Place
+    /** New members waiting for approval. */
+    data object Applications : Place
     /** Giving or changing a member's app access (People with access, opened from their page). */
     data class Access(val person: Person, val email: String) : Place
     data object Filter : Place
@@ -97,6 +99,14 @@ fun MembersArea(
     val canSetUp = membership.can(Permission.SetUpMembers.id)
     val canDelete = membership.can(Permission.DeletePeople.id)
     val orgId = membership.orgId
+    // New members waiting for approval (owner, 2026-12-02): those who approve see them with the changes to approve;
+    // whoever asked sees their own still waiting.
+    val canApprove = membership.can(Permission.ApproveMembers.id)
+    val applicationsSource = remember { mv.mns.ngo.data.ApplicationsSource() }
+    var applications by remember { mutableStateOf<List<mv.mns.ngo.data.Application>>(emptyList()) }
+    var myApplications by remember { mutableStateOf<List<mv.mns.ngo.data.Application>>(emptyList()) }
+    LaunchedEffect(orgId, canApprove) { if (canApprove) applicationsSource.watchWaiting(orgId).collect { a -> a.getOrNull()?.let { applications = it } } }
+    LaunchedEffect(orgId, canEdit) { if (canEdit && !canApprove) applicationsSource.watchMine(orgId, actor.email).collect { a -> a.getOrNull()?.let { myApplications = it } } }
 
     var form by remember { mutableStateOf(MemberForm.starter) }
     var state by remember { mutableStateOf<MembersList>(MembersList.Loading) }
@@ -236,11 +246,15 @@ fun MembersArea(
             MembersListScreen(
                 form = form, state = state, canEdit = canEdit, canSetUp = canSetUp, notice = notice, returnTo = returnTo,
                 onAdd = { go(Place.Edit(null)) },
-                onImport = if (canEdit && form.importOn) ({ importResult = null; go(Place.Import) }) else null,
+                // While new members need approval, only those who approve them import (the database refuses others).
+                onImport = if (canEdit && form.importOn && (!form.approval || canApprove)) ({ importResult = null; go(Place.Import) }) else null,
                 // Member data leaving the app: for people who may add and change members (owner, 2026-10-25).
                 onExport = if (canEdit) ({ exporter.notice = null; go(Place.Export) }) else null,
                 onRequests = if (canEdit && waitingCount > 0) ({ requests = null; go(Place.Requests) }) else null,
                 waitingCount = waitingCount,
+                onApplications = if (canApprove && applications.isNotEmpty()) ({ go(Place.Applications) }) else null,
+                applicationsCount = applications.size,
+                mineWaiting = myApplications.size,
                 onOpen = { returnTo = it.id; go(Place.Details(it)) },
                 onSetUp = { focusField = null; go(Place.SetUp) },
                 onReload = { state = MembersList.Loading; reload++ },
@@ -416,7 +430,11 @@ fun MembersArea(
                 notice = notice ?: if (changedElsewhere) Notice(R.string.changed_elsewhere, isError = false) else null,
                 otherNames = if (form.nameCheck) everyone.filter { it.id != shown.person?.id }.map { it.name } else emptyList(),
                 onSave = { name, current, answers, leftReason ->
-                    run(
+                    // New members need approval and this person does not approve them: sent as an application.
+                    if (shown.person == null && form.approval && !canApprove) run(R.string.applications_sent, {
+                        applicationsSource.send(orgId, name, source.storedAnswers(form, answers), joinedOn, actor)
+                    }) { place = Place.List }
+                    else run(
                         if (shown.person == null) R.string.member_added else R.string.access_saved,
                         { source.save(orgId, form, shown.person, beforeAnswers, name, current, answers, everyone, actor, leftReason,
                             joinedOn = joinedOn, leftOn = if (current) "" else leftOn) }
@@ -449,6 +467,10 @@ fun MembersArea(
                 },
                 onImportOn = { on ->
                     val after = form.copy(importOn = on)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onApproval = { on ->
+                    val after = form.copy(approval = on)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
                 },
                 onReasons = { reasons ->
@@ -509,6 +531,17 @@ fun MembersArea(
                     }
                 }
             )
+        }
+        Place.Applications -> {
+            BackHandler(enabled = !busy) { go(Place.List) }
+            ApplicationsScreen(form, applications, busy, notice,
+                onApprove = { a ->
+                    run(R.string.applications_approved, {
+                        applicationsSource.approve(orgId, a, source, form, (state as? MembersList.Loaded)?.list.orEmpty(), actor)
+                    }) {}
+                },
+                onReject = { a, reason -> run(R.string.applications_rejected, { applicationsSource.reject(orgId, a, reason, actor) }) {} },
+                onBack = { go(Place.List) })
         }
         Place.Requests -> {
             val back = { if (startAtRequests) onBack() else go(Place.List) }

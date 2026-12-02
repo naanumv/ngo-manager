@@ -109,6 +109,11 @@ fun MembersListScreen(
     /** Members' own suggestions waiting for approval; null when there are none or this person cannot decide. */
     onRequests: (() -> Unit)? = null,
     waitingCount: Int = 0,
+    /** New members waiting for approval, for those who approve them; null: none to show. */
+    onApplications: (() -> Unit)? = null,
+    applicationsCount: Int = 0,
+    /** New members this person added, still waiting for approval. */
+    mineWaiting: Int = 0,
     /** "Showing: Current members (23)", opening the filter; null before the list is known. */
     filterLine: String? = null,
     onFilter: (() -> Unit)? = null,
@@ -146,6 +151,9 @@ fun MembersListScreen(
     )
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (onApplications != null) add(ClassicRow.Action("applications",
+            pluralStringResource(R.plurals.applications_waiting, applicationsCount, applicationsCount), ClassicRow.FILLED, onClick = onApplications))
+        if (mineWaiting > 0) add(ClassicRow.Line("mine-waiting", pluralStringResource(R.plurals.applications_mine_waiting, mineWaiting, mineWaiting)))
         if (onRequests != null) add(ClassicRow.Action("requests", pluralStringResource(R.plurals.requests_waiting, waitingCount, waitingCount),
             ClassicRow.FILLED, onClick = onRequests))
         // Tools come before the list, so they are found without going through every row.

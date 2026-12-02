@@ -138,6 +138,11 @@ data class MemberForm(
     /** Import members is offered (to people who may change members) only while this is on. */
     val importOn: Boolean = false,
     /**
+     * New members need approval (owner, 2026-12-02): someone given "Approve new members" adds them, and anyone
+     * else's new member waits as an application ([Application]) until approved. The database rules enforce it.
+     */
+    val approval: Boolean = false,
+    /**
      * Whether a member with a name already in the register needs confirming (and is left out of an
      * import). Off for organisations where different members may share a name.
      */
@@ -272,6 +277,7 @@ data class MemberForm(
             if (kept != before.inUse.map { it.id }.filter { id -> kept.contains(id) }) add("@order")
             if (before.sortBy != after.sortBy) add("@sort")
             if (before.importOn != after.importOn) add(if (after.importOn) "@import:on" else "@import:off")
+            if (before.approval != after.approval) add(if (after.approval) "@approval:on" else "@approval:off")
             if (before.nameCheck != after.nameCheck) add(if (after.nameCheck) "@name:on" else "@name:off")
             if (before.leaveReasons != after.leaveReasons) add("@reasons")
             if (before.categoryField != after.categoryField) add("@category")

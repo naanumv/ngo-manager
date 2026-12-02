@@ -203,6 +203,13 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/organizations/$(org)/selfLinks/$(myEmail())).data.member == person;
       }
 
+      // Adding a new member: those who change members, unless new members need approval; then those who approve them.
+      function addsMembers() {
+        let form = /databases/$(database)/documents/organizations/$(org)/settings/memberForm;
+        let needsApproval = exists(form) && get(form).data.get('approval', false) == true;
+        return (can(org, 'people.edit') && !needsApproval) || can(org, 'people.approve');
+      }
+
       // -- Which member record belongs to which email, kept by those who change members, so a
       //    member can see their own record and suggest changes to it. --
       match /selfLinks/{email} {
@@ -211,8 +218,30 @@ service cloud.firestore {
         // Access managers too: they keep the office holders list (which member holds a position).
         allow read: if (confirmed() && email == myEmail()) || can(org, 'people.view') || can(org, 'people.edit')
           || can(org, 'access.manage');
-        allow create, update: if can(org, 'people.edit') && request.resource.data.member is string && stamped();
+        allow create, update: if (can(org, 'people.edit') || can(org, 'people.approve')) && request.resource.data.member is string && stamped();
         allow delete: if can(org, 'people.edit') || can(org, 'people.delete') || clearingTests(org);
+      }
+
+      // -- Someone to add as a member, waiting for approval (owner, 2026-12-02): sent by those who change members,
+      //    decided once by those who approve new members (approving adds the member with this id, in the same
+      //    person's next step). Never deleted, so who asked and why it was refused are kept. --
+      match /applications/{application} {
+        allow read: if can(org, 'people.edit') || can(org, 'people.approve')
+          || (confirmed() && resource.data.requestedBy == myEmail());
+        allow create: if can(org, 'people.edit')
+          && request.resource.data.name is string && request.resource.data.name.size() > 0
+          && request.resource.data.values is map
+          && request.resource.data.status == 'waiting'
+          && request.resource.data.requestedBy == myEmail()
+          && stamped();
+        allow update: if can(org, 'people.approve')
+          && resource.data.status == 'waiting'
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.name == resource.data.name
+          && request.resource.data.values == resource.data.values
+          && request.resource.data.requestedBy == resource.data.requestedBy
+          && stamped();
+        allow delete: if clearingTests(org);
       }
 
       // -- A member's own suggested changes: they create them for their own record only; nothing
@@ -243,14 +272,20 @@ service cloud.firestore {
         }
 
         allow read: if can(org, 'people.list') || can(org, 'people.view') || can(org, 'people.edit') || isSelf(org, person);
-        allow create, update: if can(org, 'people.edit') && validPerson() && stamped();
+        // A new member: by those who change members, unless new members need approval (owner, 2026-12-02); then
+        // only by those who approve them (adding directly, or approving an application).
+        allow create: if addsMembers() && validPerson() && stamped();
+        allow update: if can(org, 'people.edit') && validPerson() && stamped();
         // Members who leave are kept (archived, with a reason). Only a record added by mistake is
         // deleted, by someone given that separate permission.
         allow delete: if can(org, 'people.delete') || clearingTests(org);
 
         match /private/{part} {
           allow read: if can(org, 'people.view') || can(org, 'people.edit') || isSelf(org, person);
-          allow create, update: if can(org, 'people.edit')
+          allow create: if (can(org, 'people.edit') || can(org, 'people.approve'))
+            && request.resource.data.get('values', {}) is map
+            && stamped();
+          allow update: if can(org, 'people.edit')
             && request.resource.data.get('values', {}) is map
             && stamped();
           allow delete: if can(org, 'people.delete') || clearingTests(org);
@@ -363,8 +398,8 @@ service cloud.firestore {
       //    and a fingerprint of the answer. A claim can be created or removed, never taken over, so
       //    the database itself refuses a second member with the same answer. --
       match /unique/{key} {
-        allow read: if can(org, 'people.edit') || can(org, 'people.delete');
-        allow create: if can(org, 'people.edit')
+        allow read: if can(org, 'people.edit') || can(org, 'people.delete') || can(org, 'people.approve');
+        allow create: if (can(org, 'people.edit') || can(org, 'people.approve'))
           && request.resource.data.member is string
           && request.resource.data.field is string
           && stamped();

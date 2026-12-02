@@ -203,6 +203,37 @@ describe("members and permissions", () => {
     await assertFails(getDoc(doc(as(member), `organizations/${ORG}/people/p1`)));
   });
 
+  it("while new members need approval, others send them as applications and only approvers add them", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/settings/memberForm`), { fields: [], approval: true, updatedBy: "seed", updatedAt: new Date() });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["people.list", "people.edit"] });
+      await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["people.list", "people.approve"] });
+    });
+    const newMember = (by) => ({ name: "Hawwa", status: "active", values: {}, ...stamp(by) });
+    // Changing members is not enough to add one now; changing those already in the register still works.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/people/n1`), newMember(treasurer)));
+    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/people/p1`), { name: "Aminath Ali", ...stamp(treasurer) }));
+    // Sent for approval, as oneself, waiting; not decided by oneself.
+    const application = { name: "Hawwa", values: { island: "Hithadhoo" }, joinedOn: "2026-12-02", source: "app",
+      requestedBy: treasurer.email, status: "waiting", reason: "", ...stamp(treasurer) };
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/applications/a0`), { ...application, requestedBy: owner.email }));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/applications/a1`), application));
+    await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/applications/a1`), { status: "approved", ...stamp(treasurer) }));
+    // The approver reads it, adds the member with its id, and marks it approved (once; the answers as sent).
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/applications/a1`)));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/people/a1`), newMember(member)));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/people/a1/private/details`), { values: { island: "Hithadhoo" }, ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/applications/a1`), { status: "approved", values: {}, ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(member), `organizations/${ORG}/applications/a1`), { status: "approved", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/applications/a1`), { status: "rejected", ...stamp(member) }));
+    // Approving gives no right to change members already in the register.
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/people/p1`), { name: "X", ...stamp(member) }));
+    // Turned off: those who change members add them again.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/settings/memberForm`), { approval: false }));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/people/n2`), newMember(treasurer)));
+  });
+
   it("a member with people.view can read member records, but not change them", async () => {
     await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/people/p1`)));
     await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/people/p1`), { name: "X", ...stamp(treasurer) }));

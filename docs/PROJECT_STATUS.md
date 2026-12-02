@@ -74,6 +74,16 @@ group's and a class's set-up keep changes until Save; going back (the phone's ba
 Cancel) left silently and threw them away. Now Save is at the top, out of the list; "Changes not saved yet" shows
 while there are any; and leaving with changes asks "Save the changes?" (Save them / Leave without saving / Stay
 here: UnsavedChangesPage).
+Approving new members (owner, 2026-12-02: "adding members also needs an approver"): Set up members ->
+"New members need approval" (MemberForm.approval, settings/memberForm.approval). A new permission "Approve new
+members" (people.approve; give it to a position or a person). While on, only approvers add members (rules
+addsMembers()); anyone else's new member is sent as an application (organizations/{org}/applications/{id}: name,
+values, joinedOn, source, requestedBy, status waiting/approved/rejected, reason). Approvers see "N new members
+waiting for approval" in Members (ApplicationsScreen): every answer, approve (added through PeopleSource.save with the
+application's id: the same checks) or reject with a reason; whoever sent one sees "N new members you added are waiting".
+Import is offered only to approvers while it is on. History: member.applied, member.application_rejected. Cleared
+with the People part of Clear test entries. Next: the website membership form (applications with source "website",
+fields matched to member questions in Set up members, the key kept by the MNS bot), then phone notifications for them.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

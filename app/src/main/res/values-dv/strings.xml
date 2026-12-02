@@ -4401,4 +4401,32 @@
     <string name="unsaved_stay">މިތާނގައި ހުރުން</string>
     <string name="unsaved_line">ބަދަލުތައް އަދި ސޭވެއް ނުކުރޭ. ބަހައްޓަން މަތީގައިވާ ސޭވް ފިތާލައްވާ.</string>
     <string name="people_name_always">ނަން އަބަދުވެސް ފުރަތަމަ ސުވާލުކުރެވޭ، އަދި ކޮންމެ މީހަކަށް ނަމެއް ބޭނުންވޭ: ކޮންމެ މީހަކު އެޕަށް އެނގެނީ މިގޮތުން.</string>
+    <string name="perm_people_approve_title">އާ މެންބަރުން ބަލައިގަތުން</string>
+    <string name="perm_people_approve_description">އާ މެންބަރުން ބަލައިގަނެން ބޭނުންވާ ހިނދު، އާ މެންބަރުން އިތުރުކުރުމާއި، އެހެން މީހުން ފޮނުވާ މީހުން ބަލައިގަތުން ނުވަތަ ރަދުކުރުން. މެންބަރުން ބެލުން ނުވަތަ ބަދަލުކުރުމާއެކު ދެއްވާ.</string>
+    <string name="setup_approval_heading">އާ މެންބަރުން ބަލައިގަތުން</string>
+    <string name="setup_approval_title">އާ މެންބަރުން ބަލައިގަންނަން ޖެހޭ</string>
+    <string name="setup_approval_description">އާ މެންބަރުން އިތުރުކުރެވޭނީ \"އާ މެންބަރުން ބަލައިގަތުން\" ދީފައިވާ މީހުންނަށް ހަމައެކަނި. އެހެން މީހަކު އިތުރުކުރާ އާ މެންބަރަކު، ދިން ހުރިހާ ޖަވާބަކާއެކު، އެމީހުން ބަލައިގަންނަންދެން މަޑުކުރާނެ. ރަޖިސްޓަރީގައި މިހާރު ތިބި މެންބަރުންގެ ބަދަލުތަކަށް މިކަން ނުޖެހޭ.</string>
+    <string name="applications_heading">ބަލައިގަތުމަށް މަޑުކުރާ އާ މެންބަރުން</string>
+    <string name="applications_none">އެއްވެސް މީހަކު މަޑުނުކުރޭ.</string>
+    <string name="applications_asked_by">އިތުރުކުރީ %1$s</string>
+    <string name="applications_no_answers">އެހެން ޖަވާބެއް ނުދޭ.</string>
+    <string name="applications_approve_named">%1$s މެންބަރެއްގެ ގޮތުގައި ބަލައިގަތުން</string>
+    <string name="applications_reject_named">%1$s ރަދުކުރުން</string>
+    <string name="applications_reason">ރަދުކުރާ ސަބަބު (ބޭނުންނަމަ)</string>
+    <string name="applications_sent">ބަލައިގަތުމަށް ފޮނުވިއްޖެ. ބަލައިގަތުމުން އިތުރުކުރެވޭނެ.</string>
+    <string name="applications_approved">ބަލައިގަނެ މެންބަރުންނަށް އިތުރުކުރެވިއްޖެ.</string>
+    <string name="applications_rejected">ރަދުކުރެވިއްޖެ.</string>
+    <string name="history_member_applied">%1$s، %2$s އާ މެންބަރެއްގެ ގޮތުގައި ބަލައިގަތުމަށް ފޮނުއްވި.</string>
+    <string name="history_member_application_rejected">%1$s، %2$s އާ މެންބަރެއްގެ ގޮތުގައި ރަދުކުރެއްވި: %3$s</string>
+    <plurals name="applications_waiting">
+        <item quantity="one">ބަލައިގަތުމަށް މަޑުކުރާ އާ މެންބަރުން %d</item>
+        <item quantity="other">ބަލައިގަތުމަށް މަޑުކުރާ އާ މެންބަރުން %d</item>
+    </plurals>
+    <plurals name="applications_mine_waiting">
+        <item quantity="one">ތިބާ އިތުރުކުރި އާ މެންބަރުން %d، ބަލައިގަތުމަށް މަޑުކުރަނީ.</item>
+        <item quantity="other">ތިބާ އިތުރުކުރި އާ މެންބަރުން %d، ބަލައިގަތުމަށް މަޑުކުރަނީ.</item>
+    </plurals>
+    <string name="history_detail_approval_on">އާ މެންބަރުން ބަލައިގަންނަން ޖެހޭގޮތަށް ހެއްދެވި</string>
+    <string name="history_detail_approval_off">އާ މެންބަރުން ބަލައިގަތުން ނިއްވާލެއްވި</string>
+    <string name="history_no_reason_given">ސަބަބެއް ނުބުނޭ</string>
 </resources>

@@ -22,6 +22,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     // Members' answers to questions marked sensitive (People's questions); each role has its own (PeopleRole).
     SensitivePeople("people.sensitive", PermissionArea.Members, R.string.perm_people_sensitive_title, R.string.perm_people_sensitive_description),
     WriteLetters("letters.write", PermissionArea.Members, R.string.perm_letters_title, R.string.perm_letters_description),
+    // New members while "New members need approval" is on (MemberForm.approval): adding them, or approving others'.
+    ApproveMembers("people.approve", PermissionArea.Members, R.string.perm_people_approve_title, R.string.perm_people_approve_description),
     SetUpMembers("people.setup", PermissionArea.Members, R.string.perm_people_setup_title, R.string.perm_people_setup_description),
     ViewActivities("activities.view", PermissionArea.Activities, R.string.perm_activities_view_title, R.string.perm_activities_view_description),
     EditActivities("activities.edit", PermissionArea.Activities, R.string.perm_activities_edit_title, R.string.perm_activities_edit_description),

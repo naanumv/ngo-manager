@@ -609,4 +609,27 @@ class PeopleRolesTest {
         compose.onNodeWithText("Name is always asked first", substring = true).assertExists()
         compose.onNodeWithText("No other questions asked of Blind people yet.").assertExists()
     }
+
+    @Test
+    fun newMembersWaitingForApproval_showEveryAnswer_andAreApprovedOrRejectedWithAReason() {
+        val island = mv.mns.ngo.data.FormField("island", "Island", mv.mns.ngo.data.FieldType.Text)
+        val form = mv.mns.ngo.data.MemberForm(listOf(island))
+        val waiting = mv.mns.ngo.data.Application("a1", "Hawwa Leeshaa", mapOf("island" to "Hithadhoo"), "2026-12-02", "app",
+            "ali@bvism.mv", "waiting")
+        var approved: String? = null
+        var rejected: Pair<String, String>? = null
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.members.ApplicationsScreen(form, listOf(waiting), busy = false, notice = null,
+                    onApprove = { approved = it.id }, onReject = { a, r -> rejected = a.id to r }, onBack = {})
+            }
+        }
+        compose.onNodeWithText("Added by ali@bvism.mv").assertExists()
+        compose.onNodeWithText("Island: Hithadhoo").assertExists()
+        compose.onNodeWithText("Approve Hawwa Leeshaa as a member").performScrollTo().performClick()
+        assertEquals("a1", approved)
+        compose.type("Reason for rejecting (optional)", "Not living in Addu")
+        compose.onNodeWithText("Reject Hawwa Leeshaa").performScrollTo().performClick()
+        assertEquals("a1" to "Not living in Addu", rejected)
+    }
 }

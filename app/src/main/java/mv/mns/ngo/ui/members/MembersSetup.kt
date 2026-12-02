@@ -70,6 +70,7 @@ fun MembersSetupScreen(
     onSortBy: (String) -> Unit,
     onBack: () -> Unit,
     onImportOn: (Boolean) -> Unit = {},
+    onApproval: (Boolean) -> Unit = {},
     onNameCheck: (Boolean) -> Unit = {},
     onReasons: (List<String>) -> Unit = {},
     /** Starts categories: a new choice question with these categories, used as the category. */
@@ -207,6 +208,12 @@ fun MembersSetupScreen(
         Section {
             CheckRow(stringResource(R.string.setup_import_title), stringResource(R.string.setup_import_description),
                 form.importOn, !busy, onChange = onImportOn)
+        }
+
+        SectionTitle(stringResource(R.string.setup_approval_heading))
+        Section {
+            CheckRow(stringResource(R.string.setup_approval_title), stringResource(R.string.setup_approval_description),
+                form.approval, !busy, onChange = onApproval)
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_members))

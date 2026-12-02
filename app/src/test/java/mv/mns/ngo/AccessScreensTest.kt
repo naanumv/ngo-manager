@@ -120,7 +120,7 @@ class AccessScreensTest {
     @Test
     fun permissionsAreRealCheckboxes() {
         showEdit(treasurer)
-        compose.onNodeWithText("2 of 7 chosen").assertExists()
+        compose.onNodeWithText("2 of 8 chosen").assertExists()
         open("Members")
         open("People with access")
         check("See member details").assertIsOn()

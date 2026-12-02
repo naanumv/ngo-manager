@@ -141,6 +141,8 @@ private fun detailName(detail: String): String = when {
     detail == "@sort" -> stringResource(R.string.history_detail_sort)
     detail == "@import:on" -> stringResource(R.string.history_detail_import_on)
     detail == "@import:off" -> stringResource(R.string.history_detail_import_off)
+    detail == "@approval:on" -> stringResource(R.string.history_detail_approval_on)
+    detail == "@approval:off" -> stringResource(R.string.history_detail_approval_off)
     detail == "@name:on" -> stringResource(R.string.history_detail_name_check_on)
     detail == "@name:off" -> stringResource(R.string.history_detail_name_check_off)
     detail.startsWith("@role_added:") -> stringResource(R.string.history_detail_role_added, detail.removePrefix("@role_added:"))
@@ -194,6 +196,9 @@ fun historySentence(entry: HistoryEntry): String {
         "access.removed" -> stringResource(R.string.history_access_removed, who, about)
         "access.corrected" -> stringResource(R.string.history_access_corrected, who, about, entry.details.firstOrNull().orEmpty())
         "member.added", "member.joined", "member.entered" -> stringResource(R.string.history_member_added, who, about)
+        "member.applied" -> stringResource(R.string.history_member_applied, who, about)
+        "member.application_rejected" -> stringResource(R.string.history_member_application_rejected, who, about,
+            entry.details.firstOrNull() ?: stringResource(R.string.history_no_reason_given))
         "member.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_member_changed, who, about)
             else stringResource(R.string.history_member_changed_what, who, about, entry.details.map { detailName(it) }.joinToString(", "))

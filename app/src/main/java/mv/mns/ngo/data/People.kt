@@ -168,13 +168,13 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         requestedBy: String? = null,
         /** When they joined ("" not known) and, for a former member, when they left. */
         joinedOn: String = before?.joinedOn.orEmpty(),
-        leftOn: String = before?.leftOn.orEmpty()
+        leftOn: String = before?.leftOn.orEmpty(),
+        /** A new member's id when it is chosen beforehand (an approved application keeps its own). */
+        newId: String? = null
     ): ActionResult = attempt(orgId, actor) {
         val reason = leftReason.takeIf { !current }
-        val ref = if (before == null) people(orgId).document() else people(orgId).document(before.id)
-        val stored = form.inUse.filter { form.shows(it, answers) }
-            .associate { it.id to FieldInput.stored(it, answers[it.id]) }
-            .filterValues { it != null }.mapValues { it.value!! }
+        val ref = if (before == null) (newId?.let { people(orgId).document(it) } ?: people(orgId).document()) else people(orgId).document(before.id)
+        val stored = storedAnswers(form, answers)
         val listIds = form.listFields.map { it.id }.toSet()
         val change = when {
             // A member typed in with a joining date in an earlier year is a member from before, never new this year.
@@ -244,6 +244,12 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         if (before != null && before.name != name.trim()) RolesSource(db).followMember(orgId, before.id, name, stillMember = true, actor = actor)
         ActionResult.Done
     }
+
+    /** The answers as kept: those of questions shown (their condition met), each stored as its kind keeps it. */
+    fun storedAnswers(form: MemberForm, answers: Map<String, Any?>): Map<String, Any> =
+        form.inUse.filter { form.shows(it, answers) }
+            .associate { it.id to FieldInput.stored(it, answers[it.id]) }
+            .filterValues { it != null }.mapValues { it.value!! }
 
     /**
      * Adds checked rows ([MemberImport]) as new members, in batches. A unique answer another member
@@ -404,6 +410,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     "fields" to FormFields.toStored(after.fields),
                     "sortBy" to after.sortBy,
                     "importOn" to after.importOn,
+                    "approval" to after.approval,
                     "nameCheck" to after.nameCheck,
                     "leaveReasons" to after.leaveReasons,
                     "categoryField" to after.categoryField,
@@ -556,7 +563,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
 
     private fun readForm(doc: DocumentSnapshot): MemberForm {
         val fields = FormFields.fromStored(doc.get("fields"))
-        return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME, importOn = doc.getBoolean("importOn") == true,
+        return MemberForm(fields, doc.getString("sortBy") ?: MemberForm.SORT_BY_NAME, importOn = doc.getBoolean("importOn") == true, approval = doc.getBoolean("approval") == true,
             nameCheck = doc.getBoolean("nameCheck") != false,
             leaveReasons = (doc.get("leaveReasons") as? List<*>).orEmpty().filterIsInstance<String>(),
             categoryField = doc.getString("categoryField"),
