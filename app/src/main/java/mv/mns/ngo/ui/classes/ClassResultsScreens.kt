@@ -165,6 +165,13 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     LaunchedEffect(c.id) {
         source.watchMyRecord(orgId, c.id, actor.email).collect { a -> a.onSuccess { record = it.first; myKey = it.second; failed = false }.onFailure { failed = true } }
     }
+    // Work being answered in the app, by id.
+    var answering by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    val answeringWork = record?.work?.firstOrNull { it.id == answering && it.questions.isNotEmpty() }
+    if (answeringWork != null) {
+        AnswerWorkPage(orgId, c, answeringWork, actor, source, onBack = { answering = null })
+        return
+    }
     BackHandler(onBack = onBack)
     val mine = record
     val key = myKey.orEmpty()
@@ -204,6 +211,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                         w.dueOn.ifBlank { null }?.let { due -> stringResource(if (due < today) R.string.class_work_was_due else R.string.class_work_due, Dates.shown(due)) },
                         w.instructions.ifBlank { null }, w.link.ifBlank { null }).joinToString(". "),
                         tone = if (w.dueOn.isNotEmpty() && w.dueOn >= today) ClassicRow.WARN else ClassicRow.PLAIN))
+                    if (w.questions.isNotEmpty()) add(ClassicRow.Action("answer-${w.id}", stringResource(R.string.answers_open, w.name)) { answering = w.id })
                 }
             }
             if (mine.lessons.isNotEmpty()) {

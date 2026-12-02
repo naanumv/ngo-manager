@@ -1546,6 +1546,22 @@ service cloud.firestore {
                 || !(request.resource.data.part in classData().plan.get('approvalParts', [])));
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
+        // A student's answers to work done in the app (owner, 2026-12-02): kept by them until handed in, then fixed;
+        // read by them, their teachers and those who look after the class. One per student and work: work__email.
+        match /answers/{id} {
+          function mineId() {
+            return id.split('__').size() == 2 && id.split('__')[1] == myEmail();
+          }
+          function validAnswers() {
+            let a = request.resource.data;
+            return a.email == myEmail() && id == a.work + '__' + myEmail() && a.answers is map && a.answers.size() <= 200
+              && a.handedIn is bool && stamped();
+          }
+          allow read: if teaches() || keeps() || (classOn() && mineId());
+          allow create: if learns() && mineId() && validAnswers();
+          allow update: if learns() && mineId() && validAnswers() && resource.data.handedIn == false;
+          allow delete: if teaches() || keeps() || clearingTests(org);
+        }
         match /mine/{email} {
           allow read: if (classOn() && email == myEmail()) || teaches() || keeps() || watches();
           // Made (and taken off) by those who look after the class, with its students; then kept up by its teachers.

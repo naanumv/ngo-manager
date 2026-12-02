@@ -181,8 +181,9 @@ data class ClassSession(val id: String, val date: String, val topic: String = ""
 /**
  * Work given to a class (owner, 2026-12-02: tutorials, exercises, assignments, class tests, exams): under [part] when
  * it counts towards the result ("" when it does not, such as a tutorial or practice), given on [date]. [how]: marked
- * ([HOW_MARKED], out of [outOf]; done outside the app, the teacher records the marks) or only noted as given
- * ([HOW_NOTED]). [given]: the students see it ([instructions], [link], due on [dueOn]) and are told. [marks]: each
+ * ([HOW_MARKED], out of [outOf]; done outside the app, the teacher records the marks), answered in the app
+ * ([HOW_IN_APP]: its [questions], marked by the app or, written answers, by the teacher in [written], by student key
+ * and question), or only noted as given ([HOW_NOTED]). [given]: the students see it ([instructions], [link], due on [dueOn]) and are told. [marks]: each
  * student's mark (by key); [allowed]: students let sit it though they did not meet its rule, with the reason.
  * [released]: students see their marks; [releaseAsked]: the teacher asked for approval, when the part needs it.
  */
@@ -194,13 +195,18 @@ data class ClassTest(val id: String, val name: String, val part: String, val dat
                      val link: String = "",
                      val dueOn: String = "",
                      val given: Boolean = false,
-                     val releaseAsked: Boolean = false) {
+                     val releaseAsked: Boolean = false,
+                     val questions: List<WorkQuestion> = emptyList(),
+                     val written: Map<String, Map<String, Double>> = emptyMap()) {
     val marked: Boolean get() = how != HOW_NOTED
+    val inApp: Boolean get() = how == HOW_IN_APP
 
     companion object {
         fun newId(): String = "tst" + UUID.randomUUID().toString().replace("-", "").take(10)
         const val HOW_MARKED = "marked"
         const val HOW_NOTED = "noted"
+        const val HOW_IN_APP = "app"
+        val HOWS = listOf(HOW_MARKED, HOW_IN_APP, HOW_NOTED)
     }
 }
 

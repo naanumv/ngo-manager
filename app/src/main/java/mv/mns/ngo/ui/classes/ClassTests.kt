@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,8 +64,15 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
     val scope = rememberCoroutineScope()
     val markParts = c.plan.parts.filter { it.kind == AssessmentPart.MARKS }
     val test = if (open == NEW) null else tests?.firstOrNull { it.id == open }
+    // Students' answers to the work open, when it is answered in the app.
+    var submissions by remember(open) { mutableStateOf<List<mv.mns.ngo.data.WorkAnswers>>(emptyList()) }
+    LaunchedEffect(open, test?.inApp) {
+        val id = test?.takeIf { it.inApp }?.id
+        if (id != null) source.watchAnswers(orgId, c.id, id).collect { r -> r.getOrNull()?.let { submissions = it } }
+    }
     if (open != null && (open == NEW || test != null)) {
         TestPage(c, sessions, test, keeps, busy, notice, others = tests.orEmpty().filter { it.id != test?.id }, approves = approves,
+            submissions = submissions,
             onSave = { t ->
                 busy = true; notice = null
                 scope.launch {
@@ -145,7 +153,9 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                      /** The class's other tests, for conditions on other parts ("class tests at least 50%"). */
                      others: List<ClassTest> = emptyList(),
                      /** One who looks after the class: approves marks a part holds back for approval. */
-                     approves: Boolean = false) {
+                     approves: Boolean = false,
+                     /** Students' answers, for work answered in the app (by email). */
+                     submissions: List<mv.mns.ngo.data.WorkAnswers> = emptyList()) {
     val markParts = c.plan.parts.filter { it.kind == AssessmentPart.MARKS }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var part by rememberSaveable { mutableStateOf(existing?.part ?: markParts.firstOrNull()?.id.orEmpty()) }
@@ -156,7 +166,14 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
     // New work is given to the students as it is saved; work saved before this was only ever marks.
     var given by rememberSaveable { mutableStateOf(existing?.given ?: true) }
     var releaseAsked by rememberSaveable { mutableStateOf(existing?.releaseAsked ?: false) }
-    val marked = how == ClassTest.HOW_MARKED
+    var questions by remember { mutableStateOf(existing?.questions.orEmpty()) }
+    var written by remember { mutableStateOf(existing?.written.orEmpty()) }
+    var showQuestions by rememberSaveable { mutableStateOf(false) }
+    val marked = how != ClassTest.HOW_NOTED
+    val inApp = how == ClassTest.HOW_IN_APP
+    fun answersOf(key: String) = c.students.firstOrNull { it.key == key }?.email?.let { e -> submissions.firstOrNull { it.email == e } }
+    // Answered in the app: each mark is the app's for questions with a right answer plus the teacher's for written ones.
+    fun appMark(key: String): Double? = mv.mns.ngo.data.WorkMarking.total(questions, answersOf(key), written[key].orEmpty())
     val release = markParts.firstOrNull { it.id == part }?.release ?: AssessmentPart.RELEASE_TEACHER
     var date by rememberSaveable { mutableStateOf(existing?.date ?: Conditions.today()) }
     var outOf by rememberSaveable { mutableStateOf(existing?.outOf?.let { ClassResults.mark(it) } ?: "") }
@@ -169,9 +186,17 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
     var student by rememberSaveable { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
     val edit = keeps && !busy
-    val most = outOf.replace(',', '.').toDoubleOrNull()
+    val most = if (inApp) mv.mns.ngo.data.WorkMarking.outOf(questions).takeIf { it > 0 } else outOf.replace(',', '.').toDoubleOrNull()
     val nameProblem = if (name.isBlank()) R.string.class_test_error_name else null
-    val outOfProblem = if (marked && (most == null || most <= 0)) R.string.class_test_error_out_of else null
+    val outOfProblem = when {
+        inApp && questions.isEmpty() -> R.string.class_work_error_questions
+        marked && (most == null || most <= 0) -> R.string.class_test_error_out_of
+        else -> null
+    }
+    if (showQuestions) {
+        QuestionsListPage(questions, keeps && !busy, onChange = { questions = it }, onDone = { showQuestions = false; backFrom = "questions" })
+        return
+    }
     // A mark that is not a number, or more than the most, is said on its own field.
     fun markProblem(v: String): Int? = v.trim().takeIf { it.isNotEmpty() }?.let { t ->
         val n = t.replace(',', '.').toDoubleOrNull()
@@ -194,11 +219,16 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                     TextInput(name, { name = it }, stringResource(R.string.class_test_name), kind = InputKind.Words, enabled = edit,
                         help = stringResource(R.string.class_test_name_help), error = if (checked) nameProblem?.let { stringResource(it) } else null)
                     DropDownChoice(stringResource(R.string.class_work_how), listOf(ClassTest.HOW_MARKED to stringResource(R.string.class_work_how_marked),
+                        ClassTest.HOW_IN_APP to stringResource(R.string.class_work_how_app),
                         ClassTest.HOW_NOTED to stringResource(R.string.class_work_how_noted)), how, edit) { how = it; if (it == ClassTest.HOW_NOTED) part = "" }
                     // Only marked work counts towards a part; tutorials and practice may count towards none.
                     if (marked) DropDownChoice(stringResource(R.string.class_test_part),
                         markParts.map { it.id to it.name } + ("" to stringResource(R.string.class_work_not_counted)), part, edit) { part = it }
-                    if (marked) TextInput(outOf, { outOf = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) }, stringResource(R.string.class_test_out_of),
+                    if (inApp) OutlinedButton(onClick = { showQuestions = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.class_work_questions, questions.size, ClassResults.mark(mv.mns.ngo.data.WorkMarking.outOf(questions))))
+                    }
+                    if (inApp && checked && outOfProblem != null) StatusText(stringResource(outOfProblem), isError = true)
+                    if (marked && !inApp) TextInput(outOf, { outOf = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) }, stringResource(R.string.class_test_out_of),
                         kind = InputKind.Number, enabled = edit, error = if (checked) outOfProblem?.let { stringResource(it) } else null)
                     TextInput(instructions, { instructions = it }, stringResource(R.string.class_work_instructions), kind = InputKind.Lines, enabled = edit,
                         help = stringResource(R.string.class_work_instructions_help))
@@ -217,6 +247,49 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         return
     }
     val p = c.students.firstOrNull { it.key == student }
+    // Answered in the app: their answers, what the app marked, and a mark for each written answer.
+    if (p != null && keeps && inApp) {
+        val next = c.students.getOrNull(c.students.indexOfFirst { it.key == p.key } + 1)
+        val done = { student = null; backFrom = "m-${p.key}" }
+        BackHandler(enabled = !busy, onBack = done)
+        val a = answersOf(p.key)
+        val mine = written[p.key].orEmpty()
+        val byQuestion = mv.mns.ngo.data.WorkMarking.byQuestion(questions, a, mine)
+        Page(top = { ClassHeading(p.name) }) {
+            StatusText(when {
+                p.email == null -> stringResource(R.string.class_work_no_app)
+                a == null || !a.handedIn -> stringResource(R.string.class_work_not_handed_in)
+                else -> appMark(p.key)?.let { stringResource(R.string.class_work_total, ClassResults.mark(it), ClassResults.mark(most ?: 0.0)) }
+                    ?: stringResource(R.string.class_work_to_mark)
+            }, isError = false)
+            if (a != null) questions.forEachIndexed { i, q ->
+                Section {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.question_line_marks, i + 1, q.text, ClassResults.mark(q.marks)), style = MaterialTheme.typography.titleMedium)
+                        val given = a.answers[q.id].orEmpty().filter { it.isNotBlank() }
+                        Text(stringResource(R.string.class_work_their_answer, given.map { optionWords(it) }.joinToString(", ").ifBlank { stringResource(R.string.class_work_no_answer) }),
+                            style = MaterialTheme.typography.bodyLarge)
+                        if (q.autoMarked) Text(stringResource(R.string.class_work_app_marked, ClassResults.mark(byQuestion[q.id] ?: 0.0), ClassResults.mark(q.marks)),
+                            style = MaterialTheme.typography.bodyLarge)
+                        else androidx.compose.runtime.key(p.key, q.id) {
+                            var typed by remember { mutableStateOf(mine[q.id]?.let { ClassResults.mark(it) }.orEmpty()) }
+                            val n = typed.replace(',', '.').toDoubleOrNull()
+                            TextInput(typed, { t ->
+                                typed = t.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5)
+                                val v = typed.replace(',', '.').toDoubleOrNull()
+                                written = written + (p.key to (if (v != null && v <= q.marks) mine + (q.id to v) else mine - q.id))
+                            }, stringResource(R.string.class_test_mark_out_of, ClassResults.mark(q.marks)), kind = InputKind.Number, enabled = edit,
+                                error = if (n != null && n > q.marks) stringResource(R.string.class_test_error_mark_more) else null)
+                        }
+                    }
+                }
+            }
+            if (next != null) Button(onClick = { student = next.key }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_next_student, next.name)) }
+            OutlinedButton(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
+        }
+        return
+    }
     if (p != null && keeps) {
         val next = c.students.getOrNull(c.students.indexOfFirst { it.key == p.key } + 1)
         val problem = markProblem(marks[p.key].orEmpty())
@@ -262,13 +335,16 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
             if (marked) most?.let { stringResource(R.string.class_test_out_of_said, ClassResults.mark(it)) } else stringResource(R.string.class_work_noted),
             stringResource(if (given) R.string.class_work_given else R.string.class_work_not_given)).joinToString(". ")))
         if (keeps) add(ClassicRow.Item("details", stringResource(R.string.class_test_details), null, openWord) { details = true })
+        if (inApp) add(ClassicRow.Item("questions", stringResource(R.string.class_work_questions, questions.size, ClassResults.mark(most ?: 0.0)), null, openWord) { showQuestions = true })
         if (marked) add(ClassicRow.Heading("h-marks", stringResource(R.string.class_test_marks)))
         if (marked) add(ClassicRow.Line("count", stringResource(R.string.class_test_marked, marks.count { it.value.isNotBlank() }, c.students.size)))
         if (marked && c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
         if (marked) c.students.forEach { s ->
             val st = standingOf(s.key)
             add(ClassicRow.Item("m-${s.key}", s.name, listOfNotNull(
-                marks[s.key]?.ifBlank { null }?.let { stringResource(R.string.class_mark_out_of, it, outOf.ifBlank { "?" }) } ?: stringResource(R.string.class_not_marked),
+                if (inApp) appMark(s.key)?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(most ?: 0.0)) }
+                    ?: stringResource(if (answersOf(s.key)?.handedIn == true) R.string.class_work_to_mark else R.string.class_work_not_handed_in)
+                else marks[s.key]?.ifBlank { null }?.let { stringResource(R.string.class_mark_out_of, it, outOf.ifBlank { "?" }) } ?: stringResource(R.string.class_not_marked),
                 st?.takeIf { !it.meetsAll }?.let { x -> x.allowedBecause?.let { stringResource(R.string.class_test_let_sit, it.ifBlank { "-" }) }
                     ?: stringResource(R.string.class_test_may_not_sit) }
             ).joinToString(". "), if (keeps) openWord else null, onClick = if (keeps) ({ student = s.key }) else null))
@@ -294,9 +370,13 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
             checked = true
             when {
                 nameProblem != null || outOfProblem != null -> details = true
-                !marked || !anyMarkProblem -> {
-                    val given0 = if (marked) marks.mapNotNull { (k, v) -> v.trim().replace(',', '.').toDoubleOrNull()?.let { k to it } }.toMap()
-                        .filterKeys { k -> c.students.any { it.key == k } } else emptyMap()
+                !marked || inApp || !anyMarkProblem -> {
+                    val given0 = when {
+                        inApp -> c.students.mapNotNull { s -> appMark(s.key)?.let { s.key to it } }.toMap()
+                        marked -> marks.mapNotNull { (k, v) -> v.trim().replace(',', '.').toDoubleOrNull()?.let { k to it } }.toMap()
+                            .filterKeys { k -> c.students.any { it.key == k } }
+                        else -> emptyMap()
+                    }
                     // Released as the part says: at once when any mark is given; by approval only by one who looks after the class.
                     val releasedNow = marked && when {
                         part.isNotEmpty() && release == AssessmentPart.RELEASE_AT_ONCE -> given0.isNotEmpty()
@@ -305,7 +385,8 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                     }
                     onSave(ClassTest(existing?.id ?: ClassTest.newId(), name.trim(), if (marked) part else "", date, if (marked) most!! else 0.0,
                         given0, allowed.filterKeys { k -> c.students.any { it.key == k } }, releasedNow, existing?.releasedOn.orEmpty(),
-                        how, instructions.trim(), link.trim(), dueOn, given, releaseAsked && !releasedNow))
+                        how, instructions.trim(), link.trim(), dueOn, given, releaseAsked && !releasedNow,
+                        if (inApp) questions else emptyList(), if (inApp) written.filterKeys { k -> c.students.any { it.key == k } } else emptyMap()))
                 }
             }
         })

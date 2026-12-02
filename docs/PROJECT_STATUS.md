@@ -2733,5 +2733,10 @@ them, or once one who looks after the class approves (plan.approvalParts; the da
 of those). The teacher asks for approval (releaseAsked); the class's keepers approve. Students see "Work given to you"
 first in their own view (mine/{email}.work: what to do, due, the next due first). Saving work tells the helper
 (Push.CLASS_WORK) so students are told; due reminders come with the daily reminders.
-Next: stage 2, questions answered in the app (multiple choice, true or false, fill in the blank marked by the app;
-written answers marked by the teacher). Stage 3: Hifz (owner to explain).
+Stage 2, answered in the app (how = "app"): the teacher builds questions (multiple choice with one or several answers,
+true or false, fill in the blank with accepted answers, short and long written answers), each with its marks; the
+students' copy in mine/{email}.work has no right answers. A student answers every question on one page, keeps their
+answers and hands them in once (classes/{c}/answers/{work}__{email}; rules: theirs until handed in, then fixed; read by
+them, teachers and keepers). The app marks the questions with a right answer (all or nothing; a blank's answer whatever
+the case, spaces or full stop); the teacher marks written answers (test.written); the total becomes the mark when all
+are marked, released as the part says. Stage 3: Hifz (owner to explain).

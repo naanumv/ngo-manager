@@ -6,6 +6,9 @@ import mv.mns.ngo.data.ClassPerson
 import mv.mns.ngo.data.ClassResults
 import mv.mns.ngo.data.ClassSession
 import mv.mns.ngo.data.ClassTest
+import mv.mns.ngo.data.WorkMarking
+import mv.mns.ngo.data.WorkAnswers
+import mv.mns.ngo.data.WorkQuestion
 import mv.mns.ngo.data.ClassesSource
 import mv.mns.ngo.data.GradeBand
 import mv.mns.ngo.data.PlanInput
@@ -167,6 +170,43 @@ class ClassesTest {
         val c = SchoolClass("c1", "Arabic", plan = approvalPlan)
         assertEquals(approvalPlan, ClassesSource.read("c1", ClassesSource.write(c)).plan)
         assertEquals(listOf("final"), (ClassesSource.write(c)["plan"] as Map<*, *>)["approvalParts"])
+    }
+
+    @Test
+    fun questionsAnsweredInTheApp_areMarkedByTheApp_writtenOnesByTheTeacher_andStudentsNeverGetTheRightAnswers() {
+        // Owner, 2026-12-02 (stage 2): multiple choice, true or false, fill in the blank, written answers.
+        val one = WorkQuestion("q1", WorkQuestion.ONE, "Capital of the Maldives?", listOf("Malé", "Addu"), listOf("Malé"), 2.0)
+        val several = WorkQuestion("q2", WorkQuestion.SEVERAL, "Atolls in the south?", listOf("Addu", "Fuvahmulah", "Haa Alif"), listOf("Addu", "Fuvahmulah"), 2.0)
+        val tf = WorkQuestion("q3", WorkQuestion.TRUE_FALSE, "Addu is an atoll.", listOf(WorkQuestion.TRUE, WorkQuestion.FALSE), listOf(WorkQuestion.TRUE), 1.0)
+        val blank = WorkQuestion("q4", WorkQuestion.BLANK, "The capital is ____.", correct = listOf("Malé", "Male"), marks = 1.0)
+        val essay = WorkQuestion("q5", WorkQuestion.LONG, "Write about your island.", marks = 4.0)
+        val questions = listOf(one, several, tf, blank, essay)
+        assertEquals(2.0, one.markOf(listOf("Malé")))
+        assertEquals(0.0, one.markOf(listOf("Addu")))
+        assertEquals(2.0, several.markOf(listOf("Fuvahmulah", "Addu")))
+        assertEquals(0.0, several.markOf(listOf("Addu")))
+        assertEquals(1.0, tf.markOf(listOf(WorkQuestion.TRUE)))
+        assertEquals(1.0, blank.markOf(listOf("  male. ")))
+        assertEquals(null, essay.markOf(listOf("My island is Hithadhoo")))
+        assertEquals(null, WorkQuestion.problem(one))
+        assertEquals(R.string.question_error_correct, WorkQuestion.problem(one.copy(correct = emptyList())))
+        assertEquals(R.string.question_error_options, WorkQuestion.problem(one.copy(options = listOf("Malé"))))
+        // A student's total waits for the written answer's mark, then adds it.
+        val handedIn = WorkAnswers("w1", "a@x.mv", mapOf("q1" to listOf("Malé"), "q2" to listOf("Addu"), "q3" to listOf(WorkQuestion.TRUE),
+            "q4" to listOf("male"), "q5" to listOf("...")), handedIn = true)
+        assertEquals(null, WorkMarking.total(questions, handedIn, emptyMap()))
+        assertEquals(7.5, WorkMarking.total(questions, handedIn, mapOf("q5" to 3.5))!!, 0.001)
+        assertEquals(null, WorkMarking.total(questions, handedIn.copy(handedIn = false), mapOf("q5" to 3.5)))
+        assertEquals(10.0, WorkMarking.outOf(questions), 0.001)
+        // Kept and read back; the students' copy has no right answers.
+        val work = ClassTest("w1", "Geography quiz", "tests", "2026-12-02", 10.0, how = ClassTest.HOW_IN_APP, given = true,
+            questions = questions, written = mapOf("a" to mapOf("q5" to 3.5)))
+        assertEquals(work, ClassesSource.readTest("w1", ClassesSource.writeTest(work)))
+        val mine = ClassesSource.readMine(mapOf("work" to mapOf("w1" to ClassesSource.mineOfWork(work, "Class tests"))), "a")
+        assertEquals(questions.map { it.text }, mine.work.single().questions.map { it.text })
+        assert(mine.work.single().questions.all { it.correct.isEmpty() })
+        assertEquals(handedIn, ClassesSource.readAnswers(mapOf("work" to "w1", "email" to "a@x.mv", "answers" to handedIn.answers,
+            "handedIn" to true, "handedInOn" to "")))
     }
 
     @Test

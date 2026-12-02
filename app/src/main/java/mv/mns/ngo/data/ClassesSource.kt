@@ -22,7 +22,9 @@ data class MyClassRecord(val sessions: List<ClassSession>, val tests: List<Class
 
 /** Work as a student sees it: what it is, under which part ("" not counted), given and due when, and what to do. */
 data class MyWork(val id: String, val name: String, val part: String, val date: String, val dueOn: String,
-                  val instructions: String, val link: String, val noted: Boolean)
+                  val instructions: String, val link: String, val noted: Boolean,
+                  /** Answered in the app: its questions, without their right answers. */
+                  val questions: List<WorkQuestion> = emptyList())
 
 /** A report card as released: each part's score (by part id), the total and the grade, worked out by the teacher's app. */
 data class StudentReport(val parts: Map<String, Double?>, val total: Double, val grade: String, val attendance: Int?, val on: String)
@@ -40,6 +42,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     // The students, kept apart from the class itself, which its students read too (2026-11-17 review: a student must
     // not see classmates' emails); read by its teachers and those who look after or watch it.
     private fun roster(orgId: String, c: String) = classes(orgId).document(c).collection("roster").document("current")
+    private fun answers(orgId: String, c: String) = classes(orgId).document(c).collection("answers")
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
 
     /**
@@ -203,6 +206,21 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /** Every student's answers to [work] done in the app (teachers and those who look after the class). */
+    fun watchAnswers(orgId: String, c: String, work: String): Flow<Result<List<WorkAnswers>>> =
+        answers(orgId, c).whereEqualTo("work", work).watch { s -> s.documents.map { readAnswers(it.data.orEmpty()) } }
+
+    /** A student's own answers to [work] (none yet: empty). */
+    fun watchMyAnswers(orgId: String, c: String, work: String, email: String): Flow<Result<WorkAnswers>> =
+        answers(orgId, c).document(WorkAnswers.idOf(work, email)).watch { d -> d.data?.let(::readAnswers) ?: WorkAnswers(work, email) }
+
+    /** A student keeps their answers, or hands them in (then they no longer change). */
+    suspend fun saveAnswers(orgId: String, c: SchoolClass, a: WorkAnswers, actor: Actor): ActionResult = attempt(orgId, actor) {
+        answers(orgId, c.id).document(WorkAnswers.idOf(a.work, a.email)).set(mapOf("work" to a.work, "email" to a.email,
+            "answers" to a.answers, "handedIn" to a.handedIn, "handedInOn" to a.handedInOn) + stamp(actor)).await()
+        ActionResult.Done
+    }
+
     /** A test taken off, from each student's view too. */
     suspend fun removeTest(orgId: String, c: SchoolClass, t: ClassTest, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch().apply {
@@ -340,21 +358,26 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
         fun writeTest(t: ClassTest): Map<String, Any?> = mapOf("name" to t.name.trim(), "part" to t.part, "date" to t.date, "outOf" to t.outOf,
             "marks" to t.marks, "allowed" to t.allowed, "released" to t.released, "releasedOn" to t.releasedOn, "how" to t.how,
-            "instructions" to t.instructions.trim(), "link" to t.link.trim(), "dueOn" to t.dueOn, "given" to t.given, "releaseAsked" to t.releaseAsked)
+            "instructions" to t.instructions.trim(), "link" to t.link.trim(), "dueOn" to t.dueOn, "given" to t.given, "releaseAsked" to t.releaseAsked,
+            "questions" to t.questions.map(WorkQuestion::write), "written" to t.written)
 
         fun readTest(id: String, d: Map<String, Any?>) = ClassTest(id, d["name"] as? String ?: "", d["part"] as? String ?: "",
             d["date"] as? String ?: "", (d["outOf"] as? Number)?.toDouble() ?: 0.0,
             (d["marks"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is Number) k to v.toDouble() else null }.toMap(),
             (d["allowed"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
             d["released"] == true, d["releasedOn"] as? String ?: "",
-            (d["how"] as? String)?.takeIf { it == ClassTest.HOW_NOTED } ?: ClassTest.HOW_MARKED,
+            (d["how"] as? String)?.takeIf { it in ClassTest.HOWS } ?: ClassTest.HOW_MARKED,
             d["instructions"] as? String ?: "", d["link"] as? String ?: "", d["dueOn"] as? String ?: "",
             // Saved before work was given: tests the students only met through their marks.
-            d["given"] == true, d["releaseAsked"] == true)
+            d["given"] == true, d["releaseAsked"] == true, WorkQuestion.readAll(d["questions"]),
+            (d["written"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { key -> key to (v as? Map<*, *>).orEmpty().entries
+                .mapNotNull { (q, m) -> if (q is String && m is Number) q to m.toDouble() else null }.toMap() } }.toMap())
 
         /** What given work puts in each student's own view: what it is and when it is due (not anyone's marks). */
         fun mineOfWork(t: ClassTest, partName: String): Map<String, Any?> = mapOf("name" to t.name, "part" to partName, "date" to t.date,
-            "dueOn" to t.dueOn, "instructions" to t.instructions, "link" to t.link, "how" to t.how)
+            "dueOn" to t.dueOn, "instructions" to t.instructions, "link" to t.link, "how" to t.how,
+            // Answered in the app: the questions without their right answers.
+            "questions" to t.questions.map { WorkQuestion.write(it.forStudents()) })
 
         /** What a session puts in student [key]'s own view: their attendance (when shown) and their participation mark. */
         fun mineOfSession(c: SchoolClass, s: ClassSession, key: String): Map<String, Any> = buildMap {
@@ -367,6 +390,10 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         /** What a released test puts in student [key]'s own view: the test and their mark (none: not sat). */
         fun mineOfTest(t: ClassTest, key: String): Map<String, Any?> = mapOf("name" to t.name, "part" to t.part, "date" to t.date,
             "outOf" to t.outOf, "mark" to t.marks[key])
+
+        fun readAnswers(d: Map<String, Any?>) = WorkAnswers(d["work"] as? String ?: "", d["email"] as? String ?: "",
+            (d["answers"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { it to (v as? List<*>).orEmpty().filterIsInstance<String>() } }.toMap(),
+            d["handedIn"] == true, d["handedInOn"] as? String ?: "")
 
         /** A student's own view read back as sessions and tests about [key] alone. */
         fun readMine(d: Map<String, Any?>, key: String): MyClassRecord {
@@ -398,7 +425,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 val m = v as? Map<*, *> ?: return@mapNotNull null
                 MyWork(id as String, m["name"] as? String ?: "", m["part"] as? String ?: "", m["date"] as? String ?: "",
                     m["dueOn"] as? String ?: "", m["instructions"] as? String ?: "", m["link"] as? String ?: "",
-                    (m["how"] as? String) == ClassTest.HOW_NOTED)
+                    (m["how"] as? String) == ClassTest.HOW_NOTED, WorkQuestion.readAll(m["questions"]))
             }.sortedWith(compareBy<MyWork> { it.dueOn.isEmpty() }.thenBy { it.dueOn }.thenByDescending { it.date })
             return MyClassRecord(sessions, tests, report, lessons, work)
         }

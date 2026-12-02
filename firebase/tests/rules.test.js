@@ -1793,6 +1793,20 @@ describe("classes", () => {
     await assertFails(getDoc(doc(as(stranger), path)));
   });
 
+  it("a student keeps their own answers until handed in; others' answers are not theirs to read", async () => {
+    const mine = `${path}/answers/w1__${member.email}`;
+    const answers = (extra = {}) => ({ work: "w1", email: member.email, answers: { q1: ["Paris"] }, handedIn: false, handedInOn: "", ...stamp(member), ...extra });
+    await assertSucceeds(getDoc(doc(as(member), mine)));
+    await assertSucceeds(setDoc(doc(as(member), mine), answers()));
+    await assertSucceeds(setDoc(doc(as(member), mine), answers({ handedIn: true, handedInOn: "2026-12-02" })));
+    await assertFails(setDoc(doc(as(member), mine), answers({ answers: { q1: ["Rome"] } })));
+    // Not under someone else's name, nor for someone else.
+    await assertFails(setDoc(doc(as(member), `${path}/answers/w1__${treasurer.email}`), answers()));
+    await assertFails(getDoc(doc(as(formerMember), mine)));
+    // The teacher reads them.
+    await assertSucceeds(getDoc(doc(as(treasurer), mine)));
+  });
+
   it("marks of a part that needs approval are released only by one who looks after the class", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       await updateDoc(doc(c.firestore(), path), { plan: { parts: [], approvalParts: ["p1"] } });
