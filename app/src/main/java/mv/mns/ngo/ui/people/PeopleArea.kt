@@ -229,6 +229,7 @@ fun PeopleArea(
         }.collect { knownAnswers = it }
     }
     /** Who else gave an identifying answer, said as in "Same person?"; [except] is the person being filled in. */
+    @Composable
     fun takenFrom(except: String?): Map<String, Map<String, SameCandidate>> {
         val byId = everyone.orEmpty().associateBy { it.id }
         return PeopleAnswers.taken(form, knownAnswers, except).mapValues { (_, given) ->
