@@ -4252,7 +4252,7 @@
     <string name="people_questions_members_own">މެމްބަރުންގެ ސުވާލުތައް</string>
     <string name="people_questions_of">%1$s އާ ކުރާ ސުވާލުތައް</string>
     <string name="people_questions_groups">ތިޔަ ގްރޫޕުތަކުގެ ސުވާލުތައް</string>
-    <string name="people_questions_none_of">ނަމަށް ފިޔަވައި %1$s އާ އަދި އެއްވެސް ސުވާލެއް ނުކުރެވޭ.</string>
+    <string name="people_questions_none_of">%1$s ގެ އިތުރު ސުވާލެއް އަދި ނެތް.</string>
     <string name="people_questions_none">ތިޔަ ގްރޫޕުތަކަށް އަދި އެއްވެސް ސުވާލެއް ނެތް.</string>
     <string name="people_question_asked_of">ސުވާލުކުރެވޭނީ: %1$s.</string>
     <string name="people_question_sensitive">ހަސާސް.</string>
@@ -4400,4 +4400,5 @@
     <string name="unsaved_leave">ސޭވްނުކޮށް ދިއުން</string>
     <string name="unsaved_stay">މިތާނގައި ހުރުން</string>
     <string name="unsaved_line">ބަދަލުތައް އަދި ސޭވެއް ނުކުރޭ. ބަހައްޓަން މަތީގައިވާ ސޭވް ފިތާލައްވާ.</string>
+    <string name="people_name_always">ނަން އަބަދުވެސް ފުރަތަމަ ސުވާލުކުރެވޭ، އަދި ކޮންމެ މީހަކަށް ނަމެއް ބޭނުންވޭ: ކޮންމެ މީހަކު އެޕަށް އެނގެނީ މިގޮތުން.</string>
 </resources>

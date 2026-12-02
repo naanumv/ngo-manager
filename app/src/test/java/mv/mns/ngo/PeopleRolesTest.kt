@@ -596,4 +596,17 @@ class PeopleRolesTest {
         compose.waitForIdle()
         assertEquals("Ali Hassan" to mv.mns.ngo.data.Contact.NEW_PERSON, added?.let { it.name to it.person })
     }
+
+    @Test
+    fun aGroupsQuestions_sayTheNameIsAlwaysAsked() {
+        // Owner, 2026-12-02: with no questions yet, the name was nowhere to be seen.
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.people.QuestionsScreen(mv.mns.ngo.data.MemberForm(emptyList()), null, listOf("rblind" to "Blind people"), "rblind",
+                    busy = false, notice = null, focusField = null, onGroup = {}, onField = { _, _ -> }, onMove = { _, _ -> }, onMoveMember = { _, _ -> }, onBack = {})
+            }
+        }
+        compose.onNodeWithText("Name is always asked first", substring = true).assertExists()
+        compose.onNodeWithText("No other questions asked of Blind people yet.").assertExists()
+    }
 }

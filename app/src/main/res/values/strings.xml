@@ -4253,7 +4253,7 @@
     <string name="people_questions_members_own">Members\' own questions</string>
     <string name="people_questions_of">Asked of %1$s</string>
     <string name="people_questions_groups">Questions for your groups</string>
-    <string name="people_questions_none_of">No questions asked of %1$s yet, apart from the name.</string>
+    <string name="people_questions_none_of">No other questions asked of %1$s yet.</string>
     <string name="people_questions_none">No questions for your groups yet.</string>
     <string name="people_question_asked_of">Asked of: %1$s.</string>
     <string name="people_question_sensitive">Sensitive.</string>
@@ -4401,4 +4401,5 @@
     <string name="unsaved_leave">Leave without saving</string>
     <string name="unsaved_stay">Stay here</string>
     <string name="unsaved_line">Changes not saved yet. Press Save at the top to keep them.</string>
+    <string name="people_name_always">Name is always asked first, and every person needs one: it is how the app knows each person.</string>
 </resources>

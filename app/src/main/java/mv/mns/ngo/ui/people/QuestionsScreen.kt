@@ -81,6 +81,8 @@ internal fun QuestionsScreen(
         }
         val shown = form.inUse.filter { group == Everyone.ALL || group in it.askedOf }
         SectionTitle(if (groupName != null) stringResource(R.string.people_questions_of, groupName) else stringResource(R.string.people_questions_groups))
+        // The name is every person's first answer, in every group (owner, 2026-12-02: it was nowhere to be seen here).
+        Text(stringResource(R.string.people_name_always), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         if (shown.isEmpty()) Text(stringResource(if (groupName != null) R.string.people_questions_none_of else R.string.people_questions_none, groupName.orEmpty()),
             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         else FieldRows(form, busy, focusField, { onField(it, false) }, onMove, forMembers = false,
