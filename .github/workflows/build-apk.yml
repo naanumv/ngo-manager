@@ -9,6 +9,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**.md'
+      # The schedules only call the bot; changing them changes nothing in the app.
+      - '.github/workflows/daily-reminders.yml'
+      - '.github/workflows/website-forms.yml'
 
 # A newer publish replaces one still waiting to start; one already building finishes.
 concurrency:
