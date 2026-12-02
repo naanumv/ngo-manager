@@ -570,9 +570,17 @@ fun MembersArea(
             val newId = remember(shown) { connectionsSource.newId(orgId) }
             ConnectionPage(live, newId, busy, notice,
                 onSave = { c, key ->
-                    run(if (key.isNotEmpty()) R.string.connection_saved_key else R.string.access_saved, {
+                    // A new key, or a change in what is asked, is checked at once, so the page says how the source answered.
+                    val checks = key.isEmpty() && live?.keySet == true && !live.asksLike(c)
+                    run(when { key.isNotEmpty() -> R.string.connection_saved_key; checks -> R.string.connection_saved_checked
+                               else -> R.string.access_saved }, {
                         val saved = connectionsSource.save(orgId, c, isNew = live == null, actor)
-                        if (saved is ActionResult.Done && key.isNotEmpty()) connectionsSource.sendKey(orgId, c, key, actor) else saved
+                        when {
+                            saved !is ActionResult.Done -> saved
+                            key.isNotEmpty() -> connectionsSource.sendKey(orgId, c, key, actor)
+                            checks -> connectionsSource.checkNow(orgId, c.id)
+                            else -> saved
+                        }
                     }) { place = Place.ConnectionSetUp(c) }
                 },
                 onCheck = { c -> run(R.string.connection_checked, { connectionsSource.checkNow(orgId, c.id) }) {} },

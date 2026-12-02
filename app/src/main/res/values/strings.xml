@@ -4468,8 +4468,12 @@
     <string name="connection_problem_key">Enter the key.</string>
     <string name="connection_problem_helper">The helper server could not be reached. Check the internet and try again in a minute.</string>
     <string name="connection_problem_refused">The helper server refused: only those who manage the organisation can connect, and only those in members can check.</string>
-    <string name="connection_saved_key">Saved, and the key is kept locked. Checked once for answers.</string>
-    <string name="connection_checked">Checked. New answers, if any, are waiting for approval.</string>
+    <string name="connection_saved_key">Saved, and the key is kept locked. The website answered; new answers, if any, are waiting for approval.</string>
+    <string name="connection_checked">The website answered. New answers, if any, are waiting for approval.</string>
+    <string name="connection_saved_checked">Saved. The website answered; new answers, if any, are waiting for approval.</string>
+    <string name="connection_state_wait">Checked less than a minute ago. Try again in a minute.</string>
+    <string name="connection_start">Only answers sent from</string>
+    <string name="connection_start_help">Answers sent before this day are left out, such as those an older system already handled. Not chosen: every answer the website still has.</string>
     <string name="connection_removed">Removed.</string>
     <string name="connection_state_no_key">No key yet.</string>
     <string name="connection_state_waiting">Not checked yet.</string>

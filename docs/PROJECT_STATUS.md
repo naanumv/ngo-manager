@@ -96,8 +96,14 @@ token from the notifier key, exchanged with NGO_AUTH_API_KEY), so the rules limi
 a connection's status/cursor/fieldsSeen and locked keys. Approvers are notified (application_waiting). Members'
 set-up matches each sent field to a question, the name, or "not used" (people.setup may change only the mapping);
 answers are read as an import reads a cell; what fills no question, or fits no question, is shown, never lost.
-Owner set-up needed: Render CONNECTIONS_SECRET (Generate) and NGO_AUTH_API_KEY (an API key of the project allowed
-only the Identity Toolkit API); a schedule for checks (to be agreed: cron-job.org, GitHub, or the website calling).
+Owner set-up done 2026-12-02: Render CONNECTIONS_SECRET and NGO_AUTH_API_KEY (an API key of the project allowed
+only the Identity Toolkit API); still to agree: a schedule for checks ( cron-job.org, GitHub, or the website calling).
+Clear results (owner, 2026-12-02: after changing the form name nothing seemed to happen, the old "not found" stayed):
+every check answers how it went, and the app says it in words. A check within a minute of the last with the same
+settings is said ("checked less than a minute ago"), never shown as done; changed settings and a new key are checked
+at once, and saving a change in what is asked checks it. The cursor is kept only for what it was asked with
+(cursorFor), so another form name or start date starts over. "Only answers sent from" (startAt, optional) leaves out
+older answers, such as those an older system handled: sent as "since" the first time, and filtered by date too.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

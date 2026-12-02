@@ -217,10 +217,10 @@ service cloud.firestore {
         allow create: if can(org, 'org.manage') && request.resource.data.url is string && stamped();
         allow update: if stamped() && (
           (can(org, 'org.manage') && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['name', 'url', 'query', 'keyIn', 'keyName', 'paths', 'on', 'purpose', 'mapping', 'keySet', 'updatedBy', 'updatedAt']))
+              .hasOnly(['name', 'url', 'query', 'keyIn', 'keyName', 'paths', 'on', 'purpose', 'mapping', 'keySet', 'startAt', 'updatedBy', 'updatedAt']))
           || (can(org, 'people.setup') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mapping', 'updatedBy', 'updatedAt']))
           || (helper() && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['status', 'cursor', 'fieldsSeen', 'updatedBy', 'updatedAt'])));
+              .hasOnly(['status', 'cursor', 'cursorFor', 'fieldsSeen', 'updatedBy', 'updatedAt'])));
         allow delete: if can(org, 'org.manage') || clearingTests(org);
       }
 

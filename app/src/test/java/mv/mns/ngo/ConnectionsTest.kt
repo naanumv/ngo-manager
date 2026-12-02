@@ -13,7 +13,10 @@ import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.ui.members.ApplicationsScreen
 import mv.mns.ngo.ui.theme.NgoTheme
+import mv.mns.ngo.data.ActionResult
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +54,18 @@ class ConnectionsTest {
         assertEquals(Connection.NAME, ConnectionMatch.guess("full_name", form))
         assertEquals("island", ConnectionMatch.guess("Island", form))
         assertNull(ConnectionMatch.guess("blood_group", form))
+    }
+
+    @Test
+    fun theHelpersAnswer_saysHowTheWebsiteAnswered_andAChangeInWhatIsAskedIsChecked() {
+        assertEquals(ActionResult.Done, Connection.checked("""{"added": 2, "state": "ok", "wait": 0}"""))
+        assertEquals(ActionResult.Problem(R.string.connection_state_not_found), Connection.checked("""{"state": "not_found"}"""))
+        // A check skipped within the minute is said, not shown as done (owner, 2026-12-02).
+        assertEquals(ActionResult.Problem(R.string.connection_state_wait), Connection.checked("""{"state": "wait", "wait": 40}"""))
+        assertEquals(ActionResult.Done, Connection.checked("not json"))
+        assertTrue(website.asksLike(website.copy(name = "Renamed", mapping = emptyMap())))
+        assertFalse(website.asksLike(website.copy(query = mapOf("form" to "membership"))))
+        assertFalse(website.asksLike(website.copy(startAt = "2026-12-01")))
     }
 
     @Test

@@ -4467,8 +4467,12 @@
     <string name="connection_problem_key">ކީ ލިޔުއްވާ.</string>
     <string name="connection_problem_helper">ހެލްޕަރ ސާވަރާ ގުޅޭކަށް ނެތް. އިންޓަނެޓް ބައްލަވާފައި، އެއް މިނެޓުން އަލުން މަސައްކަތްކޮށްލައްވާ.</string>
     <string name="connection_problem_refused">ހެލްޕަރ ސާވަރު ދެކޮޅު ހެދީ: ގުޅުވޭނީ ޖަމްޢިއްޔާ ހިންގާ މީހުންނަށް، އަދި ބެލޭނީ މެންބަރުންގެ ބައިގައިވާ މީހުންނަށް.</string>
-    <string name="connection_saved_key">ސޭވްކުރެވިއްޖެ، އަދި ކީ ތަޅުލައިގެން ބެހެއްޓިއްޖެ. ޖަވާބުތަކަށް އެއްފަހަރު ބެލިއްޖެ.</string>
-    <string name="connection_checked">ބެލިއްޖެ. އާ ޖަވާބެއް އައިނަމަ، ބަލައިގަތުމަށް މަޑުކުރަނީ.</string>
+    <string name="connection_saved_key">ސޭވްކުރެވިއްޖެ، އަދި ކީ ތަޅުލައިގެން ބެހެއްޓިއްޖެ. ވެބްސައިޓުން ޖަވާބު ދިން؛ އާ ޖަވާބެއް އައިނަމަ، ބަލައިގަތުމަށް މަޑުކުރަނީ.</string>
+    <string name="connection_checked">ވެބްސައިޓުން ޖަވާބު ދިން. އާ ޖަވާބެއް އައިނަމަ، ބަލައިގަތުމަށް މަޑުކުރަނީ.</string>
+    <string name="connection_saved_checked">ސޭވްކުރެވިއްޖެ. ވެބްސައިޓުން ޖަވާބު ދިން؛ އާ ޖަވާބެއް އައިނަމަ، ބަލައިގަތުމަށް މަޑުކުރަނީ.</string>
+    <string name="connection_state_wait">މިނެޓެއް ވުމުގެ ކުރިން ބެލިއްޖެ. މިނެޓެއް ފަހުން އަލުން ބައްލަވާ.</string>
+    <string name="connection_start">ފޮނުވި ޖަވާބުތައް ގެނަސްދޭނީ މި ދުވަހުން ފެށިގެން</string>
+    <string name="connection_start_help">މި ދުވަހުގެ ކުރިން ފޮނުވި ޖަވާބުތައް ނުގެންނާނެ، މިސާލަކަށް ކުރީގެ ސިސްޓަމަކުން ކަންތައް ނިންމާފައިވާ ޖަވާބުތައް. ދުވަހެއް ނުނަގައިފިނަމަ: ވެބްސައިޓުގައި އަދިވެސް ހުރި ހުރިހާ ޖަވާބެއް.</string>
     <string name="connection_removed">ނައްތާލެވިއްޖެ.</string>
     <string name="connection_state_no_key">އަދި ކީއެއް ނެތް.</string>
     <string name="connection_state_waiting">އަދި ނުބަލާ.</string>

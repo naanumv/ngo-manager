@@ -194,8 +194,11 @@ describe("connections (a website form)", () => {
     // Members' set-up: only which question each answer fills, never where it reads from.
     await assertSucceeds(updateDoc(doc(as(treasurer), path), { mapping: { full_name: "@name" }, ...stamp(treasurer) }));
     await assertFails(updateDoc(doc(as(treasurer), path), { url: "https://elsewhere.example", ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { startAt: "2026-12-01", ...stamp(treasurer) }));
+    await assertSucceeds(updateDoc(doc(as(owner), path), { startAt: "2026-12-01", ...stamp(owner) }));
     // The helper: its status and where it read up to, nothing else.
-    await assertSucceeds(updateDoc(doc(as(helperUser), path), { status: { state: "ok", added: 2 }, cursor: "2026-09-15", ...stamp(helperUser) }));
+    await assertSucceeds(updateDoc(doc(as(helperUser), path), { status: { state: "ok", added: 2 }, cursor: "2026-09-15", cursorFor: "ab12", ...stamp(helperUser) }));
+    await assertFails(updateDoc(doc(as(helperUser), path), { startAt: "2020-01-01", ...stamp(helperUser) }));
     await assertFails(updateDoc(doc(as(helperUser), path), { url: "https://elsewhere.example", ...stamp(helperUser) }));
   });
 

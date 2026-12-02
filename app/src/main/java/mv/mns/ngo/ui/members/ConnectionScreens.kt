@@ -23,6 +23,7 @@ import mv.mns.ngo.data.Connection
 import mv.mns.ngo.data.ConnectionMatch
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
@@ -37,16 +38,7 @@ import mv.mns.ngo.ui.spoken
 /** How a connection went, in words: "Connected. Last checked 2026-12-02 10:05. 2 new." */
 @Composable
 internal fun connectionStatus(c: Connection): String = listOfNotNull(
-    stringResource(when {
-        !c.keySet -> R.string.connection_state_no_key
-        c.state == "ok" -> R.string.connection_state_ok
-        c.state == "refused" -> R.string.connection_state_refused
-        c.state == "not_found" -> R.string.connection_state_not_found
-        c.state == "unreachable" -> R.string.connection_state_unreachable
-        c.state == "shape" -> R.string.connection_state_shape
-        c.state == "" -> R.string.connection_state_waiting
-        else -> R.string.connection_state_failed
-    }),
+    stringResource(Connection.stateWords(c.state, c.keySet)),
     c.checkedAt.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.connection_checked_at, it.replace('T', ' ').removeSuffix("Z").take(16)) },
     if (c.state == "ok") androidx.compose.ui.res.pluralStringResource(R.plurals.connection_added, c.added, c.added) else null,
     if (!c.on) stringResource(R.string.connection_off) else null
@@ -68,6 +60,7 @@ internal fun ConnectionPage(existing: Connection?, newId: String, busy: Boolean,
     var keyName by rememberSaveable { mutableStateOf(existing?.keyName.orEmpty()) }
     var key by rememberSaveable { mutableStateOf("") }
     var on by rememberSaveable { mutableStateOf(existing?.on ?: true) }
+    var startAt by rememberSaveable { mutableStateOf(existing?.startAt.orEmpty()) }
     var paths by rememberSaveable { mutableStateOf((Connection.USUAL_PATHS + existing?.paths.orEmpty()).entries.joinToString("\n") { "${it.key}=${it.value}" }) }
     var showPaths by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
@@ -104,6 +97,9 @@ internal fun ConnectionPage(existing: Connection?, newId: String, busy: Boolean,
                     kind = InputKind.Password, enabled = !busy, help = stringResource(R.string.connection_key_help),
                     error = if (checked) keyProblem?.let { stringResource(it) } else null)
             }
+            DateChoice(stringResource(R.string.connection_start), startAt.ifEmpty { null }, !busy) { startAt = it.orEmpty() }
+            Text(stringResource(R.string.connection_start_help), style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             CheckRow(stringResource(R.string.connection_on), stringResource(R.string.connection_on_help), on, !busy) { on = it }
         }
         OutlinedButton(onClick = { showPaths = !showPaths }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -120,7 +116,7 @@ internal fun ConnectionPage(existing: Connection?, newId: String, busy: Boolean,
             if (nameProblem == null && urlProblem == null && keyProblem == null) {
                 val base = existing ?: Connection(newId, "", "")
                 onSave(base.copy(name = name.trim(), url = url.trim(), query = pairs(query), keyIn = keyIn, keyName = keyName.trim(),
-                    paths = pairs(paths), on = on), key.trim())
+                    paths = pairs(paths), on = on, startAt = startAt), key.trim())
                 key = ""
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

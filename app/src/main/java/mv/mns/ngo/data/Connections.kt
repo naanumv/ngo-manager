@@ -37,8 +37,14 @@ data class Connection(
     val fieldsSeen: List<String> = emptyList(),
     val state: String = "",
     val checkedAt: String = "",
-    val added: Int = 0
+    val added: Int = 0,
+    /** Answers sent before this day ("2026-12-01") are left out, such as those an older system already handled; "" for all. */
+    val startAt: String = ""
 ) {
+    /** True when [other] asks the source the same way, so saving it needs no new check. */
+    fun asksLike(other: Connection): Boolean = url == other.url && query == other.query && keyIn == other.keyIn &&
+        keyName == other.keyName && paths == other.paths && startAt == other.startAt
+
     /** The source's fields not yet matched to a question (nor said to be not used). */
     val unmatched: List<String> get() = fieldsSeen.filter { it !in mapping }
 
@@ -50,6 +56,27 @@ data class Connection(
         const val NAME = "@name"
         const val NOT_USED = "@none"
         /** Where things usually are in a form-responses reply; each can be changed for a source shaped otherwise. */
+        /** How a check went, in words; the helper's own word for it is kept in [state]. */
+        fun stateWords(state: String, keySet: Boolean = true): Int = when {
+            !keySet -> R.string.connection_state_no_key
+            state == "ok" -> R.string.connection_state_ok
+            state == "refused" -> R.string.connection_state_refused
+            state == "not_found" -> R.string.connection_state_not_found
+            state == "unreachable" -> R.string.connection_state_unreachable
+            state == "shape" -> R.string.connection_state_shape
+            state == "no_key" -> R.string.connection_state_no_key
+            state == "off" -> R.string.connection_off
+            state == "wait" -> R.string.connection_state_wait
+            state == "" -> R.string.connection_state_waiting
+            else -> R.string.connection_state_failed
+        }
+
+        /** The helper's answer ({"state": "ok", "added": 2}) as a result: Done when the source answered. */
+        fun checked(reply: String): ActionResult {
+            val state = runCatching { JSONObject(reply).optString("state", "ok") }.getOrDefault("ok")
+            return if (state == "ok") ActionResult.Done else ActionResult.Problem(stateWords(state))
+        }
+
         val USUAL_PATHS = linkedMapOf("entries" to "entries", "id" to "id", "answers" to "answers", "when" to "created_at",
             "email" to "submitter_email", "since" to "since", "cursor" to "last_created_at")
     }
@@ -109,9 +136,10 @@ class ConnectionsSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         db.batch()
             .set(connections(orgId).document(c.id), mapOf("name" to c.name.trim(), "url" to c.url.trim(), "query" to c.query,
                 "keyIn" to c.keyIn, "keyName" to c.keyName.trim(), "paths" to c.paths, "on" to c.on, "purpose" to c.purpose,
-                "mapping" to c.mapping, "keySet" to c.keySet, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()),
+                "mapping" to c.mapping, "keySet" to c.keySet, "startAt" to c.startAt, "updatedBy" to actor.uid,
+                "updatedAt" to FieldValue.serverTimestamp()),
                 com.google.firebase.firestore.SetOptions.mergeFields("name", "url", "query", "keyIn", "keyName", "paths", "on", "purpose",
-                    "mapping", "keySet", "updatedBy", "updatedAt"))
+                    "mapping", "keySet", "startAt", "updatedBy", "updatedAt"))
             .set(db.collection("organizations/$orgId/auditLog").document(),
                 historyEntry(actor, "member", if (isNew) "connection.added" else "connection.changed", c.name.trim()))
             .commit().await()
@@ -143,23 +171,29 @@ class ConnectionsSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
 
     /**
      * Sends the source's key once to the helper server over https, signed in; the helper locks it and checks the
-     * source. The key is not kept anywhere on the phone. Returns how many new members arrived, or a problem.
+     * source. The key is not kept anywhere on the phone. Done when the source answered; else how the check went.
      */
     suspend fun sendKey(orgId: String, c: Connection, key: String, actor: Actor): ActionResult {
-        val answer = askHelper("/ngo/connections/key", JSONObject().put("org", orgId).put("id", c.id).put("key", key))
-        if (answer != null) return answer
-        return save(orgId, c.copy(keySet = true), isNew = false, actor)
+        val (kept, checked) = askHelper("/ngo/connections/key", JSONObject().put("org", orgId).put("id", c.id).put("key", key))
+        if (!kept) return checked
+        // The key is kept even when the source then said no (a wrong form name, say): only the check needs fixing.
+        val saved = save(orgId, c.copy(keySet = true), isNew = false, actor)
+        return if (saved is ActionResult.Done) checked else saved
     }
 
-    /** Asks the helper to check one connection now (at most once a minute; the helper says no more often). */
+    /**
+     * Asks the helper to check one connection now: Done when the source answered (its new answers wait for approval),
+     * else how it went in words, including "checked less than a minute ago" (owner, 2026-12-02: a check the helper
+     * skipped seemed to do nothing, and the old status stayed).
+     */
     suspend fun checkNow(orgId: String, id: String): ActionResult =
-        askHelper("/ngo/connections/check", JSONObject().put("org", orgId).put("id", id)) ?: ActionResult.Done
+        askHelper("/ngo/connections/check", JSONObject().put("org", orgId).put("id", id)).second
 
-    /** Null when the helper did it; else the problem in words. */
-    private suspend fun askHelper(path: String, body: JSONObject): ActionResult? = withContext(Dispatchers.IO) {
-        val user = FirebaseAuth.getInstance().currentUser ?: return@withContext ActionResult.Problem(R.string.connection_problem_helper)
-        val token = runCatching { user.getIdToken(false).await().token }.getOrNull()
-            ?: return@withContext ActionResult.Problem(R.string.connection_problem_helper)
+    /** Whether the helper did what was asked, and how the source answered (Done, or the problem in words). */
+    private suspend fun askHelper(path: String, body: JSONObject): Pair<Boolean, ActionResult> = withContext(Dispatchers.IO) {
+        val helperProblem = false to ActionResult.Problem(R.string.connection_problem_helper)
+        val user = FirebaseAuth.getInstance().currentUser ?: return@withContext helperProblem
+        val token = runCatching { user.getIdToken(false).await().token }.getOrNull() ?: return@withContext helperProblem
         runCatching {
             val http = (URL(Push.HELPER + path).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -172,14 +206,14 @@ class ConnectionsSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             try {
                 http.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
                 when (http.responseCode) {
-                    in 200..299 -> null
-                    403 -> ActionResult.Problem(R.string.connection_problem_refused)
-                    else -> ActionResult.Problem(R.string.connection_problem_helper)
+                    in 200..299 -> true to Connection.checked(http.inputStream.bufferedReader().use { it.readText() })
+                    403 -> false to ActionResult.Problem(R.string.connection_problem_refused)
+                    else -> helperProblem
                 }
             } finally {
                 http.disconnect()
             }
-        }.getOrElse { ActionResult.Problem(R.string.connection_problem_helper) }
+        }.getOrElse { helperProblem }
     }
 
     private fun read(d: DocumentSnapshot): Connection {
@@ -189,6 +223,7 @@ class ConnectionsSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             d.getString("keyIn") ?: Connection.KEY_BEARER, d.getString("keyName").orEmpty(), strings("paths"), d.getBoolean("on") != false,
             d.getString("purpose") ?: Connection.PURPOSE_MEMBERS, strings("mapping"), d.getBoolean("keySet") == true,
             (d.get("fieldsSeen") as? List<*>).orEmpty().filterIsInstance<String>(),
-            status?.get("state") as? String ?: "", status?.get("at") as? String ?: "", (status?.get("added") as? Number)?.toInt() ?: 0)
+            status?.get("state") as? String ?: "", status?.get("at") as? String ?: "", (status?.get("added") as? Number)?.toInt() ?: 0,
+            d.getString("startAt").orEmpty())
     }
 }
