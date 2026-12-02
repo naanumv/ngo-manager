@@ -63,6 +63,12 @@ everything"): the owner and anyone with "manage the organisation" see each group
 as if they were monitors (Group.seesWork, rules seesWork), and every class (rules views(), ClassesArea). Recording,
 posting and changing stay with those the group chooses. Meeting notices still waiting for a chair stay with its
 planners and chairs.
+Class set-up (owner, 2026-12-02): anyone can teach (a teacher without the app: those who look after the class mark
+its sessions); at least one teacher, not one with the app. Students: members listed; anyone else found by a search over
+People's groups and app users (said with where they are from), or added by a new name. Saving takes each chosen
+person as known now (a member given app access since gets their email). A new class started by someone whose one
+committee was given "Manage classes" is run by that committee to begin with. Still waiting: the calendar and
+timetable ("When it meets" is still words).
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

@@ -78,4 +78,33 @@ class ClassScreensTest {
             substring = true).assertExists()
         compose.onNode(hasText("Go on to the other parts") and hasClickAction()).assertExists()
     }
+
+    @Test
+    fun choosingPeople_teachersAnyone_studentsMembersFirst_othersBySearch_andTheCommitteeChosenToBegin() {
+        // Owner, 2026-12-02: a teacher need not use the app yet; the students list was every group at once.
+        val ali = ClassPerson("m:1", "Ali Ahmed", "1")
+        val sara = ClassPerson("m:2", "Sara Ibrahim", "2", "sara@x.mv")
+        val guest = ClassPerson("p:g1", "Aiminath Sofaa", personId = "g1")
+        val edu = mv.mns.ngo.data.Group("edu", "Education committee")
+        var saved: SchoolClass? = null
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.classes.ClassSetupPage(SchoolClass("c1", "Braille", teachers = listOf(sara)),
+            listOf(ali, sara, guest), listOf(edu), emptyList(), emptyList(), busy = false, notice = null, onSave = { saved = it }, onCancel = {},
+            from = mapOf("p:g1" to "Guests"), startRunBy = "edu") } }
+        compose.tapRow("Teachers and students")
+        // Ali has no app yet and can still teach.
+        compose.tickInDropDown("Teachers", "Ali Ahmed")
+        // Members are listed; someone from another group is found by searching, said with where they are from.
+        assertTrue(compose.tickInDropDown("Students").none { it.startsWith("Aiminath") })
+        compose.type("Find or add another student", "aimi")
+        compose.onNodeWithText("Add Aiminath Sofaa, Guests").performScrollTo().performClick()
+        compose.type("Find or add another student", "Hawwa Leeshaa")
+        compose.onNodeWithText("Add \"Hawwa Leeshaa\" as a new student").performScrollTo().performClick()
+        compose.onNodeWithText(compose.activity.getString(mv.mns.ngo.R.string.class_part_done)).performScrollTo().performClick()
+        compose.tapRow("Save the change")
+        val c = saved!!
+        assertEquals(setOf("Sara Ibrahim", "Ali Ahmed"), c.teachers.map { it.name }.toSet())
+        assertEquals(setOf("Aiminath Sofaa", "Hawwa Leeshaa"), c.students.map { it.name }.toSet())
+        // An existing class keeps its own committee (none); a new one starts with the committee given.
+        assertNull(c.runBy?.ifEmpty { null })
+    }
 }

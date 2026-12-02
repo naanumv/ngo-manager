@@ -92,7 +92,11 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     if (adding && manages) {
-        ClassSetupArea(membership, null, groups.orEmpty(), classes.orEmpty(), busy, notice, onSave = { made ->
+        // A committee given "Manage classes" runs the classes its people start (owner, 2026-12-02): the one such
+        // committee of theirs is chosen to begin with.
+        val myClassCommittee = groups.orEmpty().filter { !it.closed && Permission.ManageClasses.id in it.permissionsOf(me) }
+            .singleOrNull()?.id
+        ClassSetupArea(membership, null, groups.orEmpty(), classes.orEmpty(), busy, notice, startRunBy = myClassCommittee, onSave = { made ->
             busy = true; notice = null
             scope.launch {
                 when (val r = source.save(orgId, made, null, actor)) {

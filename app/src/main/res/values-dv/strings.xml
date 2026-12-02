@@ -3870,16 +3870,14 @@
     <string name="class_starts">ފަށާ ދުވަސް</string>
     <string name="class_ends">ނިމޭ ދުވަސް</string>
     <string name="class_teachers">ޓީޗަރުން</string>
-    <string name="class_teachers_help">ޓީޗަރުން އެޕް ބޭނުންކުރަނީ ސައިން އިން ވާ އީމެއިލުން، އެހެންކަމުން ދައްކަނީ އެޕް ބޭނުންކުރާ މީހުން އެކަނި.</string>
+    <string name="class_teachers_help">ކޮންމެ މީހަކަށް ވެސް ކިޔަވައިދެވޭނެ. އެޕް ބޭނުންކުރާ ޓީޗަރަކު ސެޝަންތައް އެޕުގައި ނޭޅުން ކުރާނެ؛ ބޭނުންވާ ހިނދެއްގައި އެޕް އެކްސެސް ދެއްވާ. އެޕް ނެތްނަމަ، ކްލާހަށް ބަލަހައްޓާ މީހުން ނޭޅުން ކުރާނެ.</string>
     <string name="class_teachers_said">ޓީޗަރުން: %1$s.</string>
     <string name="class_students">ދަރިވަރުން</string>
     <string name="class_students_help">އެޕް ބޭނުންކުރާ ދަރިވަރުންނަށް އަމިއްލަ ހާޒިރީއާއި މާކްސް ފެންނާނެ. އެހެން ދަރިވަރުން ބަހައްޓާނީ ނަމުން.</string>
-    <string name="class_outside_name">ބޭރުން ދަރިވަރެއް (ނަން)</string>
-    <string name="class_outside_add">މި ދަރިވަރު އިތުރުކުރޭ</string>
     <string name="class_outside_remove">%1$s ކްލާހުން ވަކިކުރޭ</string>
     <string name="class_students_none">އަދި ދަރިވަރުން ނެތް.</string>
     <string name="class_error_name">ކްލާހަށް ނަމެއް ދެއްވާ.</string>
-    <string name="class_error_teacher">އެޕް ބޭނުންކުރާ މަދުވެގެން އެއް ޓީޗަރު ހޮއްވަވާ.</string>
+    <string name="class_error_teacher">މަދުވެގެން އެއް ޓީޗަރަކު ހޮވާ.</string>
     <string name="class_see_attendance">ދަރިވަރުންނަށް އަމިއްލަ ހާޒިރީ ފެންނާނެ</string>
     <string name="class_see_attendance_help">ކޮންމެ ޓެސްޓެއްގައި ބައިވެރިވުމަށް ބޭނުންވާ ހާޒިރީއާއެކު، ކައިރިވުމުން އިންޒާރެއް ވެސް.</string>
     <string name="class_viewers_see_all">ހުރިހާ ކްލާހެއް ބަލާ މީހުންނަށް ރިލީޒް ކުރުމުގެ ކުރިން މާކްސް ފެންނާނެ</string>
@@ -4391,4 +4389,9 @@
     <string name="history_people_exported">%1$s، %3$s ން %2$s މީހުން އެކްސްޕޯޓް ކުރެއްވި: %4$s.</string>
     <string name="group_tools_none_match">މި ގްރޫޕުގައި ފިލްޓަރާ ދިމާވާ އެއްވެސް މީހެއް ނެތް.</string>
     <string name="group_place_anyone">ގްރޫޕުގައިވާ ކޮންމެ މީހަކު</string>
+    <string name="class_from_app">އެޕް ބޭނުންކުރޭ</string>
+    <string name="class_find_student">އެހެން ދަރިވަރަކު ހޯދުން ނުވަތަ އިތުރުކުރުން</string>
+    <string name="class_find_student_help">މެންބަރުން މަތީގައިވާ ލިސްޓުގައި. މީހުންގެ ބައިގެ އެހެން ގްރޫޕެއްގައިވާ ނުވަތަ އެޕް ބޭނުންކުރާ މީހަކު ހޯދުމަށް، ނުވަތަ އާ މީހަކު ނަމުން އިތުރުކުރުމަށް ނަމެއް ލިޔުއްވާ.</string>
+    <string name="class_add_found">%1$s އިތުރުކުރުން</string>
+    <string name="class_outside_add_named">"%1$s" އާ ދަރިވަރެއްގެ ގޮތުގައި އިތުރުކުރުން</string>
 </resources>

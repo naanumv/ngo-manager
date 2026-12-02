@@ -58,7 +58,7 @@ import mv.mns.ngo.ui.spoken
  */
 @Composable
 internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, groups: List<Group>, others: List<SchoolClass>, busy: Boolean,
-                            notice: Notice?, onSave: (SchoolClass) -> Unit, onCancel: () -> Unit) {
+                            notice: Notice?, startRunBy: String? = null, onSave: (SchoolClass) -> Unit, onCancel: () -> Unit) {
     val orgId = membership.orgId
     val canList = membership.can(Permission.ListPeople.id)
     val canSeeAccess = membership.can(Permission.ViewAccess.id) || membership.can(Permission.ManageAccess.id)
@@ -87,7 +87,12 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
         mv.mns.ngo.data.AssessmentPart.ATTENDANCE -> attendance
         else -> participation
     } } }
-    ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual)
+    // Where each one who is not a member comes from, so a search tells two people of the same name apart.
+    val usesApp = stringResource(R.string.class_from_app)
+    val from = inPeople.values.associate { ClassPerson.keyForPerson(it.id) to it.roles } +
+        everyone.filter { it.active && it.email !in emailOf.values }.associate { ClassPerson.keyFor(null, it.email, it.email) to usesApp }
+    ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual,
+        from = from, startRunBy = startRunBy)
 }
 
 /** How a new class's assessment starts: the usual parts, nothing, or a copy of another class's. */
@@ -103,7 +108,11 @@ internal const val START_EMPTY = "@empty"
 internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson>, groups: List<Group>, positions: List<Position>,
                             others: List<SchoolClass>, busy: Boolean, notice: Notice?, onSave: (SchoolClass) -> Unit, onCancel: () -> Unit,
                             /** The usual parts a new class may start from, named in the app's language. */
-                            usual: AssessmentPlan = AssessmentPlan()) {
+                            usual: AssessmentPlan = AssessmentPlan(),
+                            /** For those who are not members: where they are from ("Guests", "Uses the app"). */
+                            from: Map<String, String> = emptyMap(),
+                            /** The committee a new class is run by to begin with. */
+                            startRunBy: String? = null) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var about by rememberSaveable { mutableStateOf(existing?.about.orEmpty()) }
     var startsOn by rememberSaveable { mutableStateOf(existing?.startsOn ?: Conditions.today()) }
@@ -113,7 +122,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var teachers by remember { mutableStateOf(existing?.teachers.orEmpty()) }
     var students by remember { mutableStateOf(existing?.students.orEmpty()) }
     var outsideName by rememberSaveable { mutableStateOf("") }
-    var runBy by rememberSaveable { mutableStateOf(existing?.runBy.orEmpty()) }
+    var runBy by rememberSaveable { mutableStateOf(existing?.runBy ?: startRunBy.orEmpty()) }
     var committeeKeeps by rememberSaveable { mutableStateOf(existing?.committeeKeeps ?: false) }
     var keepers by remember { mutableStateOf(existing?.keepers.orEmpty()) }
     var monitors by remember { mutableStateOf(existing?.monitors.orEmpty()) }
@@ -129,13 +138,18 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var checked by rememberSaveable { mutableStateOf(false) }
     // Those already chosen stay choosable even when the lists cannot be read (someone added before).
     val pool = (candidates + teachers + students).distinctBy { it.key }
-    fun said(p: ClassPerson) = p.email?.takeIf { it != p.name }?.let { "${p.name}, $it" } ?: p.name
+    fun said(p: ClassPerson) = listOfNotNull(p.name, p.email?.takeIf { it != p.name }, from[p.key]).joinToString(", ")
     val withApp = pool.filter { it.email != null }
+    // Members first (and whoever is chosen already); everyone else in People, and new names, through the search below
+    // (owner, 2026-12-02: the whole of every group in one list was hard to go through).
+    val listed = pool.filter { it.key.startsWith("m:") || it.key in (teachers + students).map { c -> c.key } }
     // People chosen by email (looking after, watching, marking): anyone who uses the app, known or already chosen.
     val emails = (withApp.map { it.email!! to said(it) } + (keepers + monitors + markers).filter { e -> withApp.none { it.email == e } }.map { it to it })
         .distinctBy { it.first }
     val nameProblem = if (name.isBlank()) R.string.class_error_name else null
-    val teacherProblem = if (teachers.none { it.email != null }) R.string.class_error_teacher else null
+    // Anyone can teach (owner, 2026-12-02): one who uses the app marks its sessions there; without the app, those
+    // who look after the class mark them.
+    val teacherProblem = if (teachers.isEmpty()) R.string.class_error_teacher else null
     val done: () -> Unit = { backFrom = part; part = null }
 
     if (part != null) {
@@ -166,24 +180,37 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                 }
                 PART_PEOPLE -> Section {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        MultiDropDownChoice(stringResource(R.string.class_teachers), withApp.map { it.key to said(it) }, teachers.map { it.key }.toSet(),
-                            enabled = !busy) { picked -> teachers = pool.filter { it.key in picked } }
+                        MultiDropDownChoice(stringResource(R.string.class_teachers), (listed + withApp).distinctBy { it.key }.map { it.key to said(it) },
+                            teachers.map { it.key }.toSet(), enabled = !busy) { picked -> teachers = pool.filter { it.key in picked } }
                         Text(stringResource(R.string.class_teachers_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (checked && teacherProblem != null) StatusText(stringResource(teacherProblem), isError = true)
-                        MultiDropDownChoice(stringResource(R.string.class_students), pool.filter { !it.key.startsWith("n:") }.map { it.key to said(it) },
+                        val listedStudents = listed.filter { !it.key.startsWith("n:") }
+                        MultiDropDownChoice(stringResource(R.string.class_students), listedStudents.map { it.key to said(it) },
                             students.filter { !it.key.startsWith("n:") }.map { it.key }.toSet(), enabled = !busy) { picked ->
-                            students = students.filter { it.key.startsWith("n:") } + pool.filter { it.key in picked && !it.key.startsWith("n:") }
+                            // Only those listed are changed here; one added by the search and not listed stays.
+                            students = students.filter { s -> listedStudents.none { it.key == s.key } } + listedStudents.filter { it.key in picked }
                         }
                         Text(stringResource(R.string.class_students_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        // Students from outside, by name: kept in the class's record, without the app.
-                        TextInput(outsideName, { outsideName = it }, stringResource(R.string.class_outside_name), kind = InputKind.Words, enabled = !busy)
+                        // Anyone else: found in People (any group) or among those who use the app, or added by name.
+                        TextInput(outsideName, { outsideName = it }, stringResource(R.string.class_find_student), kind = InputKind.Words, enabled = !busy,
+                            help = stringResource(R.string.class_find_student_help))
+                        val typed = outsideName.trim()
+                        val found = if (typed.length < 2) emptyList() else pool.filter { p -> p.key !in students.map { it.key } &&
+                            p.name.contains(typed, ignoreCase = true) }.take(8)
+                        found.forEach { p ->
+                            OutlinedButton(onClick = { students = students + p; outsideName = "" }, enabled = !busy,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_add_found, said(p))) }
+                        }
                         OutlinedButton(onClick = {
-                            val n = outsideName.trim()
-                            val key = ClassPerson.keyFor(null, null, n)
-                            if (n.isNotEmpty() && students.none { it.key == key }) students = students + ClassPerson(key, n)
+                            val key = ClassPerson.keyFor(null, null, typed)
+                            if (typed.isNotEmpty() && students.none { it.key == key }) students = students + ClassPerson(key, typed)
                             outsideName = ""
-                        }, enabled = !busy && outsideName.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            Text(stringResource(R.string.class_outside_add))
+                        }, enabled = !busy && typed.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.class_outside_add_named, typed))
+                        }
+                        students.filter { s -> listedStudents.none { it.key == s.key } && !s.key.startsWith("n:") }.forEach { p ->
+                            OutlinedButton(onClick = { students = students.filter { it.key != p.key } }, enabled = !busy,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_outside_remove, p.name)) }
                         }
                         students.filter { it.key.startsWith("n:") }.forEach { p ->
                             OutlinedButton(onClick = { students = students.filter { it.key != p.key } }, enabled = !busy,
@@ -283,7 +310,9 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                 teacherProblem != null -> part = PART_PEOPLE
                 else -> onSave((existing ?: SchoolClass(SchoolClass.newId(), "", plan = startPlanOf(start, others, usual))).copy(
                     name = name.trim(), about = about.trim(), startsOn = startsOn, endsOn = endsOn, schedule = schedule.trim(),
-                    teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, viewersSeeAll = viewersSeeAll,
+                    // Each as known now: a member given app access since is chosen with their email, to use the class.
+                    teachers = teachers.map { t -> candidates.firstOrNull { it.key == t.key } ?: t },
+                    students = students.map { s -> candidates.firstOrNull { it.key == s.key } ?: s }, studentsSeeAttendance = seeAttendance, viewersSeeAll = viewersSeeAll,
                     reportsNeedApproval = approval, finished = finished, runBy = runBy.ifEmpty { null }, committeeKeeps = runBy.isNotEmpty() && committeeKeeps,
                     keepers = keepers, monitors = monitors, monitorPositions = monitorPositions, teacherAttendance = teacherAttendance,
                     teacherMarkers = if (teacherAttendance) markers else emptyList()))

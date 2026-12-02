@@ -3871,16 +3871,14 @@
     <string name="class_starts">Starts on</string>
     <string name="class_ends">Ends on</string>
     <string name="class_teachers">Teachers</string>
-    <string name="class_teachers_help">Teachers use the app with the email they sign in with, so only people who use the app are offered.</string>
+    <string name="class_teachers_help">Anyone can teach. A teacher who uses the app marks the sessions there; give them app access when they need it. Without it, those who look after the class mark them.</string>
     <string name="class_teachers_said">Teachers: %1$s.</string>
     <string name="class_students">Students</string>
     <string name="class_students_help">Students who use the app see their own attendance and marks. Others are kept by name.</string>
-    <string name="class_outside_name">A student from outside (name)</string>
-    <string name="class_outside_add">Add this student</string>
     <string name="class_outside_remove">Take %1$s off the class</string>
     <string name="class_students_none">No students yet.</string>
     <string name="class_error_name">Give the class a name.</string>
-    <string name="class_error_teacher">Choose at least one teacher who uses the app.</string>
+    <string name="class_error_teacher">Choose at least one teacher.</string>
     <string name="class_see_attendance">Students see their own attendance</string>
     <string name="class_see_attendance_help">With the attendance needed to sit each test, and a warning when they are close to it.</string>
     <string name="class_viewers_see_all">Those who see every class see marks before they are released</string>
@@ -4392,4 +4390,9 @@
     <string name="history_people_exported">%1$s exported %2$s people from %3$s: %4$s.</string>
     <string name="group_tools_none_match">No one in this group matches the filter.</string>
     <string name="group_place_anyone">Anyone in the group</string>
+    <string name="class_from_app">uses the app</string>
+    <string name="class_find_student">Find or add another student</string>
+    <string name="class_find_student_help">Members are in the list above. Type a name to find someone in another group of People or who uses the app, or to add someone new by name.</string>
+    <string name="class_add_found">Add %1$s</string>
+    <string name="class_outside_add_named">Add "%1$s" as a new student</string>
 </resources>
