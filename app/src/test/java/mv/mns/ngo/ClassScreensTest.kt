@@ -107,4 +107,12 @@ class ClassScreensTest {
         // An existing class keeps its own committee (none); a new one starts with the committee given.
         assertNull(c.runBy?.ifEmpty { null })
     }
+
+    @Test
+    fun aNewClass_startsRunByTheCommitteeGiven() {
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.classes.ClassSetupPage(null, emptyList(), listOf(mv.mns.ngo.data.Group("edu", "Education committee")),
+            emptyList(), emptyList(), busy = false, notice = null, onSave = {}, onCancel = {}, startRunBy = "edu") } }
+        compose.onNode(hasText("Go on to the other parts") and hasClickAction()).performScrollTo().performClick()
+        assertTrue(compose.classicRows().toString(), compose.classicRows().any { "Run by Education committee." in it })
+    }
 }
