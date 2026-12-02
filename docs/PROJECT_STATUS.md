@@ -130,11 +130,14 @@ A person's page says "May be the same person as X (groups). Check" first; the jo
 first. "Add a member to" is not offered for the built-in Guests and Paid or paying (members are recorded as members).
 Groups by answers (owner, 2026-12-02: "blind people shown through the answers of specific questions"): settings/
 answerGroups (rules: people.setup), each AnswerGroup = name, base (members or a group) and a filter (members' own
-filter, any question). Made from a filter: show Members or a group, filter it, "Keep this filter as a group" (the same
-name again over the same base changes its rule). Shown in People's Show list as "Name (by answers), N" to whoever sees
+filter, any question). Set up directly (owner, 2026-12-02: "link the questions to the groups"): Set up groups > "Add a group by
+answers": name, taken from (everyone in any group, members, or one group), which answers bring people in (the members'
+filter page over that circle's questions: members' own and People's for members; People's asked of that group; all of
+them for everyone); open one to change any of it. Also kept from a filter: show Members or a group, filter it, "Keep
+this filter as a group" (the same name again over the same base changes its rule). Shown in People's Show list as "Name (by answers), N" to whoever sees
 its base, its people worked out each time from the answers that reader may see (members' private answers only with
 people.view or people.edit; sensitive questions never); nothing stored per person, nobody added by hand. Set up roles >
-"Groups by answers": rename or remove (records unchanged). Not yet: asking questions of, giving permissions to, or
+"Groups by answers": change or remove (records unchanged). Not yet: asking questions of, giving permissions to, or
 sending notices to a group by answers.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)

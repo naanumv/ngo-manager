@@ -325,6 +325,28 @@ class PeopleRolesTest {
     }
 
     @Test
+    fun aGroupByAnswers_isSetUpDirectly_takenFromEveryoneMembersOrAGroup() {
+        // Owner, 2026-12-02: "link the questions to the groups".
+        val draft = mutableStateOf(mv.mns.ngo.data.AnswerGroup("a1", "", Everyone.ALL, mv.mns.ngo.data.MemberFilter()))
+        var ruleAsked = false
+        var saved: mv.mns.ngo.data.AnswerGroup? = null
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.members.AnswerGroupSetupScreen(draft.value, kept = false,
+                    bases = listOf(Everyone.ALL to "Everyone, in any group", Everyone.MEMBERS to "Members", "rvol" to "Volunteers"),
+                    rule = "", count = null, busy = false, notice = null,
+                    onChange = { draft.value = it }, onRule = { ruleAsked = true }, onSave = { saved = it }, onRemove = {}, onBack = {})
+            }
+        }
+        compose.type("Name of the group", "Blind people")
+        compose.onNodeWithText("Choose which answers bring people in").performScrollTo().performClick()
+        assertEquals(true, ruleAsked)
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        assertEquals("Blind people", saved?.name)
+        assertEquals(Everyone.ALL, saved?.base)
+    }
+
+    @Test
     fun peopleSaysHowManyMayBeRecordedTwice_andOpensThem() {
         val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
         var opened = false

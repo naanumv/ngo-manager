@@ -1,5 +1,6 @@
 package mv.mns.ngo.ui.members
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.data.AnswerGroup
+import mv.mns.ngo.data.MemberFilter
+import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.ConfirmDialog
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
@@ -57,34 +61,52 @@ fun KeepAnswerGroupScreen(baseName: String, rule: String, busy: Boolean, notice:
 }
 
 /**
- * One group by answers, set up: who is in it in words (and how many now, as this person sees them), renaming it, and
+ * One group by answers, set up directly (owner, 2026-12-02: "link the questions to the groups"): its name, whom it is
+ * taken from (everyone in any group, members, or one group), and which answers bring people in; saving it, or
  * removing it (nobody's record changes: the group only shows people).
  */
 @Composable
-fun AnswerGroupSetupScreen(name: String, baseName: String, rule: String, count: Int?, busy: Boolean, notice: Notice?,
-                           onRename: (String) -> Unit, onRemove: () -> Unit, onBack: () -> Unit) {
-    var newName by rememberSaveable(name) { mutableStateOf(name) }
+fun AnswerGroupSetupScreen(
+    group: AnswerGroup,
+    kept: Boolean,
+    bases: List<Pair<String, String>>,
+    rule: String,
+    count: Int?,
+    busy: Boolean,
+    notice: Notice?,
+    onChange: (AnswerGroup) -> Unit,
+    onRule: (AnswerGroup) -> Unit,
+    onSave: (AnswerGroup) -> Unit,
+    onRemove: () -> Unit,
+    onBack: () -> Unit
+) {
     var removing by rememberSaveable { mutableStateOf(false) }
-    Page(top = { Heading(name) }) {
+    Page(top = { Heading(group.name.ifBlank { stringResource(R.string.people_by_answers_add) }) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
-        Text(stringResource(R.string.people_by_answers_rule, baseName, rule), style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = 4.dp))
-        if (count != null) Text(pluralStringResource(R.plurals.people_by_answers_now, count, count), style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = 4.dp))
-        Text(stringResource(R.string.people_by_answers_change_how), style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 4.dp))
+        Text(stringResource(R.string.people_by_answers_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         Section {
-            Column(Modifier.padding(16.dp)) {
-                TextInput(newName, { newName = it }, stringResource(R.string.people_by_answers_name), kind = InputKind.Words, enabled = !busy)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextInput(group.name, { onChange(group.copy(name = it)) }, stringResource(R.string.people_by_answers_name), kind = InputKind.Words,
+                    enabled = !busy, help = stringResource(R.string.people_by_answers_name_help))
+                // Another circle asks other questions: its answers are chosen again.
+                DropDownChoice(stringResource(R.string.people_by_answers_from), bases, group.base, !busy) { base ->
+                    if (base != group.base) onChange(group.copy(base = base, filter = MemberFilter()))
+                }
             }
         }
-        Button(onClick = { onRename(newName) }, enabled = !busy && newName.trim() != name, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        OutlinedButton(onClick = { onRule(group) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(if (group.filter.conditions.isEmpty()) stringResource(R.string.people_by_answers_choose_rule)
+                 else stringResource(R.string.people_by_answers_rule_now, rule))
+        }
+        if (count != null) Text(pluralStringResource(R.plurals.people_by_answers_now, count, count), style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 4.dp))
+        Button(onClick = { onSave(group) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.access_save_button))
         }
-        OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        if (kept) OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.people_by_answers_remove))
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -92,7 +114,7 @@ fun AnswerGroupSetupScreen(name: String, baseName: String, rule: String, count: 
         }
     }
     if (removing) ConfirmDialog(
-        title = stringResource(R.string.people_by_answers_remove_title, name),
+        title = stringResource(R.string.people_by_answers_remove_title, group.name),
         body = stringResource(R.string.people_by_answers_remove_body),
         yes = stringResource(R.string.people_by_answers_remove),
         no = stringResource(R.string.cancel),
