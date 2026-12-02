@@ -249,7 +249,7 @@ class GroupsTest {
         assert(compose.classicRows().any { it.startsWith("Changes not saved yet") }) { compose.classicRows() }
         compose.tapRow("Cancel")
         assert(!left)
-        assert(compose.classicRows().any { it.startsWith("The changes to Executive committee are not saved yet") }) { compose.classicRows() }
+        compose.onNodeWithText("The changes to Executive committee are not saved yet.").assertExists()
         compose.tapRow("Stay here")
         compose.tapRow("Cancel")
         compose.tapRow("Save them")
