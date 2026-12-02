@@ -121,6 +121,13 @@ questions can be marked "No two people share the same answer" (not for sensitive
 person may see (every group they may read); someone new added to a group with the same answer as someone in another
 group is asked "Same person?" (Yes joins them, as with the same name); otherwise the answer is refused, said with
 who has it. Members' own unique questions stay checked by the database, and stay members' own.
+Recorded twice? (owner, 2026-12-02: a guest also paid, "the system is not doing any job here"): the app finds records
+whose names are written alike (same words in any order or spacing, titles aside, a name inside a longer one with two
+words or more, one or two slips of a letter; LikelySame) among those the reader may join, never two members. People
+says "N pairs may be the same person recorded twice. Check them"; each pair opens "Same person?" (join, member always
+kept; or "No, different people", kept in settings/peopleApart, rules: people.edit or people.setup, not offered again).
+A person's page says "May be the same person as X (groups). Check" first; the join picker lists names written alike
+first. "Add a member to" is not offered for the built-in Guests and Paid or paying (members are recorded as members).
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

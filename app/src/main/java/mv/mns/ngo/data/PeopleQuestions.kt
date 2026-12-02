@@ -238,6 +238,18 @@ object PeopleAnswers {
 class PeopleJoin(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
     private fun org(orgId: String) = "organizations/$orgId"
 
+    /** Pairs said not to be one person ([LikelySame.key]), so they are not offered again. */
+    fun watchApart(orgId: String): Flow<Result<Set<String>>> =
+        db.document("${org(orgId)}/settings/peopleApart").watch { d -> (d.get("pairs") as? List<*>).orEmpty().filterIsInstance<String>().toSet() }
+
+    suspend fun sayApart(orgId: String, a: EveryoneEntry, b: EveryoneEntry, actor: Actor): ActionResult = try {
+        db.document("${org(orgId)}/settings/peopleApart").set(mapOf("pairs" to FieldValue.arrayUnion(LikelySame.key(a.id, b.id)),
+            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge()).await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
     fun watchJoined(orgId: String): Flow<Result<Map<String, String>>> =
         db.collection("${org(orgId)}/joinedPeople").watch { s -> s.documents.associate { it.id to it.getString("into").orEmpty() } }
 

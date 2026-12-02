@@ -265,6 +265,50 @@ class PeopleRolesTest {
     }
 
     @Test
+    fun recordsWithNamesWrittenAlike_areOfferedToJoin_neverTwoMembers_andNotAgainOnceSaidApart() {
+        // Owner, 2026-12-02: a guest who is also paid, recorded twice; "the system is not doing any job here".
+        val l = mv.mns.ngo.data.LikelySame
+        assert(l.alike("Ahmed Ali", "ahmed  ali"))
+        assert(l.alike("Ali Ahmed", "Ahmed Ali"))
+        assert(l.alike("Ahmed Ali", "Ahmed Ali Manik"))
+        assert(l.alike("Mr. Ahmed Ali", "Ahmed Ali"))
+        assert(l.alike("Aminath Shiyana", "Aminath Shiyaana"))
+        assert(l.alike("Abdulla Jinah", "Abdullah Jinah"))
+        assert(!l.alike("Ali", "Ali Ahmed")) // one word is too little
+        assert(!l.alike("Ahmed Ali", "Hassan Ali"))
+        assert(!l.alike("Ali", "Ala"))
+        val guestRole = PeopleRole("guests", "Guests")
+        val payRole = PeopleRole("payees", "Paid or paying")
+        val guest = EveryoneEntry("g1", null, listOf(guestRole to RolePerson("g1", "Ahmed Ali")))
+        val paid = EveryoneEntry("p1", null, listOf(payRole to RolePerson("p1", "Ahmed  Ali")))
+        val member = EveryoneEntry("m1", Person("m1", "Ahmed Ali"), emptyList())
+        val member2 = EveryoneEntry("m2", Person("m2", "Ahmed Ali"), emptyList())
+        val all = listOf(guest, paid, member, member2)
+        val pairs = l.pairs(all, emptySet()) { true }.map { (a, b) -> l.key(a.id, b.id) }
+        assert(l.key("m1", "m2") !in pairs) { pairs }
+        assertEquals(5, pairs.size)
+        val apart = setOf(l.key("g1", "p1"))
+        assert(l.key("g1", "p1") !in l.pairs(all, apart) { true }.map { (a, b) -> l.key(a.id, b.id) })
+        // Only records this person may join.
+        assertEquals(listOf(l.key("g1", "p1")), l.pairs(all, emptySet()) { it.member == null }.map { (a, b) -> l.key(a.id, b.id) })
+    }
+
+    @Test
+    fun peopleSaysHowManyMayBeRecordedTwice_andOpensThem() {
+        val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
+        var opened = false
+        compose.setContent {
+            NgoTheme {
+                EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = Everyone.ALL, onGroup = {},
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    onOpen = {}, onSetUp = {}, onReload = {}, onBack = {}, twice = 2, onTwice = { opened = true })
+            }
+        }
+        compose.tapRow("2 pairs may be the same person recorded twice. Check them")
+        assertEquals(true, opened)
+    }
+
+    @Test
     fun newMembersWaitingForApproval_areFirstInPeople_whateverGroupIsShown() {
         // Owner, 2026-12-02: they were only inside the members' tools, so applications from the website seemed lost.
         val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))

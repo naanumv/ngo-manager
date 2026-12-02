@@ -39,6 +39,7 @@ import mv.mns.ngo.data.EveryoneEntry
 import mv.mns.ngo.data.FieldInput
 import mv.mns.ngo.data.FieldType
 import mv.mns.ngo.data.FormField
+import mv.mns.ngo.data.LikelySame
 import mv.mns.ngo.data.MemberFilter
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.MemberQuestionMove
@@ -92,6 +93,10 @@ private sealed interface Place {
     data class Details(val person: String) : Place
     /** Choosing the other record of the same person, to join the two. */
     data class Join(val person: String) : Place
+    /** Records that may be one person, found by the app (names written alike), each pair to join or say apart. */
+    data object Twice : Place
+    /** One such pair: [person] and [other]; [from]: the person's page it was opened from, or null from the list. */
+    data class SamePair(val person: String, val other: String, val from: String? = null) : Place
     data class PickMember(val role: String) : Place
     /** One person's place in one role (since when, still in it), from their page. */
     data class InRole(val role: String, val person: String) : Place
@@ -217,6 +222,13 @@ fun PeopleArea(
     }
     fun seesSensitiveAny(groups: Collection<String>) = groups.any { PeopleGroups.seesSensitive(membership, it) }
 
+    // Records that may be one person (owner, 2026-12-02: "the system is not doing any job here"): names written alike,
+    // offered to whoever may join both; a pair said apart is not offered again.
+    var apart by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(reload) { joiner.watchApart(orgId).collect { a -> a.getOrNull()?.let { apart = it } } }
+    val likely = remember(everyone, apart) { mv.mns.ngo.data.LikelySame.pairs(everyone.orEmpty(), apart) { canJoin(it) } }
+    fun likelyFor(id: String) = likely.mapNotNull { (a, b) -> when (id) { a.id -> b; b.id -> a; else -> null } }
+
     // Answers that identify a person (an ID card number), as far as this person may see them (owner, 2026-12-02: the
     // same person in different groups): read from every group they may read, only while such a question exists.
     val identifying = form.inUse.filter { it.unique && !it.sensitive }.map { it.id }
@@ -331,7 +343,10 @@ fun PeopleArea(
                     problem, visible, canListMembers, shownGroup, onGroup = { chosenGroup = it; onlyMissing = false },
                     canSetUp = canSetUp, notice = notice, returnTo = returnTo,
                     onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
-                    onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers }?.let { r -> { go(Place.PickMember(r.id)) } },
+                    // A guest or someone paid is, by what these groups are, not a member (a member is recorded as a member).
+                    onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers && it.id !in mv.mns.ngo.data.BuiltInGroups.IDS }
+                        ?.let { r -> { go(Place.PickMember(r.id)) } },
+                    twice = likely.size, onTwice = { go(Place.Twice) },
                     onOpen = { go(Place.One(it.id)) },
                     onOpenMembers = onOpenMembers.takeIf { canListMembers },
                     applicationsWaiting = if (canApprove) applicationsWaiting else 0,
@@ -425,6 +440,8 @@ fun PeopleArea(
                         PeopleAnswers.missing(form, groups, startAnswers(legacy), seesSensitiveAny(groups)).size),
                     onDetails = if (editsAny(groups) && PeopleAnswers.askedOf(form, groups).isNotEmpty()) ({ go(Place.Details(entry.id)) }) else null,
                     onJoin = if (canJoin(entry) && joinable(entry).isNotEmpty()) ({ go(Place.Join(entry.id)) }) else null,
+                    likelySame = likelyFor(entry.id).map { it.id to "${it.name} (${groupWords(it)})" },
+                    onLikely = { other -> go(Place.SamePair(entry.id, other, from = entry.id)) },
                     onOpenMember = { entry.member?.let(onOpenMember) },
                     onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
                     onBack = back)
@@ -466,8 +483,11 @@ fun PeopleArea(
                 LaunchedEffect(everyone) { if (everyone != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
             } else {
                 // The same name first, then everyone else this person may join, each said with what they belong to.
-                val others = joinable(entry).sortedBy { if (SamePeople.simple(it.name) == SamePeople.simple(entry.name)) 0 else 1 }
-                val options = others.map { it.id to "${it.name} (${groupWords(it)})" }
+                // Those whose names are written alike first, said so; then everyone else this person may join.
+                val alike = likelyFor(entry.id).map { it.id }.toSet()
+                val others = joinable(entry).sortedBy { if (it.id in alike) 0 else 1 }
+                val likelyWord = stringResource(R.string.people_likely_same)
+                val options = others.map { it.id to (if (it.id in alike) "$likelyWord: " else "") + "${it.name} (${groupWords(it)})" }
                 ChoicePage(title = stringResource(R.string.people_join_which, entry.name), options = options, selected = null, noneLabel = null,
                     onPick = { id -> chosen = others.firstOrNull { it.id == id } }, onCancel = back)
                 chosen?.let { other ->
@@ -483,6 +503,31 @@ fun PeopleArea(
                         },
                         onDismiss = { chosen = null })
                 }
+            }
+        }
+
+        Place.Twice -> {
+            val back = { go(Place.Everyone, "twice") }
+            BackHandler(enabled = !busy, onBack = back)
+            TwiceScreen(likely.map { (a, b) -> Triple(a.id, b.id, stringResource(R.string.people_twice_pair, "${a.name} (${groupWords(a)})", "${b.name} (${groupWords(b)})")) },
+                notice, returnTo, onOpen = { a, b -> go(Place.SamePair(a, b), LikelySame.key(a, b)) }, onBack = back)
+        }
+
+        is Place.SamePair -> {
+            val a = everyone?.firstOrNull { it.id == shown.person }
+            val b = everyone?.firstOrNull { it.id == shown.other }
+            val back = { if (shown.from != null) go(Place.One(shown.from), "same-${shown.other}") else go(Place.Twice, LikelySame.key(shown.person, shown.other)) }
+            BackHandler(enabled = !busy, onBack = back)
+            if (a == null || b == null) {
+                LaunchedEffect(everyone) { if (everyone != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
+            } else {
+                // A member is always the one kept; otherwise the record this was opened from.
+                val (from, into) = if (a.member != null) b to a else a to b
+                val left = { if (shown.from != null) { place = Place.One(into.id); returnTo = null } else { place = Place.Twice; returnTo = null } }
+                SamePairScreen("${a.name} (${groupWords(a)})", "${b.name} (${groupWords(b)})", busy, notice,
+                    onJoin = { run(R.string.people_joined, { joiner.join(orgId, from, into, actor) }) { left() } },
+                    onApart = { run(R.string.people_said_apart, { joiner.sayApart(orgId, a, b, actor) }) { left() } },
+                    onBack = back)
             }
         }
 
@@ -715,7 +760,10 @@ internal fun EveryoneScreen(
     matches: (EveryoneEntry) -> Boolean = { true },
     /** One answer for everyone shown, and exporting them, for those who change the group; null: not offered. */
     onSetAnswer: (() -> Unit)? = null,
-    onExport: (() -> Unit)? = null
+    onExport: (() -> Unit)? = null,
+    /** How many pairs of records may be one person (names written alike), for those who may join them; 0: not said. */
+    twice: Int = 0,
+    onTwice: () -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val openLabel = stringResource(R.string.org_open)
@@ -733,6 +781,7 @@ internal fun EveryoneScreen(
         if (applicationsWaiting > 0 && onOpenMembers != null) add(ClassicRow.Action("members-${mv.mns.ngo.ui.members.START_APPLICATIONS}",
             pluralStringResource(R.plurals.applications_waiting, applicationsWaiting, applicationsWaiting), ClassicRow.FILLED) {
             onOpenMembers(mv.mns.ngo.ui.members.START_APPLICATIONS) })
+        if (twice > 0) add(ClassicRow.Action("twice", pluralStringResource(R.plurals.people_twice_count, twice, twice), onClick = onTwice))
         when {
             problem != null -> {
                 add(ClassicRow.Line("problem", stringResource(problem), error = true, live = true))
@@ -834,6 +883,9 @@ internal fun PersonScreen(
     onDetails: (() -> Unit)? = null,
     /** Joins this record with another of the same person; null: not offered. */
     onJoin: (() -> Unit)? = null,
+    /** Records whose names are written like this one's (id to "Name (groups)"), each offered to check. */
+    likelySame: kotlin.collections.List<kotlin.Pair<String, String>> = emptyList(),
+    onLikely: (String) -> Unit = {},
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit
@@ -843,6 +895,8 @@ internal fun PersonScreen(
     val uriHandler = LocalUriHandler.current
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        // Another record that may be them: said first, to check (join, or say they are different people).
+        likelySame.forEach { (id, described) -> add(ClassicRow.Action("same-$id", stringResource(R.string.people_maybe_same, described)) { onLikely(id) }) }
         // Their details first: the answers asked of their groups, what is still missing, and filling them in.
         if (details != null && details.asked.isNotEmpty()) {
             add(ClassicRow.Heading("h-details", stringResource(R.string.people_details_heading)))
@@ -892,6 +946,46 @@ internal fun PersonScreen(
         add(ClassicRow.Action("back", stringResource(R.string.roles_back), onClick = onBack))
     }
     ClassicPage(top = { Heading(entry.name) }, rows = rows, focusId = returnTo)
+}
+
+/** Records that may be one person, each pair said in one line ("Ahmed Ali (Guests) and Ahmed Ali (Paid or paying)"). */
+@Composable
+internal fun TwiceScreen(
+    pairs: kotlin.collections.List<Triple<String, String, String>>,
+    notice: Notice?,
+    returnTo: String?,
+    onOpen: (String, String) -> Unit,
+    onBack: () -> Unit
+) {
+    val openLabel = stringResource(R.string.org_open)
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        add(ClassicRow.Line("intro", stringResource(if (pairs.isEmpty()) R.string.people_twice_none else R.string.people_twice_intro), live = pairs.isEmpty()))
+        pairs.forEach { (a, b, words) -> add(ClassicRow.Item(LikelySame.key(a, b), words, clickLabel = openLabel) { onOpen(a, b) }) }
+        add(ClassicRow.Action("back", stringResource(R.string.roles_back), onClick = onBack))
+    }
+    ClassicPage(top = { Heading(stringResource(R.string.people_twice_heading)) }, rows = rows, focusId = returnTo)
+}
+
+/** Two records that may be one person: join them (everything recorded under either shows as one), or say they are not. */
+@Composable
+internal fun SamePairScreen(first: String, second: String, busy: Boolean, notice: Notice?, onJoin: () -> Unit, onApart: () -> Unit, onBack: () -> Unit) {
+    Page(top = { Heading(stringResource(R.string.people_pair_heading)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
+            notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
+        }
+        Text(stringResource(R.string.people_pair_body, first, second), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        Button(onClick = onJoin, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.people_pair_join))
+        }
+        OutlinedButton(onClick = onApart, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.people_pair_apart))
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.roles_back))
+        }
+    }
 }
 
 /** One person's place in a role: whether they are still in it and since when, changing it, or removing a mistake. */

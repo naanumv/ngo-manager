@@ -2002,6 +2002,15 @@ describe("people in the organisation's own roles", () => {
     await assertFails(getDocs(collection(as(member), `organizations/${ORG}/people`)));
   });
 
+  it("records said not to be one person are kept by those who change people; others may not", async () => {
+    const apart = `organizations/${ORG}/settings/peopleApart`;
+    await give(["people.list", "people.view"]);
+    await assertFails(setDoc(doc(as(member), apart), { pairs: ["a|b"], ...stamp(member) }));
+    await give(["people.list", "people.view", "people.edit"]);
+    await assertSucceeds(setDoc(doc(as(member), apart), { pairs: ["a|b"], ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), apart), { pairs: "a|b", ...stamp(member) }));
+  });
+
   it("seeing members does not show the people of other roles", async () => {
     await seed();
     await give(["people.list", "people.view", "people.edit"]);

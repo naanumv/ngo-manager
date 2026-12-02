@@ -4284,6 +4284,17 @@
     <string name="people_join_body">%1$s އާއި %2$s އެއް މީހަކަށް ވާނެ، %2$s ގެ ގޮތުގައި ބެހެއްޓޭނެ. ގްރޫޕުތަކާއި، ޖަވާބުތަކާއި، ފައިސާއާއި، ހަރަކާތްތަކާއި، ކްލާސްތައް ހުރިހާ އެއްޗެއް އެއް ޞަފްޙާއެއްގައި ފެންނާނެ. މިކަން އަނބުރާ ބަދަލެއް ނުކުރެވޭނެ.</string>
     <string name="people_join_yes">އެއްކުރުން</string>
     <string name="people_joined">އެއްކުރެވިއްޖެ. މިހާރު އެއީ އެއް މީހެއް.</string>
+    <string name="people_likely_same">ނަން ލިޔެފައިވަނީ އެއްގޮތަކަށް</string>
+    <string name="people_twice_pair">%1$s އާއި %2$s</string>
+    <string name="people_maybe_same">%1$s އަކީ ހަމަ މި މީހާ ކަމަށް ވެދާނެ. ބައްލަވާ</string>
+    <string name="people_twice_heading">ދެފަހަރު ލިޔެވިފައިތޯ؟</string>
+    <string name="people_twice_intro">މި ރެކޯޑުތަކުގެ ނަންތައް ލިޔެފައިވަނީ އެއްގޮތަކަށް. ކޮންމެ އެއްޗެއް ހުޅުއްވައިގެން އެކަކު ކަމުގައި ގުޅުއްވާ، ނުވަތަ ތަފާތު މީހުން ކަމަށް ބުނެދެއްވާ.</string>
+    <string name="people_twice_none">ބަލަންޖެހޭ އެއްޗެއް ނެތް.</string>
+    <string name="people_pair_heading">ހަމަ އެއް މީހާތޯ؟</string>
+    <string name="people_pair_body">%1$s އާއި %2$s ގެ ނަންތައް ލިޔެފައިވަނީ އެއްގޮތަކަށް. އެއީ އެއް މީހާ ނަމަ، ގުޅުއްވާ: ގްރޫޕުތަކާއި ޖަވާބުތަކާއި ފައިސާއާއި ހަރަކާތްތަކާއި ކްލާސްތައް އެއް ޞަފްޙާއެއްގައި ފެންނާނެ، އަދި މެންބަރެއް ނަމަ އަބަދުވެސް ބަހައްޓާނީ މެންބަރު. ގުޅުމަކީ އަނބުރާ ނުބަދަލުކުރެވޭނެ ކަމެއް.</string>
+    <string name="people_pair_join">އާން، އެއް މީހާ: ގުޅުއްވާ</string>
+    <string name="people_pair_apart">ނޫން، ތަފާތު މީހުން</string>
+    <string name="people_said_apart">ނޯޓްކުރެވިއްޖެ. އަނެއްކާ ނުދައްކާނެ.</string>
     <string name="history_person_joined">%1$s، %2$s، %3$s އާ އެއްކުރި (އެއް މީހެއް).</string>
     <string name="member_people_answers_note">އިތުރު މަޢުލޫމާތު ފުރެވެނީ މީހުންގެ ބައިގައިވާ އެމީހެއްގެ ޞަފްޙާގައި.</string>
     <string name="activity_keep_guest">%1$s މީހުންގެ ބައިގައި ބަހައްޓާނީ</string>
@@ -4521,5 +4532,9 @@
     <plurals name="connection_added">
         <item quantity="one">އާ %d.</item>
         <item quantity="other">އާ %d.</item>
+    </plurals>
+    <plurals name="people_twice_count">
+        <item quantity="one">%d ޖޯޑު ރެކޯޑަކީ ހަމަ އެއް މީހާ ދެފަހަރު ލިޔެވިފައި ކަމަށް ވެދާނެ. ބައްލަވާ</item>
+        <item quantity="other">%d ޖޯޑު ރެކޯޑަކީ ހަމަ އެއް މީހާ ދެފަހަރު ލިޔެވިފައި ކަމަށް ވެދާނެ. ބައްލަވާ</item>
     </plurals>
 </resources>

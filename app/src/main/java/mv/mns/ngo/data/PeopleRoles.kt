@@ -49,6 +49,7 @@ data class PeopleRole(val id: String, val name: String, val on: Boolean = true) 
 object BuiltInGroups {
     const val GUESTS = "guests"
     const val PAYEES = "payees"
+    val IDS = setOf(GUESTS, PAYEES)
 
     /** [stored] with the built-in groups of the areas the organisation has, named [guestsName] and [payeesName] until renamed. */
     fun with(stored: List<PeopleRole>, m: Membership, guestsName: String, payeesName: String): List<PeopleRole> = stored + listOfNotNull(
@@ -297,6 +298,56 @@ object Everyone {
 
     fun matching(list: List<EveryoneEntry>, query: String): List<EveryoneEntry> =
         query.trim().let { q -> if (q.isEmpty()) list else list.filter { it.name.contains(q, ignoreCase = true) } }
+}
+
+/**
+ * Records that may be one person (owner, 2026-12-02: "the system is not doing any job here"): names written alike,
+ * found by the app and offered to be joined, never joined by themselves. Said apart once, a pair is not offered again.
+ */
+object LikelySame {
+    /** Titles left out when names are compared ("Mr Ahmed Ali" is Ahmed Ali). */
+    private val TITLES = setOf("mr", "mrs", "ms", "miss", "dr", "prof", "sir", "madam")
+
+    private fun words(name: String): List<String> = name.lowercase(java.util.Locale.ROOT).replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s]"), " ")
+        .split(Regex("\\s+")).filter { it.isNotEmpty() && it !in TITLES }
+
+    /** Whether two names are written alike: the same words in any order or spacing, one name inside a longer one, or one slip of a letter. */
+    fun alike(a: String, b: String): Boolean {
+        val x = words(a); val y = words(b)
+        if (x.isEmpty() || y.isEmpty()) return false
+        if (x.joinToString("") == y.joinToString("") || x.sorted() == y.sorted()) return true
+        val (short, long) = if (x.size <= y.size) x to y else y to x
+        // "Ahmed Ali" in "Ahmed Ali Manik": at least two words, all in the longer name.
+        if (short.size >= 2 && long.containsAll(short)) return true
+        val joinedA = x.joinToString(" "); val joinedB = y.joinToString(" ")
+        val allowed = when { minOf(joinedA.length, joinedB.length) >= 12 -> 2; minOf(joinedA.length, joinedB.length) >= 6 -> 1; else -> 0 }
+        return allowed > 0 && distance(joinedA, joinedB) <= allowed
+    }
+
+    /** Letters to add, remove or change to turn [a] into [b]. */
+    private fun distance(a: String, b: String): Int {
+        var row = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val next = IntArray(b.length + 1); next[0] = i
+            for (j in 1..b.length) next[j] = minOf(row[j] + 1, next[j - 1] + 1, row[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            row = next
+        }
+        return row[b.length]
+    }
+
+    /** A pair as kept when said apart: both ids, in order. */
+    fun key(a: String, b: String): String = if (a < b) "$a|$b" else "$b|$a"
+
+    /**
+     * Pairs in [entries] whose names are alike and that may be joined ([canJoin] both, never two members), without
+     * those said [apart]; each pair once, in name order.
+     */
+    fun pairs(entries: List<EveryoneEntry>, apart: Set<String>, canJoin: (EveryoneEntry) -> Boolean): List<Pair<EveryoneEntry, EveryoneEntry>> {
+        val open = entries.filter(canJoin)
+        return open.flatMapIndexed { i, a -> open.drop(i + 1).filter { b ->
+            !(a.member != null && b.member != null) && key(a.id, b.id) !in apart && alike(a.name, b.name)
+        }.map { a to it } }
+    }
 }
 
 /**
