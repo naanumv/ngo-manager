@@ -20,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
 import mv.mns.ngo.data.Application
+import mv.mns.ngo.data.Connection
+import mv.mns.ngo.data.ConnectionMatch
 import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
@@ -41,9 +43,12 @@ internal fun ApplicationsScreen(
     applications: List<Application>,
     busy: Boolean,
     notice: Notice?,
-    onApprove: (Application) -> Unit,
+    /** Approves with the name and answers as matched (a website form's answers through its connection's matching). */
+    onApprove: (Application, String, Map<String, Any>) -> Unit,
     onReject: (Application, String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** The organisation's connections, to match a website form's answers. */
+    connections: List<Connection> = emptyList()
 ) {
     Page(top = { Heading(stringResource(R.string.applications_heading)) }) {
         when {
@@ -53,19 +58,35 @@ internal fun ApplicationsScreen(
         if (applications.isEmpty()) StatusText(stringResource(R.string.applications_none), isError = false, Modifier.padding(horizontal = 4.dp))
         applications.forEach { a -> key(a.id) {
             var reason by rememberSaveable(a.id) { mutableStateOf("") }
-            SectionTitle(a.name)
+            // A website form's answers, matched now (so matching set up later counts for those already waiting).
+            val connection = connections.firstOrNull { it.id == a.connection }
+            val fromWebsite = a.source == Application.FROM_WEBSITE
+            val name = if (fromWebsite) ConnectionMatch.name(connection, a.received, a.name) else a.name
+            val (values, unread) = if (fromWebsite) ConnectionMatch.values(connection, a.received, form) else a.values to emptyList()
+            val notMatched = if (fromWebsite) ConnectionMatch.notMatched(connection, a.received) else emptyMap()
+            val shownName = name.ifBlank { stringResource(R.string.applications_no_name) }
+            SectionTitle(shownName)
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.applications_asked_by, a.requestedBy),
+                    Text(if (fromWebsite) listOfNotNull(stringResource(R.string.applications_from_source, a.connectionName.ifBlank { a.connection }),
+                            a.receivedOn.ifEmpty { null }, a.email.ifEmpty { null }).joinToString(", ")
+                        else stringResource(R.string.applications_asked_by, a.requestedBy),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(answersSaid(form, a.values).ifEmpty { stringResource(R.string.applications_no_answers) },
+                    Text(answersSaid(form, values).ifEmpty { stringResource(R.string.applications_no_answers) },
                         style = MaterialTheme.typography.bodyLarge)
-                    Button(onClick = { onApprove(a) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(R.string.applications_approve_named, a.name))
+                    // Nothing sent is lost: what fills no question yet, and what did not fit its question, are said.
+                    if (notMatched.isNotEmpty()) Text(stringResource(R.string.applications_not_matched,
+                        notMatched.entries.joinToString(". ") { "${it.key}: ${it.value}" }), style = MaterialTheme.typography.bodyLarge)
+                    if (unread.isNotEmpty()) Text(stringResource(R.string.applications_unread,
+                        unread.joinToString(". ") { "$it: ${a.received[it].orEmpty()}" }), style = MaterialTheme.typography.bodyLarge)
+                    if (name.isBlank()) StatusText(stringResource(R.string.applications_name_needed), isError = true, live = false)
+                    Button(onClick = { onApprove(a, name, values) }, enabled = !busy && name.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.applications_approve_named, shownName))
                     }
                     TextInput(reason, { reason = it }, stringResource(R.string.applications_reason), kind = InputKind.Lines, enabled = !busy)
                     OutlinedButton(onClick = { onReject(a, reason) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                        Text(stringResource(R.string.applications_reject_named, a.name))
+                        Text(stringResource(R.string.applications_reject_named, shownName))
                     }
                 }
             }

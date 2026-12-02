@@ -621,7 +621,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 mv.mns.ngo.ui.members.ApplicationsScreen(form, listOf(waiting), busy = false, notice = null,
-                    onApprove = { approved = it.id }, onReject = { a, r -> rejected = a.id to r }, onBack = {})
+                    onApprove = { a, _, _ -> approved = a.id }, onReject = { a, r -> rejected = a.id to r }, onBack = {})
             }
         }
         compose.onNodeWithText("Added by ali@bvism.mv").assertExists()

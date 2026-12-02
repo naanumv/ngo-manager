@@ -177,6 +177,50 @@ describe("clearing test entries before real use", () => {
   });
 });
 
+describe("connections (a website form)", () => {
+  const helperUser = { uid: "ngo-connections-helper" };
+  const connection = { name: "Website membership form", url: "https://www.example.org/api/public/forms/responses",
+    query: { form: "membership-application" }, keyIn: "bearer", keyName: "", paths: {}, on: true, purpose: "members", mapping: {} };
+
+  it("those who manage the organisation set it up; members' set-up matches its answers; the helper keeps its status", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["people.setup", "people.list"] });
+    });
+    const path = `organizations/${ORG}/connections/c1`;
+    await assertFails(setDoc(doc(as(treasurer), path), { ...connection, ...stamp(treasurer) }));
+    await assertSucceeds(setDoc(doc(as(owner), path), { ...connection, ...stamp(owner) }));
+    await assertSucceeds(getDoc(doc(as(treasurer), path)));
+    await assertFails(getDoc(doc(as(member), path)));
+    // Members' set-up: only which question each answer fills, never where it reads from.
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { mapping: { full_name: "@name" }, ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { url: "https://elsewhere.example", ...stamp(treasurer) }));
+    // The helper: its status and where it read up to, nothing else.
+    await assertSucceeds(updateDoc(doc(as(helperUser), path), { status: { state: "ok", added: 2 }, cursor: "2026-09-15", ...stamp(helperUser) }));
+    await assertFails(updateDoc(doc(as(helperUser), path), { url: "https://elsewhere.example", ...stamp(helperUser) }));
+  });
+
+  it("a locked key is written only by the helper and read by nobody, the owner included", async () => {
+    const path = `organizations/${ORG}/connectionKeys/c1`;
+    await assertFails(setDoc(doc(as(owner), path), { locked: "x", ...stamp(owner) }));
+    await assertSucceeds(setDoc(doc(as(helperUser), path), { locked: "gAAAA...", by: owner.email, ...stamp(helperUser) }));
+    await assertFails(getDoc(doc(as(owner), path)));
+    await assertFails(getDoc(doc(as(helperUser), path)));
+    await assertSucceeds(deleteDoc(doc(as(owner), path)));
+  });
+
+  it("the helper adds what the website sent, as sent, waiting; nobody else adds one as from the website", async () => {
+    const sent = { name: "Ahmed Ali", received: { full_name: "Ahmed Ali", island: "Malé" }, values: {}, email: "p@example.com",
+      joinedOn: "", receivedOn: "2026-09-12", source: "website", connection: "c1", connectionName: "Website", requestedBy: "",
+      status: "waiting", reason: "" };
+    await assertSucceeds(setDoc(doc(as(helperUser), `organizations/${ORG}/applications/w1`), { ...sent, ...stamp(helperUser) }));
+    await assertFails(setDoc(doc(as(helperUser), `organizations/${ORG}/applications/w2`), { ...sent, status: "approved", ...stamp(helperUser) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/applications/w3`), { ...sent, ...stamp(member) }));
+    // The helper cannot touch members or anything else.
+    await assertFails(setDoc(doc(as(helperUser), `organizations/${ORG}/people/x1`), { name: "X", status: "active", values: {}, ...stamp(helperUser) }));
+    await assertFails(getDoc(doc(as(helperUser), `organizations/${ORG}/people/p1`)));
+  });
+});
+
 describe("strangers and unconfirmed emails", () => {
   it("someone not signed in sees nothing", async () => {
     await assertFails(getDoc(doc(nobody(), `organizations/${ORG}`)));

@@ -77,6 +77,9 @@ object Notifications {
                 c.getString(R.string.notify_meeting_unrecorded_text, listOf(data["title"].orEmpty(), data["date"]?.let { Dates.shown(it) }.orEmpty())
                     .filter { it.isNotBlank() }.joinToString(", ")), data["group"].orEmpty())
             "change_waiting" -> shown(QUIET, R.string.notify_change_waiting, c.getString(R.string.notify_change_waiting_text, who))
+            "application_waiting" -> shown(IMPORTANT, R.string.notify_application_waiting,
+                c.resources.getQuantityString(R.plurals.notify_application_waiting_text, data["count"]?.toIntOrNull() ?: 1,
+                    data["count"]?.toIntOrNull() ?: 1, data["source"].orEmpty()))
             "change_answered" -> shown(QUIET, if (approved) R.string.notify_change_approved else R.string.notify_change_not_approved, orgName)
             else -> null
         }

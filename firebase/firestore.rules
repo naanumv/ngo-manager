@@ -203,6 +203,35 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/organizations/$(org)/selfLinks/$(myEmail())).data.member == person;
       }
 
+      // The connections helper (the MNS bot, signed in as its own user with a token only its key can make): it adds
+      // what a connected source sent and says how the connection went; nothing else.
+      function helper() {
+        return request.auth != null && request.auth.uid == 'ngo-connections-helper';
+      }
+
+      // -- Connections (owner, 2026-12-02: "any web platform"): an organisation's outside sources, first a website
+      //    form. Set up by those who manage the organisation; which question each of its answers fills is set by those
+      //    who set up members; the helper keeps its status, where it read up to and the fields it has seen. --
+      match /connections/{connection} {
+        allow read: if can(org, 'org.manage') || can(org, 'people.setup') || can(org, 'people.approve') || can(org, 'people.edit');
+        allow create: if can(org, 'org.manage') && request.resource.data.url is string && stamped();
+        allow update: if stamped() && (
+          (can(org, 'org.manage') && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['name', 'url', 'query', 'keyIn', 'keyName', 'paths', 'on', 'purpose', 'mapping', 'keySet', 'updatedBy', 'updatedAt']))
+          || (can(org, 'people.setup') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mapping', 'updatedBy', 'updatedAt']))
+          || (helper() && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'cursor', 'fieldsSeen', 'updatedBy', 'updatedAt'])));
+        allow delete: if can(org, 'org.manage') || clearingTests(org);
+      }
+
+      // -- A connection's key, locked by the helper with its own secret: no app reads it, ever; only the helper writes
+      //    it (sent to the helper once, over https, by someone who manages the organisation). --
+      match /connectionKeys/{connection} {
+        allow read: if false;
+        allow create, update: if helper() && request.resource.data.locked is string && stamped();
+        allow delete: if can(org, 'org.manage') || clearingTests(org);
+      }
+
       // Adding a new member: those who change members, unless new members need approval; then those who approve them.
       function addsMembers() {
         let form = /databases/$(database)/documents/organizations/$(org)/settings/memberForm;
@@ -228,7 +257,12 @@ service cloud.firestore {
       match /applications/{application} {
         allow read: if can(org, 'people.edit') || can(org, 'people.approve')
           || (confirmed() && resource.data.requestedBy == myEmail());
-        allow create: if can(org, 'people.edit')
+        // From a connection (a website form): only the connections helper, as it was sent, waiting.
+        allow create: if (helper() && request.resource.data.source == 'website'
+            && request.resource.data.name is string && request.resource.data.received is map
+            && request.resource.data.status == 'waiting' && request.resource.data.requestedBy == ''
+            && stamped())
+          || can(org, 'people.edit')
           && request.resource.data.name is string && request.resource.data.name.size() > 0
           && request.resource.data.values is map
           && request.resource.data.status == 'waiting'

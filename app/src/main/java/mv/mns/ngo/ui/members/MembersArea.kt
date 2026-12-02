@@ -49,6 +49,10 @@ private sealed interface Place {
     data object Requests : Place
     /** New members waiting for approval. */
     data object Applications : Place
+    /** A connection (a website form) set up, or a new one (null). */
+    data class ConnectionSetUp(val connection: mv.mns.ngo.data.Connection?) : Place
+    /** Which member question each of a connection's fields fills. */
+    data class Match(val connection: mv.mns.ngo.data.Connection) : Place
     /** Giving or changing a member's app access (People with access, opened from their page). */
     data class Access(val person: Person, val email: String) : Place
     data object Filter : Place
@@ -107,6 +111,17 @@ fun MembersArea(
     var myApplications by remember { mutableStateOf<List<mv.mns.ngo.data.Application>>(emptyList()) }
     LaunchedEffect(orgId, canApprove) { if (canApprove) applicationsSource.watchWaiting(orgId).collect { a -> a.getOrNull()?.let { applications = it } } }
     LaunchedEffect(orgId, canEdit) { if (canEdit && !canApprove) applicationsSource.watchMine(orgId, actor.email).collect { a -> a.getOrNull()?.let { myApplications = it } } }
+    // Connections (a website form): set up by those who manage the organisation, matched by those who set up members.
+    val canConnect = membership.can(Permission.ManageOrganisation.id)
+    val connectionsSource = remember { mv.mns.ngo.data.ConnectionsSource() }
+    var connections by remember { mutableStateOf<List<mv.mns.ngo.data.Connection>>(emptyList()) }
+    LaunchedEffect(orgId, canApprove, canSetUp, canConnect) {
+        if (canApprove || canSetUp || canConnect || canEdit) connectionsSource.watchAll(orgId).collect { a -> a.getOrNull()?.let { connections = it } }
+    }
+    // Opening Members asks each website form for anything new (the helper asks at most once a minute), so those who
+    // approve find applications here without waiting for the schedule.
+    val connectionIds = connections.filter { it.on && it.keySet }.map { it.id }
+    LaunchedEffect(orgId, connectionIds) { if (canApprove) connectionIds.forEach { connectionsSource.checkNow(orgId, it) } }
 
     var form by remember { mutableStateOf(MemberForm.starter) }
     var state by remember { mutableStateOf<MembersList>(MembersList.Loading) }
@@ -469,6 +484,10 @@ fun MembersArea(
                     val after = form.copy(importOn = on)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
                 },
+                connections = connections,
+                canConnect = canConnect,
+                onConnection = { go(Place.ConnectionSetUp(it)) },
+                onMatch = { go(Place.Match(it)) },
                 onApproval = { on ->
                     val after = form.copy(approval = on)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
@@ -535,13 +554,36 @@ fun MembersArea(
         Place.Applications -> {
             BackHandler(enabled = !busy) { go(Place.List) }
             ApplicationsScreen(form, applications, busy, notice,
-                onApprove = { a ->
+                onApprove = { a, name, values ->
                     run(R.string.applications_approved, {
-                        applicationsSource.approve(orgId, a, source, form, (state as? MembersList.Loaded)?.list.orEmpty(), actor)
+                        applicationsSource.approve(orgId, a, source, form, (state as? MembersList.Loaded)?.list.orEmpty(), actor,
+                            name = name, values = values, joinedOn = a.joinedOn.ifEmpty { a.receivedOn.ifEmpty { mv.mns.ngo.data.Conditions.today() } })
                     }) {}
                 },
                 onReject = { a, reason -> run(R.string.applications_rejected, { applicationsSource.reject(orgId, a, reason, actor) }) {} },
-                onBack = { go(Place.List) })
+                onBack = { go(Place.List) },
+                connections = connections)
+        }
+        is Place.ConnectionSetUp -> {
+            val back = { go(Place.SetUp) }
+            val live = shown.connection?.let { c -> connections.firstOrNull { it.id == c.id } } ?: shown.connection
+            val newId = remember(shown) { connectionsSource.newId(orgId) }
+            ConnectionPage(live, newId, busy, notice,
+                onSave = { c, key ->
+                    run(if (key.isNotEmpty()) R.string.connection_saved_key else R.string.access_saved, {
+                        val saved = connectionsSource.save(orgId, c, isNew = live == null, actor)
+                        if (saved is ActionResult.Done && key.isNotEmpty()) connectionsSource.sendKey(orgId, c, key, actor) else saved
+                    }) { place = Place.ConnectionSetUp(c) }
+                },
+                onCheck = { c -> run(R.string.connection_checked, { connectionsSource.checkNow(orgId, c.id) }) {} },
+                onRemove = { c -> run(R.string.connection_removed, { connectionsSource.remove(orgId, c, actor) }) { place = Place.SetUp } },
+                onBack = back)
+        }
+        is Place.Match -> {
+            val live = connections.firstOrNull { it.id == shown.connection.id } ?: shown.connection
+            MatchPage(live, form, busy, notice,
+                onSave = { mapping -> run(R.string.access_saved, { connectionsSource.saveMapping(orgId, live.id, mapping, actor) }) { place = Place.SetUp } },
+                onBack = { go(Place.SetUp) })
         }
         Place.Requests -> {
             val back = { if (startAtRequests) onBack() else go(Place.List) }

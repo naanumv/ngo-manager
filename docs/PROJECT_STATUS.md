@@ -84,6 +84,20 @@ application's id: the same checks) or reject with a reason; whoever sent one see
 Import is offered only to approvers while it is on. History: member.applied, member.application_rejected. Cleared
 with the People part of Clear test entries. Next: the website membership form (applications with source "website",
 fields matched to member questions in Set up members, the key kept by the MNS bot), then phone notifications for them.
+Website forms / connections (owner, 2026-12-02: "any web platform, not one NGO"; the Connections design agreed
+2026-10-27): Set up members -> Website forms. A connection (organizations/{org}/connections/{id}, set up by org.manage):
+address (https), values to send (form=...), how the key goes (Bearer, own header, query value), where things are in
+the JSON reply (paths: entries, id, answers, when, email, since, cursor; usual ones by default). The key is typed once
+and sent over https to the MNS bot (POST /ngo/connections/key), which locks it with CONNECTIONS_SECRET (Fernet) at
+connectionKeys/{id} (rules: no app reads it). The bot checks (POST /ngo/connections/check: from the app when someone
+who approves opens Members, "Check now", or the schedule) and adds each new entry once as an application (source
+"website", answers as sent in "received"); it writes as its own database user "ngo-connections-helper" (a custom
+token from the notifier key, exchanged with NGO_AUTH_API_KEY), so the rules limit it to applications from a source,
+a connection's status/cursor/fieldsSeen and locked keys. Approvers are notified (application_waiting). Members'
+set-up matches each sent field to a question, the name, or "not used" (people.setup may change only the mapping);
+answers are read as an import reads a cell; what fills no question, or fits no question, is shown, never lost.
+Owner set-up needed: Render CONNECTIONS_SECRET (Generate) and NGO_AUTH_API_KEY (an API key of the project allowed
+only the Identity Toolkit API); a schedule for checks (to be agreed: cron-job.org, GitHub, or the website calling).
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one

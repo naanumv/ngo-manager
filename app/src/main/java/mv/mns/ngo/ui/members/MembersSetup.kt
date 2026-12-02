@@ -71,6 +71,11 @@ fun MembersSetupScreen(
     onBack: () -> Unit,
     onImportOn: (Boolean) -> Unit = {},
     onApproval: (Boolean) -> Unit = {},
+    /** Website forms and other sources whose answers arrive as new members waiting for approval. */
+    connections: List<mv.mns.ngo.data.Connection> = emptyList(),
+    canConnect: Boolean = false,
+    onConnection: (mv.mns.ngo.data.Connection?) -> Unit = {},
+    onMatch: (mv.mns.ngo.data.Connection) -> Unit = {},
     onNameCheck: (Boolean) -> Unit = {},
     onReasons: (List<String>) -> Unit = {},
     /** Starts categories: a new choice question with these categories, used as the category. */
@@ -214,6 +219,28 @@ fun MembersSetupScreen(
         Section {
             CheckRow(stringResource(R.string.setup_approval_title), stringResource(R.string.setup_approval_description),
                 form.approval, !busy, onChange = onApproval)
+        }
+
+        // Website forms (owner, 2026-12-02): their answers arrive as new members waiting for approval.
+        SectionTitle(stringResource(R.string.connections_heading))
+        Text(stringResource(R.string.connections_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        connections.forEach { c ->
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(c.name, style = MaterialTheme.typography.titleMedium)
+                    Text(connectionStatus(c), style = MaterialTheme.typography.bodyLarge)
+                    OutlinedButton(onClick = { onMatch(c) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(if (c.unmatched.isEmpty()) stringResource(R.string.connection_match_open, c.name)
+                            else stringResource(R.string.connection_match_open_count, c.name, c.unmatched.size))
+                    }
+                    if (canConnect) OutlinedButton(onClick = { onConnection(c) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(R.string.connection_change, c.name))
+                    }
+                }
+            }
+        }
+        if (canConnect) OutlinedButton(onClick = { onConnection(null) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.connection_add))
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.back_to_members))

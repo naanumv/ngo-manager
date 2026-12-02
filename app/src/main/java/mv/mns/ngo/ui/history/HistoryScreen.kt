@@ -197,6 +197,9 @@ fun historySentence(entry: HistoryEntry): String {
         "access.corrected" -> stringResource(R.string.history_access_corrected, who, about, entry.details.firstOrNull().orEmpty())
         "member.added", "member.joined", "member.entered" -> stringResource(R.string.history_member_added, who, about)
         "member.applied" -> stringResource(R.string.history_member_applied, who, about)
+        "connection.added" -> stringResource(R.string.history_connection_added, who, about)
+        "connection.changed" -> stringResource(R.string.history_connection_changed, who, about)
+        "connection.removed" -> stringResource(R.string.history_connection_removed, who, about)
         "member.application_rejected" -> stringResource(R.string.history_member_application_rejected, who, about,
             entry.details.firstOrNull() ?: stringResource(R.string.history_no_reason_given))
         "member.changed" ->

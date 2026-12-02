@@ -14,7 +14,7 @@ object NotifyRules {
         MONEY_WAITING(setOf("entry_waiting", "request_waiting")),
         MONEY_ANSWERS(setOf("entry_decided", "request_decided")),
         MEETINGS_TO_RECORD(setOf("meeting_unrecorded")),
-        MEMBER_CHANGES(setOf("change_waiting", "change_answered")),
+        MEMBER_CHANGES(setOf("change_waiting", "change_answered", "application_waiting")),
         FEATURES(setOf("feature_asked"))
     }
 

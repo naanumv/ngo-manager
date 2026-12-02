@@ -30,8 +30,9 @@ import java.security.MessageDigest
  */
 object Push {
 
-    /** The MNS bot (Render). It may sleep: the first message after a quiet time waits up to a minute. */
-    private const val SENDER = "https://mns-tts-bot.onrender.com/ngo/notify"
+    /** The MNS bot (Render), the helper server. It may sleep: the first message after a quiet time waits up to a minute. */
+    const val HELPER = "https://mns-tts-bot.onrender.com"
+    private const val SENDER = "$HELPER/ngo/notify"
 
     // Events the bot understands (its ngo_notify.py).
     const val ENTRY = "entry"

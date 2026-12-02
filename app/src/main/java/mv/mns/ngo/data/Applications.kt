@@ -23,13 +23,20 @@ data class Application(
     val requestedBy: String,
     val status: String,
     val reason: String = "",
-    val at: Date? = null
+    val at: Date? = null,
+    /** From a connection (a website form): its answers as sent (field -> text), matched when shown and approved. */
+    val received: Map<String, String> = emptyMap(),
+    val email: String = "",
+    val connection: String = "",
+    val connectionName: String = "",
+    val receivedOn: String = ""
 ) {
     companion object {
         const val WAITING = "waiting"
         const val APPROVED = "approved"
         const val REJECTED = "rejected"
         const val FROM_APP = "app"
+        const val FROM_WEBSITE = "website"
     }
 }
 
@@ -66,9 +73,10 @@ class ApplicationsSource(private val db: FirebaseFirestore = FirebaseFirestore.g
      * member's own history saying who asked), with this application's id, then the application is marked approved.
      */
     suspend fun approve(orgId: String, application: Application, people: PeopleSource, form: MemberForm, everyone: List<Person>,
-                        actor: Actor): ActionResult {
-        val added = people.save(orgId, form, null, emptyMap(), application.name, true, application.values, everyone, actor,
-            requestedBy = application.requestedBy, joinedOn = application.joinedOn, newId = application.id)
+                        actor: Actor, name: String = application.name, values: Map<String, Any> = application.values,
+                        joinedOn: String = application.joinedOn): ActionResult {
+        val added = people.save(orgId, form, null, emptyMap(), name, true, values, everyone, actor,
+            requestedBy = application.requestedBy.ifEmpty { null }, joinedOn = joinedOn, newId = application.id)
         if (added !is ActionResult.Done) return added
         return decide(orgId, application, Application.APPROVED, "", actor)
     }
@@ -94,8 +102,11 @@ class ApplicationsSource(private val db: FirebaseFirestore = FirebaseFirestore.g
     private fun read(d: DocumentSnapshot): Application {
         @Suppress("UNCHECKED_CAST")
         val values = (d.get("values") as? Map<String, Any>).orEmpty()
+        val received = (d.get("received") as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { it to v.toString() } }.toMap()
         return Application(d.id, d.getString("name").orEmpty(), values, d.getString("joinedOn").orEmpty(),
             d.getString("source") ?: Application.FROM_APP, d.getString("requestedBy").orEmpty(),
-            d.getString("status") ?: Application.WAITING, d.getString("reason").orEmpty(), d.getTimestamp("updatedAt")?.toDate())
+            d.getString("status") ?: Application.WAITING, d.getString("reason").orEmpty(), d.getTimestamp("updatedAt")?.toDate(),
+            received, d.getString("email").orEmpty(), d.getString("connection").orEmpty(), d.getString("connectionName").orEmpty(),
+            d.getString("receivedOn").orEmpty())
     }
 }
