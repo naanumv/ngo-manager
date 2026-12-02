@@ -1,0 +1,30 @@
+name: Website forms
+
+# Every hour, asks the MNS bot to check every organisation's connections (website forms) for new answers
+# (owner, 2026-12-02). New answers become applications waiting for approval, and those who approve are
+# notified. Hourly, not more often: each call wakes the bot on Render's free plan, which then stays up about
+# 15 minutes, so the month stays well inside the free hours. Same shared secret as the daily reminders.
+on:
+  schedule:
+    # Minute 41 of every hour (off the hour, when GitHub's schedules are busy).
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the bot to check the website forms
+        env:
+          SECRET: ${{ secrets.NGO_DAILY_SECRET }}
+        run: |
+          if [ -z "$SECRET" ]; then echo "::warning::NGO_DAILY_SECRET is not set; nothing checked."; exit 0; fi
+          # The bot may be asleep: the first call wakes it (up to about a minute).
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 90 -X POST -H "X-Daily-Secret: $SECRET" https://mns-tts-bot.onrender.com/ngo/connections/check) || code=000
+            echo "Attempt $attempt: $code"
+            if [ "$code" = "202" ]; then exit 0; fi
+            if [ "$code" = "403" ]; then echo "::error::The bot refused: NGO_DAILY_SECRET differs between GitHub and Render."; exit 1; fi
+            sleep 20
+          done
+          echo "::error::The bot did not answer."; exit 1

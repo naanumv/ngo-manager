@@ -97,7 +97,7 @@ a connection's status/cursor/fieldsSeen and locked keys. Approvers are notified 
 set-up matches each sent field to a question, the name, or "not used" (people.setup may change only the mapping);
 answers are read as an import reads a cell; what fills no question, or fits no question, is shown, never lost.
 Owner set-up done 2026-12-02: Render CONNECTIONS_SECRET and NGO_AUTH_API_KEY (an API key of the project allowed
-only the Identity Toolkit API); still to agree: a schedule for checks ( cron-job.org, GitHub, or the website calling).
+only the Identity Toolkit API); checks every hour by .github/workflows/website-forms.yml (agreed 2026-12-02: hourly keeps Render's free plan well inside its hours; same NGO_DAILY_SECRET as the daily reminders).
 Clear results (owner, 2026-12-02: after changing the form name nothing seemed to happen, the old "not found" stayed):
 every check answers how it went, and the app says it in words. A check within a minute of the last with the same
 settings is said ("checked less than a minute ago"), never shown as done; changed settings and a new key are checked
