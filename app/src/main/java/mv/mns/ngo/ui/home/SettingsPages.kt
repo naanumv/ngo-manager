@@ -15,6 +15,10 @@ import mv.mns.ngo.data.NotifyRules
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 
+private const val AT_START = "start"
+private const val BEFORE = "before"
+private const val BOTH = "both"
+
 /** Times to choose for quiet hours, every half hour ("00:00" to "23:30"). */
 internal val HALF_HOURS: List<String> = (0 until 48).map { "%02d:%02d".format(java.util.Locale.ROOT, it / 2, it % 2 * 30) }
 
@@ -27,24 +31,61 @@ private fun partTitle(part: NotifyRules.Part): Pair<Int, Int> = when (part) {
     NotifyRules.Part.FEATURES -> R.string.notify_part_features to R.string.notify_part_features_about
 }
 
+/** The tools notifications are grouped by (owner, 2026-12-03: "settings group-wise, smart and easy"), each with its parts. */
+private val TOOLS: List<Pair<Int, List<NotifyRules.Part>>> = listOf(
+    R.string.notify_group_finance to listOf(NotifyRules.Part.MONEY_WAITING, NotifyRules.Part.MONEY_ANSWERS),
+    R.string.notify_group_meetings to listOf(NotifyRules.Part.MEETINGS_TO_RECORD),
+    R.string.notify_group_members to listOf(NotifyRules.Part.MEMBER_CHANGES),
+    R.string.notify_group_classes to listOf(NotifyRules.Part.CLASSES),
+    R.string.notify_group_platform to listOf(NotifyRules.Part.FEATURES))
+
 /**
- * Settings, Notifications (owner, 2026-11-11): what always comes, each part to turn on or off, and quiet hours.
- * Saved on this phone at once.
+ * Settings, Notifications (owner, 2026-11-11): what always comes, then each tool with its parts to turn on or off
+ * (Classes also with reminders of one's classes, set on this phone), and quiet hours. Saved on this phone at once.
  */
 @Composable
 internal fun NotificationChoicesPage(onBack: () -> Unit) {
     val context = LocalContext.current
     var choices by remember { mutableStateOf(NotifyChoices.load(context)) }
     fun change(c: NotifyRules.Choices) { choices = c; NotifyChoices.save(context, c) }
+    var remind by remember { mutableStateOf(mv.mns.ngo.ClassReminders.choices(context)) }
+    fun changeRemind(r: mv.mns.ngo.data.ReminderPlan.Choices) { remind = r; mv.mns.ngo.ClassReminders.saveChoices(context, r) }
+    // Whether reminders come on the minute; read again when coming back from the phone's setting.
+    var exact by remember { mutableStateOf(mv.mns.ngo.ClassReminders.exact(context)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) { kotlinx.coroutines.delay(2_000L); exact = mv.mns.ngo.ClassReminders.exact(context) }
+    }
     BackHandler(onBack = onBack)
     val rows = buildList {
         add(ClassicRow.Line("always", stringResource(R.string.notify_always)))
-        add(ClassicRow.Heading("h-parts", stringResource(R.string.notify_your_choice)))
-        NotifyRules.Part.entries.forEach { part ->
-            val (title, about) = partTitle(part)
-            add(ClassicRow.Toggle("part-${part.name}", stringResource(title), stringResource(about), part !in choices.off) { on ->
-                change(choices.copy(off = if (on) choices.off - part else choices.off + part))
-            })
+        TOOLS.forEach { (tool, parts) ->
+            add(ClassicRow.Heading("h-$tool", stringResource(tool)))
+            parts.forEach { part ->
+                val (title, about) = partTitle(part)
+                add(ClassicRow.Toggle("part-${part.name}", stringResource(title), stringResource(about), part !in choices.off) { on ->
+                    change(choices.copy(off = if (on) choices.off - part else choices.off + part))
+                })
+            }
+            // Reminders of one's own classes, from this phone's alarms (owner, 2026-12-03).
+            if (NotifyRules.Part.CLASSES in parts) {
+                add(ClassicRow.Toggle("remind", stringResource(R.string.notify_remind_classes), stringResource(R.string.notify_remind_classes_about), remind.on) {
+                    changeRemind(remind.copy(on = it))
+                })
+                if (remind.on) {
+                    val whenNow = when { remind.atStart && remind.before > 0 -> BOTH; remind.before > 0 -> BEFORE; else -> AT_START }
+                    add(ClassicRow.Choice("remind-when", stringResource(R.string.notify_remind_when), listOf(AT_START to stringResource(R.string.notify_remind_at_start),
+                        BEFORE to stringResource(R.string.notify_remind_before_only), BOTH to stringResource(R.string.notify_remind_both)), whenNow) { w ->
+                        changeRemind(remind.copy(atStart = w != BEFORE, before = if (w == AT_START) 0 else remind.before.takeIf { it > 0 } ?: 10))
+                    })
+                    if (remind.before > 0) add(ClassicRow.Choice("remind-before", stringResource(R.string.notify_remind_minutes),
+                        mv.mns.ngo.data.ReminderPlan.BEFORE.map { it.toString() to context.resources.getQuantityString(R.plurals.notify_remind_minutes_option, it, it) },
+                        remind.before.toString()) { changeRemind(remind.copy(before = it.toInt())) })
+                    if (!exact) {
+                        add(ClassicRow.Line("remind-exact", stringResource(R.string.notify_remind_exact_off)))
+                        add(ClassicRow.Action("remind-exact-open", stringResource(R.string.notify_remind_exact_open)) { mv.mns.ngo.ClassReminders.openExactSetting(context) })
+                    }
+                }
+            }
         }
         add(ClassicRow.Heading("h-quiet", stringResource(R.string.notify_quiet_heading)))
         add(ClassicRow.Toggle("quiet", stringResource(R.string.notify_quiet), stringResource(R.string.notify_quiet_about), choices.quietOn) {

@@ -39,7 +39,21 @@ object Notifications {
     /** The organisation a tapped notification is about; Home opens it. */
     const val EXTRA_ORG = "org"
 
-    data class Shown(val channel: String, val title: String, val text: String, val org: String, val orgName: String, val key: String)
+    data class Shown(val channel: String, val title: String, val text: String, val org: String, val orgName: String, val key: String,
+                     /** A link to open from the notification itself ("Join on Zoom"), with its words. */
+                     val link: String = "", val linkLabel: String = "")
+
+    /** A reminder of a class (set on the phone, [ClassReminders]): it begins now or in some minutes; where; Join when online. */
+    fun reminder(context: Context, d: mv.mns.ngo.data.ReminderPlan.Due): Shown {
+        val c = inAppLanguage(context)
+        val m = d.meet
+        val title = if (d.before == 0) c.getString(R.string.notify_class_now, m.name)
+            else c.resources.getQuantityString(R.plurals.notify_class_soon, d.before, m.name, d.before)
+        val text = listOfNotNull(if (m.to.isNotEmpty()) c.getString(R.string.class_time_span, m.from, m.to) else m.from,
+            if (m.online) c.getString(R.string.class_slot_online) else m.place.ifBlank { null }).joinToString(", ")
+        return Shown(IMPORTANT, title, text, m.org, m.orgName, "${NotifyRules.CLASS_REMINDER}:${m.classId}:${m.date}:${d.before}", m.link,
+            if (m.link.isNotEmpty()) c.getString(R.string.class_join, mv.mns.ngo.data.Minutes.serviceOf(m.link)) else "")
+    }
 
     /** The words for a message from the bot, or null for a kind this version does not know. */
     fun words(context: Context, data: Map<String, String>): Shown? {
@@ -135,6 +149,12 @@ object Notifications {
             .setPriority(if (shown.channel == IMPORTANT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .setContentIntent(open)
             .setAutoCancel(true)
+            .apply {
+                // Joined straight from the notification (owner, 2026-12-03), in the meeting's own app.
+                if (shown.link.isNotEmpty()) addAction(0, shown.linkLabel, PendingIntent.getActivity(context, shown.key.hashCode() + 1,
+                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(shown.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            }
             .build()
         runCatching { context.getSystemService(NotificationManager::class.java)?.notify(shown.key.hashCode(), notification) }
     }

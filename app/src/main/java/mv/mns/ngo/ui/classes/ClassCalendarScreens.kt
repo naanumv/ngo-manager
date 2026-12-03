@@ -35,6 +35,7 @@ import mv.mns.ngo.data.ClassSlot
 import mv.mns.ngo.data.ClassesSource
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.SchoolClass
+import mv.mns.ngo.data.ReminderPlan
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.ConfirmDialog
@@ -449,14 +450,19 @@ private fun kindName(kind: String): Int = when (kind) {
  * goes by itself with the time.
  */
 @Composable
-fun ClassesOnNow(orgId: String, actor: Actor, source: ClassesSource = ClassesSource()) {
-    var classes by remember(orgId) { mutableStateOf<List<SchoolClass>>(emptyList()) }
+fun ClassesOnNow(orgId: String, orgName: String, actor: Actor, source: ClassesSource = ClassesSource()) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var classes by remember(orgId) { mutableStateOf<List<SchoolClass>?>(null) }
     LaunchedEffect(orgId, actor.email) { source.watchTeachOrLearn(orgId, actor.email).collect { a -> a.getOrNull()?.let { classes = it } } }
-    if (classes.isEmpty()) return
-    val changes = rememberChanges(orgId, classes, source)
+    val mine = classes ?: return
+    val changes = rememberChanges(orgId, mine, source)
     val entries = rememberEntries(orgId)
     val (today, now) = rememberClock()
-    val on = ClassCalendar.onNow(today, now, classes, entries, changes)
+    // The phone keeps its coming classes, so their reminders come on time even without internet (owner, 2026-12-03).
+    val meets = remember(mine, entries, changes, today) { ReminderPlan.meets(orgId, orgName, today, mv.mns.ngo.ClassReminders.DAYS, mine, entries, changes) }
+    LaunchedEffect(meets) { mv.mns.ngo.ClassReminders.update(context, orgId, meets) }
+    if (mine.isEmpty()) return
+    val on = ClassCalendar.onNow(today, now, mine, entries, changes)
     if (on.isEmpty()) return
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     mv.mns.ngo.ui.SectionTitle(stringResource(R.string.class_on_now_heading))

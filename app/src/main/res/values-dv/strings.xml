@@ -3216,7 +3216,6 @@
     <string name="settings_back">ސެޓިންގްސްއަށް އެނބުރި</string>
     <string name="notify_choose">ނޮޓިފިކޭޝަންތައް ހޮވުން</string>
     <string name="notify_always">މިއީ އަބަދުވެސް ލިބޭނެ ނޮޓިފިކޭޝަންތަކެވެ، ދޫނުވެދާނެހެން: ތިބާގެ ގްރޫޕުގެ ބައްދަލުވުމެއް އިޢުލާނުކުރުމާއި، ބައްދަލުވުމެއް މިހާރު ފެށުން.</string>
-    <string name="notify_your_choice">ތިބާގެ އިޚްތިޔާރު</string>
     <string name="notify_part_money_waiting">ތިބާގެ ފާސްކުރުމަށް އިންތިޒާރުކުރާ ފައިސާ</string>
     <string name="notify_part_money_waiting_about">ތިބާ ފާސްކުރާ ލިޔުންތަކާއި ފައިސާއަށް އެދުންތައް. މިތަކެތި ހޯމްގައިވެސް ތިބާއަށް އިންތިޒާރުކުރާނެ.</string>
     <string name="notify_part_money_answers">ތިބާގެ ލިޔުންތަކާއި އެދުންތަކަށް ޖަވާބު</string>
@@ -3227,8 +3226,23 @@
     <string name="notify_part_member_changes_about">މެންބަރުން އެމީހުންގެ މަޢުލޫމާތަށް ހުށަހަޅާ ބަދަލުތަކާއި، ތިބާ ހުށަހެޅި ބަދަލުތަކަށް ޖަވާބު.</string>
     <string name="notify_part_features">އެދިފައިވާ ފީޗަރުތައް</string>
     <string name="notify_part_features_about">ޖަމްޢިއްޔާއެއް ފީޗަރަކަށް އެދުން (ޕްލެޓްފޯމްގެ އެޑްމިނުންނަށް).</string>
-    <string name="notify_part_classes">ކްލާސްތައް</string>
-    <string name="notify_part_classes_about">ތިބާއަށް ދޭ މަސައްކަތާއި، ތިބާގެ މާކްސާއި، މާދަމާ ހަމަވާ މަސައްކަތާއި، ތިބާ ފާސްކުރަން މަޑުކުރާ މާކްސް.</string>
+    <string name="notify_part_classes">މަސައްކަތާއި މާކްސް އަދި އެދުންތައް</string>
+    <string name="notify_part_classes_about">ދޫކުރާ މަސައްކަތް، ތިޔަބޭފުޅާގެ މާކްސް، މާދަމާ ހަވާލުކުރަންޖެހޭ މަސައްކަތް، އެޕްރޫވްކުރަންޖެހޭ މާކްސް، އަދި ނުކުމެވޭނެ ކަމަށް އެދުންތަކާއި ޖަވާބުތައް.</string>
+    <string name="notify_group_finance">ފައިނޭންސް</string>
+    <string name="notify_group_meetings">ބައްދަލުވުންތައް</string>
+    <string name="notify_group_members">މެމްބަރުން</string>
+    <string name="notify_group_classes">ކުލާސްތައް</string>
+    <string name="notify_group_platform">އެޕުގެ ފީޗަރުތައް</string>
+    <string name="notify_remind_classes">ކުލާސްތަކުގެ ހަނދާންކޮށްދޭ</string>
+    <string name="notify_remind_classes_about">ޓައިމްޓޭބަލާއި ބަދަލުކުރި ދުވަސްތަކުގެ މަތިން، މި ފޯނުގައި ސެޓްކުރެވިފައި، އިންޓަނެޓް ނެތަސް ވަގުތުން އަންނާނެ.</string>
+    <string name="notify_remind_when">ކޮންއިރަކު</string>
+    <string name="notify_remind_at_start">ފެށޭއިރު</string>
+    <string name="notify_remind_before_only">ފެށުމުގެ ކުރިން</string>
+    <string name="notify_remind_both">ފެށުމުގެ ކުރިންނާއި ފެށޭއިރު</string>
+    <string name="notify_remind_minutes">ކިހާ ކުރިން</string>
+    <string name="notify_remind_exact_off">ހަނދާންކޮށްދިނުން މިނިޓެއް ދެކެ ލަސްވެދާނެ. ވަގުތުން އަންނަން، މި އެޕަށް \"އެލާމްސް އެންޑް ރިމައިންޑަރސް\" ހުއްދަ ދެއްވާ.</string>
+    <string name="notify_remind_exact_open">އެލާމްސް އެންޑް ރިމައިންޑަރސް ހުއްދަ ދޭ</string>
+    <string name="notify_class_now">%1$s މިހާރު ފެށޭ</string>
     <string name="notify_class_work">%1$s ގައި އާ މަސައްކަތެއް</string>
     <string name="notify_class_marks">%1$s ގައި ތިބާގެ މާކްސް ތައްޔާރު</string>
     <string name="notify_class_due">%1$s ގައި މާދަމާ ހަމަވާ މަސައްކަތެއް</string>
@@ -5142,5 +5156,13 @@
     <plurals name="class_excuses_open">
         <item quantity="one">ނުކުމެވޭނެ ކަމަށް އެދުން (%d އިންތިޒާރުގައި)</item>
         <item quantity="other">ނުކުމެވޭނެ ކަމަށް އެދުން (%d އިންތިޒާރުގައި)</item>
+    </plurals>
+    <plurals name="notify_remind_minutes_option">
+        <item quantity="one">1 މިނިޓު</item>
+        <item quantity="other">%d މިނިޓު</item>
+    </plurals>
+    <plurals name="notify_class_soon">
+        <item quantity="one">%2$d މިނިޓުން %1$s ފެށޭ</item>
+        <item quantity="other">%2$d މިނިޓުން %1$s ފެށޭ</item>
     </plurals>
 </resources>

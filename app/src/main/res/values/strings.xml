@@ -3217,7 +3217,6 @@
     <string name="settings_back">Back to settings</string>
     <string name="notify_choose">Choose notifications</string>
     <string name="notify_always">These always come, so you never miss them: a meeting of your group announced, and a meeting starting now.</string>
-    <string name="notify_your_choice">Your choice</string>
     <string name="notify_part_money_waiting">Money waiting for your approval</string>
     <string name="notify_part_money_waiting_about">Entries and requests for money you approve. They also wait for you on Home.</string>
     <string name="notify_part_money_answers">Answers to your entries and requests</string>
@@ -3228,8 +3227,23 @@
     <string name="notify_part_member_changes_about">Changes members suggest to their details, and answers to the ones you suggested.</string>
     <string name="notify_part_features">Features asked for</string>
     <string name="notify_part_features_about">An organisation asking for a feature (for the platform\'s admins).</string>
-    <string name="notify_part_classes">Classes</string>
-    <string name="notify_part_classes_about">Work given to you, your marks, work due tomorrow, and marks waiting for your approval.</string>
+    <string name="notify_part_classes">Work, marks and requests</string>
+    <string name="notify_part_classes_about">Work given, your marks, work due tomorrow, marks to approve, and requests to be excused and their answers.</string>
+    <string name="notify_group_finance">Finance</string>
+    <string name="notify_group_meetings">Meetings</string>
+    <string name="notify_group_members">Members</string>
+    <string name="notify_group_classes">Classes</string>
+    <string name="notify_group_platform">The app\'s features</string>
+    <string name="notify_remind_classes">Remind me of my classes</string>
+    <string name="notify_remind_classes_about">By their timetable and days changed, set on this phone, so they come on time even without internet.</string>
+    <string name="notify_remind_when">When</string>
+    <string name="notify_remind_at_start">As it begins</string>
+    <string name="notify_remind_before_only">Before it begins</string>
+    <string name="notify_remind_both">Before it, and as it begins</string>
+    <string name="notify_remind_minutes">How long before</string>
+    <string name="notify_remind_exact_off">Reminders may come a few minutes late. To have them on the minute, allow Alarms and reminders for this app.</string>
+    <string name="notify_remind_exact_open">Allow Alarms and reminders</string>
+    <string name="notify_class_now">%1$s begins now</string>
     <string name="notify_class_work">New work in %1$s</string>
     <string name="notify_class_marks">Your mark is ready in %1$s</string>
     <string name="notify_class_due">Due tomorrow in %1$s</string>
@@ -5143,5 +5157,13 @@
     <plurals name="class_excuses_open">
         <item quantity="one">Asked to be excused (%d waiting)</item>
         <item quantity="other">Asked to be excused (%d waiting)</item>
+    </plurals>
+    <plurals name="notify_remind_minutes_option">
+        <item quantity="one">1 minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="notify_class_soon">
+        <item quantity="one">%1$s in %2$d minute</item>
+        <item quantity="other">%1$s in %2$d minutes</item>
     </plurals>
 </resources>

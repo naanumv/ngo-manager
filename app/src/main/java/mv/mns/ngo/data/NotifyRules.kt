@@ -19,6 +19,9 @@ object NotifyRules {
         CLASSES(setOf("class_work", "class_marks", "class_due", "class_approval", "class_excuse_asked", "class_excuse_answered"))
     }
 
+    /** A reminder of one's class, set on the phone (its own choices are under Classes in Settings). */
+    const val CLASS_REMINDER = "class_reminder"
+
     /** Always shown, whatever is chosen. */
     val ALWAYS = setOf("meeting_announced", "meeting_live",
         // A class of one's own cancelled or moved (owner, 2026-12-03): nobody should come to a class that is not held.
@@ -32,7 +35,8 @@ object NotifyRules {
     fun partOf(kind: String): Part? = Part.entries.firstOrNull { kind in it.kinds }
 
     /** Whether [kind] (with its [date], "2026-11-11" or "") is urgent at [today]. */
-    fun urgent(kind: String, date: String, today: String): Boolean = kind == "meeting_live" || (kind == "meeting_announced" && date == today)
+    fun urgent(kind: String, date: String, today: String): Boolean = kind == "meeting_live" || kind == CLASS_REMINDER ||
+        (kind == "meeting_announced" && date == today)
 
     /** Whether [now] ("23:15") is within quiet hours from [from] to [to], which may run past midnight. */
     fun inQuietHours(now: String, from: String, to: String): Boolean = when {

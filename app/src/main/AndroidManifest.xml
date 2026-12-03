@@ -4,6 +4,10 @@
     <!-- Notifications (approvals waiting, meetings planned). Android 13+ asks the person once, only
          when they choose "Turn on notifications" on Home. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Class reminders on the minute, only when the person allows "Alarms and reminders" (Play allows this one;
+         USE_EXACT_ALARM is for alarm-clock and calendar apps), and set again after the phone restarts. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- allowBackup is off: organisation data lives in the cloud under its own permissions,
          and must not be copied into phone backups where those permissions do not apply. -->
@@ -33,6 +37,18 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <!-- Class reminders (ClassReminders): the alarm ringing, the phone restarted, or alarms allowed. Open to the
+             system's restart and alarm-permission messages (only Android sends those); it never shows more than this
+             phone's own reminders. -->
+        <receiver
+            android:name=".ClassReminders$Receiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Receives notifications from Firebase Cloud Messaging (sent by the MNS bot). -->
         <service
