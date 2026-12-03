@@ -10,6 +10,13 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    people register), are always by name (Everyone.merge sorts by name), so the setting does nothing there. Fix:
    People's members list sorts by members' setting; every group gets its own "Sort the list by" (name, or any of
    its questions shown in the list), kept with the group; the list says how it is sorted.
+ - "Add someone already in People" on every group page (instead of "Add a member"): search everyone (members and
+   every group), pick, and they are put in the group as the same person (role doc with their id), no new record and
+   nothing to join later. Built-in groups stay filled by their own areas.
+ - Adding someone new to a group by hand: first look across members and every group (name written alike, or the
+   same duplicate-checked answer) and ask "Already in your records?", each match openable, choose that one instead.
+ - A shared members' question's duplicate check in groups also compares with members' answers (today it compares
+   only with answers kept in groups: PeopleArea knownAnswers reads groups only).
  - Look and feel pass (carried over from build 217).
 
 ## NO BARE NAMES, TERMS, JOINING BY NOTICE, ANSWERED PAIRS (build 217, 2026-12-03)
