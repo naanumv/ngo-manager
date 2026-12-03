@@ -4581,6 +4581,9 @@
     <string name="group_payees">ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން</string>
     <string name="group_students">ދަރިވަރުން</string>
     <string name="group_outside">އަހަރެމެންގެ ކޮމިޓީތަކުގައި</string>
+    <string name="people_sorted_by">ތަރުތީބުކުރެވިފައިވަނީ %1$s އިން.</string>
+    <string name="people_by_answers_label">%1$s، ޖަވާބުތަކުން</string>
+    <string name="roles_sort_by">ލިސްޓު ތަރުތީބުކުރާނީ</string>
     <string name="people_opens_on">މީހުންގެ ބައި ހުޅުވޭނީ</string>
     <string name="people_everyone">ހުރިހާ މީހުން</string>
     <string name="history_people_opens_on">%1$s، މީހުންގެ ބައި ހުޅުވޭނެ ގޮތް ހޮވި: %2$s.</string>

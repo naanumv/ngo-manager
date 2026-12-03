@@ -60,6 +60,7 @@ import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.data.seesRole
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ChoicePage
+import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.ConfirmDialog
@@ -302,7 +303,11 @@ fun PeopleArea(
     // Needed by the groups shown, and by one being set up (owner, 2026-12-03: a new group's rule counted 0 where the
     // members filter found 42, because only the answers shown in the list were looked at until it was saved).
     val settingUp = place is Place.ByAnswersSetup || place is Place.ByAnswersRule
-    val needsMemberAnswers = canSeeMemberDetails && (settingUp || (shownAnswerGroups + listOfNotNull(answerDraft)).any { it.base == Everyone.MEMBERS || it.base == Everyone.ALL })
+    // Also when a members' question with the duplicate check is asked of groups: its answers in groups are checked
+    // against members' too (owner, 2026-12-03: one ID card number, one person).
+    val sharedUnique = memberForm?.inUse.orEmpty().any { it.unique && it.askedOf.isNotEmpty() }
+    val needsMemberAnswers = canSeeMemberDetails && (settingUp || sharedUnique ||
+        (shownAnswerGroups + listOfNotNull(answerDraft)).any { it.base == Everyone.MEMBERS || it.base == Everyone.ALL })
     val memberIds = remember(members) { members?.map { it.id } }
     LaunchedEffect(needsMemberAnswers, memberIds) {
         if (needsMemberAnswers && memberIds != null) people.watchAnswers(orgId, memberIds).collect { a -> a.getOrNull()?.let { memberPrivate = it } }
@@ -379,9 +384,13 @@ fun PeopleArea(
     // Worked out once each time the answers or the people change, not on every letter typed.
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
     @Composable
-    fun takenFrom(except: String?): Map<String, Map<String, SameCandidate>> = remember(form, knownAnswers, except, everyone, resources) {
+    fun takenFrom(except: String?): Map<String, Map<String, SameCandidate>> = remember(form, knownAnswers, memberAnswers, except, everyone, resources) {
         val byId = everyone.orEmpty().associateBy { it.id }
-        PeopleAnswers.taken(form, knownAnswers, except).mapValues { (_, given) ->
+        // Members' answers too, for members' questions also asked of groups (same id everywhere).
+        val sharedIds = form.inUse.filter { it.unique && memberForm?.field(it.id) != null }.map { it.id }.toSet()
+        val known = if (sharedIds.isEmpty()) knownAnswers else knownAnswers + memberAnswers.orEmpty().mapValues { (_, a) -> a.filterKeys { it in sharedIds } }
+            .filterValues { it.isNotEmpty() }.mapValues { (id, a) -> knownAnswers[id].orEmpty() + a }
+        PeopleAnswers.taken(form, known, except).mapValues { (_, given) ->
             given.mapNotNull { (value, id) -> byId[id]?.let { e -> value to SameCandidate(e.id, e.name, groupWords(resources, e), e.member != null) } }.toMap()
         }
     }
@@ -421,6 +430,27 @@ fun PeopleArea(
     LaunchedEffect(shownGroup, groupReader, requiredHere, reload) {
         groupAnswers = null
         if (groupReader != null && (requiredHere || toolGroup != null)) questions.watchGroup(orgId, shownGroup, groupReader).collect { a -> groupAnswers = a.getOrNull() }
+    }
+    // How the list shown is sorted (owner, 2026-12-03): members as members' set-up says; a group as its own set-up says.
+    val sortedBy: kotlin.Pair<String, (EveryoneEntry) -> Any?>? = run {
+        val mf = memberForm
+        if (shownGroup == Everyone.MEMBERS) mf?.field(mf.sortBy)?.takeIf { mf.sortBy != MemberForm.SORT_BY_NAME }?.let { f ->
+            f.shown to { e: EveryoneEntry -> e.member?.listValues?.get(f.id) }
+        } else visible.firstOrNull { it.id == shownGroup }?.sortBy?.ifEmpty { null }?.let { form.field(it) }?.let { f ->
+            val answersNow = groupAnswers.orEmpty()
+            f.shown to { e: EveryoneEntry ->
+                (e.roles.firstOrNull { it.first.id == shownGroup }?.second?.values.orEmpty() + answersNow[e.id].orEmpty())[f.id]
+            }
+        }
+    }
+    // Groups filled by answers each person is in, said with their groups (owner, 2026-12-03): "Blind peoples, by answers".
+    val byAnswersWord = stringResource(R.string.people_by_answers_label)
+    val answerLabels = remember(worked, shownAnswerGroups, roles, everyone, byAnswersWord) {
+        val byId = everyone.orEmpty().associateBy { it.id }
+        shownAnswerGroups.flatMap { g ->
+            val label = byAnswersWord.format(if (g.into.isEmpty()) g.name else roles.firstOrNull { it.id == g.into }?.name ?: g.name)
+            worked[g.id]?.ids.orEmpty().filter { id -> g.into.isEmpty() || byId[id]?.inGroup(g.into) != true }.map { it to label }
+        }.groupBy({ it.first }, { it.second }).mapValues { it.value.distinct() }
     }
     val missingCounts = remember(groupAnswers, everyone, form, shownGroup, membership) {
         groupAnswers?.let { all ->
@@ -510,7 +540,7 @@ fun PeopleArea(
                     onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers && it.id !in mv.mns.ngo.data.BuiltInGroups.IDS }
                         ?.let { r -> { go(Place.PickMember(r.id)) } },
                     twice = likely.size, onTwice = { go(Place.Twice) },
-                    byAnswers = byAnswers, alsoIn = alsoIn,
+                    byAnswers = byAnswers, alsoIn = alsoIn, sortedBy = sortedBy, answerGroupsOf = { e -> answerLabels[e.id].orEmpty() },
                     // A group's filter kept as a group that fills itself, by those who make the groups.
                     onKeepFilter = toolGroup?.takeIf { canSetUp && groupFilter.conditions.isNotEmpty() }?.let { g -> { go(Place.KeepFilter(g.id)) } },
                     onOpen = { go(Place.One(it.id)) },
@@ -613,6 +643,7 @@ fun PeopleArea(
                     onJoin = if (canJoin(entry) && joinable(entry).isNotEmpty()) ({ go(Place.Join(entry.id)) }) else null,
                     likelySame = likelyFor(entry.id).map { it.id to "${it.name} (${groupWords(it)})" },
                     onLikely = { other -> go(Place.SamePair(entry.id, other, from = entry.id)) },
+                    byAnswersOf = answerLabels[entry.id].orEmpty(),
                     onOpenMember = { entry.member?.let(onOpenMember) },
                     onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
                     onBack = back)
@@ -907,6 +938,9 @@ fun PeopleArea(
                 onOn = { on -> run(if (on) R.string.roles_turned_on else R.string.roles_turned_off,
                     { source.saveRoles(orgId, roles, roles.map { if (it.id == role.id) it.copy(on = on) else it }, actor) }) {} },
                 onQuestions = { go(Place.Questions(role.id)) },
+                // Its list sorted by name or one of its own questions (not sensitive ones: the order would tell).
+                sortChoices = PeopleAnswers.askedOf(form, listOf(role.id)).filter { !it.sensitive }.map { it.id to it.shown },
+                onSortBy = { by -> run(R.string.access_saved, { source.saveRoles(orgId, roles, roles.map { if (it.id == role.id) it.copy(sortBy = by) else it }, actor) }) {} },
                 onBack = back)
         }
 
@@ -1031,7 +1065,14 @@ internal fun EveryoneScreen(
     /** Keeps the filter of the group shown as a group by answers; null: not offered. */
     onKeepFilter: (() -> Unit)? = null,
     /** People brought into a hand-made group by answers (group id to who), besides those added to it. */
-    alsoIn: Map<String, kotlin.collections.List<ByAnswers>> = emptyMap()
+    alsoIn: Map<String, kotlin.collections.List<ByAnswers>> = emptyMap(),
+    /**
+     * What the list is sorted by besides the name (owner, 2026-12-03: the members' set-up "sort by" did nothing here):
+     * each one's answer, and the question's name to say it; null: by name.
+     */
+    sortedBy: Pair<String, (EveryoneEntry) -> Any?>? = null,
+    /** Groups by answers each person is in, said with their groups (owner, 2026-12-03: "how do we know"). */
+    answerGroupsOf: (EveryoneEntry) -> kotlin.collections.List<String> = { emptyList() }
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val openLabel = stringResource(R.string.org_open)
@@ -1048,11 +1089,15 @@ internal fun EveryoneScreen(
     }
     val wholeGroup = everyone.orEmpty().filter(::inIt)
     val inGroup = wholeGroup.filter(matches)
-    val found = Everyone.matching(inGroup, query)
+    val found = Everyone.matching(inGroup, query).let { list ->
+        sortedBy?.second?.let { key -> list.sortedWith(Comparator<EveryoneEntry> { a, b -> mv.mns.ngo.data.FieldInput.compare(key(a), key(b)) }
+            .thenBy { it.name.lowercase() }) } ?: list
+    }
     val now = found.filter(::currentIn)
     val before = found.filter { !currentIn(it) }
     @Composable
-    fun row(entry: EveryoneEntry) = ClassicRow.Item(entry.id, entry.name, detail = groupWords(entry).ifEmpty { null },
+    fun row(entry: EveryoneEntry) = ClassicRow.Item(entry.id, entry.name,
+        detail = (listOf(groupWords(entry)) + answerGroupsOf(entry)).filter { it.isNotEmpty() }.joinToString("; ").ifEmpty { null },
         clickLabel = openLabel) { onOpen(entry) }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
@@ -1078,6 +1123,7 @@ internal fun EveryoneScreen(
                         all.count { it.id in g.ids && it.currentIn(g.base) })) }
                 }
                 if (options.size > 1) add(ClassicRow.Choice("group", stringResource(R.string.people_show), options, group, onGroup))
+                sortedBy?.let { (by, _) -> add(ClassicRow.Line("sorted", stringResource(R.string.people_sorted_by, by))) }
                 // Who still has required answers missing in this group, to complete their details.
                 if (missing != null) add(ClassicRow.Toggle("missing", stringResource(R.string.people_only_missing),
                     pluralStringResource(R.plurals.people_missing_count, missing, missing), onlyMissing, onChange = onOnlyMissing))
@@ -1168,6 +1214,8 @@ internal fun PersonScreen(
     /** Records whose names are written like this one's (id to "Name (groups)"), each offered to check. */
     likelySame: kotlin.collections.List<kotlin.Pair<String, String>> = emptyList(),
     onLikely: (String) -> Unit = {},
+    /** Groups filled by answers they are in ("Blind peoples, by answers"). */
+    byAnswersOf: kotlin.collections.List<String> = emptyList(),
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit
@@ -1205,6 +1253,7 @@ internal fun PersonScreen(
                 else -> stringResource(R.string.roles_status_former, role.name)
             }, clickLabel = stringResource(R.string.org_open)) { onOpenRole(role) })
         }
+        byAnswersOf.forEachIndexed { i, label -> add(ClassicRow.Line("by-answers-$i", label)) }
         entry.contacts.forEach { c ->
             add(ClassicRow.Line("contact-" + c.id, stringResource(R.string.people_contact_line, c.described)))
         }
@@ -1652,6 +1701,9 @@ internal fun RoleSetupScreen(
     rules: kotlin.collections.List<Triple<String, String, String>>? = null,
     onRule: (String) -> Unit = {},
     onAddRule: () -> Unit = {},
+    /** The group's questions its list can be sorted by (id to name). */
+    sortChoices: kotlin.collections.List<kotlin.Pair<String, String>> = emptyList(),
+    onSortBy: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
     var name by rememberSaveable(role.id) { mutableStateOf(role.name) }
@@ -1668,6 +1720,9 @@ internal fun RoleSetupScreen(
             nameError = PeopleRole.nameProblem(name, roles, role.id)
             if (nameError == null && name.trim() != role.name) onRename(name)
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.roles_rename)) }
+        // How its list is sorted (owner, 2026-12-03: "even from any group... sort in any way I want").
+        if (sortChoices.isNotEmpty()) DropDownChoice(stringResource(R.string.roles_sort_by),
+            listOf("" to stringResource(R.string.member_name)) + sortChoices, role.sortBy, !busy, onSelect = onSortBy)
         Section {
             CheckRow(stringResource(R.string.roles_on_title), stringResource(R.string.roles_on_description), role.on, !busy, onChange = onOn)
         }

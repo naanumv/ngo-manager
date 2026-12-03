@@ -16,7 +16,9 @@ import java.util.UUID
  * [id] is permanent (records and permissions are kept under it), so a role can be renamed freely.
  * [on] false: hidden from the lists and from adding, records kept.
  */
-data class PeopleRole(val id: String, val name: String, val on: Boolean = true) {
+data class PeopleRole(val id: String, val name: String, val on: Boolean = true,
+                      /** What its list is sorted by: "" by name, or one of its questions (owner, 2026-12-03: each group its own). */
+                      val sortBy: String = "") {
     /** Who may see this role's people; given like any other permission (People with access, positions, groups). */
     val viewPermission: String get() = viewPermissionOf(id)
     /** Who may add and change this role's people (includes seeing them). */
@@ -135,7 +137,7 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
     suspend fun saveRoles(orgId: String, before: List<PeopleRole>, after: List<PeopleRole>, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch()
             .set(rolesDoc(orgId), mapOf(
-                "roles" to after.map { mapOf("id" to it.id, "name" to it.name.trim(), "on" to it.on) },
+                "roles" to after.map { mapOf("id" to it.id, "name" to it.name.trim(), "on" to it.on, "sortBy" to it.sortBy) },
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             .set(history(orgId), historyEntry(actor, "member", "roles.changed", null, roleChanges(before, after)))
             .commit().await()
@@ -236,7 +238,7 @@ class RolesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         fun readRoles(doc: DocumentSnapshot): List<PeopleRole> = rolesOf(doc.get("roles"))
 
         internal fun rolesOf(stored: Any?): List<PeopleRole> = (stored as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
-            .mapNotNull { r -> (r["id"] as? String)?.let { id -> PeopleRole(id, r["name"] as? String ?: "", r["on"] != false) } }
+            .mapNotNull { r -> (r["id"] as? String)?.let { id -> PeopleRole(id, r["name"] as? String ?: "", r["on"] != false, r["sortBy"] as? String ?: "") } }
 
         internal fun personOf(doc: DocumentSnapshot): RolePerson {
             @Suppress("UNCHECKED_CAST")

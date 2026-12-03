@@ -4582,6 +4582,9 @@
     <string name="group_payees">Paid or paying</string>
     <string name="group_students">Students</string>
     <string name="group_outside">In our committees</string>
+    <string name="people_sorted_by">Sorted by %1$s.</string>
+    <string name="people_by_answers_label">%1$s, by answers</string>
+    <string name="roles_sort_by">Sort its list by</string>
     <string name="people_opens_on">People opens on</string>
     <string name="people_everyone">Everyone</string>
     <string name="history_people_opens_on">%1$s chose what People opens on: %2$s.</string>
