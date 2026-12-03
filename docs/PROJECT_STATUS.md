@@ -4,6 +4,17 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
+## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 219)
+ - A filled-in field must say its question (owner: "Participation mark out of" with 10 in it was read only as the
+   number; only once cleared did it say what it was). Cause: TextInput hides its visible label from screen readers and
+   gives the question as the field's hint, which screen readers say only while the field is empty. Fix in TextInput,
+   for every field in the app; test with TalkBack and Jieshuo that a filled field says its question once, and that
+   the owner's usual pattern (question, then the field) holds.
+ - "How it is assessed" as a short list of sections instead of one long page: each part on its own page (name, what
+   it is worked out from, points, when marks reach students, conditions to sit it); the participation part holds its
+   "most marks for one session" (now far below, under all the parts); excused absences and grades their own
+   sections. Look for other long set-up pages that should be split the same way.
+
 ## PARTICIPATION FROM THE TEACHER'S SHEET, STUDENTS' DAYS, TIMETABLE AND CALENDAR (build 219, 2026-12-03)
  - Owner's answers (2026-12-03): the participation mark's most is the class's own ("Participation mark out of", in
    How it is assessed, per term), not fixed at 10; parts adding up to 100 kept (each part's share of the result; tests
