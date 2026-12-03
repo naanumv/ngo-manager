@@ -425,12 +425,13 @@ private const val PAGE_EXCUSES = "excuses"
 private fun rememberJoinedHistory(orgId: String, c: SchoolClass, others: List<SchoolClass>, source: ClassesSource):
     Pair<List<mv.mns.ngo.data.ClassSession>, List<mv.mns.ngo.data.ClassTest>> {
     var history by remember(c.id) { mutableStateOf<Map<String, Pair<List<mv.mns.ngo.data.ClassSession>, List<mv.mns.ngo.data.ClassTest>>>>(emptyMap()) }
-    c.joinedFrom.forEach { j ->
+    // Only those whose plan is known (the class is seen): their tests' parts are matched by name.
+    val known = c.joinedFrom.mapNotNull { j -> others.firstOrNull { it.id == j.classId }?.let { j to it.plan } }
+    known.forEach { (j, fromPlan) ->
         androidx.compose.runtime.key(j.classId) {
-            val fromPlan = others.firstOrNull { it.id == j.classId }?.plan ?: return@key
             LaunchedEffect(j.classId, j.on, c.students.size) {
                 kotlinx.coroutines.flow.combine(source.watchSessions(orgId, j.classId), source.watchTests(orgId, j.classId)) { s, t ->
-                    mv.mns.ngo.data.ClassJoins.history(c, j, s.getOrNull() ?: return@combine null, t.getOrNull().orEmpty(), fromPlan)
+                    s.getOrNull()?.let { days -> mv.mns.ngo.data.ClassJoins.history(c, j, days, t.getOrNull().orEmpty(), fromPlan) }
                 }.collect { h -> if (h != null) history = history + (j.classId to h) }
             }
         }

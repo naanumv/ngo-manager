@@ -408,13 +408,7 @@ private fun rememberPlaceEntries(orgId: String, classes: List<SchoolClass>, sour
         androidx.compose.runtime.key(o.id) {
             LaunchedEffect(o.id) {
                 kotlinx.coroutines.flow.combine(source.watchRoster(orgId, o.id), source.watchSessions(orgId, o.id), source.watchTests(orgId, o.id)) { r, s, t ->
-                    val roster = r.getOrNull() ?: return@combine null
-                    val oc = o.copy(students = roster)
-                    val term = mv.mns.ngo.data.ClassTerms.current(oc, Conditions.today())
-                    val view = mv.mns.ngo.data.ClassTerms.view(oc, term)
-                    ClassResults.table(view, mv.mns.ngo.data.ClassTerms.sessions(oc, term, s.getOrNull() ?: return@combine null),
-                        mv.mns.ngo.data.ClassTerms.tests(oc, term, t.getOrNull() ?: return@combine null))
-                        .map { (p, res) -> ClassPlaces.Entry("${o.id}/${p.key}", p.name, o.name, res.total, res.parts) }
+                    placeEntriesOf(o, r.getOrNull(), s.getOrNull(), t.getOrNull())
                 }.collect { list -> if (list != null) entries = entries + (o.id to list) }
             }
         }
@@ -423,3 +417,12 @@ private fun rememberPlaceEntries(orgId: String, classes: List<SchoolClass>, sour
 }
 
 private const val NEW_EXCUSE = "@new"
+
+/** A class's results for places, as in its term now; null until its students, sessions and tests are all read. */
+private fun placeEntriesOf(o: SchoolClass, roster: List<ClassPerson>?, sessions: List<ClassSession>?, tests: List<ClassTest>?): List<ClassPlaces.Entry>? {
+    if (roster == null || sessions == null || tests == null) return null
+    val oc = o.copy(students = roster)
+    val term = mv.mns.ngo.data.ClassTerms.current(oc, Conditions.today())
+    return ClassResults.table(mv.mns.ngo.data.ClassTerms.view(oc, term), mv.mns.ngo.data.ClassTerms.sessions(oc, term, sessions),
+        mv.mns.ngo.data.ClassTerms.tests(oc, term, tests)).map { (p, res) -> ClassPlaces.Entry("${o.id}/${p.key}", p.name, o.name, res.total, res.parts) }
+}
