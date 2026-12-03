@@ -851,7 +851,10 @@ fun PeopleArea(
                     otherNames = rolePeople?.get(shown.role).orEmpty().filter { it.id != shown.person }.map { it.name },
                     // Everyone already in People (members and every other group), to choose as the person added
                     // (owner, 2026-12-03: one Add; the same person in two groups, no copy).
-                    elsewhere = if (existing != null) emptyList() else everyone.orEmpty().filter { e -> e.roles.none { it.first.id == shown.role } }
+                    // A built-in group (Guests, Paid or paying, Students) holds those who are not members: a member is
+                    // recorded there as a member by its own area.
+                    elsewhere = if (existing != null) emptyList() else everyone.orEmpty().filter { e -> e.roles.none { it.first.id == shown.role } &&
+                        !(e.member != null && shown.role in mv.mns.ngo.data.BuiltInGroups.IDS) }
                         .map { e -> SameCandidate(e.id, e.name, told(e), e.member != null) },
                     onSave = { name, current, since, until, values, same, agreed ->
                         val joined = shown.member?.id ?: same?.id
