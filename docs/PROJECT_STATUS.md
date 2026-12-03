@@ -36,7 +36,15 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
  - A student asks to be excused from a coming class (owner, 2026-12-03): the day, the reason; the teacher (and those
    who look after the class) is notified (a new event for the notification sender in the MNS bot), accepts or not;
    accepted, that day's marking starts them as excused with the reason (still the teacher's to change); the student
-   sees the answer. Kept like other requests, with who answered.
+   sees the answer. Kept like other requests, with who answered. A student excused who comes after all is marked
+   present by the teacher as usual.
+ - A class on now, on Home (owner, 2026-12-03): during a class's time (its weekly time, or the day as changed), its
+   students and teachers see on Home, at the top and well made, "Arabic class batch 2, on now until 18:45" with "Join
+   the class" when it is online, or where it is held; gone by itself when it ends. No live screen (attendance stays
+   the teacher's, seen by students on their page).
+ - A reminder of each class: a notification at class time (with Join when online), from the notification sender in
+   the MNS bot by the timetable and the days changed; on by default for students and teachers, turned off in one's
+   own notification settings.
  - "Next class" for each of one's classes: on the calendar's top and on each class's page, for teachers of several
    classes and students in several. (Already: the calendar holds every class one teaches, learns in, looks after or
    watches.)
