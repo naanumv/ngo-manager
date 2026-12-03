@@ -23,6 +23,15 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
  - Combining two classes on a date (owner: Hifz batch 2 joined into batch 1): the students move on that day; what
    came before stays with each class; each student's record says when; an import puts days before the date in each
    class and after it in the combined one. The owner waits to bring in the Hifz files until this is built.
+ - One day changed (owner, 2026-12-03: a class cancelled and taken another day): on a class's page, those who look
+   after it and its teachers cancel one day (with the reason), move it to another day and time, or add an extra
+   class. The next 7 days, coming up and each class's "next class" follow; its students are told. Kept with who did
+   it, so the class's record counts classes cancelled, made up and still to make up (per term and per teacher).
+   Optional per class: the least number of classes or hours in a term, with how far it has got. (This also covers
+   "no class this week" for one class without the academic calendar.)
+ - "Next class" for each of one's classes: on the calendar's top and on each class's page, for teachers of several
+   classes and students in several. (Already: the calendar holds every class one teaches, learns in, looks after or
+   watches.)
  - Who may sit a test: its page lists "May sit" and "May not sit yet" apart. A student who may not sit it yet sees it,
    with what is missing, but cannot open or answer it; only when the teacher lets them sit (with the reason, which
    those who look after the class see, so the teacher is accountable) can they open it.
