@@ -99,7 +99,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      */
     fun watchMine(orgId: String, email: String, position: String?, committees: List<String>): Flow<Result<List<SchoolClass>>> {
         fun list(q: com.google.firebase.firestore.Query) = q.watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } }
-        val searches = listOf("teacherEmails", "keeperEmails", "monitorEmails", "markerEmails")
+        val searches = listOf("teacherEmails", "keeperEmails", "monitorEmails", "markerEmails", "examinerEmails")
             .map { list(classes(orgId).whereArrayContains(it, email)) } + watchLearning(orgId, email) +
             listOfNotNull(position?.let { list(classes(orgId).whereArrayContains("monitorPositions", it)) }) +
             committees.distinct().map { list(classes(orgId).whereEqualTo("runBy", it)) }
@@ -115,8 +115,13 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /** The tests: all of them, or ([releasedOnly]) those released (for those who may only view a class that shows no more). */
-    fun watchTests(orgId: String, c: String, releasedOnly: Boolean = false): Flow<Result<List<ClassTest>>> =
-        (if (releasedOnly) tests(orgId, c).whereEqualTo("released", true) else tests(orgId, c)).watch { s ->
+    fun watchTests(orgId: String, c: String, releasedOnly: Boolean = false, recitationOnly: Boolean = false): Flow<Result<List<ClassTest>>> =
+        // A guest examiner may read only the recitation tests: asked for just those.
+        (when {
+            recitationOnly -> tests(orgId, c).whereEqualTo("how", ClassTest.HOW_RECITATION)
+            releasedOnly -> tests(orgId, c).whereEqualTo("released", true)
+            else -> tests(orgId, c)
+        }).watch { s ->
             s.documents.map { readTest(it.id, it.data.orEmpty()) }.sortedWith(compareBy<ClassTest> { it.date }.thenBy { it.name.lowercase() })
         }
 
@@ -206,6 +211,36 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    private fun memorised(orgId: String, c: String) = classes(orgId).document(c).collection("roster").document("memorised")
+
+    /** How much each student has memorised (by key), for recitation tests; kept with the students, not in the class. */
+    fun watchMemorised(orgId: String, c: String): Flow<Result<Map<String, Memorised>>> = memorised(orgId, c).watch { d ->
+        (d.get("ranges") as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) ->
+            val m = v as? Map<*, *> ?: return@mapNotNull null
+            val from = (m["from"] as? Number)?.toInt(); val to = (m["to"] as? Number)?.toInt()
+            if (k is String && from != null && to != null) k to Memorised(from, to) else null
+        }.toMap()
+    }
+
+    /** Keeps how much each student has memorised (teachers and those who look after the class); [ranges] replaces it whole. */
+    suspend fun saveMemorised(orgId: String, c: SchoolClass, ranges: Map<String, Memorised>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        memorised(orgId, c.id).set(mapOf("ranges" to ranges.mapValues { mapOf("from" to it.value.from, "to" to it.value.to) }) + stamp(actor)).await()
+        ActionResult.Done
+    }
+
+    /**
+     * One student's recitation sheet and its mark, saved as the examiner goes (a guest examiner may change only these),
+     * so nothing is lost in the middle of an exam. The mark reaches the student when the test is saved and released.
+     */
+    suspend fun saveSheet(orgId: String, c: SchoolClass, test: ClassTest, key: String, sheet: RecitationSheet, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val rules = test.recitation ?: RecitationRules()
+        // By field path: a student's key may hold an email, whose dots a dotted path would split.
+        val stamped = stamp(actor).entries.flatMap { listOf(it.key, it.value) }.toTypedArray()
+        tests(orgId, c.id).document(test.id).update(com.google.firebase.firestore.FieldPath.of("sheets", key), RecitationSheet.write(sheet),
+            com.google.firebase.firestore.FieldPath.of("marks", key), if (sheet.finished) sheet.mark(rules) else FieldValue.delete(), *stamped).await()
+        ActionResult.Done
+    }
+
     /** Every student's answers to [work] done in the app (teachers and those who look after the class). */
     fun watchAnswers(orgId: String, c: String, work: String): Flow<Result<List<WorkAnswers>>> =
         answers(orgId, c).whereEqualTo("work", work).watch { s -> s.documents.map { readAnswers(it.data.orEmpty()) } }
@@ -286,7 +321,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "runBy" to c.runBy, "committeeKeeps" to (c.runBy != null && c.committeeKeeps),
             // Kept flat for the database rules and for finding one's own classes.
             "keeperEmails" to c.keepers.distinct(), "monitorEmails" to c.monitors.distinct(), "monitorPositions" to c.monitorPositions.distinct(),
-            "teacherAttendance" to c.teacherAttendance, "markerEmails" to if (c.teacherAttendance) c.teacherMarkers.distinct() else emptyList()
+            "teacherAttendance" to c.teacherAttendance, "markerEmails" to if (c.teacherAttendance) c.teacherMarkers.distinct() else emptyList(),
+            "examinerEmails" to c.examiners.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
         )
 
         fun writePlan(plan: AssessmentPlan): Map<String, Any?> = mapOf(
@@ -341,6 +377,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 keepers = strings(d["keeperEmails"]),
                 monitors = strings(d["monitorEmails"]),
                 monitorPositions = strings(d["monitorPositions"]),
+                examiners = strings(d["examinerEmails"]),
                 teacherAttendance = d["teacherAttendance"] == true,
                 teacherMarkers = strings(d["markerEmails"])
             )
@@ -359,7 +396,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         fun writeTest(t: ClassTest): Map<String, Any?> = mapOf("name" to t.name.trim(), "part" to t.part, "date" to t.date, "outOf" to t.outOf,
             "marks" to t.marks, "allowed" to t.allowed, "released" to t.released, "releasedOn" to t.releasedOn, "how" to t.how,
             "instructions" to t.instructions.trim(), "link" to t.link.trim(), "dueOn" to t.dueOn, "given" to t.given, "releaseAsked" to t.releaseAsked,
-            "questions" to t.questions.map(WorkQuestion::write), "written" to t.written)
+            "questions" to t.questions.map(WorkQuestion::write), "written" to t.written,
+            "recitation" to t.recitation?.let(RecitationRules::write), "sheets" to t.sheets.mapValues { RecitationSheet.write(it.value) })
 
         fun readTest(id: String, d: Map<String, Any?>) = ClassTest(id, d["name"] as? String ?: "", d["part"] as? String ?: "",
             d["date"] as? String ?: "", (d["outOf"] as? Number)?.toDouble() ?: 0.0,
@@ -371,7 +409,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             // Saved before work was given: tests the students only met through their marks.
             d["given"] == true, d["releaseAsked"] == true, WorkQuestion.readAll(d["questions"]),
             (d["written"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { key -> key to (v as? Map<*, *>).orEmpty().entries
-                .mapNotNull { (q, m) -> if (q is String && m is Number) q to m.toDouble() else null }.toMap() } }.toMap())
+                .mapNotNull { (q, m) -> if (q is String && m is Number) q to m.toDouble() else null }.toMap() } }.toMap(),
+            RecitationRules.read(d["recitation"]),
+            (d["sheets"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { key -> RecitationSheet.read(v)?.let { key to it } } }.toMap())
 
         /** What given work puts in each student's own view: what it is and when it is due (not anyone's marks). */
         fun mineOfWork(t: ClassTest, partName: String): Map<String, Any?> = mapOf("name" to t.name, "part" to partName, "date" to t.date,

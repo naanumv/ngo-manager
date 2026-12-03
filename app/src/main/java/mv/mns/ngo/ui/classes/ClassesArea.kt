@@ -51,7 +51,7 @@ internal fun ClassHeading(text: String) {
  * committee that runs it when it says so), its teacher, one who watches it, one who only marks the teachers'
  * attendance, or its student. Mirrors the database rules.
  */
-internal enum class ClassRole { MANAGER, TEACHER, VIEWER, MARKER, STUDENT }
+internal enum class ClassRole { MANAGER, TEACHER, VIEWER, MARKER, EXAMINER, STUDENT }
 
 internal fun roleIn(c: SchoolClass, m: Membership, me: AccessEntry, groups: List<Group>): ClassRole {
     val committee = groups.firstOrNull { it.id == c.runBy }
@@ -61,6 +61,7 @@ internal fun roleIn(c: SchoolClass, m: Membership, me: AccessEntry, groups: List
         m.can(Permission.ViewClasses.id) || m.can(Permission.ManageOrganisation.id) || me.email in c.monitors || (me.position != null && me.position in c.monitorPositions) ||
             committee?.let { it.includes(me) || me.email in it.monitors || (me.position != null && me.position in it.monitorPositions) } == true -> ClassRole.VIEWER
         c.teacherAttendance && me.email in c.teacherMarkers -> ClassRole.MARKER
+        m.has(mv.mns.ngo.data.Feature.Recitation) && me.email in c.examiners -> ClassRole.EXAMINER
         // Otherwise the class could be read only through one's own view of it, as a student (the list of students
         // is not theirs to read).
         else -> ClassRole.STUDENT
@@ -170,6 +171,12 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         TeacherAttendanceArea(orgId, c0, sessions, actor, source, onBack)
         return
     }
+    val recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation)
+    // How much each student has memorised, for recitation tests (teachers, keepers and guest examiners).
+    var memorised by remember(c0.id) { mutableStateOf<Map<String, mv.mns.ngo.data.Memorised>>(emptyMap()) }
+    LaunchedEffect(c0.id, recitationOn) {
+        if (recitationOn && role != ClassRole.VIEWER) source.watchMemorised(orgId, c0.id).collect { a -> a.getOrNull()?.let { memorised = it } }
+    }
     // The students, kept apart from the class's record; nothing that lists them opens before they are known.
     var roster by remember(c0.id) { mutableStateOf<List<mv.mns.ngo.data.ClassPerson>?>(null) }
     LaunchedEffect(c0.id) { source.watchRoster(orgId, c0.id).collect { a -> a.getOrNull()?.let { roster = it } } }
@@ -187,7 +194,15 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     LaunchedEffect(c.id) { source.watchSessions(orgId, c.id).collect { a -> a.getOrNull()?.let { sessions = it } } }
     // Those who only view classes see released tests, unless the class lets them see all.
     val releasedOnly = role == ClassRole.VIEWER && !c.viewersSeeAll
-    LaunchedEffect(c.id, releasedOnly) { source.watchTests(orgId, c.id, releasedOnly).collect { a -> a.getOrNull()?.let { tests = it } } }
+    LaunchedEffect(c.id, releasedOnly) {
+        source.watchTests(orgId, c.id, releasedOnly, recitationOnly = role == ClassRole.EXAMINER).collect { a -> a.getOrNull()?.let { tests = it } }
+    }
+    // A guest examiner: only the recitation tests, to mark them.
+    if (role == ClassRole.EXAMINER) {
+        TestsArea(orgId, c, emptyList(), tests, keeps = false, actor = actor, source = source, onBack = onBack,
+            recitationOn = true, examines = true, memorised = memorised)
+        return
+    }
     var page by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -221,7 +236,21 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_SESSIONS -> { SessionsArea(orgId, c, sessions, keeps, actor, source, onBack = leave); return }
-        PAGE_TESTS -> { TestsArea(orgId, c, sessions.orEmpty(), tests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER); return }
+        PAGE_TESTS -> { TestsArea(orgId, c, sessions.orEmpty(), tests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER,
+            recitationOn = recitationOn, memorised = memorised); return }
+        PAGE_MEMORISED -> {
+            MemorisedPage(c, tests.orEmpty().lastOrNull { it.recited }?.recitation, memorised, busy, notice, onSave = { ranges ->
+                busy = true; onNotice(null)
+                scope.launch {
+                    onNotice(when (val r = source.saveMemorised(orgId, c, ranges, actor)) {
+                        ActionResult.Done -> Notice(R.string.access_saved, isError = false)
+                        is ActionResult.Problem -> Notice(r.message, args = r.args)
+                    })
+                    busy = false
+                }
+            }, onBack = leave)
+            return
+        }
         PAGE_RESULTS -> { ResultsArea(orgId, c, role, sessions.orEmpty(), tests.orEmpty(), actor, source, onBack = leave); return }
         PAGE_STUDENTS -> { StudentsPage(c, sessions.orEmpty(), tests.orEmpty(), onBack = leave); return }
     }
@@ -241,6 +270,10 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         add(ClassicRow.Action(PAGE_TESTS, pluralStringResource(R.plurals.class_tests_open, tests?.size ?: 0, tests?.size ?: 0)) {
             page = PAGE_TESTS; onNotice(null)
         })
+        // What each student has memorised, for recitation tests (organisations given them).
+        if (recitationOn && keeps) add(ClassicRow.Action(PAGE_MEMORISED, stringResource(R.string.recitation_memorised_open, memorised.size, c.students.size)) {
+            page = PAGE_MEMORISED; onNotice(null)
+        })
         add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
         add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, c.students.size, c.students.size)) {
             page = PAGE_STUDENTS; onNotice(null)
@@ -258,3 +291,4 @@ private const val PAGE_SESSIONS = "sessions"
 private const val PAGE_TESTS = "tests"
 private const val PAGE_RESULTS = "results"
 private const val PAGE_STUDENTS = "students"
+private const val PAGE_MEMORISED = "memorised"

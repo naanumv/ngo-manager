@@ -2745,3 +2745,17 @@ a register (Name, then a column per day: P/A, Present/Absent, Yes/No, 1/0, a tic
 names, Notes), from Excel, CSV or pasted. Names matched to the class (case and spaces aside); names not in the class
 and unreadable marks or dates listed by row; days already kept left as they are (ClassAttendanceImport). Each day is
 saved as one entered by hand (students' own views too).
+
+## Recitation tests (Hifz and the like; owner 2026-12-03; feature "recitation", off unless given)
+Nothing fixed: the class names its parts ("Juz") and places ("Page"). A work item of kind "Recited to an examiner"
+holds RecitationRules: questions per block of parts memorised (4 for every 5, counted upwards), how questions are
+given (the app draws them; the student picks one number, one per block, or one per question, from 1 to N; or the
+examiner asks and notes where each started, checked inside the range), the time (none; minutes per question carried
+forward; minutes for each question; one time per student; a buzz and words at one minute left and at the end), the
+total and the kinds of mistakes with what each takes off. Each student's memorised range: class > "What each student
+has memorised" (teachers and keepers; from a sheet too), kept in roster/memorised. The examiner opens a student, gives
+the questions, starts the time, taps one button per mistake (take back too), saves as they go and finishes: the mark is
+the total less the mistakes (RecitationSheet, saved by field path in test.sheets / test.marks). Guest examiners are
+chosen in the class's set-up: they see only its recitation tests (role EXAMINER; rules examines(): read those tests,
+the students and their ranges; change only sheets and marks). Marks reach students when the test is saved and released
+as its part says. Marking on the Quran text itself: later, if teachers ask (buttons are faster with a screen reader).

@@ -56,8 +56,15 @@ import mv.mns.ngo.ui.spoken
  */
 @Composable
 internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSession>, tests: List<ClassTest>?, keeps: Boolean, actor: Actor,
-                       source: ClassesSource, onBack: () -> Unit, approves: Boolean = false) {
+                       source: ClassesSource, onBack: () -> Unit, approves: Boolean = false,
+                       /** The organisation has recitation tests; [examines]: a guest examiner, who only marks them. */
+                       recitationOn: Boolean = false, examines: Boolean = false,
+                       /** How much each student has memorised, for recitation tests. */
+                       memorised: Map<String, mv.mns.ngo.data.Memorised> = emptyMap()) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    // A recitation test opens on its students; its details and rules open from there.
+    var details by rememberSaveable(c.id) { mutableStateOf(false) }
+    var examining by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -70,15 +77,37 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
         val id = test?.takeIf { it.inApp }?.id
         if (id != null) source.watchAnswers(orgId, c.id, id).collect { r -> r.getOrNull()?.let { submissions = it } }
     }
-    if (open != null && (open == NEW || test != null)) {
+    if (test != null && test.recited && !details) {
+        val key = examining
+        if (key != null) {
+            RecitationStudentPage(c, test, key, memorised[key], busy, notice,
+                onSave = { sheet ->
+                    busy = true; notice = null
+                    scope.launch {
+                        notice = when (val r = source.saveSheet(orgId, c, test, key, sheet, actor)) {
+                            ActionResult.Done -> Notice(if (sheet.finished) R.string.recitation_finished else R.string.recitation_saved, isError = false)
+                            is ActionResult.Problem -> Notice(r.message, args = r.args)
+                        }
+                        busy = false
+                    }
+                },
+                onBack = { returnTo = "st-$key"; examining = null; notice = null })
+            return
+        }
+        RecitationTestPage(c, test, memorised, notice, returnTo, onStudent = { examining = it; notice = null },
+            onDetails = if (keeps) ({ details = true; notice = null }) else null,
+            onBack = { returnTo = "t-${test.id}"; open = null; notice = null })
+        return
+    }
+    if (open != null && (open == NEW || test != null) && !examines) {
         TestPage(c, sessions, test, keeps, busy, notice, others = tests.orEmpty().filter { it.id != test?.id }, approves = approves,
-            submissions = submissions,
+            submissions = submissions, recitationOn = recitationOn,
             onSave = { t ->
                 busy = true; notice = null
                 scope.launch {
                     when (val r = source.saveTest(orgId, c, t.copy(releasedOn = if (t.released) t.releasedOn.ifEmpty { Conditions.today() } else ""), actor)) {
                         ActionResult.Done -> {
-                            returnTo = "t-${t.id}"; open = null
+                            returnTo = "t-${t.id}"; open = null; details = false
                             notice = Notice(when {
                                 t.released -> R.string.class_test_saved_released
                                 t.releaseAsked -> R.string.class_work_saved_asked
@@ -104,7 +133,7 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
                     busy = false
                 }
             } },
-            onBack = { returnTo = test?.let { "t-${it.id}" } ?: "add"; open = null; notice = null })
+            onBack = { if (details) details = false else { returnTo = test?.let { "t-${it.id}" } ?: "add"; open = null }; notice = null })
         return
     }
     BackHandler(onBack = onBack)
@@ -155,7 +184,9 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                      /** One who looks after the class: approves marks a part holds back for approval. */
                      approves: Boolean = false,
                      /** Students' answers, for work answered in the app (by email). */
-                     submissions: List<mv.mns.ngo.data.WorkAnswers> = emptyList()) {
+                     submissions: List<mv.mns.ngo.data.WorkAnswers> = emptyList(),
+                     /** The organisation has recitation tests (a feature it is given). */
+                     recitationOn: Boolean = false) {
     val markParts = c.plan.parts.filter { it.kind == AssessmentPart.MARKS }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var part by rememberSaveable { mutableStateOf(existing?.part ?: markParts.firstOrNull()?.id.orEmpty()) }
@@ -169,8 +200,10 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
     var questions by remember { mutableStateOf(existing?.questions.orEmpty()) }
     var written by remember { mutableStateOf(existing?.written.orEmpty()) }
     var showQuestions by rememberSaveable { mutableStateOf(false) }
+    var rules by remember { mutableStateOf(existing?.recitation ?: mv.mns.ngo.data.RecitationRules()) }
     val marked = how != ClassTest.HOW_NOTED
     val inApp = how == ClassTest.HOW_IN_APP
+    val recited = how == ClassTest.HOW_RECITATION
     fun answersOf(key: String) = c.students.firstOrNull { it.key == key }?.email?.let { e -> submissions.firstOrNull { it.email == e } }
     // Answered in the app: each mark is the app's for questions with a right answer plus the teacher's for written ones.
     fun appMark(key: String): Double? = mv.mns.ngo.data.WorkMarking.total(questions, answersOf(key), written[key].orEmpty())
@@ -186,10 +219,15 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
     var student by rememberSaveable { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
     val edit = keeps && !busy
-    val most = if (inApp) mv.mns.ngo.data.WorkMarking.outOf(questions).takeIf { it > 0 } else outOf.replace(',', '.').toDoubleOrNull()
+    val most = when {
+        inApp -> mv.mns.ngo.data.WorkMarking.outOf(questions).takeIf { it > 0 }
+        recited -> rules.total.takeIf { it > 0 }
+        else -> outOf.replace(',', '.').toDoubleOrNull()
+    }
     val nameProblem = if (name.isBlank()) R.string.class_test_error_name else null
     val outOfProblem = when {
         inApp && questions.isEmpty() -> R.string.class_work_error_questions
+        recited && rules.mistakes.none { it.name.isNotBlank() } -> R.string.recitation_error_mistakes
         marked && (most == null || most <= 0) -> R.string.class_test_error_out_of
         else -> null
     }
@@ -219,8 +257,10 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                     TextInput(name, { name = it }, stringResource(R.string.class_test_name), kind = InputKind.Words, enabled = edit,
                         help = stringResource(R.string.class_test_name_help), error = if (checked) nameProblem?.let { stringResource(it) } else null)
                     DropDownChoice(stringResource(R.string.class_work_how), listOf(ClassTest.HOW_MARKED to stringResource(R.string.class_work_how_marked),
-                        ClassTest.HOW_IN_APP to stringResource(R.string.class_work_how_app),
-                        ClassTest.HOW_NOTED to stringResource(R.string.class_work_how_noted)), how, edit) { how = it; if (it == ClassTest.HOW_NOTED) part = "" }
+                        ClassTest.HOW_IN_APP to stringResource(R.string.class_work_how_app)) +
+                        // Recitation tests only for organisations given them: others never see the word.
+                        (if (recitationOn || existing?.recited == true) listOf(ClassTest.HOW_RECITATION to stringResource(R.string.class_work_how_recitation)) else emptyList()) +
+                        listOf(ClassTest.HOW_NOTED to stringResource(R.string.class_work_how_noted)), how, edit) { how = it; if (it == ClassTest.HOW_NOTED) part = "" }
                     // Only marked work counts towards a part; tutorials and practice may count towards none.
                     if (marked) DropDownChoice(stringResource(R.string.class_test_part),
                         markParts.map { it.id to it.name } + ("" to stringResource(R.string.class_work_not_counted)), part, edit) { part = it }
@@ -228,12 +268,16 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                         Text(stringResource(R.string.class_work_questions, questions.size, ClassResults.mark(mv.mns.ngo.data.WorkMarking.outOf(questions))))
                     }
                     if (inApp && checked && outOfProblem != null) StatusText(stringResource(outOfProblem), isError = true)
-                    if (marked && !inApp) TextInput(outOf, { outOf = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) }, stringResource(R.string.class_test_out_of),
+                    if (marked && !inApp && !recited) TextInput(outOf, { outOf = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) }, stringResource(R.string.class_test_out_of),
                         kind = InputKind.Number, enabled = edit, error = if (checked) outOfProblem?.let { stringResource(it) } else null)
                     TextInput(instructions, { instructions = it }, stringResource(R.string.class_work_instructions), kind = InputKind.Lines, enabled = edit,
                         help = stringResource(R.string.class_work_instructions_help))
                     TextInput(link, { link = it }, stringResource(R.string.class_work_link), kind = InputKind.Link, enabled = edit,
                         help = stringResource(R.string.class_work_link_help))
+                }
+                if (recited) {
+                    if (checked && outOfProblem != null) StatusText(stringResource(outOfProblem), isError = true)
+                    RecitationRulesSection(rules, edit) { rules = it }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 DateChoice(stringResource(R.string.class_work_given_on), date, enabled = edit) { picked -> picked?.let { date = it } }
@@ -336,10 +380,12 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
             stringResource(if (given) R.string.class_work_given else R.string.class_work_not_given)).joinToString(". ")))
         if (keeps) add(ClassicRow.Item("details", stringResource(R.string.class_test_details), null, openWord) { details = true })
         if (inApp) add(ClassicRow.Item("questions", stringResource(R.string.class_work_questions, questions.size, ClassResults.mark(most ?: 0.0)), null, openWord) { showQuestions = true })
-        if (marked) add(ClassicRow.Heading("h-marks", stringResource(R.string.class_test_marks)))
-        if (marked) add(ClassicRow.Line("count", stringResource(R.string.class_test_marked, marks.count { it.value.isNotBlank() }, c.students.size)))
-        if (marked && c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
-        if (marked) c.students.forEach { s ->
+        if (recited) add(ClassicRow.Line("recited", stringResource(R.string.recitation_marks_from_sheets,
+            c.students.count { existing?.sheets?.get(it.key)?.finished == true }, c.students.size)))
+        if (marked && !recited) add(ClassicRow.Heading("h-marks", stringResource(R.string.class_test_marks)))
+        if (marked && !recited) add(ClassicRow.Line("count", stringResource(R.string.class_test_marked, marks.count { it.value.isNotBlank() }, c.students.size)))
+        if (marked && !recited && c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
+        if (marked && !recited) c.students.forEach { s ->
             val st = standingOf(s.key)
             add(ClassicRow.Item("m-${s.key}", s.name, listOfNotNull(
                 if (inApp) appMark(s.key)?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(most ?: 0.0)) }
@@ -370,9 +416,11 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
             checked = true
             when {
                 nameProblem != null || outOfProblem != null -> details = true
-                !marked || inApp || !anyMarkProblem -> {
+                !marked || inApp || recited || !anyMarkProblem -> {
                     val given0 = when {
                         inApp -> c.students.mapNotNull { s -> appMark(s.key)?.let { s.key to it } }.toMap()
+                        // Recited: the marks of the sheets the examiner finished.
+                        recited -> existing?.sheets.orEmpty().filter { (k, sh) -> sh.finished && c.students.any { it.key == k } }.mapValues { it.value.mark(rules) }
                         marked -> marks.mapNotNull { (k, v) -> v.trim().replace(',', '.').toDoubleOrNull()?.let { k to it } }.toMap()
                             .filterKeys { k -> c.students.any { it.key == k } }
                         else -> emptyMap()
@@ -386,7 +434,8 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                     onSave(ClassTest(existing?.id ?: ClassTest.newId(), name.trim(), if (marked) part else "", date, if (marked) most!! else 0.0,
                         given0, allowed.filterKeys { k -> c.students.any { it.key == k } }, releasedNow, existing?.releasedOn.orEmpty(),
                         how, instructions.trim(), link.trim(), dueOn, given, releaseAsked && !releasedNow,
-                        if (inApp) questions else emptyList(), if (inApp) written.filterKeys { k -> c.students.any { it.key == k } } else emptyMap()))
+                        if (inApp) questions else emptyList(), if (inApp) written.filterKeys { k -> c.students.any { it.key == k } } else emptyMap(),
+                        if (recited) rules else null, if (recited) existing?.sheets.orEmpty() else emptyMap()))
                 }
             }
         })

@@ -148,6 +148,8 @@ data class SchoolClass(
      * people see it), and people chosen by email ([keepers]). Those who look after a class change it like those who
      * manage classes.
      */
+    /** Guest examiners (emails) of its recitation tests: they mark those tests and see nothing else of the class. */
+    val examiners: List<String> = emptyList(),
     val runBy: String? = null,
     val committeeKeeps: Boolean = false,
     val keepers: List<String> = emptyList(),
@@ -197,16 +199,22 @@ data class ClassTest(val id: String, val name: String, val part: String, val dat
                      val given: Boolean = false,
                      val releaseAsked: Boolean = false,
                      val questions: List<WorkQuestion> = emptyList(),
-                     val written: Map<String, Map<String, Double>> = emptyMap()) {
+                     val written: Map<String, Map<String, Double>> = emptyMap(),
+                     /** A recitation test ([HOW_RECITATION]): how it goes, and each student's sheet by key. */
+                     val recitation: RecitationRules? = null,
+                     val sheets: Map<String, RecitationSheet> = emptyMap()) {
     val marked: Boolean get() = how != HOW_NOTED
     val inApp: Boolean get() = how == HOW_IN_APP
+    val recited: Boolean get() = how == HOW_RECITATION
 
     companion object {
         fun newId(): String = "tst" + UUID.randomUUID().toString().replace("-", "").take(10)
         const val HOW_MARKED = "marked"
         const val HOW_NOTED = "noted"
         const val HOW_IN_APP = "app"
-        val HOWS = listOf(HOW_MARKED, HOW_IN_APP, HOW_NOTED)
+        /** Recited to an examiner, marked on a sheet (see [RecitationRules]); only with [Feature.Recitation]. */
+        const val HOW_RECITATION = "recitation"
+        val HOWS = listOf(HOW_MARKED, HOW_IN_APP, HOW_RECITATION, HOW_NOTED)
     }
 }
 

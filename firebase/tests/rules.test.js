@@ -1793,6 +1793,34 @@ describe("classes", () => {
     await assertFails(getDoc(doc(as(stranger), path)));
   });
 
+  it("a guest examiner marks the recitation tests' sheets and sees nothing else of the class", async () => {
+    // The former member (an account of the organisation with no part in classes) is chosen as the guest examiner.
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "classes", "recitation"] });
+      await setDoc(doc(db, `organizations/${ORG}/accounts/${formerMember.email}`), account(formerMember.email, { permissions: [] }));
+      await updateDoc(doc(db, path), { examinerEmails: [formerMember.email] });
+      await setDoc(doc(db, `${path}/tests/r1`), test(owner, { how: "recitation", marks: {}, sheets: {} }));
+      await setDoc(doc(db, `${path}/tests/t1`), test(owner));
+    });
+    await assertSucceeds(getDoc(doc(as(formerMember), path)));
+    await assertSucceeds(getDoc(doc(as(formerMember), `${path}/roster/current`)));
+    await assertSucceeds(getDoc(doc(as(formerMember), `${path}/tests/r1`)));
+    await assertFails(getDoc(doc(as(formerMember), `${path}/tests/t1`)));
+    await assertFails(getDocs(collection(as(formerMember), `${path}/sessions`)));
+    await assertSucceeds(updateDoc(doc(as(formerMember), `${path}/tests/r1`), { "sheets.m:1": { from: 1, to: 3, finished: true }, "marks.m:1": 92, ...stamp(formerMember) }));
+    await assertFails(updateDoc(doc(as(formerMember), `${path}/tests/r1`), { released: true, ...stamp(formerMember) }));
+    // Teachers keep how much each student has memorised; the examiner reads it; a student does not.
+    const ranges = (person) => ({ ranges: { "m:1": { from: 1, to: 7 } }, ...stamp(person) });
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/roster/memorised`), ranges(treasurer)));
+    await assertFails(setDoc(doc(as(formerMember), `${path}/roster/memorised`), ranges(formerMember)));
+    await assertSucceeds(getDoc(doc(as(formerMember), `${path}/roster/memorised`)));
+    await assertFails(getDoc(doc(as(member), `${path}/roster/memorised`)));
+    // Without the feature, nothing.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "classes"] }));
+    await assertFails(getDoc(doc(as(formerMember), `${path}/tests/r1`)));
+  });
+
   it("a student keeps their own answers until handed in; others' answers are not theirs to read", async () => {
     const mine = `${path}/answers/w1__${member.email}`;
     const answers = (extra = {}) => ({ work: "w1", email: member.email, answers: { q1: ["Paris"] }, handedIn: false, handedInOn: "", ...stamp(member), ...extra });

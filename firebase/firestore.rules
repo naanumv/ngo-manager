@@ -92,7 +92,7 @@ service cloud.firestore {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
       // Not chosen by the platform yet: only the first features (Feature.FROM_THE_START); newer ones wait to be given.
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes'])
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes', 'recitation'])
         || (features == null && area in ['people', 'activities', 'meetings', 'finance', 'reports'])
         || (features != null && area in features);
     }
@@ -1485,6 +1485,10 @@ service cloud.firestore {
         function teaches() {
           return classOn() && myEmail() in classData().teacherEmails;
         }
+        // A guest examiner of its recitation tests (owner, 2026-12-03): marks those tests' sheets, sees nothing else.
+        function examines() {
+          return classOn() && featureOn(org, 'recitation') && myEmail() in classData().get('examinerEmails', []);
+        }
         function watches() {
           let c = classData();
           return views() || (classOn() && (myEmail() in c.get('monitorEmails', []) || myPosition() in c.get('monitorPositions', [])
@@ -1506,6 +1510,7 @@ service cloud.firestore {
         allow read: if classOn() && (views() || myEmail() in resource.data.teacherEmails || learns()
           || myEmail() in resource.data.get('keeperEmails', []) || myEmail() in resource.data.get('monitorEmails', [])
           || myEmail() in resource.data.get('markerEmails', []) || myPosition() in resource.data.get('monitorPositions', [])
+          || (featureOn(org, 'recitation') && myEmail() in resource.data.get('examinerEmails', []))
           || (resource.data.get('runBy', null) is string && watchesCommittee(resource.data.runBy)));
         allow create: if manages() && validClass();
         // Those who look after it change anything; a teacher only releases (or takes back) the report cards, and only
@@ -1517,8 +1522,12 @@ service cloud.firestore {
         allow delete: if clearingTests(org);
         // Its students, apart from the class (2026-11-17 review: students do not see classmates' emails).
         match /roster/{part} {
-          allow read: if teaches() || keeps() || watches();
-          allow create, update: if keeps() && request.resource.data.students is list && request.resource.data.students.size() <= 500 && stamped();
+          // The students, and (part "memorised") how much each has memorised, which teachers keep and examiners read.
+          allow read: if teaches() || keeps() || watches() || examines();
+          allow create, update: if (part != 'memorised' && keeps() && request.resource.data.students is list
+                                    && request.resource.data.students.size() <= 500 && stamped())
+            || (part == 'memorised' && (teaches() || keeps()) && request.resource.data.ranges is map
+                && request.resource.data.keys().hasOnly(['ranges', 'updatedBy', 'updatedAt']) && stamped());
           allow delete: if clearingTests(org);
         }
         match /sessions/{session} {
@@ -1536,7 +1545,8 @@ service cloud.firestore {
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
         match /tests/{test} {
-          allow read: if teaches() || keeps() || (watches() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true));
+          allow read: if teaches() || keeps() || (watches() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true))
+            || (examines() && resource.data.how == 'recitation');
           allow create, update: if (teaches() || keeps()) && request.resource.data.name is string && request.resource.data.part is string
             && request.resource.data.outOf is number && request.resource.data.marks is map && request.resource.data.released is bool
             && stamped()
@@ -1544,6 +1554,9 @@ service cloud.firestore {
             && (keeps() || request.resource.data.released == false
                 || (resource != null && resource.data.released == true)
                 || !(request.resource.data.part in classData().plan.get('approvalParts', [])));
+          // A guest examiner saves the sheets and marks of a recitation test, nothing else of it.
+          allow update: if examines() && resource.data.how == 'recitation' && stamped()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sheets', 'marks', 'updatedBy', 'updatedAt']);
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
         // A student's answers to work done in the app (owner, 2026-12-02): kept by them until handed in, then fixed;

@@ -231,6 +231,53 @@ class ClassesTest {
     }
 
     @Test
+    fun recitationTests_giveQuestionsByWhatWasMemorised_withTimeAndMistakesTakenOffATotal() {
+        // Owner, 2026-12-03 (a Hifz class): 4 questions for every 5 juz, 2 minutes a question carried forward, out of 100.
+        val jali = mv.mns.ngo.data.MistakeKind("k1", "Lahn jali", 2.0)
+        val khafi = mv.mns.ngo.data.MistakeKind("k2", "Lahn khafi", 0.5)
+        val rules = mv.mns.ngo.data.RecitationRules("Juz", 30, "Page", 20, blockSize = 5, perBlock = 4,
+            timer = mv.mns.ngo.data.RecitationRules.TIMER_CARRY, minutes = 2.0, total = 100.0, mistakes = listOf(jali, khafi))
+        val three = mv.mns.ngo.data.Memorised(1, 3)
+        val seven = mv.mns.ngo.data.Memorised(1, 7)
+        val eleven = mv.mns.ngo.data.Memorised(30, 20) // memorised from the last juz
+        assertEquals(4, rules.questionCount(three))
+        assertEquals(8, rules.questionCount(seven))
+        assertEquals(12, rules.questionCount(eleven))
+        assertEquals(16.0, rules.minutesFor(seven)!!, 0.001)
+        // Every way of giving questions: how many numbers the student picks.
+        assertEquals(0, rules.numbersToPick(seven))
+        assertEquals(1, rules.copy(drawing = mv.mns.ngo.data.RecitationRules.DRAW_ONE_NUMBER).numbersToPick(seven))
+        assertEquals(2, rules.copy(drawing = mv.mns.ngo.data.RecitationRules.DRAW_NUMBER_PER_BLOCK).numbersToPick(seven))
+        assertEquals(8, rules.copy(drawing = mv.mns.ngo.data.RecitationRules.DRAW_NUMBER_PER_QUESTION).numbersToPick(seven))
+        // Drawn inside what was memorised, never the same place twice; the same numbers always give the same questions.
+        val perBlock = rules.copy(drawing = mv.mns.ngo.data.RecitationRules.DRAW_NUMBER_PER_BLOCK)
+        val q = perBlock.draw(seven, "t1", "a", listOf(3, 17), 0)
+        assertEquals(8, q.size)
+        assert(q.all { it.part in 1..7 && it.place in 1..20 }) { q }
+        assert(q.take(4).all { it.part in 1..5 } && q.drop(4).all { it.part in 6..7 }) { q }
+        assertEquals(q.size, q.map { it.part to it.place }.distinct().size)
+        assertEquals(q, perBlock.draw(seven, "t1", "a", listOf(3, 17), 0))
+        assert(rules.draw(eleven, "t1", "a", emptyList(), 42).all { it.part in 20..30 })
+        // The mark: the total less what the mistakes take off, never below 0.
+        val sheet = mv.mns.ngo.data.RecitationSheet(seven, questions = listOf(mv.mns.ngo.data.RecitationQuestion(2, 5, mistakes = mapOf("k1" to 3, "k2" to 2)),
+            mv.mns.ngo.data.RecitationQuestion(6, 1, mistakes = mapOf("k2" to 1))), finished = true)
+        assertEquals(92.5, sheet.mark(rules), 0.001)
+        assertEquals(0.0, sheet.mark(rules.copy(total = 5.0)), 0.001)
+        // Kept and read back as they were; ranges as written in sheets.
+        assertEquals(rules, mv.mns.ngo.data.RecitationRules.read(mv.mns.ngo.data.RecitationRules.write(rules)))
+        assertEquals(sheet, mv.mns.ngo.data.RecitationSheet.read(mv.mns.ngo.data.RecitationSheet.write(sheet)))
+        assertEquals(seven, mv.mns.ngo.data.Memorised.read("1 to 7"))
+        assertEquals(mv.mns.ngo.data.Memorised(26, 30), mv.mns.ngo.data.Memorised.read("26–30"))
+        val students = listOf(ClassPerson("a", "Aminath Ali"), ClassPerson("b", "Hassan Ibrahim"))
+        val (ranges, notFound) = mv.mns.ngo.ui.classes.RecitationImport.read(listOf(listOf("Name", "Memorised"), listOf("aminath ali", "1-7"),
+            listOf("Someone", "1-3")), students)
+        assertEquals(mapOf("a" to seven), ranges)
+        assertEquals(listOf("Someone"), notFound)
+        val work = ClassTest("r1", "Final", "final", "2026-12-10", 100.0, how = ClassTest.HOW_RECITATION, recitation = rules, sheets = mapOf("a" to sheet))
+        assertEquals(work, ClassesSource.readTest("r1", ClassesSource.writeTest(work)))
+    }
+
+    @Test
     fun aStudentsOwnViewGivesTheSameResultAsTheTeachersList() {
         val mine = ClassesSource.readMine(mapOf(
             "attendance" to sessions.associate { s -> s.id to mapOf("date" to s.date, "present" to ("a" in s.present)) },

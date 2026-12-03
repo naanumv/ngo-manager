@@ -93,7 +93,7 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
     val from = inPeople.values.associate { ClassPerson.keyForPerson(it.id) to it.roles } +
         everyone.filter { it.active && it.email !in emailOf.values }.associate { ClassPerson.keyFor(null, it.email, it.email) to usesApp }
     ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual,
-        from = from, startRunBy = startRunBy)
+        from = from, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation))
 }
 
 /** How a new class's assessment starts: the usual parts, nothing, or a copy of another class's. */
@@ -113,7 +113,9 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                             /** For those who are not members: where they are from ("Guests", "Uses the app"). */
                             from: Map<String, String> = emptyMap(),
                             /** The committee a new class is run by to begin with. */
-                            startRunBy: String? = null) {
+                            startRunBy: String? = null,
+                            /** The organisation has recitation tests: guest examiners can be chosen. */
+                            recitationOn: Boolean = false) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var about by rememberSaveable { mutableStateOf(existing?.about.orEmpty()) }
     var startsOn by rememberSaveable { mutableStateOf(existing?.startsOn ?: Conditions.today()) }
@@ -131,6 +133,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var monitorPositions by remember { mutableStateOf(existing?.monitorPositions.orEmpty()) }
     var teacherAttendance by rememberSaveable { mutableStateOf(existing?.teacherAttendance ?: false) }
     var markers by remember { mutableStateOf(existing?.teacherMarkers.orEmpty()) }
+    var examiners by remember { mutableStateOf(existing?.examiners.orEmpty()) }
     var seeAttendance by rememberSaveable { mutableStateOf(existing?.studentsSeeAttendance ?: true) }
     var viewersSeeAll by rememberSaveable { mutableStateOf(existing?.viewersSeeAll ?: true) }
     var approval by rememberSaveable { mutableStateOf(existing?.reportsNeedApproval ?: false) }
@@ -146,7 +149,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, viewersSeeAll = viewersSeeAll,
         reportsNeedApproval = approval, finished = finished, runBy = runBy.ifEmpty { null }, committeeKeeps = runBy.isNotEmpty() && committeeKeeps,
         keepers = keepers, monitors = monitors, monitorPositions = monitorPositions, teacherAttendance = teacherAttendance,
-        teacherMarkers = if (teacherAttendance) markers else emptyList())
+        teacherMarkers = if (teacherAttendance) markers else emptyList(), examiners = if (recitationOn) examiners else existing?.examiners.orEmpty())
     // As it was opened: leaving with anything changed asks first, so nothing is lost by going back before saving.
     val startState = remember { current(withPlan = false) }
     // Those already chosen stay choosable even when the lists cannot be read (someone added before).
@@ -157,7 +160,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     // (owner, 2026-12-02: the whole of every group in one list was hard to go through).
     val listed = pool.filter { it.key.startsWith("m:") || it.key in (teachers + students).map { c -> c.key } }
     // People chosen by email (looking after, watching, marking): anyone who uses the app, known or already chosen.
-    val emails = (withApp.map { it.email!! to said(it) } + (keepers + monitors + markers).filter { e -> withApp.none { it.email == e } }.map { it to it })
+    val emails = (withApp.map { it.email!! to said(it) } + (keepers + monitors + markers + examiners).filter { e -> withApp.none { it.email == e } }.map { it to it })
         .distinctBy { it.first }
     val nameProblem = if (name.isBlank()) R.string.class_error_name else null
     // Anyone can teach (owner, 2026-12-02): one who uses the app marks its sessions there; without the app, those
@@ -270,6 +273,15 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                                     markers = emails.map { it.first }.filter { it in picked }
                                 }
                             }
+                        }
+                    }
+                    // Guest examiners of its recitation tests: they mark those tests and see nothing else of the class.
+                    if (recitationOn) Section {
+                        Column(Modifier.padding(16.dp)) {
+                            MultiDropDownChoice(stringResource(R.string.class_examiners), emails, examiners.toSet(), enabled = !busy) { picked ->
+                                examiners = emails.map { it.first }.filter { it in picked }
+                            }
+                            Text(stringResource(R.string.class_examiners_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
