@@ -4,26 +4,28 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
-## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 214; owner is testing first)
- - "Same person?" page (SamePairScreen): each name is a button opening that person's page (money, activities,
-   groups, answers), Back returns to the pair with focus on the name opened. A name alone is not enough to decide.
- - Joining asks which name to keep, both spellings listed, the member's chosen at first. The name not chosen is NOT
-   remembered (owner: the corrected name is enough); the history still says who was joined.
- - Filter "Who" says "Current members / Former members" even for groups that are not members: say "people in the
-   group" there.
- - A group made by hand shows nothing about answers on its own page: offer there "Also bring in people by answers",
-   listing the groups by answers shown in it (owner looked for it on the group, 2026-12-03).
- - AGREED (owner, 2026-12-03): adding a member (by hand, an application, the website, an import) also looks through
-   every group. A match: the same answer to a question with the duplicate check on (ID card...), where that group
-   asks it; in a group that does not ask it, a name written alike. It asks "Same person as X in Volunteers?" with
-   each name opening that person's page to check; yes keeps one person (the member).
- - AGREED (owner, same day): sensitive questions may be used in groups by answers. Each reader works the group out
-   from the answers they may see, so a sensitive answer brings someone in only for those who may see sensitive
-   answers in that person's group (groups mark different questions sensitive: each keeps its own).
- - FIXED on next-build: a new group by answers counted 0 (members filter: 42) — members' full answers were only
-   read once a group was saved; now also while one is set up.
- - The rule page says "Show 0 members" / "members match" for any group: say "people".
- - Collect the owner's other test findings and fix them in the same build.
+## SAME PERSON ACROSS GROUPS, RULES ON THE GROUP (build 215, 2026-12-03)
+Owner's asks while testing build 214, all built:
+ - "Same person?" page (SamePairScreen, ClassicPage): each name opens that person's page; Back returns to the pair
+   (pairBack). Joining asks which name to keep (both spellings, the kept record's first); a member's name is changed
+   through PeopleSource.save (history kept), a group record's in roleMembers (PeopleJoin.join name). The name not
+   chosen is not remembered (owner). Join is offered only to who may join both. "Join" from a person's page picks
+   the other record, then the same pair page.
+ - Adding or approving a member (Members' add form, an application) first looks through every group this person sees
+   (SamePerson.find, read once at that moment): the same answer to a members' question with the duplicate check, where
+   a group asks it (same id, or a People's question with the same words); a different answer there is another
+   person; where not asked or not answered, a name written alike. Matches are asked over the form (SameInGroupsDialog,
+   the form keeps what was typed): choosing one adds the member and opens the two side by side in People (startPair;
+   back returns where the member was added); "not any of them" adds and says name matches apart. Imports do not ask
+   (many rows): People's "might be the same" list still offers names written alike.
+ - A group's set-up page (RoleSetupScreen) lists "Also brought in by answers": its rules (answers, whom from, how many)
+   and "Add people by answers"; such a rule has no name of its own (AnswerGroup.into set, name ""). Set up groups lists
+   only groups by answers of their own. Built-in Guests and Paid or paying take no rules (filled by their areas).
+ - Rule page says "people" (ToolWords.GROUP) unless taken from members. A rule being set up counts with members' full
+   answers and its groups' answers (fixed: a new rule counted 0 where the members filter found 42).
+ - Sensitive questions may be used in rules: offered to those who see sensitive answers there; sensitive answers are
+   watched (PeopleQuestionsSource.watchSensitiveOf, Live.watchEach) only while a rule asks about one, and only of
+   groups whose sensitive answers this person may see, so each person counts only what they may see.
 
 ## LIVE SCREENS AND A SMOOTH PEOPLE (2026-12-03, after build 213)
 Rule (owner, 2026-12-03): every screen is live: what someone else changes shows at once, without leaving and coming
