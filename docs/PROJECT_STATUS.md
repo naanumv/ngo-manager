@@ -14,6 +14,18 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    it is worked out from, points, when marks reach students, conditions to sit it); the participation part holds its
    "most marks for one session" (now far below, under all the parts); excused absences and grades their own
    sections. Look for other long set-up pages that should be split the same way.
+ - Timetable: an optional "What is taught" for each weekly time (classes with subjects in other organisations),
+   shown only when given.
+ - Places (first, second, third): ranked per class, or several classes ranked together as one group (owner: Hifz
+   batch 1 and 2 ranked together; Arabic batch 1 and 2 apart, three places each); an optional least total to get a
+   place; when totals are the same, as the class chooses: shared, a chosen part decides, or a lucky draw by the app,
+   recorded for all to see.
+ - Combining two classes on a date (owner: Hifz batch 2 joined into batch 1): the students move on that day; what
+   came before stays with each class; each student's record says when; an import puts days before the date in each
+   class and after it in the combined one. The owner waits to bring in the Hifz files until this is built.
+ - Who may sit a test: its page lists "May sit" and "May not sit yet" apart. A student who may not sit it yet sees it,
+   with what is missing, but cannot open or answer it; only when the teacher lets them sit (with the reason, which
+   those who look after the class see, so the teacher is accountable) can they open it.
 
 ## PARTICIPATION FROM THE TEACHER'S SHEET, STUDENTS' DAYS, TIMETABLE AND CALENDAR (build 219, 2026-12-03)
  - Owner's answers (2026-12-03): the participation mark's most is the class's own ("Participation mark out of", in
