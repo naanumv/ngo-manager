@@ -238,6 +238,9 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val leave: () -> Unit = { backFrom = page; page = null; onNotice(null) }
+    // Requests to be excused (owner, 2026-12-03), for its teachers and those who look after it.
+    var excuses by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.ExcuseRequest>?>(null) }
+    LaunchedEffect(c.id, keeps) { if (keeps) source.watchExcuses(orgId, c.id).collect { a -> a.getOrNull()?.let { excuses = it } } }
     // Its days changed and the academic calendar, for its next class and its changes page.
     val changes = rememberChanges(orgId, listOf(c), source)[c.id]
     val entries = rememberEntries(orgId)
@@ -300,7 +303,12 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             }, onBack = leave)
             return
         }
-        PAGE_SESSIONS -> { SessionsArea(orgId, ct, termSessions, keeps, actor, source, onBack = leave, allSessions = sessions); return }
+        PAGE_SESSIONS -> {
+            SessionsArea(orgId, ct, termSessions, keeps, actor, source, onBack = leave, allSessions = sessions,
+                accepted = excuses.orEmpty().filter { it.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED })
+            return
+        }
+        PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = leave); return }
         PAGE_TESTS -> { TestsArea(orgId, ct, termSessions.orEmpty(), termTests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER,
             recitationOn = recitationOn, memorised = memorised); return }
         PAGE_MEMORISED -> {
@@ -348,7 +356,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             if (c.finished) stringResource(R.string.class_finished_said) else null,
             // Classes combined (owner, 2026-12-03), said on both.
             c.joinedInto?.let { stringResource(R.string.class_joined_into_said, it.name, Dates.shown(it.on)) },
-            c.joinedFrom.joinToString(" ") { stringResource(R.string.class_joined_from_said, it.name, Dates.shown(it.on)) }.ifBlank { null }
+            c.joinedFrom.map { stringResource(R.string.class_joined_from_said, it.name, Dates.shown(it.on)) }.joinToString(" ").ifBlank { null }
         ).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
         // Its next class, with Join when it is online (owner, 2026-12-03).
         ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes.orEmpty()))[c.id]?.let { n ->
@@ -375,6 +383,12 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             page = PAGE_STUDENTS; onNotice(null)
         })
         add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
+        // Students asking to be excused, those waiting said (owner, 2026-12-03).
+        if (keeps) {
+            val waiting = excuses.orEmpty().count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }
+            add(ClassicRow.Action(PAGE_EXCUSES, pluralStringResource(R.plurals.class_excuses_open, waiting, waiting),
+                if (waiting > 0) ClassicRow.FILLED else ClassicRow.OUTLINED) { page = PAGE_EXCUSES; onNotice(null) })
+        }
         // Days cancelled, moved or added, counted (owner, 2026-12-03).
         add(ClassicRow.Action(PAGE_CHANGES, pluralStringResource(R.plurals.class_changes_open, changes.orEmpty().size, changes.orEmpty().size)) {
             page = PAGE_CHANGES; onNotice(null)
@@ -401,6 +415,7 @@ private const val PAGE_STUDENTS = "students"
 private const val PAGE_MEMORISED = "memorised"
 private const val PAGE_CHANGES = "changes"
 private const val PAGE_JOIN = "join"
+private const val PAGE_EXCUSES = "excuses"
 
 /**
  * The history of the classes joined into [c] (its students' days and marks there before each join), worked out live;

@@ -1549,6 +1549,22 @@ service cloud.firestore {
             || (marksTeachers() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teachersPresent', 'updatedBy', 'updatedAt'])));
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
+        // A student asks to be excused from a coming class (owner, 2026-12-03); its teachers or those who look after it
+        // answer. The student sees and changes only their own, and only while it is not answered.
+        match /excuses/{request} {
+          function validAsk() {
+            let d = request.resource.data;
+            return d.email == myEmail() && d.status == 'asked' && d.answer == '' && d.answeredBy == ''
+              && d.date is string && d.date.size() == 10 && d.reason is string && d.reason.size() > 0 && d.reason.size() <= 500
+              && d.key == get(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)/mine/$(myEmail())).data.key && stamped();
+          }
+          allow read: if (resource.data.email == myEmail() && learns()) || teaches() || keeps() || watches();
+          allow create: if learns() && validAsk();
+          allow update: if (resource.data.email == myEmail() && resource.data.status == 'asked' && learns() && validAsk())
+            || ((teaches() || keeps()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answer', 'answeredBy', 'updatedBy', 'updatedAt'])
+                && request.resource.data.status in ['accepted', 'declined'] && stamped());
+          allow delete: if (resource.data.email == myEmail() && resource.data.status == 'asked') || keeps() || clearingTests(org);
+        }
         // A day changed (cancelled, moved, an extra class): by its teachers or those who look after it, kept with who.
         match /changes/{change} {
           function validChange() {

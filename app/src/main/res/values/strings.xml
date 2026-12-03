@@ -4114,6 +4114,39 @@
     <string name="class_joined_into_said">Joined into %1$s from %2$s.</string>
     <string name="class_joined_from_said">%1$s joined it from %2$s.</string>
     <string name="class_day_in">%1$s (in %2$s)</string>
+    <string name="class_excuse_heading">Asking to be excused</string>
+    <string name="class_excuse_ask">Ask to be excused from a class</string>
+    <string name="class_excuse_ask_help">Choose the day you cannot come to %1$s and say why. Your teacher is told and answers here.</string>
+    <string name="class_excuse_reason">Why</string>
+    <string name="class_excuse_send">Send</string>
+    <string name="class_excuse_withdraw">Take back this request</string>
+    <string name="class_excuse_sent">Sent. Your teacher is told.</string>
+    <string name="class_excuse_withdrawn">Taken back.</string>
+    <string name="class_excuse_waiting">Waiting for an answer</string>
+    <string name="class_excuse_accepted">Excused</string>
+    <string name="class_excuse_declined">Not excused</string>
+    <string name="class_excuse_error_past">Choose a day still to come.</string>
+    <string name="class_excuse_error_reason">Say why.</string>
+    <string name="class_excuses_heading">%1$s: asked to be excused</string>
+    <string name="class_excuses_none">Nobody has asked to be excused.</string>
+    <string name="class_excuses_waiting">Waiting for an answer</string>
+    <string name="class_excuses_answered">Answered</string>
+    <string name="class_excuse_past">This day has passed.</string>
+    <string name="class_excuse_answered_by">Answered by %1$s.</string>
+    <string name="class_excuse_answer">Your answer (optional)</string>
+    <string name="class_excuse_answer_help">The student reads this with your answer.</string>
+    <string name="class_excuse_accept">Excuse them</string>
+    <string name="class_excuse_decline">Do not excuse</string>
+    <string name="class_excuse_accepted_now">Excused. That day\'s marking starts them as excused.</string>
+    <string name="class_excuse_declined_now">Not excused. The student is told.</string>
+    <string name="notify_class_excuse_asked">Asked to be excused from %1$s</string>
+    <string name="notify_class_excuse_asked_text">%1$s, %2$s: %3$s</string>
+    <string name="notify_class_excuse_accepted">Excused from %1$s</string>
+    <string name="notify_class_excuse_declined">Not excused from %1$s</string>
+    <string name="notify_class_cancelled">%1$s cancelled</string>
+    <string name="notify_class_moved">%1$s moved</string>
+    <string name="notify_class_extra">An extra class of %1$s</string>
+    <string name="notify_class_moved_to">moved to %1$s, %2$s</string>
     <string name="class_plan_rule_at_least">At least %1$d%% attendance</string>
     <string name="class_plan_part_remove">Remove the part %1$s</string>
     <string name="class_plan_part_add">Add a part</string>
@@ -5106,5 +5139,9 @@
     <plurals name="class_import_before_joined">
         <item quantity="one">1 mark is from before a student came from the class joined into this one, so it stays there.</item>
         <item quantity="other">%1$d marks are from before students came from the class joined into this one, so they stay there.</item>
+    </plurals>
+    <plurals name="class_excuses_open">
+        <item quantity="one">Asked to be excused (%d waiting)</item>
+        <item quantity="other">Asked to be excused (%d waiting)</item>
     </plurals>
 </resources>

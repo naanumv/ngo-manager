@@ -46,6 +46,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     private fun sessions(orgId: String, c: String) = classes(orgId).document(c).collection("sessions")
     private fun tests(orgId: String, c: String) = classes(orgId).document(c).collection("tests")
     private fun changes(orgId: String, c: String) = classes(orgId).document(c).collection("changes")
+    private fun excuses(orgId: String, c: String) = classes(orgId).document(c).collection("excuses")
     private fun mine(orgId: String, c: String, email: String) = classes(orgId).document(c).collection("mine").document(email)
     // The students, kept apart from the class itself, which its students read too (2026-11-17 review: a student must
     // not see classmates' emails); read by its teachers and those who look after or watch it.
@@ -298,6 +299,44 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /** Every request to be excused from the class's days (its teachers and those who look after it). */
+    fun watchExcuses(orgId: String, c: String): Flow<Result<List<ExcuseRequest>>> = excuses(orgId, c).watch { s ->
+        s.documents.map { readExcuse(it.id, it.data.orEmpty()) }.sortedBy { it.date }
+    }
+
+    /** A student's own requests to be excused. */
+    fun watchMyExcuses(orgId: String, c: String, email: String): Flow<Result<List<ExcuseRequest>>> =
+        excuses(orgId, c).whereEqualTo("email", email).watch { s -> s.documents.map { readExcuse(it.id, it.data.orEmpty()) }.sortedBy { it.date } }
+
+    /**
+     * A student asks to be excused on [date] (or changes what they asked, while it is not answered): who they are in the
+     * class (key and name) is read from their own view of it, never typed.
+     */
+    suspend fun askExcuse(orgId: String, c: SchoolClass, id: String, date: String, reason: String, askedOn: String, actor: Actor): ActionResult =
+        attempt(orgId, actor) {
+            val me = mine(orgId, c.id, actor.email).get(Source.SERVER).await()
+            val e = ExcuseRequest(id, date, reason, me.getString("key").orEmpty(), me.getString("name").orEmpty().ifBlank { actor.email }, actor.email,
+                askedOn = askedOn.ifEmpty { Conditions.today() })
+            excuses(orgId, c.id).document(id).set(writeExcuse(e) + stamp(actor)).await()
+            Push.tell(orgId, Push.CLASS_EXCUSE, c.id, id)
+            ActionResult.Done
+        }
+
+    /** A student takes back a request not answered yet. */
+    suspend fun withdrawExcuse(orgId: String, c: SchoolClass, e: ExcuseRequest, actor: Actor): ActionResult = attempt(orgId, actor) {
+        excuses(orgId, c.id).document(e.id).delete().await()
+        ActionResult.Done
+    }
+
+    /** A teacher or one who looks after the class accepts or declines; the student is told. */
+    suspend fun answerExcuse(orgId: String, c: SchoolClass, e: ExcuseRequest, accepted: Boolean, answer: String, by: String, actor: Actor): ActionResult =
+        attempt(orgId, actor) {
+            excuses(orgId, c.id).document(e.id).update(mapOf("status" to if (accepted) ExcuseRequest.ACCEPTED else ExcuseRequest.DECLINED,
+                "answer" to answer.trim(), "answeredBy" to by) + stamp(actor)).await()
+            Push.tell(orgId, Push.CLASS_EXCUSE, c.id, e.id)
+            ActionResult.Done
+        }
+
     /** A class's days changed (cancelled, moved, extra), soonest first; read by its students too. */
     fun watchChanges(orgId: String, c: String): Flow<Result<List<ClassChange>>> = changes(orgId, c).watch { s ->
         s.documents.map { readChange(it.id, it.data.orEmpty()) }.sortedBy { it.heldOn ?: it.date }
@@ -306,6 +345,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     /** One day changed, by a teacher or one who looks after the class; kept with who did it. */
     suspend fun saveChange(orgId: String, c: SchoolClass, ch: ClassChange, actor: Actor): ActionResult = attempt(orgId, actor) {
         changes(orgId, c.id).document(ch.id).set(writeChange(ch) + stamp(actor)).await()
+        // Its students and teachers hear of it (an important notification), whoever has the app closed.
+        Push.tell(orgId, Push.CLASS_CHANGE, c.id, ch.id)
         ActionResult.Done
     }
 
@@ -588,6 +629,14 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             (d["excused"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             (d["away"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             (d["reasons"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap())
+
+        fun writeExcuse(e: ExcuseRequest): Map<String, Any> = mapOf("date" to e.date, "reason" to e.reason.trim(), "key" to e.key, "name" to e.name,
+            "email" to e.email, "status" to e.status, "answer" to e.answer.trim(), "answeredBy" to e.answeredBy, "askedOn" to e.askedOn)
+
+        fun readExcuse(id: String, d: Map<String, Any?>) = ExcuseRequest(id, d["date"] as? String ?: "", d["reason"] as? String ?: "",
+            d["key"] as? String ?: "", d["name"] as? String ?: "", d["email"] as? String ?: "",
+            (d["status"] as? String)?.takeIf { it in ExcuseRequest.STATUSES } ?: ExcuseRequest.ASKED, d["answer"] as? String ?: "",
+            d["answeredBy"] as? String ?: "", d["askedOn"] as? String ?: "")
 
         private fun writeJoin(j: ClassJoin) = mapOf("classId" to j.classId, "name" to j.name, "on" to j.on, "keys" to j.keys)
         private fun readJoin(m: Map<*, *>) = (m["classId"] as? String)?.let { id -> ClassJoin(id, m["name"] as? String ?: "", m["on"] as? String ?: "",

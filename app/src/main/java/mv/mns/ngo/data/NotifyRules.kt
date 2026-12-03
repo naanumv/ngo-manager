@@ -16,11 +16,13 @@ object NotifyRules {
         MEETINGS_TO_RECORD(setOf("meeting_unrecorded")),
         MEMBER_CHANGES(setOf("change_waiting", "change_answered", "application_waiting")),
         FEATURES(setOf("feature_asked")),
-        CLASSES(setOf("class_work", "class_marks", "class_due", "class_approval"))
+        CLASSES(setOf("class_work", "class_marks", "class_due", "class_approval", "class_excuse_asked", "class_excuse_answered"))
     }
 
     /** Always shown, whatever is chosen. */
-    val ALWAYS = setOf("meeting_announced", "meeting_live")
+    val ALWAYS = setOf("meeting_announced", "meeting_live",
+        // A class of one's own cancelled or moved (owner, 2026-12-03): nobody should come to a class that is not held.
+        "class_changed")
 
     /** This person's choices: parts turned off, and quiet hours ("22:00" to "07:00"; off when [quietOn] is false). */
     data class Choices(val off: Set<Part> = emptySet(), val quietOn: Boolean = false, val quietFrom: String = "22:00", val quietTo: String = "07:00")

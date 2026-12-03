@@ -1807,6 +1807,24 @@ describe("classes", () => {
     await assertSucceeds(deleteDoc(doc(as(treasurer), at)));
   });
 
+  it("asking to be excused: the student asks for themselves, the teacher answers, nobody else sees it", async () => {
+    const ask = (extra = {}) => ({ date: "2026-12-08", reason: "Sick", key: "m:1", name: "Member", email: member.email, status: "asked", answer: "",
+      answeredBy: "", askedOn: "2026-12-04", ...stamp(member), ...extra });
+    const at = `${path}/excuses/e1`;
+    await assertSucceeds(setDoc(doc(as(member), at), ask()));
+    // As another student (another key), or already answered: refused.
+    await assertFails(setDoc(doc(as(member), `${path}/excuses/e2`), ask({ key: "m:9" })));
+    await assertFails(setDoc(doc(as(member), `${path}/excuses/e3`), ask({ status: "accepted" })));
+    await assertSucceeds(getDoc(doc(as(treasurer), at)));
+    await assertFails(getDoc(doc(as(stranger), at)));
+    // The teacher answers only the answer's fields.
+    await assertFails(updateDoc(doc(as(treasurer), at), { status: "accepted", reason: "Changed", ...stamp(treasurer) }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), at), { status: "accepted", answer: "Get well", answeredBy: "Teacher", ...stamp(treasurer) }));
+    // Answered: the student can no longer change or take it back.
+    await assertFails(setDoc(doc(as(member), at), ask({ reason: "Other" })));
+    await assertFails(deleteDoc(doc(as(member), at)));
+  });
+
   it("lots drawn for places: by those who manage classes, read by everyone in classes, never changed", async () => {
     const draw = (person, extra = {}) => ({ among: ["c1/m:1", "c1/m:2"], order: ["c1/m:2", "c1/m:1"], by: person.email, byEmail: person.email,
       on: "2026-12-20", ...stamp(person), ...extra });

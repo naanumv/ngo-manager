@@ -361,6 +361,24 @@ object ClassJoins {
 }
 
 /**
+ * A student asking to be excused from a coming class (owner, 2026-12-03): the [date], their [reason], who ([key] in the
+ * class, [name], [email]); answered by a teacher or one who looks after the class ([status], [answer], [answeredBy]).
+ * Accepted, that day's marking starts them as excused with the reason, still the teacher's to change (one who comes
+ * after all is marked present).
+ */
+data class ExcuseRequest(val id: String, val date: String, val reason: String, val key: String, val name: String, val email: String,
+                         val status: String = ASKED, val answer: String = "", val answeredBy: String = "", val askedOn: String = "") {
+    companion object {
+        const val ASKED = "asked"
+        const val ACCEPTED = "accepted"
+        const val DECLINED = "declined"
+        val STATUSES = listOf(ASKED, ACCEPTED, DECLINED)
+
+        fun newId(): String = "exc" + UUID.randomUUID().toString().replace("-", "").take(10)
+    }
+}
+
+/**
  * One day of a class changed (owner, 2026-12-03: "the teacher may cancel the class and take it another day"): its
  * usual day [date] [CANCELLED], or [MOVED] to [toDate], or an [EXTRA] class on [date]; a moved or extra one at [from]
  * to [to], online (by its own [link], or the class's) or at [place]. [reason] as written, [by] who did it (a name) and

@@ -4113,6 +4113,39 @@
     <string name="class_joined_into_said">%2$s އިން ފެށިގެން %1$s އާ ގުޅާލާފައި.</string>
     <string name="class_joined_from_said">%2$s އިން ފެށިގެން %1$s މިއާ ގުޅާލާފައި.</string>
     <string name="class_day_in">%1$s (%2$s ގައި)</string>
+    <string name="class_excuse_heading">ނުކުމެވޭނެ ކަމަށް އެދުން</string>
+    <string name="class_excuse_ask">ކުލާހަކުން ނުކުމެވޭނެ ކަމަށް އެދޭ</string>
+    <string name="class_excuse_ask_help">%1$s ގައި ބައިވެރިނުވެވޭނެ ދުވަސް ހޮއްވަވާ، ސަބަބު ލިޔުއްވާ. ޓީޗަރަށް އެންގޭނެ، ޖަވާބު މިތާނގައި ފެންނާނެ.</string>
+    <string name="class_excuse_reason">ސަބަބު</string>
+    <string name="class_excuse_send">ފޮނުވާ</string>
+    <string name="class_excuse_withdraw">މި އެދުން އަނބުރާ ނަގާ</string>
+    <string name="class_excuse_sent">ފޮނުވިއްޖެ. ޓީޗަރަށް އެންގޭނެ.</string>
+    <string name="class_excuse_withdrawn">އަނބުރާ ނަގައިފި.</string>
+    <string name="class_excuse_waiting">ޖަވާބަށް އިންތިޒާރުކުރަނީ</string>
+    <string name="class_excuse_accepted">ނުކުމެވުމުގެ ހުއްދަ ދެވިފައި</string>
+    <string name="class_excuse_declined">ނުކުމެވުމުގެ ހުއްދަ ނުދެވޭ</string>
+    <string name="class_excuse_error_past">ކުރިއަށް އޮތް ދުވަހެއް ހޮއްވަވާ.</string>
+    <string name="class_excuse_error_reason">ސަބަބު ލިޔުއްވާ.</string>
+    <string name="class_excuses_heading">%1$s: ނުކުމެވޭނެ ކަމަށް އެދުންތައް</string>
+    <string name="class_excuses_none">އަދި އެއްވެސް މީހަކު ނުކުމެވޭނެ ކަމަށް ނާދޭ.</string>
+    <string name="class_excuses_waiting">ޖަވާބަށް އިންތިޒާރުކުރަނީ</string>
+    <string name="class_excuses_answered">ޖަވާބު ދެވިފައި</string>
+    <string name="class_excuse_past">މި ދުވަސް ފާއިތުވެއްޖެ.</string>
+    <string name="class_excuse_answered_by">%1$s ޖަވާބުދީފި.</string>
+    <string name="class_excuse_answer">ތިޔަބޭފުޅާގެ ޖަވާބު (އިޚްތިޔާރީ)</string>
+    <string name="class_excuse_answer_help">ދަރިވަރަށް މިއީ ޖަވާބާއެކު ފެންނާނެ.</string>
+    <string name="class_excuse_accept">ހުއްދަ ދޭ</string>
+    <string name="class_excuse_decline">ހުއްދަ ނުދޭ</string>
+    <string name="class_excuse_accepted_now">ހުއްދަ ދެވިއްޖެ. އެދުވަހުގެ ހާޒިރީގައި ސަބަބާއެކު ޣައިރު ހާޟިރުކަމަށް ފެށޭނެ.</string>
+    <string name="class_excuse_declined_now">ހުއްދަ ނުދެވުނު. ދަރިވަރަށް އެންގޭނެ.</string>
+    <string name="notify_class_excuse_asked">%1$s އިން ނުކުމެވޭނެ ކަމަށް އެދިއްޖެ</string>
+    <string name="notify_class_excuse_asked_text">%1$s، %2$s: %3$s</string>
+    <string name="notify_class_excuse_accepted">%1$s އިން ނުކުމެވުމުގެ ހުއްދަ ލިބިއްޖެ</string>
+    <string name="notify_class_excuse_declined">%1$s އިން ނުކުމެވުމުގެ ހުއްދަ ނުލިބުނު</string>
+    <string name="notify_class_cancelled">%1$s ކެންސަލްކޮށްފި</string>
+    <string name="notify_class_moved">%1$s ބަދަލުކޮށްފި</string>
+    <string name="notify_class_extra">%1$s ގެ އިތުރު ކުލާހެއް</string>
+    <string name="notify_class_moved_to">%1$s، %2$s އަށް ބަދަލުކޮށްފި</string>
     <string name="class_plan_rule_at_least">މަދުވެގެން %1$d%% ހާޒިރީ</string>
     <string name="class_plan_part_remove">%1$s ބައި ނަގާލާ</string>
     <string name="class_plan_part_add">ބައެއް އިތުރުކުރޭ</string>
@@ -5105,5 +5138,9 @@
     <plurals name="class_import_before_joined">
         <item quantity="one">ގުޅާލި ކުލާހުން ދަރިވަރަކު އައުމުގެ ކުރީގެ 1 މާކް، އެ ކުލާހުގައި ބާކީ ހުންނާނެ.</item>
         <item quantity="other">ގުޅާލި ކުލާހުން ދަރިވަރުން އައުމުގެ ކުރީގެ %1$d މާކް، އެ ކުލާހުގައި ބާކީ ހުންނާނެ.</item>
+    </plurals>
+    <plurals name="class_excuses_open">
+        <item quantity="one">ނުކުމެވޭނެ ކަމަށް އެދުން (%d އިންތިޒާރުގައި)</item>
+        <item quantity="other">ނުކުމެވޭނެ ކަމަށް އެދުން (%d އިންތިޒާރުގައި)</item>
     </plurals>
 </resources>

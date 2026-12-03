@@ -42,6 +42,10 @@ object Push {
     const val FEATURES = "features"
     /** Work given to a class, or its marks reaching the students: ids are the class and the work. */
     const val CLASS_WORK = "class_work"
+    /** A request to be excused asked or answered: ids are the class and the request. */
+    const val CLASS_EXCUSE = "class_excuse"
+    /** A class's day cancelled, moved or added: ids are the class and the change. */
+    const val CLASS_CHANGE = "class_change"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val db get() = FirebaseFirestore.getInstance()

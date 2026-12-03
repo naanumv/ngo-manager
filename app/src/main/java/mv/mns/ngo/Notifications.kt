@@ -87,6 +87,17 @@ object Notifications {
             "class_marks" -> shown(IMPORTANT, R.string.notify_class_marks, data["title"].orEmpty(), data["class"].orEmpty())
             "class_due" -> shown(IMPORTANT, R.string.notify_class_due, data["title"].orEmpty(), data["class"].orEmpty())
             "class_approval" -> shown(QUIET, R.string.notify_class_approval, data["title"].orEmpty(), data["class"].orEmpty())
+            // Asking to be excused, and its answer; a class's day changed (owner, 2026-12-03).
+            "class_excuse_asked" -> shown(IMPORTANT, R.string.notify_class_excuse_asked, c.getString(R.string.notify_class_excuse_asked_text,
+                data["who"].orEmpty(), data["date"]?.let { Dates.shown(it) }.orEmpty(), data["reason"].orEmpty()), data["class"].orEmpty())
+            "class_excuse_answered" -> shown(IMPORTANT, if (data["accepted"] == "yes") R.string.notify_class_excuse_accepted else R.string.notify_class_excuse_declined,
+                listOf(data["date"]?.let { Dates.shown(it) }.orEmpty(), data["answer"].orEmpty()).filter { it.isNotBlank() }.joinToString(". "), data["class"].orEmpty())
+            "class_changed" -> shown(IMPORTANT, when (data["change"]) {
+                "moved" -> R.string.notify_class_moved
+                "extra" -> R.string.notify_class_extra
+                else -> R.string.notify_class_cancelled
+            }, listOf(data["date"]?.let { Dates.shown(it) }.orEmpty(), data["toDate"]?.takeIf { it.isNotBlank() }?.let { c.getString(R.string.notify_class_moved_to,
+                Dates.shown(it), data["from"].orEmpty()) }.orEmpty(), data["reason"].orEmpty()).filter { it.isNotBlank() }.joinToString(". "), data["class"].orEmpty())
             "change_answered" -> shown(QUIET, if (approved) R.string.notify_change_approved else R.string.notify_change_not_approved, orgName)
             else -> null
         }

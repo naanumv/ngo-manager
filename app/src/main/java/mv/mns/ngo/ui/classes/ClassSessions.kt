@@ -58,7 +58,9 @@ import mv.mns.ngo.ui.spoken
 internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSession>?, keeps: Boolean, actor: Actor, source: ClassesSource,
                           onBack: () -> Unit,
                           /** Every session of the class, in any term: days already kept are never brought in twice. */
-                          allSessions: List<ClassSession>? = null) {
+                          allSessions: List<ClassSession>? = null,
+                          /** Requests to be excused that were accepted: a new day's marking starts with them. */
+                          accepted: List<mv.mns.ngo.data.ExcuseRequest> = emptyList()) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -85,7 +87,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     }
     if (open != null && (open == NEW || session != null)) {
         val close = { returnTo = session?.let { "s-${it.id}" } ?: "add"; open = null; notice = null }
-        SessionPage(c, session, sessions.orEmpty(), keeps, busy, notice,
+        SessionPage(c, session, sessions.orEmpty(), keeps, busy, notice, accepted,
             onSave = { s ->
                 busy = true; notice = null
                 scope.launch {
@@ -139,6 +141,7 @@ private const val NEW = "@new"
  */
 @Composable
 private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<ClassSession>, keeps: Boolean, busy: Boolean, notice: Notice?,
+                        accepted: List<mv.mns.ngo.data.ExcuseRequest>,
                         onSave: (ClassSession) -> Unit, onRemove: (() -> Unit)?, onBack: () -> Unit) {
     var date by rememberSaveable { mutableStateOf(existing?.date ?: Conditions.today()) }
     var topic by rememberSaveable { mutableStateOf(existing?.topic.orEmpty()) }
@@ -151,6 +154,14 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
     var away by remember { mutableStateOf(existing?.away ?: emptySet()) }
     // Why each excused student was away (owner, 2026-12-03: the teacher writes the reason).
     var reasons by remember { mutableStateOf(existing?.reasons ?: emptyMap()) }
+    // A new day starts with those whose request to be excused was accepted for it, with their reason; still the
+    // teacher's to change (one who comes after all is marked present).
+    if (existing == null) androidx.compose.runtime.LaunchedEffect(date) {
+        accepted.filter { it.date == date && it.key !in present && c.students.any { s -> s.key == it.key } }.forEach { e ->
+            excused = excused + e.key; away = away - e.key
+            if (reasons[e.key].isNullOrBlank()) reasons = reasons + (e.key to e.reason)
+        }
+    }
     var confirming by rememberSaveable { mutableStateOf(false) }
     var details by rememberSaveable { mutableStateOf(existing == null) }
     var student by rememberSaveable { mutableStateOf<String?>(null) }

@@ -216,6 +216,40 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     LaunchedEffect(c.id) {
         source.watchMyRecord(orgId, c.id, actor.email).collect { a -> a.onSuccess { record = it.first; myKey = it.second; failed = false }.onFailure { failed = true } }
     }
+    // Their requests to be excused (owner, 2026-12-03).
+    var excuses by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.ExcuseRequest>>(emptyList()) }
+    LaunchedEffect(c.id) { source.watchMyExcuses(orgId, c.id, actor.email).collect { a -> a.getOrNull()?.let { excuses = it } } }
+    var asking by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    var askNotice by remember { mutableStateOf<Notice?>(null) }
+    var askBusy by remember { mutableStateOf(false) }
+    val askScope = rememberCoroutineScope()
+    if (asking != null && myKey != null) {
+        val editing = excuses.firstOrNull { it.id == asking }
+        val nextDay = mv.mns.ngo.data.ClassCalendar.next(Conditions.today(), "00:00", listOf(c), emptyList(), emptyMap())[c.id]?.date ?: Conditions.today()
+        AskExcusePage(c, editing, nextDay, askBusy, askNotice,
+            onAsk = { date, reason ->
+                askBusy = true; askNotice = null
+                askScope.launch {
+                    when (val r = source.askExcuse(orgId, c, editing?.id ?: mv.mns.ngo.data.ExcuseRequest.newId(), date, reason, editing?.askedOn.orEmpty(), actor)) {
+                        ActionResult.Done -> { asking = null; askNotice = Notice(R.string.class_excuse_sent, isError = false) }
+                        is ActionResult.Problem -> askNotice = Notice(r.message, args = r.args)
+                    }
+                    askBusy = false
+                }
+            },
+            onWithdraw = editing?.takeIf { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }?.let { e -> {
+                askBusy = true; askNotice = null
+                askScope.launch {
+                    when (val r = source.withdrawExcuse(orgId, c, e, actor)) {
+                        ActionResult.Done -> { asking = null; askNotice = Notice(R.string.class_excuse_withdrawn, isError = false) }
+                        is ActionResult.Problem -> askNotice = Notice(r.message, args = r.args)
+                    }
+                    askBusy = false
+                }
+            } },
+            onBack = { asking = null; askNotice = null })
+        return
+    }
     // Work being answered in the app, by id.
     var answering by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     val answeringWork = record?.work?.firstOrNull { it.id == answering && it.questions.isNotEmpty() }
@@ -265,6 +299,16 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                     ?.takeIf { it.conditions.isNotEmpty() } ?: return@forEach
                 add(ClassicRow.Line("sit-${st.part}", standingLines(c.plan, st, forStudent = true).joinToString(" "),
                     tone = if (ClassResults.warns(st)) ClassicRow.WARN else ClassicRow.GOOD))
+            }
+            // Asking to be excused from a coming class, and the answers (owner, 2026-12-03).
+            add(ClassicRow.Heading("h-excuse", stringResource(R.string.class_excuse_heading)))
+            askNotice?.let { add(ClassicRow.Line("excuse-notice", it.spoken(), it.isError, live = true)) }
+            if (!c.finished) add(ClassicRow.Action("excuse", stringResource(R.string.class_excuse_ask)) { asking = NEW_EXCUSE; askNotice = null })
+            excuses.sortedByDescending { it.date }.forEach { e ->
+                if (e.status == mv.mns.ngo.data.ExcuseRequest.ASKED) add(ClassicRow.Item("ex-${e.id}", excuseWords(e, withName = false), null,
+                    stringResource(R.string.org_open)) { asking = e.id; askNotice = null })
+                else add(ClassicRow.Line("ex-${e.id}", excuseWords(e, withName = false),
+                    tone = if (e.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED) ClassicRow.GOOD else ClassicRow.WARN))
             }
             // Work given to them, first: what to do and by when (owner, 2026-12-02).
             if (mine.work.isNotEmpty()) {
@@ -377,3 +421,5 @@ private fun rememberPlaceEntries(orgId: String, classes: List<SchoolClass>, sour
     }
     return entries
 }
+
+private const val NEW_EXCUSE = "@new"
