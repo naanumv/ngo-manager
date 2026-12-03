@@ -2,7 +2,25 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-01.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
+
+## LIVE SCREENS AND A SMOOTH PEOPLE (2026-12-03, after build 213)
+Rule (owner, 2026-12-03): every screen is live: what someone else changes shows at once, without leaving and coming
+back. Screens watch (data/Live.kt); a one-time read is only for an action at the moment it is done (saving,
+importing, exporting, filling a report, a file). Made live in this build: members' private answers for filters,
+export and groups by answers (PeopleSource.watchAnswers: one listener per member, restarted only when who is a
+member changes; it replaced reading every member from the server on every change), change requests' answers, a
+person's classes (ClassesSource.watchClassesOf), meetings' busy times for clash checks (watchBusyTimes), the annual
+report's group chooser, the platform's sign-in switch (SignInList.watchRefusing). Left as one-time on purpose: Clear
+test entries' counts (a tool, read each time it opens).
+People was slow and froze (owner, same day): every redraw compared every name with every other and worked out every
+group by answers on the screen's thread. Now: Everyone is put together once per change; likely pairs and groups by
+answers are worked out in the background (produceState + Dispatchers.Default) only when people, answers or groups
+change; a pair said apart leaves at once (filtered, not worked out again); missing counts, same-answer checks, group
+tools' people and filters are kept (remember) until their parts change. Names written alike (LikelySame): word
+order matters ("Ahmad Muhammad" is not "Muhammad Ahmad"); same words in the same order with other spacing; a name of
+two words or more that a longer one starts with ("Ahmed Ali" / "Ahmed Ali Manik", never "Ali Manik"); one or two
+slips of a letter. Each name is read once, not once per pair.
 
 ## BUILT AFTER BUILD 187 (2026-12-01: groups everywhere, one list of people who are paid or pay)
 Owner's asks after build 187, all built: "Groups" is the word everywhere (no "roles" in the app). Finance contacts are
