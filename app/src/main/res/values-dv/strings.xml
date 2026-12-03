@@ -4390,7 +4390,6 @@
     <string name="roles_back_to_setup">ގްރޫޕުތައް ސެޓަޕްކުރުމަށް އެނބުރި</string>
     <string name="roles_back_to">%1$s އަށް އެނބުރި</string>
     <string name="roles_add_person_to">%1$s އަށް މީހަކު އިތުރުކުރުން</string>
-    <string name="roles_add_member">%1$s އަށް މެމްބަރަކު އިތުރުކުރުން</string>
     <string name="roles_people_none">އަދި %1$s ގައި އެއްވެސް މީހެއް ނެތް.</string>
     <string name="roles_current_count">މިހާރު، %1$d</string>
     <string name="roles_former_count">މިހާރު ނޫން، %1$d</string>
@@ -4581,6 +4580,10 @@
     <string name="group_payees">ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން</string>
     <string name="group_students">ދަރިވަރުން</string>
     <string name="group_outside">އަހަރެމެންގެ ކޮމިޓީތަކުގައި</string>
+    <string name="people_add_type_help">ލިޔުއްވަމުން ދާއިރު، އެ ނަމުގައި People ގައި ތިބި މީހުން ފެންނާނެ: އެ މީހަކު މި ގްރޫޕަށް އިތުރުކުރުމަށް ހޮއްވަވާ، ނޫނީ އާ މީހަކަށް ކުރިއަށް ގެންދަވާ.</string>
+    <string name="people_add_chosen">އިތުރުކުރެވޭނީ %1$s، އެ މީހާ.</string>
+    <string name="people_add_not_chosen">މީނާ ނޫން: އާ މީހެއް</string>
+    <string name="people_add_choose">ހޮވާ: %1$s</string>
     <string name="people_sorted_by">ތަރުތީބުކުރެވިފައިވަނީ %1$s އިން.</string>
     <string name="people_by_answers_label">%1$s، ޖަވާބުތަކުން</string>
     <string name="roles_sort_by">ލިސްޓު ތަރުތީބުކުރާނީ</string>
@@ -4870,5 +4873,9 @@
     <plurals name="class_import_filled">
         <item quantity="one">ކުރިން ބެހެއްޓި ދުވަސްތަކުގައި، ފަހުން ކުލާހަށް ވަދެގެން ދަރިވަރަކަށް 1 މާކް އިތުރުވާނެ.</item>
         <item quantity="other">ކުރިން ބެހެއްޓި ދުވަސްތަކުގައި، ފަހުން ކުލާހަށް ވަދެގެން ދަރިވަރުންނަށް %1$d މާކް އިތުރުވާނެ.</item>
+    </plurals>
+    <plurals name="people_add_matches">
+        <item quantity="one">People ގައި ކުރިން ވެސް: 1</item>
+        <item quantity="other">People ގައި ކުރިން ވެސް: %1$d</item>
     </plurals>
 </resources>

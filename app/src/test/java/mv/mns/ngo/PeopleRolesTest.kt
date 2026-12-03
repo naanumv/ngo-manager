@@ -208,7 +208,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = "rvol", onGroup = {},
-                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null,
                     onOpen = {}, onSetUp = {}, onReload = {}, onBack = {},
                     filterLine = "Everyone", onFilter = { opened += "filter" },
                     matches = { !onlyAli.value || it.name == "Ali" },
@@ -318,7 +318,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = group.value,
-                    onGroup = { group.value = it }, canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    onGroup = { group.value = it }, canSetUp = false, notice = null, returnTo = null, onAdd = null,
                     onOpen = {}, onSetUp = {}, onReload = {}, onBack = {},
                     byAnswers = mapOf("a1" to mv.mns.ngo.ui.people.ByAnswers("Blind people", Everyone.MEMBERS, setOf(aminath.id))))
             }
@@ -358,7 +358,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = "rserved", onGroup = {},
-                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null,
                     onOpen = {}, onSetUp = {}, onReload = {}, onBack = {},
                     alsoIn = mapOf("rserved" to listOf(mv.mns.ngo.ui.people.ByAnswers("Blind members", Everyone.MEMBERS, setOf(aminath.id)))))
             }
@@ -377,7 +377,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = "a1", onGroup = {},
-                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null,
                     onOpen = {}, onSetUp = {}, onReload = {}, onBack = {}, filterLine = "everyone", onFilter = {},
                     onExport = { exported = true },
                     byAnswers = mapOf("a1" to mv.mns.ngo.ui.people.ByAnswers("Blind people", Everyone.MEMBERS, setOf(aminath.id))))
@@ -395,7 +395,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = Everyone.ALL, onGroup = {},
-                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null,
                     onOpen = {}, onSetUp = {}, onReload = {}, onBack = {}, twice = 2, onTwice = { opened = true })
             }
         }
@@ -411,7 +411,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = "rvol", onGroup = {},
-                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null,
                     onOpen = {}, onSetUp = {}, onReload = {}, onBack = {},
                     onOpenMembers = { opened += it }, applicationsWaiting = 3)
             }
@@ -428,7 +428,7 @@ class PeopleRolesTest {
             NgoTheme {
                 EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = group.value, onGroup = { group.value = it },
                     canSetUp = false, notice = null, returnTo = null,
-                    onAdd = if (group.value == "rvol") ({}) else null, onAddMember = if (group.value == "rvol") ({}) else null,
+                    onAdd = if (group.value == "rvol") ({}) else null,
                     onOpen = {}, onSetUp = {}, onReload = {}, onBack = {})
             }
         }
@@ -444,7 +444,6 @@ class PeopleRolesTest {
         assert(rows.any { it.startsWith("Ali") && it.contains("Volunteers until") }) { rows }
         // Adding to the group shown is at the top, out of the list.
         compose.onNodeWithText("Add a person to Volunteers").assertExists()
-        assert("Add a member to Volunteers" in rows) { rows }
         compose.chooseFromRow("Show", "Members, 1")
         rows = compose.classicRows()
         assert(rows.none { it.startsWith("Hassan") }) { rows }
@@ -574,7 +573,7 @@ class PeopleRolesTest {
         compose.setContent {
             NgoTheme {
                 EveryoneScreen(listOf(EveryoneEntry("p1", aminath, emptyList())), problem = null, roles = emptyList(), canListMembers = true,
-                    group = group.value, onGroup = {}, canSetUp = true, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    group = group.value, onGroup = {}, canSetUp = true, notice = null, returnTo = null, onAdd = null,
                     onOpen = {}, onOpenMembers = { opened += it }, canAddMembers = true, onSetUp = {}, onReload = {}, onBack = {})
             }
         }

@@ -4391,7 +4391,6 @@
     <string name="roles_back_to_setup">Back to Set up groups</string>
     <string name="roles_back_to">Back to %1$s</string>
     <string name="roles_add_person_to">Add a person to %1$s</string>
-    <string name="roles_add_member">Add a member to %1$s</string>
     <string name="roles_people_none">Nobody in %1$s yet.</string>
     <string name="roles_current_count">Now, %1$d</string>
     <string name="roles_former_count">No longer, %1$d</string>
@@ -4582,6 +4581,10 @@
     <string name="group_payees">Paid or paying</string>
     <string name="group_students">Students</string>
     <string name="group_outside">In our committees</string>
+    <string name="people_add_type_help">As you type, people already in People with that name are listed: choose one to add that same person to this group, or go on for someone new.</string>
+    <string name="people_add_chosen">Added as %1$s, the same person.</string>
+    <string name="people_add_not_chosen">Not this person: someone new</string>
+    <string name="people_add_choose">Choose: %1$s</string>
     <string name="people_sorted_by">Sorted by %1$s.</string>
     <string name="people_by_answers_label">%1$s, by answers</string>
     <string name="roles_sort_by">Sort its list by</string>
@@ -4871,5 +4874,9 @@
     <plurals name="class_import_filled">
         <item quantity="one">On days already kept, 1 mark is added for a student who joined the class later.</item>
         <item quantity="other">On days already kept, %1$d marks are added for students who joined the class later.</item>
+    </plurals>
+    <plurals name="people_add_matches">
+        <item quantity="one">Already in People: 1</item>
+        <item quantity="other">Already in People: %1$d</item>
     </plurals>
 </resources>

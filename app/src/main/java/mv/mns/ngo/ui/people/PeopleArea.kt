@@ -103,7 +103,6 @@ private sealed interface Place {
     data class ByAnswersRule(val id: String) : Place
     /** One such pair: [person] and [other]; [from]: the person's page it was opened from, or null from the list. */
     data class SamePair(val person: String, val other: String, val from: String? = null) : Place
-    data class PickMember(val role: String) : Place
     /** One person's place in one role (since when, still in it), from their page. */
     data class InRole(val role: String, val person: String) : Place
     /** Adding ([person] null) or changing; [member]: a member being added to the role, who keeps their id and name. */
@@ -511,7 +510,6 @@ fun PeopleArea(
 
     // The role open now (adding, changing, setting up).
     val roleId = when (val p = place) {
-        is Place.PickMember -> p.role
         is Place.InRole -> p.role
         is Place.Edit -> p.role
         is Place.RoleSetup -> p.role
@@ -536,9 +534,6 @@ fun PeopleArea(
                     problem, visible, canListMembers, shownGroup, onGroup = { chosenGroup = it; onlyMissing = false },
                     canSetUp = canSetUp, notice = notice, returnTo = returnTo,
                     onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
-                    // A guest or someone paid is, by what these groups are, not a member (a member is recorded as a member).
-                    onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers && it.id !in mv.mns.ngo.data.BuiltInGroups.IDS }
-                        ?.let { r -> { go(Place.PickMember(r.id)) } },
                     twice = likely.size, onTwice = { go(Place.Twice) },
                     byAnswers = byAnswers, alsoIn = alsoIn, sortedBy = sortedBy, answerGroupsOf = { e -> answerLabels[e.id].orEmpty() },
                     // A group's filter kept as a group that fills itself, by those who make the groups.
@@ -824,21 +819,6 @@ fun PeopleArea(
             }
         }
 
-        is Place.PickMember -> {
-            val back = { go(Place.Everyone, "add-member") }
-            BackHandler(onBack = back)
-            val taken = rolePeople?.get(shown.role).orEmpty().map { it.id }.toSet()
-            val choices = PersonInput.sorted(members.orEmpty().filter { it.current && it.id !in taken })
-            ChoicePage(
-                title = stringResource(R.string.roles_add_member, role!!.name),
-                options = choices.map { it.id to it.name },
-                selected = null,
-                noneLabel = null,
-                onPick = { id -> choices.firstOrNull { it.id == id }?.let { go(Place.Edit(shown.role, null, member = it)) } },
-                onCancel = back
-            )
-        }
-
         is Place.InRole -> {
             val person = rolePeople?.get(shown.role)?.firstOrNull { it.id == shown.person }
             val back = { go(Place.One(shown.person), shown.role) }
@@ -869,8 +849,10 @@ fun PeopleArea(
                     start = if (shown.member != null) startAnswers(emptyMap()) else emptyMap(),
                     taken = if (existing == null) takenFrom(shown.member?.id) else emptyMap(),
                     otherNames = rolePeople?.get(shown.role).orEmpty().filter { it.id != shown.person }.map { it.name },
+                    // Everyone already in People (members and every other group), to choose as the person added
+                    // (owner, 2026-12-03: one Add; the same person in two groups, no copy).
                     elsewhere = if (existing != null) emptyList() else everyone.orEmpty().filter { e -> e.roles.none { it.first.id == shown.role } }
-                        .map { e -> SameCandidate(e.id, e.name, groupWords(e), e.member != null) },
+                        .map { e -> SameCandidate(e.id, e.name, told(e), e.member != null) },
                     onSave = { name, current, since, until, values, same, agreed ->
                         val joined = shown.member?.id ?: same?.id
                         val id = existing?.id ?: joined ?: source.newId(orgId)
@@ -1035,7 +1017,6 @@ internal fun EveryoneScreen(
     notice: Notice?,
     returnTo: String?,
     onAdd: (() -> Unit)?,
-    onAddMember: (() -> Unit)?,
     onOpen: (EveryoneEntry) -> Unit,
     /** The members' own tools (adding, the list's filters, import and export, set up), for those who see members; null: not offered. */
     onOpenMembers: ((String) -> Unit)? = null,
@@ -1143,7 +1124,6 @@ internal fun EveryoneScreen(
                     if (canSetUp) add(ClassicRow.Action("members-${mv.mns.ngo.ui.members.START_SETUP}", stringResource(R.string.people_members_setup)) {
                         onOpenMembers(mv.mns.ngo.ui.members.START_SETUP) })
                 }
-                if (onAddMember != null && role != null) add(ClassicRow.Action("add-member", stringResource(R.string.roles_add_member, role.name), onClick = onAddMember))
                 when {
                     wholeGroup.isNotEmpty() && inGroup.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.group_tools_none_match), live = true))
                     inGroup.isEmpty() -> add(ClassicRow.Line("none", when {
@@ -1476,6 +1456,8 @@ private fun PersonFormScreen(
     // Asked because of an answer that identifies a person (question, and who gave it), not because of the name.
     var askedFor by remember { mutableStateOf<Pair<FormField, SameCandidate>?>(null) }
     var notSame by rememberSaveable { mutableStateOf<String?>(null) }
+    // Someone already in People chosen while typing: added to this group as that same person.
+    var chosen by remember { mutableStateOf<SameCandidate?>(null) }
     val askFocus = remember { FocusRequester() }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedFrom by remember { mutableStateOf<String?>(null) }
@@ -1513,6 +1495,7 @@ private fun PersonFormScreen(
                 shown.firstOrNull { it.id in errors }?.let { focuses[it.id]?.request() }
             }
             sensitiveGiven && !agreed -> summary = Notice(R.string.people_agreement_needed)
+            chosen != null -> { summary = null; asking = emptyList(); onSave(chosen!!.name, current, since, until, answers.toMap(), chosen, agreedDate()) }
             // Asked only of someone kept elsewhere; one already in this group can't be added to it again.
             sameAnswer != null && asksWhetherSame && notSame != sameAnswer.second.id && elsewhere.any { it.id == sameAnswer.second.id } -> {
                 summary = null; askedFor = sameAnswer; asking = listOf(sameAnswer.second)
@@ -1527,7 +1510,7 @@ private fun PersonFormScreen(
                 summary = Notice(if (existing == null) R.string.member_same_name_add else R.string.member_same_name_save, args = listOf(sameName))
             }
             asksWhetherSame && someoneElse != SamePeople.simple(name) &&
-                SamePeople.named(elsewhere, name).also { asking = it; askedFor = null }.isNotEmpty() -> summary = null
+                SamePeople.alike(elsewhere, name).also { asking = it; askedFor = null }.isNotEmpty() -> summary = null
             else -> { summary = null; asking = emptyList(); onSave(name, current, since, until, answers.toMap(), null, agreedDate()) }
         }
     }
@@ -1552,8 +1535,26 @@ private fun PersonFormScreen(
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (fromMembers) Text(stringResource(R.string.roles_name_from_members, name), style = MaterialTheme.typography.bodyLarge)
-                    else TextInput(name, { name = it; nameError = null }, stringResource(R.string.member_name),
-                        kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy, focus = nameFocus)
+                    else TextInput(name, { name = it; nameError = null; chosen = null }, stringResource(R.string.member_name),
+                        kind = InputKind.Words, error = nameError?.let { stringResource(it) }, enabled = !busy, focus = nameFocus,
+                        help = if (existing == null && elsewhere.isNotEmpty()) stringResource(R.string.people_add_type_help) else null)
+                    // Already in People: shown while the name is typed, to choose instead of adding a copy.
+                    val picked = chosen
+                    if (picked != null) {
+                        StatusText(stringResource(R.string.people_add_chosen, picked.described), isError = false)
+                        OutlinedButton(onClick = { chosen = null }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.people_add_not_chosen))
+                        }
+                    } else if (existing == null && SamePeople.simple(name).length >= 2) {
+                        val matches = SamePeople.matching(elsewhere, name).take(6)
+                        if (matches.isNotEmpty()) {
+                            Text(pluralStringResource(R.plurals.people_add_matches, matches.size, matches.size), style = MaterialTheme.typography.bodyLarge)
+                            matches.forEach { c ->
+                                OutlinedButton(onClick = { chosen = c; name = c.name; nameError = null }, enabled = !busy,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.people_add_choose, c.described)) }
+                            }
+                        }
+                    }
                 }
             }
             Section { DateChoice(stringResource(R.string.roles_since, role.name), since.ifEmpty { null }, !busy) { since = it.orEmpty() } }
@@ -1870,7 +1871,15 @@ object SamePeople {
     /** A name as compared: case, spaces around and between words aside. */
     fun simple(name: String): String = name.trim().lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
 
-    /** Those in [elsewhere] with [name]; nobody for an empty name. */
-    fun named(elsewhere: kotlin.collections.List<SameCandidate>, name: String): kotlin.collections.List<SameCandidate> =
-        simple(name).takeIf { it.isNotEmpty() }?.let { n -> elsewhere.filter { simple(it.name) == n } }.orEmpty()
+    /** Those in [elsewhere] with [name], or a name written alike (word order kept); nobody for an empty name. */
+    fun alike(elsewhere: kotlin.collections.List<SameCandidate>, name: String): kotlin.collections.List<SameCandidate> =
+        simple(name).takeIf { it.isNotEmpty() }?.let { n -> elsewhere.filter { simple(it.name) == n || LikelySame.alike(it.name, name) } }.orEmpty()
+
+    /** While a name is typed: those whose name holds what is typed, or is written alike, the closest first. */
+    fun matching(elsewhere: kotlin.collections.List<SameCandidate>, typed: String): kotlin.collections.List<SameCandidate> {
+        val t = simple(typed)
+        if (t.isEmpty()) return emptyList()
+        return elsewhere.filter { simple(it.name).contains(t) || LikelySame.alike(it.name, typed) }
+            .sortedWith(compareBy({ if (simple(it.name).startsWith(t)) 0 else 1 }, { it.name.lowercase() }))
+    }
 }
