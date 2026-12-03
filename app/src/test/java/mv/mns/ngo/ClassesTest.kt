@@ -494,7 +494,7 @@ class ClassesTest {
     fun places_fromTheLeastTotal_equalTotalsAsTheClassChooses_andLotsKept() {
         // Owner, 2026-12-03: first, second, third; equal totals shared, decided by a part, or drawn by lots.
         val pl = mv.mns.ngo.data.ClassPlaces
-        fun e(id: String, total: Double, exam: Double = 0.0) = pl.Entry(id, id, "Hifz", total, mapOf("final" to exam))
+        fun e(id: String, total: Double, exam: Double = 0.0) = mv.mns.ngo.data.ClassPlaces.Entry(id, id, "Hifz", total, mapOf("final" to exam))
         val all = listOf(e("a", 92.0, 80.0), e("b", 88.004, 70.0), e("c", 88.0, 90.0), e("d", 75.0), e("f", 60.0))
         fun rule(ties: String, least: Int = 0) = mv.mns.ngo.data.PlacesRule(3, least, ties, "final")
         // Shared: two second, then the next is fourth, past three places.
