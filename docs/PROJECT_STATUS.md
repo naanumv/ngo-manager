@@ -10,11 +10,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    people register), are always by name (Everyone.merge sorts by name), so the setting does nothing there. Fix:
    People's members list sorts by members' setting; every group gets its own "Sort the list by" (name, or any of
    its questions shown in the list), kept with the group; the list says how it is sorted.
- - "Add someone already in People" on every group page (instead of "Add a member"): search everyone (members and
-   every group), pick, and they are put in the group as the same person (role doc with their id), no new record and
-   nothing to join later. Built-in groups stay filled by their own areas.
- - Adding someone new to a group by hand: first look across members and every group (name written alike, or the
-   same duplicate-checked answer) and ask "Already in your records?", each match openable, choose that one instead.
+ - One way to add to a group (owner, 2026-12-03: two buttons would confuse): the one "Add" button; while the name is
+   typed, everyone already in People whose name matches (members and every group, with their groups said) is listed
+   to choose, and "Add as someone new" last. Choosing one puts that same person in the group (no copy, nothing to
+   join). Before saving someone new, the same-person check (name written alike, same duplicate-checked answer)
+   asks "Already in your records?", each match openable.
+ - Groups filled by answers said on each person (owner, same day): the people a rule brings in (Blind peoples) carry
+   that group in their labels in lists and on their page ("Blind peoples, by answers"); today only groups people
+   were added to are said (groupWords: member and roles only).
  - A shared members' question's duplicate check in groups also compares with members' answers (today it compares
    only with answers kept in groups: PeopleArea knownAnswers reads groups only).
  - Look and feel pass (carried over from build 217).
