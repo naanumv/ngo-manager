@@ -4,6 +4,13 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
+## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 214; owner is testing first)
+ - "Same person?" page (SamePairScreen): each name is a button opening that person's page (money, activities,
+   groups, answers), Back returns to the pair with focus on the name opened. A name alone is not enough to decide.
+ - Joining asks which name to keep, both spellings listed, the member's chosen at first. The name not chosen is NOT
+   remembered (owner: the corrected name is enough); the history still says who was joined.
+ - Collect the owner's other test findings and fix them in the same build.
+
 ## LIVE SCREENS AND A SMOOTH PEOPLE (2026-12-03, after build 213)
 Rule (owner, 2026-12-03): every screen is live: what someone else changes shows at once, without leaving and coming
 back. Screens watch (data/Live.kt); a one-time read is only for an action at the moment it is done (saving,
