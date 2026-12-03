@@ -42,9 +42,16 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    students and teachers see on Home, at the top and well made, "Arabic class batch 2, on now until 18:45" with "Join
    the class" when it is online, or where it is held; gone by itself when it ends. No live screen (attendance stays
    the teacher's, seen by students on their page).
- - A reminder of each class: a notification at class time (with Join when online), from the notification sender in
-   the MNS bot by the timetable and the days changed; on by default for students and teachers, turned off in one's
-   own notification settings.
+ - A reminder of each class (owner, 2026-12-03): set on the phone itself, like prayer-time apps, so it comes on time
+   and without internet (not from the bot, which can be late). The phone keeps its classes' times (weekly times and
+   days changed) and sets Android alarms from them, again after a restart and whenever the timetable changes while
+   the app is open. Exact time when the person allows "Alarms and reminders" (Android 12+, asked when they turn
+   reminders on, never a surprise); otherwise within a few minutes. Play policy: SCHEDULE_EXACT_ALARM only (not
+   USE_EXACT_ALARM, which is for alarm-clock and calendar apps). Changes made while the phone is offline reach it
+   once online; a cancelled or moved class still comes as an important notification through the sender.
+ - Settings in groups, one per tool (Classes, Meetings, Finance ...), each easy and clear: for Classes, "Remind me of
+   my classes" (on by default for students and teachers): at the start, before it (5, 10, 15 minutes, or a time
+   chosen), or both.
  - "Next class" for each of one's classes: on the calendar's top and on each class's page, for teachers of several
    classes and students in several. (Already: the calendar holds every class one teaches, learns in, looks after or
    watches.)
