@@ -4003,7 +4003,7 @@
     <string name="class_import_bad_date">%1$s އަކީ ތާރީޚެއް ނޫން.</string>
     <string name="class_import_numbers">ނަންބަރުތަކަކީ ބައިވެރިވުމުގެ މާކްސް</string>
     <string name="class_import_numbers_help">0 އަށްވުރެ މަތި: ހާޟިރު، އެ މާކާއެކު (%1$d ން). 0: ނުކުމެ.</string>
-    <string name="class_import_numbers_no_part">0 އަށްވުރެ މަތި: ހާޟިރު. 0: ނުކުމެ. މި ކުލާހުގައި ބައިވެރިވުން ނުގުނޭތީ މާކްސް ނުބެހެއްޓޭނެ: އެ ބަހައްޓަން، "ވަޒަންކުރާ ގޮތް" ގައި "ސެޝަންތަކުގައި ބައިވެރިވުން" އިތުރުކުރައްވާ.</string>
+    <string name="class_import_numbers_no_part">0 އަށްވުރެ މަތި: ހާޟިރު. 0: ނުކުމެ. މި ކުލާހުގައި ބައިވެރިވުން ނުގުނޭތީ މާކްސް ނުބެހެއްޓޭނެ: އެ ބަހައްޓަން، \"ވަޒަން ކުރާ ގޮތް\" ގައި \"ސެޝަންތަކުގައި ބައިވެރިވުން\" އިތުރުކުރައްވާ.</string>
     <string name="class_import_too_high">އެންމެ ގިނަވެގެން ދެވޭ %1$d އަށްވުރެ ގިނަ، އެހެންކަމުން މާކެއް ނެތި ހާޟިރުކަމަށް ނެގޭނެ (އެ ދުވަހުން ބަދަލުކުރައްވާ): %2$s.</string>
     <string name="class_import_too_high_one">%1$s، %2$s: %3$d</string>
     <string name="class_import_difference">%1$s، %2$s: މިތާނގައި %3$s، ފައިލުގައި %4$s.</string>
