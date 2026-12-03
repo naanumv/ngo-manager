@@ -4,6 +4,33 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
+## PARTICIPATION FROM THE TEACHER'S SHEET, STUDENTS' DAYS, TIMETABLE AND CALENDAR (build 219, 2026-12-03)
+ - Owner's answers (2026-12-03): the participation mark's most is the class's own ("Participation mark out of", in
+   How it is assessed, per term), not fixed at 10; parts adding up to 100 kept (each part's share of the result; tests
+   are out of any mark). The Arabic teacher's sheet: 3, 2, 1 for how well they took part, 0 always absent, words a
+   reason (excused); "33" was 3; Zurwath's second row in batch 2 a leftover copy. The master attendance already in the
+   app is right (checked: batch 1 296 of 300 days the same, the 4 others the teacher's empty cells; batch 2 all).
+ - Import, a third shape (ClassAttendanceImport.readPairs): each day two columns, the date over the names, each mark
+   beside it; a row with no marks is the days' labels (topic); a name twice on a day counts once by its filled mark;
+   a student not on a day is not counted that day. "The numbers are participation marks" (offered when marks go
+   beyond 1): above 0 present with that mark, 0 absent; above the class's most: present, no mark, listed. A word
+   meaning excused that is not a usual mark word is kept as the reason (ClassSession.reasons).
+ - Days already kept: the file adds only what is missing (participation marks, reasons, students who joined later);
+   where it differs (attendance or a mark) each is listed and changed only with "Change these to what the file says".
+ - Sessions keep why an excused student was away (session page: "Why X was away"); kept in the student's own view.
+ - Staff: a student's page shows their participation rate and each day's mark, changed there.
+ - Students: their own page shows their participation rate and "Your days" (there or not when the class shows
+   attendance, their mark, the reason); participation marks now go to their view with their day (read both ways).
+ - Timetable: each class's weekly times (ClassSlot: day, from, to, where), set under the class's Timetable part;
+   "Anything more about when it meets" stays as words. Shown wherever the class is described.
+ - Academic calendar (organizations/{org}/calendar, CalendarSource): one for the whole organisation, kept by those
+   who manage classes (as agreed 2026-11-17), read by everyone in classes (rules tested): no classes, exams or events,
+   one day or several, for every class or some, with a note.
+ - "Timetable and calendar" in Classes (ClassCalendar): the next 7 days' classes by their weekly times (none on days
+   with no classes for them), coming up (the calendar, tests and work, classes and terms starting and ending),
+   and every week's timetable. Each sees their own classes; a student only the work given to them.
+ - A test's day is now "Day (held or given)", as the calendar shows it.
+
 ## SORTING, ONE ADD, ATTENDANCE BY STUDENT, NAMESAKES TOLD APART (build 218, 2026-12-03)
  - Sorting fixed (cause: People's lists, opened by every group since build 185, always sorted by name; members'
    "sort by" was read only by the old members list). Members in People sort by members' setting; every group has
@@ -174,8 +201,8 @@ Class set-up (owner, 2026-12-02): anyone can teach (a teacher without the app: t
 its sessions); at least one teacher, not one with the app. Students: members listed; anyone else found by a search over
 People's groups and app users (said with where they are from), or added by a new name. Saving takes each chosen
 person as known now (a member given app access since gets their email). A new class started by someone whose one
-committee was given "Manage classes" is run by that committee to begin with. Still waiting: the calendar and
-timetable ("When it meets" is still words).
+committee was given "Manage classes" is run by that committee to begin with. The calendar and timetable: built
+in build 219.
 Unsaved set-ups (owner, 2026-12-02: a committee's positions and meeting choices, and a new class, were lost): a
 group's and a class's set-up keep changes until Save; going back (the phone's back, now working everywhere, or
 Cancel) left silently and threw them away. Now Save is at the top, out of the list; "Changes not saved yet" shows
@@ -598,9 +625,8 @@ Branding is kept as organisation data, so both use the same code.
        and tests as lists with a page per student and Next student. Privacy (independent review, 2026-11-17): the
        students are at classes/{c}/roster/current, not in the class's record; a student finds classes through
        collectionGroup("mine") where email (index in firestore.indexes.json) and reads the class via its own view.
-       Still to build: notices to members matching conditions; the academic calendar and timetable (one for the
-       whole organisation, kept by those who manage classes, until the owner says otherwise); a classes section
-       in the annual report (no class entries in Activities: owner, 2026-11-17).
+       Still to build: notices to members matching conditions; a classes section
+       in the annual report (the academic calendar and timetable: build 219) (no class entries in Activities: owner, 2026-11-17).
     Independent review (2026-11-17): findings shared with the owner before changing anything else.
     Links (2026-11-17): a link that opens a notice or result in the app needs a web address the phone trusts
        (Android App Links), which comes with Firebase Hosting; built with the public notice page, not before.
