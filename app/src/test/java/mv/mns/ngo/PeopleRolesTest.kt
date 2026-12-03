@@ -365,6 +365,25 @@ class PeopleRolesTest {
     }
 
     @Test
+    fun aGroupByAnswers_hasTheGroupTools_filterAndExport() {
+        // Owner, 2026-12-03: the group tools' limits lifted for groups by answers.
+        val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
+        var exported = false
+        compose.setContent {
+            NgoTheme {
+                EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = "a1", onGroup = {},
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    onOpen = {}, onSetUp = {}, onReload = {}, onBack = {}, filterLine = "everyone", onFilter = {},
+                    onExport = { exported = true },
+                    byAnswers = mapOf("a1" to mv.mns.ngo.ui.people.ByAnswers("Blind people", Everyone.MEMBERS, setOf(aminath.id))))
+            }
+        }
+        assert("Filter: everyone" in compose.classicRows()) { compose.classicRows() }
+        compose.tapRow("Export the 1 shown")
+        assertEquals(true, exported)
+    }
+
+    @Test
     fun peopleSaysHowManyMayBeRecordedTwice_andOpensThem() {
         val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
         var opened = false

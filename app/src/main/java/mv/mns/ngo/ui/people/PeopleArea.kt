@@ -357,17 +357,41 @@ fun PeopleArea(
 
     // The group's list tools (owner, 2026-12-01: "every group can work with it"): members' own filter, one answer for
     // many and export, on the group's everyday questions (sensitive answers are kept apart and not offered here).
-    val toolForm = toolGroup?.let { g -> MemberForm(form.fields.filter { g.id in it.askedOf && !it.sensitive }) }
+    // A group by answers of its own has the same tools (owner, 2026-12-03), over the questions of the group it is taken from.
+    val shownByAnswers = byAnswers[shownGroup]
+    // People brought into a hand-made group by answers: with the answers they gave where they are recorded.
+    val broughtIn = toolGroup?.let { g -> alsoIn[g.id].orEmpty() }.orEmpty()
+    val toolForm = when {
+        toolGroup != null -> MemberForm((form.fields.filter { toolGroup.id in it.askedOf && !it.sensitive } +
+            broughtIn.flatMap { baseForm(it.base).fields }).distinctBy { it.id })
+        shownByAnswers != null -> baseForm(shownByAnswers.base)
+        else -> null
+    }
     var groupFilters by remember { mutableStateOf<Map<String, MemberFilter>>(emptyMap()) }
-    val groupFilter = toolGroup?.let { groupFilters[it.id] } ?: MemberFilter(MemberFilter.EVERYONE)
+    val groupFilter = groupFilters[shownGroup].takeIf { toolForm != null } ?: MemberFilter(MemberFilter.EVERYONE)
     val today = remember { Conditions.today() }
     /** Everyone in the group as the tools read them: in it now or not, since and until, their answers. */
-    val toolPeople = toolGroup?.let { g ->
-        everyone.orEmpty().filter { it.inGroup(g.id) }.map { e ->
-            val inIt = e.roles.firstOrNull { it.first.id == g.id }?.second
-            Person(e.id, e.name, current = e.currentIn(g.id), joinedOn = inIt?.since.orEmpty(), leftOn = inIt?.until.orEmpty()) to
-                (inIt?.values.orEmpty() + groupAnswers?.get(e.id).orEmpty())
+    val toolPeople = when {
+        toolGroup != null -> {
+            val g = toolGroup
+            val added = everyone.orEmpty().filter { it.inGroup(g.id) }.map { e ->
+                val inIt = e.roles.firstOrNull { it.first.id == g.id }?.second
+                Person(e.id, e.name, current = e.currentIn(g.id), joinedOn = inIt?.since.orEmpty(), leftOn = inIt?.until.orEmpty()) to
+                    (inIt?.values.orEmpty() + groupAnswers?.get(e.id).orEmpty())
+            }
+            // Each person once: those added by hand as they were added.
+            added + broughtIn.flatMap { b -> baseCandidates(b.base).filter { (p, _) -> p.id in b.ids } }
+                .filter { (p, _) -> added.none { it.first.id == p.id } }.distinctBy { it.first.id }
         }
+        shownByAnswers != null -> baseCandidates(shownByAnswers.base).filter { (p, _) -> p.id in shownByAnswers.ids }
+        else -> null
+    }
+    /** Those the group's one-answer-for-many may change: people added to it by hand (others' answers are kept where they are). */
+    val addedIds = toolGroup?.let { g -> everyone.orEmpty().filter { it.inGroup(g.id) }.map { it.id }.toSet() }.orEmpty()
+    /** Exporting a group by answers: as exporting the group it is taken from (members: those who change members). */
+    fun exportsBase(base: String) = when (base) {
+        Everyone.ALL, Everyone.MEMBERS -> membership.can(Permission.EditPeople.id)
+        else -> PeopleGroups.edits(membership, base)
     }
     val filteredIds = toolPeople?.filter { (p, a) -> groupFilter.matches(toolForm!!, p, a, today) }?.map { it.first.id }?.toSet()
     fun toolChoices(field: FormField): kotlin.collections.List<Pair<String, String>> = when (field.type) {
@@ -427,16 +451,20 @@ fun PeopleArea(
                     matches = { filteredIds == null || it.id in filteredIds },
                     onSetAnswer = toolGroup?.takeIf { PeopleGroups.edits(membership, it.id) && toolForm!!.inUse.isNotEmpty() && groupAnswers != null }
                         ?.let { { setResult = null; go(Place.GroupSetAnswer) } },
-                    onExport = toolGroup?.takeIf { PeopleGroups.edits(membership, it.id) && groupAnswers != null }
-                        ?.let { { exporter.notice = null; go(Place.GroupExport) } })
+                    onExport = when {
+                        toolGroup != null -> toolGroup.takeIf { PeopleGroups.edits(membership, it.id) && groupAnswers != null }?.let { { exporter.notice = null; go(Place.GroupExport) } }
+                        shownByAnswers != null && exportsBase(shownByAnswers.base) -> ({ exporter.notice = null; go(Place.GroupExport) })
+                        else -> null
+                    })
             }
         }
 
         Place.GroupFilter, Place.GroupSetAnswer, Place.GroupExport -> {
-            val g = toolGroup
+            // The group shown: one of the organisation's, or one by answers (its id and name are all the tools need).
+            val g = toolGroup ?: shownByAnswers?.let { PeopleRole(shownGroup, it.name) }
             val back = { go(Place.Everyone, when (shown) { Place.GroupFilter -> "tools-filter"; Place.GroupSetAnswer -> "tools-set"; else -> "tools-export" }) }
-            if (g == null || toolForm == null || toolPeople == null) { LaunchedEffect(Unit) { back() }; return }
-            val inFilter = toolPeople.filter { it.first.id in filteredIds.orEmpty() }
+            if (g == null || toolForm == null || toolPeople == null || (shown == Place.GroupSetAnswer && toolGroup == null)) { LaunchedEffect(Unit) { back() }; return }
+            val inFilter = toolPeople.filter { it.first.id in filteredIds.orEmpty() && (toolGroup == null || it.first.id in addedIds) }
             androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.members.LocalToolWords provides mv.mns.ngo.ui.members.ToolWords.GROUP) {
                 when (shown) {
                     Place.GroupFilter -> {

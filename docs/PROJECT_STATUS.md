@@ -141,8 +141,11 @@ people.view or people.edit; sensitive questions never); nothing stored per perso
 sending notices to a group by answers.
 Both at once (owner, 2026-12-03: "the blind people of the country", members among them): a group by answers can be
 shown in a group people are added to by hand ("Show them in", AnswerGroup.into): that group's people are then those
-added and those the answers bring in, each once (counted once too). Its own tools (filter, export) still cover only
-those added by hand.
+added and those the answers bring in, each once (counted once too). Its tools (owner, 2026-12-03) cover both: the
+filter and export over its own questions and those of the groups the answers come from; one answer for many changes
+only those added by hand (others' answers stay where they are recorded). A group by answers of its own has the filter
+and export too (export: whoever may change the group it is taken from; members: those who change members). Notices
+still go to committees and app users, not to groups by answers (most of their people do not use the app).
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one
