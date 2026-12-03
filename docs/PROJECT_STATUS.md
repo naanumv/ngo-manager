@@ -4,30 +4,28 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
-## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 220)
- - Places (first, second, third): ranked per class, or several classes ranked together as one group (owner: Hifz
-   batch 1 and 2 ranked together; Arabic batch 1 and 2 apart, three places each); an optional least total to get a
-   place; when totals are the same, as the class chooses: shared, a chosen part decides, or a lucky draw by the app,
-   recorded for all to see.
- - Combining two classes on a date (owner: Hifz batch 2 joined into batch 1): the students move on that day; what
-   came before stays with each class; each student's record says when; an import puts days before the date in each
-   class and after it in the combined one. The owner waits to bring in the Hifz files until this is built.
- - A student asks to be excused from a coming class (owner, 2026-12-03): the day, the reason; the teacher (and those
-   who look after the class) is notified (a new event for the notification sender in the MNS bot), accepts or not;
-   accepted, that day's marking starts them as excused with the reason (still the teacher's to change); the student
-   sees the answer. Kept like other requests, with who answered. A student excused who comes after all is marked
-   present by the teacher as usual.
- - A reminder of each class (owner, 2026-12-03): set on the phone itself, like prayer-time apps, so it comes on time
-   and without internet (not from the bot, which can be late). The phone keeps its classes' times (weekly times and
-   days changed) and sets Android alarms from them, again after a restart and whenever the timetable changes while
-   the app is open. Exact time when the person allows "Alarms and reminders" (Android 12+, asked when they turn
-   reminders on, never a surprise); otherwise within a few minutes. Play policy: SCHEDULE_EXACT_ALARM only (not
-   USE_EXACT_ALARM, which is for alarm-clock and calendar apps). Changes made while the phone is offline reach it
-   once online; a cancelled or moved class still comes as an important notification through the sender.
- - Settings in groups, one per tool (Classes, Meetings, Finance ...), each easy and clear: for Classes, "Remind me of
-   my classes" (on by default for students and teachers): at the start, before it (5, 10, 15 minutes, or a time
-   chosen), or both.
- - Phone notifications when a class's day is cancelled or moved (important, through the sender).
+## PLACES, COMBINING CLASSES, ASKING TO BE EXCUSED, CLASS REMINDERS, SETTINGS BY TOOL (build 221, 2026-12-04)
+ - Places (PlacesRule in the plan; ClassPlaces): how many (0 to 5), the least total for a place, equal totals shared
+   (1, 1, 3 as competitions count), decided by a chosen part, or a lucky draw by the app (classDraws, created by those
+   who manage classes, never changed; rules tested); classes ranked together (either naming the other is enough; each
+   class's results as in its term now). Results show the places, ties waiting for lots and "Draw lots"; the report
+   card released carries the student's place. History says class actions in words (marks and reports released, lots).
+ - Combining classes (ClassJoins; "Join into another class", those who manage classes): from the day, the students
+   still in it come over (the same person kept once; joinedOn that day), the class joined ends the day before; both
+   say so. The class joined into reads their days and marks there before the join (tests by their part's name) for
+   results, places and the Students page (shown read-only with the other class's name). Imports: into the class
+   joined, days after it ended are left out; into the class joined into, a student's days before they came stay out.
+   (The owner brings in the Hifz files now: batch 2's before combining, the rest into batch 1.)
+ - Asking to be excused (classes/{c}/excuses; rules tested): the student asks (the day, why; name and key from their
+   own view), changes or takes it back while unanswered; teachers and those who look after the class answer with a
+   note; accepted, a new day's marking starts them excused with the reason (still the teacher's to change).
+ - Notifications through the MNS bot (ngo_notify.py updated and tested): asked to be excused (teachers), answered
+   (the student), a class's day changed (its students and teachers; always comes, NotifyRules.ALWAYS).
+ - Class reminders on the phone (ReminderPlan, ClassReminders): Home keeps the coming 14 days of one's classes
+   (taught or learnt in) on the phone; one alarm for the next reminder, set again after a restart; exact when
+   "Alarms and reminders" is allowed (SCHEDULE_EXACT_ALARM only), else within 5 minutes; Join from the notification.
+ - Settings, Notifications grouped by tool (Finance, Meetings, Members, Classes, the app's features); Classes holds
+   "Remind me of my classes": as it begins, before it (5 to 60 minutes), or both; on by default.
 
 ## FIELDS, THE PLAN IN SECTIONS, TIMETABLE DETAILS, DAYS CHANGED, NEXT CLASS, ON NOW, WHO MAY SIT (build 220, 2026-12-03)
  - A filled field says its question: TextInput's visible question is read as its own stop once the field holds text
