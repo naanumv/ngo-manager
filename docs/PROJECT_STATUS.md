@@ -4,17 +4,24 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
-## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 215)
- - Members' own questions asked of other groups too, staying members' own (owner: "I bring that question there", no
-   new question to make): on a members' question page, "Also ask it of" with a tick per group (Guests, Paid or paying,
-   any group), and "Required for" each group (ID card: required for members, not for Paid or paying, filled later when
-   known). Same field id everywhere, so it stays in the members list, filters, reports and the database's duplicate
-   check for members; in groups the answer is kept with the person (personDetails, same id) and checked by the app
-   against members and every group. One question, so same-person checks compare it directly, and someone becoming a
-   member can bring in what their group record already has. Works for duplicate-checked questions too (today they
-   cannot be moved). The current "Ask one of these of other groups too" (which moves a question out of members') to be
-   reviewed against this so there is one clear way.
- - A members' question page says whom it is asked of ("Members only" / "Members, Volunteers").
+## ATTENDANCE KEPT ELSEWHERE, SHARED MEMBERS' QUESTIONS (build 216, 2026-12-03)
+ - Sessions keep excused (absent with a reason) and away (not counted that day: not in the class yet or any more).
+   The class plan says how excused counts (AssessmentPlan.excused: attended / left out (start) / absent); every
+   count goes through ClassResults.attendance (results, sit rules, students list, the student's own page). Teachers
+   tick "excused" for an absent student in a session; students see their excused days; away days are not theirs.
+ - Bringing in attendance (ClassAttendanceImport): off until those who look after the class turn it on
+   (SchoolClass.attendanceImport, in the class's settings), then its teachers and keepers may. Read as written
+   (register or list; a day twice: the later kept), then each name matched to a student (same name or a close
+   spelling chosen at once, the rest chosen from the class closest first, or left out; one student chosen twice is
+   stopped), each mark word given its meaning (P/A/E and usual words at once; any other word, in any language, and
+   empty cells chosen: present, absent, excused, not counted), then the days built. Students missing from a register
+   are not counted on its days. Owner's old Google Form (4 classes, Haaziru/Naadhey/Salaam) was turned into one
+   register per class (P/A/E, empty where not marked) for this.
+ - Members' own questions can also be asked of other groups ("Also ask it of", required or not per group), staying
+   members' own (list, filters, database duplicate check); in those groups the same field id is used
+   (PeopleAnswers.withShared), answered in the group's details and compared directly by SamePerson. People's
+   questions page lists, for a group, the members' questions asked of it. The old "Ask one of these of other groups
+   too" (MemberQuestionMove, which moved a question out of members') is removed: one clear way.
 
 ## SAME PERSON ACROSS GROUPS, RULES ON THE GROUP (build 215, 2026-12-03)
 Owner's asks while testing build 214, all built:
