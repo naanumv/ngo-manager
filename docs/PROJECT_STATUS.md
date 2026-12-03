@@ -4,18 +4,7 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
-## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 219)
- - A filled-in field must say its question (owner: "Participation mark out of" with 10 in it was read only as the
-   number; only once cleared did it say what it was). Cause: TextInput hides its visible label from screen readers and
-   gives the question as the field's hint, which screen readers say only while the field is empty. Fix in TextInput,
-   for every field in the app; test with TalkBack and Jieshuo that a filled field says its question once, and that
-   the owner's usual pattern (question, then the field) holds.
- - "How it is assessed" as a short list of sections instead of one long page: each part on its own page (name, what
-   it is worked out from, points, when marks reach students, conditions to sit it); the participation part holds its
-   "most marks for one session" (now far below, under all the parts); excused absences and grades their own
-   sections. Look for other long set-up pages that should be split the same way.
- - Timetable: an optional "What is taught" for each weekly time (classes with subjects in other organisations),
-   shown only when given.
+## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 220)
  - Places (first, second, third): ranked per class, or several classes ranked together as one group (owner: Hifz
    batch 1 and 2 ranked together; Arabic batch 1 and 2 apart, three places each); an optional least total to get a
    place; when totals are the same, as the class chooses: shared, a chosen part decides, or a lucky draw by the app,
@@ -23,25 +12,11 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
  - Combining two classes on a date (owner: Hifz batch 2 joined into batch 1): the students move on that day; what
    came before stays with each class; each student's record says when; an import puts days before the date in each
    class and after it in the combined one. The owner waits to bring in the Hifz files until this is built.
- - One day changed (owner, 2026-12-03: a class cancelled and taken another day): on a class's page, those who look
-   after it and its teachers cancel one day (with the reason), move it to another day and time, or add an extra
-   class. The next 7 days, coming up and each class's "next class" follow; its students are told. Kept with who did
-   it, so the class's record counts classes cancelled, made up and still to make up (per term and per teacher).
-   Optional per class: the least number of classes or hours in a term, with how far it has got. (This also covers
-   "no class this week" for one class without the academic calendar.)
- - Where a class meets (owner, 2026-12-03): each weekly time "In person" (with the place) or "Online"; the class keeps
-   one online link (Google Meet, Zoom, Teams or any), used by all its times and changed once when it changes; a moved
-   or extra day may have its own. "Join the class" on the calendar, the class's page and the next class opens the link
-   in its app, as meetings' Join does.
  - A student asks to be excused from a coming class (owner, 2026-12-03): the day, the reason; the teacher (and those
    who look after the class) is notified (a new event for the notification sender in the MNS bot), accepts or not;
    accepted, that day's marking starts them as excused with the reason (still the teacher's to change); the student
    sees the answer. Kept like other requests, with who answered. A student excused who comes after all is marked
    present by the teacher as usual.
- - A class on now, on Home (owner, 2026-12-03): during a class's time (its weekly time, or the day as changed), its
-   students and teachers see on Home, at the top and well made, "Arabic class batch 2, on now until 18:45" with "Join
-   the class" when it is online, or where it is held; gone by itself when it ends. No live screen (attendance stays
-   the teacher's, seen by students on their page).
  - A reminder of each class (owner, 2026-12-03): set on the phone itself, like prayer-time apps, so it comes on time
    and without internet (not from the bot, which can be late). The phone keeps its classes' times (weekly times and
    days changed) and sets Android alarms from them, again after a restart and whenever the timetable changes while
@@ -52,12 +27,27 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
  - Settings in groups, one per tool (Classes, Meetings, Finance ...), each easy and clear: for Classes, "Remind me of
    my classes" (on by default for students and teachers): at the start, before it (5, 10, 15 minutes, or a time
    chosen), or both.
- - "Next class" for each of one's classes: on the calendar's top and on each class's page, for teachers of several
-   classes and students in several. (Already: the calendar holds every class one teaches, learns in, looks after or
-   watches.)
- - Who may sit a test: its page lists "May sit" and "May not sit yet" apart. A student who may not sit it yet sees it,
-   with what is missing, but cannot open or answer it; only when the teacher lets them sit (with the reason, which
-   those who look after the class see, so the teacher is accountable) can they open it.
+ - Phone notifications when a class's day is cancelled or moved (important, through the sender).
+
+## FIELDS, THE PLAN IN SECTIONS, TIMETABLE DETAILS, DAYS CHANGED, NEXT CLASS, ON NOW, WHO MAY SIT (build 220, 2026-12-03)
+ - A filled field says its question: TextInput's visible question is read as its own stop once the field holds text
+   (cause: the question was only the field's hint, which screen readers read only while it is empty).
+ - How it is assessed: a short list (ClassicPage, Save at the top, leaving with changes asks first): each part on its
+   own page (PartPage), the participation part with "Most marks for one session"; excused absences a choice; grades
+   on their own page. Points say they are the part's share of the 100.
+ - Timetable: each weekly time in person (a place) or online; one online link per class (SchoolClass.onlineLink),
+   checked to open; an optional "What is taught"; least classes and hours in a term (optional), progress said.
+ - Days changed (ClassChange, classes/{c}/changes, rules tested: teachers and those who look after the class write,
+   byEmail must be their own; its students read): cancel, move (day and time, in person or online, own link or the
+   class's), extra class; with the reason and who; counted by term and by person ("Days changed" on the class page).
+   The calendar, coming up and next class follow. (Phone notifications for changes come with the next build.)
+ - Next class (ClassCalendar.next) on the class's page, the student's own page and the calendar ("Your next classes"),
+   with "Join the class on Google Meet/Zoom/..." when online.
+ - Home: one's classes on now (taught or learnt in; ClassesOnNow), until when, Join or where; gone when it ends
+   (the time is checked each minute while shown).
+ - Who may sit a test: a test's page lists "May sit" and "May not sit yet" apart; a student who may not sit given
+   work yet sees it with what is missing but cannot open it, unless the teacher let them (the let-sit and the part go
+   to the student's own view with the work).
 
 ## PARTICIPATION FROM THE TEACHER'S SHEET, STUDENTS' DAYS, TIMETABLE AND CALENDAR (build 219, 2026-12-03)
  - Owner's answers (2026-12-03): the participation mark's most is the class's own ("Participation mark out of", in
