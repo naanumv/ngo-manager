@@ -4,6 +4,14 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
+## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 217; owner is testing first)
+ - BUG, cause found: "Sort the list by" (members' set-up, MemberForm.sortBy) is used only by the old members list
+   (MembersScreens via PersonInput.sorted). People's lists, which every group now opens (since build 185, the one
+   people register), are always by name (Everyone.merge sorts by name), so the setting does nothing there. Fix:
+   People's members list sorts by members' setting; every group gets its own "Sort the list by" (name, or any of
+   its questions shown in the list), kept with the group; the list says how it is sorted.
+ - Look and feel pass (carried over from build 217).
+
 ## NO BARE NAMES, TERMS, JOINING BY NOTICE, ANSWERED PAIRS (build 217, 2026-12-03)
  - Answered "same person?" pairs came back (owner): People was put together before the joined list was read, and
    pairs were offered before the "different people" list was read (both empty while loading). Now People waits for
