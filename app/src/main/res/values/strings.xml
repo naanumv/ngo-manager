@@ -2566,6 +2566,7 @@
     <string name="choose_summary_finance">Money spent grouped by: %1$s.</string>
     <string name="choose_summary_plans">Plans shown by: %1$s.</string>
     <string name="reports_fill_member_number">Member number</string>
+    <string name="member_number_said">member no. %1$s</string>
     <string name="reports_fill_reason">Reason</string>
     <string name="member_event_entered">Entered on %1$s by %2$s, a member from before.</string>
     <string name="history_detail_report_fields">the questions for the annual report</string>
@@ -3980,9 +3981,6 @@
     <string name="class_import_intro">Use an Excel or CSV file, or paste rows from a spreadsheet, in either shape. A register: a Name column, then one column per day with the date at the top, each cell a mark (P, A, or your own words, such as those of a form). Or a list: Date, Topic, Present (the names of those present, separated by commas) and Notes. Names do not need to be written exactly as in the class: you match them here.</string>
     <string name="class_import_not_readable">No dates found. Put the dates across the top row (a register), or a Date column (a list).</string>
     <string name="class_import_existing">Already kept, left as they are: %1$s.</string>
-    <string name="class_session_excused_of">%1$s: excused (absent with a reason)</string>
-    <string name="class_session_excused_word">Excused</string>
-    <string name="class_session_away_of">%1$s: not counted this day</string>
     <string name="class_plan_excused">An excused absence</string>
     <string name="class_plan_excused_attended">Counts as attended</string>
     <string name="class_plan_excused_left_out">Is left out: neither attended nor absent</string>
@@ -4866,5 +4864,9 @@
     <plurals name="class_terms_open">
         <item quantity="one">Terms: 1</item>
         <item quantity="other">Terms: %1$d</item>
+    </plurals>
+    <plurals name="class_import_filled">
+        <item quantity="one">On days already kept, 1 mark is added for a student who joined the class later.</item>
+        <item quantity="other">On days already kept, %1$d marks are added for students who joined the class later.</item>
     </plurals>
 </resources>

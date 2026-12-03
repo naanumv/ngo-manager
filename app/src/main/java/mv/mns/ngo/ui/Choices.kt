@@ -399,8 +399,9 @@ private fun SearchMultiChoice(title: String, options: List<Pair<String, String>>
             androidx.compose.material3.Button(onClick = { onDone(ticked.toSet()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(pluralStringResource(R.plurals.choice_done_count, ticked.size, ticked.size))
             }
-        }) {
+            // Kept at the top with Done (owner, 2026-12-03): reached from anywhere in the list, without scrolling back up.
             TextInput(query, { query = it }, stringResource(R.string.choice_search), kind = InputKind.Words)
+        }) {
             val shown = options.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }
             StatusText(
                 when {

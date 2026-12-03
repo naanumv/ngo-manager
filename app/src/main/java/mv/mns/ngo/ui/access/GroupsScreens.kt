@@ -120,8 +120,10 @@ fun GroupsScreen(
 }
 
 /** Someone who can be put in a group: from the register and/or with app access. */
-data class GroupCandidate(val key: String, val name: String, val memberId: String?, val email: String?) {
-    val words: String get() = if (email != null && email != name) "$name, $email" else name
+data class GroupCandidate(val key: String, val name: String, val memberId: String?, val email: String?,
+                          /** What tells them from another of the same name (their member number), if anything. */
+                          val about: String? = null) {
+    val words: String get() = listOfNotNull(name, about, email?.takeIf { it != name }).joinToString(", ")
 }
 
 /**

@@ -14,6 +14,7 @@ import mv.mns.ngo.data.PeopleRole
 import mv.mns.ngo.data.RolePerson
 import mv.mns.ngo.data.RolesSource
 import mv.mns.ngo.data.seesRole
+import mv.mns.ngo.ui.shown
 
 /** Someone in People who is not a member, as other parts of the app offer them: their name, their roles' names, still in one. */
 data class OtherPerson(val id: String, val name: String, val roles: String, val current: Boolean)
@@ -62,4 +63,42 @@ object OthersInPeople {
             .mapValues { (id, list) ->
                 OtherPerson(id, list.first().first.name, list.joinToString(", ") { it.second.name }, list.any { it.first.current })
             }
+}
+
+/**
+ * What tells members apart where people are chosen (owner, 2026-12-03: two members of the same name, "I don't know who
+ * I'm selecting"): by id, each member's member number (the members' set-up "member number" question), read from the
+ * list for everyone when it is shown there, otherwise only for those whose names are the same; and for any of them
+ * still alike, the first question of the members list whose answers differ. Nothing for anyone else (their groups say
+ * where they are from). Live, as every screen.
+ */
+@Composable
+fun rememberMembersApart(orgId: String, members: List<mv.mns.ngo.data.Person>, form: mv.mns.ngo.data.MemberForm?): Map<String, String> {
+    val numberField = form?.memberNumber
+    val namesakes = remember(members) {
+        members.groupBy { it.name.trim().lowercase().replace(Regex("\\s+"), " ") }.values.filter { it.size > 1 }.flatten()
+    }
+    val needPrivate = numberField != null && !numberField.inList && namesakes.isNotEmpty()
+    val ids = remember(namesakes, needPrivate) { if (needPrivate) namesakes.map { it.id } else emptyList() }
+    var privateNumbers by remember(orgId) { mutableStateOf<Map<String, Map<String, Any>>>(emptyMap()) }
+    LaunchedEffect(ids) {
+        if (ids.isNotEmpty()) mv.mns.ngo.data.PeopleSource().watchAnswers(orgId, ids).collect { a -> a.getOrNull()?.let { privateNumbers = it } }
+    }
+    val numberWord = stringResource(R.string.member_number_said)
+    return remember(members, form, privateNumbers, namesakes, numberWord) {
+        fun text(v: Any?) = mv.mns.ngo.data.FormField.answerText(v)?.trim()?.ifEmpty { null }
+        val number = members.associate { p ->
+            p.id to numberField?.let { f -> text(p.listValues[f.id] ?: privateNumbers[p.id]?.get(f.id)) }?.let { numberWord.format(it) }
+        }
+        // Namesakes still alike: the first question shown in the list whose answers differ between them.
+        val inList = form?.inUse.orEmpty().filter { it.inList && !it.sensitive && it.id != numberField?.id }
+        val more = namesakes.groupBy { it.name.trim().lowercase().replace(Regex("\\s+"), " ") }.values.flatMap { same ->
+            if (same.map { number[it.id] }.distinct().size == same.size) emptyList()
+            else {
+                val f = inList.firstOrNull { f -> same.map { text(it.listValues[f.id]) }.distinct().size > 1 }
+                if (f == null) emptyList() else same.mapNotNull { p -> text(p.listValues[f.id])?.let { p.id to "${f.shown}: $it" } }
+            }
+        }.toMap()
+        members.associate { p -> p.id to listOfNotNull(number[p.id], more[p.id]).joinToString(", ") }.filterValues { it.isNotEmpty() }
+    }
 }

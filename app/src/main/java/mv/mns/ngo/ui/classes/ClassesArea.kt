@@ -281,7 +281,20 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_RESULTS -> { ResultsArea(orgId, ct, role, termSessions.orEmpty(), termTests.orEmpty(), actor, source, onBack = leave); return }
-        PAGE_STUDENTS -> { StudentsPage(ct, termSessions.orEmpty(), termTests.orEmpty(), onBack = leave); return }
+        PAGE_STUDENTS -> {
+            StudentsPage(ct, termSessions.orEmpty(), termTests.orEmpty(), onBack = leave, busy = busy, notice = notice,
+                onSaveSession = if (keeps) ({ s ->
+                    busy = true; onNotice(null)
+                    scope.launch {
+                        onNotice(when (val r = source.saveSession(orgId, ct, s, actor)) {
+                            ActionResult.Done -> Notice(R.string.access_saved, isError = false)
+                            is ActionResult.Problem -> Notice(r.message, args = r.args)
+                        })
+                        busy = false
+                    }
+                }) else null)
+            return
+        }
     }
     BackHandler(onBack = onBack)
     val rows = buildList {

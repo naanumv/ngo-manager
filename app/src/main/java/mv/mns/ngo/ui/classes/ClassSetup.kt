@@ -71,6 +71,10 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
     LaunchedEffect(orgId) { if (canSeeAccess) AccessSource().watchList(orgId).collect { a -> a.getOrNull()?.let { everyone = it } } }
     LaunchedEffect(orgId) { if (canSeeAccess) PeopleSource().watchLinks(orgId).collect { a -> a.getOrNull()?.let { links = it } } }
     LaunchedEffect(orgId) { PositionsSource().watchList(orgId).collect { a -> a.getOrNull()?.let { positions = it } } }
+    // Members told apart by their member number (owner, 2026-12-03: two of the same name).
+    var memberForm by remember(orgId) { mutableStateOf<mv.mns.ngo.data.MemberForm?>(null) }
+    LaunchedEffect(orgId) { PeopleSource().watchForm(orgId).collect { a -> a.getOrNull()?.let { memberForm = it } } }
+    val apart = mv.mns.ngo.ui.people.rememberMembersApart(orgId, register.filter { it.current }, memberForm)
     val emailOf = links.entries.associate { (email, member) -> member to email }
     // People in roles who are not members (for those given the roles): taught or teaching as the same person (owner, 2026-12-01).
     val inPeople = mv.mns.ngo.ui.people.rememberOthersInPeople(membership, register.map { it.id }.toSet())
@@ -90,7 +94,8 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
     } } }
     // Where each one who is not a member comes from, so a search tells two people of the same name apart.
     val usesApp = stringResource(R.string.class_from_app)
-    val from = inPeople.values.associate { ClassPerson.keyForPerson(it.id) to it.roles } +
+    val from = register.mapNotNull { p -> apart[p.id]?.let { ClassPerson.keyFor(p.id, null, p.name) to it } }.toMap() +
+        inPeople.values.associate { ClassPerson.keyForPerson(it.id) to it.roles } +
         everyone.filter { it.active && it.email !in emailOf.values }.associate { ClassPerson.keyFor(null, it.email, it.email) to usesApp }
     ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual,
         from = from, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),

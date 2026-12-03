@@ -66,12 +66,14 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     val session = if (open == NEW || open == IMPORT) null else sessions?.firstOrNull { it.id == open }
     if (open == IMPORT) {
         AttendanceImportPage(c, (allSessions ?: sessions).orEmpty(), busy, notice,
-            onImport = { list ->
+            onImport = { list, joinedBack ->
                 busy = true; notice = null
                 scope.launch {
+                    // Students added after kept days now have marks on them: their joined date moves back first.
+                    var problem: ActionResult.Problem? = if (joinedBack.isEmpty()) null
+                        else source.saveStudentDates(orgId, c, joinedBack, actor) as? ActionResult.Problem
                     // One after another, as each is saved by hand: each also goes to the students' own views.
-                    var problem: ActionResult.Problem? = null
-                    for (s in list) { (source.saveSession(orgId, c, s, actor) as? ActionResult.Problem)?.let { problem = it }; if (problem != null) break }
+                    for (s in list) { if (problem != null) break; (source.saveSession(orgId, c, s, actor) as? ActionResult.Problem)?.let { problem = it } }
                     problem?.let { notice = Notice(it.message, args = it.args) }
                         ?: run { returnTo = IMPORT; open = null; notice = Notice(R.string.class_import_done, args = listOf(list.size.toString()), isError = false) }
                     busy = false
@@ -144,8 +146,8 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
     var notes by remember { mutableStateOf(existing?.notes ?: emptyMap()) }
     var teachersPresent by remember { mutableStateOf(existing?.teachersPresent ?: emptySet()) }
     var excused by remember { mutableStateOf(existing?.excused ?: emptySet()) }
-    // Those not in the class that day (from a sheet brought in) stay so, unless marked here.
-    val away = existing?.away.orEmpty()
+    // Those not counted that day (not in the class then, or a sheet left them unmarked).
+    var away by remember { mutableStateOf(existing?.away ?: emptySet()) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     var details by rememberSaveable { mutableStateOf(existing == null) }
     var student by rememberSaveable { mutableStateOf<String?>(null) }
@@ -211,21 +213,22 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
         add(ClassicRow.Line("count", stringResource(R.string.class_session_present, present.count { k -> c.students.any { it.key == k } }, c.students.size)))
         if (c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
         if (keeps && c.students.isNotEmpty()) add(ClassicRow.Action("all", stringResource(R.string.class_session_all_present), enabled = edit) {
-            present = c.students.map { it.key }.toSet()
+            present = c.students.map { it.key }.toSet(); excused = emptySet(); away = away - present
         })
         // The same participation mark for everyone present at once; then only the few who differ are changed.
         if (keeps && participation && present.isNotEmpty()) add(ClassicRow.Choice("same", stringResource(R.string.class_session_same_mark), markWords, null) { v ->
             marks = marks + present.associateWith { v.toInt() }
         })
+        // Each student one choice (owner, 2026-12-03: "what if they are absent?"): present, absent, excused, or not
+        // counted that day; everyone present first, then only those who differ.
+        val marks4 = attendanceWords()
         c.students.forEach { s ->
-            add(ClassicRow.Toggle("p-${s.key}", s.name, stringResource(R.string.class_session_present_word), s.key in present, edit) { on ->
-                present = if (on) present + s.key else present - s.key
-                if (on) excused = excused - s.key
-            })
-            // Absent with a reason given (owner, 2026-12-03): counted as the class's plan says.
-            if (s.key !in present && (keeps || s.key in excused)) add(ClassicRow.Toggle("e-${s.key}", stringResource(R.string.class_session_excused_of, s.name),
-                stringResource(R.string.class_session_excused_word), s.key in excused, edit) { on -> excused = if (on) excused + s.key else excused - s.key })
-            if (s.key in away && s.key !in present && s.key !in excused) add(ClassicRow.Line("a-${s.key}", stringResource(R.string.class_session_away_of, s.name)))
+            val now = markOf(s.key, present, excused, away)
+            if (keeps) add(ClassicRow.Choice("p-${s.key}", s.name, marks4, now) { m ->
+                present = if (m == MARK_PRESENT) present + s.key else present - s.key
+                excused = if (m == MARK_EXCUSED) excused + s.key else excused - s.key
+                away = if (m == MARK_AWAY) away + s.key else away - s.key
+            }) else add(ClassicRow.Line("p-${s.key}", "${s.name}: ${marks4.first { it.first == now }.second}"))
             if (s.key in present && (keeps || marks[s.key] != null || !notes[s.key].isNullOrBlank())) {
                 add(ClassicRow.Item("d-${s.key}", stringResource(R.string.class_session_of, s.name), listOfNotNull(
                     if (participation) marks[s.key]?.let { stringResource(R.string.class_mark_out_of, it.toString(), outOf.toString()) }
@@ -266,8 +269,18 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
  * stand and what it takes to get there, so a teacher sees who to help before a test.
  */
 @Composable
-internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: List<ClassTest>, onBack: () -> Unit) {
+internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: List<ClassTest>, onBack: () -> Unit,
+                          /** Changes one session's attendance (teachers and those who look after the class); null to see only. */
+                          onSaveSession: ((ClassSession) -> Unit)? = null, busy: Boolean = false, notice: Notice? = null) {
+    var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    val student = c.students.firstOrNull { it.key == open }
+    if (student != null) {
+        StudentAttendancePage(c, student, sessions, onSaveSession, busy, notice, onBack = { backFrom = "p-${student.key}"; open = null })
+        return
+    }
     BackHandler(onBack = onBack)
+    val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         if (c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
         c.students.sortedBy { it.name.lowercase() }.forEach { p ->
@@ -283,13 +296,67 @@ internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: L
                 val st = ClassResults.standing(c.plan, rule.part, p.key, sessions, tests) ?: return@flatMap emptyList()
                 if (ClassResults.warns(st)) standingLines(c.plan, st, forStudent = false) else emptyList()
             }
-            add(ClassicRow.Line("p-${p.key}", p.name + ". " + (about + warnings).joinToString(" "),
-                tone = if (warnings.isNotEmpty()) ClassicRow.WARN else ClassicRow.PLAIN))
+            // Each opens their attendance day by day (owner, 2026-12-03: change it from the student too).
+            add(ClassicRow.Item("p-${p.key}", p.name, (about + warnings).joinToString(" "), openWord) { open = p.key })
         }
         add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = onBack))
     }
-    ClassicPage(top = { ClassHeading(pluralStringResource(R.plurals.class_students_open, c.students.size, c.students.size)) }, rows = rows)
+    ClassicPage(top = { ClassHeading(pluralStringResource(R.plurals.class_students_open, c.students.size, c.students.size)) }, rows = rows, focusId = backFrom)
 }
+
+/**
+ * One student's attendance, day by day, newest first: each day present, absent, excused or not counted, changed here
+ * and saved to that day's session, the same record the session page shows (so results and their own view follow).
+ */
+@Composable
+private fun StudentAttendancePage(c: SchoolClass, p: mv.mns.ngo.data.ClassPerson, sessions: List<ClassSession>, onSave: ((ClassSession) -> Unit)?,
+                                  busy: Boolean, notice: Notice?, onBack: () -> Unit) {
+    BackHandler(enabled = !busy, onBack = onBack)
+    val marks4 = attendanceWords()
+    val (attended, held) = ClassResults.attendance(c.plan, p.key, sessions)
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        add(ClassicRow.Line("sum", if (held == 0) stringResource(R.string.class_no_sessions_yet)
+            else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held)))
+        if (sessions.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_no_sessions_yet)))
+        sessions.sortedByDescending { it.date }.forEach { s ->
+            val label = listOfNotNull(Dates.shown(s.date), s.topic.ifBlank { null }).joinToString(", ")
+            val now = markOf(p.key, s.present, s.excused, s.away)
+            if (onSave != null && !c.finished) add(ClassicRow.Choice("s-${s.id}", label, marks4, now) { m ->
+                if (m != now) onSave(s.copy(
+                    present = if (m == MARK_PRESENT) s.present + p.key else s.present - p.key,
+                    excused = if (m == MARK_EXCUSED) s.excused + p.key else s.excused - p.key,
+                    away = if (m == MARK_AWAY) s.away + p.key else s.away - p.key,
+                    participation = if (m == MARK_PRESENT) s.participation else s.participation - p.key))
+            }) else add(ClassicRow.Line("s-${s.id}", "$label: ${marks4.first { it.first == now }.second}"))
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.class_back), enabled = !busy, onClick = onBack))
+    }
+    ClassicPage(top = { ClassHeading(p.name) }, rows = rows)
+}
+
+private const val MARK_PRESENT = "present"
+private const val MARK_ABSENT = "absent"
+private const val MARK_EXCUSED = "excused"
+private const val MARK_AWAY = "away"
+
+private fun markOf(key: String, present: Set<String>, excused: Set<String>, away: Set<String>): String = when (key) {
+    in present -> MARK_PRESENT
+    in excused -> MARK_EXCUSED
+    in away -> MARK_AWAY
+    else -> MARK_ABSENT
+}
+
+/** The four ways a day can be for a student, in words. */
+@Composable
+private fun attendanceWords(): List<Pair<String, String>> = listOf(
+    MARK_PRESENT to stringResource(R.string.class_import_means_present),
+    MARK_ABSENT to stringResource(R.string.class_import_means_absent),
+    MARK_EXCUSED to stringResource(R.string.class_import_means_excused),
+    MARK_AWAY to stringResource(R.string.class_import_means_away))
 
 /**
  * Where someone stands to sit a part, in words: may sit it or not yet; each condition not met, with where they are;
@@ -398,7 +465,7 @@ private const val IMPORT = "import"
  */
 @Composable
 internal fun AttendanceImportPage(c: SchoolClass, sessions: List<ClassSession>, busy: Boolean, notice: Notice?,
-                                  onImport: (List<ClassSession>) -> Unit, onBack: () -> Unit) {
+                                  onImport: (List<ClassSession>, Map<String, String>) -> Unit, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var fileTable by remember { mutableStateOf<List<List<String>>?>(null) }
     var fileName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -503,15 +570,17 @@ internal fun AttendanceImportPage(c: SchoolClass, sessions: List<ClassSession>, 
                     // The ids stay the same while the page is open, so working it out again does not change the sessions.
                     val ids = remember { mutableListOf<String>() }
                     var n = 0
-                    val ready = im.build(sh, c.students, who, meaning, sessions.map { it.date }.toSet()) {
+                    val ready = im.build(sh, c.students, who, meaning, sessions) {
                         if (n >= ids.size) ids += ClassSession.newId(); ids[n++]
                     }
                     if (ready.existingDays.isNotEmpty()) Text(stringResource(R.string.class_import_existing, ready.existingDays.joinToString(", ") { Dates.shown(it) }),
                         style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                    if (ready.marksFilled > 0) Text(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_filled, ready.marksFilled, ready.marksFilled),
+                        style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
                     if (ready.notInSheet.isNotEmpty()) Text(stringResource(R.string.class_import_not_in_sheet, ready.notInSheet.joinToString(", ")),
                         style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
                     StatusText(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_ready, ready.ready.size, ready.ready.size), isError = false, paragraph)
-                    if (ready.ready.isNotEmpty()) Button(onClick = { onImport(ready.ready.map { it.session }) }, enabled = !busy,
+                    if (ready.ready.isNotEmpty() || ready.filled.isNotEmpty()) Button(onClick = { onImport(ready.ready.map { it.session } + ready.filled, ready.joinedBack) }, enabled = !busy,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_button, ready.ready.size, ready.ready.size))
                     }

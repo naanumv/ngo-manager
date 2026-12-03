@@ -105,6 +105,10 @@ fun GroupsArea(
     }
     LaunchedEffect(orgId) { if (canSeeAccess) access.watchList(orgId).collect { answer -> answer.getOrNull()?.let { everyone = it } } }
     LaunchedEffect(orgId) { if (canListMembers) people.watchList(orgId).collect { answer -> answer.getOrNull()?.let { register = it } } }
+    // Members told apart by their member number where they are chosen (owner, 2026-12-03: two of the same name).
+    var memberForm by remember { mutableStateOf<mv.mns.ngo.data.MemberForm?>(null) }
+    LaunchedEffect(orgId) { if (canListMembers) people.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
+    val apart = mv.mns.ngo.ui.people.rememberMembersApart(orgId, register.filter { it.current }, memberForm)
     LaunchedEffect(orgId) { if (canSeeAccess) people.watchLinks(orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
     LaunchedEffect(orgId) { positionsSource.watchList(orgId).collect { answer -> answer.getOrNull()?.let { positions = it } } }
     LaunchedEffect(orgId) { holdersSource.watchAll(orgId).collect { answer -> answer.getOrNull()?.let { holders = it } } }
@@ -197,7 +201,7 @@ fun GroupsArea(
         val emailOf = links.entries.associate { (email, member) -> member to email }
         // Current members from the register (with their email when they use the app), then
         // people with access who are not in the register.
-        val fromRegister = register.filter { it.current }.map { p -> GroupCandidate(GroupPerson.keyFor(p.id, null, p.name), p.name, p.id, emailOf[p.id]) }
+        val fromRegister = register.filter { it.current }.map { p -> GroupCandidate(GroupPerson.keyFor(p.id, null, p.name), p.name, p.id, emailOf[p.id], apart[p.id]) }
         val fromAccess = everyone.filter { it.active && it.email !in emailOf.values }
             .map { e -> GroupCandidate(GroupPerson.keyFor(null, e.email, e.email), e.email, null, e.email) }
         val candidates = (fromRegister + fromAccess).sortedBy { it.name.lowercase() }

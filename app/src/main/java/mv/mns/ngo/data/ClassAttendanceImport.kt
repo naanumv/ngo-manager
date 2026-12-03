@@ -67,10 +67,18 @@ object ClassAttendanceImport {
 
     data class Check(
         val ready: List<Row>,
-        /** Days the class already has a session on: left as they are. */
+        /** Days the class already has a session on: left as they are, but for students added to the class after them. */
         val existingDays: List<String>,
         /** Students of the class not in a register at all: not counted on its days. */
-        val notInSheet: List<String>
+        val notInSheet: List<String>,
+        /**
+         * Kept days with the marks of students added to the class after them (owner, 2026-12-03: the file brought in
+         * again once a student was added), and how many marks that adds.
+         */
+        val filled: List<ClassSession> = emptyList(),
+        val marksFilled: Int = 0,
+        /** Those students' first day in the file: their joined date moves back to it. */
+        val joinedBack: Map<String, String> = emptyMap()
     )
 
     fun simple(s: String) = s.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
@@ -161,7 +169,8 @@ object ClassAttendanceImport {
      * [meaning] each mark word's meaning. A student of the class absent from a register is not counted on its days.
      */
     fun build(sheet: Sheet, students: List<ClassPerson>, who: Map<String, String>, meaning: Map<String, String>,
-              existing: Set<String>, newId: () -> String): Check {
+              existingSessions: List<ClassSession>, newId: () -> String): Check {
+        val existing = existingSessions.map { it.date }.toSet()
         val keyOf = sheet.names.associate { simple(it) to who[simple(it)].orEmpty() }.filterValues { it.isNotEmpty() }
         val inSheet = keyOf.values.toSet()
         val notInSheet = if (sheet.listed) emptyList() else students.filter { it.key !in inSheet }
@@ -179,7 +188,22 @@ object ClassAttendanceImport {
             Row(d.line, ClassSession(newId(), d.date, d.topic, present, excused = excused - present, away = away - present - excused))
         }
         val (already, fresh) = rows.partition { it.session.date in existing }
-        return Check(fresh, already.map { it.session.date }, notInSheet.map { it.name })
+        // On a kept day, only a student added to the class after it gets the file's mark; nobody else's changes.
+        val later = students.filter { it.joinedOn.isNotEmpty() }.associateBy { it.key }
+        var count = 0
+        val joinedBack = mutableMapOf<String, String>()
+        val filled = already.mapNotNull { row ->
+            val kept = existingSessions.firstOrNull { it.date == row.session.date } ?: return@mapNotNull null
+            val keys = later.values.filter { it.joinedOn > kept.date }.map { it.key }.filter { k ->
+                k in row.session.present || k in row.session.excused || (k in row.session.away && k !in notInSheet.map { it.key })
+            }
+            if (keys.isEmpty()) return@mapNotNull null
+            keys.forEach { k -> count++; joinedBack[k] = minOf(joinedBack[k] ?: kept.date, kept.date) }
+            kept.copy(present = kept.present + keys.filter { it in row.session.present },
+                excused = kept.excused + keys.filter { it in row.session.excused },
+                away = kept.away - keys.toSet() + keys.filter { it in row.session.away })
+        }
+        return Check(fresh, already.map { it.session.date }, notInSheet.map { it.name }, filled, count, joinedBack)
     }
 
     /** Names chosen for the same student: each such student's name with the sheet's names (none: all apart). */

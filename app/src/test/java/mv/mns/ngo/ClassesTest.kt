@@ -231,12 +231,19 @@ class ClassesTest {
         val who = mapOf("aiminath ali" to "a", "hassan ibrahim" to "b", "someone else" to "")
         val meaning = mapOf("haaziru" to im.PRESENT, "naadhey" to im.ABSENT, "salaam" to im.EXCUSED, "p" to im.PRESENT, im.EMPTY to im.AWAY)
         var n = 0
-        val check = im.build(sheet, students, who, meaning, setOf("2026-11-01")) { "s${n++}" }
+        val check = im.build(sheet, students, who, meaning, listOf(ClassSession("kept", "2026-11-01"))) { "s${n++}" }
         assertEquals(listOf("2026-11-01"), check.existingDays)
         assertEquals(listOf("Mariyam Saeed"), check.notInSheet)
         val (d3, d5) = check.ready.map { it.session }
         assertEquals(emptySet<String>(), d3.present); assertEquals(setOf("a"), d3.excused); assertEquals(setOf("c"), d3.away)
         assertEquals(setOf("a"), d5.present); assertEquals(setOf("b", "c"), d5.away)
+        // Brought in again after Mariyam was added (on 2026-11-04): only her marks on the kept day are added.
+        val withLate = students.map { if (it.key == "c") it.copy(joinedOn = "2026-11-04") else it }
+        val again = im.build(im.read(register + listOf(listOf("Mariyam Saeed", "Haaziru", "", "", ""))), withLate,
+            who + ("mariyam saeed" to "c"), meaning, listOf(ClassSession("kept", "2026-11-01", present = setOf("a"), away = setOf("c")))) { "t${n++}" }
+        assertEquals(1, again.marksFilled)
+        assertEquals(setOf("a", "c"), again.filled.single().present); assertEquals(emptySet<String>(), again.filled.single().away)
+        assertEquals(mapOf("c" to "2026-11-01"), again.joinedBack)
         // Two names for one student are caught.
         assertEquals(listOf("Aminath Ali" to listOf("Aiminath ali", "hassan  ibrahim")),
             im.chosenTwice(mapOf("aiminath ali" to "a", "hassan ibrahim" to "a"), sheet.names, students))
@@ -244,7 +251,7 @@ class ClassesTest {
         val list = im.read(listOf(listOf("Date", "Topic", "Present", "Notes"), listOf("2026-11-07", "Surah Al-Mulk", "Aminath Ali; Hassan Ibrahim", "Revision"),
             listOf("not a day", "", "", "")))
         assertEquals(listOf(R.string.class_import_bad_date), list.problems.map { it.message })
-        val l = im.build(list, students, im.guess(list.names, students).mapValues { it.value.orEmpty() }.mapKeys { im.simple(it.key) }, emptyMap(), emptySet()) { "x" }
+        val l = im.build(list, students, im.guess(list.names, students).mapValues { it.value.orEmpty() }.mapKeys { im.simple(it.key) }, emptyMap(), emptyList()) { "x" }
         assertEquals("Surah Al-Mulk. Revision", l.ready.single().session.topic)
         assertEquals(setOf("a", "b"), l.ready.single().session.present)
         assertEquals(true, im.read(listOf(listOf("Something"))).notReadable)

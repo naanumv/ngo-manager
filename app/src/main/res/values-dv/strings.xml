@@ -2565,6 +2565,7 @@
     <string name="choose_summary_finance">ހޭދަކުރި ފައިސާ ބައިކުރެވިފައިވަނީ: %1$s.</string>
     <string name="choose_summary_plans">ރޭވުންތައް ދައްކަނީ: %1$s.</string>
     <string name="reports_fill_member_number">މެންބަރު ނަންބަރު</string>
+    <string name="member_number_said">މެންބަރު ނަންބަރު %1$s</string>
     <string name="reports_fill_reason">ސަބަބު</string>
     <string name="member_event_entered">%1$s ގައި %2$s ވެއްދި، ކުރިން ވެސް ތިބި މެންބަރެއް.</string>
     <string name="history_detail_report_fields">އަހަރީ ރިޕޯޓަށް ބޭނުންކުރާ ސުވާލުތައް</string>
@@ -3979,9 +3980,6 @@
     <string name="class_import_intro">Excel ނުވަތަ CSV ފައިލެއް، ނުވަތަ ޝީޓަކުން ރޯތައް ޕޭސްޓް ކުރައްވާ. ރަޖިސްޓަރެއް: Name ކޮލަމެއް، ދެން ކޮންމެ ދުވަހަކަށް ކޮލަމެއް، މަތީގައި ތާރީޚު، ކޮންމެ ގޭގައި މާކެއް (P، A، ނުވަތަ ތިޔަބޭފުޅުންގެ އަމިއްލަ ބަސްތައް). ނުވަތަ ލިސްޓެއް: Date، Topic، Present (ހާޟިރުވި މީހުންގެ ނަންތައް، ކޮމާއިން ވަކިކޮށް) އަދި Notes. ނަންތައް ކުލާހުގައިވާ ގޮތަށް ލިޔެފައި ނެތަސް ރަނގަޅު: މިތަނުން ދިމާކުރެވޭނެ.</string>
     <string name="class_import_not_readable">އެއްވެސް ތާރީޚެއް ނުފެނުނު. ތާރީޚުތައް މަތީ ސަތަރުގައި ލިޔުއްވާ (ރަޖިސްޓަރެއް)، ނުވަތަ Date ކޮލަމެއް (ލިސްޓެއް).</string>
     <string name="class_import_existing">މިހާރުވެސް ބެހެއްޓިފައި، އެގޮތަށް ބާކީ ކުރެވޭ: %1$s.</string>
-    <string name="class_session_excused_of">%1$s: ސަބަބާއެކު ޣައިރު ހާޟިރު</string>
-    <string name="class_session_excused_word">ސަބަބާއެކު</string>
-    <string name="class_session_away_of">%1$s: މި ދުވަސް ނުގުނޭ</string>
     <string name="class_plan_excused">ސަބަބާއެކު ޣައިރު ހާޟިރުވުން</string>
     <string name="class_plan_excused_attended">ހާޟިރުވި ކަމަށް ގުނޭ</string>
     <string name="class_plan_excused_left_out">ނުގުނޭ: ހާޟިރު ވެސް ނޫން، ޣައިރު ހާޟިރު ވެސް ނޫން</string>
@@ -4865,5 +4863,9 @@
     <plurals name="class_terms_open">
         <item quantity="one">ޓަރމް: 1</item>
         <item quantity="other">ޓަރމް: %1$d</item>
+    </plurals>
+    <plurals name="class_import_filled">
+        <item quantity="one">ކުރިން ބެހެއްޓި ދުވަސްތަކުގައި، ފަހުން ކުލާހަށް ވަދެގެން ދަރިވަރަކަށް 1 މާކް އިތުރުވާނެ.</item>
+        <item quantity="other">ކުރިން ބެހެއްޓި ދުވަސްތަކުގައި، ފަހުން ކުލާހަށް ވަދެގެން ދަރިވަރުންނަށް %1$d މާކް އިތުރުވާނެ.</item>
     </plurals>
 </resources>

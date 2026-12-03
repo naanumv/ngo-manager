@@ -240,6 +240,14 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /** Students' joined dates moved back ([joinedOn] by key), the rest of the class's students as they are. */
+    suspend fun saveStudentDates(orgId: String, c: SchoolClass, joinedOn: Map<String, String>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val students = watchRoster(orgId, c.id).first().getOrNull() ?: return@attempt ActionResult.Problem(R.string.class_join_no_class)
+        roster(orgId, c.id).set(mapOf("students" to students.map { p -> person(joinedOn[p.key]?.let { p.copy(joinedOn = it) } ?: p) }) + stamp(actor),
+            SetOptions.merge()).await()
+        ActionResult.Done
+    }
+
     /** A session saved, with each student's own view of it (attendance only when the class shows it). */
     suspend fun saveSession(orgId: String, c: SchoolClass, s: ClassSession, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch().apply {

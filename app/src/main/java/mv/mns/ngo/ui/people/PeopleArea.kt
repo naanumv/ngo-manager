@@ -231,6 +231,10 @@ fun PeopleArea(
     LaunchedEffect(reload) { people.watchForm(orgId).collect { a -> a.getOrNull()?.let { memberForm = it } } }
     // The questions asked of the groups: People's, and members' own also asked of a group. People's alone are set up as such.
     val form = remember(peopleForm, memberForm) { PeopleAnswers.withShared(peopleForm, memberForm) }
+    // Members told apart by their member number wherever people are chosen or compared (owner, 2026-12-03).
+    val membersApart = rememberMembersApart(orgId, members.orEmpty(), memberForm)
+    @Composable
+    fun told(e: EveryoneEntry): String = listOfNotNull(e.member?.id?.let { membersApart[it] }, groupWords(e).ifBlank { null }).joinToString(", ")
 
     // The groups offered (members, then each role in use), and what this person may do with each.
     val membersName = stringResource(R.string.members_heading)
@@ -653,7 +657,7 @@ fun PeopleArea(
                 val alike = likelyFor(entry.id).map { it.id }.toSet()
                 val others = joinable(entry).sortedBy { if (it.id in alike) 0 else 1 }
                 val likelyWord = stringResource(R.string.people_likely_same)
-                val options = others.map { it.id to (if (it.id in alike) "$likelyWord: " else "") + "${it.name} (${groupWords(it)})" }
+                val options = others.map { it.id to (if (it.id in alike) "$likelyWord: " else "") + "${it.name} (${told(it)})" }
                 // The pair page: each opened to check, the name chosen, then joined.
                 ChoicePage(title = stringResource(R.string.people_join_which, entry.name), options = options, selected = null, noneLabel = null,
                     onPick = { id -> go(Place.SamePair(entry.id, id, from = entry.id)) }, onCancel = back)
@@ -780,7 +784,7 @@ fun PeopleArea(
                         else -> { place = Place.Twice; returnTo = null }
                     }
                 }
-                SamePairScreen(a, b, names, kept, busy, notice, returnTo, canJoin(a) && canJoin(b),
+                SamePairScreen(a, b, names, kept, busy, notice, returnTo, canJoin(a) && canJoin(b), mapOf(a.id to told(a), b.id to told(b)),
                     onOpen = { id -> pairBack = shown; go(Place.One(id)) },
                     onName = { kept = it },
                     onJoin = { run(R.string.people_joined, { joinKeeping(from, into, kept) }) { left() } },
@@ -1262,6 +1266,8 @@ internal fun SamePairScreen(
     focusId: String?,
     /** Whether this person may join the two (they change every group of both). */
     mayJoin: Boolean,
+    /** Each one's member number and groups, to tell them apart. */
+    about: Map<String, String> = emptyMap(),
     onOpen: (String) -> Unit,
     onName: (String) -> Unit,
     onJoin: () -> Unit,
@@ -1276,7 +1282,7 @@ internal fun SamePairScreen(
         }
         add(ClassicRow.Line("body", stringResource(R.string.people_pair_body, first.name, second.name)))
         add(ClassicRow.Heading("h-who", stringResource(R.string.people_pair_check)))
-        listOf(first, second).forEach { e -> add(ClassicRow.Item("open-${e.id}", e.name, groupWords(e), openLabel) { onOpen(e.id) }) }
+        listOf(first, second).forEach { e -> add(ClassicRow.Item("open-${e.id}", e.name, about[e.id] ?: groupWords(e), openLabel) { onOpen(e.id) }) }
         if (mayJoin) {
             if (names.size > 1) add(ClassicRow.Choice("name", stringResource(R.string.people_pair_name), names.map { it to it }, name) { onName(it) })
             add(ClassicRow.Action("join", stringResource(R.string.people_pair_join), ClassicRow.FILLED, enabled = !busy, onClick = onJoin))
