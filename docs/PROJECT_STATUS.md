@@ -18,6 +18,13 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
  - Groups filled by answers said on each person (owner, same day): the people a rule brings in (Blind peoples) carry
    that group in their labels in lists and on their page ("Blind peoples, by answers"); today only groups people
    were added to are said (groupWords: member and roles only).
+ - Search page for long lists (owner, 2026-12-03): the search box kept at the top with Done (in the page's fixed top
+   part), so it is reached from anywhere in the list without scrolling back up.
+ - People told apart in every list where people are chosen (classes, committees, joining, searches, pickers):
+   not the name alone (owner: members with the same name). A member is said with their member number (members'
+   set-up "member number" question, MemberForm.numberField, as the annual report already does); anyone else with
+   their groups. Where two still read alike (no number set up), the first of the members list's own questions that
+   tells them apart is added. Works for any organisation, whatever it set up.
  - A shared members' question's duplicate check in groups also compares with members' answers (today it compares
    only with answers kept in groups: PeopleArea knownAnswers reads groups only).
  - Look and feel pass (carried over from build 217).
