@@ -300,10 +300,16 @@ object Everyone {
     /** Members and the people of [roles], joined by the person's id, sorted by name, with the finance [contacts] that are them. */
     fun merge(members: List<Person>, rolePeople: Map<String, List<RolePerson>>, roles: List<PeopleRole>,
               contacts: List<Contact> = emptyList(), joined: Map<String, String> = emptyMap()): List<EveryoneEntry> {
-        val byRole = roles.flatMap { role -> rolePeople[role.id].orEmpty().map { it.id to (role to it) } }.groupBy({ it.first }, { it.second })
         val memberIds = members.associateBy { it.id }
         // A record joined into another is that person: whatever points to it points to the one kept.
         fun kept(id: String): String { var at = id; repeat(10) { at = joined[at] ?: return at }; return at }
+        // A joined record is never shown on its own again (owner, 2026-12-03: pairs already answered came back), even
+        // if something of it is left in a group (one the joiner could not see, or written again later): it is folded
+        // into the one kept, whose own place in a group comes first.
+        val byRole = roles.flatMap { role -> rolePeople[role.id].orEmpty().map { p ->
+            (if (p.id in joined && memberIds[p.id] == null) kept(p.id) else p.id) to (role to p) } }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (id, list) -> list.sortedBy { if (it.second.id == id) 0 else 1 }.distinctBy { it.first.id } }
         val linked = contacts.filter { it.linkedTo.isNotEmpty() }.groupBy { kept(it.linkedTo) }
         val joinedInto = joined.keys.groupBy { kept(it) }
         val ids = (members.map { it.id } + byRole.keys).distinct()

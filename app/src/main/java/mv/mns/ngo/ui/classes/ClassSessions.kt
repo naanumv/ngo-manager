@@ -55,7 +55,9 @@ import mv.mns.ngo.ui.spoken
  */
 @Composable
 internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSession>?, keeps: Boolean, actor: Actor, source: ClassesSource,
-                          onBack: () -> Unit) {
+                          onBack: () -> Unit,
+                          /** Every session of the class, in any term: days already kept are never brought in twice. */
+                          allSessions: List<ClassSession>? = null) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -63,7 +65,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     val scope = rememberCoroutineScope()
     val session = if (open == NEW || open == IMPORT) null else sessions?.firstOrNull { it.id == open }
     if (open == IMPORT) {
-        AttendanceImportPage(c, sessions.orEmpty(), busy, notice,
+        AttendanceImportPage(c, (allSessions ?: sessions).orEmpty(), busy, notice,
             onImport = { list ->
                 busy = true; notice = null
                 scope.launch {

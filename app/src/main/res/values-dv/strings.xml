@@ -3902,6 +3902,33 @@
     <string name="class_no_details">އަދި ތަފްސީލެއް ނެތް.</string>
     <string name="class_results_open">ނަތީޖާއާއި ރިޕޯޓު ކާޑު</string>
     <string name="class_plan_open">ވަޒަން ކުރާ ގޮތް</string>
+    <string name="class_term_now">މިހާރު</string>
+    <string name="class_term_shown">ދައްކާ ޓަރމް</string>
+    <string name="class_term_all">ހުރިހާ ޓަރމެއް އެކުގައި</string>
+    <string name="class_terms_set_up">ޓަރމްތައް ހަދާ (ކުރިއަށް ދާ ކުލާހަކަށް)</string>
+    <string name="class_terms_heading">%1$s: ޓަރމްތައް</string>
+    <string name="class_terms_none">މި ކުލާހު ހުރިހާ ކަމެއް ގުނަނީ އެކުގައި، އެއް ކޯހެއްގެ ގޮތުގައި. އަހަރުން އަހަރަށް، ނުވަތަ ސެމެސްޓަރުން ކުރިއަށް ދާނަމަ، ޓަރމްތައް ހައްދަވާ: ދެން ކޮންމެ ޓަރމެއް ވަކިން ގުނޭނެ، ކުރީގެ ޓަރމްތައް އެހުރި ގޮތަށް.</string>
+    <string name="class_terms_intro">ހާޟިރީއާއި ނަތީޖާއާއި ރިޕޯޓް ކާޑު ގުނަނީ ކުލާހުގެ ޞަފްޙާގައި ދައްކާ ޓަރމް: މިހާރުގެ ޓަރމް، ކުރީގެ ޓަރމެއް ނުހޮއްވައިފިނަމަ. ކޮންމެ ޓަރމެއް ބެހެއްޓެނީ އޭގެ އެސެސްމަންޓާއެކު؛ މި ޓަރމުގެ އެސެސްމަންޓު ބަދަލުކުރުމުން ކުރީގެ ޓަރމެއް ނުބަދަލުވާނެ.</string>
+    <string name="class_terms_first">ފުރަތަމަ ޓަރމް ހަދާ</string>
+    <string name="class_terms_first_help">މި ކުލާސް މިހާރު އޮތް ޓަރމް، މިސާލަކަށް މި އަހަރު. އޭގެ ކުރިން ހުރި ސެޝަންތަކާއި މަސައްކަތްވެސް ގުނޭނީ އޭގައި.</string>
+    <string name="class_term_counted_now">މިހާރު ގުނެނީ</string>
+    <string name="class_term_dates">%1$s އިން %2$s އަށް</string>
+    <string name="class_term_from">%1$s އިން</string>
+    <string name="class_term_remove">މި ޓަރމް ފުހެލާ</string>
+    <string name="class_term_remove_title">%1$s ޓަރމް ފުހެލަންތޯ؟</string>
+    <string name="class_term_remove_body">ރެކޯޑުކުރި އެއްވެސް ކަމެއް ނުފޮހެވޭނެ: އޭގެ ސެޝަންތަކާއި މަސައްކަތް ގުނޭނީ ބަރާބަރު ޓަރމުގައި، ނުވަތަ ހުރިހާ ޓަރމެއްގައި.</string>
+    <string name="class_terms_next">ދެން އޮތް ޓަރމް ފަށާ</string>
+    <string name="class_terms_next_help">%1$s އަށް ފަހު ޓަރމް. އޭގެ އެސެސްމަންޓު ފަށާނީ މި ޓަރމުގެ ގޮތަށް؛ އާ ޓަރމް ދައްކަނިކޮށް How it is assessed ގައި ބަދަލުކުރެވޭނެ. ކުރިއަށް ނުދާ މީހުންގެ ފާހަގަ ނައްތާލައްވާ: އެމީހުން ދޫކޮށްލާނީ އާ ޓަރމް ފެށުމުގެ ކުރީ ދުވަހު، އެމީހުންގެ ތާރީޚު ބެހެއްޓިގެން.</string>
+    <string name="class_terms_going_on">ދެން އޮތް ޓަރމަށް ކުރިއަށް ދާ</string>
+    <string name="class_terms_next_start">ފަށާ</string>
+    <string name="class_term_name">ޓަރމުގެ ނަން</string>
+    <string name="class_term_name_help">މިސާލަކަށް 2027، ސެމެސްޓަރ 1، ނުވަތަ ޓަރމް 2.</string>
+    <string name="class_term_starts">ފަށާ ދުވަސް</string>
+    <string name="class_term_ends">ނިމޭ ދުވަސް (އެނގޭނަމަ)</string>
+    <string name="class_term_error_name">ޓަރމަށް ނަމެއް ދެއްވާ.</string>
+    <string name="class_term_error_from">ފަށާ ދުވަސް ހޮއްވަވާ.</string>
+    <string name="class_term_error_to">ނިމެނީ ފެށުމުގެ ކުރިން.</string>
+    <string name="class_term_error_after">ދެން އޮތް ޓަރމް ފަށަންވާނީ ކުރީ ޓަރމަށް ފަހު.</string>
     <string name="class_part_attendance">ހާޒިރީ</string>
     <string name="class_part_tests">ކްލާސް ޓެސްޓުތައް</string>
     <string name="class_part_participation">ކްލާހުގައި ބައިވެރިވުން</string>
@@ -4827,5 +4854,9 @@
     <plurals name="choice_ticked_of">
         <item quantity="one">%2$d ން %1$d ހޮވިފައި. ހޯދުމަށް ނަމުގެ ބައެއް ލިޔުއްވާ.</item>
         <item quantity="other">%2$d ން %1$d ހޮވިފައި. ހޯދުމަށް ނަމުގެ ބައެއް ލިޔުއްވާ.</item>
+    </plurals>
+    <plurals name="class_terms_open">
+        <item quantity="one">ޓަރމް: 1</item>
+        <item quantity="other">ޓަރމް: %1$d</item>
     </plurals>
 </resources>

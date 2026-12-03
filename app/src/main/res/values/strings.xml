@@ -3903,6 +3903,33 @@
     <string name="class_no_details">No details yet.</string>
     <string name="class_results_open">Results and report cards</string>
     <string name="class_plan_open">How it is assessed</string>
+    <string name="class_term_now">now</string>
+    <string name="class_term_shown">Term shown</string>
+    <string name="class_term_all">All terms together</string>
+    <string name="class_terms_set_up">Set up terms (for a class that goes on)</string>
+    <string name="class_terms_heading">%1$s: terms</string>
+    <string name="class_terms_none">This class counts everything together, as one course. If it goes on year after year, or in semesters, set up its terms: each term then counts on its own, and earlier ones stay as they were.</string>
+    <string name="class_terms_intro">Attendance, results and report cards count the term shown on the class\'s page: the one now, unless you choose an earlier one. Each term keeps the assessment it was given; changing this term\'s does not change an earlier one.</string>
+    <string name="class_terms_first">Set up the first term</string>
+    <string name="class_terms_first_help">The term this class is in now, such as this year. Sessions and work before it count in it too.</string>
+    <string name="class_term_counted_now">Counted now</string>
+    <string name="class_term_dates">%1$s to %2$s</string>
+    <string name="class_term_from">From %1$s</string>
+    <string name="class_term_remove">Remove this term</string>
+    <string name="class_term_remove_title">Remove the term %1$s?</string>
+    <string name="class_term_remove_body">Nothing recorded is removed: its sessions and work count in the term next to it, or in all terms.</string>
+    <string name="class_terms_next">Start the next term</string>
+    <string name="class_terms_next_help">The next term after %1$s. Its assessment starts as this term\'s; change it under How it is assessed while the new term is shown. Untick anyone not going on: they leave the day before it starts, and their history stays.</string>
+    <string name="class_terms_going_on">Going on to the next term</string>
+    <string name="class_terms_next_start">Start it</string>
+    <string name="class_term_name">Name of the term</string>
+    <string name="class_term_name_help">For example 2027, Semester 1, or Term 2.</string>
+    <string name="class_term_starts">Starts</string>
+    <string name="class_term_ends">Ends (if known)</string>
+    <string name="class_term_error_name">Give the term a name.</string>
+    <string name="class_term_error_from">Choose the day it starts.</string>
+    <string name="class_term_error_to">It ends before it starts.</string>
+    <string name="class_term_error_after">The next term starts after the one before it.</string>
     <string name="class_part_attendance">Attendance</string>
     <string name="class_part_tests">Class tests</string>
     <string name="class_part_participation">Class participation</string>
@@ -4828,5 +4855,9 @@
     <plurals name="choice_ticked_of">
         <item quantity="one">%1$d of %2$d ticked. Type part of a name to find someone.</item>
         <item quantity="other">%1$d of %2$d ticked. Type part of a name to find someone.</item>
+    </plurals>
+    <plurals name="class_terms_open">
+        <item quantity="one">Terms: 1</item>
+        <item quantity="other">Terms: %1$d</item>
     </plurals>
 </resources>

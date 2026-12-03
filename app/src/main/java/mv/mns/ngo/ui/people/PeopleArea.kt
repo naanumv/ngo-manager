@@ -212,11 +212,14 @@ fun PeopleArea(
     }
     // Records joined into others ("Same person": one kept), so what was recorded under either shows as one person.
     val joiner = remember { PeopleJoin() }
-    var joined by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    LaunchedEffect(reload) { joiner.watchJoined(orgId).collect { a -> a.getOrNull()?.let { joined = it } } }
+    // Null until read (owner, 2026-12-03: answered pairs showed again): People is not put together, nor pairs offered,
+    // before who was joined and who was said apart are known.
+    var joined by remember { mutableStateOf<Map<String, String>?>(null) }
+    // Readable by everyone in the organisation; should it fail, People still opens (without folding).
+    LaunchedEffect(reload) { joiner.watchJoined(orgId).collect { a -> joined = a.getOrNull() ?: joined ?: emptyMap() } }
     // Put together once each time one of its parts changes, not on every redraw.
     val everyone = remember(members, rolePeople, visible, contacts, joined) {
-        if (members != null && rolePeople != null && contacts != null) Everyone.merge(members!!, rolePeople!!, visible, contacts!!, joined) else null
+        if (members != null && rolePeople != null && contacts != null && joined != null) Everyone.merge(members!!, rolePeople!!, visible, contacts!!, joined!!) else null
     }
 
     // The questions about people (each asked of the groups chosen), and members' own questions for those who set them up.
@@ -256,13 +259,20 @@ fun PeopleArea(
 
     // Records that may be one person (owner, 2026-12-02: "the system is not doing any job here"): names written alike,
     // offered to whoever may join both; a pair said apart is not offered again.
-    var apart by remember { mutableStateOf<Set<String>>(emptySet()) }
-    LaunchedEffect(reload) { joiner.watchApart(orgId).collect { a -> a.getOrNull()?.let { apart = it } } }
+    var apartRead by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(reload) { joiner.watchApart(orgId).collect { a -> a.getOrNull()?.let { apartRead = it } } }
+    // A pair said apart stays apart when either is later joined into someone else: kept as the ones kept.
+    val apart = remember(apartRead, joined) {
+        val j = joined.orEmpty()
+        fun kept(id: String): String { var at = id; repeat(10) { at = j[at] ?: return at }; return at }
+        apartRead.orEmpty().flatMap { k -> val (a, b) = k.split("|").let { it.first() to it.last() }; listOf(k, LikelySame.key(kept(a), kept(b))) }.toSet()
+    }
     // Comparing every name with every other is slow with many people (owner, 2026-12-03: the app froze), so it is
     // done away from the screen's thread, again only when someone is added, renamed or joined; a pair said apart
     // leaves the list at once.
-    val likelyAll by androidx.compose.runtime.produceState(emptyList<kotlin.Pair<EveryoneEntry, EveryoneEntry>>(), everyone, membership) {
-        val list = everyone ?: return@produceState
+    val likelyAll by androidx.compose.runtime.produceState(emptyList<kotlin.Pair<EveryoneEntry, EveryoneEntry>>(), everyone, membership, apartRead != null) {
+        // Nothing offered before what was already answered is known.
+        val list = everyone?.takeIf { apartRead != null } ?: return@produceState
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LikelySame.pairs(list, emptySet()) { canJoin(it) } }
     }
     val likely = remember(likelyAll, apart) { likelyAll.filter { (a, b) -> LikelySame.key(a.id, b.id) !in apart } }

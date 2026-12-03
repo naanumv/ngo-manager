@@ -59,4 +59,20 @@ class SamePersonTest {
             listOf(record("p1", "Other Name", mapOf("idcard" to "A1"))))
         assertEquals(listOf("p1"), found.map { it.id })
     }
+
+    @Test
+    fun aJoinedRecordIsNeverShownOnItsOwnAgain_evenWithSomethingOfItLeftInAGroup() {
+        // Owner, 2026-12-03: pairs already answered came back.
+        val m = mv.mns.ngo.data.Person("m1", "Ahmed Rashid")
+        val payees = mv.mns.ngo.data.PeopleRole("payees", "Paid or paying")
+        val guests = mv.mns.ngo.data.PeopleRole("guests", "Guests")
+        val left = mapOf("payees" to listOf(mv.mns.ngo.data.RolePerson("p1", "Ahmed Rashid Nasheed")),
+            "guests" to listOf(mv.mns.ngo.data.RolePerson("m1", "Ahmed Rashid", member = true), mv.mns.ngo.data.RolePerson("p1", "Ahmed Rashid N")))
+        val all = mv.mns.ngo.data.Everyone.merge(listOf(m), left, listOf(payees, guests), joined = mapOf("p1" to "m1"))
+        assertEquals(listOf("m1"), all.map { it.id })
+        // In both groups, as the one kept: its own place in Guests first.
+        assertEquals(listOf("payees", "guests"), all.single().roles.map { it.first.id }.sorted().reversed())
+        assertEquals("m1", all.single().roles.first { it.first.id == "guests" }.second.id)
+        assertEquals(listOf("m1", "p1"), all.single().ids)
+    }
 }

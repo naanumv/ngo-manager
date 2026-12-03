@@ -149,7 +149,11 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         // their key in the class stays, so nothing already kept about them moves.
         val named = c0.students.filter { it.memberId == null && it.email == null && it.personId == null }
         val ids = named.associate { it.key to db.collection("organizations/$orgId/people").document().id }
-        val c = c0.copy(students = c0.students.map { p -> ids[p.key]?.let { p.copy(personId = it) } ?: p })
+        // One joining a class already under way is counted from today (owner, 2026-12-03), not from its first day.
+        val newcomers = if (before == null) emptySet() else c0.students.map { it.key }.toSet() - before.map { it.key }.toSet()
+        val c = c0.copy(students = c0.students.map { p ->
+            (ids[p.key]?.let { p.copy(personId = it) } ?: p).let { q -> if (q.key in newcomers && q.joinedOn.isEmpty()) q.copy(joinedOn = Conditions.today()) else q }
+        })
         db.batch().apply {
             set(classes(orgId).document(c.id), write(c) + stamp(actor))
             set(roster(orgId, c.id), writeRoster(c) + stamp(actor))
@@ -193,10 +197,27 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /** How the class is assessed, saved alone (its students and everything else as they are). */
-    suspend fun savePlan(orgId: String, c: SchoolClass, plan: AssessmentPlan, actor: Actor): ActionResult = attempt(orgId, actor) {
+    suspend fun savePlan(orgId: String, c0: SchoolClass, plan: AssessmentPlan, actor: Actor, term: ClassTerm? = null): ActionResult = attempt(orgId, actor) {
+        // The plan of the term it was opened in (owner, 2026-12-03: a decision for one term never changes another's).
+        val c = if (term == null || term.id == c0.terms.lastOrNull()?.id) c0.copy(plan = plan)
+            else c0.copy(terms = c0.terms.map { if (it.id == term.id) it.copy(plan = plan) else it })
         db.batch().apply {
-            update(classes(orgId).document(c.id), mapOf("plan" to writePlan(plan)) + stamp(actor))
+            update(classes(orgId).document(c.id), mapOf("plan" to planField(c), "terms" to termsField(c)) + stamp(actor))
             set(history(orgId), historyEntry(actor, "member", "class.plan", c.name))
+        }.commit().await()
+        ActionResult.Done
+    }
+
+    /**
+     * The class's terms saved (set up, renamed, or the next one begun); with [students] when those going on or leaving
+     * were said (each one's dates in the class), their history kept either way.
+     */
+    suspend fun saveTerms(orgId: String, c: SchoolClass, terms: List<ClassTerm>, students: List<ClassPerson>?, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val after = c.copy(terms = terms)
+        db.batch().apply {
+            update(classes(orgId).document(c.id), mapOf("plan" to planField(after), "terms" to termsField(after)) + stamp(actor))
+            if (students != null) set(roster(orgId, c.id), mapOf("students" to students.map(::person)) + stamp(actor), SetOptions.merge())
+            set(history(orgId), historyEntry(actor, "member", "class.terms", c.name))
         }.commit().await()
         ActionResult.Done
     }
@@ -346,9 +367,11 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         /** Classes still running first, then the newest. */
         val ORDER: Comparator<SchoolClass> = compareBy<SchoolClass> { it.finished }.thenByDescending { it.startsOn }.thenBy { it.name.lowercase() }
 
-        private fun person(p: ClassPerson) = mapOf("key" to p.key, "name" to p.name, "memberId" to p.memberId, "email" to p.email, "personId" to p.personId)
+        private fun person(p: ClassPerson) = mapOf("key" to p.key, "name" to p.name, "memberId" to p.memberId, "email" to p.email, "personId" to p.personId,
+            "joinedOn" to p.joinedOn, "leftOn" to p.leftOn)
         private fun readPerson(m: Map<*, *>) = (m["key"] as? String)?.let {
-            ClassPerson(it, m["name"] as? String ?: "", m["memberId"] as? String, m["email"] as? String, m["personId"] as? String)
+            ClassPerson(it, m["name"] as? String ?: "", m["memberId"] as? String, m["email"] as? String, m["personId"] as? String,
+                m["joinedOn"] as? String ?: "", m["leftOn"] as? String ?: "")
         }
 
         fun write(c: SchoolClass): Map<String, Any?> = mapOf(
@@ -356,7 +379,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "teachers" to c.teachers.map(::person), "studentCount" to c.students.size,
             // Kept flat for the database rules and for finding one's own classes.
             "teacherEmails" to c.teacherEmails,
-            "plan" to writePlan(c.plan),
+            "plan" to planField(c),
+            "terms" to termsField(c),
             "finished" to c.finished, "studentsSeeAttendance" to c.studentsSeeAttendance, "attendanceImport" to c.attendanceImport, "viewersSeeAll" to c.viewersSeeAll,
             "reportsNeedApproval" to c.reportsNeedApproval, "reportsReleased" to c.reportsReleased, "reportsReleasedOn" to c.reportsReleasedOn,
             "reportsApprovedBy" to c.reportsApprovedBy,
@@ -366,6 +390,13 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "teacherAttendance" to c.teacherAttendance, "markerEmails" to if (c.teacherAttendance) c.teacherMarkers.distinct() else emptyList(),
             "examinerEmails" to c.examiners.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
         )
+
+        /** The class's plan, with the parts needing approval in any term's plan, for the database's rules (tests keep their part). */
+        fun planField(c: SchoolClass): Map<String, Any?> = writePlan(c.plan) + mapOf("approvalParts" to (listOf(c.plan) + c.terms.mapNotNull { it.plan })
+            .flatMap { p -> p.parts.filter { it.kind == AssessmentPart.MARKS && it.release == AssessmentPart.RELEASE_APPROVAL }.map { it.id } }.distinct())
+
+        fun termsField(c: SchoolClass): List<Map<String, Any?>> =
+            c.terms.map { t -> mapOf("id" to t.id, "name" to t.name.trim(), "from" to t.from, "to" to t.to, "plan" to t.plan?.let(::writePlan)) }
 
         fun writePlan(plan: AssessmentPlan): Map<String, Any?> = mapOf(
             "parts" to plan.parts.map { mapOf("id" to it.id, "name" to it.name.trim(), "kind" to it.kind, "weight" to it.weight, "release" to it.release) },
@@ -378,6 +409,27 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
         /** The students, kept apart from the class (see roster). */
         fun writeRoster(c: SchoolClass): Map<String, Any?> = mapOf("students" to c.students.map(::person), "studentEmails" to c.studentEmails)
+
+        /** A plan as kept (the class's own, or a term's). */
+        fun readPlan(plan: Map<*, *>?): AssessmentPlan {
+            fun maps(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
+            fun int(v: Any?) = (v as? Number)?.toInt() ?: 0
+            return AssessmentPlan(
+                parts = maps(plan?.get("parts")).mapNotNull { p ->
+                    (p["id"] as? String)?.let { AssessmentPart(it, p["name"] as? String ?: "",
+                        (p["kind"] as? String)?.takeIf { k -> k in AssessmentPart.KINDS } ?: AssessmentPart.MARKS, int(p["weight"]),
+                        (p["release"] as? String)?.takeIf { r -> r in AssessmentPart.RELEASES } ?: AssessmentPart.RELEASE_TEACHER) }
+                },
+                participationOutOf = (plan?.get("participationOutOf") as? Number)?.toInt() ?: 10,
+                sitRules = maps(plan?.get("sitRules")).mapNotNull { r -> (r["part"] as? String)?.let { part ->
+                    SitRule(part, maps(r["conditions"]).mapNotNull { c -> (c["source"] as? String)?.let { SitCondition(it, int(c["min"])) } }
+                        // A rule kept before conditions could be any component: attendance only.
+                        .ifEmpty { listOfNotNull((r["minAttendance"] as? Number)?.let { SitCondition(SitCondition.ATTENDANCE, it.toInt()) }) })
+                } }.filter { it.conditions.isNotEmpty() },
+                grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } }
+                    .ifEmpty { AssessmentPlan.DEFAULT_GRADES },
+                excused = (plan?.get("excused") as? String)?.takeIf { it in AssessmentPlan.EXCUSED_WAYS } ?: AssessmentPlan.EXCUSED_LEFT_OUT)
+        }
 
         fun read(id: String, d: Map<String, Any?>): SchoolClass {
             fun maps(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
@@ -394,21 +446,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 teachers = maps(d["teachers"]).mapNotNull(::readPerson),
                 // The students are read apart (watchRoster), by those who may; only their number is here.
                 studentCount = int(d["studentCount"]),
-                plan = AssessmentPlan(
-                    parts = maps(plan?.get("parts")).mapNotNull { p ->
-                        (p["id"] as? String)?.let { AssessmentPart(it, p["name"] as? String ?: "",
-                            (p["kind"] as? String)?.takeIf { k -> k in AssessmentPart.KINDS } ?: AssessmentPart.MARKS, int(p["weight"]),
-                            (p["release"] as? String)?.takeIf { r -> r in AssessmentPart.RELEASES } ?: AssessmentPart.RELEASE_TEACHER) }
-                    },
-                    participationOutOf = (plan?.get("participationOutOf") as? Number)?.toInt() ?: 10,
-                    sitRules = maps(plan?.get("sitRules")).mapNotNull { r -> (r["part"] as? String)?.let { part ->
-                        SitRule(part, maps(r["conditions"]).mapNotNull { c -> (c["source"] as? String)?.let { SitCondition(it, int(c["min"])) } }
-                            // A rule kept before conditions could be any component: attendance only.
-                            .ifEmpty { listOfNotNull((r["minAttendance"] as? Number)?.let { SitCondition(SitCondition.ATTENDANCE, it.toInt()) }) })
-                    } }.filter { it.conditions.isNotEmpty() },
-                    grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } }
-                        .ifEmpty { AssessmentPlan.DEFAULT_GRADES },
-                    excused = (plan?.get("excused") as? String)?.takeIf { it in AssessmentPlan.EXCUSED_WAYS } ?: AssessmentPlan.EXCUSED_LEFT_OUT),
+                plan = readPlan(plan),
+                terms = maps(d["terms"]).mapNotNull { t -> (t["id"] as? String)?.let { ClassTerm(it, t["name"] as? String ?: "", t["from"] as? String ?: "",
+                    t["to"] as? String ?: "", (t["plan"] as? Map<*, *>)?.let(::readPlan)) } },
                 finished = d["finished"] == true,
                 studentsSeeAttendance = d["studentsSeeAttendance"] != false,
                 attendanceImport = d["attendanceImport"] == true,

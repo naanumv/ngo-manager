@@ -50,9 +50,11 @@ object SamePerson {
         val questions = PeopleQuestionsSource()
         // Members' own questions also asked of groups are the same question there (same id).
         val peopleForm = PeopleAnswers.withShared(questions.watchForm(orgId).first().getOrNull() ?: MemberForm(emptyList()), memberForm)
+        // A record joined into another is that person, never offered on its own.
+        val joined = PeopleJoin().watchJoined(orgId).first().getOrNull().orEmpty()
         val records = LinkedHashMap<String, Record>()
         for (group in roles.filter { it.on && membership.seesRole(it) }) {
-            val inIt = rolesSource.watchPeople(orgId, group.id).first().getOrNull().orEmpty().filter { !it.member }
+            val inIt = rolesSource.watchPeople(orgId, group.id).first().getOrNull().orEmpty().filter { !it.member && it.id !in joined }
             val reader = PeopleGroups.readers(group.id).firstOrNull { membership.can(it) }
             val given = reader?.let { questions.watchGroup(orgId, group.id, it).first().getOrNull() }.orEmpty()
             inIt.forEach { p ->

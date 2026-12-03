@@ -212,6 +212,14 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     }
     var page by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    // The term shown (owner, 2026-12-03): the one counted now, an earlier one, or all ("@all"); the class in it.
+    var termChoice by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    val today = mv.mns.ngo.data.Conditions.today()
+    val nowTerm = mv.mns.ngo.data.ClassTerms.current(c, today)
+    val term = if (termChoice == ALL_TERMS) null else c.terms.firstOrNull { it.id == termChoice } ?: nowTerm
+    val ct = mv.mns.ngo.data.ClassTerms.view(c, term)
+    val termSessions = sessions?.let { mv.mns.ngo.data.ClassTerms.sessions(c, term, it) }
+    val termTests = tests?.let { mv.mns.ngo.data.ClassTerms.tests(c, term, it) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val leave: () -> Unit = { backFrom = page; page = null; onNotice(null) }
@@ -230,11 +238,25 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_PLAN -> {
-            PlanPage(c, editable = role == ClassRole.MANAGER, busy = busy, notice = notice, onSave = { plan ->
+            // The plan of the term shown: a decision for one term never changes another's results.
+            androidx.compose.runtime.key(term?.id) { PlanPage(ct, editable = role == ClassRole.MANAGER, busy = busy, notice = notice, onSave = { plan ->
                 busy = true; onNotice(null)
                 scope.launch {
-                    when (val r = source.savePlan(orgId, c, plan, actor)) {
+                    when (val r = source.savePlan(orgId, c, plan, actor, term)) {
                         ActionResult.Done -> { backFrom = PAGE_PLAN; page = null; onNotice(Notice(R.string.class_plan_saved, isError = false)) }
+                        is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
+                    }
+                    busy = false
+                }
+            }, onBack = leave) }
+            return
+        }
+        PAGE_TERMS -> {
+            TermsArea(c, nowTerm, busy, notice, onSave = { terms, students ->
+                busy = true; onNotice(null)
+                scope.launch {
+                    when (val r = source.saveTerms(orgId, c, terms, students, actor)) {
+                        ActionResult.Done -> { termChoice = null; onNotice(Notice(R.string.access_saved, isError = false)) }
                         is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
                     }
                     busy = false
@@ -242,8 +264,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             }, onBack = leave)
             return
         }
-        PAGE_SESSIONS -> { SessionsArea(orgId, c, sessions, keeps, actor, source, onBack = leave); return }
-        PAGE_TESTS -> { TestsArea(orgId, c, sessions.orEmpty(), tests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER,
+        PAGE_SESSIONS -> { SessionsArea(orgId, ct, termSessions, keeps, actor, source, onBack = leave, allSessions = sessions); return }
+        PAGE_TESTS -> { TestsArea(orgId, ct, termSessions.orEmpty(), termTests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER,
             recitationOn = recitationOn, memorised = memorised); return }
         PAGE_MEMORISED -> {
             MemorisedPage(c, tests.orEmpty().lastOrNull { it.recited }?.recitation, memorised, busy, notice, onSave = { ranges ->
@@ -258,8 +280,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             }, onBack = leave)
             return
         }
-        PAGE_RESULTS -> { ResultsArea(orgId, c, role, sessions.orEmpty(), tests.orEmpty(), actor, source, onBack = leave); return }
-        PAGE_STUDENTS -> { StudentsPage(c, sessions.orEmpty(), tests.orEmpty(), onBack = leave); return }
+        PAGE_RESULTS -> { ResultsArea(orgId, ct, role, termSessions.orEmpty(), termTests.orEmpty(), actor, source, onBack = leave); return }
+        PAGE_STUDENTS -> { StudentsPage(ct, termSessions.orEmpty(), termTests.orEmpty(), onBack = leave); return }
     }
     BackHandler(onBack = onBack)
     val rows = buildList {
@@ -272,9 +294,16 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                 .joinToString(" – ").ifBlank { null },
             if (c.finished) stringResource(R.string.class_finished_said) else null
         ).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
-        add(ClassicRow.Action(PAGE_SESSIONS, pluralStringResource(R.plurals.class_sessions_open, sessions?.size ?: 0, sessions?.size ?: 0),
+        // Which term the counts below are of: the one now, an earlier one, or all of them (only for a class with terms).
+        if (c.terms.isNotEmpty()) {
+            val nowWord = stringResource(R.string.class_term_now)
+            add(ClassicRow.Choice("term", stringResource(R.string.class_term_shown),
+                c.terms.reversed().map { t -> t.id to (if (t.id == nowTerm?.id) "${t.name}, $nowWord" else t.name) } +
+                    (ALL_TERMS to stringResource(R.string.class_term_all)), termChoice ?: nowTerm?.id) { termChoice = it })
+        }
+        add(ClassicRow.Action(PAGE_SESSIONS, pluralStringResource(R.plurals.class_sessions_open, termSessions?.size ?: 0, termSessions?.size ?: 0),
             ClassicRow.FILLED) { page = PAGE_SESSIONS; onNotice(null) })
-        add(ClassicRow.Action(PAGE_TESTS, pluralStringResource(R.plurals.class_tests_open, tests?.size ?: 0, tests?.size ?: 0)) {
+        add(ClassicRow.Action(PAGE_TESTS, pluralStringResource(R.plurals.class_tests_open, termTests?.size ?: 0, termTests?.size ?: 0)) {
             page = PAGE_TESTS; onNotice(null)
         })
         // What each student has memorised, for recitation tests (organisations given them).
@@ -282,10 +311,12 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             page = PAGE_MEMORISED; onNotice(null)
         })
         add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
-        add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, c.students.size, c.students.size)) {
+        add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, ct.students.size, ct.students.size)) {
             page = PAGE_STUDENTS; onNotice(null)
         })
         add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
+        if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_TERMS, if (c.terms.isEmpty()) stringResource(R.string.class_terms_set_up)
+            else pluralStringResource(R.plurals.class_terms_open, c.terms.size, c.terms.size)) { page = PAGE_TERMS; onNotice(null) })
         if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_SETUP, stringResource(R.string.class_change)) { page = PAGE_SETUP; onNotice(null) })
         add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))
     }
@@ -293,6 +324,9 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
 }
 
 private const val PAGE_SETUP = "setup"
+private const val PAGE_TERMS = "terms"
+/** The choice of all terms together. */
+private const val ALL_TERMS = "@all"
 private const val PAGE_PLAN = "plan"
 private const val PAGE_SESSIONS = "sessions"
 private const val PAGE_TESTS = "tests"

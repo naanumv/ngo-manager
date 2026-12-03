@@ -18,7 +18,15 @@ import kotlin.math.roundToInt
  * A teacher or a student: a member from the register, someone in People who is not a member ([personId], owner,
  * 2026-12-01: one person, linked everywhere), someone with app access, or someone from outside by name.
  */
-data class ClassPerson(val key: String, val name: String, val memberId: String? = null, val email: String? = null, val personId: String? = null) {
+data class ClassPerson(val key: String, val name: String, val memberId: String? = null, val email: String? = null, val personId: String? = null,
+                       /**
+                        * When they joined the class and when they left it ("" not known: from the start, still in it): not
+                        * counted on any day outside these (owner, 2026-12-03), and their history kept after they leave.
+                        */
+                       val joinedOn: String = "", val leftOn: String = "") {
+    /** Whether they were in the class on [day] ("2026-11-05"). */
+    fun inClassOn(day: String): Boolean = (joinedOn.isEmpty() || day >= joinedOn) && (leftOn.isEmpty() || day <= leftOn)
+
     companion object {
         fun keyFor(memberId: String?, email: String?, name: String): String = GroupPerson.keyFor(memberId, email, name)
         fun keyForPerson(personId: String): String = "p:$personId"
@@ -147,6 +155,11 @@ data class SchoolClass(
     val finished: Boolean = false,
     val studentsSeeAttendance: Boolean = true,
     /**
+     * Its terms, oldest first (owner, 2026-12-03: classes going on since 2017, a year or a semester at a time): none for a
+     * class that is one course. The last one's plan is [plan]; each earlier one keeps the plan it was assessed by.
+     */
+    val terms: List<ClassTerm> = emptyList(),
+    /**
      * Whether attendance kept elsewhere may be brought in from a file (owner, 2026-12-03: off until those who look after
      * the class turn it on, as members', finance and activity imports); then its teachers and keepers may.
      */
@@ -235,6 +248,76 @@ data class ClassTest(val id: String, val name: String, val part: String, val dat
         const val HOW_RECITATION = "recitation"
         val HOWS = listOf(HOW_MARKED, HOW_IN_APP, HOW_RECITATION, HOW_NOTED)
     }
+}
+
+/**
+ * One term of a class: its [name] ("2026", "Semester 1"), its days [from] to [to] ("" open), and the [plan] it was
+ * assessed by (null while it is the class's last term: then the class's own plan, which those who look after it change).
+ */
+data class ClassTerm(val id: String, val name: String, val from: String, val to: String, val plan: AssessmentPlan? = null) {
+    fun holds(day: String): Boolean = day.isNotEmpty() && (from.isEmpty() || day >= from) && (to.isEmpty() || day <= to)
+
+    companion object {
+        fun newId(): String = "t" + UUID.randomUUID().toString().replace("-", "").take(8)
+    }
+}
+
+/**
+ * A class as seen in one term: the term's plan, the students who were in the class during it, and only its sessions and
+ * work, each session counting only those in the class that day. Earlier terms stay as they were assessed; nothing is
+ * cleared (owner, 2026-12-03: "not clear in their entries, but looking at their back history, we should see it").
+ */
+object ClassTerms {
+    /** The term counted now: the one [today] falls in, else the last one begun, else the first; null without terms. */
+    fun current(c: SchoolClass, today: String): ClassTerm? =
+        c.terms.firstOrNull { it.holds(today) } ?: c.terms.lastOrNull { it.from.isEmpty() || it.from <= today } ?: c.terms.firstOrNull()
+
+    /** The plan [term] is assessed by. */
+    fun planOf(c: SchoolClass, term: ClassTerm?): AssessmentPlan =
+        if (term == null || term.id == c.terms.lastOrNull()?.id) c.plan else term.plan ?: c.plan
+
+    /** Whether [day] belongs to [term] (null: all terms). Days before the first term belong to it; after the last, to the last. */
+    fun inTerm(c: SchoolClass, term: ClassTerm?, day: String): Boolean {
+        if (term == null) return true
+        if (term.holds(day)) return true
+        val first = c.terms.firstOrNull(); val last = c.terms.lastOrNull()
+        val inNone = c.terms.none { it.holds(day) }
+        return inNone && ((term.id == first?.id && first.from.isNotEmpty() && day < first.from) ||
+            (term.id == last?.id && (last.to.isEmpty() || day > last.to)))
+    }
+
+    /** The class in [term]: its plan, its students then, its sessions (each counting those in the class that day). */
+    fun view(c: SchoolClass, term: ClassTerm?): SchoolClass = c.copy(plan = planOf(c, term), students = c.students.filter { p ->
+        term == null || ((p.joinedOn.isEmpty() || term.to.isEmpty() || p.joinedOn <= term.to) && (p.leftOn.isEmpty() || term.from.isEmpty() || p.leftOn >= term.from))
+    })
+
+    fun sessions(c: SchoolClass, term: ClassTerm?, all: List<ClassSession>): List<ClassSession> =
+        all.filter { inTerm(c, term, it.date) }.map { s ->
+            val notThen = c.students.filter { !it.inClassOn(s.date) && it.key !in s.present }.map { it.key }.toSet()
+            if (notThen.isEmpty()) s else s.copy(away = s.away + notThen)
+        }
+
+    fun tests(c: SchoolClass, term: ClassTerm?, all: List<ClassTest>): List<ClassTest> =
+        all.filter { t -> (t.date.ifEmpty { t.dueOn }).let { it.isEmpty() || inTerm(c, term, it) } }
+
+    /** The day before [day] ("2026-01-01" gives "2025-12-31"). */
+    fun dayBefore(day: String): String {
+        val (y, m, d) = day.split("-").map { it.toInt() }
+        val cal = java.util.GregorianCalendar(y, m - 1, d)
+        cal.add(java.util.Calendar.DAY_OF_MONTH, -1)
+        return "%04d-%02d-%02d".format(java.util.Locale.ROOT, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1,
+            cal.get(java.util.Calendar.DAY_OF_MONTH))
+    }
+
+    /**
+     * The terms after a new one, [next], begins: the term before it ends the day before [next] begins and keeps the plan
+     * it was assessed by; every earlier one keeps its own.
+     */
+    fun withNext(c: SchoolClass, next: ClassTerm, dayBefore: String): List<ClassTerm> =
+        c.terms.mapIndexed { i, t ->
+            val last = i == c.terms.lastIndex
+            t.copy(to = if (last && (t.to.isEmpty() || t.to >= next.from)) dayBefore else t.to, plan = t.plan ?: c.plan)
+        } + next.copy(plan = null)
 }
 
 /** One student's standing: attendance, each part's score (a percentage, null while there is nothing yet), the total and grade. */
