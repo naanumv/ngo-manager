@@ -4008,13 +4008,18 @@
     <string name="class_plan_read_only">ކަނޑައަޅަނީ ކްލާސްތައް ހިންގާ މީހުން.</string>
     <string name="class_plan_parts">ނަތީޖާގެ ބައިތައް</string>
     <string name="class_plan_total">ޖުމްލަ: 100 ން %1$d ޕޮއިންޓް.</string>
-    <string name="class_plan_part_name">ބައި %1$d: ނަން</string>
     <string name="class_plan_part_kind">ހިސާބު ކުރަނީ</string>
     <string name="class_plan_part_weight">ޕޮއިންޓް</string>
+    <string name="class_plan_part_weight_help">ނަތީޖާއިން މި ބަޔަށް ލިބޭ ބައި: ހުރިހާ ބައިތައް ޖުމްލަކޮށް 100.</string>
+    <string name="class_plan_part_name_one">ނަން</string>
+    <string name="class_plan_part_new">އައު ބައި</string>
+    <string name="class_plan_most_said">އެއް ސެޝަނަކަށް އެންމެ ގިނަވެގެން %1$s</string>
+    <string name="class_plan_more">އިތުރު</string>
+    <string name="class_plan_grades_none">އަދި ގްރޭޑެއް ނެތް</string>
     <string name="class_plan_rule_at_least">މަދުވެގެން %1$d%% ހާޒިރީ</string>
     <string name="class_plan_part_remove">%1$s ބައި ނަގާލާ</string>
     <string name="class_plan_part_add">ބައެއް އިތުރުކުރޭ</string>
-    <string name="class_plan_out_of">ބައިވެރިވުމުގެ މާކްސް ދޭނީ މީގެ ތެރެއިން</string>
+    <string name="class_plan_out_of">އެއް ސެޝަނަކަށް ދެވޭ އެންމެ ގިނަ މާކްސް</string>
     <string name="class_plan_out_of_help">އެއް ސެޝަނެއްގައި ބައިވެރިވުމަށް ލިބެން އޮތް އެންމެ ގިނަ މާކްސް.</string>
     <string name="class_plan_grades">ގްރޭޑުތައް</string>
     <string name="class_plan_grade">ގްރޭޑު %1$d</string>
@@ -4971,5 +4976,9 @@
     <plurals name="class_import_update_button">
         <item quantity="one">%d ދުވަހުގެ ބަދަލު ރައްކާކުރޭ</item>
         <item quantity="other">%d ދުވަހުގެ ބަދަލުތައް ރައްކާކުރޭ</item>
+    </plurals>
+    <plurals name="class_plan_conditions_said">
+        <item quantity="one">ޓެސްޓުތަކުގައި ބައިވެރިވުމަށް 1 ޝަރުޠު</item>
+        <item quantity="other">ޓެސްޓުތަކުގައި ބައިވެރިވުމަށް %d ޝަރުޠު</item>
     </plurals>
 </resources>

@@ -4009,13 +4009,18 @@
     <string name="class_plan_read_only">Set by those who manage classes.</string>
     <string name="class_plan_parts">Parts of the result</string>
     <string name="class_plan_total">Total: %1$d points of 100.</string>
-    <string name="class_plan_part_name">Part %1$d: name</string>
     <string name="class_plan_part_kind">Worked out from</string>
     <string name="class_plan_part_weight">Points</string>
+    <string name="class_plan_part_weight_help">Its share of the result: all the parts add up to 100.</string>
+    <string name="class_plan_part_name_one">Name</string>
+    <string name="class_plan_part_new">New part</string>
+    <string name="class_plan_most_said">Most %1$s for one session</string>
+    <string name="class_plan_more">More</string>
+    <string name="class_plan_grades_none">No grades yet</string>
     <string name="class_plan_rule_at_least">At least %1$d%% attendance</string>
     <string name="class_plan_part_remove">Remove the part %1$s</string>
     <string name="class_plan_part_add">Add a part</string>
-    <string name="class_plan_out_of">Participation mark out of</string>
+    <string name="class_plan_out_of">Most marks for one session</string>
     <string name="class_plan_out_of_help">The most a student can get for taking part in one session.</string>
     <string name="class_plan_grades">Grades</string>
     <string name="class_plan_grade">Grade %1$d</string>
@@ -4972,5 +4977,9 @@
     <plurals name="class_import_update_button">
         <item quantity="one">Save the changes to %d day</item>
         <item quantity="other">Save the changes to %d days</item>
+    </plurals>
+    <plurals name="class_plan_conditions_said">
+        <item quantity="one">1 condition to sit its tests</item>
+        <item quantity="other">%d conditions to sit its tests</item>
     </plurals>
 </resources>

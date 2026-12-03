@@ -75,7 +75,8 @@ class InputFocus {
  * Jieshuo read it as an unnamed "edit box" (tested on a phone, 2026-10-19). Android's EditText with
  * a hint is what every screen reader has supported for years, so it is used here, styled to match
  * the rest of the app. The hint holds the label and any help (drawn invisibly inside the field;
- * the visible label and help are around it), and the error is reported as the field's error.
+ * the visible label and help are around it; the label is read on its own once the field holds text, when the hint
+ * is no longer read), and the error is reported as the field's error.
  * Separate help text next to the field was read in the wrong place by Jieshuo, so it is not used.
  *
  * [onNext]: the keyboard shows "Next" and calls it; without it the keyboard shows "Done" and calls
@@ -117,12 +118,14 @@ fun TextInput(
     latest.look = look
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        // Seen on screen; screen readers get the same words from the field's own hint.
+        // Seen on screen. An empty field's question is its hint, so screen readers hear it once, with the field; but
+        // a hint is not read once the field holds text (owner, 2026-12-03: a field with 10 in it said only "10"), so
+        // then the question is read here, just before the field, as its own stop.
         Text(
             label,
             style = MaterialTheme.typography.bodyLarge,
             color = if (error != null) colors.error else colors.onSurface,
-            modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {}
+            modifier = Modifier.padding(horizontal = 4.dp).then(if (value.isEmpty()) Modifier.clearAndSetSemantics {} else Modifier)
         )
         AndroidView(
             factory = { context -> newField(context, latest) },

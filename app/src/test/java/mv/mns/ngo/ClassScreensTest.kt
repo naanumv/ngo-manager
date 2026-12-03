@@ -37,7 +37,7 @@ class ClassScreensTest {
     private val c = SchoolClass("c1", "Arabic class", plan = plan, students = listOf(
         ClassPerson("m:1", "Aisha", "1", "a@x.mv"), ClassPerson("n:ibrahim", "Ibrahim")))
 
-    private fun save() = compose.onNode(hasText("Save how it is assessed") and hasClickAction()).performScrollTo().performClick()
+    private fun save() = compose.onNode(hasText("Save how it is assessed") and hasClickAction()).also { n -> runCatching { n.performScrollTo() } }.performClick()
 
     @Test
     fun aPlanThatDoesNotAddUpTo100IsRefused() {
