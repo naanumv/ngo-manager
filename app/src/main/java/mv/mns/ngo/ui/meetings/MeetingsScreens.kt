@@ -189,9 +189,10 @@ fun MeetingsArea(
         if (rights.canPlan || rights.isChair) source.watchNotices(orgId, group.id).collect { answer -> answer.getOrNull()?.let { notices = it } }
     }
     val meetings = (state as? MeetingsList.Loaded)?.list.orEmpty()
-    // Planned meetings of every group from today on, read when this opens (and after each change): whose time they take.
+    // Planned meetings of every group from today on, live: whose time they take.
     var plannedTimes by remember { mutableStateOf<List<mv.mns.ngo.data.Clashes.Busy>>(emptyList()) }
-    LaunchedEffect(group.id, reload) { plannedTimes = source.busyTimes(orgId, otherGroups.map { it.id } + group.id, today) }
+    val busyGroups = otherGroups.map { it.id } + group.id
+    LaunchedEffect(busyGroups, reload) { source.watchBusyTimes(orgId, busyGroups, today).collect { plannedTimes = it } }
     val usual = mv.mns.ngo.data.Clashes.usualLength(meetings)
     /** Whose time [m] takes while planned: the group's people (everyone, in a group of all members). */
     fun busyOf(m: Meeting) = mv.mns.ngo.data.Clashes.of(group.id, m, people.map { it.first }, group.allMembers, usual)

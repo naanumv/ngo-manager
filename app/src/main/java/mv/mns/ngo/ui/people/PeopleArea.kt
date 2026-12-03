@@ -207,7 +207,10 @@ fun PeopleArea(
     val joiner = remember { PeopleJoin() }
     var joined by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(reload) { joiner.watchJoined(orgId).collect { a -> a.getOrNull()?.let { joined = it } } }
-    val everyone = if (members != null && rolePeople != null && contacts != null) Everyone.merge(members!!, rolePeople!!, visible, contacts!!, joined) else null
+    // Put together once each time one of its parts changes, not on every redraw.
+    val everyone = remember(members, rolePeople, visible, contacts, joined) {
+        if (members != null && rolePeople != null && contacts != null) Everyone.merge(members!!, rolePeople!!, visible, contacts!!, joined) else null
+    }
 
     // The questions about people (each asked of the groups chosen), and members' own questions for those who set them up.
     var form by remember { mutableStateOf(MemberForm(emptyList())) }
@@ -233,7 +236,14 @@ fun PeopleArea(
     // offered to whoever may join both; a pair said apart is not offered again.
     var apart by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(reload) { joiner.watchApart(orgId).collect { a -> a.getOrNull()?.let { apart = it } } }
-    val likely = remember(everyone, apart) { mv.mns.ngo.data.LikelySame.pairs(everyone.orEmpty(), apart) { canJoin(it) } }
+    // Comparing every name with every other is slow with many people (owner, 2026-12-03: the app froze), so it is
+    // done away from the screen's thread, again only when someone is added, renamed or joined; a pair said apart
+    // leaves the list at once.
+    val likelyAll by androidx.compose.runtime.produceState(emptyList<kotlin.Pair<EveryoneEntry, EveryoneEntry>>(), everyone, membership) {
+        val list = everyone ?: return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LikelySame.pairs(list, emptySet()) { canJoin(it) } }
+    }
+    val likely = remember(likelyAll, apart) { likelyAll.filter { (a, b) -> LikelySame.key(a.id, b.id) !in apart } }
     fun likelyFor(id: String) = likely.mapNotNull { (a, b) -> when (id) { a.id -> b; b.id -> a; else -> null } }
 
     // Groups that fill themselves from answers (owner, 2026-12-02): each shown to whoever sees its base group, its
@@ -249,12 +259,14 @@ fun PeopleArea(
     val shownAnswerGroups = answerGroups.filter { seesBase(it.base) }
     var answerDraft by remember { mutableStateOf<mv.mns.ngo.data.AnswerGroup?>(null) }
     val canSeeMemberDetails = membership.can(Permission.ViewPeople.id) || membership.can(Permission.EditPeople.id)
-    var memberAnswers by remember { mutableStateOf<Map<String, Map<String, Any>>?>(null) }
+    // Members' private answers, live (one listener each), restarted only when who is a member changes.
+    var memberPrivate by remember { mutableStateOf<Map<String, Map<String, Any>>?>(null) }
     val needsMemberAnswers = canSeeMemberDetails && shownAnswerGroups.any { it.base == Everyone.MEMBERS || it.base == Everyone.ALL }
-    LaunchedEffect(needsMemberAnswers, members) {
-        val list = members
-        if (needsMemberAnswers && list != null) people.everyoneWithAnswers(orgId, list).getOrNull()?.let { all -> memberAnswers = all.associate { it.first.id to it.second } }
+    val memberIds = remember(members) { members?.map { it.id } }
+    LaunchedEffect(needsMemberAnswers, memberIds) {
+        if (needsMemberAnswers && memberIds != null) people.watchAnswers(orgId, memberIds).collect { a -> a.getOrNull()?.let { memberPrivate = it } }
     }
+    val memberAnswers = remember(members, memberPrivate) { memberPrivate?.let { p -> members.orEmpty().associate { m -> m.id to (m.listValues + p[m.id].orEmpty()) } } }
     // The groups whose People's answers are read: each base, and every group this person may read for "everyone".
     val bases = shownAnswerGroups.flatMap { g -> if (g.base == Everyone.ALL) allGroups.map { it.first } else listOf(g.base) }.distinct()
     var baseAnswers by remember { mutableStateOf<Map<String, Map<String, Map<String, Any>>>>(emptyMap()) }
@@ -269,27 +281,23 @@ fun PeopleArea(
     fun baseForm(base: String): MemberForm = MemberForm(
         (if (base == Everyone.MEMBERS || (base == Everyone.ALL && canListMembers)) memberForm?.fields.orEmpty() else emptyList()) +
             form.fields.filter { (base == Everyone.ALL || base in it.askedOf) && !it.sensitive })
-    /** Everyone in [base], each with the answers this person may see. */
-    fun baseCandidates(base: String): kotlin.collections.List<kotlin.Pair<Person, Map<String, Any>>> =
-        if (base == Everyone.MEMBERS) members.orEmpty().map { m -> m to ((memberAnswers?.get(m.id) ?: m.listValues) + baseAnswers[base]?.get(m.id).orEmpty()) }
-        // Everyone in any group: one person's answers from wherever they are recorded (one answer per question and person).
-        else if (base == Everyone.ALL) everyone.orEmpty().map { e ->
-            val m = e.member
-            val own = if (m != null) (memberAnswers?.get(m.id) ?: m.listValues) else emptyMap()
-            Person(e.id, e.name, current = e.currentIn(Everyone.ALL)) to
-                (own + e.roles.flatMap { it.second.values.entries }.associate { it.key to it.value } + baseAnswers.values.mapNotNull { it[e.id] }.fold(emptyMap()) { a, b -> a + b })
+    /** Everyone in a group, each with the answers this person may see, as the parts are now (each group worked out once). */
+    val candidates = remember(members, everyone, memberAnswers, baseAnswers) { Candidates(members.orEmpty(), everyone.orEmpty(), memberAnswers, baseAnswers) }
+    fun baseCandidates(base: String) = candidates.of(base)
+    // Who each group by answers takes in: worked out away from the screen's thread, again only when answers,
+    // people, questions or the groups change.
+    val worked by androidx.compose.runtime.produceState(emptyMap<String, ByAnswers>(), shownAnswerGroups, candidates, form, memberForm) {
+        val groups = shownAnswerGroups
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val today = Conditions.today()
+            groups.associate { g -> g.id to ByAnswers(g.name, g.base, mv.mns.ngo.data.AnswerGroup.ids(g, baseForm(g.base), candidates.of(g.base), today)) }
         }
-        else everyone.orEmpty().filter { it.inGroup(base) }.map { e ->
-            val inIt = e.roles.firstOrNull { it.first.id == base }?.second
-            Person(e.id, e.name, current = e.currentIn(base)) to (inIt?.values.orEmpty() + baseAnswers[base]?.get(e.id).orEmpty())
-        }
-    val worked = shownAnswerGroups.associate { g ->
-        g.id to ByAnswers(g.name, g.base, mv.mns.ngo.data.AnswerGroup.ids(g, baseForm(g.base), baseCandidates(g.base), Conditions.today()))
     }
     // Groups of their own; and those bringing people into a group people are also added to by hand.
-    val byAnswers = worked.filterKeys { id -> shownAnswerGroups.first { it.id == id }.into.isEmpty() }
-    val alsoIn: Map<String, kotlin.collections.List<ByAnswers>> = shownAnswerGroups.filter { it.into.isNotEmpty() }
-        .groupBy({ it.into }, { worked.getValue(it.id) })
+    val byAnswers = remember(worked, shownAnswerGroups) { shownAnswerGroups.filter { it.into.isEmpty() }.mapNotNull { g -> worked[g.id]?.let { g.id to it } }.toMap() }
+    val alsoIn: Map<String, kotlin.collections.List<ByAnswers>> = remember(worked, shownAnswerGroups) {
+        shownAnswerGroups.filter { it.into.isNotEmpty() }.mapNotNull { g -> worked[g.id]?.let { g.into to it } }.groupBy({ it.first }, { it.second })
+    }
 
     // Answers that identify a person (an ID card number), as far as this person may see them (owner, 2026-12-02: the
     // same person in different groups): read from every group they may read, only while such a question exists.
@@ -303,11 +311,13 @@ fun PeopleArea(
         }.collect { knownAnswers = it }
     }
     /** Who else gave an identifying answer, said as in "Same person?"; [except] is the person being filled in. */
+    // Worked out once each time the answers or the people change, not on every letter typed.
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
     @Composable
-    fun takenFrom(except: String?): Map<String, Map<String, SameCandidate>> {
+    fun takenFrom(except: String?): Map<String, Map<String, SameCandidate>> = remember(form, knownAnswers, except, everyone, resources) {
         val byId = everyone.orEmpty().associateBy { it.id }
-        return PeopleAnswers.taken(form, knownAnswers, except).mapValues { (_, given) ->
-            given.mapNotNull { (value, id) -> byId[id]?.let { e -> value to SameCandidate(e.id, e.name, groupWords(e), e.member != null) } }.toMap()
+        PeopleAnswers.taken(form, knownAnswers, except).mapValues { (_, given) ->
+            given.mapNotNull { (value, id) -> byId[id]?.let { e -> value to SameCandidate(e.id, e.name, groupWords(resources, e), e.member != null) } }.toMap()
         }
     }
 
@@ -347,11 +357,13 @@ fun PeopleArea(
         groupAnswers = null
         if (groupReader != null && (requiredHere || toolGroup != null)) questions.watchGroup(orgId, shownGroup, groupReader).collect { a -> groupAnswers = a.getOrNull() }
     }
-    val missingCounts = groupAnswers?.let { all ->
-        val seesSensitiveHere = PeopleGroups.seesSensitive(membership, shownGroup)
-        everyone.orEmpty().filter { it.inGroup(shownGroup) }.associate { e ->
-            val legacy = e.roles.firstOrNull { it.first.id == shownGroup }?.second?.values.orEmpty()
-            e.id to PeopleAnswers.missing(form, listOf(shownGroup), legacy + all[e.id].orEmpty(), seesSensitiveHere).size
+    val missingCounts = remember(groupAnswers, everyone, form, shownGroup, membership) {
+        groupAnswers?.let { all ->
+            val seesSensitiveHere = PeopleGroups.seesSensitive(membership, shownGroup)
+            everyone.orEmpty().filter { it.inGroup(shownGroup) }.associate { e ->
+                val legacy = e.roles.firstOrNull { it.first.id == shownGroup }?.second?.values.orEmpty()
+                e.id to PeopleAnswers.missing(form, listOf(shownGroup), legacy + all[e.id].orEmpty(), seesSensitiveHere).size
+            }
         }
     }
 
@@ -371,7 +383,7 @@ fun PeopleArea(
     val groupFilter = groupFilters[shownGroup].takeIf { toolForm != null } ?: MemberFilter(MemberFilter.EVERYONE)
     val today = remember { Conditions.today() }
     /** Everyone in the group as the tools read them: in it now or not, since and until, their answers. */
-    val toolPeople = when {
+    val toolPeople = remember(toolGroup, broughtIn, shownByAnswers, everyone, groupAnswers, candidates) { when {
         toolGroup != null -> {
             val g = toolGroup
             val added = everyone.orEmpty().filter { it.inGroup(g.id) }.map { e ->
@@ -385,15 +397,15 @@ fun PeopleArea(
         }
         shownByAnswers != null -> baseCandidates(shownByAnswers.base).filter { (p, _) -> p.id in shownByAnswers.ids }
         else -> null
-    }
+    } }
     /** Those the group's one-answer-for-many may change: people added to it by hand (others' answers are kept where they are). */
-    val addedIds = toolGroup?.let { g -> everyone.orEmpty().filter { it.inGroup(g.id) }.map { it.id }.toSet() }.orEmpty()
+    val addedIds = remember(toolGroup, everyone) { toolGroup?.let { g -> everyone.orEmpty().filter { it.inGroup(g.id) }.map { it.id }.toSet() }.orEmpty() }
     /** Exporting a group by answers: as exporting the group it is taken from (members: those who change members). */
     fun exportsBase(base: String) = when (base) {
         Everyone.ALL, Everyone.MEMBERS -> membership.can(Permission.EditPeople.id)
         else -> PeopleGroups.edits(membership, base)
     }
-    val filteredIds = toolPeople?.filter { (p, a) -> groupFilter.matches(toolForm!!, p, a, today) }?.map { it.first.id }?.toSet()
+    val filteredIds = remember(toolPeople, groupFilter, toolForm) { toolPeople?.filter { (p, a) -> groupFilter.matches(toolForm!!, p, a, today) }?.map { it.first.id }?.toSet() }
     fun toolChoices(field: FormField): kotlin.collections.List<Pair<String, String>> = when (field.type) {
         FieldType.Country -> toolPeople.orEmpty().mapNotNull { it.second[field.id] as? String }.distinct()
             .map { it to mv.mns.ngo.ui.Countries.name(it) }.sortedBy { it.second }
@@ -631,7 +643,9 @@ fun PeopleArea(
             }
             val baseForm = baseForm(g.base)
             mv.mns.ngo.ui.members.AnswerGroupSetupScreen(g, kept != null, bases, mv.mns.ngo.ui.members.filterSummary(g.filter, baseForm),
-                if (g.filter.conditions.isEmpty()) null else mv.mns.ngo.data.AnswerGroup.ids(g, baseForm, baseCandidates(g.base), Conditions.today()).size,
+                remember(g.filter, g.base, baseForm, candidates) {
+                    if (g.filter.conditions.isEmpty()) null else mv.mns.ngo.data.AnswerGroup.ids(g, baseForm, baseCandidates(g.base), Conditions.today()).size
+                },
                 busy, notice,
                 // A group added to by hand can also take people in by these answers.
                 into = listOf("" to stringResource(R.string.people_by_answers_own_group)) + visible.filter { !it.id.startsWith("@") }.map { it.id to it.name },
@@ -657,10 +671,10 @@ fun PeopleArea(
             BackHandler(onBack = back)
             if (g == null) { LaunchedEffect(Unit) { back() }; return }
             val ruleForm = baseForm(g.base)
-            val candidates = baseCandidates(g.base)
+            val inBase = baseCandidates(g.base)
             mv.mns.ngo.ui.members.MemberFilterPage(stringResource(R.string.people_by_answers_rule_heading, g.name.ifBlank { stringResource(R.string.people_by_answers_heading) }),
                 ruleForm, ruleForm.inUse, g.filter,
-                count = { f -> candidates.count { (p, a) -> f.matches(ruleForm, p, a, today) } },
+                count = { f -> inBase.count { (p, a) -> f.matches(ruleForm, p, a, today) } },
                 choicesFor = { field -> (field.choices + field.choiceGroups.values.flatten()).distinct().map { it to field.shownChoice(it) } },
                 onDone = { answerDraft = g.copy(filter = it); back() },
                 onCancel = back)
@@ -1603,34 +1617,69 @@ private fun personActivities(orgId: String, entry: EveryoneEntry, canSee: Boolea
     return list?.let { PersonActivities(it, settings) }
 }
 
-/** The classes [entry] teaches or learns in, read once when their page opens, for those who see classes. */
+/** The classes [entry] teaches or learns in, live, for those who see classes. */
 @Composable
 private fun personClasses(orgId: String, entry: EveryoneEntry, canSee: Boolean): kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>? {
     if (!canSee) return null
     var found by remember(entry.id) { mutableStateOf<kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>?>(null) }
-    LaunchedEffect(entry.id) {
+    LaunchedEffect(entry.ids) {
         // A member is in classes by their member key; someone in People by their person key.
         val keys = entry.ids.flatMap { listOf(mv.mns.ngo.data.ClassPerson.keyFor(it, null, ""), mv.mns.ngo.data.ClassPerson.keyForPerson(it)) }.toSet()
-        found = mv.mns.ngo.data.ClassesSource().classesOf(orgId, keys).getOrNull()
+        mv.mns.ngo.data.ClassesSource().watchClassesOf(orgId, keys).collect { a -> a.getOrNull()?.let { found = it } }
     }
     return found
 }
 
 /** What someone belongs to, as far as this person may see: "Member; Volunteers until 30 Jun 2026; Finance contact". */
 @Composable
-internal fun groupWords(entry: EveryoneEntry): String = (listOfNotNull(entry.member?.let {
-    stringResource(if (it.current) R.string.people_member else R.string.people_former_member)
+internal fun groupWords(entry: EveryoneEntry): String = groupWords(androidx.compose.ui.platform.LocalContext.current.resources, entry)
+
+/** The same, outside a screen's drawing (worked out once and kept). */
+internal fun groupWords(res: android.content.res.Resources, entry: EveryoneEntry): String = (listOfNotNull(entry.member?.let {
+    res.getString(if (it.current) R.string.people_member else R.string.people_former_member)
 }) + entry.roles.map { (r, p) ->
     when {
         p.current -> r.name
-        p.until.isNotEmpty() -> stringResource(R.string.people_role_until, r.name, Dates.shown(p.until))
-        else -> stringResource(R.string.people_role_stopped, r.name)
+        p.until.isNotEmpty() -> res.getString(R.string.people_role_until, r.name, Dates.shown(p.until))
+        else -> res.getString(R.string.people_role_stopped, r.name)
     }
 }).joinToString("; ")
 
 /** Someone already in the register, offered when someone new has their name: their id, name, what they belong to, and whether a member. */
 /** A group by answers as People shows it: its name, the group it is taken from, and who is in it now. */
 data class ByAnswers(val name: String, val base: String, val ids: Set<String>)
+
+/**
+ * Everyone in each group, each with the answers the reader may see: [memberAnswers] (members' answers, when read),
+ * the answers recorded in each group ([groupAnswers], by group), and those kept with their place in a group. Each
+ * group is worked out the first time it is asked for and kept; a new one is made whenever any part changes. Safe to
+ * read from more than one thread (worst case a group is worked out twice).
+ */
+private class Candidates(
+    private val members: kotlin.collections.List<Person>,
+    private val everyone: kotlin.collections.List<EveryoneEntry>,
+    private val memberAnswers: Map<String, Map<String, Any>>?,
+    private val groupAnswers: Map<String, Map<String, Map<String, Any>>>
+) {
+    private val kept = java.util.concurrent.ConcurrentHashMap<String, kotlin.collections.List<Pair<Person, Map<String, Any>>>>()
+
+    fun of(base: String): kotlin.collections.List<Pair<Person, Map<String, Any>>> = kept[base] ?: work(base).also { kept[base] = it }
+
+    private fun work(base: String): kotlin.collections.List<Pair<Person, Map<String, Any>>> = when (base) {
+        Everyone.MEMBERS -> members.map { m -> m to ((memberAnswers?.get(m.id) ?: m.listValues) + groupAnswers[base]?.get(m.id).orEmpty()) }
+        // Everyone in any group: one person's answers from wherever they are recorded (one answer per question and person).
+        Everyone.ALL -> everyone.map { e ->
+            val m = e.member
+            val own = if (m != null) (memberAnswers?.get(m.id) ?: m.listValues) else emptyMap()
+            Person(e.id, e.name, current = e.currentIn(Everyone.ALL)) to
+                (own + e.roles.flatMap { it.second.values.entries }.associate { it.key to it.value } + groupAnswers.values.mapNotNull { it[e.id] }.fold(emptyMap()) { a, b -> a + b })
+        }
+        else -> everyone.filter { it.inGroup(base) }.map { e ->
+            val inIt = e.roles.firstOrNull { it.first.id == base }?.second
+            Person(e.id, e.name, current = e.currentIn(base)) to (inIt?.values.orEmpty() + groupAnswers[base]?.get(e.id).orEmpty())
+        }
+    }
+}
 
 data class SameCandidate(val id: String, val name: String, val belongs: String, val member: Boolean) {
     /** "Aminath Ali (Member; Volunteers)". */

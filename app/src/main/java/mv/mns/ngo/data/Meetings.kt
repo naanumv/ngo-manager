@@ -712,18 +712,20 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     }
 
     /**
-     * Planned meetings of [groupIds] from [today] on, for checking a new one against (read from the server once, when
-     * planning): a group whose records cannot be read is left out, never failing the planning.
+     * Planned meetings of [groupIds] from [today] on, live, for checking a new one against: a group whose records
+     * cannot be read is left out, never failing the planning.
      */
-    suspend fun busyTimes(orgId: String, groupIds: List<String>, today: String): List<Clashes.Busy> = groupIds.flatMap { groupId ->
-        runCatching {
-            busyOf(orgId, groupId).whereGreaterThanOrEqualTo("date", today).get(Source.SERVER).await().documents.map { d ->
-                @Suppress("UNCHECKED_CAST")
-                Clashes.Busy(groupId, d.id, d.getString("date").orEmpty(), d.getString("from").orEmpty(), d.getString("until").orEmpty(),
-                    (d.get("people") as? List<String>).orEmpty(), d.getBoolean("everyone") == true)
+    fun watchBusyTimes(orgId: String, groupIds: List<String>, today: String): Flow<List<Clashes.Busy>> =
+        if (groupIds.isEmpty()) kotlinx.coroutines.flow.flowOf(emptyList())
+        else kotlinx.coroutines.flow.combine(groupIds.map { groupId ->
+            busyOf(orgId, groupId).whereGreaterThanOrEqualTo("date", today).watch { s ->
+                s.documents.map { d ->
+                    @Suppress("UNCHECKED_CAST")
+                    Clashes.Busy(groupId, d.id, d.getString("date").orEmpty(), d.getString("from").orEmpty(), d.getString("until").orEmpty(),
+                        (d.get("people") as? List<String>).orEmpty(), d.getBoolean("everyone") == true)
+                }
             }
-        }.getOrDefault(emptyList())
-    }
+        }) { all -> all.flatMap { it.getOrNull().orEmpty() } }
 
     /** Notices not yet out to the group, live: for its planners and chairs only. */
     fun watchNotices(orgId: String, groupId: String): Flow<Result<List<MeetingNotice>>> = notices(orgId, groupId).watch { snapshot ->

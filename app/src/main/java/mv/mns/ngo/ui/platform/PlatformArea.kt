@@ -81,7 +81,7 @@ fun PlatformArea(
     var admins by remember { mutableStateOf<List<String>?>(null) }
     var adminsNotice by remember { mutableStateOf<Notice?>(null) }
     var refusing by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(reload) { refusing = runCatching { signInList.refusing() }.getOrNull() }
+    LaunchedEffect(reload) { signInList.watchRefusing().collect { a -> a.getOrNull()?.let { refusing = it } } }
     // Once per phone: the platform admins are in the sign-in list too (those added in the console first).
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {

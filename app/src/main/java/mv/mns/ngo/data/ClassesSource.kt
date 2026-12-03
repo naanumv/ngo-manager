@@ -46,18 +46,24 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
 
     /**
-     * The classes someone in the register teaches or learns in (for a person's page in People, for those who manage
-     * or view classes): each class with whether they teach it. [keys]: their keys in classes ("m:" member, "p:" person).
+     * The classes someone in the register teaches or learns in, live (for a person's page in People, for those who
+     * manage or view classes): each class with whether they teach it. [keys]: their keys in classes ("m:" member, "p:"
+     * person). A class whose students cannot be read counts only by its teachers.
      */
-    suspend fun classesOf(orgId: String, keys: Set<String>): Result<List<Pair<SchoolClass, Boolean>>> = runCatching {
-        classes(orgId).get(Source.SERVER).await().documents.map { read(it.id, it.data.orEmpty()) }.sortedWith(ORDER).mapNotNull { c ->
-            val teaches = c.teachers.any { it.key in keys }
-            val students = (roster(orgId, c.id).get(Source.SERVER).await().get("students") as? List<*>).orEmpty()
-                .filterIsInstance<Map<*, *>>().mapNotNull(::readPerson)
-            when {
-                teaches -> c to true
-                students.any { it.key in keys } -> c to false
-                else -> null
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun watchClassesOf(orgId: String, keys: Set<String>): Flow<Result<List<Pair<SchoolClass, Boolean>>>> = watchAll(orgId).flatMapLatest { all ->
+        val list = all.getOrNull()
+        when {
+            list == null -> kotlinx.coroutines.flow.flowOf(Result.failure(all.exceptionOrNull()!!))
+            list.isEmpty() -> kotlinx.coroutines.flow.flowOf(Result.success(emptyList()))
+            else -> combine(list.map { c -> watchRoster(orgId, c.id) }) { rosters ->
+                Result.success(list.mapIndexedNotNull { i, c ->
+                    when {
+                        c.teachers.any { it.key in keys } -> c to true
+                        rosters[i].getOrNull().orEmpty().any { it.key in keys } -> c to false
+                        else -> null
+                    }
+                })
             }
         }
     }

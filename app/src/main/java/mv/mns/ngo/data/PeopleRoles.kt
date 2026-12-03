@@ -308,31 +308,42 @@ object LikelySame {
     /** Titles left out when names are compared ("Mr Ahmed Ali" is Ahmed Ali). */
     private val TITLES = setOf("mr", "mrs", "ms", "miss", "dr", "prof", "sir", "madam")
 
-    private fun words(name: String): List<String> = name.lowercase(java.util.Locale.ROOT).replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s]"), " ")
-        .split(Regex("\\s+")).filter { it.isNotEmpty() && it !in TITLES }
-
-    /** Whether two names are written alike: the same words in any order or spacing, one name inside a longer one, or one slip of a letter. */
-    fun alike(a: String, b: String): Boolean {
-        val x = words(a); val y = words(b)
-        if (x.isEmpty() || y.isEmpty()) return false
-        if (x.joinToString("") == y.joinToString("") || x.sorted() == y.sorted()) return true
-        val (short, long) = if (x.size <= y.size) x to y else y to x
-        // "Ahmed Ali" in "Ahmed Ali Manik": at least two words, all in the longer name.
-        if (short.size >= 2 && long.containsAll(short)) return true
-        val joinedA = x.joinToString(" "); val joinedB = y.joinToString(" ")
-        val allowed = when { minOf(joinedA.length, joinedB.length) >= 12 -> 2; minOf(joinedA.length, joinedB.length) >= 6 -> 1; else -> 0 }
-        return allowed > 0 && distance(joinedA, joinedB) <= allowed
+    /** A name as compared: its words (titles left out), with and without spaces between them. */
+    private class Written(name: String) {
+        val words: List<String> = name.lowercase(java.util.Locale.ROOT).replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s]"), " ")
+            .split(Regex("\\s+")).filter { it.isNotEmpty() && it !in TITLES }
+        val spaced = words.joinToString(" ")
+        val solid = words.joinToString("")
     }
 
-    /** Letters to add, remove or change to turn [a] into [b]. */
-    private fun distance(a: String, b: String): Int {
+    /**
+     * Whether two names are written alike. Word order matters (owner, 2026-12-03: "Ahmad Muhammad" and "Muhammad
+     * Ahmad" are two different people): the same words in the same order with other spacing ("Abdul Rahman",
+     * "Abdulrahman"); a name of two words or more that a longer one starts with, word for word ("Ahmed Ali", "Ahmed Ali
+     * Manik"); or one slip of a letter (two in a long name).
+     */
+    fun alike(a: String, b: String): Boolean = alike(Written(a), Written(b))
+
+    private fun alike(x: Written, y: Written): Boolean {
+        if (x.words.isEmpty() || y.words.isEmpty()) return false
+        if (x.solid == y.solid) return true
+        val (short, long) = if (x.words.size <= y.words.size) x to y else y to x
+        if (short.words.size >= 2 && short.words.size < long.words.size && long.words.subList(0, short.words.size) == short.words) return true
+        val shorter = minOf(x.spaced.length, y.spaced.length)
+        val allowed = when { shorter >= 12 -> 2; shorter >= 6 -> 1; else -> 0 }
+        return allowed > 0 && kotlin.math.abs(x.spaced.length - y.spaced.length) <= allowed && within(x.spaced, y.spaced, allowed)
+    }
+
+    /** Whether [a] turns into [b] with at most [most] letters added, removed or changed; stops as soon as it cannot. */
+    private fun within(a: String, b: String, most: Int): Boolean {
         var row = IntArray(b.length + 1) { it }
         for (i in 1..a.length) {
             val next = IntArray(b.length + 1); next[0] = i
             for (j in 1..b.length) next[j] = minOf(row[j] + 1, next[j - 1] + 1, row[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            if (next.min() > most) return false
             row = next
         }
-        return row[b.length]
+        return row[b.length] <= most
     }
 
     /** A pair as kept when said apart: both ids, in order. */
@@ -343,10 +354,14 @@ object LikelySame {
      * those said [apart]; each pair once, in name order.
      */
     fun pairs(entries: List<EveryoneEntry>, apart: Set<String>, canJoin: (EveryoneEntry) -> Boolean): List<Pair<EveryoneEntry, EveryoneEntry>> {
-        val open = entries.filter(canJoin)
-        return open.flatMapIndexed { i, a -> open.drop(i + 1).filter { b ->
-            !(a.member != null && b.member != null) && key(a.id, b.id) !in apart && alike(a.name, b.name)
-        }.map { a to it } }
+        // Each name is read once (not once for every other name): with many people this is most of the work.
+        val open = entries.filter(canJoin).map { it to Written(it.name) }
+        val found = mutableListOf<Pair<EveryoneEntry, EveryoneEntry>>()
+        for (i in open.indices) for (j in i + 1 until open.size) {
+            val (a, x) = open[i]; val (b, y) = open[j]
+            if (!(a.member != null && b.member != null) && alike(x, y) && key(a.id, b.id) !in apart) found += a to b
+        }
+        return found
     }
 }
 

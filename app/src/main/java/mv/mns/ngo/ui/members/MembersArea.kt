@@ -163,9 +163,8 @@ fun MembersArea(
     val context = LocalContext.current
     // Which members the list shows (Current members by default, owner 2026-10-25); kept while in Members.
     var listFilter by remember { mutableStateOf(MemberFilter()) }
-    // Every member with all their answers, loaded only when a filter or an export needs answers
-    // kept outside the members list.
-    var answers by remember { mutableStateOf<List<Pair<Person, Map<String, Any>>>?>(null) }
+    // Members' private answers, watched live only while a filter or an export needs answers kept outside the list.
+    var privateAnswers by remember { mutableStateOf<Map<String, Map<String, Any>>?>(null) }
     val exporter = rememberExporter()
 
     // Live (data/Live.kt): the form, the register and the changes waiting are watched, so what
@@ -192,13 +191,22 @@ fun MembersArea(
     }
     val listNow = (state as? MembersList.Loaded)?.list
     val needAnswers = canSeeDetails && (place == Place.Export || place == Place.Filter || place == Place.SetAnswer || listFilter.needsDetails(form))
-    LaunchedEffect(needAnswers, listNow) {
-        if (needAnswers && listNow != null) source.everyoneWithAnswers(orgId, listNow).getOrNull()?.let { answers = it }
+    // Restarted only when who is listed changes (not when an answer does: the listeners bring that).
+    val listIds = remember(listNow) { listNow?.map { it.id } }
+    LaunchedEffect(needAnswers, listIds) {
+        if (needAnswers && listIds != null) source.watchAnswers(orgId, listIds).collect { a -> a.getOrNull()?.let { privateAnswers = it } }
     }
+    // Every member with all their answers, as both parts are now.
+    val answers = remember(listNow, privateAnswers) { privateAnswers?.let { p -> listNow.orEmpty().map { it to (it.listValues + p[it.id].orEmpty()) } } }
+    val answersById = remember(answers) { answers?.associate { it.first.id to it.second } }
     val today = remember { Conditions.today() }
     // Members' answers as far as this person may see them: all of them, or the list part only.
     fun answersOf(person: Person): Map<String, Any>? =
-        if (!canSeeDetails) person.listValues else answers?.firstOrNull { it.first.id == person.id }?.second ?: person.listValues.takeIf { !listFilter.needsDetails(form) }
+        if (!canSeeDetails) person.listValues else answersById?.get(person.id) ?: person.listValues.takeIf { !listFilter.needsDetails(form) }
+    // Who the list's filter shows, worked out once each time the list, the answers or the filter change.
+    val shownIds = remember(listNow, answersById, listFilter, form, canSeeDetails) {
+        listNow?.filter { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false }?.map { it.id }?.toSet()
+    }
     fun choicesFor(field: FormField): List<Pair<String, String>> = when (field.type) {
         FieldType.Country -> (answers?.map { it.second } ?: listNow.orEmpty().map { it.listValues })
             .mapNotNull { it[field.id] as? String }.distinct().map { it to mv.mns.ngo.ui.Countries.name(it) }.sortedBy { it.second }
@@ -217,12 +225,17 @@ fun MembersArea(
         if (formReady && list != null && membership.can(Permission.ManageOrganisation.id)) source.linkExistingOnce(orgId, form, list, actor)
     }
     val atRequests = place == Place.Requests
+    // Each request with the member's answers as they are now, live.
     LaunchedEffect(atRequests, waiting, loaded) {
-        val list = (state as? MembersList.Loaded)?.list
-        if (!atRequests || list == null) return@LaunchedEffect
-        requests = waiting.mapNotNull { request ->
-            val person = list.firstOrNull { it.id == request.member } ?: return@mapNotNull null
-            Triple(request, person, source.details(orgId, person).getOrNull()?.values.orEmpty())
+        if (!atRequests || !loaded) return@LaunchedEffect
+        source.watchAnswers(orgId, waiting.map { it.member }).collect { a ->
+            val list = (state as? MembersList.Loaded)?.list.orEmpty()
+            a.getOrNull()?.let { now ->
+                requests = waiting.mapNotNull { request ->
+                    val person = list.firstOrNull { it.id == request.member } ?: return@mapNotNull null
+                    Triple(request, person, person.listValues + now[request.member].orEmpty())
+                }
+            }
         }
     }
 
@@ -290,11 +303,10 @@ fun MembersArea(
                 onReload = { state = MembersList.Loading; reload++ },
                 onBack = onBack,
                 filterLine = listNow?.let { list ->
-                    val shownCount = list.count { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false }
-                    stringResource(R.string.filter_showing, filterSummary(listFilter, form), shownCount)
+                    stringResource(R.string.filter_showing, filterSummary(listFilter, form), shownIds?.size ?: list.size)
                 },
                 onFilter = { go(Place.Filter) },
-                matches = { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false },
+                matches = { p -> shownIds?.contains(p.id) ?: false },
                 onGiveAccess = if (canManageAccess) ({ go(Place.GiveAccess) }) else null,
                 onSetAnswer = if (canEdit) ({ importResult = null; go(Place.SetAnswer) }) else null,
                 positions = officeHolders,
@@ -318,10 +330,9 @@ fun MembersArea(
                 onCancel = back)
         }
         Place.SetAnswer -> {
-            val shownIds = listNow.orEmpty().filter { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false }.map { it.id }.toSet()
             SetAnswerScreen(
                 form = form,
-                members = answers?.filter { it.first.id in shownIds },
+                members = answers?.filter { shownIds?.contains(it.first.id) == true },
                 busy = busy,
                 result = importResult,
                 onApply = { updates ->
@@ -338,7 +349,7 @@ fun MembersArea(
         Place.GiveAccess -> {
             BackHandler(enabled = !busy) { go(Place.List) }
             // The members the list shows, their emails (from their records), and who already has access.
-            val shownMembers = listNow.orEmpty().filter { p -> answersOf(p)?.let { listFilter.matches(form, p, it, today) } ?: false }
+            val shownMembers = listNow.orEmpty().filter { shownIds?.contains(it.id) == true }
             val ids = shownMembers.map { it.id }.toSet()
             val emails = links.filterValues { it in ids }
             val withEmail = emails.values.toSet().size
@@ -360,7 +371,7 @@ fun MembersArea(
                 count = { f ->
                     val list = listNow ?: return@MemberFilterPage null
                     if (canSeeDetails && f.needsDetails(form) && answers == null) null
-                    else list.count { p -> f.matches(form, p, (if (canSeeDetails) answers?.firstOrNull { it.first.id == p.id }?.second else null) ?: p.listValues, today) }
+                    else list.count { p -> f.matches(form, p, (if (canSeeDetails) answersById?.get(p.id) else null) ?: p.listValues, today) }
                 },
                 choicesFor = ::choicesFor,
                 onDone = { listFilter = it; go(Place.List) },

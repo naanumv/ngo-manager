@@ -287,7 +287,9 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             BackHandler(enabled = !busy) { go(Place.Format(shown.year)) }
             // The committees and teams a meetings or committee section can be about; none when they cannot be read.
             val groups by androidx.compose.runtime.produceState(emptyList<mv.mns.ngo.data.Group>(), orgId) {
-                value = runCatching { mv.mns.ngo.data.ReportFillSource().groups(orgId) }.getOrDefault(emptyList()).filter { !it.closed }.sortedBy { it.name.lowercase() }
+                mv.mns.ngo.data.GroupsSource().watchList(orgId).collect { a ->
+                    a.getOrNull()?.let { all -> value = all.filter { !it.closed }.sortedBy { it.name.lowercase() } }
+                }
             }
             SectionFormatPage(existing, groups, busy, notice,
                 onSave = { s -> saveSections(shown.year, ReportFormat(sectionsFor(shown.year)).with(s).sections) { returnTo = s.id; place = Place.Format(shown.year) } },

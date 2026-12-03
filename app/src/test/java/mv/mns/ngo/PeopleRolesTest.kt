@@ -269,8 +269,13 @@ class PeopleRolesTest {
         // Owner, 2026-12-02: a guest who is also paid, recorded twice; "the system is not doing any job here".
         val l = mv.mns.ngo.data.LikelySame
         assert(l.alike("Ahmed Ali", "ahmed  ali"))
-        assert(l.alike("Ali Ahmed", "Ahmed Ali"))
+        // Word order matters (owner, 2026-12-03): two different people.
+        assert(!l.alike("Ahmad Muhammad", "Muhammad Ahmad"))
+        assert(!l.alike("Ali Ahmed", "Ahmed Ali"))
+        assert(l.alike("Abdul Rahman Ali", "Abdulrahman Ali"))
         assert(l.alike("Ahmed Ali", "Ahmed Ali Manik"))
+        assert(!l.alike("Ali Manik", "Ahmed Ali Manik")) // not where the longer name starts
+        assert(!l.alike("Ahmed Ali", "Ali Ahmed Manik"))
         assert(l.alike("Mr. Ahmed Ali", "Ahmed Ali"))
         assert(l.alike("Aminath Shiyana", "Aminath Shiyaana"))
         assert(l.alike("Abdulla Jinah", "Abdullah Jinah"))

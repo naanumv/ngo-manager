@@ -36,8 +36,8 @@ class SignInList(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
         (entry.get("orgs") as? List<*>).orEmpty().isNotEmpty() || entry.getBoolean("platform") == true
     }.getOrDefault(true)
 
-    /** Whether refusing is on (for the platform admin's switch). */
-    suspend fun refusing(): Boolean = db.document(SWITCH).get(Source.SERVER).await().getBoolean("refuseUnregistered") == true
+    /** Whether refusing is on, live (for the platform admin's switch). */
+    fun watchRefusing(): kotlinx.coroutines.flow.Flow<Result<Boolean>> = db.document(SWITCH).watch { it.getBoolean("refuseUnregistered") == true }
 
     /**
      * Makes sure every email in [emails] says organisation [orgId] added it (in groups of 400, the

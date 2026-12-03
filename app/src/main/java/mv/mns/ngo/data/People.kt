@@ -9,7 +9,9 @@ import com.google.firebase.firestore.Source
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
 import java.security.MessageDigest
@@ -330,7 +332,34 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         ActionResult.Done
     }
 
-    /** Every member with all the answers the reader may see (list and private parts), for updating and exporting. */
+    /**
+     * The private answers of the members [ids], live, by id (owner, 2026-12-03: every screen shows others' changes at
+     * once): one listener per member, kept while watched, and one answer once every member's part has come (then on
+     * each change). Screens add each member's list answers to these as they are now.
+     */
+    fun watchAnswers(orgId: String, ids: List<String>): Flow<Result<Map<String, Map<String, Any>>>> = kotlinx.coroutines.flow.callbackFlow {
+        // Listeners answer on the main thread one at a time, so this map needs no lock.
+        val got = HashMap<String, Map<String, Any>>()
+        val wanted = ids.distinct()
+        val registrations = wanted.map { id ->
+            privatePart(orgId, id).addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
+                when {
+                    // One part that cannot be read (access just taken away) counts as no answers, not as no list.
+                    error != null -> { got.putIfAbsent(id, emptyMap()); if (got.size == wanted.size) trySend(Result.success(HashMap(got))) }
+                    // As everywhere (Live.kt): only what the server confirms.
+                    snapshot == null || snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites() -> Unit
+                    else -> {
+                        got[id] = valuesOf(snapshot)
+                        if (got.size == wanted.size) trySend(Result.success(HashMap(got)))
+                    }
+                }
+            }
+        }
+        if (wanted.isEmpty()) trySend(Result.success(emptyMap()))
+        awaitClose { registrations.forEach { it.remove() } }
+    }.conflate()
+
+    /** Every member with all the answers the reader may see (list and private parts), read once, for an action that needs them now. */
     suspend fun everyoneWithAnswers(orgId: String, list: List<Person>): Result<List<Pair<Person, Map<String, Any>>>> = runCatching {
         coroutineScope {
             list.map { person -> async { person to (person.listValues + valuesOf(privatePart(orgId, person.id).get(Source.SERVER).await())) } }.awaitAll()
