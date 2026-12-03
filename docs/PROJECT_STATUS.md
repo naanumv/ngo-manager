@@ -13,14 +13,13 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    group" there.
  - A group made by hand shows nothing about answers on its own page: offer there "Also bring in people by answers",
    listing the groups by answers shown in it (owner looked for it on the group, 2026-12-03).
- - GAP (owner, 2026-12-03): adding a member (by hand, an application, the website, an import) checks only other
-   members (unique answers, same name). Someone already in another group (a volunteer, a list collected before) is
-   not found then; only People's "might be the same" list may offer them later, by name. Planned: on adding, look
-   through every group too (names written alike, and the same identifying answer, ID card etc.) and ask "Same
-   person as X in Volunteers?"; yes keeps one person (the member).
- - OPEN QUESTION to the owner: sensitive questions in groups by answers. Left out now because being in "Blind
-   people" tells anyone who sees the group the answer. Possible: allowed, with the group's people shown only to
-   those who may see sensitive answers in every group it takes from.
+ - AGREED (owner, 2026-12-03): adding a member (by hand, an application, the website, an import) also looks through
+   every group. A match: the same answer to a question with the duplicate check on (ID card...), where that group
+   asks it; in a group that does not ask it, a name written alike. It asks "Same person as X in Volunteers?" with
+   each name opening that person's page to check; yes keeps one person (the member).
+ - AGREED (owner, same day): sensitive questions may be used in groups by answers. Each reader works the group out
+   from the answers they may see, so a sensitive answer brings someone in only for those who may see sensitive
+   answers in that person's group (groups mark different questions sensitive: each keeps its own).
  - Collect the owner's other test findings and fix them in the same build.
 
 ## LIVE SCREENS AND A SMOOTH PEOPLE (2026-12-03, after build 213)
