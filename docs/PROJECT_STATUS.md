@@ -9,6 +9,10 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    groups, answers), Back returns to the pair with focus on the name opened. A name alone is not enough to decide.
  - Joining asks which name to keep, both spellings listed, the member's chosen at first. The name not chosen is NOT
    remembered (owner: the corrected name is enough); the history still says who was joined.
+ - Filter "Who" says "Current members / Former members" even for groups that are not members: say "people in the
+   group" there.
+ - A group made by hand shows nothing about answers on its own page: offer there "Also bring in people by answers",
+   listing the groups by answers shown in it (owner looked for it on the group, 2026-12-03).
  - Collect the owner's other test findings and fix them in the same build.
 
 ## LIVE SCREENS AND A SMOOTH PEOPLE (2026-12-03, after build 213)
