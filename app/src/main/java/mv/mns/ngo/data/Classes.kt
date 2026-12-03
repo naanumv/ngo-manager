@@ -75,7 +75,9 @@ data class AssessmentPlan(
     val parts: List<AssessmentPart> = emptyList(),
     val participationOutOf: Int = 10,
     val sitRules: List<SitRule> = emptyList(),
-    val grades: List<GradeBand> = DEFAULT_GRADES
+    val grades: List<GradeBand> = DEFAULT_GRADES,
+    /** How an excused absence counts: [EXCUSED_ATTENDED], [EXCUSED_LEFT_OUT] or [EXCUSED_ABSENT] (the class decides). */
+    val excused: String = EXCUSED_LEFT_OUT
 ) {
     val totalWeight: Int get() = parts.sumOf { it.weight }
 
@@ -96,6 +98,14 @@ data class AssessmentPlan(
         /** Keys for the starting plan's names (the screen gives them in the app's language). */
         const val TESTS_NAME = "@tests"
         const val FINAL_NAME = "@final"
+
+        /** An excused day counts as attended. */
+        const val EXCUSED_ATTENDED = "attended"
+        /** An excused day is left out, as if no session was held for them. */
+        const val EXCUSED_LEFT_OUT = "leftOut"
+        /** An excused day counts as absent. */
+        const val EXCUSED_ABSENT = "absent"
+        val EXCUSED_WAYS = listOf(EXCUSED_ATTENDED, EXCUSED_LEFT_OUT, EXCUSED_ABSENT)
     }
 }
 
@@ -136,6 +146,11 @@ data class SchoolClass(
     val plan: AssessmentPlan = AssessmentPlan(),
     val finished: Boolean = false,
     val studentsSeeAttendance: Boolean = true,
+    /**
+     * Whether attendance kept elsewhere may be brought in from a file (owner, 2026-12-03: off until those who look after
+     * the class turn it on, as members', finance and activity imports); then its teachers and keepers may.
+     */
+    val attendanceImport: Boolean = false,
     val viewersSeeAll: Boolean = true,
     val reportsNeedApproval: Boolean = false,
     /** Report cards: released to the students ([reportsReleasedOn]), and approved ([reportsApprovedBy], a name). */
@@ -174,7 +189,11 @@ data class ClassSession(val id: String, val date: String, val topic: String = ""
                         /** What each student did (owner, 2026-11-17: "memorized Al-Mulk 1 to 10"), by key. */
                         val notes: Map<String, String> = emptyMap(),
                         /** The teachers present (by key), when the class keeps teachers' attendance. */
-                        val teachersPresent: Set<String> = emptySet()) {
+                        val teachersPresent: Set<String> = emptySet(),
+                        /** Absent with a reason given (owner, 2026-12-03: "Salaam"); counted as the class's plan says. */
+                        val excused: Set<String> = emptySet(),
+                        /** Not counted that day at all: not in the class yet, or no longer (left unmarked in a sheet brought in). */
+                        val away: Set<String> = emptySet()) {
     companion object {
         fun newId(): String = "ses" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -252,12 +271,21 @@ data class SitStanding(val part: String, val conditions: List<ConditionStanding>
 object ClassResults {
     /** [key]'s result from the [sessions] held and the [tests] (as the viewer may see them: released only, for a student). */
     fun of(plan: AssessmentPlan, key: String, sessions: List<ClassSession>, tests: List<ClassTest>): StudentResult {
-        val held = sessions.size
-        val attended = sessions.count { key in it.present }
+        val (attended, held) = attendance(plan, key, sessions)
         val scores = plan.parts.associate { part -> part.id to score(plan, part, key, sessions, tests) }
         val scored = plan.parts.filter { scores[it.id] != null }
         val total = scored.sumOf { it.weight * scores[it.id]!! } / plan.totalWeight.coerceAtLeast(1)
         return StudentResult(key, attended, held, scores, total, scored.size == plan.parts.size && plan.parts.isNotEmpty(), plan.gradeOf(total))
+    }
+
+    /**
+     * [key]'s sessions attended and sessions counted: a day they were away (not in the class then) is never counted; an
+     * excused day counts as the plan says (attended, left out, or absent).
+     */
+    fun attendance(plan: AssessmentPlan, key: String, sessions: List<ClassSession>): Pair<Int, Int> {
+        val counted = sessions.filter { s -> key !in s.away && !(key in s.excused && key !in s.present && plan.excused == AssessmentPlan.EXCUSED_LEFT_OUT) }
+        val attended = counted.count { s -> key in s.present || (key in s.excused && plan.excused == AssessmentPlan.EXCUSED_ATTENDED) }
+        return attended to counted.size
     }
 
     /**
@@ -267,7 +295,7 @@ object ClassResults {
      */
     fun score(plan: AssessmentPlan, part: AssessmentPart, key: String, sessions: List<ClassSession>, tests: List<ClassTest>): Double? =
         when (part.kind) {
-            AssessmentPart.ATTENDANCE -> if (sessions.isEmpty()) null else sessions.count { key in it.present } * 100.0 / sessions.size
+            AssessmentPart.ATTENDANCE -> attendance(plan, key, sessions).let { (attended, held) -> if (held == 0) null else attended * 100.0 / held }
             AssessmentPart.PARTICIPATION -> sessions.mapNotNull { s -> s.participation[key]?.takeIf { key in s.present } }
                 .takeIf { it.isNotEmpty() }?.let { marks -> marks.average() * 100.0 / plan.participationOutOf.coerceAtLeast(1) }
             else -> tests.filter { it.part == part.id && it.outOf > 0 }
@@ -282,13 +310,13 @@ object ClassResults {
     fun standing(plan: AssessmentPlan, part: String, key: String, sessions: List<ClassSession>, tests: List<ClassTest> = emptyList(),
                  allowed: String? = null): SitStanding? {
         val rule = plan.sitRules.firstOrNull { it.part == part }?.takeIf { it.conditions.isNotEmpty() } ?: return null
-        val attended = sessions.count { key in it.present }
+        val (attended, held) = attendance(plan, key, sessions)
         val conditions = rule.conditions.map { c ->
             ConditionStanding(c.source, c.min, if (c.source == SitCondition.ATTENDANCE) {
-                if (sessions.isEmpty()) null else attended * 100.0 / sessions.size
+                if (held == 0) null else attended * 100.0 / held
             } else plan.parts.firstOrNull { it.id == c.source }?.let { score(plan, it, key, sessions, tests) })
         }
-        val toGo = rule.conditions.filter { it.source == SitCondition.ATTENDANCE }.maxOfOrNull { it.min }?.let { sessionsToReach(attended, sessions.size, it) }
+        val toGo = rule.conditions.filter { it.source == SitCondition.ATTENDANCE }.maxOfOrNull { it.min }?.let { sessionsToReach(attended, held, it) }
         return SitStanding(part, conditions, allowed, toGo)
     }
 

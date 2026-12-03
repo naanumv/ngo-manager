@@ -746,7 +746,9 @@ fun MembersArea(
                         place = Place.SetUp
                     }
                 },
-                onCancel = back
+                onCancel = back,
+                // The organisation's other groups it may also be asked of (owner, 2026-12-03).
+                alsoGroups = peopleRoles.filter { it.on }.map { it.id to it.name }
             )
         }
     }

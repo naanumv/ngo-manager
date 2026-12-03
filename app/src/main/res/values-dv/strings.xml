@@ -3942,13 +3942,33 @@
     <string name="class_session_add">ސެޝަނެއް އިތުރުކުރޭ</string>
     <string name="class_import_open">ފައިލަކުން ހާޟިރީ ގެންނަވާ</string>
     <string name="class_import_heading">ހާޟިރީ ގެނައުން: %1$s</string>
-    <string name="class_import_intro">އެކްސެލް ނުވަތަ CSV ފައިލެއް ބޭނުންކުރައްވާ، ނުވަތަ ސްޕްރެޑްޝީޓަކުން ކޮޕީކުރެއްވި ސަތަރުތައް ޕޭސްޓް ކުރައްވާ، މި ދެ ގޮތުން ކޮންމެ ގޮތަކަށް ވިޔަސް. ރަޖިސްޓަރެއް: Name ކޮލަމެއް، ދެން ކޮންމެ ދުވަހަކަށް މަތީގައި ތާރީޚު ލިޔެފައިވާ ކޮލަމެއް، ކޮންމެ ގޮޅިއެއްގައި P ނުވަތަ A (Present، Yes، 1 ނުވަތަ ޓިކެއް؛ Absent، No، 0 ނުވަތަ ހުސްކޮށް). ނުވަތަ ލިސްޓެއް: Date، Topic، Present (ހާޟިރުވި މީހުންގެ ނަން، ކޮމާއިން ވަކިކޮށް) އަދި Notes. ނަންތައް ލިޔަންވާނީ ކްލާހުގައިވާ ގޮތަށް.</string>
+    <string name="class_import_intro">Excel ނުވަތަ CSV ފައިލެއް، ނުވަތަ ޝީޓަކުން ރޯތައް ޕޭސްޓް ކުރައްވާ. ރަޖިސްޓަރެއް: Name ކޮލަމެއް، ދެން ކޮންމެ ދުވަހަކަށް ކޮލަމެއް، މަތީގައި ތާރީޚު، ކޮންމެ ގޭގައި މާކެއް (P، A، ނުވަތަ ތިޔަބޭފުޅުންގެ އަމިއްލަ ބަސްތައް). ނުވަތަ ލިސްޓެއް: Date، Topic، Present (ހާޟިރުވި މީހުންގެ ނަންތައް، ކޮމާއިން ވަކިކޮށް) އަދި Notes. ނަންތައް ކުލާހުގައިވާ ގޮތަށް ލިޔެފައި ނެތަސް ރަނގަޅު: މިތަނުން ދިމާކުރެވޭނެ.</string>
     <string name="class_import_not_readable">އެއްވެސް ތާރީޚެއް ނުފެނުނު. ތާރީޚުތައް މަތީ ސަތަރުގައި ލިޔުއްވާ (ރަޖިސްޓަރެއް)، ނުވަތަ Date ކޮލަމެއް (ލިސްޓެއް).</string>
     <string name="class_import_existing">މިހާރުވެސް ބެހެއްޓިފައި، އެގޮތަށް ބާކީ ކުރެވޭ: %1$s.</string>
+    <string name="class_session_excused_of">%1$s: ސަބަބާއެކު ޣައިރު ހާޟިރު</string>
+    <string name="class_session_excused_word">ސަބަބާއެކު</string>
+    <string name="class_session_away_of">%1$s: މި ދުވަސް ނުގުނޭ</string>
+    <string name="class_plan_excused">ސަބަބާއެކު ޣައިރު ހާޟިރުވުން</string>
+    <string name="class_plan_excused_attended">ހާޟިރުވި ކަމަށް ގުނޭ</string>
+    <string name="class_plan_excused_left_out">ނުގުނޭ: ހާޟިރު ވެސް ނޫން، ޣައިރު ހާޟިރު ވެސް ނޫން</string>
+    <string name="class_plan_excused_absent">ޣައިރު ހާޟިރު ކަމަށް ގުނޭ</string>
+    <string name="class_attendance_import">ހާޟިރީ ފައިލަކުން ގެނެވިދާނެ</string>
+    <string name="class_attendance_import_help">މި ކުލާހުގެ މުދައްރިސުންނާއި ބެލެހެއްޓުންތެރިންނަށް، އެހެން ތަނެއްގައި ބެހެއްޓި ހާޟިރީ، ޝީޓަކުން ނުވަތަ ފޯމެއްގެ ޖަވާބުތަކުން ގެނެވިދާނެ.</string>
+    <string name="class_attendance_import_on">ހާޟިރީ ފައިލަކުން ގެނެވިދާނެ</string>
+    <string name="class_import_leave_out">ދޫކޮށްލާ: މި ކުލާހުގެ ދަރިވަރެއް ނޫން</string>
+    <string name="class_import_who">ކާކުކަން</string>
+    <string name="class_import_who_intro">ފައިލުގައިވާ ކޮންމެ ނަމަކާއި އެއީ ކޮން ދަރިވަރެއްކަން. އެއް ނަން، ނުވަތަ ވަރަށް ގާތް ލިޔުމެއް، ހޮވިފައި ހުންނާނެ: ބައްލަވާ. އެހެންނަމަ ހޮއްވަވާ؛ އެންމެ ގާތް ނަންތައް ފުރަތަމަ.</string>
+    <string name="class_import_name_is">%1$s އަކީ</string>
+    <string name="class_import_marks">މާކުތަކުގެ މާނަ</string>
+    <string name="class_import_marks_intro">ފައިލުގައިވާ ކޮންމެ މާކަކާއި އޭގެ މާނަ. P އާއި A ފަދަ އާންމު މާކުތައް ހޮވިފައި ހުންނާނެ؛ އެހެން މާކުތައް، ކޮންމެ ބަހަކުން ވިޔަސް، ހޮއްވަވާ.</string>
+    <string name="class_import_means_present">ހާޟިރު</string>
+    <string name="class_import_means_absent">ޣައިރު ހާޟިރު</string>
+    <string name="class_import_means_excused">ސަބަބާއެކު ޣައިރު ހާޟިރު</string>
+    <string name="class_import_means_away">އެދުވަހު ނުގުނޭ</string>
+    <string name="class_import_twice">%1$s ހޮވިފައިވަނީ ނަމަކަށް ވުރެ ގިނައިން: %2$s. އެއްނަމެއް ހޮއްވަވާ.</string>
+    <string name="class_import_not_in_sheet">ފައިލުގައި ނެތުމުން، އޭގެ ދުވަސްތަކުގައި ނުގުނޭ: %1$s.</string>
     <string name="class_import_done">%1$s ދުވަހުގެ ހާޟިރީ ގެނެވިއްޖެ.</string>
-    <string name="class_import_not_in_class">%1$s މި ކްލާހުގައި ނެތް.</string>
     <string name="class_import_bad_date">%1$s އަކީ ތާރީޚެއް ނޫން.</string>
-    <string name="class_import_bad_mark">%2$s ގައި %1$s އަކީ އެނގޭ ނިޝާނެއް ނޫން (P ނުވަތަ A ބޭނުންކުރައްވާ).</string>
     <string name="class_session_heading">ސެޝަން</string>
     <string name="class_session_date">ދުވަސް</string>
     <string name="class_session_topic">މައުޟޫޢު (ބޭނުންނަމަ)</string>
@@ -4443,6 +4463,12 @@
     <string name="perm_role_sensitive_description">ހަސާސްކަމަށް ފާހަގަކޮށްފައިވާ ސުވާލުތަކުގެ ޖަވާބު، %1$s ގެ. އެމީހުން ބެލުންވެސް ހިމެނޭ.</string>
     <string name="field_asked_of">ސުވާލުކުރެވޭނީ</string>
     <string name="field_asked_of_missing">ސުވާލުކުރާނެ އެންމެ ކުޑަމިނުން އެއް ގްރޫޕެއް ހޮވައިދެއްވާ.</string>
+    <string name="field_also_asked_of">މި ސުވާލު އިތުރަށް ކުރާނީ</string>
+    <string name="field_also_asked_of_help">އެހެން ގްރޫޕުތަކުން ވެސް މި ސުވާލު، މިސާލަކަށް ފައިސާ ދެވޭ މީހުންނާއި ވޮލަންޓިއަރުންގެ އައިޑީ ކާޑު ނަންބަރު. މި ސުވާލަކީ މެންބަރުންގެ ސުވާލަކަށް ދެމިހުންނާނެ؛ ހޮވާ ކޮންމެ ގްރޫޕެއްގައި މަޖުބޫރުކުރުން ނުވަތަ ނުކުރުން ތިބާ ހޮވާނެ، ފަހުން ވެސް ޖަވާބު ދެވޭނެ.</string>
+    <string name="field_asked_of_said">ސުވާލު ކުރެވެނީ: %1$s.</string>
+    <string name="people_questions_members_here">%1$s އިން ވެސް ކުރެވޭ މެންބަރުންގެ ސުވާލުތައް</string>
+    <string name="field_required_here">މިތާ މަޖުބޫރު.</string>
+    <string name="field_not_required_here">މިތާ މަޖުބޫރެއް ނޫން.</string>
     <string name="field_sensitive_title">ހަސާސް</string>
     <string name="field_sensitive_description">ވަކިން ބަހައްޓާނެ. ޖަވާބު ފެންނާނީ އެމީހެއްގެ ގްރޫޕުގެ \"ހަސާސް މަޢުލޫމާތު ބެލުން\" ލިބިފައިވާ މީހުންނަށް އެކަނި، އަދި އެމީހެއްގެ ރުހުން ރެކޯޑުކުރެވޭނެ.</string>
     <string name="history_person_details">%1$s، %2$s ގެ މަޢުލޫމާތު ބަދަލުކުރި.</string>
@@ -4513,12 +4539,6 @@
     <string name="member_people_answers_note">އިތުރު މަޢުލޫމާތު ފުރެވެނީ މީހުންގެ ބައިގައިވާ އެމީހެއްގެ ޞަފްޙާގައި.</string>
     <string name="activity_keep_guest">%1$s މީހުންގެ ބައިގައި ބަހައްޓާނީ</string>
     <string name="activity_guest_kept">މީހުންގެ ބައިގައި ބަހައްޓައި މި މެހެމާނާ ގުޅުވައިފި. ބަދަލު ބެހެއްޓުމަށް ހަރަކާތް ސޭވްކުރައްވާ.</string>
-    <string name="people_ask_others_too">މިއިން ސުވާލެއް އެހެން ގްރޫޕުތަކާވެސް ކުރުން</string>
-    <string name="people_ask_others_title">\"%1$s\" އެހެން ގްރޫޕުތަކާވެސް ކުރަންތަ؟</string>
-    <string name="people_ask_others_body">\"%1$s\" އަށް ކޮންމެ މެމްބަރަކު ދީފައިވާ ޖަވާބު އެއްފަހަރު އެމީހެއްގެ މަޢުލޫމާތަށް ކޮޕީކުރެވޭނެ، އެހެންވެ އެއް މީހަކަށް އެއް ޖަވާބު ބެހެއްޓޭނެ. އޭގެ ފަހުން އެ ސުވާލަކީ މެމްބަރުންގެ ސުވާލެއް ނޫން ވާނެ (މެމްބަރުންގެ ލިސްޓާއި ފިލްޓަރުތަކުން ނުފެންނާނެ)، އަދި އެ ސުވާލު ކުރާނެ އެހެން ގްރޫޕުތައް ހޮވާލެވޭނެ.</string>
-    <string name="people_ask_others_yes">ކޮޕީކޮށް ކުރިއަށް</string>
-    <string name="people_ask_others_done">ޖަވާބުތައް ކޮޕީކުރެވިއްޖެ. މިހާރު އެ ސުވާލު ކުރާނެ އެހެން ގްރޫޕުތައް ފާހަގަކުރައްވާ.</string>
-    <string name="people_move_failed">%1$s ޖަވާބު ކޮޕީ ނުކުރެވުނީމާ އެއްވެސް ބަދަލެއް ނުގެނެވުނު. ކަނެކްޝަން ބައްލަވައި އަލުން މަސައްކަތްކުރައްވާ.</string>
     <string name="finance_report_passed">ފާސްކުރި އަދަދު: %1$s</string>
     <string name="finance_report_not_on_line">އެއްވެސް ލައިނަކަށް ނޫން: ހޭދަވީ %1$s</string>
     <string name="finance_report_not_on_line_name">އެއްވެސް ލައިނަކަށް ނޫން</string>
@@ -4777,5 +4797,25 @@
     <plurals name="recitation_import_found">
         <item quantity="one">%d ދަރިވަރެއްގެ މިންވަރު ފެނުނު.</item>
         <item quantity="other">%d ދަރިވަރުންގެ މިންވަރު ފެނުނު.</item>
+    </plurals>
+    <plurals name="class_import_read">
+        <item quantity="one">ފައިލުގައި %1$d ދުވަސް، %2$s އިން %3$s އަށް، %4$d ނަން.</item>
+        <item quantity="other">ފައިލުގައި %1$d ދުވަސް، %2$s އިން %3$s އަށް، %4$d ނަން.</item>
+    </plurals>
+    <plurals name="class_import_mark_empty">
+        <item quantity="one">ހުސް ގޭތަކެއް، އެއް ފަހަރު</item>
+        <item quantity="other">ހުސް ގޭތައް، %1$d ފަހަރު</item>
+    </plurals>
+    <plurals name="class_import_mark_word">
+        <item quantity="one">“%1$s”، އެއް ފަހަރު</item>
+        <item quantity="other">“%1$s”، %2$d ފަހަރު</item>
+    </plurals>
+    <plurals name="class_import_names_left">
+        <item quantity="one">އިތުރު 1 ނަމަކީ ކާކުކަން ހޮއްވަވާ.</item>
+        <item quantity="other">އިތުރު %1$d ނަމަކީ ކާކުކަން ހޮއްވަވާ.</item>
+    </plurals>
+    <plurals name="class_import_marks_left">
+        <item quantity="one">އިތުރު 1 މާކެއްގެ މާނަ ހޮއްވަވާ.</item>
+        <item quantity="other">އިތުރު %1$d މާކެއްގެ މާނަ ހޮއްވަވާ.</item>
     </plurals>
 </resources>

@@ -210,24 +210,57 @@ class ClassesTest {
     }
 
     @Test
-    fun attendanceKeptElsewhere_comesInFromARegisterOrAList_namesMatchedAndNothingGuessed() {
-        // Owner, 2026-12-03: "import the attendance the teachers marked in other platforms".
-        val students = listOf(ClassPerson("a", "Aminath Ali"), ClassPerson("b", "Hassan Ibrahim"))
+    fun attendanceKeptElsewhere_namesMatchedAndMarksGivenTheirMeaning_beforeAnythingComesIn() {
+        // Owner, 2026-12-03: a form's sheet, names spelt by hand, marks in Dhivehi, a student who left.
+        val im = mv.mns.ngo.data.ClassAttendanceImport
+        val students = listOf(ClassPerson("a", "Aminath Ali"), ClassPerson("b", "Hassan Ibrahim"), ClassPerson("c", "Mariyam Saeed"))
+        val register = listOf(listOf("Names of students", "01/11/2026", "2026-11-03", "2026-11-05", "2026-11-05"),
+            listOf("Aiminath ali", "Haaziru", "Salaam", "Naadhey", "Haaziru"),
+            listOf("hassan  ibrahim", "P", "Naadhey", "", ""),
+            listOf("Someone Else", "Haaziru", "Haaziru", "Haaziru", "Haaziru"))
+        val sheet = im.read(register)
+        // The later of two columns for one day is kept (a correction).
+        assertEquals(listOf("2026-11-01", "2026-11-03", "2026-11-05"), sheet.days.map { it.date })
+        assertEquals(listOf("Aiminath ali", "hassan  ibrahim", "Someone Else"), sheet.names)
+        // The same name at once, a close spelling too; a name like nobody's is left to be chosen.
+        val guessed = im.guess(sheet.names, students)
+        assertEquals("a", guessed["Aiminath ali"]); assertEquals("b", guessed["hassan  ibrahim"]); assertEquals(null, guessed["Someone Else"])
+        assertEquals("Mariyam Saeed", im.closest("Mariyam Saeedh", students).first().name)
+        // Usual marks known; others (in any language) chosen; an empty cell starts as absent.
+        assertEquals(im.PRESENT, im.known("P")); assertEquals(null, im.known("Haaziru")); assertEquals(im.ABSENT, im.known(im.EMPTY))
+        val who = mapOf("aiminath ali" to "a", "hassan ibrahim" to "b", "someone else" to "")
+        val meaning = mapOf("haaziru" to im.PRESENT, "naadhey" to im.ABSENT, "salaam" to im.EXCUSED, "p" to im.PRESENT, im.EMPTY to im.AWAY)
         var n = 0
-        val register = listOf(listOf("Name", "01/11/2026", "2026-11-03"), listOf("aminath  ali", "P", "A"), listOf("Hassan Ibrahim", "✓", "?"),
-            listOf("Someone Else", "P", "P"))
-        val r = mv.mns.ngo.data.ClassAttendanceImport.check(register, students, setOf("2026-11-03")) { "s${n++}" }
-        assertEquals(listOf("2026-11-01"), r.ready.map { it.session.date })
-        assertEquals(setOf("a", "b"), r.ready.single().session.present)
-        assertEquals(listOf("2026-11-03"), r.existingDays)
-        assertEquals(listOf(R.string.class_import_bad_mark, R.string.class_import_not_in_class), r.problems.map { it.message })
-        val list = listOf(listOf("Date", "Topic", "Present", "Notes"), listOf("2026-11-05", "Surah Al-Mulk", "Aminath Ali; Hassan Ibrahim", "Revision"),
-            listOf("not a day", "", "", ""))
-        val l = mv.mns.ngo.data.ClassAttendanceImport.check(list, students, emptySet()) { "s${n++}" }
+        val check = im.build(sheet, students, who, meaning, setOf("2026-11-01")) { "s${n++}" }
+        assertEquals(listOf("2026-11-01"), check.existingDays)
+        assertEquals(listOf("Mariyam Saeed"), check.notInSheet)
+        val (d3, d5) = check.ready.map { it.session }
+        assertEquals(emptySet<String>(), d3.present); assertEquals(setOf("a"), d3.excused); assertEquals(setOf("c"), d3.away)
+        assertEquals(setOf("a"), d5.present); assertEquals(setOf("b", "c"), d5.away)
+        // Two names for one student are caught.
+        assertEquals(listOf("Aminath Ali" to listOf("Aiminath ali", "hassan  ibrahim")),
+            im.chosenTwice(mapOf("aiminath ali" to "a", "hassan ibrahim" to "a"), sheet.names, students))
+        // A list: those named present, the others absent.
+        val list = im.read(listOf(listOf("Date", "Topic", "Present", "Notes"), listOf("2026-11-07", "Surah Al-Mulk", "Aminath Ali; Hassan Ibrahim", "Revision"),
+            listOf("not a day", "", "", "")))
+        assertEquals(listOf(R.string.class_import_bad_date), list.problems.map { it.message })
+        val l = im.build(list, students, im.guess(list.names, students).mapValues { it.value.orEmpty() }.mapKeys { im.simple(it.key) }, emptyMap(), emptySet()) { "x" }
         assertEquals("Surah Al-Mulk. Revision", l.ready.single().session.topic)
         assertEquals(setOf("a", "b"), l.ready.single().session.present)
-        assertEquals(listOf(R.string.class_import_bad_date), l.problems.map { it.message })
-        assertEquals(true, mv.mns.ngo.data.ClassAttendanceImport.check(listOf(listOf("Something")), students, emptySet()) { "x" }.notReadable)
+        assertEquals(true, im.read(listOf(listOf("Something"))).notReadable)
+    }
+
+    @Test
+    fun excusedDays_countAsTheClassDecides_andDaysAwayAreNeverCounted() {
+        val sessions = listOf(ClassSession("1", "2026-11-01", present = setOf("a")), ClassSession("2", "2026-11-02", excused = setOf("a")),
+            ClassSession("3", "2026-11-03", away = setOf("a")), ClassSession("4", "2026-11-04"))
+        fun plan(way: String) = mv.mns.ngo.data.AssessmentPlan(excused = way)
+        assertEquals(2 to 3, ClassResults.attendance(plan(mv.mns.ngo.data.AssessmentPlan.EXCUSED_ATTENDED), "a", sessions))
+        assertEquals(1 to 2, ClassResults.attendance(plan(mv.mns.ngo.data.AssessmentPlan.EXCUSED_LEFT_OUT), "a", sessions))
+        assertEquals(1 to 3, ClassResults.attendance(plan(mv.mns.ngo.data.AssessmentPlan.EXCUSED_ABSENT), "a", sessions))
+        // Kept and read back, and in the student's own view.
+        val s = sessions[1]
+        assertEquals(s, ClassesSource.readSession("2", ClassesSource.writeSession(s)))
     }
 
     @Test

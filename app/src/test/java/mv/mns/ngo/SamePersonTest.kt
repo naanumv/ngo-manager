@@ -44,4 +44,19 @@ class SamePersonTest {
             listOf(record("g1", "Ahmed Rashid Nasheed"), record("g2", "Rashid Ahmed")))
         assertEquals(listOf("g1"), found.map { it.id })
     }
+
+    @Test
+    fun aMembersQuestionAlsoAskedOfAGroupIsTheSameQuestionThere() {
+        // Owner, 2026-12-03: an ID card number asked of members (required) and of those paid (not required).
+        val shared = idCard.copy(required = true, askedOf = listOf("payees"), requiredOf = emptyList())
+        val form = mv.mns.ngo.data.PeopleAnswers.withShared(MemberForm(emptyList()), MemberForm(listOf(shared)))
+        val there = form.field("idcard")!!
+        assertEquals(listOf("payees"), there.askedOf)
+        assertEquals(false, there.requiredIn(listOf("payees")))
+        assertEquals(true, form.field("idcard")!!.copy(requiredOf = listOf("payees")).requiredIn(listOf("payees")))
+        // Then the same answer in that group finds the member being added, by the question itself.
+        val found = SamePerson.matches("Someone", mapOf("idcard" to "A1"), MemberForm(listOf(shared)), form,
+            listOf(record("p1", "Other Name", mapOf("idcard" to "A1"))))
+        assertEquals(listOf("p1"), found.map { it.id })
+    }
 }

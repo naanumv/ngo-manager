@@ -321,7 +321,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             // Kept flat for the database rules and for finding one's own classes.
             "teacherEmails" to c.teacherEmails,
             "plan" to writePlan(c.plan),
-            "finished" to c.finished, "studentsSeeAttendance" to c.studentsSeeAttendance, "viewersSeeAll" to c.viewersSeeAll,
+            "finished" to c.finished, "studentsSeeAttendance" to c.studentsSeeAttendance, "attendanceImport" to c.attendanceImport, "viewersSeeAll" to c.viewersSeeAll,
             "reportsNeedApproval" to c.reportsNeedApproval, "reportsReleased" to c.reportsReleased, "reportsReleasedOn" to c.reportsReleasedOn,
             "reportsApprovedBy" to c.reportsApprovedBy,
             "runBy" to c.runBy, "committeeKeeps" to (c.runBy != null && c.committeeKeeps),
@@ -337,7 +337,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "approvalParts" to plan.parts.filter { it.kind == AssessmentPart.MARKS && it.release == AssessmentPart.RELEASE_APPROVAL }.map { it.id },
             "participationOutOf" to plan.participationOutOf,
             "sitRules" to plan.sitRules.map { r -> mapOf("part" to r.part, "conditions" to r.conditions.map { mapOf("source" to it.source, "min" to it.min) }) },
-            "grades" to plan.grades.map { mapOf("grade" to it.grade.trim(), "from" to it.from) })
+            "grades" to plan.grades.map { mapOf("grade" to it.grade.trim(), "from" to it.from) },
+            "excused" to plan.excused)
 
         /** The students, kept apart from the class (see roster). */
         fun writeRoster(c: SchoolClass): Map<String, Any?> = mapOf("students" to c.students.map(::person), "studentEmails" to c.studentEmails)
@@ -369,10 +370,12 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                             // A rule kept before conditions could be any component: attendance only.
                             .ifEmpty { listOfNotNull((r["minAttendance"] as? Number)?.let { SitCondition(SitCondition.ATTENDANCE, it.toInt()) }) })
                     } }.filter { it.conditions.isNotEmpty() },
-                    grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } }
+                    grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } },
+                    excused = (plan?.get("excused") as? String)?.takeIf { it in AssessmentPlan.EXCUSED_WAYS } ?: AssessmentPlan.EXCUSED_LEFT_OUT
                         .ifEmpty { AssessmentPlan.DEFAULT_GRADES }),
                 finished = d["finished"] == true,
                 studentsSeeAttendance = d["studentsSeeAttendance"] != false,
+                attendanceImport = d["attendanceImport"] == true,
                 viewersSeeAll = d["viewersSeeAll"] != false,
                 reportsNeedApproval = d["reportsNeedApproval"] == true,
                 reportsReleased = d["reportsReleased"] == true,
@@ -391,13 +394,16 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
         fun writeSession(s: ClassSession): Map<String, Any?> = mapOf("date" to s.date, "topic" to s.topic.trim(),
             "present" to s.present.toList().sorted(), "participation" to s.participation,
-            "notes" to s.notes.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }, "teachersPresent" to s.teachersPresent.toList().sorted())
+            "notes" to s.notes.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }, "teachersPresent" to s.teachersPresent.toList().sorted(),
+            "excused" to (s.excused - s.present).toList().sorted(), "away" to (s.away - s.present).toList().sorted())
 
         fun readSession(id: String, d: Map<String, Any?>) = ClassSession(id, d["date"] as? String ?: "", d["topic"] as? String ?: "",
             (d["present"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             (d["participation"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is Number) k to v.toInt() else null }.toMap(),
             (d["notes"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
-            (d["teachersPresent"] as? List<*>).orEmpty().filterIsInstance<String>().toSet())
+            (d["teachersPresent"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+            (d["excused"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+            (d["away"] as? List<*>).orEmpty().filterIsInstance<String>().toSet())
 
         fun writeTest(t: ClassTest): Map<String, Any?> = mapOf("name" to t.name.trim(), "part" to t.part, "date" to t.date, "outOf" to t.outOf,
             "marks" to t.marks, "allowed" to t.allowed, "released" to t.released, "releasedOn" to t.releasedOn, "how" to t.how,
@@ -427,7 +433,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
         /** What a session puts in student [key]'s own view: their attendance (when shown) and their participation mark. */
         fun mineOfSession(c: SchoolClass, s: ClassSession, key: String): Map<String, Any> = buildMap {
-            if (c.studentsSeeAttendance) put("attendance", mapOf(s.id to mapOf("date" to s.date, "present" to (key in s.present))))
+            // A day they were not in the class is not theirs to see; an excused one is said as such.
+            if (c.studentsSeeAttendance) put("attendance", mapOf(s.id to (if (key in s.away && key !in s.present) FieldValue.delete()
+                else mapOf("date" to s.date, "present" to (key in s.present), "excused" to (key in s.excused && key !in s.present)))))
             put("participation", mapOf(s.id to (s.participation[key]?.takeIf { key in s.present } ?: FieldValue.delete())))
             // Their lesson of the day, so they too know where they stopped.
             put("notes", mapOf(s.id to (s.notes[key]?.trim()?.ifEmpty { null }?.let { mapOf("date" to s.date, "note" to it) } ?: FieldValue.delete())))
@@ -450,7 +458,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 val m = v as? Map<*, *> ?: return@mapNotNull null
                 val present = m["present"] == true
                 ClassSession(id as String, m["date"] as? String ?: "", present = if (present) setOf(key) else emptySet(),
-                    participation = (participation[id] as? Number)?.let { mapOf(key to it.toInt()) }.orEmpty())
+                    participation = (participation[id] as? Number)?.let { mapOf(key to it.toInt()) }.orEmpty(),
+                    excused = if (!present && m["excused"] == true) setOf(key) else emptySet())
             }.sortedBy { it.date }
             // Their lessons, newest first, kept apart from attendance (which a class may not show).
             val lessons = notes.values.mapNotNull { v -> (v as? Map<*, *>)?.let { m ->

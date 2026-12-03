@@ -369,7 +369,12 @@ fun FieldEditScreen(
     askGroups: List<Pair<String, String>>? = null,
     startGroups: List<String> = emptyList(),
     /** People's questions: whether the answer can be marked sensitive (kept apart, seen only with the group's permission). */
-    offerSensitive: Boolean = false
+    offerSensitive: Boolean = false,
+    /**
+     * Members' own questions: the other groups it can also be asked of (owner, 2026-12-03: "I bring that question
+     * there"), each ticked and each required or not on its own; null where not offered. It stays one of members' own.
+     */
+    alsoGroups: List<Pair<String, String>>? = null
 ) {
     var label by rememberSaveable { mutableStateOf(existing?.label.orEmpty()) }
     var askedOf by rememberSaveable { mutableStateOf(existing?.askedOf ?: startGroups) }
@@ -380,7 +385,7 @@ fun FieldEditScreen(
     var choices by rememberSaveable { mutableStateOf(existing?.let { ChoiceText.of(it) }.orEmpty()) }
     var required by rememberSaveable { mutableStateOf(existing?.required ?: false) }
     // People's questions: required per group it is asked of; one saved before this was required for all of them.
-    var requiredOf by rememberSaveable { mutableStateOf(existing?.let { f -> f.requiredOf.ifEmpty { if (f.required) f.askedOf else emptyList() } }.orEmpty()) }
+    var requiredOf by rememberSaveable { mutableStateOf(existing?.let { f -> f.requiredOf.ifEmpty { if (f.required && alsoGroups == null) f.askedOf else emptyList() } }.orEmpty()) }
     var inList by rememberSaveable { mutableStateOf(existing?.inList ?: false) }
     var retired by rememberSaveable { mutableStateOf(existing?.retired ?: false) }
     var unique by rememberSaveable { mutableStateOf(existing?.unique ?: false) }
@@ -449,7 +454,7 @@ fun FieldEditScreen(
                     label = label.trim(),
                     type = fieldType,
                     required = if (askGroups != null) requiredOf.any { it in askedOf } else required,
-                    requiredOf = if (askGroups != null) requiredOf.filter { it in askedOf } else emptyList(),
+                    requiredOf = if (askGroups != null || alsoGroups != null) requiredOf.filter { it in askedOf } else emptyList(),
                     // A retired field's answers go back to the private part, out of the list.
                     inList = inList && !retired,
                     choices = choiceList,
@@ -463,7 +468,11 @@ fun FieldEditScreen(
                     showAs = if (isChoice) showAs else FormField.SHOW_AUTO,
                     words = wordsIn.mapValues { it.value.value.trim() }.filterValues { it.isNotEmpty() },
                     choiceWords = ChoiceWords.byChoice(choiceWordsByLanguage),
-                    askedOf = if (askGroups != null) askedOf.filter { id -> askGroups.any { it.first == id } } else existing?.askedOf.orEmpty(),
+                    askedOf = when {
+                        askGroups != null -> askedOf.filter { id -> askGroups.any { it.first == id } }
+                        alsoGroups != null -> askedOf.filter { id -> alsoGroups.any { it.first == id } }
+                        else -> existing?.askedOf.orEmpty()
+                    },
                     sensitive = if (offerSensitive) sensitive else existing?.sensitive ?: false
                 )
             )
@@ -675,6 +684,26 @@ fun FieldEditScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 CheckRow(stringResource(R.string.field_retire_title), stringResource(R.string.field_retire_description),
                     retired, !busy) { retired = it }
+            }
+        }
+        // A members' question asked of other groups too: the same question there, required or not in each.
+        if (alsoGroups != null && alsoGroups.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.field_also_asked_of))
+            Text(stringResource(R.string.field_also_asked_of_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+            Section {
+                alsoGroups.forEachIndexed { index, (id, name) ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(name, null, id in askedOf, !busy) { on ->
+                        askedOf = if (on) askedOf + id else askedOf - id
+                        if (!on) requiredOf = requiredOf - id
+                    }
+                    if (id in askedOf) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        CheckRow(stringResource(R.string.field_required_for, name), stringResource(R.string.field_required_person), id in requiredOf, !busy) { on ->
+                            requiredOf = if (on) requiredOf + id else requiredOf - id
+                        }
+                    }
+                }
             }
         }
         Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

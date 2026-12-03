@@ -55,9 +55,7 @@ internal fun QuestionsScreen(
     onField: (FormField?, Boolean) -> Unit,
     onMove: (FormField, Int) -> Unit,
     onMoveMember: (FormField, Int) -> Unit,
-    onBack: () -> Unit,
-    /** Asks one of members' own questions of other groups too (its answers copied once); null: not offered. */
-    onAskOthers: ((FormField) -> Unit)? = null
+    onBack: () -> Unit
 ) {
     val names = groups.toMap()
     val groupName = names[group]
@@ -73,11 +71,15 @@ internal fun QuestionsScreen(
         // Members' own questions, while members are shown.
         if (memberForm != null && (group == Everyone.ALL || group == Everyone.MEMBERS) && memberForm.inUse.isNotEmpty()) {
             SectionTitle(stringResource(R.string.people_questions_members_own))
-            FieldRows(memberForm, busy, focusField, { onField(it, true) }, onMoveMember)
-            // A question with unique answers (ID card numbers) stays members' own: the database checks it there.
-            val movable = memberForm.inUse.filter { !it.unique }
-            if (onAskOthers != null && movable.isNotEmpty()) DropDownChoice(stringResource(R.string.people_ask_others_too),
-                movable.map { it.id to it.label }, null, !busy) { id -> movable.firstOrNull { it.id == id }?.let(onAskOthers) }
+            FieldRows(memberForm, busy, focusField, { onField(it, true) }, onMoveMember,
+                extra = { f -> stringResource(R.string.field_asked_of_said, (listOf(names[Everyone.MEMBERS]) + f.askedOf.map { names[it] }).filterNotNull().joinToString(", ")) })
+        }
+        // Members' own questions also asked of the group shown: the same question, opened where it is set up.
+        val sharedHere = memberForm?.inUse.orEmpty().filter { group != Everyone.ALL && group != Everyone.MEMBERS && group in it.askedOf }
+        if (memberForm != null && sharedHere.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.people_questions_members_here, groupName.orEmpty()))
+            FieldRows(memberForm, busy, focusField, { onField(it, true) }, onMoveMember, only = { it in sharedHere },
+                extra = { f -> stringResource(if (group in f.requiredOf) R.string.field_required_here else R.string.field_not_required_here) })
         }
         val shown = form.inUse.filter { group == Everyone.ALL || group in it.askedOf }
         SectionTitle(if (groupName != null) stringResource(R.string.people_questions_of, groupName) else stringResource(R.string.people_questions_groups))

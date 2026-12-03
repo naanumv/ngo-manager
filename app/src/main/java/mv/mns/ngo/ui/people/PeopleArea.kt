@@ -42,7 +42,6 @@ import mv.mns.ngo.data.FormField
 import mv.mns.ngo.data.LikelySame
 import mv.mns.ngo.data.MemberFilter
 import mv.mns.ngo.data.MemberForm
-import mv.mns.ngo.data.MemberQuestionMove
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.PeopleAnswers
 import mv.mns.ngo.data.PeopleGroups
@@ -221,11 +220,14 @@ fun PeopleArea(
     }
 
     // The questions about people (each asked of the groups chosen), and members' own questions for those who set them up.
-    var form by remember { mutableStateOf(MemberForm(emptyList())) }
-    LaunchedEffect(reload) { questions.watchForm(orgId).collect { a -> a.getOrNull()?.let { form = it } } }
+    var peopleForm by remember { mutableStateOf(MemberForm(emptyList())) }
+    LaunchedEffect(reload) { questions.watchForm(orgId).collect { a -> a.getOrNull()?.let { peopleForm = it } } }
     var memberForm by remember { mutableStateOf<MemberForm?>(null) }
-    // Members' own questions: for those who set them up, and for groups by answers over members (their conditions).
-    LaunchedEffect(reload) { if (canSetUp || canListMembers) people.watchForm(orgId).collect { a -> a.getOrNull()?.let { memberForm = it } } }
+    // Members' own questions: for setting them up, for groups by answers over members, and for those also asked of
+    // other groups (everyone in the organisation may read them).
+    LaunchedEffect(reload) { people.watchForm(orgId).collect { a -> a.getOrNull()?.let { memberForm = it } } }
+    // The questions asked of the groups: People's, and members' own also asked of a group. People's alone are set up as such.
+    val form = remember(peopleForm, memberForm) { PeopleAnswers.withShared(peopleForm, memberForm) }
 
     // The groups offered (members, then each role in use), and what this person may do with each.
     val membersName = stringResource(R.string.members_heading)
@@ -898,35 +900,16 @@ fun PeopleArea(
             val back = { go(Place.Setup, "questions") }
             BackHandler(enabled = !busy, onBack = back)
             // Questions each role had of its own before (build 183) are taken in once, asked of that role, so none is lost.
-            LaunchedEffect(form.fields.map { it.id }) {
-                val earlier = source.earlierRoleQuestions(orgId, roles).filter { f -> form.field(f.id) == null }
-                if (earlier.isNotEmpty()) questions.saveForm(orgId, form, MemberForm(form.fields + earlier), actor)
+            LaunchedEffect(peopleForm.fields.map { it.id }) {
+                val earlier = source.earlierRoleQuestions(orgId, roles).filter { f -> peopleForm.field(f.id) == null }
+                if (earlier.isNotEmpty()) questions.saveForm(orgId, peopleForm, MemberForm(peopleForm.fields + earlier), actor)
             }
             var focusField by remember { mutableStateOf(returnTo) }
-            var asking by remember { mutableStateOf<FormField?>(null) }
-            asking?.let { field ->
-                ConfirmDialog(
-                    title = stringResource(R.string.people_ask_others_title, field.label),
-                    body = stringResource(R.string.people_ask_others_body, field.label),
-                    yes = stringResource(R.string.people_ask_others_yes), no = stringResource(R.string.cancel),
-                    onYes = {
-                        asking = null
-                        val mf = memberForm ?: return@ConfirmDialog
-                        run(R.string.people_ask_others_done, {
-                            MemberQuestionMove().move(orgId, field, members.orEmpty(), form,
-                                savePeopleForm = { after -> questions.saveForm(orgId, form, after, actor) },
-                                saveMemberForm = { people.saveForm(orgId, mf, mf.withField(field.copy(retired = true)), actor) }, actor)
-                        }) { place = Place.Question(shown.group, field.id, members = false) }
-                    },
-                    onDismiss = { asking = null })
-            }
-            QuestionsScreen(form, memberForm, allGroups, shown.group, busy, notice, focusField,
-                onAskOthers = if (membership.can(Permission.EditPeople.id) && membership.can(Permission.ViewPeople.id) && members != null)
-                    ({ asking = it }) else null,
+            QuestionsScreen(peopleForm, memberForm, allGroups, shown.group, busy, notice, focusField,
                 onGroup = { go(Place.Questions(it)) },
                 onField = { field, isMember -> go(Place.Question(shown.group, field?.id, isMember)) },
                 onMove = { field, by -> focusField = field.id
-                    run(R.string.setup_moved, { questions.saveForm(orgId, form, QuestionOrder.moved(form, field.id, by, shown.group), actor) }) {} },
+                    run(R.string.setup_moved, { questions.saveForm(orgId, peopleForm, QuestionOrder.moved(peopleForm, field.id, by, shown.group), actor) }) {} },
                 onMoveMember = { field, by -> focusField = field.id
                     memberForm?.let { mf -> run(R.string.setup_moved, { people.saveForm(orgId, mf, mf.move(field.id, by), actor) }) {} } },
                 onBack = back)
@@ -941,6 +924,8 @@ fun PeopleArea(
                 FieldEditScreen(
                     form = mf, existing = shown.field?.let { mf.field(it) }, canMoveAnswers = membership.can(Permission.EditPeople.id),
                     busy = busy, notice = notice,
+                    // Also asked of other groups, staying members' own (not the built-in ones, filled by their areas).
+                    alsoGroups = allGroups.filter { it.first != Everyone.MEMBERS },
                     onSave = { field ->
                         run(R.string.access_saved, { people.saveForm(orgId, mf, mf.withField(field), actor) }) {
                             returnTo = field.id.takeIf { !field.retired }; place = Place.Questions(shown.group)
@@ -949,14 +934,14 @@ fun PeopleArea(
                     onCancel = back)
             } else {
                 FieldEditScreen(
-                    form = form, existing = shown.field?.let { form.field(it) }, canMoveAnswers = false, busy = busy, notice = notice,
+                    form = peopleForm, existing = shown.field?.let { peopleForm.field(it) }, canMoveAnswers = false, busy = busy, notice = notice,
                     onSave = { field ->
                         // A new question asked of members only, and not sensitive, is one of members' own: everything
                         // Members does with its questions (the list, filters, unique answers) works with it.
                         val membersOwn = shown.field == null && mf != null && field.askedOf == listOf(Everyone.MEMBERS) && !field.sensitive
                         run(R.string.access_saved, {
                             if (membersOwn) people.saveForm(orgId, mf!!, mf.withField(field.copy(askedOf = emptyList(), requiredOf = emptyList())), actor)
-                            else questions.saveForm(orgId, form, form.withField(field), actor)
+                            else questions.saveForm(orgId, peopleForm, peopleForm.withField(field), actor)
                         }) {
                             returnTo = field.id.takeIf { !field.retired }; place = Place.Questions(shown.group)
                         }

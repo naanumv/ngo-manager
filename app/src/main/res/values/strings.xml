@@ -3943,13 +3943,33 @@
     <string name="class_session_add">Add a session</string>
     <string name="class_import_open">Bring in attendance from a file</string>
     <string name="class_import_heading">Bring in attendance: %1$s</string>
-    <string name="class_import_intro">Use an Excel or CSV file, or paste rows from a spreadsheet, in either shape. A register: a Name column, then one column per day with the date at the top, each cell P or A (Present, Yes, 1 or a tick; Absent, No, 0 or empty). Or a list: Date, Topic, Present (the names of those present, separated by commas) and Notes. Names must be written as in the class.</string>
+    <string name="class_import_intro">Use an Excel or CSV file, or paste rows from a spreadsheet, in either shape. A register: a Name column, then one column per day with the date at the top, each cell a mark (P, A, or your own words, such as those of a form). Or a list: Date, Topic, Present (the names of those present, separated by commas) and Notes. Names do not need to be written exactly as in the class: you match them here.</string>
     <string name="class_import_not_readable">No dates found. Put the dates across the top row (a register), or a Date column (a list).</string>
     <string name="class_import_existing">Already kept, left as they are: %1$s.</string>
+    <string name="class_session_excused_of">%1$s: excused (absent with a reason)</string>
+    <string name="class_session_excused_word">Excused</string>
+    <string name="class_session_away_of">%1$s: not counted this day</string>
+    <string name="class_plan_excused">An excused absence</string>
+    <string name="class_plan_excused_attended">Counts as attended</string>
+    <string name="class_plan_excused_left_out">Is left out: neither attended nor absent</string>
+    <string name="class_plan_excused_absent">Counts as absent</string>
+    <string name="class_attendance_import">Attendance can be brought in from a file</string>
+    <string name="class_attendance_import_help">Its teachers and those who look after it can bring in attendance kept elsewhere, such as a sheet or a form\'s answers.</string>
+    <string name="class_attendance_import_on">Attendance can be brought in from a file</string>
+    <string name="class_import_leave_out">Leave out: not in this class</string>
+    <string name="class_import_who">Who is who</string>
+    <string name="class_import_who_intro">Each name in the file and the student it is. The same name, or a very close spelling, is chosen already: check it. Choose the others; the closest names come first.</string>
+    <string name="class_import_name_is">%1$s is</string>
+    <string name="class_import_marks">What the marks mean</string>
+    <string name="class_import_marks_intro">Each mark in the file and what it means. Usual marks like P and A are chosen already; choose the others, in any language.</string>
+    <string name="class_import_means_present">Present</string>
+    <string name="class_import_means_absent">Absent</string>
+    <string name="class_import_means_excused">Excused: absent with a reason</string>
+    <string name="class_import_means_away">Not counted that day</string>
+    <string name="class_import_twice">%1$s is chosen for more than one name: %2$s. Choose one of them.</string>
+    <string name="class_import_not_in_sheet">Not in the file, so not counted on its days: %1$s.</string>
     <string name="class_import_done">Brought in %1$s days of attendance.</string>
-    <string name="class_import_not_in_class">%1$s is not in this class.</string>
     <string name="class_import_bad_date">%1$s is not a date.</string>
-    <string name="class_import_bad_mark">%1$s on %2$s is not a mark it knows (use P or A).</string>
     <string name="class_session_heading">Session</string>
     <string name="class_session_date">Day</string>
     <string name="class_session_topic">Topic (optional)</string>
@@ -4444,6 +4464,12 @@
     <string name="perm_role_sensitive_description">Answers to questions marked sensitive, for %1$s. Includes seeing them.</string>
     <string name="field_asked_of">Asked of</string>
     <string name="field_asked_of_missing">Choose at least one group to ask it of.</string>
+    <string name="field_also_asked_of">Also ask it of</string>
+    <string name="field_also_asked_of_help">The same question in other groups too, such as an ID card number for those paid or volunteers. It stays a members\' question; in each group ticked it is required or not as you choose, and can be answered later.</string>
+    <string name="field_asked_of_said">Asked of: %1$s.</string>
+    <string name="people_questions_members_here">Members\' questions also asked of %1$s</string>
+    <string name="field_required_here">Required here.</string>
+    <string name="field_not_required_here">Not required here.</string>
     <string name="field_sensitive_title">Sensitive</string>
     <string name="field_sensitive_description">Kept apart. Only those given \"See sensitive details\" for the person\'s group see the answer, and the person\'s agreement is recorded.</string>
     <string name="history_person_details">%1$s changed the details of %2$s.</string>
@@ -4514,12 +4540,6 @@
     <string name="member_people_answers_note">More of their details are filled in on their page in People.</string>
     <string name="activity_keep_guest">Keep %1$s in People as</string>
     <string name="activity_guest_kept">Kept in People and linked as this guest. Save the activity to keep the change.</string>
-    <string name="people_ask_others_too">Ask one of these of other groups too</string>
-    <string name="people_ask_others_title">Ask \"%1$s\" of other groups too?</string>
-    <string name="people_ask_others_body">Each member\'s answer to \"%1$s\" is copied once into their details, so it is kept once per person. The question then stops being one of members\' own (it leaves the members list and its filters) and you choose the other groups to ask it of.</string>
-    <string name="people_ask_others_yes">Copy and continue</string>
-    <string name="people_ask_others_done">Answers copied. Now tick the other groups to ask it of.</string>
-    <string name="people_move_failed">%1$s answers could not be copied, so nothing was changed. Check the connection and try again.</string>
     <string name="finance_report_passed">Amount passed: %1$s</string>
     <string name="finance_report_not_on_line">Not on a line: spent %1$s</string>
     <string name="finance_report_not_on_line_name">Not on a line</string>
@@ -4778,5 +4798,25 @@
     <plurals name="recitation_import_found">
         <item quantity="one">%d student\'s range found.</item>
         <item quantity="other">%d students\' ranges found.</item>
+    </plurals>
+    <plurals name="class_import_read">
+        <item quantity="one">%1$d day in the file, %2$s to %3$s, with %4$d names.</item>
+        <item quantity="other">%1$d days in the file, %2$s to %3$s, with %4$d names.</item>
+    </plurals>
+    <plurals name="class_import_mark_empty">
+        <item quantity="one">Empty cells, used once</item>
+        <item quantity="other">Empty cells, used %1$d times</item>
+    </plurals>
+    <plurals name="class_import_mark_word">
+        <item quantity="one">“%1$s”, used once</item>
+        <item quantity="other">“%1$s”, used %2$d times</item>
+    </plurals>
+    <plurals name="class_import_names_left">
+        <item quantity="one">Choose who 1 more name is.</item>
+        <item quantity="other">Choose who %1$d more names are.</item>
+    </plurals>
+    <plurals name="class_import_marks_left">
+        <item quantity="one">Choose what 1 more mark means.</item>
+        <item quantity="other">Choose what %1$d more marks mean.</item>
     </plurals>
 </resources>

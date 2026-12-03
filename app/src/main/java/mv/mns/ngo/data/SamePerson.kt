@@ -48,7 +48,8 @@ object SamePerson {
                      name: String, answers: Map<String, Any?>): List<GroupMatch> = runCatching {
         val rolesSource = RolesSource()
         val questions = PeopleQuestionsSource()
-        val peopleForm = questions.watchForm(orgId).first().getOrNull() ?: MemberForm(emptyList())
+        // Members' own questions also asked of groups are the same question there (same id).
+        val peopleForm = PeopleAnswers.withShared(questions.watchForm(orgId).first().getOrNull() ?: MemberForm(emptyList()), memberForm)
         val records = LinkedHashMap<String, Record>()
         for (group in roles.filter { it.on && membership.seesRole(it) }) {
             val inIt = rolesSource.watchPeople(orgId, group.id).first().getOrNull().orEmpty().filter { !it.member }

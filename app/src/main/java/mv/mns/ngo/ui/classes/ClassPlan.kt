@@ -48,9 +48,10 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
     var outOf by rememberSaveable(c.id) { mutableStateOf(c.plan.participationOutOf.toString()) }
     var rules by remember(c.id) { mutableStateOf(c.plan.sitRules) }
     var grades by remember(c.id) { mutableStateOf(c.plan.grades.sortedByDescending { it.from }) }
+    var excused by rememberSaveable(c.id) { mutableStateOf(c.plan.excused) }
     var checked by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = !busy, onBack = onBack)
-    val plan = AssessmentPlan(parts, outOf.toIntOrNull() ?: 0, rules.filter { r -> parts.any { it.id == r.part } }, grades)
+    val plan = AssessmentPlan(parts, outOf.toIntOrNull() ?: 0, rules.filter { r -> parts.any { it.id == r.part } }, grades, excused)
     val problem = PlanInput.problem(plan)
     val edit = editable && !busy
     Page(top = { ClassHeading(stringResource(R.string.class_plan_heading, c.name)) }) {
@@ -118,6 +119,18 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
             Column(Modifier.padding(16.dp)) {
                 TextInput(outOf, { outOf = it.filter { ch -> ch.isDigit() }.take(3) }, stringResource(R.string.class_plan_out_of), kind = InputKind.Number,
                     enabled = edit, help = stringResource(R.string.class_plan_out_of_help))
+            }
+        }
+        // An absence with a reason given (owner, 2026-12-03: their old sheets counted it as attended); each class decides.
+        Section {
+            Column(Modifier.padding(16.dp)) {
+                DropDownChoice(stringResource(R.string.class_plan_excused), mv.mns.ngo.data.AssessmentPlan.EXCUSED_WAYS.map { w ->
+                    w to stringResource(when (w) {
+                        mv.mns.ngo.data.AssessmentPlan.EXCUSED_ATTENDED -> R.string.class_plan_excused_attended
+                        mv.mns.ngo.data.AssessmentPlan.EXCUSED_ABSENT -> R.string.class_plan_excused_absent
+                        else -> R.string.class_plan_excused_left_out
+                    })
+                }, excused, edit) { excused = it }
             }
         }
         // The grades, highest first: each with the lowest total that earns it.

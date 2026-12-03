@@ -188,8 +188,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
             // Attendance, when the class shows it, with what it means for each rule, said early.
             if (c.studentsSeeAttendance) {
                 add(ClassicRow.Heading("h-attendance", stringResource(R.string.class_my_attendance)))
-                val held = mine.sessions.size
-                val attended = mine.sessions.count { key in it.present }
+                val (attended, held) = ClassResults.attendance(c.plan, key, mine.sessions)
                 add(ClassicRow.Line("attendance", if (held == 0) stringResource(R.string.class_no_sessions_yet)
                     else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held)))
             }
