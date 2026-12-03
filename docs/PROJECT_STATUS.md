@@ -25,6 +25,10 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    set-up "member number" question, MemberForm.numberField, as the annual report already does); anyone else with
    their groups. Where two still read alike (no number set up), the first of the members list's own questions that
    tells them apart is added. Works for any organisation, whatever it set up.
+ - Attendance brought in again (owner, 2026-12-03: a student added to the class after the file was brought in):
+   days already kept are still never doubled, but a student who was added to the class after a day (joinedOn later
+   than it) gets that day's mark from the file, and their joined date moves back to their first day in the file;
+   everyone else's marks on kept days stay as they are. The import page says how many marks it adds this way.
  - A shared members' question's duplicate check in groups also compares with members' answers (today it compares
    only with answers kept in groups: PeopleArea knownAnswers reads groups only).
  - Look and feel pass (carried over from build 217).
