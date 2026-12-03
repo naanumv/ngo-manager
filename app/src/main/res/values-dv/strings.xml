@@ -3902,6 +3902,13 @@
     <string name="class_no_details">އަދި ތަފްސީލެއް ނެތް.</string>
     <string name="class_results_open">ނަތީޖާއާއި ރިޕޯޓު ކާޑު</string>
     <string name="class_plan_open">ވަޒަން ކުރާ ގޮތް</string>
+    <string name="notice_respond_joins_class">ޖަވާބުދޭ މީހުން ކުލާހަކަށް ވަނުމަށް އެދެނީ</string>
+    <string name="notice_respond_joins_none">ކުލާހެއް ނޫން</string>
+    <string name="notice_respond_joins_help">ދެން ކޮންމެ ޖަވާބަކީ ކުލާހަށް ވަނުމަށް އެދުމެއް. އެ މީހަކު ކުލާހަށް އިތުރުކުރުމަށް ޖަވާބު ހުޅުއްވާ: މެންބަރެއް ނަމަ އެކައުންޓުން، ނޫނީ People ގައި ދަރިވަރުންގެ ތެރޭގައި.</string>
+    <string name="notice_response_add_to_class">%1$s ކުލާހަށް އިތުރުކުރައްވާ</string>
+    <string name="notice_response_added_to_class">%1$s އަކީ މިހާރު %2$s ގެ ދަރިވަރެއް.</string>
+    <string name="class_join_no_class">އެ ކުލާސް ނުފެނުނު، ނުވަތަ ތިބާ އެ ކުލާސް ބަލަހައްޓަވާކަށް ނުވޭ.</string>
+    <string name="class_join_already">މި ކުލާހުގެ ދަރިވަރެއް ކުރިން ވެސް.</string>
     <string name="class_term_now">މިހާރު</string>
     <string name="class_term_shown">ދައްކާ ޓަރމް</string>
     <string name="class_term_all">ހުރިހާ ޓަރމެއް އެކުގައި</string>

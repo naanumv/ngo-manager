@@ -251,6 +251,34 @@ class ClassesTest {
     }
 
     @Test
+    fun terms_countOnlyTheTermShown_keepTheirOwnPlan_andStudentsOnlyWhileInTheClass() {
+        // Owner, 2026-12-03: a class going on since 2017; this year's attendance counted on its own, history kept.
+        val t1 = mv.mns.ngo.data.ClassTerm("t1", "2026", "2026-01-01", "2026-12-31")
+        val planNow = AssessmentPlan(excused = AssessmentPlan.EXCUSED_ATTENDED)
+        val c = SchoolClass("c", "Hifz", plan = planNow, terms = listOf(t1),
+            students = listOf(ClassPerson("a", "Aminath"), ClassPerson("b", "Hassan", leftOn = "2026-06-30"), ClassPerson("n", "New", joinedOn = "2027-01-10")))
+        val terms = mv.mns.ngo.data.ClassTerms
+        assertEquals("t1", terms.current(c, "2026-05-01")?.id)
+        // The next term: the one before ends the day before and keeps the plan it was assessed by.
+        val next = terms.withNext(c, mv.mns.ngo.data.ClassTerm("t2", "2027", "2027-01-01", ""), terms.dayBefore("2027-01-01"))
+        assertEquals("2026-12-31", next[0].to); assertEquals(planNow, next[0].plan); assertEquals(null, next[1].plan)
+        val c2 = c.copy(terms = next, plan = AssessmentPlan())
+        assertEquals(planNow, terms.planOf(c2, next[0])); assertEquals(AssessmentPlan(), terms.planOf(c2, next[1]))
+        assertEquals("t2", terms.current(c2, "2027-03-01")?.id)
+        val sessions = listOf(ClassSession("s1", "2026-03-01", present = setOf("a")), ClassSession("s2", "2026-09-01", present = setOf("a")),
+            ClassSession("s3", "2027-02-01", present = setOf("n")), ClassSession("s0", "2025-12-01", present = setOf("a")))
+        // Days before the first term count in it; each term only its own.
+        assertEquals(listOf("s1", "s2", "s0"), terms.sessions(c2, next[0], sessions).map { it.id })
+        assertEquals(listOf("s3"), terms.sessions(c2, next[1], sessions).map { it.id })
+        // Hassan left in June: not counted in September; the new student only from when they joined.
+        val first = terms.sessions(c2, next[0], sessions)
+        assertEquals(0 to 1, ClassResults.attendance(planNow, "b", first.filter { it.id != "s0" }))
+        assertEquals(listOf("Aminath", "Hassan"), terms.view(c2, next[0]).students.map { it.name })
+        assertEquals(listOf("Aminath", "New"), terms.view(c2, next[1]).students.map { it.name })
+        assertEquals("2025-12-31", terms.dayBefore("2026-01-01"))
+    }
+
+    @Test
     fun excusedDays_countAsTheClassDecides_andDaysAwayAreNeverCounted() {
         val sessions = listOf(ClassSession("1", "2026-11-01", present = setOf("a")), ClassSession("2", "2026-11-02", excused = setOf("a")),
             ClassSession("3", "2026-11-03", away = setOf("a")), ClassSession("4", "2026-11-04"))

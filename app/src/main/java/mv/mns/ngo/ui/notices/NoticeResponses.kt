@@ -73,6 +73,8 @@ internal class RespondingDraft(start: Responding?) {
     var files by mutableStateOf(start?.files ?: 0)
     var filesAsk by mutableStateOf(start?.filesAsk.orEmpty())
     var fileRequired by mutableStateOf(start?.fileRequired ?: false)
+    var joinsClass by mutableStateOf(start?.joinsClass.orEmpty())
+    var joinsClassName by mutableStateOf(start?.joinsClassName.orEmpty())
 
     /** Starts from what an earlier notice asked (its details, questions and files); the last day and the most are its own. */
     fun copyFrom(r: Responding) {
@@ -89,13 +91,17 @@ internal class RespondingDraft(start: Responding?) {
         canChange = canChange,
         files = files.coerceIn(0, Responding.MAX_FILES),
         filesAsk = if (files > 0) filesAsk.trim() else "",
-        fileRequired = files > 0 && fileRequired
+        fileRequired = files > 0 && fileRequired,
+        joinsClass = joinsClass,
+        joinsClassName = if (joinsClass.isEmpty()) "" else joinsClassName
     )
 
     /** Why it cannot be saved yet (a text resource), or null. */
     fun problem(form: MemberForm): Int? = when {
         !on -> null
-        made(form)!!.let { it.fromRecord.isEmpty() && it.questions.none { q -> !q.retired } && it.files == 0 } -> R.string.notice_respond_error_nothing
+        // Asking to join a class needs nothing more: who responds is known.
+        made(form)!!.let { it.joinsClass.isEmpty() && it.fromRecord.isEmpty() && it.questions.none { q -> !q.retired } && it.files == 0 } ->
+            R.string.notice_respond_error_nothing
         most.isNotBlank() && most.trim().toIntOrNull()?.takeIf { it > 0 } == null -> R.string.notice_respond_error_most
         else -> null
     }
@@ -106,7 +112,9 @@ internal class RespondingDraft(start: Responding?) {
 internal fun RespondingSection(draft: RespondingDraft, memberForm: MemberForm, busy: Boolean, problem: String?,
                                onAddQuestion: () -> Unit, onChangeQuestion: (String) -> Unit,
                                /** Earlier notices that asked for responses, to start from their questions. */
-                               earlier: List<BoardNotice> = emptyList()) {
+                               earlier: List<BoardNotice> = emptyList(),
+                               /** Classes this person looks after, one of which those who respond may ask to join (id to name). */
+                               classes: List<Pair<String, String>> = emptyList()) {
     SectionTitle(stringResource(R.string.notice_respond_heading))
     Section {
         mv.mns.ngo.ui.CheckRow(stringResource(R.string.notice_respond_ask), stringResource(R.string.notice_respond_ask_help), draft.on, !busy) {
@@ -115,6 +123,16 @@ internal fun RespondingSection(draft: RespondingDraft, memberForm: MemberForm, b
         if (draft.on) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // A class opened for joining (owner, 2026-12-03): each response is a request, added from the responses.
+                if (classes.isNotEmpty() || draft.joinsClass.isNotEmpty()) {
+                    mv.mns.ngo.ui.DropDownChoice(stringResource(R.string.notice_respond_joins_class),
+                        listOf("" to stringResource(R.string.notice_respond_joins_none)) + classes +
+                            listOfNotNull((draft.joinsClass to draft.joinsClassName).takeIf { c -> c.first.isNotEmpty() && classes.none { it.first == c.first } }),
+                        draft.joinsClass, enabled = !busy) { id ->
+                        draft.joinsClass = id; draft.joinsClassName = classes.firstOrNull { it.first == id }?.second ?: draft.joinsClassName
+                    }
+                    Text(stringResource(R.string.notice_respond_joins_help), style = MaterialTheme.typography.bodyMedium)
+                }
                 // The same questions as an earlier notice (a yearly T-shirt registration) in one choice.
                 if (earlier.isNotEmpty()) {
                     mv.mns.ngo.ui.DropDownChoice(stringResource(R.string.notice_respond_copy), listOf("" to stringResource(R.string.notice_respond_copy_none)) +
@@ -350,12 +368,17 @@ internal fun NoticeRespondPage(n: BoardNotice, r: Responding, memberForm: Member
 /** One person's response, for whoever posted: who, when, each detail and answer, and the files they sent to open. */
 @Composable
 internal fun ResponsePage(one: NoticeResponse, r: Responding, files: List<mv.mns.ngo.data.ResponseFile>?, onOpenFile: (mv.mns.ngo.data.ResponseFile) -> Unit,
-                          onBack: () -> Unit, focusId: String? = null) {
+                          onBack: () -> Unit, focusId: String? = null,
+                          /** Adds them to the class the notice opened (for whoever posted it); null when it opened none. */
+                          onAddToClass: (() -> Unit)? = null, busy: Boolean = false, said: mv.mns.ngo.ui.Notice? = null) {
     BackHandler(onBack = onBack)
     val rows = buildList {
         add(ClassicRow.Line("who", listOf(one.email, stringResource(R.string.notice_respond_sent_on, Dates.shown(one.on)),
             one.changedOn.ifBlank { null }?.let { stringResource(R.string.notice_response_changed_on, Dates.shown(it)) }).filterNotNull().joinToString(" ")))
+        said?.let { add(ClassicRow.Line("said", it.spoken(), it.isError, live = true)) }
         responseLines(one, r).forEachIndexed { i, line -> add(ClassicRow.Line("l-$i", line)) }
+        if (onAddToClass != null) add(ClassicRow.Action("add-class", stringResource(R.string.notice_response_add_to_class, r.joinsClassName),
+            ClassicRow.FILLED, enabled = !busy, onClick = onAddToClass))
         if (r.files > 0) {
             add(ClassicRow.Heading("h-files", stringResource(R.string.notice_respond_files_heading)))
             when {

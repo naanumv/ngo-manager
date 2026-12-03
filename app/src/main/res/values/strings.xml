@@ -3903,6 +3903,13 @@
     <string name="class_no_details">No details yet.</string>
     <string name="class_results_open">Results and report cards</string>
     <string name="class_plan_open">How it is assessed</string>
+    <string name="notice_respond_joins_class">Those who respond ask to join a class</string>
+    <string name="notice_respond_joins_none">No class</string>
+    <string name="notice_respond_joins_help">Each response is then a request to join it. Open a response to add that person to the class: a member by their account, or kept in People in Students.</string>
+    <string name="notice_response_add_to_class">Add to the class %1$s</string>
+    <string name="notice_response_added_to_class">%1$s is now a student of %2$s.</string>
+    <string name="class_join_no_class">That class could not be found, or you do not look after it.</string>
+    <string name="class_join_already">Already a student of this class.</string>
     <string name="class_term_now">now</string>
     <string name="class_term_shown">Term shown</string>
     <string name="class_term_all">All terms together</string>

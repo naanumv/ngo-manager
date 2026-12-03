@@ -1,6 +1,7 @@
 package mv.mns.ngo.data
 
 import com.google.firebase.firestore.FieldValue
+import mv.mns.ngo.R
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
@@ -147,7 +148,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         val isNew = before == null
         // A student added by name only becomes a person in People, in Students (owner, 2026-12-03: never a bare name);
         // their key in the class stays, so nothing already kept about them moves.
-        val named = c0.students.filter { it.memberId == null && it.email == null && it.personId == null }
+        val named = c0.students.filter { it.memberId == null && it.personId == null }
         val ids = named.associate { it.key to db.collection("organizations/$orgId/people").document().id }
         // One joining a class already under way is counted from today (owner, 2026-12-03), not from its first day.
         val newcomers = if (before == null) emptySet() else c0.students.map { it.key }.toSet() - before.map { it.key }.toSet()
@@ -169,6 +170,23 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /**
+     * One who responded to a notice opening the class (owner, 2026-12-03) added as a student: a member by their email
+     * when it is linked to one, otherwise a person in Students with that email; nobody twice.
+     */
+    suspend fun addStudent(orgId: String, classId: String, name: String, email: String, actor: Actor): ActionResult {
+        val doc = runCatching { classes(orgId).document(classId).get(Source.SERVER).await() }.getOrNull()
+            ?: return ActionResult.Problem(R.string.class_join_no_class)
+        if (!doc.exists()) return ActionResult.Problem(R.string.class_join_no_class)
+        val c = read(doc.id, doc.data.orEmpty())
+        val students = watchRoster(orgId, classId).first().getOrNull() ?: return ActionResult.Problem(R.string.class_join_no_class)
+        val e = email.trim().lowercase()
+        val memberId = PeopleSource().watchLinks(orgId).first().getOrNull()?.get(e)
+        if (students.any { it.email == e || (memberId != null && it.memberId == memberId) }) return ActionResult.Problem(R.string.class_join_already)
+        val p = ClassPerson(ClassPerson.keyFor(memberId, e, name), name.trim().ifEmpty { e }, memberId, e)
+        return save(orgId, c.copy(students = students + p), students, actor)
+    }
+
     private fun newStudent(name: String, actor: Actor) = mapOf("name" to name.trim(), "status" to "current", "member" to false,
         "since" to Conditions.today(), "until" to "", "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
 
@@ -180,7 +198,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         var made = 0
         for (c in all) {
             val students = watchRoster(orgId, c.id).first().getOrNull() ?: continue
-            val named = students.filter { it.memberId == null && it.email == null && it.personId == null }
+            val named = students.filter { it.memberId == null && it.personId == null }
             if (named.isEmpty()) continue
             val ids = named.associate { it.key to db.collection("organizations/$orgId/people").document().id }
             runCatching {

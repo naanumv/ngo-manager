@@ -98,6 +98,9 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     // The member form, for details a notice fills in from each responder's record and for asking them.
     var memberForm by remember(orgId) { mutableStateOf(MemberForm(emptyList())) }
     LaunchedEffect(orgId) { PeopleSource().watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
+    // Classes a notice can open for joining: those this person may see in full (looking after classes); none otherwise.
+    var classes by remember(orgId) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    LaunchedEffect(orgId) { mv.mns.ngo.data.ClassesSource().watchAll(orgId).collect { a -> a.getOrNull()?.let { all -> classes = all.filter { !it.finished }.map { it.id to it.name } } } }
     var open by rememberSaveable { mutableStateOf(startAt) }
     // The notice whose response is being written.
     var respondingTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -143,7 +146,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
                 }
             },
             onCancel = { writing = false; notice = null },
-            earlier = notices.orEmpty(), group = group, groups = rights.all, canPostEveryone = rights.canPostEveryone)
+            earlier = notices.orEmpty(), group = group, groups = rights.all, canPostEveryone = rights.canPostEveryone, classes = classes)
         return
     }
     val shown = notices?.firstOrNull { it.id == open }
@@ -292,8 +295,22 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
                 onRemove = null, onBack = { fileOpen = null; backFrom = "file-${f.id}" },
                 load = { source.file(orgId, n.id, one.email, f) }, heading = f.name)
         } else {
+            // One who asked to join the class the notice opened, added by whoever posted it.
+            var adding by remember(one.email) { mutableStateOf(false) }
+            var said by remember(one.email) { mutableStateOf<Notice?>(null) }
+            val addScope = rememberCoroutineScope()
             ResponsePage(one, asking, files, onOpenFile = { fileOpen = it.id }, onBack = { responseOpen = null; backFrom = "resp-${one.email}" },
-                focusId = backFrom?.takeIf { it.startsWith("file-") })
+                focusId = backFrom?.takeIf { it.startsWith("file-") },
+                onAddToClass = if (canPost && asking.joinsClass.isNotEmpty()) ({
+                    adding = true; said = null
+                    addScope.launch {
+                        said = when (val r = mv.mns.ngo.data.ClassesSource().addStudent(orgId, asking.joinsClass, one.name, one.email, actor)) {
+                            mv.mns.ngo.data.ActionResult.Done -> Notice(R.string.notice_response_added_to_class, args = listOf(one.name.ifBlank { one.email }, asking.joinsClassName), isError = false)
+                            is mv.mns.ngo.data.ActionResult.Problem -> Notice(r.message, args = r.args)
+                        }
+                        adding = false
+                    }
+                }) else null, busy = adding, said = said)
         }
         return
     }
@@ -387,7 +404,8 @@ private fun share(context: Context, n: BoardNotice) {
 private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy: Boolean, notice: Notice?, onSave: (BoardNotice) -> Unit,
                            onCancel: () -> Unit, earlier: List<BoardNotice> = emptyList(),
                            /** The group posting it (null: the board), every group (to choose who sees it), and whether it may go to everyone. */
-                           group: Group? = null, groups: List<Group> = emptyList(), canPostEveryone: Boolean = false) {
+                           group: Group? = null, groups: List<Group> = emptyList(), canPostEveryone: Boolean = false,
+                           classes: List<Pair<String, String>> = emptyList()) {
     // The group whose notice it is: the one posting, or (changing one) the one that posted it. None: the board's own.
     val home = if (existing != null) existing.group?.let { id -> groups.firstOrNull { it.id == id } } else group
     val audiences = home?.let { h -> buildList {
@@ -477,7 +495,7 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
             }
             RespondingSection(draft, memberForm, busy, if (checked) respondProblem?.let { stringResource(it) } else null,
                 onAddQuestion = { question = NEW_QUESTION }, onChangeQuestion = { question = it },
-                earlier = earlier.filter { it.responding != null && it.id != existing?.id })
+                earlier = earlier.filter { it.responding != null && it.id != existing?.id }, classes = classes)
         }
         // A problem in a part that is closed opens it, so it is seen.
         LaunchedEffect(checked, respondProblem) { if (checked && respondProblem != null) more = true }

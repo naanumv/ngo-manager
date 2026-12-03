@@ -111,7 +111,13 @@ data class Responding(
     /** What to attach, in the poster's words ("Your CV and a cover letter"). */
     val filesAsk: String = "",
     /** At least one file is needed to send. */
-    val fileRequired: Boolean = false
+    val fileRequired: Boolean = false,
+    /**
+     * A class those who respond ask to join (owner, 2026-12-03: "we open for the classes and they apply"): its id and
+     * name; those who look after it add each one from the responses. "" for none.
+     */
+    val joinsClass: String = "",
+    val joinsClassName: String = ""
 ) {
     /** Whether new responses are taken on [today] with [count] already in. */
     fun open(today: String, count: Int): Boolean = (closesOn.isEmpty() || closesOn >= today) && (most == 0 || count < most)
@@ -404,7 +410,7 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "responding" to n.responding?.let { r ->
                 mapOf("fromRecord" to r.fromRecord, "questions" to FormFields.toStored(r.questions), "closesOn" to r.closesOn, "most" to r.most,
                     "canChange" to r.canChange, "files" to r.files.coerceIn(0, Responding.MAX_FILES), "filesAsk" to r.filesAsk.trim(),
-                    "fileRequired" to (r.fileRequired && r.files > 0))
+                    "fileRequired" to (r.fileRequired && r.files > 0), "joinsClass" to r.joinsClass, "joinsClassName" to r.joinsClassName.trim())
             }
         ) + (n.group?.let { g -> mapOf("from" to g, "audience" to n.audience, "targets" to (listOf(g) + n.targets).distinct()) } ?: emptyMap())
 
@@ -432,7 +438,8 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     r["closesOn"] as? String ?: "", (r["most"] as? Number)?.toInt() ?: 0,
                     // A notice from before this setting lets responses change, as it did then.
                     canChange = r["canChange"] != false, files = ((r["files"] as? Number)?.toInt() ?: 0).coerceIn(0, Responding.MAX_FILES),
-                    filesAsk = r["filesAsk"] as? String ?: "", fileRequired = r["fileRequired"] == true)
+                    filesAsk = r["filesAsk"] as? String ?: "", fileRequired = r["fileRequired"] == true,
+                    joinsClass = r["joinsClass"] as? String ?: "", joinsClassName = r["joinsClassName"] as? String ?: "")
             },
             group = d["from"] as? String,
             audience = d["audience"] as? String ?: NoticeAudience.GROUP,
