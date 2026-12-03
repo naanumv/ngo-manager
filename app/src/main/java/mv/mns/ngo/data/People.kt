@@ -337,7 +337,7 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
      * once): one listener per member, kept while watched, and one answer once every member's part has come (then on
      * each change). Screens add each member's list answers to these as they are now.
      */
-    fun watchAnswers(orgId: String, ids: List<String>): Flow<Result<Map<String, Map<String, Any>>>> = kotlinx.coroutines.flow.callbackFlow {
+    fun watchAnswers(orgId: String, ids: List<String>): Flow<Result<Map<String, Map<String, Any>>>> = kotlinx.coroutines.flow.callbackFlow<Result<Map<String, Map<String, Any>>>> {
         // Listeners answer on the main thread one at a time, so this map needs no lock.
         val got = HashMap<String, Map<String, Any>>()
         val wanted = ids.distinct()
@@ -345,17 +345,17 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             privatePart(orgId, id).addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
                 when {
                     // One part that cannot be read (access just taken away) counts as no answers, not as no list.
-                    error != null -> { got.putIfAbsent(id, emptyMap()); if (got.size == wanted.size) trySend(Result.success(HashMap(got))) }
+                    error != null -> { got.putIfAbsent(id, emptyMap()); if (got.size == wanted.size) trySend(Result.success(got.toMap())) }
                     // As everywhere (Live.kt): only what the server confirms.
                     snapshot == null || snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites() -> Unit
                     else -> {
                         got[id] = valuesOf(snapshot)
-                        if (got.size == wanted.size) trySend(Result.success(HashMap(got)))
+                        if (got.size == wanted.size) trySend(Result.success(got.toMap()))
                     }
                 }
             }
         }
-        if (wanted.isEmpty()) trySend(Result.success(emptyMap()))
+        if (wanted.isEmpty()) trySend(Result.success(emptyMap<String, Map<String, Any>>()))
         awaitClose { registrations.forEach { it.remove() } }
     }.conflate()
 
