@@ -231,6 +231,10 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val ct = mv.mns.ngo.data.ClassTerms.view(c, term)
     val termSessions = sessions?.let { mv.mns.ngo.data.ClassTerms.sessions(c, term, it) }
     val termTests = tests?.let { mv.mns.ngo.data.ClassTerms.tests(c, term, it) }
+    // A class joined into this one: its students' days and marks there before the join count here too (read only).
+    val (joinedSessions, joinedTests) = rememberJoinedHistory(orgId, c, others, source)
+    val withJoined = termSessions?.let { it + joinedSessions.filter { s -> mv.mns.ngo.data.ClassTerms.inTerm(c, term, s.date) } }
+    val testsWithJoined = termTests?.let { it + mv.mns.ngo.data.ClassTerms.tests(c, term, joinedTests) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val leave: () -> Unit = { backFrom = page; page = null; onNotice(null) }
@@ -239,6 +243,19 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val entries = rememberEntries(orgId)
     val (clockDay, clockNow) = rememberClock()
     when (page) {
+        PAGE_JOIN -> {
+            JoinPage(orgId, c, others, busy, notice, source, onJoin = { into, on ->
+                busy = true; onNotice(null)
+                scope.launch {
+                    when (val r = source.join(orgId, into, c, on, actor)) {
+                        ActionResult.Done -> { backFrom = PAGE_JOIN; page = null; onNotice(Notice(R.string.class_join_into_done, args = listOf(into.name), isError = false)) }
+                        is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
+                    }
+                    busy = false
+                }
+            }, onBack = leave)
+            return
+        }
         PAGE_CHANGES -> {
             ChangesArea(orgId, c, changes, term, termSessions, canChange = keeps, actor = actor, source = source, onBack = leave)
             return
@@ -300,12 +317,12 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_RESULTS -> {
-            ResultsArea(orgId, ct, role, termSessions.orEmpty(), termTests.orEmpty(), actor, source, onBack = leave,
+            ResultsArea(orgId, ct, role, withJoined.orEmpty(), testsWithJoined.orEmpty(), actor, source, onBack = leave,
                 others = others, manages = membership.can(Permission.ManageClasses.id))
             return
         }
         PAGE_STUDENTS -> {
-            StudentsPage(ct, termSessions.orEmpty(), termTests.orEmpty(), onBack = leave, busy = busy, notice = notice,
+            StudentsPage(ct, withJoined.orEmpty(), testsWithJoined.orEmpty(), onBack = leave, busy = busy, notice = notice,
                 onSaveSession = if (keeps) ({ s ->
                     busy = true; onNotice(null)
                     scope.launch {
@@ -328,7 +345,10 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             timetableWords(c)?.let { "$it." },
             listOfNotNull(c.startsOn.ifBlank { null }?.let { Dates.shown(it) }, c.endsOn.ifBlank { null }?.let { Dates.shown(it) })
                 .joinToString(" – ").ifBlank { null },
-            if (c.finished) stringResource(R.string.class_finished_said) else null
+            if (c.finished) stringResource(R.string.class_finished_said) else null,
+            // Classes combined (owner, 2026-12-03), said on both.
+            c.joinedInto?.let { stringResource(R.string.class_joined_into_said, it.name, Dates.shown(it.on)) },
+            c.joinedFrom.joinToString(" ") { stringResource(R.string.class_joined_from_said, it.name, Dates.shown(it.on)) }.ifBlank { null }
         ).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
         // Its next class, with Join when it is online (owner, 2026-12-03).
         ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes.orEmpty()))[c.id]?.let { n ->
@@ -362,6 +382,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_TERMS, if (c.terms.isEmpty()) stringResource(R.string.class_terms_set_up)
             else pluralStringResource(R.plurals.class_terms_open, c.terms.size, c.terms.size)) { page = PAGE_TERMS; onNotice(null) })
         if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_SETUP, stringResource(R.string.class_change)) { page = PAGE_SETUP; onNotice(null) })
+        if (membership.can(Permission.ManageClasses.id) && c.joinedInto == null && !c.finished)
+            add(ClassicRow.Action(PAGE_JOIN, stringResource(R.string.class_join_into)) { page = PAGE_JOIN; onNotice(null) })
         add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(c.name) }, rows = rows, focusId = backFrom)
@@ -378,3 +400,25 @@ private const val PAGE_RESULTS = "results"
 private const val PAGE_STUDENTS = "students"
 private const val PAGE_MEMORISED = "memorised"
 private const val PAGE_CHANGES = "changes"
+private const val PAGE_JOIN = "join"
+
+/**
+ * The history of the classes joined into [c] (its students' days and marks there before each join), worked out live;
+ * empty where it cannot be read (one may teach this class and not the other).
+ */
+@Composable
+private fun rememberJoinedHistory(orgId: String, c: SchoolClass, others: List<SchoolClass>, source: ClassesSource):
+    Pair<List<mv.mns.ngo.data.ClassSession>, List<mv.mns.ngo.data.ClassTest>> {
+    var history by remember(c.id) { mutableStateOf<Map<String, Pair<List<mv.mns.ngo.data.ClassSession>, List<mv.mns.ngo.data.ClassTest>>>>(emptyMap()) }
+    c.joinedFrom.forEach { j ->
+        androidx.compose.runtime.key(j.classId) {
+            val fromPlan = others.firstOrNull { it.id == j.classId }?.plan ?: return@key
+            LaunchedEffect(j.classId, j.on, c.students.size) {
+                kotlinx.coroutines.flow.combine(source.watchSessions(orgId, j.classId), source.watchTests(orgId, j.classId)) { s, t ->
+                    mv.mns.ngo.data.ClassJoins.history(c, j, s.getOrNull() ?: return@combine null, t.getOrNull().orEmpty(), fromPlan)
+                }.collect { h -> if (h != null) history = history + (j.classId to h) }
+            }
+        }
+    }
+    return history.values.flatMap { it.first } to history.values.flatMap { it.second }
+}

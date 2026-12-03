@@ -226,6 +226,10 @@ data class SchoolClass(
     val endsOn: String = "",
     val schedule: String = "",
     val slots: List<ClassSlot> = emptyList(),
+    /** Classes joined into this one, each from its day (owner, 2026-12-03: the Hifz batches combined again). */
+    val joinedFrom: List<ClassJoin> = emptyList(),
+    /** The class this one was joined into, from its day (its students go on there; what came before stays here). */
+    val joinedInto: ClassJoin? = null,
     /** The link its online times are joined by (Google Meet, Zoom, Teams or any), changed once when it changes. */
     val onlineLink: String = "",
     /** The least number of classes, and of hours, to be held in a term (0: none); its progress is said on its page. */
@@ -295,6 +299,64 @@ data class ClassSlot(val day: Int, val from: String, val to: String = "", val pl
 
         /** In the order of the week, earliest first. */
         fun sorted(slots: List<ClassSlot>): List<ClassSlot> = slots.sortedWith(compareBy({ it.day }, { it.from }))
+    }
+}
+
+/**
+ * Two classes combined (owner, 2026-12-03: "very few students are regularly coming, that's why we combine again the 2
+ * classes"): the other class ([classId], [name]) and the day it took effect ([on]). Kept on both: the class joined into
+ * lists those joined from; the one joined says where it went. [keys]: each student's key in the class joined from, to
+ * their key in this one (the same person keeps one key where they can).
+ */
+data class ClassJoin(val classId: String, val name: String, val on: String, val keys: Map<String, String> = emptyMap())
+
+/** Combining classes, and the history the class joined into reads from the one joined from. */
+object ClassJoins {
+    /** Prefix of a session or test that belongs to a class joined from, read here only (never changed here). */
+    const val FROM = "from:"
+
+    /**
+     * [into] after [from] is joined into it on [on]: [from]'s students still in it on that day come over, counted from
+     * [on], each matched to the same person already in [into] (member, person or email) or keeping their own key.
+     */
+    fun combine(into: SchoolClass, from: SchoolClass, on: String): Pair<SchoolClass, SchoolClass> {
+        val keys = mutableMapOf<String, String>()
+        val added = mutableListOf<ClassPerson>()
+        from.students.filter { it.leftOn.isEmpty() || it.leftOn >= on }.forEach { p ->
+            val same = into.students.firstOrNull { q -> q.key == p.key || (p.memberId != null && q.memberId == p.memberId) ||
+                (p.personId != null && q.personId == p.personId) || (p.email != null && q.email == p.email) }
+            if (same != null) keys[p.key] = same.key
+            else { keys[p.key] = p.key; added += p.copy(joinedOn = on, leftOn = "") }
+        }
+        val before = ClassTerms.dayBefore(on)
+        val joined = into.copy(students = into.students + added,
+            joinedFrom = into.joinedFrom.filter { it.classId != from.id } + ClassJoin(from.id, from.name, on, keys))
+        val left = from.copy(joinedInto = ClassJoin(into.id, into.name, on), endsOn = before,
+            students = from.students.map { if (it.leftOn.isEmpty() || it.leftOn > before) it.copy(leftOn = before) else it })
+        return joined to left
+    }
+
+    /**
+     * The days and marks the students brought over had in [join]'s class before it was joined (only theirs, by their key
+     * here), so attendance, participation and tests count across both. A test's part is the part of the same name here
+     * (classes combined teach the same); one with no such part is left out.
+     */
+    fun history(into: SchoolClass, join: ClassJoin, sessions: List<ClassSession>, tests: List<ClassTest>, fromPlan: AssessmentPlan): Pair<List<ClassSession>, List<ClassTest>> {
+        fun keys(set: Set<String>) = set.mapNotNull { join.keys[it] }.toSet()
+        fun <V> keyed(m: Map<String, V>) = m.mapNotNull { (k, v) -> join.keys[k]?.let { it to v } }.toMap()
+        val days = sessions.filter { it.date < join.on }.map { s ->
+            s.copy(id = "$FROM${join.classId}:${s.id}", present = keys(s.present), participation = keyed(s.participation), notes = keyed(s.notes),
+                // Those here who did not come from that class were not in it then: not counted that day.
+                teachersPresent = emptySet(), excused = keys(s.excused),
+                away = keys(s.away) + into.students.map { it.key }.filter { it !in join.keys.values },
+                reasons = keyed(s.reasons))
+        }
+        val marks = tests.filter { (it.date.ifEmpty { it.dueOn }).let { d -> d.isEmpty() || d < join.on } }.mapNotNull { t ->
+            val name = fromPlan.parts.firstOrNull { it.id == t.part }?.name ?: return@mapNotNull null
+            val part = into.plan.parts.firstOrNull { it.name.trim().equals(name.trim(), ignoreCase = true) } ?: return@mapNotNull null
+            t.copy(id = "$FROM${join.classId}:${t.id}", part = part.id, marks = keyed(t.marks), allowed = keyed(t.allowed))
+        }
+        return days to marks
     }
 }
 

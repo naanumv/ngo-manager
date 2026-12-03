@@ -521,4 +521,41 @@ class ClassesTest {
         val plan = AssessmentPlan(places = rule(mv.mns.ngo.data.PlacesRule.PART).copy(rankedWith = listOf("hifz2")))
         assertEquals(plan.places, ClassesSource.readPlan(ClassesSource.writePlan(plan)).places)
     }
+
+    @Test
+    fun twoClassesCombined_studentsComeOverFromTheDay_historyCountsAcrossBoth_andImportsKeepEachClassesDays() {
+        // Owner, 2026-12-03: Hifz batch 2 joined into batch 1 when few came; one student was in both already.
+        val tests = AssessmentPart("t1", "Class tests", AssessmentPart.MARKS, 50)
+        val one = SchoolClass("h1", "Hifz batch 1", plan = AssessmentPlan(listOf(tests, AssessmentPart("a1", "Attendance", AssessmentPart.ATTENDANCE, 50))),
+            students = listOf(ClassPerson("m:1", "Aisha", "1"), ClassPerson("m:2", "Hassan", "2")))
+        val two = SchoolClass("h2", "Hifz batch 2", plan = AssessmentPlan(listOf(AssessmentPart("t2", "Class tests", AssessmentPart.MARKS, 50))),
+            students = listOf(ClassPerson("m:2", "Hassan", "2"), ClassPerson("m:3", "Mariyam", "3"), ClassPerson("m:4", "Left", "4", leftOn = "2026-05-01")))
+        val (joined, left) = mv.mns.ngo.data.ClassJoins.combine(one, two, "2026-06-01")
+        // Mariyam comes over from the day; Hassan is there already; one who had left stays behind.
+        assertEquals(listOf("m:1", "m:2", "m:3"), joined.students.map { it.key })
+        assertEquals("2026-06-01", joined.students.last().joinedOn)
+        assertEquals(mapOf("m:2" to "m:2", "m:3" to "m:3"), joined.joinedFrom.single().keys)
+        assertEquals("h1", left.joinedInto?.classId); assertEquals("2026-05-31", left.endsOn)
+        assertEquals(listOf("2026-05-31", "2026-05-31", "2026-05-01"), left.students.map { it.leftOn })
+        // Kept and read back on both.
+        assertEquals(joined.joinedFrom, ClassesSource.read("h1", ClassesSource.write(joined)).joinedFrom)
+        assertEquals(left.joinedInto, ClassesSource.read("h2", ClassesSource.write(left)).joinedInto)
+        // Their days and marks in batch 2 before the day count in batch 1 (the test by its part's name); not after it.
+        val (days, marks) = mv.mns.ngo.data.ClassJoins.history(joined, joined.joinedFrom.single(),
+            listOf(ClassSession("s1", "2026-05-10", present = setOf("m:3"), participation = mapOf("m:3" to 3)), ClassSession("s2", "2026-06-05", present = setOf("m:3"))),
+            listOf(ClassTest("x1", "Test 1", "t2", "2026-05-20", 20.0, mapOf("m:3" to 18.0, "m:4" to 10.0))), two.plan)
+        assertEquals(listOf("2026-05-10"), days.map { it.date })
+        assertEquals(setOf("m:3"), days.single().present); assertEquals(setOf("m:1"), days.single().away)
+        assertEquals("t1", marks.single().part); assertEquals(mapOf("m:3" to 18.0), marks.single().marks)
+        assertTrue(days.single().id.startsWith(mv.mns.ngo.data.ClassJoins.FROM))
+        // Bringing in a file: into batch 2, days after it ended are left out; into batch 1, Mariyam's days before she came stay out.
+        val im = mv.mns.ngo.data.ClassAttendanceImport
+        val sheet = im.read(listOf(listOf("Name", "2026-05-20", "2026-06-10"), listOf("Mariyam", "P", "P")))
+        val intoTwo = im.build(sheet, left.students, mapOf("mariyam" to "m:3"), emptyMap(), emptyList(), lastDay = left.endsOn) { "a" }
+        assertEquals(1, intoTwo.afterEnd); assertEquals(listOf("2026-05-20"), intoTwo.ready.map { it.session.date })
+        var n = 0
+        val intoOne = im.build(sheet, joined.students, mapOf("mariyam" to "m:3"), emptyMap(), emptyList(), cameFrom = setOf("m:3")) { "b${n++}" }
+        assertEquals(1, intoOne.beforeJoined)
+        assertEquals(emptySet<String>(), intoOne.ready.first().session.present); assertEquals(setOf("m:3"), intoOne.ready.last().session.present)
+    }
 }

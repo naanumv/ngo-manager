@@ -104,7 +104,11 @@ object ClassAttendanceImport {
         val reasonsAdded: Int = 0,
         /** On kept days: where the sheet says otherwise (changed only when chosen). */
         val differences: List<Difference> = emptyList(),
-        val tooHigh: List<TooHigh> = emptyList()
+        val tooHigh: List<TooHigh> = emptyList(),
+        /** Days after the class ended (joined into another): left out. */
+        val afterEnd: Int = 0,
+        /** Marks of students on days before they came from a class joined into this one (those days are kept there). */
+        val beforeJoined: Int = 0
     )
 
     fun simple(s: String) = s.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
@@ -249,6 +253,10 @@ object ClassAttendanceImport {
      */
     fun build(sheet: Sheet, students: List<ClassPerson>, who: Map<String, String>, meaning: Map<String, String>,
               existingSessions: List<ClassSession>, numbers: Boolean = false, outOf: Int = 0, change: Boolean = false,
+              /** The class's last day when it was joined into another ("": none): later days are left out. */
+              lastDay: String = "",
+              /** Students who came from a class joined into this one: their days before they came are not taken here. */
+              cameFrom: Set<String> = emptySet(),
               newId: () -> String): Check {
         val existing = existingSessions.associateBy { it.date }
         val keyOf = sheet.names.associate { simple(it) to who[simple(it)].orEmpty() }.filterValues { it.isNotEmpty() }
@@ -256,7 +264,10 @@ object ClassAttendanceImport {
         val notInSheet = if (sheet.listed) emptyList() else students.filter { it.key !in inSheet }
         val tooHigh = mutableListOf<TooHigh>()
         val written = sheet.names.associateBy { simple(it) }
-        val rows = sheet.days.map { d ->
+        val afterEnd = if (lastDay.isEmpty()) 0 else sheet.days.count { it.date > lastDay }
+        var beforeJoined = 0
+        val since = students.filter { it.key in cameFrom && it.joinedOn.isNotEmpty() }.associate { it.key to it.joinedOn }
+        val rows = sheet.days.filter { lastDay.isEmpty() || it.date <= lastDay }.map { d ->
             val present = mutableSetOf<String>(); val excused = mutableSetOf<String>(); val away = mutableSetOf<String>()
             val marks = mutableMapOf<String, Int>(); val reasons = mutableMapOf<String, String>()
             d.marks.forEach { (name, mark) ->
@@ -279,7 +290,11 @@ object ClassAttendanceImport {
                     }
                 }
             }
-            val named = d.marks.keys.mapNotNull { keyOf[it] }.toSet()
+            // Before they came from the class joined into this one, their days are that class's.
+            since.filter { (k, from) -> d.date < from && (k in present || k in excused) }.keys.forEach { k ->
+                beforeJoined++; present -= k; excused -= k; marks -= k; reasons -= k; away += k
+            }
+            val named = d.marks.keys.mapNotNull { keyOf[it] }.filter { k -> since[k]?.let { d.date >= it } ?: true }.toSet()
             if (!sheet.listed) away += students.map { it.key }.filter { it !in named }
             Row(d.line, ClassSession(newId(), d.date, d.topic, present, marks, excused = excused - present,
                 away = away - present - excused, reasons = reasons.filterKeys { it !in present }), named)
@@ -336,7 +351,7 @@ object ClassAttendanceImport {
             kept.copy(present = present, excused = excused, away = away, participation = marks, reasons = reasons).takeIf { it != kept }
         }
         return Check(fresh, already.map { it.session.date }, notInSheet.map { it.name }, filled, filledCount, joinedBack,
-            marksAdded, reasonsAdded, differences, tooHigh)
+            marksAdded, reasonsAdded, differences, tooHigh, afterEnd, beforeJoined)
     }
 
     /** Names chosen for the same student: each such student's name with the sheet's names (none: all apart). */

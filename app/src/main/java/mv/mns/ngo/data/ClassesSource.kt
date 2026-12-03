@@ -185,6 +185,18 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /**
+     * [from] joined into [into] on [on] (owner, 2026-12-03): its students come over from that day (as people already
+     * there where they are), and [from] ends the day before, its history kept. Both are written as the classes' own
+     * saves write them (students' own views made in the class joined into).
+     */
+    suspend fun join(orgId: String, into: SchoolClass, from: SchoolClass, on: String, actor: Actor): ActionResult {
+        val (joined, left) = ClassJoins.combine(into, from, on)
+        val first = save(orgId, joined, into.students, actor)
+        if (first is ActionResult.Problem) return first
+        return save(orgId, left, from.students, actor)
+    }
+
+    /**
      * One who responded to a notice opening the class (owner, 2026-12-03) added as a student: a member by their email
      * when it is linked to one, otherwise a person in Students with that email; nobody twice.
      */
@@ -454,6 +466,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "slots" to ClassSlot.sorted(c.slots).map { mapOf("day" to it.day, "from" to it.from, "to" to it.to, "place" to it.place.trim(),
                 "subject" to it.subject.trim(), "online" to it.online) },
             "onlineLink" to c.onlineLink.trim(), "leastClasses" to c.leastClasses, "leastHours" to c.leastHours,
+            "joinedFrom" to c.joinedFrom.map(::writeJoin), "joinedInto" to c.joinedInto?.let(::writeJoin),
             "teachers" to c.teachers.map(::person), "studentCount" to c.students.size,
             // Kept flat for the database rules and for finding one's own classes.
             "teacherEmails" to c.teacherEmails,
@@ -532,6 +545,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                         m["subject"] as? String ?: "", m["online"] == true)
                 } },
                 onlineLink = d["onlineLink"] as? String ?: "",
+                joinedFrom = maps(d["joinedFrom"]).mapNotNull(::readJoin),
+                joinedInto = (d["joinedInto"] as? Map<*, *>)?.let(::readJoin),
                 leastClasses = (d["leastClasses"] as? Number)?.toInt() ?: 0,
                 leastHours = (d["leastHours"] as? Number)?.toInt() ?: 0,
                 teachers = maps(d["teachers"]).mapNotNull(::readPerson),
@@ -573,6 +588,10 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             (d["excused"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             (d["away"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             (d["reasons"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap())
+
+        private fun writeJoin(j: ClassJoin) = mapOf("classId" to j.classId, "name" to j.name, "on" to j.on, "keys" to j.keys)
+        private fun readJoin(m: Map<*, *>) = (m["classId"] as? String)?.let { id -> ClassJoin(id, m["name"] as? String ?: "", m["on"] as? String ?: "",
+            (m["keys"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap()) }
 
         fun writeChange(ch: ClassChange): Map<String, Any> = mapOf("kind" to ch.kind, "date" to ch.date,
             "toDate" to (if (ch.kind == ClassChange.MOVED) ch.toDate else ""), "from" to ch.from, "to" to ch.to, "online" to ch.online,

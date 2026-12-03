@@ -351,7 +351,11 @@ private fun StudentAttendancePage(c: SchoolClass, p: mv.mns.ngo.data.ClassPerson
             val now = ClassAttendanceImport.markOf(p.key, s.present, s.excused, s.away)
             val mark = s.participation[p.key]?.takeIf { now == ClassAttendanceImport.PRESENT }
             val reason = s.reasons[p.key]?.takeIf { now == ClassAttendanceImport.EXCUSED }
-            if (changes) {
+            // A day in a class joined into this one: said with that class's name, changed only there.
+            val joinedFrom = c.joinedFrom.firstOrNull { s.id.startsWith("${mv.mns.ngo.data.ClassJoins.FROM}${it.classId}:") }
+            if (joinedFrom != null) add(ClassicRow.Line("s-${s.id}", dayWords(stringResource(R.string.class_day_in, label, joinedFrom.name),
+                marks4.first { it.first == now }.second, mark?.takeIf { participation }, outOf, null)))
+            else if (changes) {
                 add(ClassicRow.Choice("s-${s.id}", label, marks4, now) { m ->
                     if (m != now) onSave!!(s.copy(
                         present = if (m == ClassAttendanceImport.PRESENT) s.present + p.key else s.present - p.key,
@@ -616,7 +620,8 @@ internal fun AttendanceImportPage(c: SchoolClass, sessions: List<ClassSession>, 
                     val ids = remember { mutableListOf<String>() }
                     var n = 0
                     val ready = im.build(sh, c.students, who, meaning, sessions, numbers = numbers,
-                        outOf = if (keepsParticipation) c.plan.participationOutOf else 0, change = change) {
+                        outOf = if (keepsParticipation) c.plan.participationOutOf else 0, change = change,
+                        lastDay = if (c.joinedInto != null) c.endsOn else "", cameFrom = c.joinedFrom.flatMap { it.keys.values }.toSet()) {
                         if (n >= ids.size) ids += ClassSession.newId(); ids[n++]
                     }
                     val said: @Composable (String) -> Unit = { t -> Text(t, style = MaterialTheme.typography.bodyLarge, modifier = paragraph) }
@@ -627,6 +632,10 @@ internal fun AttendanceImportPage(c: SchoolClass, sessions: List<ClassSession>, 
                         ready.participationAdded, ready.participationAdded))
                     if (ready.reasonsAdded > 0) said(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_reasons_added, ready.reasonsAdded, ready.reasonsAdded))
                     if (ready.notInSheet.isNotEmpty()) said(stringResource(R.string.class_import_not_in_sheet, ready.notInSheet.joinToString(", ")))
+                    // Classes combined: the days of each class stay with it (owner, 2026-12-03).
+                    if (ready.afterEnd > 0) said(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_after_end, ready.afterEnd, ready.afterEnd,
+                        c.joinedInto?.name.orEmpty()))
+                    if (ready.beforeJoined > 0) said(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_before_joined, ready.beforeJoined, ready.beforeJoined))
                     if (ready.tooHigh.isNotEmpty()) StatusText(stringResource(R.string.class_import_too_high, c.plan.participationOutOf,
                         ready.tooHigh.joinToString("; ") { context.getString(R.string.class_import_too_high_one, Dates.shown(it.date), it.name, it.mark) }), isError = true, paragraph)
                     // Where the file says otherwise about a day already kept, each said; changed only when chosen.

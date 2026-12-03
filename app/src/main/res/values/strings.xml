@@ -4102,6 +4102,18 @@
     <string name="class_place_5">Fifth</string>
     <string name="class_place_n">Place %1$d</string>
     <string name="class_my_place">Your place: %1$s</string>
+    <string name="class_join_into">Join into another class</string>
+    <string name="class_join_into_help">For a class divided in two and combined again: from the day chosen, the students of %1$s go on in the other class. Everything before that day stays here, and their days and marks here still count there. This class ends the day before.</string>
+    <string name="class_join_into_none">There is no other running class to join into.</string>
+    <string name="class_join_into_which">Join into</string>
+    <string name="class_join_into_from">From</string>
+    <string name="class_join_into_said">From %3$s, %1$s goes on in %2$s: %4$d students come over, %5$d are there already.</string>
+    <string name="class_join_into_ask">Join %1$s into %2$s?</string>
+    <string name="class_join_into_ask_body">From %1$s. Its students then go on there; this class keeps its history.</string>
+    <string name="class_join_into_done">Joined into %1$s.</string>
+    <string name="class_joined_into_said">Joined into %1$s from %2$s.</string>
+    <string name="class_joined_from_said">%1$s joined it from %2$s.</string>
+    <string name="class_day_in">%1$s (in %2$s)</string>
     <string name="class_plan_rule_at_least">At least %1$d%% attendance</string>
     <string name="class_plan_part_remove">Remove the part %1$s</string>
     <string name="class_plan_part_add">Add a part</string>
@@ -5086,5 +5098,13 @@
     <plurals name="class_places_count">
         <item quantity="one">1 place</item>
         <item quantity="other">%d places</item>
+    </plurals>
+    <plurals name="class_import_after_end">
+        <item quantity="one">1 day after this class was joined into %2$s is left out: bring it in there.</item>
+        <item quantity="other">%1$d days after this class was joined into %2$s are left out: bring them in there.</item>
+    </plurals>
+    <plurals name="class_import_before_joined">
+        <item quantity="one">1 mark is from before a student came from the class joined into this one, so it stays there.</item>
+        <item quantity="other">%1$d marks are from before students came from the class joined into this one, so they stay there.</item>
     </plurals>
 </resources>

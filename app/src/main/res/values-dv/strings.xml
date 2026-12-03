@@ -4101,6 +4101,18 @@
     <string name="class_place_5">ފަސްވަނަ</string>
     <string name="class_place_n">%1$d ވަނަ</string>
     <string name="class_my_place">ތިޔަބޭފުޅާގެ ދަރަޖަ: %1$s</string>
+    <string name="class_join_into">އެހެން ކުލާހަކާ ގުޅާލާ</string>
+    <string name="class_join_into_help">ދެބައިކޮށްފައިވާ ކުލާހެއް އަލުން ގުޅާލުމަށް: ހޮވާ ދުވަހުން ފެށިގެން %1$s ގެ ދަރިވަރުން ކިޔަވާނީ އަނެއް ކުލާހުގައި. އެދުވަހުގެ ކުރީގެ ހުރިހާ އެއްޗެއް މިތާނގައި ހުންނާނެ، އަދި މިތާނގެ ދުވަސްތަކާއި މާކްސް އެ ކުލާހުގައިވެސް ގުނޭނެ. މި ކުލާސް ނިމޭނީ އޭގެ ކުރީ ދުވަހު.</string>
+    <string name="class_join_into_none">ގުޅާލެވޭނެ ހިނގަމުންދާ އެހެން ކުލާހެއް ނެތް.</string>
+    <string name="class_join_into_which">ގުޅާލާ ކުލާސް</string>
+    <string name="class_join_into_from">ފެށޭ ދުވަސް</string>
+    <string name="class_join_into_said">%3$s އިން ފެށިގެން %1$s ކިޔަވާނީ %2$s ގައި: %4$d ދަރިވަރުން އަންނާނެ، %5$d ދަރިވަރުން އެ ކުލާހުގައި މިހާރުވެސް ތިބި.</string>
+    <string name="class_join_into_ask">%1$s، %2$s އާ ގުޅާލަންތޯ؟</string>
+    <string name="class_join_into_ask_body">%1$s އިން ފެށިގެން. ދެން ދަރިވަރުން ކިޔަވާނީ އެ ކުލާހުގައި؛ މި ކުލާހުގެ ތާރީޚު ބާކީ ހުންނާނެ.</string>
+    <string name="class_join_into_done">%1$s އާ ގުޅާލެވިއްޖެ.</string>
+    <string name="class_joined_into_said">%2$s އިން ފެށިގެން %1$s އާ ގުޅާލާފައި.</string>
+    <string name="class_joined_from_said">%2$s އިން ފެށިގެން %1$s މިއާ ގުޅާލާފައި.</string>
+    <string name="class_day_in">%1$s (%2$s ގައި)</string>
     <string name="class_plan_rule_at_least">މަދުވެގެން %1$d%% ހާޒިރީ</string>
     <string name="class_plan_part_remove">%1$s ބައި ނަގާލާ</string>
     <string name="class_plan_part_add">ބައެއް އިތުރުކުރޭ</string>
@@ -5085,5 +5097,13 @@
     <plurals name="class_places_count">
         <item quantity="one">1 ދަރަޖަ</item>
         <item quantity="other">%d ދަރަޖަ</item>
+    </plurals>
+    <plurals name="class_import_after_end">
+        <item quantity="one">މި ކުލާސް %2$s އާ ގުޅާލުމަށްފަހުގެ 1 ދުވަސް ދޫކޮށްލެވޭނެ: އެ ދުވަސް ވައްދަވާނީ އެ ކުލާހަށް.</item>
+        <item quantity="other">މި ކުލާސް %2$s އާ ގުޅާލުމަށްފަހުގެ %1$d ދުވަސް ދޫކޮށްލެވޭނެ: އެ ދުވަސްތައް ވައްދަވާނީ އެ ކުލާހަށް.</item>
+    </plurals>
+    <plurals name="class_import_before_joined">
+        <item quantity="one">ގުޅާލި ކުލާހުން ދަރިވަރަކު އައުމުގެ ކުރީގެ 1 މާކް، އެ ކުލާހުގައި ބާކީ ހުންނާނެ.</item>
+        <item quantity="other">ގުޅާލި ކުލާހުން ދަރިވަރުން އައުމުގެ ކުރީގެ %1$d މާކް، އެ ކުލާހުގައި ބާކީ ހުންނާނެ.</item>
     </plurals>
 </resources>
