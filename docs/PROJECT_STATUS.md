@@ -4,6 +4,16 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
+## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 216; owner is testing first)
+ - Classes: a student or teacher typed by name (key "n:...") is a bare name, in no record: the old mistake (as
+   finance contacts and activity guests were before Paid or paying and Guests). Fix: built-in groups "Students" and
+   "Teachers" filled by Classes (as Guests by Activities, Paid or paying by Finance); a typed name makes a real person
+   there, after looking through members and every group for the same person (SamePerson, offering that record).
+   Names already typed are turned into those people once, their attendance, notes, participation and marks moved to
+   the new key (sessions, tests, roster, students' own views) so nothing is lost.
+ - Same mistake found in committees/groups (Access, "Add someone not in the organisation": GroupPerson "n:" key):
+   fix the same way, into the right built-in or chosen group, existing ones turned into people.
+
 ## ATTENDANCE KEPT ELSEWHERE, SHARED MEMBERS' QUESTIONS (build 216, 2026-12-03)
  - Sessions keep excused (absent with a reason) and away (not counted that day: not in the class yet or any more).
    The class plan says how excused counts (AssessmentPlan.excused: attended / left out (start) / absent); every
@@ -347,6 +357,11 @@ Branding is kept as organisation data, so both use the same code.
   in-app language choice (AppCompat) plus the phone's own language settings on Android 13+.
 
 ## Hard rules
+- NEVER keep a person as a bare name, in any module (owner, 2026-12-03: "you shouldn't do this mistake
+  repeatedly. Never in any module"). Anyone added anywhere (a student, a teacher, a committee member, a contact, a
+  guest, an attendee) is a real person in People: a member, or someone in a group (a built-in one filled by that
+  module, or one chosen), found first among members and every group (same person checks), so they can be joined,
+  asked questions and recognised later when they become a member, a teacher or anything else.
 - Package ID mv.mns.ngo is permanent.
 - Every screen: real headings, one focus per item, labelled controls, works at the largest font
   and display size and with magnification; no fixed heights.
