@@ -3978,9 +3978,9 @@
     <string name="class_session_add">Add a session</string>
     <string name="class_import_open">Bring in attendance from a file</string>
     <string name="class_import_heading">Bring in attendance: %1$s</string>
-    <string name="class_import_intro">Use an Excel or CSV file, or paste rows from a spreadsheet, in either shape. A register: a Name column, then one column per day with the date at the top, each cell a mark (P, A, or your own words, such as those of a form). Or a list: Date, Topic, Present (the names of those present, separated by commas) and Notes. Names do not need to be written exactly as in the class: you match them here.</string>
-    <string name="class_import_not_readable">No dates found. Put the dates across the top row (a register), or a Date column (a list).</string>
-    <string name="class_import_existing">Already kept, left as they are: %1$s.</string>
+    <string name="class_import_intro">Use an Excel or CSV file, or paste rows from a spreadsheet, in any of three shapes. A register: a Name column, then one column per day with the date at the top, each cell a mark (P, A, or your own words, such as those of a form). A list: Date, Topic, Present (the names of those present, separated by commas) and Notes. Or a teacher\'s sheet: each day two columns, the date over the names and each one\'s mark beside it, such as 3, 2 or 1 for how well they took part, 0 when absent, and a reason when excused. Names do not need to be written exactly as in the class: you match them here.</string>
+    <string name="class_import_not_readable">No dates found. Put the dates across the top row (a register or a teacher\'s sheet), or a Date column (a list).</string>
+    <string name="class_import_existing">Already here: %1$s. On these days only what is missing is added; where the file says otherwise, it is listed below.</string>
     <string name="class_plan_excused">An excused absence</string>
     <string name="class_plan_excused_attended">Counts as attended</string>
     <string name="class_plan_excused_left_out">Is left out: neither attended nor absent</string>
@@ -4002,9 +4002,27 @@
     <string name="class_import_not_in_sheet">Not in the file, so not counted on its days: %1$s.</string>
     <string name="class_import_done">Brought in %1$s days of attendance.</string>
     <string name="class_import_bad_date">%1$s is not a date.</string>
+    <string name="class_import_numbers">The numbers are participation marks</string>
+    <string name="class_import_numbers_help">Above 0: present, with that mark (out of %1$d). 0: absent.</string>
+    <string name="class_import_numbers_no_part">Above 0: present. 0: absent. This class does not count participation, so the marks themselves are not kept: add Participation in sessions under How it is assessed to keep them.</string>
+    <string name="class_import_too_high">More than the most of %1$d, so taken as present without a mark (change it on that day): %2$s.</string>
+    <string name="class_import_too_high_one">%1$s, %2$s: %3$d</string>
+    <string name="class_import_difference">%1$s, %2$s: %3$s here, %4$s in the file.</string>
+    <string name="class_import_difference_mark">%1$s, %2$s: participation %3$s here, %4$s in the file.</string>
+    <string name="class_import_change">Change these to what the file says</string>
+    <string name="class_import_change_help">Otherwise they stay as they are here.</string>
     <string name="class_session_heading">Session</string>
     <string name="class_session_date">Day</string>
     <string name="class_session_topic">Topic (optional)</string>
+    <string name="class_session_reason">Why they were away (optional)</string>
+    <string name="class_session_reason_help">As they or their family said, for example: sick.</string>
+    <string name="class_session_reason_of">Why %1$s was away</string>
+    <string name="class_no_reason">No reason written</string>
+    <string name="class_reason_said">Reason: %1$s</string>
+    <string name="class_participation_rate">Participation %1$s</string>
+    <string name="class_participation_none">No participation marks yet.</string>
+    <string name="class_participation_on">Participation, %1$s</string>
+    <string name="class_participation_mark_said">participation %1$s</string>
     <string name="class_session_who">Who came</string>
     <string name="class_session_present">%1$d of %2$d present.</string>
     <string name="class_session_present_word">Present</string>
@@ -4239,6 +4257,7 @@
     <string name="class_not_your_record">Your place in this class is not linked to the email you sign in with. Ask your teacher.</string>
     <string name="class_my_attendance">Your attendance</string>
     <string name="class_my_marks">Your marks</string>
+    <string name="class_my_days">Your days</string>
     <string name="class_my_marks_none">No marks released yet.</string>
     <string name="class_not_sat">not sat</string>
     <string name="class_my_report">Your report card</string>
@@ -4878,5 +4897,21 @@
     <plurals name="people_add_matches">
         <item quantity="one">Already in People: 1</item>
         <item quantity="other">Already in People: %1$d</item>
+    </plurals>
+    <plurals name="class_import_differences">
+        <item quantity="one">Different from what is here (%d)</item>
+        <item quantity="other">Different from what is here (%d)</item>
+    </plurals>
+    <plurals name="class_import_marks_added">
+        <item quantity="one">On days already here, 1 participation mark is added.</item>
+        <item quantity="other">On days already here, %1$d participation marks are added.</item>
+    </plurals>
+    <plurals name="class_import_reasons_added">
+        <item quantity="one">1 reason for being away is added.</item>
+        <item quantity="other">%1$d reasons for being away are added.</item>
+    </plurals>
+    <plurals name="class_import_update_button">
+        <item quantity="one">Save the changes to %d day</item>
+        <item quantity="other">Save the changes to %d days</item>
     </plurals>
 </resources>

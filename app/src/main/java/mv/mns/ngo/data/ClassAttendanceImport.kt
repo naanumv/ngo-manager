@@ -5,15 +5,20 @@ import java.util.Locale
 
 /**
  * Bringing in a class's attendance kept elsewhere (owner, 2026-12-03: "the attendance the teachers marked in other
- * platforms"), in either of the two shapes attendance sheets have:
+ * platforms"), in any of the three shapes attendance sheets have:
  *  - a register: one row per student, one column per day ("Name", "2026-11-01", "2026-11-03", ...), each cell a mark;
  *  - a list: one row per day ("Date", "Topic", "Present", "Notes"), those present named in one cell, separated by
- *    commas, semicolons or new lines (the others absent that day).
+ *    commas, semicolons or new lines (the others absent that day);
+ *  - pairs: each day two columns, its date over the names and each name's mark beside it (owner, 2026-12-03: the
+ *    Arabic teacher's sheet: 3, 2 or 1 for how well they took part, 0 absent, a reason written when excused); a name
+ *    not on a day was not in the class then.
  * Nothing is guessed silently (owner: "make it smart", as the other imports): the sheet is first read as written
  * ([read]); then each name in it is matched to a student of the class, the same name at once and a close spelling
  * offered first ([guess], [closest]), and each mark word is given its meaning, the usual words at once ([known]) and
- * any other (in any language: "Haaziru", "Naadhey", "Salaam") chosen by the person bringing it in; only then are the
- * days made ([build]). Days the class already has a session on are left as they are.
+ * any other (in any language: "Haaziru", "Naadhey", "Salaam") chosen by the person bringing it in; numbers can be
+ * participation marks ([build]'s numbers). Only then are the days made. On days the class already has, the sheet adds
+ * what is missing (participation marks, reasons, students who joined later) and says where it differs; those
+ * differences change only when chosen.
  */
 object ClassAttendanceImport {
     /** The list's columns, as shown and copied. */
@@ -46,8 +51,11 @@ object ClassAttendanceImport {
     /** The meaning of a usual mark word; null for any other (the person bringing it in chooses). An empty cell: absent, to be changed. */
     fun known(word: String): String? = if (word == EMPTY) ABSENT else KNOWN.entries.firstOrNull { simple(word) in it.value }?.key
 
-    /** One day as written: its row or column [line], [date], [topic], and each name's mark word (a list: those present, [listed]). */
-    data class Day(val line: Int, val date: String, val topic: String, val marks: Map<String, String>)
+    /**
+     * One day as written: its row or column [line], [date], [topic], and each name's mark word, simple (a list: those
+     * present, [Sheet.listed]); [written]: each mark as written, a reason kept as the teacher put it.
+     */
+    data class Day(val line: Int, val date: String, val topic: String, val marks: Map<String, String>, val written: Map<String, String> = emptyMap())
 
     data class Sheet(
         val days: List<Day>,
@@ -58,12 +66,24 @@ object ClassAttendanceImport {
         /** A list (those present named each day) rather than a register. */
         val listed: Boolean,
         val problems: List<ImportProblem>,
-        /** Neither a register (dates across the top) nor a list (a date column) was found. */
+        /** Neither a register (dates across the top) nor a list (a date column) nor pairs were found. */
         val notReadable: Boolean
-    )
+    ) {
+        /** Marks beyond 1 and 0 are numbers: likely how well each took part (3, 2, 1), rather than present or not. */
+        val markNumbers: Boolean get() = marks.any { (w, _) -> (whole(w) ?: 0) >= 2 }
+    }
 
-    /** A session ready to bring in, from row or column [line] (as people see it in their sheet). */
-    data class Row(val line: Int, val session: ClassSession)
+    /** A session ready to bring in, from row or column [line] (as people see it in their sheet); [named]: the students on it. */
+    data class Row(val line: Int, val session: ClassSession, val named: Set<String> = emptySet())
+
+    /**
+     * Where the sheet differs from a day already kept, for one student: their attendance ([here], [sheet]: [PRESENT],
+     * [ABSENT], [EXCUSED] or [AWAY]) or, the same attendance, their participation mark.
+     */
+    data class Difference(val date: String, val key: String, val here: String, val sheet: String, val markHere: Int? = null, val markSheet: Int? = null)
+
+    /** A mark more than the class's most (owner's sheet: 33, meaning 3): taken as present, the mark left out. */
+    data class TooHigh(val date: String, val name: String, val mark: Int)
 
     data class Check(
         val ready: List<Row>,
@@ -78,15 +98,32 @@ object ClassAttendanceImport {
         val filled: List<ClassSession> = emptyList(),
         val marksFilled: Int = 0,
         /** Those students' first day in the file: their joined date moves back to it. */
-        val joinedBack: Map<String, String> = emptyMap()
+        val joinedBack: Map<String, String> = emptyMap(),
+        /** On kept days: participation marks and reasons the sheet adds where there were none. */
+        val participationAdded: Int = 0,
+        val reasonsAdded: Int = 0,
+        /** On kept days: where the sheet says otherwise (changed only when chosen). */
+        val differences: List<Difference> = emptyList(),
+        val tooHigh: List<TooHigh> = emptyList()
     )
 
     fun simple(s: String) = s.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
 
+    /** A mark that is a whole number ("3", or "3.0" as some sheets keep it), else null. */
+    fun whole(word: String): Int? = word.trim().toDoubleOrNull()?.takeIf { it >= 0 && it == Math.floor(it) && it < 1000 }?.toInt()
+
+    /** How a student is marked on a day: [PRESENT], [EXCUSED], [AWAY] or [ABSENT]. */
+    fun markOf(key: String, present: Set<String>, excused: Set<String>, away: Set<String>): String = when (key) {
+        in present -> PRESENT
+        in excused -> EXCUSED
+        in away -> AWAY
+        else -> ABSENT
+    }
+
     /** Reads [table] as written. A day written twice: the later one is kept (a correction). */
     fun read(table: List<List<String>>): Sheet {
         val headAt = table.indexOfFirst { row -> row.any { simple(it) in DATE_HEADS || simple(it) in NAME_HEADS } }
-        if (headAt < 0) return Sheet(emptyList(), emptyList(), emptyList(), false, emptyList(), notReadable = true)
+        if (headAt < 0) return readPairs(table) ?: Sheet(emptyList(), emptyList(), emptyList(), false, emptyList(), notReadable = true)
         val head = table[headAt].map(::simple)
         val rows = table.drop(headAt + 1)
         val problems = mutableListOf<ImportProblem>()
@@ -121,10 +158,47 @@ object ClassAttendanceImport {
                 days += Day(c + 1, day, "", people.associate { r -> simple(r[nameCol]) to simple(r.getOrNull(c).orEmpty()) })
             }
         }
+        return sheetOf(days, names, listed, problems)
+    }
+
+    /** The days read, a day written twice kept once (the later: a correction), with each mark word counted. */
+    private fun sheetOf(days: List<Day>, names: Map<String, String>, listed: Boolean, problems: List<ImportProblem>): Sheet {
         val kept = days.groupBy { it.date }.map { (_, same) -> same.last() }.sortedBy { it.date }
         val marks = if (listed) emptyList() else kept.flatMap { it.marks.values }.groupingBy { it }.eachCount().entries
             .sortedByDescending { it.value }.map { it.key to it.value }
         return Sheet(kept, names.values.toList(), marks, listed, problems, notReadable = false)
+    }
+
+    /**
+     * Pairs: a row of dates (two or more), each over a column of names with their marks in the next column. A row with
+     * no mark beside any of its names is the days' labels ("class 1"), kept as each day's topic. A name written twice
+     * on a day (a copy left in the sheet) counts once, by its filled-in mark.
+     */
+    private fun readPairs(table: List<List<String>>): Sheet? {
+        val headAt = table.indexOfFirst { row -> row.count { MemberImport.date(it) != null } >= 2 }
+        if (headAt < 0) return null
+        val head = table[headAt]
+        val dayCols = head.mapIndexedNotNull { c, h -> MemberImport.date(h)?.let { c to it } }
+        // Each date has its marks' column beside it, empty at the top (a register's dates are side by side).
+        if (dayCols.any { (c, _) -> head.getOrNull(c + 1).orEmpty().isNotBlank() }) return null
+        val rows = table.drop(headAt + 1).filter { r -> dayCols.any { (c, _) -> r.getOrNull(c).orEmpty().isNotBlank() } }
+        val labels = rows.filter { r -> dayCols.all { (c, _) -> r.getOrNull(c + 1).orEmpty().isBlank() } }
+        val people = rows - labels.toSet()
+        val names = LinkedHashMap<String, String>()
+        val days = dayCols.map { (c, day) ->
+            val marks = LinkedHashMap<String, String>(); val written = LinkedHashMap<String, String>()
+            people.forEach { r ->
+                val raw = r.getOrNull(c).orEmpty().trim()
+                if (raw.isEmpty()) return@forEach
+                val n = simple(raw)
+                val mark = r.getOrNull(c + 1).orEmpty().trim()
+                if (n in marks && (mark.isEmpty() || marks[n] != EMPTY)) return@forEach
+                names.putIfAbsent(n, raw)
+                marks[n] = simple(mark); written[n] = mark
+            }
+            Day(c + 1, day, labels.mapNotNull { it.getOrNull(c)?.trim()?.ifEmpty { null } }.joinToString(". "), marks, written)
+        }
+        return sheetOf(days, names, listed = false, problems = emptyList())
     }
 
     /** How alike two names are, from 0 to 1 (the same letters, spaces and case aside, is 1). */
@@ -166,44 +240,103 @@ object ClassAttendanceImport {
 
     /**
      * The days ready to bring in: [who] gives each name's student (by its simple form; "" leaves the name out), and
-     * [meaning] each mark word's meaning. A student of the class absent from a register is not counted on its days.
+     * [meaning] each mark word's meaning. A student not named on a day (in a register or pairs) is not counted that day.
+     * [numbers]: whole numbers are participation marks, above 0 present with that mark (out of [outOf]; 0: the class keeps
+     * none), 0 absent. A mark word that is not a usual one and means excused is kept as the reason.
+     * On a day the class already has ([existingSessions]): a student added to the class after it gets the sheet's mark;
+     * for the others the sheet only adds a participation mark or a reason where there is none, and where it differs
+     * that is listed in [Check.differences] and changed only with [change].
      */
     fun build(sheet: Sheet, students: List<ClassPerson>, who: Map<String, String>, meaning: Map<String, String>,
-              existingSessions: List<ClassSession>, newId: () -> String): Check {
-        val existing = existingSessions.map { it.date }.toSet()
+              existingSessions: List<ClassSession>, numbers: Boolean = false, outOf: Int = 0, change: Boolean = false,
+              newId: () -> String): Check {
+        val existing = existingSessions.associateBy { it.date }
         val keyOf = sheet.names.associate { simple(it) to who[simple(it)].orEmpty() }.filterValues { it.isNotEmpty() }
         val inSheet = keyOf.values.toSet()
         val notInSheet = if (sheet.listed) emptyList() else students.filter { it.key !in inSheet }
+        val tooHigh = mutableListOf<TooHigh>()
+        val written = sheet.names.associateBy { simple(it) }
         val rows = sheet.days.map { d ->
             val present = mutableSetOf<String>(); val excused = mutableSetOf<String>(); val away = mutableSetOf<String>()
+            val marks = mutableMapOf<String, Int>(); val reasons = mutableMapOf<String, String>()
             d.marks.forEach { (name, mark) ->
                 val key = keyOf[name] ?: return@forEach
-                when (meaning[mark] ?: known(mark)) {
-                    PRESENT -> present += key
-                    EXCUSED -> excused += key
-                    AWAY -> away += key
+                val n = if (numbers) whole(mark) else null
+                when {
+                    n != null && n > 0 -> {
+                        present += key
+                        if (outOf > 0) { if (n <= outOf) marks[key] = n else tooHigh += TooHigh(d.date, written[name] ?: name, n) }
+                    }
+                    n == 0 -> Unit
+                    else -> when (meaning[mark] ?: known(mark)) {
+                        PRESENT -> present += key
+                        EXCUSED -> {
+                            excused += key
+                            // A reason written in the cell (not a usual mark word like "E") is kept as written.
+                            if (mark != EMPTY && known(mark) == null) d.written[name]?.trim()?.ifEmpty { null }?.let { reasons[key] = it }
+                        }
+                        AWAY -> away += key
+                    }
                 }
             }
-            away += notInSheet.map { it.key }
-            Row(d.line, ClassSession(newId(), d.date, d.topic, present, excused = excused - present, away = away - present - excused))
+            val named = d.marks.keys.mapNotNull { keyOf[it] }.toSet()
+            if (!sheet.listed) away += students.map { it.key }.filter { it !in named }
+            Row(d.line, ClassSession(newId(), d.date, d.topic, present, marks, excused = excused - present,
+                away = away - present - excused, reasons = reasons.filterKeys { it !in present }), named)
         }
         val (already, fresh) = rows.partition { it.session.date in existing }
-        // On a kept day, only a student added to the class after it gets the file's mark; nobody else's changes.
-        val later = students.filter { it.joinedOn.isNotEmpty() }.associateBy { it.key }
-        var count = 0
+        var filledCount = 0; var marksAdded = 0; var reasonsAdded = 0
         val joinedBack = mutableMapOf<String, String>()
+        val differences = mutableListOf<Difference>()
         val filled = already.mapNotNull { row ->
-            val kept = existingSessions.firstOrNull { it.date == row.session.date } ?: return@mapNotNull null
-            val keys = later.values.filter { it.joinedOn > kept.date }.map { it.key }.filter { k ->
-                k in row.session.present || k in row.session.excused || (k in row.session.away && k !in notInSheet.map { it.key })
+            val kept = existing.getValue(row.session.date)
+            val s = row.session
+            var present = kept.present; var excused = kept.excused; var away = kept.away
+            var marks = kept.participation; var reasons = kept.reasons
+            fun take(k: String, mark: String) {
+                present = if (mark == PRESENT) present + k else present - k
+                excused = if (mark == EXCUSED) excused + k else excused - k
+                away = if (mark == AWAY) away + k else away - k
+                if (mark != PRESENT) marks = marks - k
+                if (mark != EXCUSED) reasons = reasons - k
             }
-            if (keys.isEmpty()) return@mapNotNull null
-            keys.forEach { k -> count++; joinedBack[k] = minOf(joinedBack[k] ?: kept.date, kept.date) }
-            kept.copy(present = kept.present + keys.filter { it in row.session.present },
-                excused = kept.excused + keys.filter { it in row.session.excused },
-                away = kept.away - keys.toSet() + keys.filter { it in row.session.away })
+            students.filter { it.key in row.named }.forEach { p ->
+                val k = p.key
+                val sheetMark = markOf(k, s.present, s.excused, s.away)
+                val keptMark = markOf(k, kept.present, kept.excused, kept.away)
+                // Added to the class after that day: the sheet's mark is theirs (owner: the file brought in again).
+                if (p.joinedOn.isNotEmpty() && p.joinedOn > kept.date && sheetMark != AWAY) {
+                    take(k, sheetMark)
+                    s.participation[k]?.let { marks = marks + (k to it) }
+                    s.reasons[k]?.let { reasons = reasons + (k to it) }
+                    filledCount++
+                    joinedBack[k] = minOf(joinedBack[k] ?: kept.date, kept.date)
+                    return@forEach
+                }
+                if (sheetMark != keptMark) {
+                    differences += Difference(kept.date, k, keptMark, sheetMark, kept.participation[k], s.participation[k])
+                    if (!change) return@forEach
+                    take(k, sheetMark)
+                }
+                val sheetGives = s.participation[k]
+                val keptHas = kept.participation[k]
+                when {
+                    sheetMark != PRESENT || sheetGives == null -> Unit
+                    keptHas == null || sheetMark != keptMark -> { marks = marks + (k to sheetGives); if (sheetMark == keptMark) marksAdded++ }
+                    keptHas != sheetGives -> {
+                        differences += Difference(kept.date, k, keptMark, sheetMark, keptHas, sheetGives)
+                        if (change) marks = marks + (k to sheetGives)
+                    }
+                }
+                val reason = s.reasons[k]
+                if (sheetMark == EXCUSED && reason != null && reasons[k].isNullOrBlank() && (sheetMark == keptMark || change)) {
+                    reasons = reasons + (k to reason); if (sheetMark == keptMark) reasonsAdded++
+                }
+            }
+            kept.copy(present = present, excused = excused, away = away, participation = marks, reasons = reasons).takeIf { it != kept }
         }
-        return Check(fresh, already.map { it.session.date }, notInSheet.map { it.name }, filled, count, joinedBack)
+        return Check(fresh, already.map { it.session.date }, notInSheet.map { it.name }, filled, filledCount, joinedBack,
+            marksAdded, reasonsAdded, differences, tooHigh)
     }
 
     /** Names chosen for the same student: each such student's name with the sheet's names (none: all apart). */

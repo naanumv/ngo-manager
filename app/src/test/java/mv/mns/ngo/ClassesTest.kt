@@ -258,6 +258,72 @@ class ClassesTest {
     }
 
     @Test
+    fun aTeachersSheetOfPairs_numbersAreParticipation_reasonsKept_andKeptDaysOnlyFilledIn() {
+        // Owner, 2026-12-03: the Arabic teacher's sheet: each day two columns, the date over the names; 3, 2 or 1 for how
+        // well they took part, 0 absent, a reason when excused; a name copied twice on a day; 33 written for 3.
+        val im = mv.mns.ngo.data.ClassAttendanceImport
+        val students = listOf(ClassPerson("a", "Aminath Ali"), ClassPerson("h", "Ahmed Haleem"), ClassPerson("z", "Zurwath Moosa"))
+        val table = listOf(listOf("46047", "", "46054", "", "46061", ""),
+            listOf("class 1", "", "class 2", "", "class 3", ""),
+            listOf("ahmed haleem", "0", "ahmed haleem", "3", "ahmed haleem", "balive naadhevunee "),
+            listOf("ayminath Ali ", "3", "ayminath Ali ", "2", "zurwath moosa", "33"),
+            listOf("zurwath moosa", "3", "zurwath moosa", "", "", ""),
+            listOf("", "", "zurwath moosa", "3", "", ""))
+        val sheet = im.read(table)
+        assertFalse(sheet.notReadable)
+        assertEquals(listOf("2026-01-25", "2026-02-01", "2026-02-08"), sheet.days.map { it.date })
+        assertEquals("class 1", sheet.days.first().topic)
+        assertTrue(sheet.markNumbers)
+        val who = mapOf("ahmed haleem" to "h", "ayminath ali" to "a", "zurwath moosa" to "z")
+        val meaning = mapOf("balive naadhevunee" to im.EXCUSED)
+        var n = 0
+        val check = im.build(sheet, students, who, meaning, emptyList(), numbers = true, outOf = 3) { "s${n++}" }
+        val (d1, d2, d3) = check.ready.map { it.session }
+        assertEquals(setOf("a", "z"), d1.present); assertEquals(mapOf("a" to 3, "z" to 3), d1.participation)
+        // The copy left empty is not counted: Zurwath came on the second day too.
+        assertEquals(setOf("h", "a", "z"), d2.present); assertEquals(mapOf("h" to 3, "a" to 2, "z" to 3), d2.participation)
+        // Excused with the reason as written; Aminath not on the day: not counted; 33 is too high: present, no mark.
+        assertEquals(setOf("h"), d3.excused); assertEquals(mapOf("h" to "balive naadhevunee"), d3.reasons)
+        assertEquals(setOf("a"), d3.away); assertEquals(setOf("z"), d3.present); assertEquals(emptyMap<String, Int>(), d3.participation)
+        assertEquals(listOf(im.TooHigh("2026-02-08", "zurwath moosa", 33)), check.tooHigh)
+        // Brought in over days already kept (attendance from a form): marks and reasons are added, nothing else changes,
+        // and where the sheet differs it is said; it changes only when chosen.
+        val kept = listOf(ClassSession("k1", "2026-01-25", present = setOf("a", "z")),
+            ClassSession("k2", "2026-02-01", present = setOf("h", "a")),
+            ClassSession("k3", "2026-02-08", present = setOf("z"), excused = setOf("h"), away = setOf("a")))
+        val over = im.build(sheet, students, who, meaning, kept, numbers = true, outOf = 3) { "o${n++}" }
+        assertEquals(emptyList<Any>(), over.ready)
+        assertEquals(4, over.participationAdded); assertEquals(1, over.reasonsAdded)
+        assertEquals(listOf(im.Difference("2026-02-01", "z", im.ABSENT, im.PRESENT, null, 3)), over.differences)
+        val k2 = over.filled.first { it.id == "k2" }
+        assertEquals(setOf("h", "a"), k2.present); assertEquals(mapOf("h" to 3, "a" to 2), k2.participation)
+        assertEquals(mapOf("h" to "balive naadhevunee"), over.filled.first { it.id == "k3" }.reasons)
+        val changed = im.build(sheet, students, who, meaning, kept, numbers = true, outOf = 3, change = true) { "c${n++}" }
+        assertEquals(setOf("h", "a", "z"), changed.filled.first { it.id == "k2" }.present)
+        assertEquals(3, changed.filled.first { it.id == "k2" }.participation["z"])
+        // A register's dates are side by side: never read as pairs.
+        assertTrue(im.read(listOf(listOf("", "2026-01-25", "2026-02-01"), listOf("Aminath", "P", "A"))).notReadable)
+    }
+
+    @Test
+    fun theWeeklyTimesAndReasonsAreKept_andAStudentSeesTheirDaysWithTheirMarks() {
+        val c = SchoolClass("c1", "Arabic", slots = listOf(mv.mns.ngo.data.ClassSlot(7, "20:00", "21:00", "Online"),
+            mv.mns.ngo.data.ClassSlot(2, "20:00", "21:00")))
+        assertEquals(listOf(2, 7), ClassesSource.read("c1", ClassesSource.write(c)).slots.map { it.day })
+        val s = ClassSession("s1", "2026-03-01", present = setOf("a"), participation = mapOf("a" to 3), excused = setOf("b"),
+            reasons = mapOf("b" to "Sick", "a" to "never kept for one present"))
+        assertEquals(mapOf("b" to "Sick"), ClassesSource.readSession("s1", ClassesSource.writeSession(s)).reasons)
+        val shown = SchoolClass("c1", "Arabic", studentsSeeAttendance = true)
+        fun mineOf(key: String, cls: SchoolClass) = ClassesSource.mineOfSession(cls, s, key).mapValues { (_, v) ->
+            (v as Map<*, *>).filterValues { it !is com.google.firebase.firestore.FieldValue } }
+        val b = ClassesSource.readMine(mineOf("b", shown), "b").sessions.single()
+        assertEquals(setOf("b"), b.excused); assertEquals("Sick", b.reasons["b"])
+        // Where attendance is hidden, their marks still come with their days.
+        val a = ClassesSource.readMine(mineOf("a", shown.copy(studentsSeeAttendance = false)), "a").sessions.single()
+        assertEquals("2026-03-01", a.date); assertEquals(3, a.participation["a"])
+    }
+
+    @Test
     fun terms_countOnlyTheTermShown_keepTheirOwnPlan_andStudentsOnlyWhileInTheClass() {
         // Owner, 2026-12-03: a class going on since 2017; this year's attendance counted on its own, history kept.
         val t1 = mv.mns.ngo.data.ClassTerm("t1", "2026", "2026-01-01", "2026-12-31")

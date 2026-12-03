@@ -192,6 +192,10 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                 add(ClassicRow.Line("attendance", if (held == 0) stringResource(R.string.class_no_sessions_yet)
                     else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held)))
             }
+            // How well they take part, as the teachers mark it (owner, 2026-12-03: students see their participation too).
+            val partOn = c.plan.parts.any { it.kind == AssessmentPart.PARTICIPATION }
+            if (partOn) add(ClassicRow.Line("rate", ClassResults.participation(c.plan, key, mine.sessions)
+                ?.let { stringResource(R.string.class_participation_rate, ClassResults.percent(it)) } ?: stringResource(R.string.class_participation_none)))
             // What they may sit and the path to it (owner, 2026-11-17: a smart feature): attendance when the class shows
             // it, and released marks.
             c.plan.sitRules.forEach { rule ->
@@ -225,6 +229,17 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                 add(ClassicRow.Line("t-${t.id}", stringResource(R.string.class_report_test, t.name,
                     t.marks[key]?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
                         ?: stringResource(R.string.class_not_sat))))
+            }
+            // Each day, newest first: there or not (when the class shows attendance), their mark, and why they were away.
+            val days = mine.sessions.filter { c.studentsSeeAttendance || it.participation[key] != null }.sortedByDescending { it.date }
+            if (days.isNotEmpty() && (c.studentsSeeAttendance || partOn)) {
+                add(ClassicRow.Heading("h-days", stringResource(R.string.class_my_days)))
+                val words = attendanceWords().toMap()
+                days.forEach { s ->
+                    val mark = mv.mns.ngo.data.ClassAttendanceImport.markOf(key, s.present, s.excused, s.away)
+                    add(ClassicRow.Line("day-${s.id}", dayWords(Dates.shown(s.date), words[mark].orEmpty(),
+                        s.participation[key]?.takeIf { partOn }, c.plan.participationOutOf, s.reasons[key])))
+                }
             }
             val report = mine.report
             if (c.reportsReleased && report != null) {

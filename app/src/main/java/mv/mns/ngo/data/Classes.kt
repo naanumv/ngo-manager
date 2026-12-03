@@ -135,7 +135,8 @@ object PlanInput {
 }
 
 /**
- * A class ("Arabic class 2026, batch 1"). [schedule]: when it meets, in words ("Saturdays, 8 pm"). [finished]: kept
+ * A class ("Arabic class 2026, batch 1"). [slots]: when it meets each week (its timetable); [schedule]: anything more
+ * about when it meets, in words ("not during Ramadan"). [finished]: kept
  * for its record, nothing more taken. Settings: whether students see their own attendance ([studentsSeeAttendance]);
  * whether those who may only view classes see marks not released yet ([viewersSeeAll]); whether report cards need
  * the approval of one who manages classes before students see them ([reportsNeedApproval]).
@@ -147,6 +148,7 @@ data class SchoolClass(
     val startsOn: String = "",
     val endsOn: String = "",
     val schedule: String = "",
+    val slots: List<ClassSlot> = emptyList(),
     val teachers: List<ClassPerson> = emptyList(),
     /** The students: kept apart from the class's record (its students read that record too); [studentCount] is kept with it. */
     val students: List<ClassPerson> = emptyList(),
@@ -196,6 +198,19 @@ data class SchoolClass(
     }
 }
 
+/**
+ * One weekly time a class meets (owner, 2026-12-03: a timetable students and teachers can follow): the day of the week
+ * ([day], 1 Monday to 7 Sunday, as java.time counts), from and to ("20:00", 24 hours), and where ("Online", "Room 2").
+ */
+data class ClassSlot(val day: Int, val from: String, val to: String = "", val place: String = "") {
+    companion object {
+        val DAYS = 1..7
+
+        /** In the order of the week, earliest first. */
+        fun sorted(slots: List<ClassSlot>): List<ClassSlot> = slots.sortedWith(compareBy({ it.day }, { it.from }))
+    }
+}
+
 /** A session held on [date]: who was present (students' keys) and the participation marks given ([participation]). */
 data class ClassSession(val id: String, val date: String, val topic: String = "", val present: Set<String> = emptySet(),
                         val participation: Map<String, Int> = emptyMap(),
@@ -206,7 +221,9 @@ data class ClassSession(val id: String, val date: String, val topic: String = ""
                         /** Absent with a reason given (owner, 2026-12-03: "Salaam"); counted as the class's plan says. */
                         val excused: Set<String> = emptySet(),
                         /** Not counted that day at all: not in the class yet, or no longer (left unmarked in a sheet brought in). */
-                        val away: Set<String> = emptySet()) {
+                        val away: Set<String> = emptySet(),
+                        /** Why an excused student was away, by key, as the teacher wrote it (owner, 2026-12-03: "balive naadhevunee"). */
+                        val reasons: Map<String, String> = emptyMap()) {
     companion object {
         fun newId(): String = "ses" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -371,6 +388,11 @@ object ClassResults {
         return attended to counted.size
     }
 
+    /** [key]'s participation rate: the average of their marks on the days they came and were marked, as a percentage. */
+    fun participation(plan: AssessmentPlan, key: String, sessions: List<ClassSession>): Double? =
+        sessions.mapNotNull { s -> s.participation[key]?.takeIf { key in s.present } }
+            .takeIf { it.isNotEmpty() }?.let { marks -> marks.average() * 100.0 / plan.participationOutOf.coerceAtLeast(1) }
+
     /**
      * A part's score for [key], as a percentage: attendance; the average participation mark over the sessions they
      * attended and were marked in; or the average of their tests under it. A released test without a mark counts as
@@ -379,8 +401,7 @@ object ClassResults {
     fun score(plan: AssessmentPlan, part: AssessmentPart, key: String, sessions: List<ClassSession>, tests: List<ClassTest>): Double? =
         when (part.kind) {
             AssessmentPart.ATTENDANCE -> attendance(plan, key, sessions).let { (attended, held) -> if (held == 0) null else attended * 100.0 / held }
-            AssessmentPart.PARTICIPATION -> sessions.mapNotNull { s -> s.participation[key]?.takeIf { key in s.present } }
-                .takeIf { it.isNotEmpty() }?.let { marks -> marks.average() * 100.0 / plan.participationOutOf.coerceAtLeast(1) }
+            AssessmentPart.PARTICIPATION -> participation(plan, key, sessions)
             else -> tests.filter { it.part == part.id && it.outOf > 0 }
                 .mapNotNull { t -> t.marks[key]?.let { it * 100.0 / t.outOf } ?: if (t.released) 0.0 else null }
                 .takeIf { it.isNotEmpty() }?.average()

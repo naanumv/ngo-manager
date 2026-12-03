@@ -3977,9 +3977,9 @@
     <string name="class_session_add">ސެޝަނެއް އިތުރުކުރޭ</string>
     <string name="class_import_open">ފައިލަކުން ހާޟިރީ ގެންނަވާ</string>
     <string name="class_import_heading">ހާޟިރީ ގެނައުން: %1$s</string>
-    <string name="class_import_intro">Excel ނުވަތަ CSV ފައިލެއް، ނުވަތަ ޝީޓަކުން ރޯތައް ޕޭސްޓް ކުރައްވާ. ރަޖިސްޓަރެއް: Name ކޮލަމެއް، ދެން ކޮންމެ ދުވަހަކަށް ކޮލަމެއް، މަތީގައި ތާރީޚު، ކޮންމެ ގޭގައި މާކެއް (P، A، ނުވަތަ ތިޔަބޭފުޅުންގެ އަމިއްލަ ބަސްތައް). ނުވަތަ ލިސްޓެއް: Date، Topic، Present (ހާޟިރުވި މީހުންގެ ނަންތައް، ކޮމާއިން ވަކިކޮށް) އަދި Notes. ނަންތައް ކުލާހުގައިވާ ގޮތަށް ލިޔެފައި ނެތަސް ރަނގަޅު: މިތަނުން ދިމާކުރެވޭނެ.</string>
-    <string name="class_import_not_readable">އެއްވެސް ތާރީޚެއް ނުފެނުނު. ތާރީޚުތައް މަތީ ސަތަރުގައި ލިޔުއްވާ (ރަޖިސްޓަރެއް)، ނުވަތަ Date ކޮލަމެއް (ލިސްޓެއް).</string>
-    <string name="class_import_existing">މިހާރުވެސް ބެހެއްޓިފައި، އެގޮތަށް ބާކީ ކުރެވޭ: %1$s.</string>
+    <string name="class_import_intro">Excel ނުވަތަ CSV ފައިލެއް، ނުވަތަ ޝީޓަކުން ރޯތައް ޕޭސްޓް ކުރައްވާ، މި ތިން ގޮތުގެ ތެރެއިން އެއް ގޮތަކަށް. ރަޖިސްޓަރެއް: Name ކޮލަމެއް، ދެން ކޮންމެ ދުވަހަކަށް ކޮލަމެއް، މަތީގައި ތާރީޚު، ކޮންމެ ގޭގައި މާކެއް (P، A، ނުވަތަ ތިޔަބޭފުޅުންގެ އަމިއްލަ ބަސްތައް). ލިސްޓެއް: Date، Topic، Present (ހާޟިރުވި މީހުންގެ ނަންތައް، ކޮމާއިން ވަކިކޮށް) އަދި Notes. ނުވަތަ ޓީޗަރެއްގެ ޝީޓެއް: ކޮންމެ ދުވަހަކަށް ދެ ކޮލަމް، ނަންތަކުގެ މަތީގައި ތާރީޚު، ކޮންމެ ނަމެއްގެ ކައިރީގައި މާކް، މިސާލަކަށް ބައިވެރިވި މިންވަރަށް 3، 2 ނުވަތަ 1، ނުކުމެއްނަމަ 0، އަދި ސަބަބާއެކުނަމަ ސަބަބު. ނަންތައް ކުލާހުގައިވާ ގޮތަށް ލިޔެފައި ނެތަސް ރަނގަޅު: މިތަނުން ދިމާކުރެވޭނެ.</string>
+    <string name="class_import_not_readable">އެއްވެސް ތާރީޚެއް ނުފެނުނު. ތާރީޚުތައް މަތީ ސަތަރުގައި ލިޔުއްވާ (ރަޖިސްޓަރެއް ނުވަތަ ޓީޗަރެއްގެ ޝީޓެއް)، ނުވަތަ Date ކޮލަމެއް (ލިސްޓެއް).</string>
+    <string name="class_import_existing">މިހާރުވެސް މިތާނގައި އޮތް ދުވަސްތައް: %1$s. މި ދުވަސްތަކަށް އިތުރުކުރެވޭނީ ނެތް އެއްޗެހި އެކަނި؛ ފައިލުގައި އެހެން ގޮތަކަށް އޮތްތަން ތިރީގައި ލިސްޓުކޮށްފައި.</string>
     <string name="class_plan_excused">ސަބަބާއެކު ޣައިރު ހާޟިރުވުން</string>
     <string name="class_plan_excused_attended">ހާޟިރުވި ކަމަށް ގުނޭ</string>
     <string name="class_plan_excused_left_out">ނުގުނޭ: ހާޟިރު ވެސް ނޫން، ޣައިރު ހާޟިރު ވެސް ނޫން</string>
@@ -4001,9 +4001,27 @@
     <string name="class_import_not_in_sheet">ފައިލުގައި ނެތުމުން، އޭގެ ދުވަސްތަކުގައި ނުގުނޭ: %1$s.</string>
     <string name="class_import_done">%1$s ދުވަހުގެ ހާޟިރީ ގެނެވިއްޖެ.</string>
     <string name="class_import_bad_date">%1$s އަކީ ތާރީޚެއް ނޫން.</string>
+    <string name="class_import_numbers">ނަންބަރުތަކަކީ ބައިވެރިވުމުގެ މާކްސް</string>
+    <string name="class_import_numbers_help">0 އަށްވުރެ މަތި: ހާޟިރު، އެ މާކާއެކު (%1$d ން). 0: ނުކުމެ.</string>
+    <string name="class_import_numbers_no_part">0 އަށްވުރެ މަތި: ހާޟިރު. 0: ނުކުމެ. މި ކުލާހުގައި ބައިވެރިވުން ނުގުނޭތީ މާކްސް ނުބެހެއްޓޭނެ: އެ ބަހައްޓަން، "ވަޒަންކުރާ ގޮތް" ގައި "ސެޝަންތަކުގައި ބައިވެރިވުން" އިތުރުކުރައްވާ.</string>
+    <string name="class_import_too_high">އެންމެ ގިނަވެގެން ދެވޭ %1$d އަށްވުރެ ގިނަ، އެހެންކަމުން މާކެއް ނެތި ހާޟިރުކަމަށް ނެގޭނެ (އެ ދުވަހުން ބަދަލުކުރައްވާ): %2$s.</string>
+    <string name="class_import_too_high_one">%1$s، %2$s: %3$d</string>
+    <string name="class_import_difference">%1$s، %2$s: މިތާނގައި %3$s، ފައިލުގައި %4$s.</string>
+    <string name="class_import_difference_mark">%1$s، %2$s: ބައިވެރިވުން މިތާނގައި %3$s، ފައިލުގައި %4$s.</string>
+    <string name="class_import_change">މިއީ ފައިލުގައި އޮތް ގޮތަށް ބަދަލުކުރޭ</string>
+    <string name="class_import_change_help">ނޫނީ މިތާނގައި އޮތް ގޮތަށް ބާކީ ހުންނާނެ.</string>
     <string name="class_session_heading">ސެޝަން</string>
     <string name="class_session_date">ދުވަސް</string>
     <string name="class_session_topic">މައުޟޫޢު (ބޭނުންނަމަ)</string>
+    <string name="class_session_reason">ނުކުމެވުނު ސަބަބު (އިޚްތިޔާރީ)</string>
+    <string name="class_session_reason_help">އެ ދަރިވަރު ނުވަތަ ގޭބީސީ ބުނި ގޮތަށް، މިސާލަކަށް: ބަލިވެގެން.</string>
+    <string name="class_session_reason_of">%1$s ނުކުމެވުނު ސަބަބު</string>
+    <string name="class_no_reason">ސަބަބެއް ލިޔެފައެއް ނެތް</string>
+    <string name="class_reason_said">ސަބަބު: %1$s</string>
+    <string name="class_participation_rate">ބައިވެރިވުން %1$s</string>
+    <string name="class_participation_none">އަދި ބައިވެރިވުމުގެ މާކްސް ނުދޭ.</string>
+    <string name="class_participation_on">ބައިވެރިވުން، %1$s</string>
+    <string name="class_participation_mark_said">ބައިވެރިވުން %1$s</string>
     <string name="class_session_who">އައި މީހުން</string>
     <string name="class_session_present">%2$d ން %1$d ހާޒިރު.</string>
     <string name="class_session_present_word">ހާޒިރު</string>
@@ -4238,6 +4256,7 @@
     <string name="class_not_your_record">މި ކްލާހުގައި ތިޔަބޭފުޅާގެ ނަން ސައިން އިން ވާ އީމެއިލާ ގުޅިފައެއް ނުވޭ. ޓީޗަރާ ސުވާލުކުރައްވާ.</string>
     <string name="class_my_attendance">ތިޔަބޭފުޅާގެ ހާޒިރީ</string>
     <string name="class_my_marks">ތިޔަބޭފުޅާގެ މާކްސް</string>
+    <string name="class_my_days">ތިޔަބޭފުޅާގެ ދުވަސްތައް</string>
     <string name="class_my_marks_none">އަދި މާކްސް ރިލީޒް ނުކުރޭ.</string>
     <string name="class_not_sat">ބައިވެރިނުވި</string>
     <string name="class_my_report">ތިޔަބޭފުޅާގެ ރިޕޯޓު ކާޑު</string>
@@ -4877,5 +4896,21 @@
     <plurals name="people_add_matches">
         <item quantity="one">People ގައި ކުރިން ވެސް: 1</item>
         <item quantity="other">People ގައި ކުރިން ވެސް: %1$d</item>
+    </plurals>
+    <plurals name="class_import_differences">
+        <item quantity="one">މިތާނގައި އޮތް ގޮތާ ތަފާތު (%d)</item>
+        <item quantity="other">މިތާނގައި އޮތް ގޮތާ ތަފާތު (%d)</item>
+    </plurals>
+    <plurals name="class_import_marks_added">
+        <item quantity="one">މިހާރު އޮތް ދުވަސްތަކަށް، ބައިވެރިވުމުގެ 1 މާކް އިތުރުވާނެ.</item>
+        <item quantity="other">މިހާރު އޮތް ދުވަސްތަކަށް، ބައިވެރިވުމުގެ %1$d މާކް އިތުރުވާނެ.</item>
+    </plurals>
+    <plurals name="class_import_reasons_added">
+        <item quantity="one">ނުކުމެވުނު 1 ސަބަބު އިތުރުވާނެ.</item>
+        <item quantity="other">ނުކުމެވުނު %1$d ސަބަބު އިތުރުވާނެ.</item>
+    </plurals>
+    <plurals name="class_import_update_button">
+        <item quantity="one">%d ދުވަހުގެ ބަދަލު ރައްކާކުރޭ</item>
+        <item quantity="other">%d ދުވަހުގެ ބަދަލުތައް ރައްކާކުރޭ</item>
     </plurals>
 </resources>
