@@ -4,39 +4,27 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
-## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 217; owner is testing first)
- - BUG, cause found: "Sort the list by" (members' set-up, MemberForm.sortBy) is used only by the old members list
-   (MembersScreens via PersonInput.sorted). People's lists, which every group now opens (since build 185, the one
-   people register), are always by name (Everyone.merge sorts by name), so the setting does nothing there. Fix:
-   People's members list sorts by members' setting; every group gets its own "Sort the list by" (name, or any of
-   its questions shown in the list), kept with the group; the list says how it is sorted.
- - One way to add to a group (owner, 2026-12-03: two buttons would confuse): the one "Add" button; while the name is
-   typed, everyone already in People whose name matches (members and every group, with their groups said) is listed
-   to choose, and "Add as someone new" last. Choosing one puts that same person in the group (no copy, nothing to
-   join). Before saving someone new, the same-person check (name written alike, same duplicate-checked answer)
-   asks "Already in your records?", each match openable.
- - Groups filled by answers said on each person (owner, same day): the people a rule brings in (Blind peoples) carry
-   that group in their labels in lists and on their page ("Blind peoples, by answers"); today only groups people
-   were added to are said (groupWords: member and roles only).
- - Search page for long lists (owner, 2026-12-03): the search box kept at the top with Done (in the page's fixed top
-   part), so it is reached from anywhere in the list without scrolling back up.
- - People told apart in every list where people are chosen (classes, committees, joining, searches, pickers):
-   not the name alone (owner: members with the same name). A member is said with their member number (members'
-   set-up "member number" question, MemberForm.numberField, as the annual report already does); anyone else with
-   their groups. Where two still read alike (no number set up), the first of the members list's own questions that
-   tells them apart is added. Works for any organisation, whatever it set up.
- - Attendance brought in again (owner, 2026-12-03: a student added to the class after the file was brought in):
-   days already kept are still never doubled, but a student who was added to the class after a day (joinedOn later
-   than it) gets that day's mark from the file, and their joined date moves back to their first day in the file;
-   everyone else's marks on kept days stay as they are. The import page says how many marks it adds this way.
- - A student's attendance changed from their own page in the class (owner, 2026-12-03): Students, then one student:
-   their sessions day by day, each one Present, Absent, Excused or Not counted, changed there and saved to that
-   session (the same record, so the session page, results and the student's own view change at once).
- - Session page clearer: each student one choice, Present / Absent / Excused (not two switches whose absence must be
-   worked out); "Everyone present" first, then only those who differ are changed.
- - A shared members' question's duplicate check in groups also compares with members' answers (today it compares
-   only with answers kept in groups: PeopleArea knownAnswers reads groups only).
- - Look and feel pass (carried over from build 217).
+## SORTING, ONE ADD, ATTENDANCE BY STUDENT, NAMESAKES TOLD APART (build 218, 2026-12-03)
+ - Sorting fixed (cause: People's lists, opened by every group since build 185, always sorted by name; members'
+   "sort by" was read only by the old members list). Members in People sort by members' setting; every group has
+   its own "Sort its list by" (PeopleRole.sortBy: name or one of its non-sensitive questions) on its set-up page;
+   the list says "Sorted by ...". EveryoneScreen(sortedBy).
+ - One Add for a group: while the name is typed, members and people of every other group whose name holds it or is
+   written alike are listed (with member number or groups); choosing one adds that same person (role doc with
+   their id), no copy. Saving someone new asks "same person?" for names written alike (SamePeople.alike), not only
+   the same name. The separate "Add a member" (PickMember) is removed. Built-in groups are not offered members.
+ - Groups by answers said on each person: in lists and on their page ("Blind peoples, by answers").
+ - Shared members' duplicate-checked questions: answers in groups are checked against members' answers too.
+ - Namesakes told apart where people are chosen (rememberMembersApart): member number (members' "member number"
+   question; read from the list, or privately only for namesakes), else the first list question that differs: class
+   students and teachers, committee people, joining, the same-person page, the add list.
+ - Long-list search page: the search box sits at the top with Done.
+ - Sessions: each student one choice, Present / Absent / Excused / Not counted. Students page: each student opens
+   their days, each changed there (saved to that session: results and their own view follow, live).
+ - Bringing a file in again: kept days get marks only for students added after them (joinedOn later), whose joined
+   date moves back to their first day in the file (saveStudentDates); the page says how many marks are added.
+ - Look: list pages (ClassicPage) now give their words the theme's text colour: in the dark theme headings were drawn
+   black on the dark top (owner's screenshot). No fixed colours elsewhere in the screens.
 
 ## NO BARE NAMES, TERMS, JOINING BY NOTICE, ANSWERED PAIRS (build 217, 2026-12-03)
  - Answered "same person?" pairs came back (owner): People was put together before the joined list was read, and

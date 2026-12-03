@@ -145,6 +145,9 @@ sealed interface ClassicRow {
 fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>, focusId: String? = null, focusTurn: Int = 0) {
     val status = rows.takeWhile { it is ClassicRow.Line && it.live }.filterIsInstance<ClassicRow.Line>()
     val listRows = if (status.isEmpty()) rows else rows.drop(status.size)
+    // The page's words in the theme's text colour (owner's screenshot, 2026-12-03: a heading drawn black on the dark
+    // theme's dark top, unreadable), as on every other page.
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -157,6 +160,7 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
             }
         }
         ClassicList(listRows, focusId, Modifier.fillMaxWidth().weight(1f), focusTurn)
+    }
     }
 }
 
