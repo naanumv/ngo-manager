@@ -29,6 +29,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    it, so the class's record counts classes cancelled, made up and still to make up (per term and per teacher).
    Optional per class: the least number of classes or hours in a term, with how far it has got. (This also covers
    "no class this week" for one class without the academic calendar.)
+ - Where a class meets (owner, 2026-12-03): each weekly time "In person" (with the place) or "Online"; the class keeps
+   one online link (Google Meet, Zoom, Teams or any), used by all its times and changed once when it changes; a moved
+   or extra day may have its own. "Join the class" on the calendar, the class's page and the next class opens the link
+   in its app, as meetings' Join does.
+ - A student asks to be excused from a coming class (owner, 2026-12-03): the day, the reason; the teacher (and those
+   who look after the class) is notified (a new event for the notification sender in the MNS bot), accepts or not;
+   accepted, that day's marking starts them as excused with the reason (still the teacher's to change); the student
+   sees the answer. Kept like other requests, with who answered.
  - "Next class" for each of one's classes: on the calendar's top and on each class's page, for teachers of several
    classes and students in several. (Already: the calendar holds every class one teaches, learns in, looks after or
    watches.)
