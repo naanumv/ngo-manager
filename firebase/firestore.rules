@@ -1557,7 +1557,8 @@ service cloud.firestore {
               && d.reason is string && d.reason.size() <= 500 && d.link is string && d.link.size() <= 500
               && d.byEmail == myEmail() && stamped();
           }
-          allow read: if teaches() || keeps() || watches() || learns() || marksTeachers();
+          // Teachers and students are asked about first: the other checks read much more (the rules' limit of 1000 expressions).
+          allow read: if teaches() || learns() || marksTeachers() || keeps() || watches();
           allow create, update: if (teaches() || keeps()) && validChange();
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
