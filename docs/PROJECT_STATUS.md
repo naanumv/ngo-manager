@@ -13,6 +13,21 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    the new key (sessions, tests, roster, students' own views) so nothing is lost.
  - Same mistake found in committees/groups (Access, "Add someone not in the organisation": GroupPerson "n:" key):
    fix the same way, into the right built-in or chosen group, existing ones turned into people.
+ - Classes that go on for years, in terms (owner, 2026-12-03: BVISM's classes run since 2017, one test and one final
+   a year; universities have 2 or 3 semesters; certificate courses one): a class has terms, each named by the class
+   ("2026", "Semester 1") with its dates. The term today falls in is the one counted: attendance, results, sit rules,
+   report cards and the students list count only its sessions and work; a "Term" choice shows an earlier one or all
+   of them, history never cleared. "Start the next term": name and dates, the plan carried over (can be changed),
+   students carried over, each ticked as going on or not. Each student has dates in the class (joined, left): not
+   counted before they joined or after they left, so nothing needs marking by hand. A class with one term shows no
+   term words at all (a course that ends).
+ - Joining a class through the notice board (owner, same day): a notice can open a class for joining; people answer
+   "I want to join" (with the class's few questions); those who look after the class see the requests as a list (as
+   applications) and accept them: each becomes a student as a real person (a member, or found or made in Students,
+   same-person checks first).
+ - Look and feel everywhere (owner, same day: "easy, avoid confusions... icons, colours, animations, amazing"): a
+   pass over every module for one clear workflow per task, plain words, large-font and magnification checks,
+   good contrast, meaningful icons with labels, gentle motion that respects the phone's "remove animations".
  - Choosing people (owner, same day): every multi-choice of people (class teachers, students, those who look after it,
    monitors, markers, examiners; committees' people) gets a live search: type part of a name, the list narrows, tick
    from it, without scrolling the whole members list (the searchable page in Choices.kt, made multi-choice).
