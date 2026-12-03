@@ -4,33 +4,30 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
-## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 216; owner is testing first)
- - Classes: a student or teacher typed by name (key "n:...") is a bare name, in no record: the old mistake (as
-   finance contacts and activity guests were before Paid or paying and Guests). Fix: built-in groups "Students" and
-   "Teachers" filled by Classes (as Guests by Activities, Paid or paying by Finance); a typed name makes a real person
-   there, after looking through members and every group for the same person (SamePerson, offering that record).
-   Names already typed are turned into those people once, their attendance, notes, participation and marks moved to
-   the new key (sessions, tests, roster, students' own views) so nothing is lost.
- - Same mistake found in committees/groups (Access, "Add someone not in the organisation": GroupPerson "n:" key):
-   fix the same way, into the right built-in or chosen group, existing ones turned into people.
- - Classes that go on for years, in terms (owner, 2026-12-03: BVISM's classes run since 2017, one test and one final
-   a year; universities have 2 or 3 semesters; certificate courses one): a class has terms, each named by the class
-   ("2026", "Semester 1") with its dates. The term today falls in is the one counted: attendance, results, sit rules,
-   report cards and the students list count only its sessions and work; a "Term" choice shows an earlier one or all
-   of them, history never cleared. "Start the next term": name and dates, the plan carried over (can be changed),
-   students carried over, each ticked as going on or not. Each student has dates in the class (joined, left): not
-   counted before they joined or after they left, so nothing needs marking by hand. A class with one term shows no
-   term words at all (a course that ends).
- - Joining a class through the notice board (owner, same day): a notice can open a class for joining; people answer
-   "I want to join" (with the class's few questions); those who look after the class see the requests as a list (as
-   applications) and accept them: each becomes a student as a real person (a member, or found or made in Students,
-   same-person checks first).
- - Look and feel everywhere (owner, same day: "easy, avoid confusions... icons, colours, animations, amazing"): a
-   pass over every module for one clear workflow per task, plain words, large-font and magnification checks,
-   good contrast, meaningful icons with labels, gentle motion that respects the phone's "remove animations".
- - Choosing people (owner, same day): every multi-choice of people (class teachers, students, those who look after it,
-   monitors, markers, examiners; committees' people) gets a live search: type part of a name, the list narrows, tick
-   from it, without scrolling the whole members list (the searchable page in Choices.kt, made multi-choice).
+## NO BARE NAMES, TERMS, JOINING BY NOTICE, ANSWERED PAIRS (build 217, 2026-12-03)
+ - Answered "same person?" pairs came back (owner): People was put together before the joined list was read, and
+   pairs were offered before the "different people" list was read (both empty while loading). Now People waits for
+   who was joined, pairs wait for who was said apart; a joined record is folded into the one kept even if something
+   of it is left in a group (Everyone.merge); a pair said apart stays apart after either is joined into someone
+   else (keys taken through the joined); the member check (SamePerson) skips joined records.
+ - Built-in groups Students (filled by Classes, classes.manage) and "In our committees" (people from outside in the
+   organisation's groups, org.manage or groups.manage); rules recordsInto() extended. Any student who is not a
+   member (typed, or using the app) becomes a person in Students when the class is saved; someone from outside typed
+   in a group, in "In our committees". Earlier ones made people once (ClassesSource.keepNamedStudents when a class
+   manager opens Classes; GroupsSource.keepOutsideNames when an organisation manager opens Groups); their keys in the
+   class or group stay (ClassPerson.personId / GroupPerson.personId), so nothing recorded moves. Adding by name is
+   offered only to those who may add to Students.
+ - Live search: every multi-choice of more than 8 opens a page with a search box (Choices.kt SearchMultiChoice).
+ - Terms (ClassTerm, ClassTerms): a class may have terms (name, dates); the term today falls in is counted
+   (sessions, work, results, sit rules, students, report cards through ClassTerms.view/sessions/tests); a "Term
+   shown" choice gives an earlier one or all. The last term's plan is the class plan; earlier ones keep theirs
+   (withNext freezes it); the plan page saves the plan of the term shown (savePlan with term), approvalParts are
+   the union over all terms for the rules. "Start the next term": name, dates, students ticked as going on (others
+   get leftOn the day before). Students have joinedOn/leftOn: never counted outside them; newcomers to a class under
+   way join today. Days before the first term count in it; after the last (when it has an end), in the last.
+ - Joining by notice: Responding.joinsClass/joinsClassName; the notice's poster opens a response and adds them
+   (ClassesSource.addStudent: a member through their email link, else a person in Students with their email).
+ - Not done in this build: the look and feel pass (needs screenshots and the owner's eye; next).
 
 ## ATTENDANCE KEPT ELSEWHERE, SHARED MEMBERS' QUESTIONS (build 216, 2026-12-03)
  - Sessions keep excused (absent with a reason) and away (not counted that day: not in the class yet or any more).
