@@ -283,7 +283,7 @@ object ClassTerms {
         val first = c.terms.firstOrNull(); val last = c.terms.lastOrNull()
         val inNone = c.terms.none { it.holds(day) }
         return inNone && ((term.id == first?.id && first.from.isNotEmpty() && day < first.from) ||
-            (term.id == last?.id && (last.to.isEmpty() || day > last.to)))
+            (term.id == last?.id && last.to.isNotEmpty() && day > last.to))
     }
 
     /** The class in [term]: its plan, its students then, its sessions (each counting those in the class that day). */
