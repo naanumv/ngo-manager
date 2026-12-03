@@ -359,7 +359,13 @@ fun MultiDropDownChoice(
         chosen.size == options.size -> stringResource(R.string.choice_all)
         else -> pluralStringResource(R.plurals.choice_some, chosen.size, chosen.size)
     }
+    // A long list (owner, 2026-12-03: "a live search... otherwise I have to scroll through the full member list"):
+    // its own page, with a search box that narrows it as you type.
+    var searching by rememberSaveable { mutableStateOf(false) }
+    if (searching) SearchMultiChoice(label, options, selected, onDone = { now -> searching = false; if (now != selected) onChange(now) },
+        onCancel = { searching = false })
     ChoiceButton(label, shown, enabled, error = null, modifier = modifier, dropDown = true) {
+        if (options.size > SEARCH_FROM) { searching = true; return@ChoiceButton }
         val ticked = BooleanArray(options.size) { options[it].first in selected }
         android.app.AlertDialog.Builder(context)
             .setTitle(label)
@@ -370,5 +376,49 @@ fun MultiDropDownChoice(
             }
             .setNegativeButton(cancel, null)
             .show()
+    }
+}
+
+/** From how many choices a list gets a search box. */
+private const val SEARCH_FROM = 8
+
+/**
+ * Ticking several from a long list (people, most often): a search box that narrows the list as you type part of a name
+ * and says how many match; each one ticked or not; what is ticked stays ticked while searching for the next. Done keeps
+ * it, Cancel leaves it as it was. Over the page it was opened from, which keeps its place.
+ */
+@Composable
+private fun SearchMultiChoice(title: String, options: List<Pair<String, String>>, selected: Set<String>,
+                              onDone: (Set<String>) -> Unit, onCancel: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var ticked by rememberSaveable { mutableStateOf(selected.toList()) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Page(top = {
+            Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+            androidx.compose.material3.Button(onClick = { onDone(ticked.toSet()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(pluralStringResource(R.plurals.choice_done_count, ticked.size, ticked.size))
+            }
+        }) {
+            TextInput(query, { query = it }, stringResource(R.string.choice_search), kind = InputKind.Words)
+            val shown = options.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }
+            StatusText(
+                when {
+                    query.isBlank() -> pluralStringResource(R.plurals.choice_ticked_of, options.size, ticked.size, options.size)
+                    shown.isEmpty() -> stringResource(R.string.choice_no_match)
+                    else -> stringResource(R.string.members_found, shown.size)
+                },
+                isError = false, modifier = Modifier.padding(horizontal = 4.dp), live = query.isNotBlank()
+            )
+            if (shown.isNotEmpty()) Section {
+                shown.forEachIndexed { i, (id, words) ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(words, null, id in ticked) { on -> ticked = if (on) ticked + id else ticked - id }
+                }
+            }
+            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
     }
 }

@@ -49,16 +49,31 @@ data class PeopleRole(val id: String, val name: String, val on: Boolean = true) 
 object BuiltInGroups {
     const val GUESTS = "guests"
     const val PAYEES = "payees"
-    val IDS = setOf(GUESTS, PAYEES)
+    /** Students of classes who are in no other group (owner, 2026-12-03: never a bare name). */
+    const val STUDENTS = "students"
+    /** People from outside the organisation in its committees and groups. */
+    const val OUTSIDE = "outside"
+    val IDS = setOf(GUESTS, PAYEES, STUDENTS, OUTSIDE)
 
-    /** [stored] with the built-in groups of the areas the organisation has, named [guestsName] and [payeesName] until renamed. */
-    fun with(stored: List<PeopleRole>, m: Membership, guestsName: String, payeesName: String): List<PeopleRole> = stored + listOfNotNull(
+    /**
+     * [stored] with the built-in groups of the areas the organisation has, named [guestsName], [payeesName],
+     * [studentsName] and [outsideName] until renamed.
+     */
+    fun with(stored: List<PeopleRole>, m: Membership, guestsName: String, payeesName: String,
+             studentsName: String = "Students", outsideName: String = "In our committees"): List<PeopleRole> = stored + listOfNotNull(
         PeopleRole(GUESTS, guestsName).takeIf { m.has(Feature.Activities) && stored.none { it.id == GUESTS } },
-        PeopleRole(PAYEES, payeesName).takeIf { m.has(Feature.Finance) && stored.none { it.id == PAYEES } })
+        PeopleRole(PAYEES, payeesName).takeIf { m.has(Feature.Finance) && stored.none { it.id == PAYEES } },
+        PeopleRole(STUDENTS, studentsName).takeIf { m.has(Feature.Classes) && stored.none { it.id == STUDENTS } },
+        PeopleRole(OUTSIDE, outsideName).takeIf { stored.none { it.id == OUTSIDE } })
 
-    /** Whether this person adds people to [roleId] through their own area's work (recording activities or money). */
+    /**
+     * Whether this person adds people to [roleId] through their own area's work: recording activities or money,
+     * managing classes, managing the organisation's groups.
+     */
     fun recordsInto(m: Membership, roleId: String): Boolean =
-        (roleId == GUESTS && m.can(Permission.EditActivities.id)) || (roleId == PAYEES && m.can(Permission.RecordFinance.id))
+        (roleId == GUESTS && m.can(Permission.EditActivities.id)) || (roleId == PAYEES && m.can(Permission.RecordFinance.id)) ||
+            (roleId == STUDENTS && m.can(Permission.ManageClasses.id)) ||
+            (roleId == OUTSIDE && (m.can(Permission.ManageOrganisation.id) || m.can(Permission.ManageGroups.id)))
 }
 
 /** What someone with these permissions may do with a role's people. */

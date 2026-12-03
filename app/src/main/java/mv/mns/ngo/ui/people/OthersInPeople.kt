@@ -27,7 +27,8 @@ fun rememberPeopleRoles(membership: Membership, reload: Int = 0): List<PeopleRol
     val source = remember { RolesSource() }
     var stored by remember(membership.orgId) { mutableStateOf<List<PeopleRole>>(emptyList()) }
     LaunchedEffect(membership.orgId, reload) { source.watchRoles(membership.orgId).collect { a -> a.getOrNull()?.let { stored = it } } }
-    return BuiltInGroups.with(stored, membership, stringResource(R.string.group_guests), stringResource(R.string.group_payees))
+    return BuiltInGroups.with(stored, membership, stringResource(R.string.group_guests), stringResource(R.string.group_payees),
+        stringResource(R.string.group_students), stringResource(R.string.group_outside))
 }
 
 /**

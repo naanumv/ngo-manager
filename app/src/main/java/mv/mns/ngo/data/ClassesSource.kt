@@ -6,6 +6,7 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.tasks.await
 
@@ -60,7 +61,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 Result.success(list.mapIndexedNotNull { i, c ->
                     when {
                         c.teachers.any { it.key in keys } -> c to true
-                        rosters[i].getOrNull().orEmpty().any { it.key in keys } -> c to false
+                        // Their key in the class, or the person they were made (a student added by name before).
+                        rosters[i].getOrNull().orEmpty().any { it.key in keys || it.personId?.let { id -> ClassPerson.keyForPerson(id) in keys } == true } -> c to false
                         else -> null
                     }
                 })
@@ -141,11 +143,18 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * A class added or changed (its details, people, plan or settings), with its students apart, and each student's
      * own view made (or, for one taken off, removed) in the same step. [before]: the students as they were.
      */
-    suspend fun save(orgId: String, c: SchoolClass, before: List<ClassPerson>?, actor: Actor): ActionResult = attempt(orgId, actor) {
+    suspend fun save(orgId: String, c0: SchoolClass, before: List<ClassPerson>?, actor: Actor): ActionResult = attempt(orgId, actor) {
         val isNew = before == null
+        // A student added by name only becomes a person in People, in Students (owner, 2026-12-03: never a bare name);
+        // their key in the class stays, so nothing already kept about them moves.
+        val named = c0.students.filter { it.memberId == null && it.email == null && it.personId == null }
+        val ids = named.associate { it.key to db.collection("organizations/$orgId/people").document().id }
+        val c = c0.copy(students = c0.students.map { p -> ids[p.key]?.let { p.copy(personId = it) } ?: p })
         db.batch().apply {
             set(classes(orgId).document(c.id), write(c) + stamp(actor))
             set(roster(orgId, c.id), writeRoster(c) + stamp(actor))
+            named.forEach { p -> set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.STUDENTS}/people/${ids.getValue(p.key)}"),
+                newStudent(p.name, actor)) }
             c.students.forEach { p ->
                 val email = p.email ?: return@forEach
                 set(mine(orgId, c.id, email), mapOf("email" to email, "org" to orgId, "key" to p.key, "name" to p.name) + stamp(actor), SetOptions.merge())
@@ -154,6 +163,33 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             set(history(orgId), historyEntry(actor, "member", if (isNew) "class.added" else "class.changed", c.name.trim()))
         }.commit().await()
         ActionResult.Done
+    }
+
+    private fun newStudent(name: String, actor: Actor) = mapOf("name" to name.trim(), "status" to "current", "member" to false,
+        "since" to Conditions.today(), "until" to "", "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+
+    /**
+     * Students added by name before (owner, 2026-12-03), made people in Students once, by one who manages classes: each
+     * class's roster says who they are now; their key in the class stays, so their attendance, notes and marks stay.
+     */
+    suspend fun keepNamedStudents(orgId: String, all: List<SchoolClass>, actor: Actor): Int {
+        var made = 0
+        for (c in all) {
+            val students = watchRoster(orgId, c.id).first().getOrNull() ?: continue
+            val named = students.filter { it.memberId == null && it.email == null && it.personId == null }
+            if (named.isEmpty()) continue
+            val ids = named.associate { it.key to db.collection("organizations/$orgId/people").document().id }
+            runCatching {
+                db.batch().apply {
+                    named.forEach { p -> set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.STUDENTS}/people/${ids.getValue(p.key)}"),
+                        newStudent(p.name, actor)) }
+                    set(roster(orgId, c.id), mapOf("students" to students.map { p -> person(ids[p.key]?.let { p.copy(personId = it) } ?: p) }) + stamp(actor),
+                        SetOptions.merge())
+                }.commit().await()
+                made += named.size
+            }
+        }
+        return made
     }
 
     /** How the class is assessed, saved alone (its students and everything else as they are). */

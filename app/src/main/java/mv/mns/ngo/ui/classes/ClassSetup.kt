@@ -93,7 +93,9 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
     val from = inPeople.values.associate { ClassPerson.keyForPerson(it.id) to it.roles } +
         everyone.filter { it.active && it.email !in emailOf.values }.associate { ClassPerson.keyFor(null, it.email, it.email) to usesApp }
     ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual,
-        from = from, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation))
+        from = from, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),
+        addsByName = mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, mv.mns.ngo.data.BuiltInGroups.STUDENTS) ||
+            membership.can("people.role.${mv.mns.ngo.data.BuiltInGroups.STUDENTS}.edit"))
 }
 
 /** How a new class's assessment starts: the usual parts, nothing, or a copy of another class's. */
@@ -115,7 +117,12 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                             /** The committee a new class is run by to begin with. */
                             startRunBy: String? = null,
                             /** The organisation has recitation tests: guest examiners can be chosen. */
-                            recitationOn: Boolean = false) {
+                            recitationOn: Boolean = false,
+                            /**
+                             * A student can be added by name, made a person in Students (only by one who may add to that
+                             * group): otherwise students are chosen from members, People and those who use the app.
+                             */
+                            addsByName: Boolean = true) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var about by rememberSaveable { mutableStateOf(existing?.about.orEmpty()) }
     var startsOn by rememberSaveable { mutableStateOf(existing?.startsOn ?: Conditions.today()) }
@@ -212,13 +219,15 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                         TextInput(outsideName, { outsideName = it }, stringResource(R.string.class_find_student), kind = InputKind.Words, enabled = !busy,
                             help = stringResource(R.string.class_find_student_help))
                         val typed = outsideName.trim()
+                        // Already in the class (by key, or as the person a name added before was made) is not offered again.
                         val found = if (typed.length < 2) emptyList() else pool.filter { p -> p.key !in students.map { it.key } &&
-                            p.name.contains(typed, ignoreCase = true) }.take(8)
+                            (p.personId == null || students.none { it.personId == p.personId }) && p.name.contains(typed, ignoreCase = true) }.take(8)
                         found.forEach { p ->
                             OutlinedButton(onClick = { students = students + p; outsideName = "" }, enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_add_found, said(p))) }
                         }
-                        OutlinedButton(onClick = {
+                        // Someone new: a person in Students once the class is saved (never only a name).
+                        if (addsByName) OutlinedButton(onClick = {
                             val key = ClassPerson.keyFor(null, null, typed)
                             if (typed.isNotEmpty() && students.none { it.key == key }) students = students + ClassPerson(key, typed)
                             outsideName = ""

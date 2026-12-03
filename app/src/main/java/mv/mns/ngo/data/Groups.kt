@@ -28,7 +28,9 @@ data class GroupPerson(
     /** Their position in the group ([GroupPosition.id]), if any. */
     val position: String? = null,
     /** When they joined the group, "2026-10-26" ("" for those added before this was kept). */
-    val since: String = ""
+    val since: String = "",
+    /** Someone from outside: the person they are in People (in "In our committees"), never only a name. */
+    val personId: String? = null
 ) {
     companion object {
         fun keyFor(memberId: String?, email: String?, name: String): String =
@@ -305,13 +307,18 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
      */
     suspend fun save(
         orgId: String,
-        group: Group,
+        group0: Group,
         before: List<Group>,
         everyone: List<AccessEntry>,
         positions: List<Position>,
         actor: Actor,
         canChangeAccess: Boolean
     ): ActionResult = try {
+        // Someone from outside added by name becomes a person in People, in "In our committees" (owner, 2026-12-03:
+        // never a bare name); their key in the group stays.
+        val named = group0.people.filter { it.memberId == null && it.email == null && it.personId == null }
+        val ids = named.associate { it.key to db.collection("organizations/$orgId/people").document().id }
+        val group = group0.copy(people = group0.people.map { p -> ids[p.key]?.let { p.copy(personId = it) } ?: p })
         val existing = before.firstOrNull { it.id == group.id }
         val after = before.filter { it.id != group.id } + group
         val updates = Roles.updates(everyone, positions, positions, before, after, actor.email)
@@ -324,6 +331,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             batch.set(db.document("organizations/$orgId/groups/${group.id}"), write(group.copy(ancestors = Group.ancestorsOf(group.parent, after)), positions) + mapOf(
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor)) }
+            named.forEach { p -> batch.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.OUTSIDE}/people/${ids.getValue(p.key)}"), outsider(p.name, actor)) }
             val action = when {
                 existing == null -> "group.added"
                 group.closed && !existing.closed -> "group.closed"
@@ -338,6 +346,31 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         ActionResult.Problem(messageForDatabaseError(error))
     }
 
+    private fun outsider(name: String, actor: Actor) = mapOf("name" to name.trim(), "status" to "current", "member" to false,
+        "since" to Conditions.today(), "until" to "", "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+
+    /**
+     * People from outside added by name before (owner, 2026-12-03), made people in "In our committees" once, by one who
+     * manages the organisation: each group says who they are now; their key in the group stays.
+     */
+    suspend fun keepOutsideNames(orgId: String, groups: List<Group>, actor: Actor) {
+        for (g in groups) {
+            val named = g.people.filter { it.memberId == null && it.email == null && it.personId == null }
+            if (named.isEmpty()) continue
+            val ids = named.associate { it.key to db.collection("organizations/$orgId/people").document().id }
+            runCatching {
+                db.batch().apply {
+                    named.forEach { p -> set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.OUTSIDE}/people/${ids.getValue(p.key)}"), outsider(p.name, actor)) }
+                    update(db.document("organizations/$orgId/groups/${g.id}"), mapOf("people" to g.people.map { p ->
+                        val q = ids[p.key]?.let { p.copy(personId = it) } ?: p
+                        mapOf("key" to q.key, "name" to q.name, "memberId" to q.memberId, "email" to q.email, "position" to q.position, "since" to q.since,
+                            "personId" to q.personId)
+                    }, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                }.commit().await()
+            }
+        }
+    }
+
     internal companion object {
         fun write(g: Group, orgPositions: List<Position>): Map<String, Any?> = mapOf(
             "name" to g.name, "purpose" to g.purpose, "parent" to g.parent, "ancestors" to g.ancestors,
@@ -345,7 +378,8 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "permissions" to g.permissions,
             "positions" to g.positions.map { mapOf("id" to it.id, "name" to it.name, "permissions" to it.permissions) },
             "people" to g.people.map {
-                mapOf("key" to it.key, "name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "since" to it.since)
+                mapOf("key" to it.key, "name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "since" to it.since,
+                    "personId" to it.personId)
             },
             "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn,
             "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
@@ -409,7 +443,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 people = maps(d["people"]).mapNotNull { p ->
                     (p["key"] as? String)?.let {
                         GroupPerson(it, p["name"] as? String ?: "", p["memberId"] as? String, p["email"] as? String, p["position"] as? String,
-                            p["since"] as? String ?: "")
+                            p["since"] as? String ?: "", p["personId"] as? String)
                     }
                 },
                 monitors = strings(d["monitors"]),

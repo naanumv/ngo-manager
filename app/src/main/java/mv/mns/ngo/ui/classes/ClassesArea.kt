@@ -86,6 +86,13 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
         (if (seesAll) source.watchAll(orgId) else source.watchMine(orgId, actor.email, membership.position, committees))
             .collect { a -> a.onSuccess { classes = it; failed = false }.onFailure { failed = true } }
     }
+    // Students added by name before are made people in Students once (owner, 2026-12-03: never a bare name), by one
+    // who manages classes, when the classes are first seen; nothing about them in the classes changes.
+    val classIds = classes?.map { it.id }
+    LaunchedEffect(classIds) {
+        val all = classes
+        if (manages && all != null) source.keepNamedStudents(orgId, all, actor)
+    }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }

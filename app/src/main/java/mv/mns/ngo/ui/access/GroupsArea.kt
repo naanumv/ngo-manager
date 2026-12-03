@@ -97,6 +97,12 @@ fun GroupsArea(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(orgId) { source.watchList(orgId).collect { answer -> answer.getOrNull()?.let { groups = it } } }
+    // People from outside added by name before are made people once (owner, 2026-12-03: never a bare name).
+    val groupIds = groups?.map { it.id }
+    LaunchedEffect(groupIds) {
+        val all = groups
+        if (all != null && membership.can(Permission.ManageOrganisation.id)) source.keepOutsideNames(orgId, all, actor)
+    }
     LaunchedEffect(orgId) { if (canSeeAccess) access.watchList(orgId).collect { answer -> answer.getOrNull()?.let { everyone = it } } }
     LaunchedEffect(orgId) { if (canListMembers) people.watchList(orgId).collect { answer -> answer.getOrNull()?.let { register = it } } }
     LaunchedEffect(orgId) { if (canSeeAccess) people.watchLinks(orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }

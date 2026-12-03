@@ -4548,6 +4548,8 @@
     <string name="finance_contact_is_person_help">Kept in People too, so their details and everything they were paid or gave show on one page.</string>
     <string name="group_guests">Guests</string>
     <string name="group_payees">Paid or paying</string>
+    <string name="group_students">Students</string>
+    <string name="group_outside">In our committees</string>
     <string name="people_opens_on">People opens on</string>
     <string name="people_everyone">Everyone</string>
     <string name="history_people_opens_on">%1$s chose what People opens on: %2$s.</string>
@@ -4643,7 +4645,7 @@
     <string name="group_place_anyone">Anyone in the group</string>
     <string name="class_from_app">uses the app</string>
     <string name="class_find_student">Find or add another student</string>
-    <string name="class_find_student_help">Members are in the list above. Type a name to find someone in another group of People or who uses the app, or to add someone new by name.</string>
+    <string name="class_find_student_help">Members are in the list above. Type a name to find someone in another group of People or who uses the app. Someone new is added by name and kept in People, in Students, so they are known if they later join any group or become a member.</string>
     <string name="class_add_found">Add %1$s</string>
     <string name="class_outside_add_named">Add \"%1$s\" as a new student</string>
     <string name="unsaved_heading">Save the changes?</string>
@@ -4818,5 +4820,13 @@
     <plurals name="class_import_marks_left">
         <item quantity="one">Choose what 1 more mark means.</item>
         <item quantity="other">Choose what %1$d more marks mean.</item>
+    </plurals>
+    <plurals name="choice_done_count">
+        <item quantity="one">Done: 1 ticked</item>
+        <item quantity="other">Done: %1$d ticked</item>
+    </plurals>
+    <plurals name="choice_ticked_of">
+        <item quantity="one">%1$d of %2$d ticked. Type part of a name to find someone.</item>
+        <item quantity="other">%1$d of %2$d ticked. Type part of a name to find someone.</item>
     </plurals>
 </resources>

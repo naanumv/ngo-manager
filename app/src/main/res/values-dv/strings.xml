@@ -4547,6 +4547,8 @@
     <string name="finance_contact_is_person_help">މީހުންގެ ބައިގައިވެސް ބެހެއްޓޭނެ، އެހެންވެ އެމީހެއްގެ މަޢުލޫމާތާއި ދެއްކި ނުވަތަ ލިބުނު ހުރިހާ ފައިސާއެއް އެއް ޞަފްޙާއެއްގައި ފެންނާނެ.</string>
     <string name="group_guests">މެހެމާނުން</string>
     <string name="group_payees">ފައިސާ ދީފައިވާ ނުވަތަ ލިބިފައިވާ މީހުން</string>
+    <string name="group_students">ދަރިވަރުން</string>
+    <string name="group_outside">އަހަރެމެންގެ ކޮމިޓީތަކުގައި</string>
     <string name="people_opens_on">މީހުންގެ ބައި ހުޅުވޭނީ</string>
     <string name="people_everyone">ހުރިހާ މީހުން</string>
     <string name="history_people_opens_on">%1$s، މީހުންގެ ބައި ހުޅުވޭނެ ގޮތް ހޮވި: %2$s.</string>
@@ -4642,7 +4644,7 @@
     <string name="group_place_anyone">ގްރޫޕުގައިވާ ކޮންމެ މީހަކު</string>
     <string name="class_from_app">އެޕް ބޭނުންކުރޭ</string>
     <string name="class_find_student">އެހެން ދަރިވަރަކު ހޯދުން ނުވަތަ އިތުރުކުރުން</string>
-    <string name="class_find_student_help">މެންބަރުން މަތީގައިވާ ލިސްޓުގައި. މީހުންގެ ބައިގެ އެހެން ގްރޫޕެއްގައިވާ ނުވަތަ އެޕް ބޭނުންކުރާ މީހަކު ހޯދުމަށް، ނުވަތަ އާ މީހަކު ނަމުން އިތުރުކުރުމަށް ނަމެއް ލިޔުއްވާ.</string>
+    <string name="class_find_student_help">މެންބަރުން މަތީގައިވާ ލިސްޓުގައި. People ގެ އެހެން ގްރޫޕެއްގައިވާ ނުވަތަ އެޕް ބޭނުންކުރާ މީހަކު ހޯދުމަށް ނަމެއް ލިޔުއްވާ. އާ މީހަކު ނަމުން އިތުރުކުރެވޭނެ، އަދި އެމީހަކު People ގައި، ދަރިވަރުންގެ ތެރޭގައި ބެހެއްޓޭނެ، ފަހުން ކޮންމެ ގްރޫޕަކަށް ނުވަތަ މެންބަރަކަށް ވިޔަސް ދެނެގަނެވޭނެ ގޮތަށް.</string>
     <string name="class_add_found">%1$s އިތުރުކުރުން</string>
     <string name="class_outside_add_named">\"%1$s\" އާ ދަރިވަރެއްގެ ގޮތުގައި އިތުރުކުރުން</string>
     <string name="unsaved_heading">ބަދަލުތައް ސޭވްކުރަންތަ؟</string>
@@ -4817,5 +4819,13 @@
     <plurals name="class_import_marks_left">
         <item quantity="one">އިތުރު 1 މާކެއްގެ މާނަ ހޮއްވަވާ.</item>
         <item quantity="other">އިތުރު %1$d މާކެއްގެ މާނަ ހޮއްވަވާ.</item>
+    </plurals>
+    <plurals name="choice_done_count">
+        <item quantity="one">ނިމުނީ: 1 ހޮވިފައި</item>
+        <item quantity="other">ނިމުނީ: %1$d ހޮވިފައި</item>
+    </plurals>
+    <plurals name="choice_ticked_of">
+        <item quantity="one">%2$d ން %1$d ހޮވިފައި. ހޯދުމަށް ނަމުގެ ބައެއް ލިޔުއްވާ.</item>
+        <item quantity="other">%2$d ން %1$d ހޮވިފައި. ހޯދުމަށް ނަމުގެ ބައެއް ލިޔުއްވާ.</item>
     </plurals>
 </resources>

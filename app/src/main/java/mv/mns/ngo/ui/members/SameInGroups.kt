@@ -1,13 +1,11 @@
 package mv.mns.ngo.ui.members
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,7 +27,8 @@ import mv.mns.ngo.ui.SectionTitle
 @Composable
 fun SameInGroupsDialog(name: String, matches: List<GroupMatch>, busy: Boolean, onCheck: (GroupMatch) -> Unit, onDifferent: () -> Unit, onBack: () -> Unit) {
     Dialog(onDismissRequest = { if (!busy) onBack() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        // A plain page, not Material's Surface: other screen readers (Jieshuo) read a Surface's parts out of order.
+        run {
             Page(top = { Heading(stringResource(R.string.same_in_groups_heading)) }) {
                 Text(stringResource(R.string.same_in_groups_intro, name.trim()), style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 4.dp))
