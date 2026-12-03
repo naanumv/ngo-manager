@@ -725,7 +725,12 @@ class PeopleRolesTest {
         assertEquals(false, mv.mns.ngo.data.BuiltInGroups.recordsInto(recorder, "rvol"))
         // The built-in groups join the organisation's own, and a renamed one keeps its new name.
         val groups = mv.mns.ngo.data.BuiltInGroups.with(listOf(volunteers, PeopleRole("guests", "Visitors")), recorder, "Guests", "Paid or paying")
-        assertEquals(listOf("Volunteers", "Visitors", "Paid or paying"), groups.map { it.name })
+        // Everyone outside the organisation in its committees has a group too (never a bare name); Students only with classes.
+        assertEquals(listOf("Volunteers", "Visitors", "Paid or paying", "In our committees"), groups.map { it.name })
+        val classManager = mv.mns.ngo.data.Membership("org", "Org", owner = false, status = mv.mns.ngo.data.Membership.Status.Open,
+            permissions = listOf("classes.manage"))
+        assertEquals(true, mv.mns.ngo.data.BuiltInGroups.recordsInto(classManager, mv.mns.ngo.data.BuiltInGroups.STUDENTS))
+        assertEquals(false, mv.mns.ngo.data.BuiltInGroups.recordsInto(recorder, mv.mns.ngo.data.BuiltInGroups.STUDENTS))
     }
 
     @Test
