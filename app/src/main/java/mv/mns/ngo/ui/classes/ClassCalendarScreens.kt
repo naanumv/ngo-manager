@@ -147,7 +147,7 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         if (week.isEmpty()) add(ClassicRow.Line("no-timetable", stringResource(R.string.calendar_no_timetable)))
         week.forEach { (day, meetings) ->
             add(ClassicRow.Line("w-$day", stringResource(R.string.calendar_day_said, weekdayName(day),
-                meetings.joinToString("; ") { m -> listOfNotNull(m.cls.name, timeSpan(m.slot), m.slot.place.ifBlank { null }).joinToString(", ") })))
+                meetings.map { m -> listOfNotNull(m.cls.name, timeSpan(m.slot), m.slot.place.ifBlank { null }).joinToString(", ") }.joinToString("; "))))
         }
         // Past entries stay for those who keep the calendar, to correct or remove.
         val past = all.filter { it.until < today }

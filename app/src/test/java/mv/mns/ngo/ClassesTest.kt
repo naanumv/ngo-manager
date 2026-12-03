@@ -444,7 +444,7 @@ class ClassesTest {
         val other = mv.mns.ngo.data.CalendarEntry("e3", "Not ours", "2026-12-10", classes = listOf("someone-elses"))
         val soon = cal.upcoming("2026-12-07", listOf(arabic, hifz), listOf(holiday.copy(to = "2026-12-08"), exams, other),
             listOf(mv.mns.ngo.data.ClassCalendar.Dated("ar", "Class test 2", "2026-12-13", ""), mv.mns.ngo.data.ClassCalendar.Dated("ar", "Homework", "2026-12-01", "2026-12-09"),
-                cal.Dated("ar", "Past test", "2026-11-01", "")))
+                mv.mns.ngo.data.ClassCalendar.Dated("ar", "Past test", "2026-11-01", "")))
         assertEquals(listOf("Break", "Homework", "Class test 2", "Mid-year exams", "2027"), soon.map { it.title })
         assertEquals(listOf(mv.mns.ngo.data.CalendarEntry.NO_CLASSES, cal.DUE, cal.TEST, mv.mns.ngo.data.CalendarEntry.EXAMS, cal.TERM_STARTS), soon.map { it.kind })
         // Kept and read back; one day kept without an end.
