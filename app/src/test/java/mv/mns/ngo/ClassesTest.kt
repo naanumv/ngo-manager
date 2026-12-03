@@ -489,4 +489,36 @@ class ClassesTest {
         assertEquals(ar.copy(students = emptyList()).slots, ClassesSource.read("ar", ClassesSource.write(ar)).slots)
         assertEquals("https://meet.google.com/abc", ClassesSource.read("ar", ClassesSource.write(ar)).onlineLink)
     }
+
+    @Test
+    fun places_fromTheLeastTotal_equalTotalsAsTheClassChooses_andLotsKept() {
+        // Owner, 2026-12-03: first, second, third; equal totals shared, decided by a part, or drawn by lots.
+        val pl = mv.mns.ngo.data.ClassPlaces
+        fun e(id: String, total: Double, exam: Double = 0.0) = pl.Entry(id, id, "Hifz", total, mapOf("final" to exam))
+        val all = listOf(e("a", 92.0, 80.0), e("b", 88.004, 70.0), e("c", 88.0, 90.0), e("d", 75.0), e("f", 60.0))
+        fun rule(ties: String, least: Int = 0) = mv.mns.ngo.data.PlacesRule(3, least, ties, "final")
+        // Shared: two second, then the next is fourth, past three places.
+        val shared = pl.of(rule(mv.mns.ngo.data.PlacesRule.SHARED), all, emptyList())
+        assertEquals(listOf(1 to listOf("a"), 2 to listOf("b", "c")), shared.places.map { it.place to it.entries.map { x -> x.id } })
+        // A part decides: the final exam puts c before b.
+        val byPart = pl.of(rule(mv.mns.ngo.data.PlacesRule.PART), all, emptyList())
+        assertEquals(listOf(1 to "a", 2 to "c", 3 to "b"), byPart.places.map { it.place to it.entries.single().id })
+        // A draw waits until lots are drawn, then follows them.
+        val waiting = pl.of(rule(mv.mns.ngo.data.PlacesRule.DRAW), all, emptyList())
+        assertEquals(listOf(2), waiting.waiting.map { it.place })
+        val drawn = mv.mns.ngo.data.PlacesDraw("d1", listOf("c", "b"), listOf("c", "b"), "owner", "2026-12-20")
+        val done = pl.of(rule(mv.mns.ngo.data.PlacesRule.DRAW), all, listOf(drawn))
+        assertEquals(emptyList<Any>(), done.waiting)
+        assertEquals(listOf(1 to "a", 2 to "c", 3 to "b"), done.places.map { it.place to it.entries.single().id })
+        assertEquals(drawn, done.places[1].drawn)
+        // The least total: nobody below it gets a place, even the highest.
+        assertEquals(listOf("a"), pl.of(rule(mv.mns.ngo.data.PlacesRule.SHARED, least = 90), all, emptyList()).places.flatMap { it.entries.map { x -> x.id } })
+        // No places given: none.
+        assertEquals(emptyList<Any>(), pl.of(mv.mns.ngo.data.PlacesRule(), all, emptyList()).places)
+        // Lots are a fair order of everyone tied.
+        assertEquals(setOf("b", "c"), pl.draw(listOf("b", "c")).toSet())
+        // Kept with the plan and read back.
+        val plan = AssessmentPlan(places = rule(mv.mns.ngo.data.PlacesRule.PART).copy(rankedWith = listOf("hifz2")))
+        assertEquals(plan.places, ClassesSource.readPlan(ClassesSource.writePlan(plan)).places)
+    }
 }

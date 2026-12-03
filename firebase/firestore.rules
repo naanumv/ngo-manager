@@ -1602,6 +1602,18 @@ service cloud.firestore {
         }
       }
 
+      // Lots drawn for places between equal totals (owner, 2026-12-03): by those who manage classes, read by everyone in
+      // classes, never changed (kept for all to see that it was fair).
+      match /classDraws/{draw} {
+        allow read: if member(org) && featureOn(org, 'classes.view');
+        allow create: if can(org, 'classes.manage') && request.resource.data.keys().hasOnly(['among', 'order', 'by', 'byEmail', 'on', 'updatedBy', 'updatedAt'])
+          && request.resource.data.among is list && request.resource.data.among.size() >= 2 && request.resource.data.among.size() <= 50
+          && request.resource.data.order is list && request.resource.data.order.size() == request.resource.data.among.size()
+          && request.resource.data.byEmail == myEmail() && stamped();
+        allow update: if false;
+        allow delete: if clearingTests(org);
+      }
+
       // The academic calendar (owner, 2026-12-03): everyone in classes reads it, those who manage classes keep it.
       match /calendar/{entry} {
         function validEntry() {

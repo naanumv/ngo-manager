@@ -25,6 +25,7 @@ import mv.mns.ngo.data.ClassTest
 import mv.mns.ngo.data.ClassesSource
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.MyClassRecord
+import mv.mns.ngo.data.ClassPlaces
 import mv.mns.ngo.data.SchoolClass
 import mv.mns.ngo.data.StudentResult
 import mv.mns.ngo.ui.ClassicPage
@@ -41,9 +42,26 @@ import mv.mns.ngo.ui.spoken
  */
 @Composable
 internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, sessions: List<ClassSession>, tests: List<ClassTest>, actor: Actor,
-                         source: ClassesSource, onBack: () -> Unit) {
+                         source: ClassesSource, onBack: () -> Unit,
+                         /** The organisation's classes seen, for those ranked together with this one. */
+                         others: List<SchoolClass> = emptyList(),
+                         /** Manages classes: draws lots between equal totals. */
+                         manages: Boolean = false) {
     val context = LocalContext.current
     val table = ClassResults.table(c, sessions, tests)
+    // Places (owner, 2026-12-03): this class's, or with the classes ranked together with it (either one naming the other).
+    val rule = c.plan.places
+    val today = Conditions.today()
+    val group = others.filter { o -> o.id != c.id && (o.id in rule.rankedWith || c.id in mv.mns.ngo.data.ClassTerms.planOf(o,
+        mv.mns.ngo.data.ClassTerms.current(o, today)).places.rankedWith) }
+    val groupEntries = rememberPlaceEntries(orgId, if (rule.count > 0) group else emptyList(), source)
+    var draws by remember(orgId) { mutableStateOf<List<mv.mns.ngo.data.PlacesDraw>>(emptyList()) }
+    LaunchedEffect(orgId, rule.count) { if (rule.count > 0) source.watchDraws(orgId).collect { a -> a.getOrNull()?.let { draws = it } } }
+    val mine = table.map { (p, r) -> ClassPlaces.Entry("${c.id}/${p.key}", p.name, c.name, r.total, r.parts) }
+    val placed = ClassPlaces.of(rule, mine + groupEntries.values.flatten(), draws)
+    // Each of this class's students' place, for their report card.
+    val placeOf = placed.places.flatMap { pl -> pl.entries.map { it.id to pl.place } }.toMap()
+        .filterKeys { it.startsWith("${c.id}/") }.mapKeys { it.key.removePrefix("${c.id}/") }
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -77,7 +95,7 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             scope.launch {
                 val release = !c.reportsReleased
                 val by = if (role == ClassRole.MANAGER && c.reportsNeedApproval) actor.email else ""
-                when (val r = source.releaseReports(orgId, c, release, table.map { it.second }, by, Conditions.today(), actor)) {
+                when (val r = source.releaseReports(orgId, c, release, table.map { it.second }, by, Conditions.today(), actor, placeOf)) {
                     ActionResult.Done -> notice = Notice(if (release) R.string.class_reports_released else R.string.class_reports_taken_back, isError = false)
                     is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                 }
@@ -90,6 +108,39 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
         if (table.isNotEmpty()) add(ClassicRow.Action("share", stringResource(R.string.class_results_share)) {
             notice = ShareFile.table(context, sheet, sheetName, fileName)
         })
+        if (rule.count > 0) {
+            add(ClassicRow.Heading("h-places", stringResource(R.string.class_places)))
+            if (group.isNotEmpty()) add(ClassicRow.Line("with", stringResource(R.string.class_places_with_said, group.joinToString(", ") { it.name })))
+            group.filter { it.id !in groupEntries }.forEach { o ->
+                add(ClassicRow.Line("unread-${o.id}", stringResource(R.string.class_places_unread, o.name), error = true))
+            }
+            if (rule.least > 0) add(ClassicRow.Line("least", stringResource(R.string.class_places_least_said, rule.least)))
+            if (table.any { !it.second.complete }) add(ClassicRow.Line("so-far", stringResource(R.string.class_places_so_far)))
+            if (placed.places.isEmpty()) add(ClassicRow.Line("no-places", stringResource(R.string.class_places_nobody)))
+            placed.places.forEach { pl ->
+                val who = pl.entries.joinToString("; ") { e -> listOfNotNull(e.name, e.className.takeIf { group.isNotEmpty() },
+                    ClassResults.percent(e.total)).joinToString(", ") }
+                add(ClassicRow.Line("pl-${pl.place}-${pl.entries.first().id}", listOfNotNull("${placeWord(pl.place)}: $who",
+                    pl.drawn?.let { d -> stringResource(R.string.class_places_drawn, Dates.shown(d.on), d.by) }).joinToString(". "),
+                    tone = ClassicRow.GOOD))
+            }
+            // Equal totals waiting for lots: drawn here by one who manages classes, kept for everyone to see.
+            placed.waiting.forEach { tie ->
+                add(ClassicRow.Line("tie-${tie.place}", stringResource(R.string.class_places_tie, placeWord(tie.place), tie.entries.joinToString(", ") { it.name }),
+                    tone = ClassicRow.WARN))
+                if (manages) add(ClassicRow.Action("draw-${tie.place}", stringResource(R.string.class_places_draw, placeWord(tie.place)), enabled = !busy) {
+                    busy = true; notice = null
+                    scope.launch {
+                        val among = tie.entries.map { it.id }
+                        when (val r = source.saveDraw(orgId, c.name, among, ClassPlaces.draw(among), actor.email, Conditions.today(), actor)) {
+                            ActionResult.Done -> notice = Notice(R.string.class_places_drawn_now, isError = false)
+                            is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                        }
+                        busy = false
+                    }
+                })
+            }
+        }
         add(ClassicRow.Heading("h-students", stringResource(R.string.class_results_heading)))
         if (table.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
         table.forEachIndexed { i, (p, r) ->
@@ -263,11 +314,13 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                 add(ClassicRow.Heading("h-report", stringResource(R.string.class_my_report)))
                 add(ClassicRow.Line("report-total", listOfNotNull(stringResource(R.string.class_total, ClassResults.percent(report.total)),
                     report.grade.ifBlank { null }?.let { stringResource(R.string.class_grade, it) }).joinToString(" "), tone = ClassicRow.GOOD))
+                report.place?.let { add(ClassicRow.Line("report-place", stringResource(R.string.class_my_place, placeWord(it)), tone = ClassicRow.GOOD)) }
                 c.plan.parts.forEach { part ->
                     add(ClassicRow.Line("rp-${part.id}", stringResource(R.string.class_report_part, part.name, part.weight,
                         report.parts[part.id]?.let { ClassResults.percent(it) } ?: stringResource(R.string.class_not_yet))))
                 }
-                val words = reportText(c, report.total, report.grade, report.parts)
+                val words = reportText(c, report.total, report.grade, report.parts) +
+                    (report.place?.let { "\n" + stringResource(R.string.class_my_place, placeWord(it)) } ?: "")
                 add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareText(context, c.name, words) })
             }
         }
@@ -287,4 +340,40 @@ private fun reportText(c: SchoolClass, total: Double, grade: String, parts: Map<
 private fun shareText(context: Context, subject: String, text: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text)
     context.startActivity(Intent.createChooser(send, subject))
+}
+
+/** "First", "Second", ... (places up to five; beyond, the number). */
+@Composable
+internal fun placeWord(place: Int): String = when (place) {
+    1 -> stringResource(R.string.class_place_1)
+    2 -> stringResource(R.string.class_place_2)
+    3 -> stringResource(R.string.class_place_3)
+    4 -> stringResource(R.string.class_place_4)
+    5 -> stringResource(R.string.class_place_5)
+    else -> stringResource(R.string.class_place_n, place)
+}
+
+/**
+ * The results of [classes] ranked together with this one, by class id, each as in its term now (its plan, its students
+ * then, its sessions and tests); a class whose records cannot be read (not one's to see) is left out.
+ */
+@Composable
+private fun rememberPlaceEntries(orgId: String, classes: List<SchoolClass>, source: ClassesSource): Map<String, List<ClassPlaces.Entry>> {
+    var entries by remember(orgId) { mutableStateOf<Map<String, List<ClassPlaces.Entry>>>(emptyMap()) }
+    classes.forEach { o ->
+        androidx.compose.runtime.key(o.id) {
+            LaunchedEffect(o.id) {
+                kotlinx.coroutines.flow.combine(source.watchRoster(orgId, o.id), source.watchSessions(orgId, o.id), source.watchTests(orgId, o.id)) { r, s, t ->
+                    val roster = r.getOrNull() ?: return@combine null
+                    val oc = o.copy(students = roster)
+                    val term = mv.mns.ngo.data.ClassTerms.current(oc, Conditions.today())
+                    val view = mv.mns.ngo.data.ClassTerms.view(oc, term)
+                    ClassResults.table(view, mv.mns.ngo.data.ClassTerms.sessions(oc, term, s.getOrNull() ?: return@combine null),
+                        mv.mns.ngo.data.ClassTerms.tests(oc, term, t.getOrNull() ?: return@combine null))
+                        .map { (p, res) -> ClassPlaces.Entry("${o.id}/${p.key}", p.name, o.name, res.total, res.parts) }
+                }.collect { list -> if (list != null) entries = entries + (o.id to list) }
+            }
+        }
+    }
+    return entries
 }

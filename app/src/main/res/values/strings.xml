@@ -230,6 +230,10 @@
     <string name="history_member_added">%1$s added %2$s to the members register.</string>
     <string name="history_member_changed">%1$s changed the record of %2$s.</string>
     <string name="history_other">%1$s: %2$s.</string>
+    <string name="history_class_released">%1$s released the marks of %2$s, %3$s.</string>
+    <string name="history_class_reports">%1$s released the report cards of %2$s.</string>
+    <string name="history_class_reports_back">%1$s took back the report cards of %2$s.</string>
+    <string name="history_class_draw">%1$s drew lots for places in %2$s.</string>
 
     <!-- Members: list, details, form -->
     <string name="perm_people_list_title">See the members list</string>
@@ -4068,6 +4072,36 @@
     <string name="class_plan_most_said">Most %1$s for one session</string>
     <string name="class_plan_more">More</string>
     <string name="class_plan_grades_none">No grades yet</string>
+    <string name="class_places">Places</string>
+    <string name="class_places_none">No places given</string>
+    <string name="class_places_how_many">Places given</string>
+    <string name="class_places_least">Least total for a place (optional)</string>
+    <string name="class_places_least_help">For example 85: below it, nobody gets a place, even the highest.</string>
+    <string name="class_places_least_said">From a total of at least %1$d.</string>
+    <string name="class_places_ties">Equal totals</string>
+    <string name="class_places_ties_said">Equal totals: %1$s</string>
+    <string name="class_places_ties_shared">Share the place</string>
+    <string name="class_places_ties_part">A part decides</string>
+    <string name="class_places_ties_part_named">%1$s decides</string>
+    <string name="class_places_ties_draw">A lucky draw by the app</string>
+    <string name="class_places_tie_part">Which part decides</string>
+    <string name="class_places_with">Ranked together with</string>
+    <string name="class_places_with_help">For one class divided in two: their students are ranked as one. Set the same places in each.</string>
+    <string name="class_places_with_said">Ranked together with %1$s.</string>
+    <string name="class_places_unread">The results of %1$s could not be read, so its students are not ranked here.</string>
+    <string name="class_places_so_far">Results so far: places may change until every part is marked.</string>
+    <string name="class_places_nobody">Nobody has a place yet.</string>
+    <string name="class_places_drawn">By lucky draw on %1$s, by %2$s</string>
+    <string name="class_places_tie">%1$s: equal totals, %2$s. Lots are to be drawn.</string>
+    <string name="class_places_draw">Draw lots for %1$s</string>
+    <string name="class_places_drawn_now">Lots drawn. Everyone in classes sees the result.</string>
+    <string name="class_place_1">First</string>
+    <string name="class_place_2">Second</string>
+    <string name="class_place_3">Third</string>
+    <string name="class_place_4">Fourth</string>
+    <string name="class_place_5">Fifth</string>
+    <string name="class_place_n">Place %1$d</string>
+    <string name="class_my_place">Your place: %1$s</string>
     <string name="class_plan_rule_at_least">At least %1$d%% attendance</string>
     <string name="class_plan_part_remove">Remove the part %1$s</string>
     <string name="class_plan_part_add">Add a part</string>
@@ -5048,5 +5082,9 @@
     <plurals name="class_test_may_not_sit_count">
         <item quantity="one">May not sit yet (%d)</item>
         <item quantity="other">May not sit yet (%d)</item>
+    </plurals>
+    <plurals name="class_places_count">
+        <item quantity="one">1 place</item>
+        <item quantity="other">%d places</item>
     </plurals>
 </resources>

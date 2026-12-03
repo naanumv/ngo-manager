@@ -25,6 +25,7 @@ import mv.mns.ngo.data.AssessmentPart
 import mv.mns.ngo.data.AssessmentPlan
 import mv.mns.ngo.data.GradeBand
 import mv.mns.ngo.data.PlanInput
+import mv.mns.ngo.data.PlacesRule
 import mv.mns.ngo.data.SchoolClass
 import mv.mns.ngo.data.SitCondition
 import mv.mns.ngo.data.SitRule
@@ -32,6 +33,7 @@ import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
+import mv.mns.ngo.ui.MultiDropDownChoice
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
@@ -47,17 +49,21 @@ import mv.mns.ngo.ui.spoken
  * manage classes change it, saving once at the top; teachers read it.
  */
 @Composable
-internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: Notice?, onSave: (AssessmentPlan) -> Unit, onBack: () -> Unit) {
+internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: Notice?, onSave: (AssessmentPlan) -> Unit, onBack: () -> Unit,
+                      /** The organisation's other classes, to rank together with for places. */
+                      others: List<SchoolClass> = emptyList()) {
     var parts by remember(c.id) { mutableStateOf(c.plan.parts) }
     var outOf by rememberSaveable(c.id) { mutableStateOf(c.plan.participationOutOf.toString()) }
     var rules by remember(c.id) { mutableStateOf(c.plan.sitRules) }
     var grades by remember(c.id) { mutableStateOf(c.plan.grades.sortedByDescending { it.from }) }
     var excused by rememberSaveable(c.id) { mutableStateOf(c.plan.excused) }
+    var places by remember(c.id) { mutableStateOf(c.plan.places) }
     var checked by rememberSaveable { mutableStateOf(false) }
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
-    val plan = AssessmentPlan(parts, outOf.toIntOrNull() ?: 0, rules.filter { r -> parts.any { it.id == r.part } }, grades, excused)
+    val plan = AssessmentPlan(parts, outOf.toIntOrNull() ?: 0, rules.filter { r -> parts.any { it.id == r.part } }, grades, excused,
+        places.copy(tiePart = places.tiePart.takeIf { id -> parts.any { it.id == id } }.orEmpty()))
     val problem = PlanInput.problem(plan)
     val edit = editable && !busy
     val changed = plan != c.plan.copy(grades = c.plan.grades.sortedByDescending { it.from })
@@ -78,6 +84,10 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
                 rules = rules.filter { it.part != gone }.map { r -> r.copy(conditions = r.conditions.filter { it.source != gone }) }.filter { it.conditions.isNotEmpty() }
                 backFrom = "add"; open = null
             }, onDone = done)
+        return
+    }
+    if (open == PLACES) {
+        PlacesPage(places, parts, others.filter { it.id != c.id }, edit, onPlaces = { places = it }, onDone = { backFrom = PLACES; open = null })
         return
     }
     if (open == GRADES) {
@@ -123,6 +133,7 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
         }) }
         if (editable) add(ClassicRow.Choice("excused", stringResource(R.string.class_plan_excused), ways, excused) { if (!busy) excused = it })
         else add(ClassicRow.Line("excused", "${stringResource(R.string.class_plan_excused)}: ${ways.firstOrNull { it.first == excused }?.second.orEmpty()}"))
+        add(ClassicRow.Item(PLACES, stringResource(R.string.class_places), placesWords(places, parts, others), openWord) { open = PLACES })
         add(ClassicRow.Item(GRADES, stringResource(R.string.class_plan_grades), grades.sortedByDescending { it.from }
             .map { stringResource(R.string.class_grade_from_said, it.grade.ifBlank { "?" }, it.from) }.joinToString(", ")
             .ifBlank { stringResource(R.string.class_plan_grades_none) }, openWord) { open = GRADES })
@@ -138,6 +149,61 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
 }
 
 private const val GRADES = "@grades"
+private const val PLACES = "@places"
+
+/** "3 places, from a total of 85. Equal totals: a lucky draw. Ranked with Hifz batch 2." */
+@Composable
+private fun placesWords(r: PlacesRule, parts: List<AssessmentPart>, others: List<SchoolClass>): String {
+    if (r.count <= 0) return stringResource(R.string.class_places_none)
+    return listOfNotNull(
+        pluralStringResource(R.plurals.class_places_count, r.count, r.count),
+        if (r.least > 0) stringResource(R.string.class_places_least_said, r.least) else null,
+        stringResource(R.string.class_places_ties_said, tieWords(r, parts)),
+        others.filter { it.id in r.rankedWith }.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_places_with_said, it) }
+    ).joinToString(". ")
+}
+
+@Composable
+private fun tieWords(r: PlacesRule, parts: List<AssessmentPart>): String = when (r.ties) {
+    PlacesRule.PART -> stringResource(R.string.class_places_ties_part_named, parts.firstOrNull { it.id == r.tiePart }?.name ?: "?")
+    PlacesRule.DRAW -> stringResource(R.string.class_places_ties_draw)
+    else -> stringResource(R.string.class_places_ties_shared)
+}
+
+/**
+ * Places (owner, 2026-12-03): how many, the least total to get one, how equal totals are settled, and the classes
+ * ranked together with this one (one class divided in two is ranked as one).
+ */
+@Composable
+private fun PlacesPage(r: PlacesRule, parts: List<AssessmentPart>, others: List<SchoolClass>, edit: Boolean, onPlaces: (PlacesRule) -> Unit, onDone: () -> Unit) {
+    BackHandler(onBack = onDone)
+    Page(top = { ClassHeading(stringResource(R.string.class_places)) }) {
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DropDownChoice(stringResource(R.string.class_places_how_many), listOf("0" to stringResource(R.string.class_places_none)) +
+                    (1..5).map { it.toString() to pluralStringResource(R.plurals.class_places_count, it, it) }, r.count.toString(), edit) {
+                    onPlaces(r.copy(count = it.toInt()))
+                }
+                if (r.count > 0) {
+                    TextInput(r.least.takeIf { it > 0 }?.toString().orEmpty(), { v -> onPlaces(r.copy(least = (v.filter(Char::isDigit).take(3).toIntOrNull() ?: 0).coerceAtMost(100))) },
+                        stringResource(R.string.class_places_least), kind = InputKind.Number, enabled = edit, help = stringResource(R.string.class_places_least_help))
+                    DropDownChoice(stringResource(R.string.class_places_ties), listOf(PlacesRule.SHARED to stringResource(R.string.class_places_ties_shared),
+                        PlacesRule.PART to stringResource(R.string.class_places_ties_part), PlacesRule.DRAW to stringResource(R.string.class_places_ties_draw)),
+                        r.ties, edit) { onPlaces(r.copy(ties = it)) }
+                    if (r.ties == PlacesRule.PART) DropDownChoice(stringResource(R.string.class_places_tie_part), parts.map { it.id to it.name.ifBlank { "?" } },
+                        r.tiePart.ifEmpty { null }, edit) { onPlaces(r.copy(tiePart = it)) }
+                    if (others.isNotEmpty()) {
+                        MultiDropDownChoice(stringResource(R.string.class_places_with), others.map { it.id to it.name }, r.rankedWith.toSet(), enabled = edit) { picked ->
+                            onPlaces(r.copy(rankedWith = others.map { it.id }.filter { it in picked }))
+                        }
+                        Text(stringResource(R.string.class_places_with_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
+    }
+}
 
 /** One part of the result: its name, what it is worked out from, its points, and what belongs to its kind. */
 @Composable

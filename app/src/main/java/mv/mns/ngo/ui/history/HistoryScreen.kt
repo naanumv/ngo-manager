@@ -339,6 +339,11 @@ fun historySentence(entry: HistoryEntry): String {
         "roleForm.changed" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_role_form_changed, who, about)
             else stringResource(R.string.history_role_form_changed_what, who, about, entry.details.map { detailName(it) }.joinToString("; "))
+        // Classes: marks and report cards released, and lots drawn for places (said in words, not by their code).
+        "class.released" -> stringResource(R.string.history_class_released, who, entry.details.firstOrNull().orEmpty(), about)
+        "class.reports" -> stringResource(R.string.history_class_reports, who, about)
+        "class.reports_back" -> stringResource(R.string.history_class_reports_back, who, about)
+        "class.draw" -> stringResource(R.string.history_class_draw, who, about)
         else -> stringResource(R.string.history_other, who, entry.action)
     }
 }

@@ -267,7 +267,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                     }
                     busy = false
                 }
-            }, onBack = leave) }
+            }, onBack = leave, others = others) }
             return
         }
         PAGE_TERMS -> {
@@ -299,7 +299,11 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             }, onBack = leave)
             return
         }
-        PAGE_RESULTS -> { ResultsArea(orgId, ct, role, termSessions.orEmpty(), termTests.orEmpty(), actor, source, onBack = leave); return }
+        PAGE_RESULTS -> {
+            ResultsArea(orgId, ct, role, termSessions.orEmpty(), termTests.orEmpty(), actor, source, onBack = leave,
+                others = others, manages = membership.can(Permission.ManageClasses.id))
+            return
+        }
         PAGE_STUDENTS -> {
             StudentsPage(ct, termSessions.orEmpty(), termTests.orEmpty(), onBack = leave, busy = busy, notice = notice,
                 onSaveSession = if (keeps) ({ s ->

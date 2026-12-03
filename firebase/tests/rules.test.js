@@ -1807,6 +1807,17 @@ describe("classes", () => {
     await assertSucceeds(deleteDoc(doc(as(treasurer), at)));
   });
 
+  it("lots drawn for places: by those who manage classes, read by everyone in classes, never changed", async () => {
+    const draw = (person, extra = {}) => ({ among: ["c1/m:1", "c1/m:2"], order: ["c1/m:2", "c1/m:1"], by: person.email, byEmail: person.email,
+      on: "2026-12-20", ...stamp(person), ...extra });
+    const at = `organizations/${ORG}/classDraws/d1`;
+    await assertFails(setDoc(doc(as(treasurer), at), draw(treasurer)));
+    await assertSucceeds(setDoc(doc(as(owner), at), draw(owner)));
+    await assertSucceeds(getDoc(doc(as(member), at)));
+    await assertFails(setDoc(doc(as(owner), at), draw(owner, { order: ["c1/m:1", "c1/m:2"] })));
+    await assertFails(getDoc(doc(as(stranger), at)));
+  });
+
   it("the academic calendar: everyone in classes reads it, only those who manage classes keep it", async () => {
     const entry = (person, extra = {}) => ({ title: "National Day", from: "2026-12-10", to: "", kind: "noClasses", classes: [], note: "",
       ...stamp(person), ...extra });

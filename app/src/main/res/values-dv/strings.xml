@@ -229,6 +229,10 @@
     <string name="history_member_added">%1$s، %2$s މެމްބަރުންގެ ރަޖިސްޓަރީއަށް އިތުރުކުރި.</string>
     <string name="history_member_changed">%1$s، %2$s ގެ ރެކޯޑު ބަދަލުކުރި.</string>
     <string name="history_other">%1$s: %2$s.</string>
+    <string name="history_class_released">%1$s، %3$s ގެ %2$s ގެ މާކްސް ރިލީޒްކުރި.</string>
+    <string name="history_class_reports">%1$s، %2$s ގެ ރިޕޯޓް ކާޑުތައް ރިލީޒްކުރި.</string>
+    <string name="history_class_reports_back">%1$s، %2$s ގެ ރިޕޯޓް ކާޑުތައް އަނބުރާ ނެގި.</string>
+    <string name="history_class_draw">%1$s، %2$s ގައި ޤުރުޢަތުލައިގެން ދަރަޖަތައް ކަނޑައެޅި.</string>
 
     <!-- Members: list, details, form -->
     <string name="perm_people_list_title">މެންބަރުންގެ ލިސްޓު ބެލުން</string>
@@ -4067,6 +4071,36 @@
     <string name="class_plan_most_said">އެއް ސެޝަނަކަށް އެންމެ ގިނަވެގެން %1$s</string>
     <string name="class_plan_more">އިތުރު</string>
     <string name="class_plan_grades_none">އަދި ގްރޭޑެއް ނެތް</string>
+    <string name="class_places">ދަރަޖަތައް</string>
+    <string name="class_places_none">ދަރަޖައެއް ނުދެވޭ</string>
+    <string name="class_places_how_many">ދޭ ދަރަޖަތައް</string>
+    <string name="class_places_least">ދަރަޖައެއް ލިބޭނެ އެންމެ ދަށު ޖުމްލަ (އިޚްތިޔާރީ)</string>
+    <string name="class_places_least_help">މިސާލަކަށް 85: އެއަށްވުރެ ދަށްނަމަ، އެންމެ މަތީ ދަރިވަރަށްވެސް ދަރަޖައެއް ނުލިބޭ.</string>
+    <string name="class_places_least_said">ޖުމްލަ އެންމެ މަދުވެގެން %1$d ނަމަ.</string>
+    <string name="class_places_ties">ހަމަހަމަ ޖުމްލަ</string>
+    <string name="class_places_ties_said">ހަމަހަމަ ޖުމްލަ: %1$s</string>
+    <string name="class_places_ties_shared">ދަރަޖަ ހިއްސާކުރޭ</string>
+    <string name="class_places_ties_part">ބަޔަކުން ނިންމާ</string>
+    <string name="class_places_ties_part_named">%1$s އިން ނިންމާ</string>
+    <string name="class_places_ties_draw">އެޕުން ޤުރުޢަތުލުން</string>
+    <string name="class_places_tie_part">ނިންމާނީ ކޮން ބަޔަކުން</string>
+    <string name="class_places_with">އެކުގައި ދަރަޖަ ކަނޑައަޅާ ކުލާސްތައް</string>
+    <string name="class_places_with_help">އެއް ކުލާސް ދެބައިކޮށްފައިވާނަމަ: ދަރިވަރުން އެއް ކުލާހެއްގެ ގޮތުގައި ދަރަޖަ ކަނޑައަޅާ. ކޮންމެ ކުލާހެއްގައިވެސް އެއް ގޮތަކަށް ދަރަޖަތައް ކަނޑައަޅާ.</string>
+    <string name="class_places_with_said">%1$s އާއެކު ދަރަޖަ ކަނޑައަޅާ.</string>
+    <string name="class_places_unread">%1$s ގެ ނަތީޖާ ކިޔޭކަށް ނެތީތީ، އޭގެ ދަރިވަރުން މިތާނގައި ދަރަޖައަށް ނުގުނޭ.</string>
+    <string name="class_places_so_far">މިހާތަނަށް ނަތީޖާ: ހުރިހާ ބައެއް މާކްކުރެވެންދެން ދަރަޖަ ބަދަލުވެދާނެ.</string>
+    <string name="class_places_nobody">އަދި އެއްވެސް މީހަކަށް ދަރަޖައެއް ނުލިބޭ.</string>
+    <string name="class_places_drawn">%1$s ގައި، %2$s ޤުރުޢަތުލައިގެން</string>
+    <string name="class_places_tie">%1$s: ހަމަހަމަ ޖުމްލަ، %2$s. ޤުރުޢަތު ލަންޖެހޭ.</string>
+    <string name="class_places_draw">%1$s އަށް ޤުރުޢަތު ލާ</string>
+    <string name="class_places_drawn_now">ޤުރުޢަތު ލެވިއްޖެ. ކުލާސްތަކުގައި ތިބި އެންމެންނަށް ނަތީޖާ ފެންނާނެ.</string>
+    <string name="class_place_1">ފުރަތަމަ</string>
+    <string name="class_place_2">ދެވަނަ</string>
+    <string name="class_place_3">ތިންވަނަ</string>
+    <string name="class_place_4">ހަތަރުވަނަ</string>
+    <string name="class_place_5">ފަސްވަނަ</string>
+    <string name="class_place_n">%1$d ވަނަ</string>
+    <string name="class_my_place">ތިޔަބޭފުޅާގެ ދަރަޖަ: %1$s</string>
     <string name="class_plan_rule_at_least">މަދުވެގެން %1$d%% ހާޒިރީ</string>
     <string name="class_plan_part_remove">%1$s ބައި ނަގާލާ</string>
     <string name="class_plan_part_add">ބައެއް އިތުރުކުރޭ</string>
@@ -5047,5 +5081,9 @@
     <plurals name="class_test_may_not_sit_count">
         <item quantity="one">އަދި ބައިވެރިނުވެވޭނެ (%d)</item>
         <item quantity="other">އަދި ބައިވެރިނުވެވޭނެ (%d)</item>
+    </plurals>
+    <plurals name="class_places_count">
+        <item quantity="one">1 ދަރަޖަ</item>
+        <item quantity="other">%d ދަރަޖަ</item>
     </plurals>
 </resources>

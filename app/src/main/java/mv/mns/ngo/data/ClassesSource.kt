@@ -32,7 +32,9 @@ data class MyWork(val id: String, val name: String, val part: String, val date: 
                   val allowed: Boolean = false)
 
 /** A report card as released: each part's score (by part id), the total and the grade, worked out by the teacher's app. */
-data class StudentReport(val parts: Map<String, Double?>, val total: Double, val grade: String, val attendance: Int?, val on: String)
+data class StudentReport(val parts: Map<String, Double?>, val total: Double, val grade: String, val attendance: Int?, val on: String,
+                         /** Their place (1 first), when the class gives places and they have one. */
+                         val place: Int? = null)
 
 /**
  * Classes kept at organizations/{org}/classes/{class}, with sessions/{session}, tests/{test} and mine/{email} (each
@@ -392,7 +394,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * student's [results] go to their own view, as worked out from everything the teachers recorded.
      */
     suspend fun releaseReports(orgId: String, c: SchoolClass, release: Boolean, results: List<StudentResult>, approvedBy: String, today: String,
-                               actor: Actor): ActionResult =
+                               actor: Actor, places: Map<String, Int> = emptyMap()): ActionResult =
         attempt(orgId, actor) {
             db.batch().apply {
                 update(classes(orgId).document(c.id), mapOf("reportsReleased" to release, "reportsReleasedOn" to if (release) today else "",
@@ -401,9 +403,27 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     val email = p.email ?: return@forEach
                     val r = results.firstOrNull { it.key == p.key }
                     set(mine(orgId, c.id, email), mapOf("report" to (if (release && r != null) mapOf("parts" to r.parts, "total" to r.total,
-                        "grade" to r.grade, "attendance" to r.attendance, "on" to today) else FieldValue.delete())) + stamp(actor), SetOptions.merge())
+                        "grade" to r.grade, "attendance" to r.attendance, "on" to today, "place" to places[p.key]) else FieldValue.delete())) + stamp(actor), SetOptions.merge())
                 }
                 set(history(orgId), historyEntry(actor, "member", if (release) "class.reports" else "class.reports_back", c.name))
+            }.commit().await()
+            ActionResult.Done
+        }
+
+    private fun draws(orgId: String) = db.collection("organizations/$orgId/classDraws")
+
+    /** Lots drawn for places, kept for all to see (never changed). */
+    fun watchDraws(orgId: String): Flow<Result<List<PlacesDraw>>> = draws(orgId).watch { s ->
+        s.documents.map { d -> PlacesDraw(d.id, (d.get("among") as? List<*>).orEmpty().filterIsInstance<String>(),
+            (d.get("order") as? List<*>).orEmpty().filterIsInstance<String>(), d.getString("by").orEmpty(), d.getString("on").orEmpty()) }
+    }
+
+    /** Lots drawn among [among] (equal totals), by one who manages classes, written in the history too. */
+    suspend fun saveDraw(orgId: String, className: String, among: List<String>, order: List<String>, by: String, today: String, actor: Actor): ActionResult =
+        attempt(orgId, actor) {
+            db.batch().apply {
+                set(draws(orgId).document(), mapOf("among" to among.sorted(), "order" to order, "by" to by, "byEmail" to actor.email, "on" to today) + stamp(actor))
+                set(history(orgId), historyEntry(actor, "member", "class.draw", className))
             }.commit().await()
             ActionResult.Done
         }
@@ -463,7 +483,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "participationOutOf" to plan.participationOutOf,
             "sitRules" to plan.sitRules.map { r -> mapOf("part" to r.part, "conditions" to r.conditions.map { mapOf("source" to it.source, "min" to it.min) }) },
             "grades" to plan.grades.map { mapOf("grade" to it.grade.trim(), "from" to it.from) },
-            "excused" to plan.excused)
+            "excused" to plan.excused,
+            "places" to plan.places.let { r -> mapOf("count" to r.count, "least" to r.least, "ties" to r.ties, "tiePart" to r.tiePart,
+                "rankedWith" to r.rankedWith) })
 
         /** The students, kept apart from the class (see roster). */
         fun writeRoster(c: SchoolClass): Map<String, Any?> = mapOf("students" to c.students.map(::person), "studentEmails" to c.studentEmails)
@@ -486,7 +508,10 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 } }.filter { it.conditions.isNotEmpty() },
                 grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } }
                     .ifEmpty { AssessmentPlan.DEFAULT_GRADES },
-                excused = (plan?.get("excused") as? String)?.takeIf { it in AssessmentPlan.EXCUSED_WAYS } ?: AssessmentPlan.EXCUSED_LEFT_OUT)
+                excused = (plan?.get("excused") as? String)?.takeIf { it in AssessmentPlan.EXCUSED_WAYS } ?: AssessmentPlan.EXCUSED_LEFT_OUT,
+                places = (plan?.get("places") as? Map<*, *>)?.let { r -> PlacesRule(int(r["count"]), int(r["least"]),
+                    (r["ties"] as? String)?.takeIf { it in PlacesRule.TIES } ?: PlacesRule.SHARED, r["tiePart"] as? String ?: "",
+                    (r["rankedWith"] as? List<*>).orEmpty().filterIsInstance<String>()) } ?: PlacesRule())
         }
 
         fun read(id: String, d: Map<String, Any?>): SchoolClass {
@@ -642,7 +667,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             val report = (d["report"] as? Map<*, *>)?.let { r ->
                 StudentReport((r["parts"] as? Map<*, *>).orEmpty().entries.associate { (k, v) -> k as String to (v as? Number)?.toDouble() },
                     (r["total"] as? Number)?.toDouble() ?: 0.0, r["grade"] as? String ?: "", (r["attendance"] as? Number)?.toInt(),
-                    r["on"] as? String ?: "")
+                    r["on"] as? String ?: "", (r["place"] as? Number)?.toInt())
             }
             // Work given to them, the next due first, then the rest newest first.
             val work = (d["work"] as? Map<*, *>).orEmpty().entries.mapNotNull { (id, v) ->

@@ -85,7 +85,9 @@ data class AssessmentPlan(
     val sitRules: List<SitRule> = emptyList(),
     val grades: List<GradeBand> = DEFAULT_GRADES,
     /** How an excused absence counts: [EXCUSED_ATTENDED], [EXCUSED_LEFT_OUT] or [EXCUSED_ABSENT] (the class decides). */
-    val excused: String = EXCUSED_LEFT_OUT
+    val excused: String = EXCUSED_LEFT_OUT,
+    /** How places (first, second, third) are given, if at all. */
+    val places: PlacesRule = PlacesRule()
 ) {
     val totalWeight: Int get() = parts.sumOf { it.weight }
 
@@ -115,6 +117,81 @@ data class AssessmentPlan(
         const val EXCUSED_ABSENT = "absent"
         val EXCUSED_WAYS = listOf(EXCUSED_ATTENDED, EXCUSED_LEFT_OUT, EXCUSED_ABSENT)
     }
+}
+
+/**
+ * How a class gives places (owner, 2026-12-03: "the highest students ... first, second, third"): how many ([count]; 0
+ * none), the least total that can get one ([least]; 0 any), and equal totals: [SHARED] (both have the place), [PART]
+ * ([tiePart]'s score decides; still equal, shared) or [DRAW] (lots drawn by the app, kept for all to see). [rankedWith]:
+ * other classes ranked together with this one as one group (owner: the Hifz batches, one class divided in two).
+ */
+data class PlacesRule(val count: Int = 0, val least: Int = 0, val ties: String = SHARED, val tiePart: String = "",
+                      val rankedWith: List<String> = emptyList()) {
+    companion object {
+        const val SHARED = "shared"
+        const val PART = "part"
+        const val DRAW = "draw"
+        val TIES = listOf(SHARED, PART, DRAW)
+    }
+}
+
+/** Lots drawn between those with equal totals ([among], as "classId/key"), in the [order] drawn, by [by] on [on]. */
+data class PlacesDraw(val id: String, val among: List<String>, val order: List<String>, val by: String, val on: String)
+
+/**
+ * Places worked out from the results of one class or a group ranked together: highest total first, from the least total
+ * up; equal totals as the rule says. Places stop at the rule's count (shared places may go past one number: two first,
+ * then third, as competitions count).
+ */
+object ClassPlaces {
+    /** One student's result for places: who ("classId/key"), their [total], and each part's score. */
+    data class Entry(val id: String, val name: String, val className: String, val total: Double, val parts: Map<String, Double?>)
+
+    /** A place: its number, who has it, and whether lots decided it. */
+    data class Place(val place: Int, val entries: List<Entry>, val drawn: PlacesDraw? = null)
+
+    /** Equal totals waiting for lots to be drawn, for [place]. */
+    data class Tie(val place: Int, val entries: List<Entry>)
+
+    data class Result(val places: List<Place>, val waiting: List<Tie>)
+
+    /** The same total, to two decimals (worked out totals differ only in the last digits). */
+    private fun same(t: Double) = Math.round(t * 100)
+
+    fun of(rule: PlacesRule, entries: List<Entry>, draws: List<PlacesDraw>): Result {
+        if (rule.count <= 0) return Result(emptyList(), emptyList())
+        val places = mutableListOf<Place>(); val waiting = mutableListOf<Tie>()
+        var next = 1
+        val groups = entries.filter { rule.least <= 0 || it.total >= rule.least }.groupBy { same(it.total) }.toSortedMap(compareByDescending { it }).values
+        for (group in groups) {
+            if (next > rule.count) break
+            when {
+                group.size == 1 -> places += Place(next, group)
+                rule.ties == PlacesRule.PART && rule.tiePart.isNotEmpty() -> {
+                    // The chosen part decides; those equal in it too share.
+                    var at = next
+                    group.groupBy { same(it.parts[rule.tiePart] ?: 0.0) }.toSortedMap(compareByDescending { it }).values.forEach { sub ->
+                        if (at <= rule.count) places += Place(at, sub)
+                        at += sub.size
+                    }
+                }
+                rule.ties == PlacesRule.DRAW -> {
+                    val among = group.map { it.id }.sorted()
+                    val draw = draws.firstOrNull { it.among.sorted() == among }
+                    if (draw == null) { waiting += Tie(next, group); places += Place(next, group) }
+                    else draw.order.mapNotNull { id -> group.firstOrNull { it.id == id } }.forEachIndexed { i, e ->
+                        if (next + i <= rule.count) places += Place(next + i, listOf(e), draw)
+                    }
+                }
+                else -> places += Place(next, group)
+            }
+            next += group.size
+        }
+        return Result(places, waiting)
+    }
+
+    /** Lots drawn fairly among [ids]: a random order from the phone's secure source. */
+    fun draw(ids: List<String>, random: java.util.Random = java.security.SecureRandom()): List<String> = ids.shuffled(random)
 }
 
 /** Checks for the assessment plan: a text resource, or null when it can be saved. */
