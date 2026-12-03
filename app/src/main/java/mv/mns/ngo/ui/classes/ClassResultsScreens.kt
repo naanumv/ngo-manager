@@ -175,10 +175,20 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     BackHandler(onBack = onBack)
     val mine = record
     val key = myKey.orEmpty()
+    // Their next class and any day changed, so they know when and how to join (owner, 2026-12-03).
+    val changes = rememberChanges(orgId, listOf(c), source)[c.id].orEmpty()
+    val entries = rememberEntries(orgId)
+    val (clockDay, clockNow) = rememberClock()
     val rows = buildList {
         add(ClassicRow.Line("about", listOfNotNull(c.about.ifBlank { null },
             c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
             timetableWords(c)?.let { "$it." }).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
+        mv.mns.ngo.data.ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes))[c.id]?.let { n ->
+            addAll(nextRows(listOf(n), clockDay, clockNow, showClass = false))
+        }
+        changes.filter { maxOf(it.date, it.heldOn.orEmpty()) >= clockDay }.forEach { ch ->
+            add(ClassicRow.Line("chg-${ch.id}", changeWords(ch, ""), tone = ClassicRow.WARN))
+        }
         when {
             mine != null && key.isEmpty() -> add(ClassicRow.Line("not", stringResource(R.string.class_not_your_record)))
             mine == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.classes_failed), error = true))
@@ -210,11 +220,18 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                 add(ClassicRow.Heading("h-work", stringResource(R.string.class_my_work)))
                 val today = Conditions.today()
                 mine.work.forEach { w ->
+                    // Under a part with conditions they do not meet yet (owner, 2026-12-03): seen, with what is missing,
+                    // but not opened, unless the teacher let them sit it. Judged by what they can see of their own record.
+                    val blocked = if (w.allowed) null else ClassResults.standing(c.plan, w.partId, key,
+                        if (c.studentsSeeAttendance) mine.sessions else emptyList(), mine.tests)
+                        ?.let { s -> if (c.studentsSeeAttendance) s else s.copy(conditions = s.conditions.filter { it.source != mv.mns.ngo.data.SitCondition.ATTENDANCE }) }
+                        ?.takeIf { it.conditions.isNotEmpty() && !it.meetsAll }
                     add(ClassicRow.Line("w-${w.id}", listOfNotNull(w.name, w.part.ifBlank { null },
                         w.dueOn.ifBlank { null }?.let { due -> stringResource(if (due < today) R.string.class_work_was_due else R.string.class_work_due, Dates.shown(due)) },
-                        w.instructions.ifBlank { null }, w.link.ifBlank { null }).joinToString(". "),
-                        tone = if (w.dueOn.isNotEmpty() && w.dueOn >= today) ClassicRow.WARN else ClassicRow.PLAIN))
-                    if (w.questions.isNotEmpty()) add(ClassicRow.Action("answer-${w.id}", stringResource(R.string.answers_open, w.name)) { answering = w.id })
+                        w.instructions.ifBlank { null }, w.link.ifBlank { null },
+                        blocked?.let { standingLines(c.plan, it, forStudent = true).joinToString(" ") }).joinToString(". "),
+                        tone = if (blocked != null || (w.dueOn.isNotEmpty() && w.dueOn >= today)) ClassicRow.WARN else ClassicRow.PLAIN))
+                    if (w.questions.isNotEmpty() && blocked == null) add(ClassicRow.Action("answer-${w.id}", stringResource(R.string.answers_open, w.name)) { answering = w.id })
                 }
             }
             if (mine.lessons.isNotEmpty()) {

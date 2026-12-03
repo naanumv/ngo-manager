@@ -135,6 +135,9 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var endsOn by rememberSaveable { mutableStateOf(existing?.endsOn.orEmpty()) }
     var schedule by rememberSaveable { mutableStateOf(existing?.schedule.orEmpty()) }
     var slots by remember { mutableStateOf(existing?.slots.orEmpty()) }
+    var onlineLink by rememberSaveable { mutableStateOf(existing?.onlineLink.orEmpty()) }
+    var leastClasses by rememberSaveable { mutableStateOf(existing?.leastClasses ?: 0) }
+    var leastHours by rememberSaveable { mutableStateOf(existing?.leastHours ?: 0) }
     var start by rememberSaveable { mutableStateOf(START_USUAL) }
     var teachers by remember { mutableStateOf(existing?.teachers.orEmpty()) }
     var students by remember { mutableStateOf(existing?.students.orEmpty()) }
@@ -161,7 +164,8 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     /** The class as set up on this page now; [plan] only for a new one (its start is chosen once). */
     fun current(withPlan: Boolean): SchoolClass = (existing ?: SchoolClass(newId, "", plan = if (withPlan) startPlanOf(start, others, usual) else AssessmentPlan())).copy(
         name = name.trim(), about = about.trim(), startsOn = startsOn, endsOn = endsOn, schedule = schedule.trim(),
-        slots = ClassSlot.sorted(slots.filter { it.from.isNotEmpty() }),
+        slots = ClassSlot.sorted(slots.filter { it.from.isNotEmpty() }), onlineLink = onlineLink.trim(),
+        leastClasses = leastClasses, leastHours = leastHours,
         teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, attendanceImport = attendanceImport, viewersSeeAll = viewersSeeAll,
         reportsNeedApproval = approval, finished = finished, runBy = runBy.ifEmpty { null }, committeeKeeps = runBy.isNotEmpty() && committeeKeeps,
         keepers = keepers, monitors = monitors, monitorPositions = monitorPositions, teacherAttendance = teacherAttendance,
@@ -179,6 +183,8 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     val emails = (withApp.map { it.email!! to said(it) } + (keepers + monitors + markers + examiners).filter { e -> withApp.none { it.email == e } }.map { it to it })
         .distinctBy { it.first }
     val nameProblem = if (name.isBlank()) R.string.class_error_name else null
+    // A link that cannot be opened is said on its field, and the timetable is opened to it when saving.
+    val linkProblem = onlineLink.isNotBlank() && current(withPlan = false).joinLink == null
     // Anyone can teach (owner, 2026-12-02): one who uses the app marks its sessions there; without the app, those
     // who look after the class mark them.
     val teacherProblem = if (teachers.isEmpty()) R.string.class_error_teacher else null
@@ -212,9 +218,19 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                     Text(stringResource(R.string.class_slots_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
                     SlotsEditor(slots, !busy) { slots = it }
                     Section {
-                        Column(Modifier.padding(16.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // One link for all its online times; asked once any time is online.
+                            if (slots.any { it.online } || onlineLink.isNotBlank()) TextInput(onlineLink, { onlineLink = it },
+                                stringResource(R.string.class_online_link), kind = InputKind.Link, enabled = !busy,
+                                help = stringResource(R.string.class_online_link_help),
+                                error = if (linkProblem) stringResource(R.string.class_online_link_error) else null)
                             TextInput(schedule, { schedule = it }, stringResource(R.string.class_schedule), enabled = !busy,
                                 help = stringResource(R.string.class_schedule_help))
+                            // For classes that must be held a number of times or hours in a term (owner: "every case").
+                            TextInput(leastClasses.takeIf { it > 0 }?.toString().orEmpty(), { leastClasses = it.filter(Char::isDigit).take(3).toIntOrNull() ?: 0 },
+                                stringResource(R.string.class_least_classes), kind = InputKind.Number, enabled = !busy, help = stringResource(R.string.class_least_help))
+                            TextInput(leastHours.takeIf { it > 0 }?.toString().orEmpty(), { leastHours = it.filter(Char::isDigit).take(4).toIntOrNull() ?: 0 },
+                                stringResource(R.string.class_least_hours), kind = InputKind.Number, enabled = !busy, help = stringResource(R.string.class_least_help))
                         }
                     }
                 }
@@ -338,6 +354,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         checked = true
         when {
             nameProblem != null -> part = PART_ABOUT
+            linkProblem -> part = PART_TIMES
             teacherProblem != null -> part = PART_PEOPLE
             // Each as known now: a member given app access since is chosen with their email, to use the class.
             else -> onSave(current(withPlan = true).let { c -> c.copy(

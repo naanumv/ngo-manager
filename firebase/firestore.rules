@@ -1549,6 +1549,18 @@ service cloud.firestore {
             || (marksTeachers() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teachersPresent', 'updatedBy', 'updatedAt'])));
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
+        // A day changed (cancelled, moved, an extra class): by its teachers or those who look after it, kept with who.
+        match /changes/{change} {
+          function validChange() {
+            let d = request.resource.data;
+            return d.kind in ['cancelled', 'moved', 'extra'] && d.date is string && d.date.size() == 10 && d.toDate is string
+              && d.reason is string && d.reason.size() <= 500 && d.link is string && d.link.size() <= 500
+              && d.byEmail == myEmail() && stamped();
+          }
+          allow read: if teaches() || keeps() || watches() || learns() || marksTeachers();
+          allow create, update: if (teaches() || keeps()) && validChange();
+          allow delete: if teaches() || keeps() || clearingTests(org);
+        }
         match /tests/{test} {
           allow read: if teaches() || (examines() && resource.data.how == 'recitation') || keeps()
             || (watches() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true));

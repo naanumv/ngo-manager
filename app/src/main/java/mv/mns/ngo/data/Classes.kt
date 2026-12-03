@@ -149,6 +149,11 @@ data class SchoolClass(
     val endsOn: String = "",
     val schedule: String = "",
     val slots: List<ClassSlot> = emptyList(),
+    /** The link its online times are joined by (Google Meet, Zoom, Teams or any), changed once when it changes. */
+    val onlineLink: String = "",
+    /** The least number of classes, and of hours, to be held in a term (0: none); its progress is said on its page. */
+    val leastClasses: Int = 0,
+    val leastHours: Int = 0,
     val teachers: List<ClassPerson> = emptyList(),
     /** The students: kept apart from the class's record (its students read that record too); [studentCount] is kept with it. */
     val students: List<ClassPerson> = emptyList(),
@@ -191,6 +196,9 @@ data class SchoolClass(
     val teacherMarkers: List<String> = emptyList()
 ) {
     val teacherEmails: List<String> get() = teachers.mapNotNull { it.email }.distinct()
+
+    /** [onlineLink] when it can be opened (starts with https:// or http://), else null (as a meeting's). */
+    val joinLink: String? get() = onlineLink.trim().takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
     val studentEmails: List<String> get() = students.mapNotNull { it.email }.distinct()
 
     companion object {
@@ -200,14 +208,42 @@ data class SchoolClass(
 
 /**
  * One weekly time a class meets (owner, 2026-12-03: a timetable students and teachers can follow): the day of the week
- * ([day], 1 Monday to 7 Sunday, as java.time counts), from and to ("20:00", 24 hours), and where ("Online", "Room 2").
+ * ([day], 1 Monday to 7 Sunday, as java.time counts), from and to ("20:00", 24 hours), [online] (joined by the class's
+ * link) or in person at [place] ("Room 2"), and what is taught then ([subject], for classes with subjects; "" for none).
  */
-data class ClassSlot(val day: Int, val from: String, val to: String = "", val place: String = "") {
+data class ClassSlot(val day: Int, val from: String, val to: String = "", val place: String = "", val subject: String = "",
+                     val online: Boolean = false) {
     companion object {
         val DAYS = 1..7
 
         /** In the order of the week, earliest first. */
         fun sorted(slots: List<ClassSlot>): List<ClassSlot> = slots.sortedWith(compareBy({ it.day }, { it.from }))
+    }
+}
+
+/**
+ * One day of a class changed (owner, 2026-12-03: "the teacher may cancel the class and take it another day"): its
+ * usual day [date] [CANCELLED], or [MOVED] to [toDate], or an [EXTRA] class on [date]; a moved or extra one at [from]
+ * to [to], online (by its own [link], or the class's) or at [place]. [reason] as written, [by] who did it (a name) and
+ * [byEmail], so the class's record counts what was cancelled and made up, and by whom.
+ */
+data class ClassChange(val id: String, val kind: String, val date: String, val toDate: String = "", val from: String = "", val to: String = "",
+                       val online: Boolean = false, val place: String = "", val link: String = "", val reason: String = "",
+                       val by: String = "", val byEmail: String = "") {
+    /** The day it is held on now; null for one cancelled. */
+    val heldOn: String? get() = when (kind) {
+        CANCELLED -> null
+        MOVED -> toDate
+        else -> date
+    }
+
+    companion object {
+        const val CANCELLED = "cancelled"
+        const val MOVED = "moved"
+        const val EXTRA = "extra"
+        val KINDS = listOf(CANCELLED, MOVED, EXTRA)
+
+        fun newId(): String = "chg" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
 }
 

@@ -205,7 +205,9 @@ fun OrganisationHomeScreen(
     /** The latest meetings held: of this person's groups, and those shared with everyone. */
     latest: List<HomeLink> = emptyList(),
     /** New notices on the notice board, not read yet. */
-    notices: List<HomeLink> = emptyList()
+    notices: List<HomeLink> = emptyList(),
+    /** One's classes on now, at the top (Classes draws it; nothing when none is on). */
+    classesNow: @Composable () -> Unit = {}
 ) {
     // Back from something opened here that is now done (the item has gone): focus goes to the
     // Menu just above, instead of being lost.
@@ -218,6 +220,7 @@ fun OrganisationHomeScreen(
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
         MenuButton(onMenu, focusMenu || itemGone)
     }) {
+        classesNow()
         SignedInAs(person)
         NotificationsOffer()
         if (!waiting.isNullOrEmpty()) {

@@ -161,7 +161,7 @@ class ClassesTest {
         assertEquals(test1, ClassesSource.readTest("t1", old))
         // The student's view holds what to do and by when, the next due first.
         val later = tutorial.copy(id = "w2", name = "Essay", dueOn = "2026-12-20")
-        val mine = ClassesSource.readMine(mapOf("work" to mapOf("w2" to ClassesSource.mineOfWork(later, ""), "w1" to ClassesSource.mineOfWork(tutorial, ""))), "a")
+        val mine = ClassesSource.readMine(mapOf("work" to mapOf("w2" to ClassesSource.mineOfWork(later, "", "a"), "w1" to ClassesSource.mineOfWork(tutorial, "", "a"))), "a")
         assertEquals(listOf("w1", "w2"), mine.work.map { it.id })
         assertEquals("Read pages 4 to 6", mine.work.first().instructions)
         // When marks reach students is kept per part; parts needing approval are listed for the database's rules.
@@ -202,7 +202,7 @@ class ClassesTest {
         val work = ClassTest("w1", "Geography quiz", "tests", "2026-12-02", 10.0, how = ClassTest.HOW_IN_APP, given = true,
             questions = questions, written = mapOf("a" to mapOf("q5" to 3.5)))
         assertEquals(work, ClassesSource.readTest("w1", ClassesSource.writeTest(work)))
-        val mine = ClassesSource.readMine(mapOf("work" to mapOf("w1" to ClassesSource.mineOfWork(work, "Class tests"))), "a")
+        val mine = ClassesSource.readMine(mapOf("work" to mapOf("w1" to ClassesSource.mineOfWork(work, "Class tests", "a"))), "a")
         assertEquals(questions.map { it.text }, mine.work.single().questions.map { it.text })
         assert(mine.work.single().questions.all { it.correct.isEmpty() })
         assertEquals(handedIn, ClassesSource.readAnswers(mapOf("work" to "w1", "email" to "a@x.mv", "answers" to handedIn.answers,
@@ -450,5 +450,43 @@ class ClassesTest {
         // Kept and read back; one day kept without an end.
         assertEquals(exams, mv.mns.ngo.data.CalendarSource.read("e2", mv.mns.ngo.data.CalendarSource.write(exams)))
         assertEquals("", mv.mns.ngo.data.CalendarSource.write(holiday.copy(to = "2026-12-06"))["to"])
+    }
+
+    @Test
+    fun aDayChanged_followsInTheCalendar_theNextClass_andWhatIsOnNow_andIsCounted() {
+        // Owner, 2026-12-03: a teacher cancels a day and takes it another; students know the next class and join it.
+        val cal = mv.mns.ngo.data.ClassCalendar
+        val ar = SchoolClass("ar", "Arabic", onlineLink = "https://meet.google.com/abc",
+            slots = listOf(mv.mns.ngo.data.ClassSlot(2, "17:45", "18:45", online = true)), leastHours = 10)
+        val cancelled = mv.mns.ngo.data.ClassChange("c1", mv.mns.ngo.data.ClassChange.CANCELLED, "2026-12-08", reason = "Study break", by = "Aishath")
+        val moved = mv.mns.ngo.data.ClassChange("c2", mv.mns.ngo.data.ClassChange.MOVED, "2026-12-15", "2026-12-17", "16:00", "17:00", place = "Hall", by = "Aishath")
+        val extra = mv.mns.ngo.data.ClassChange("c3", mv.mns.ngo.data.ClassChange.EXTRA, "2026-12-19", from = "09:00", to = "10:00", online = true,
+            link = "https://zoom.us/j/1", by = "Hassan")
+        val changes = mapOf("ar" to listOf(cancelled, moved, extra))
+        // Tuesday 8th: cancelled; Tuesday 15th: moved to Thursday 17th, in the hall; Saturday 19th: extra, by its own link.
+        assertEquals(emptyList<String>(), cal.meetingsOn("2026-12-08", listOf(ar), emptyList(), changes).map { it.cls.id })
+        assertEquals(emptyList<String>(), cal.meetingsOn("2026-12-15", listOf(ar), emptyList(), changes).map { it.cls.id })
+        val thu = cal.meetingsOn("2026-12-17", listOf(ar), emptyList(), changes).single()
+        assertEquals("16:00", thu.slot.from); assertEquals(null, thu.joinLink); assertEquals(moved, thu.change)
+        assertEquals("https://zoom.us/j/1", cal.meetingsOn("2026-12-19", listOf(ar), emptyList(), changes).single().joinLink)
+        assertEquals("https://meet.google.com/abc", cal.meetingsOn("2026-12-22", listOf(ar), emptyList(), changes).single().joinLink)
+        // The next class from Monday 7th is the moved one; on the day itself, until it ends.
+        assertEquals("2026-12-17", cal.next("2026-12-07", "10:00", listOf(ar), emptyList(), changes)["ar"]?.date)
+        assertEquals("2026-12-17", cal.next("2026-12-17", "16:30", listOf(ar), emptyList(), changes)["ar"]?.date)
+        assertEquals("2026-12-19", cal.next("2026-12-17", "17:00", listOf(ar), emptyList(), changes)["ar"]?.date)
+        assertEquals(listOf("ar"), cal.onNow("2026-12-17", "16:30", listOf(ar), emptyList(), changes).map { it.cls.id })
+        assertEquals(emptyList<String>(), cal.onNow("2026-12-17", "17:00", listOf(ar), emptyList(), changes).map { it.cls.id })
+        // Counted, and by whom; hours held from the day's time (a session on a day with no time is said apart).
+        val counted = cal.changed(changes.getValue("ar"))
+        assertEquals(Triple(1, 1, 1), Triple(counted.cancelled, counted.moved, counted.extra))
+        assertEquals(Triple(1, 1, 0), counted.byWho["Aishath"])
+        val held = listOf(ClassSession("s1", "2026-12-01"), ClassSession("s2", "2026-12-17"), ClassSession("s3", "2026-12-18"))
+        assertEquals(2.0 to 2, cal.hoursHeld(ar, held, changes.getValue("ar")))
+        // Coming up says each change once, soonest first.
+        assertEquals(listOf("c1", "c2", "c3"), cal.upcoming("2026-12-07", listOf(ar), emptyList(), emptyList(), changes).mapNotNull { it.change?.id })
+        // Kept and read back.
+        assertEquals(moved, ClassesSource.readChange("c2", ClassesSource.writeChange(moved)))
+        assertEquals(ar.copy(students = emptyList()).slots, ClassesSource.read("ar", ClassesSource.write(ar)).slots)
+        assertEquals("https://meet.google.com/abc", ClassesSource.read("ar", ClassesSource.write(ar)).onlineLink)
     }
 }

@@ -359,6 +359,7 @@ fun SignedInArea(
             onSwitch = if (canSwitch) backToList else null,
             onMenu = { backFromMenu = false; menu = true },
             focusMenu = backFromMenu,
+            classesNow = { if (current.has(mv.mns.ngo.data.Feature.Classes)) mv.mns.ngo.ui.classes.ClassesOnNow(current.orgId, actor) },
             // In this person's order, without the ones they hid (Settings, Arrange Home).
             tools = HomeLayout.apply(toolsFor(current, peopleRoles) { backFromTool = null; groupsStart = null; tool = it }),
             // Live first, under its own heading: started on another day, its date is said.

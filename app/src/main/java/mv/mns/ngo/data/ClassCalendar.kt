@@ -49,8 +49,18 @@ data class CalendarEntry(
  * is kept twice: a test moved is moved in the calendar too.
  */
 object ClassCalendar {
-    /** A meeting on a day: [cls] at its weekly time [slot]. */
-    data class Meeting(val cls: SchoolClass, val slot: ClassSlot)
+    /** A meeting on a day: [cls] at its weekly time [slot], or as [change]d (moved there, or an extra class). */
+    data class Meeting(val cls: SchoolClass, val slot: ClassSlot, val change: ClassChange? = null) {
+        /** The link to join it by, when it is online and has one that opens. */
+        val joinLink: String? get() = if (!slot.online) null
+            else change?.link?.trim()?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) } ?: cls.joinLink
+    }
+
+    /** A class's next meeting: on [date], as [meeting]. */
+    data class Next(val date: String, val meeting: Meeting)
+
+    /** A term's days changed: [cancelled] (not made up), [moved] and [extra]; by who changed them (a name). */
+    data class Changed(val cancelled: Int, val moved: Int, val extra: Int, val byWho: Map<String, Triple<Int, Int, Int>>)
 
     /** One day: the classes meeting, and the academic calendar's entries that day (some may mean no classes). */
     data class Day(val date: String, val meetings: List<Meeting>, val entries: List<CalendarEntry>)
@@ -58,10 +68,13 @@ object ClassCalendar {
     /** Work with a date, as each sees it: a test held on [date] or work due on [dueOn]. */
     data class Dated(val classId: String, val name: String, val date: String, val dueOn: String)
 
-    /** Something coming up, on [date] (to [until]): what it is ([kind]), its [title], and its class (null: for all). */
-    data class Happening(val date: String, val until: String, val kind: String, val title: String, val cls: SchoolClass?)
+    /** Something coming up, on [date] (to [until]): what it is ([kind]), its [title], its class (null: for all), and the [change] it is. */
+    data class Happening(val date: String, val until: String, val kind: String, val title: String, val cls: SchoolClass?,
+                         val change: ClassChange? = null)
 
     const val TEST = "test"
+    /** A day changed: its [ClassChange.kind] ("cancelled", "moved", "extra"). */
+    const val CHANGED = "changed"
     const val DUE = "due"
     const val CLASS_STARTS = "classStarts"
     const val CLASS_ENDS = "classEnds"
@@ -90,28 +103,101 @@ object ClassCalendar {
             .toSortedMap()
 
     /**
-     * The [count] days from [from]: on each, the classes that meet (by their weekly times, while the class runs, and not
-     * on a day the academic calendar has no classes for it) and the calendar's entries that day.
+     * The [count] days from [from]: on each, the classes that meet (by their weekly times, while the class runs, not on
+     * a day the academic calendar has no classes for it, nor one its teacher cancelled or moved; and those moved to it
+     * or added on it, [changes] by class id) and the calendar's entries that day.
      */
-    fun days(from: String, count: Int, classes: List<SchoolClass>, entries: List<CalendarEntry>): List<Day> {
-        val week = week(classes)
-        return (0 until count).map { i ->
-            val date = plusDays(from, i)
-            val today = entries.filter { it.covers(date) && (it.classes.isEmpty() || classes.any { c -> c.id in it.classes }) }
-            val off = today.filter { it.kind == CalendarEntry.NO_CLASSES }
-            val meetings = week[weekday(date)].orEmpty().filter { m ->
-                (m.cls.startsOn.isEmpty() || date >= m.cls.startsOn) && (m.cls.endsOn.isEmpty() || date <= m.cls.endsOn) &&
-                    off.none { it.isFor(m.cls.id) }
-            }
-            Day(date, meetings, today)
+    fun days(from: String, count: Int, classes: List<SchoolClass>, entries: List<CalendarEntry>,
+             changes: Map<String, List<ClassChange>> = emptyMap()): List<Day> =
+        (0 until count).map { i -> plusDays(from, i) }.map { date -> Day(date, meetingsOn(date, classes, entries, changes), entriesOn(date, classes, entries)) }
+
+    private fun entriesOn(date: String, classes: List<SchoolClass>, entries: List<CalendarEntry>) =
+        entries.filter { it.covers(date) && (it.classes.isEmpty() || classes.any { c -> c.id in it.classes }) }
+
+    /** The classes meeting on [date], earliest first. */
+    fun meetingsOn(date: String, classes: List<SchoolClass>, entries: List<CalendarEntry>, changes: Map<String, List<ClassChange>>): List<Meeting> {
+        val off = entriesOn(date, classes, entries).filter { it.kind == CalendarEntry.NO_CLASSES }
+        val usual = week(classes)[weekday(date)].orEmpty().filter { m ->
+            (m.cls.startsOn.isEmpty() || date >= m.cls.startsOn) && (m.cls.endsOn.isEmpty() || date <= m.cls.endsOn) &&
+                off.none { it.isFor(m.cls.id) } &&
+                changes[m.cls.id].orEmpty().none { it.date == date && it.kind != ClassChange.EXTRA }
         }
+        val changed = classes.filter { !it.finished }.flatMap { c ->
+            changes[c.id].orEmpty().filter { it.heldOn == date }.map { ch ->
+                Meeting(c, ClassSlot(weekday(date), ch.from, ch.to, ch.place, online = ch.online), ch)
+            }
+        }
+        return (usual + changed).sortedWith(compareBy({ it.slot.from }, { it.cls.name.lowercase() }))
+    }
+
+    /** The length of a meeting in minutes ("17:45" to "18:45" is 60); null without both times. */
+    fun minutes(slot: ClassSlot): Int? {
+        val a = minuteOf(slot.from) ?: return null
+        val b = minuteOf(slot.to) ?: return null
+        return (b - a).takeIf { it > 0 }
+    }
+
+    /** "17:45" as minutes from midnight; null for anything else. */
+    private fun minuteOf(t: String): Int? {
+        val (h, m) = t.split(":").takeIf { it.size == 2 }?.map { it.toIntOrNull() ?: return null } ?: return null
+        return if (h in 0..23 && m in 0..59) h * 60 + m else null
+    }
+
+    /**
+     * Each class's next meeting from [today] at [now] ("17:50"; one going on still counts), looking [ahead] days; a class
+     * with none in that time has none.
+     */
+    fun next(today: String, now: String, classes: List<SchoolClass>, entries: List<CalendarEntry>,
+             changes: Map<String, List<ClassChange>>, ahead: Int = 60): Map<String, Next> {
+        val found = mutableMapOf<String, Next>()
+        for (i in 0..ahead) {
+            val date = plusDays(today, i)
+            meetingsOn(date, classes, entries, changes).forEach { m ->
+                val over = i == 0 && (m.slot.to.ifEmpty { m.slot.from }).let { it.isNotEmpty() && it <= now }
+                if (!over && m.cls.id !in found) found[m.cls.id] = Next(date, m)
+            }
+            if (found.size == classes.size) break
+        }
+        return found
+    }
+
+    /** The classes on now, [today] at [now]: begun and not yet ended (one without an end time lasts an hour). */
+    fun onNow(today: String, now: String, classes: List<SchoolClass>, entries: List<CalendarEntry>, changes: Map<String, List<ClassChange>>): List<Meeting> =
+        meetingsOn(today, classes, entries, changes).filter { m ->
+            val start = minuteOf(m.slot.from) ?: return@filter false
+            val at = minuteOf(now) ?: return@filter false
+            at >= start && at < (minuteOf(m.slot.to)?.takeIf { it > start } ?: (start + 60))
+        }
+
+    /** A class's days changed from [from] to [to] ("" for no end), counted, and by whom. */
+    fun changed(changes: List<ClassChange>, from: String = "", to: String = ""): Changed {
+        val inTime = changes.filter { (from.isEmpty() || it.date >= from) && (to.isEmpty() || it.date <= to) }
+        fun count(list: List<ClassChange>) = Triple(list.count { it.kind == ClassChange.CANCELLED }, list.count { it.kind == ClassChange.MOVED },
+            list.count { it.kind == ClassChange.EXTRA })
+        val (c, m, e) = count(inTime)
+        return Changed(c, m, e, inTime.groupBy { it.by.ifBlank { it.byEmail } }.mapValues { (_, l) -> count(l) })
+    }
+
+    /**
+     * The hours held by [sessions]: each session's length from the day as changed, else the class's weekly time that day;
+     * with how many sessions had a known length.
+     */
+    fun hoursHeld(c: SchoolClass, sessions: List<ClassSession>, changes: List<ClassChange>): Pair<Double, Int> {
+        var minutes = 0; var known = 0
+        sessions.forEach { s ->
+            val slot = changes.firstOrNull { it.heldOn == s.date }?.let { ClassSlot(weekday(s.date), it.from, it.to) }
+                ?: c.slots.firstOrNull { it.day == weekday(s.date) }
+            slot?.let { minutes(it) }?.let { minutes += it; known++ }
+        }
+        return minutes / 60.0 to known
     }
 
     /**
      * What is coming up from [today], soonest first: the academic calendar's entries for these [classes] (or for all),
      * their tests and work due, their first and last days, and their terms' first and last days.
      */
-    fun upcoming(today: String, classes: List<SchoolClass>, entries: List<CalendarEntry>, work: List<Dated>): List<Happening> {
+    fun upcoming(today: String, classes: List<SchoolClass>, entries: List<CalendarEntry>, work: List<Dated>,
+                 changes: Map<String, List<ClassChange>> = emptyMap()): List<Happening> {
         val byId = classes.associateBy { it.id }
         val list = mutableListOf<Happening>()
         entries.filter { it.until >= today && (it.classes.isEmpty() || it.classes.any { c -> c in byId }) }.forEach { e ->
@@ -122,6 +208,14 @@ object ClassCalendar {
             val c = byId[w.classId] ?: return@forEach
             if (w.date.isNotEmpty() && w.date >= today) list += Happening(w.date, w.date, TEST, w.name, c)
             if (w.dueOn.isNotEmpty() && w.dueOn >= today && w.dueOn != w.date) list += Happening(w.dueOn, w.dueOn, DUE, w.name, c)
+        }
+        // Days changed, from the usual day (cancelled or moved) or the extra day; the screen says what each is.
+        classes.forEach { c ->
+            changes[c.id].orEmpty().forEach { ch ->
+                // Said on the usual day while it is to come, else on the day it is moved to.
+                val on = listOfNotNull(ch.date, ch.heldOn).filter { it >= today }.minOrNull() ?: return@forEach
+                list += Happening(on, on, CHANGED, c.name, c, ch)
+            }
         }
         classes.forEach { c ->
             if (c.startsOn >= today) list += Happening(c.startsOn, c.startsOn, CLASS_STARTS, c.name, c)

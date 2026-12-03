@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
+import mv.mns.ngo.data.ClassCalendar
 import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
@@ -233,7 +234,15 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val leave: () -> Unit = { backFrom = page; page = null; onNotice(null) }
+    // Its days changed and the academic calendar, for its next class and its changes page.
+    val changes = rememberChanges(orgId, listOf(c), source)[c.id]
+    val entries = rememberEntries(orgId)
+    val (clockDay, clockNow) = rememberClock()
     when (page) {
+        PAGE_CHANGES -> {
+            ChangesArea(orgId, c, changes, term, termSessions, canChange = keeps, actor = actor, source = source, onBack = leave)
+            return
+        }
         PAGE_SETUP -> {
             ClassSetupArea(membership, c, groups, others.filter { it.id != c.id }, busy, notice, onSave = { changed ->
                 busy = true; onNotice(null)
@@ -317,6 +326,10 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                 .joinToString(" – ").ifBlank { null },
             if (c.finished) stringResource(R.string.class_finished_said) else null
         ).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
+        // Its next class, with Join when it is online (owner, 2026-12-03).
+        ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes.orEmpty()))[c.id]?.let { n ->
+            addAll(nextRows(listOf(n), clockDay, clockNow, showClass = false))
+        }
         // Which term the counts below are of: the one now, an earlier one, or all of them (only for a class with terms).
         if (c.terms.isNotEmpty()) {
             val nowWord = stringResource(R.string.class_term_now)
@@ -338,6 +351,10 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             page = PAGE_STUDENTS; onNotice(null)
         })
         add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
+        // Days cancelled, moved or added, counted (owner, 2026-12-03).
+        add(ClassicRow.Action(PAGE_CHANGES, pluralStringResource(R.plurals.class_changes_open, changes.orEmpty().size, changes.orEmpty().size)) {
+            page = PAGE_CHANGES; onNotice(null)
+        })
         if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_TERMS, if (c.terms.isEmpty()) stringResource(R.string.class_terms_set_up)
             else pluralStringResource(R.plurals.class_terms_open, c.terms.size, c.terms.size)) { page = PAGE_TERMS; onNotice(null) })
         if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_SETUP, stringResource(R.string.class_change)) { page = PAGE_SETUP; onNotice(null) })
@@ -356,3 +373,4 @@ private const val PAGE_TESTS = "tests"
 private const val PAGE_RESULTS = "results"
 private const val PAGE_STUDENTS = "students"
 private const val PAGE_MEMORISED = "memorised"
+private const val PAGE_CHANGES = "changes"

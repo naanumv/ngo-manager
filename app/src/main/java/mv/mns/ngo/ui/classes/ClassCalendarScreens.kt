@@ -30,6 +30,7 @@ import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.CalendarEntry
 import mv.mns.ngo.data.CalendarSource
 import mv.mns.ngo.data.ClassCalendar
+import mv.mns.ngo.data.ClassChange
 import mv.mns.ngo.data.ClassSlot
 import mv.mns.ngo.data.ClassesSource
 import mv.mns.ngo.data.Conditions
@@ -68,6 +69,8 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
     var entries by remember(orgId) { mutableStateOf<List<CalendarEntry>?>(null) }
     var failed by remember(orgId) { mutableStateOf(false) }
     LaunchedEffect(orgId) { calendar.watch(orgId).collect { a -> a.onSuccess { entries = it; failed = false }.onFailure { failed = true } } }
+    val changes = rememberChanges(orgId, classes, source)
+    val (today, now) = rememberClock()
     // Each class's dated work: as given to the student, or every test for those who teach or look after it.
     var work by remember(orgId) { mutableStateOf<Map<String, List<ClassCalendar.Dated>>>(emptyMap()) }
     classes.forEach { c ->
@@ -114,7 +117,6 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         return
     }
     BackHandler(onBack = onBack)
-    val today = Conditions.today()
     val all = entries.orEmpty()
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
@@ -122,18 +124,25 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         if (failed) add(ClassicRow.Line("failed", stringResource(R.string.calendar_failed), error = true))
         if (manages) add(ClassicRow.Action("add", stringResource(R.string.calendar_add), ClassicRow.FILLED) { open = NEW_ENTRY; notice = null })
 
+        // Each class's next meeting, with Join for one online (owner, 2026-12-03: a teacher of several classes, a
+        // student in several, each knows when the next one is).
+        val next = ClassCalendar.next(today, now, classes, all, changes)
+        if (next.isNotEmpty()) {
+            add(ClassicRow.Heading("h-next", stringResource(R.string.calendar_next_classes)))
+            addAll(nextRows(next.values.sortedWith(compareBy({ it.date }, { it.meeting.slot.from })), today, now, showClass = true))
+        }
+
         add(ClassicRow.Heading("h-week", stringResource(R.string.calendar_next_days)))
-        val days = ClassCalendar.days(today, DAYS_AHEAD, classes, all).filter { it.meetings.isNotEmpty() || it.entries.isNotEmpty() }
+        val days = ClassCalendar.days(today, DAYS_AHEAD, classes, all, changes).filter { it.meetings.isNotEmpty() || it.entries.isNotEmpty() }
         if (days.isEmpty()) add(ClassicRow.Line("no-days", stringResource(if (classes.none { it.slots.isNotEmpty() }) R.string.calendar_no_timetable
             else R.string.calendar_no_classes_soon)))
         days.forEach { d ->
-            val said = d.meetings.map { m -> listOfNotNull(m.cls.name, timeSpan(m.slot), m.slot.place.ifBlank { null }).joinToString(", ") } +
-                d.entries.map { e -> entryWords(e, classes) }
+            val said = d.meetings.map { m -> meetingWords(m, showClass = true) } + d.entries.map { e -> entryWords(e, classes) }
             add(ClassicRow.Line("d-${d.date}", stringResource(R.string.calendar_day_said, dayName(d.date), said.joinToString("; "))))
         }
 
         add(ClassicRow.Heading("h-soon", stringResource(R.string.calendar_coming_up)))
-        val soon = ClassCalendar.upcoming(today, classes, all, work.values.flatten())
+        val soon = ClassCalendar.upcoming(today, classes, all, work.values.flatten(), changes)
         if (soon.isEmpty()) add(ClassicRow.Line("no-soon", stringResource(R.string.calendar_nothing_soon)))
         soon.forEach { h ->
             val entry = all.firstOrNull { e -> e.from == h.date && e.title == h.title && e.kind == h.kind }
@@ -147,7 +156,7 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         if (week.isEmpty()) add(ClassicRow.Line("no-timetable", stringResource(R.string.calendar_no_timetable)))
         week.forEach { (day, meetings) ->
             add(ClassicRow.Line("w-$day", stringResource(R.string.calendar_day_said, weekdayName(day),
-                meetings.map { m -> listOfNotNull(m.cls.name, timeSpan(m.slot), m.slot.place.ifBlank { null }).joinToString(", ") }.joinToString("; "))))
+                meetings.map { m -> meetingWords(m, showClass = true, withDay = false) }.joinToString("; "))))
         }
         // Past entries stay for those who keep the calendar, to correct or remove.
         val past = all.filter { it.until < today }
@@ -164,6 +173,8 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
 }
 
 private const val NEW_ENTRY = "@new"
+private const val IN_PERSON = "inPerson"
+private const val ONLINE = "online"
 
 /** One entry of the academic calendar: what, when (one day or several), what kind, for which classes, and a note. */
 @Composable
@@ -252,9 +263,17 @@ internal fun SlotsEditor(slots: List<ClassSlot>, enabled: Boolean, onChange: (Li
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // In person somewhere, or online by the class's one link (owner, 2026-12-03: not typed again each time).
+                DropDownChoice(stringResource(R.string.class_slot_how), listOf(IN_PERSON to stringResource(R.string.class_slot_in_person),
+                    ONLINE to stringResource(R.string.class_slot_online)), if (slot.online) ONLINE else IN_PERSON, enabled) { h ->
+                    onChange(slots.mapIndexed { j, s -> if (j == i) s.copy(online = h == ONLINE) else s })
+                }
                 key(i) {
-                    TextInput(slot.place, { p -> onChange(slots.mapIndexed { j, s -> if (j == i) s.copy(place = p) else s }) },
+                    if (!slot.online) TextInput(slot.place, { p -> onChange(slots.mapIndexed { j, s -> if (j == i) s.copy(place = p) else s }) },
                         stringResource(R.string.class_slot_place), enabled = enabled, help = stringResource(R.string.class_slot_place_help))
+                    // For classes with subjects (other organisations); left empty, nothing is said.
+                    TextInput(slot.subject, { t -> onChange(slots.mapIndexed { j, s -> if (j == i) s.copy(subject = t) else s }) },
+                        stringResource(R.string.class_slot_subject), kind = InputKind.Words, enabled = enabled, help = stringResource(R.string.class_slot_subject_help))
                 }
                 OutlinedButton(onClick = { onChange(slots.filterIndexed { j, _ -> j != i }) }, enabled = enabled,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_slot_remove, slotWords(slot))) }
@@ -289,9 +308,97 @@ private fun timeSpan(slot: ClassSlot): String? = when {
     else -> slot.from.ifEmpty { null }
 }
 
-/** "Sunday, 20:00 to 21:00, Online". */
+/** "Sunday, 20:00 to 21:00, Arabic grammar, Online". */
 @Composable
-internal fun slotWords(slot: ClassSlot): String = listOfNotNull(weekdayName(slot.day), timeSpan(slot), slot.place.ifBlank { null }).joinToString(", ")
+internal fun slotWords(slot: ClassSlot): String = (listOf(weekdayName(slot.day)) + whereWords(slot)).joinToString(", ")
+
+/** "20:00 to 21:00", what is taught, and "Online" or the place. */
+@Composable
+private fun whereWords(slot: ClassSlot): List<String> = listOfNotNull(timeSpan(slot), slot.subject.ifBlank { null },
+    if (slot.online) stringResource(R.string.class_slot_online) else slot.place.ifBlank { null })
+
+/** A meeting in words: the class (when several are listed), its time, what is taught, where; a moved or extra one says so. */
+@Composable
+internal fun meetingWords(m: ClassCalendar.Meeting, showClass: Boolean, withDay: Boolean = false): String = (listOfNotNull(
+    if (showClass) m.cls.name else null, if (withDay) weekdayName(m.slot.day) else null) + whereWords(m.slot) + listOfNotNull(
+    when (m.change?.kind) {
+        ClassChange.MOVED -> stringResource(R.string.class_change_moved_here, Dates.shown(m.change?.date.orEmpty()))
+        ClassChange.EXTRA -> stringResource(R.string.class_change_extra_said)
+        else -> null
+    })).joinToString(", ")
+
+/** A day changed, in words: "Arabic class batch 2: Tuesday, 8 Dec cancelled: study break". */
+@Composable
+internal fun changeWords(ch: ClassChange, className: String): String {
+    val reason = ch.reason.ifBlank { null }
+    val what = when (ch.kind) {
+        ClassChange.CANCELLED -> stringResource(R.string.class_change_cancelled_said, dayName(ch.date))
+        ClassChange.MOVED -> stringResource(R.string.class_change_moved_said, dayName(ch.date), dayName(ch.toDate),
+            timeSpan(ClassSlot(0, ch.from, ch.to)).orEmpty())
+        else -> stringResource(R.string.class_change_extra_on, dayName(ch.date), timeSpan(ClassSlot(0, ch.from, ch.to)).orEmpty())
+    }
+    return listOfNotNull(className.ifBlank { null }, what, reason).joinToString(": ")
+}
+
+/**
+ * Each next meeting as a line ("Next: Tuesday, 8 Dec, 17:45 to 18:45, Online"; "On now until 18:45") and, when it is
+ * online and has a link, "Join the class on Zoom".
+ */
+@Composable
+internal fun nextRows(next: List<ClassCalendar.Next>, today: String, now: String, showClass: Boolean): List<ClassicRow> {
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    return buildList {
+        next.forEach { n ->
+            val m = n.meeting
+            // A meeting over is never the next one, so one begun today is on now.
+            val onNow = n.date == today && m.slot.from.isNotEmpty() && m.slot.from <= now
+            val whenSaid = if (onNow) stringResource(R.string.class_on_now_until, m.slot.to.ifBlank { m.slot.from })
+                else stringResource(R.string.class_next_on, if (n.date == today) stringResource(R.string.calendar_today) else dayName(n.date))
+            add(ClassicRow.Line("next-${m.cls.id}", listOfNotNull(if (showClass) m.cls.name else null, whenSaid, meetingWords(m, showClass = false))
+                .joinToString(", "), tone = if (onNow) ClassicRow.GOOD else ClassicRow.PLAIN))
+            m.joinLink?.let { url ->
+                add(ClassicRow.Action("join-${m.cls.id}", if (showClass) stringResource(R.string.class_join_named, m.cls.name, mv.mns.ngo.data.Minutes.serviceOf(url))
+                    else stringResource(R.string.class_join, mv.mns.ngo.data.Minutes.serviceOf(url)), if (onNow) ClassicRow.FILLED else ClassicRow.OUTLINED) {
+                    runCatching { uriHandler.openUri(url) }
+                })
+            }
+        }
+    }
+}
+
+/** Today's date and the time now ("17:50"), updated each minute while shown, so "on now" comes and goes by itself. */
+@Composable
+internal fun rememberClock(): Pair<String, String> {
+    fun read() = Conditions.today() to java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(java.util.Date())
+    var clock by remember { mutableStateOf(read()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
+            clock = read()
+        }
+    }
+    return clock
+}
+
+/** The academic calendar, live (empty until read, or when it cannot be). */
+@Composable
+internal fun rememberEntries(orgId: String, calendar: CalendarSource = CalendarSource()): List<CalendarEntry> {
+    var entries by remember(orgId) { mutableStateOf<List<CalendarEntry>>(emptyList()) }
+    LaunchedEffect(orgId) { calendar.watch(orgId).collect { a -> a.getOrNull()?.let { entries = it } } }
+    return entries
+}
+
+/** Each class's days changed, live, by class id. */
+@Composable
+internal fun rememberChanges(orgId: String, classes: List<SchoolClass>, source: ClassesSource): Map<String, List<ClassChange>> {
+    var changes by remember(orgId) { mutableStateOf<Map<String, List<ClassChange>>>(emptyMap()) }
+    classes.forEach { c ->
+        key(c.id) {
+            LaunchedEffect(c.id) { source.watchChanges(orgId, c.id).collect { a -> a.getOrNull()?.let { changes = changes + (c.id to it) } } }
+        }
+    }
+    return changes
+}
 
 /** A class's week ("Sunday, 20:00 to 21:00; Tuesday, 20:00 to 21:00"), with anything more said about it; null without either. */
 @Composable
@@ -319,6 +426,7 @@ private fun entryWords(e: CalendarEntry, classes: List<SchoolClass>): String = l
 private fun happeningWords(h: ClassCalendar.Happening, entry: CalendarEntry?, classes: List<SchoolClass>): String {
     if (entry != null) return entryWords(entry, classes)
     val className = h.cls?.name.orEmpty()
+    h.change?.let { return changeWords(it, className) }
     return when (h.kind) {
         ClassCalendar.TEST -> stringResource(R.string.calendar_test, h.title, className)
         ClassCalendar.DUE -> stringResource(R.string.calendar_due, h.title, className)
@@ -333,4 +441,39 @@ private fun kindName(kind: String): Int = when (kind) {
     CalendarEntry.NO_CLASSES -> R.string.calendar_kind_no_classes
     CalendarEntry.EXAMS -> R.string.calendar_kind_exams
     else -> R.string.calendar_kind_event
+}
+
+/**
+ * On Home, at the top (owner, 2026-12-03): each class of one's own (taught or learnt in) on now, by its timetable or the
+ * day as changed: until when, and "Join the class" when it is online with a link, else where it is held. It comes and
+ * goes by itself with the time.
+ */
+@Composable
+fun ClassesOnNow(orgId: String, actor: Actor, source: ClassesSource = ClassesSource()) {
+    var classes by remember(orgId) { mutableStateOf<List<SchoolClass>>(emptyList()) }
+    LaunchedEffect(orgId, actor.email) { source.watchTeachOrLearn(orgId, actor.email).collect { a -> a.getOrNull()?.let { classes = it } } }
+    if (classes.isEmpty()) return
+    val changes = rememberChanges(orgId, classes, source)
+    val entries = rememberEntries(orgId)
+    val (today, now) = rememberClock()
+    val on = ClassCalendar.onNow(today, now, classes, entries, changes)
+    if (on.isEmpty()) return
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    mv.mns.ngo.ui.SectionTitle(stringResource(R.string.class_on_now_heading))
+    on.forEach { m ->
+        key(m.cls.id) {
+            Section {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(m.cls.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(listOfNotNull(stringResource(R.string.class_on_now_until, m.slot.to.ifBlank { "?" }), meetingWords(m, showClass = false))
+                        .joinToString(", "), style = MaterialTheme.typography.bodyLarge)
+                    m.joinLink?.let { url ->
+                        Button(onClick = { runCatching { uriHandler.openUri(url) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.class_join, mv.mns.ngo.data.Minutes.serviceOf(url)))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

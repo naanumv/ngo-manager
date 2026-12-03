@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -385,7 +386,12 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         if (marked && !recited) add(ClassicRow.Heading("h-marks", stringResource(R.string.class_test_marks)))
         if (marked && !recited) add(ClassicRow.Line("count", stringResource(R.string.class_test_marked, marks.count { it.value.isNotBlank() }, c.students.size)))
         if (marked && !recited && c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
-        if (marked && !recited) c.students.forEach { s ->
+        // Where the part has conditions, those who may sit it and those who may not yet, apart (owner, 2026-12-03).
+        val ruled = marked && !recited && c.plan.sitRules.any { it.part == part && it.conditions.isNotEmpty() }
+        val (maySit, mayNot) = c.students.partition { s -> standingOf(s.key)?.let { it.meetsAll || it.allowedBecause != null } ?: true }
+        if (marked && !recited) (if (ruled) maySit + mayNot else c.students).forEach { s ->
+            if (ruled && s.key == maySit.firstOrNull()?.key) add(ClassicRow.Heading("h-may", pluralStringResource(R.plurals.class_test_may_sit_count, maySit.size, maySit.size)))
+            if (ruled && s.key == mayNot.firstOrNull()?.key) add(ClassicRow.Heading("h-may-not", pluralStringResource(R.plurals.class_test_may_not_sit_count, mayNot.size, mayNot.size)))
             val st = standingOf(s.key)
             add(ClassicRow.Item("m-${s.key}", s.name, listOfNotNull(
                 if (inApp) appMark(s.key)?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(most ?: 0.0)) }

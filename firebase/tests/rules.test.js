@@ -1793,6 +1793,20 @@ describe("classes", () => {
     await assertFails(getDoc(doc(as(stranger), path)));
   });
 
+  it("a day changed: its teacher changes it, kept with who; its student reads it; others do neither", async () => {
+    const change = (person, extra = {}) => ({ kind: "cancelled", date: "2026-12-08", toDate: "", from: "", to: "", online: false, place: "",
+      link: "", reason: "Study break", by: "Treasurer", byEmail: person.email, ...stamp(person), ...extra });
+    const at = `${path}/changes/ch1`;
+    await assertSucceeds(setDoc(doc(as(treasurer), at), change(treasurer)));
+    // Kept with who did it: someone else's email is refused.
+    await assertFails(setDoc(doc(as(treasurer), `${path}/changes/ch2`), change(treasurer, { byEmail: member.email })));
+    await assertFails(setDoc(doc(as(member), `${path}/changes/ch3`), change(member)));
+    await assertSucceeds(getDoc(doc(as(member), at)));
+    await assertFails(getDoc(doc(as(stranger), at)));
+    await assertFails(deleteDoc(doc(as(member), at)));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), at)));
+  });
+
   it("the academic calendar: everyone in classes reads it, only those who manage classes keep it", async () => {
     const entry = (person, extra = {}) => ({ title: "National Day", from: "2026-12-10", to: "", kind: "noClasses", classes: [], note: "",
       ...stamp(person), ...extra });

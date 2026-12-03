@@ -3885,9 +3885,60 @@
     <string name="class_slot_from">ފެށޭ ވަގުތު</string>
     <string name="class_slot_to">ނިމޭ ވަގުތު</string>
     <string name="class_slot_place">ކޮންތާކު (އިޚްތިޔާރީ)</string>
-    <string name="class_slot_place_help">މިސާލަކަށް: އޮންލައިން، ނުވަތަ 2 ވަނަ ކޮޓަރި.</string>
+    <string name="class_slot_place_help">މިސާލަކަށް: 2 ވަނަ ކޮޓަރި، ނުވަތަ ހޯލު.</string>
     <string name="class_slot_remove">%1$s ނަގާލާ</string>
     <string name="class_slot_add">ހަފްތާގެ ވަގުތެއް އިތުރުކުރޭ</string>
+    <string name="class_slot_how">ކުލާސް ބާއްވާ ގޮތް</string>
+    <string name="class_slot_in_person">ހާޟިރުވެގެން</string>
+    <string name="class_slot_online">އޮންލައިން</string>
+    <string name="class_slot_subject">ކިޔަވައިދޭ މާއްދާ (އިޚްތިޔާރީ)</string>
+    <string name="class_slot_subject_help">މާއްދާތައް ހުންނަ ކުލާސްތަކަށް، މިސާލަކަށް: ނަޙްވު. ނޫނީ ހުސްކޮށް ބާއްވާ.</string>
+    <string name="class_online_link">އޮންލައިން ލިންކު</string>
+    <string name="class_online_link_help">ގޫގަލް މީޓް، ޒޫމް، ޓީމްސް ނުވަތަ އެއްވެސް ލިންކެއް. ހުރިހާ އޮންލައިން ވަގުތުތަކަށް މިއީ ބޭނުންކުރެވޭނެ؛ ލިންކު ބަދަލުވުމުން މިތަނުން ބަދަލުކުރައްވާ.</string>
+    <string name="class_online_link_error">ލިންކު ފެށެންވާނީ https:// އިން</string>
+    <string name="class_least_classes">ޓާމެއްގައި ބާއްވަންޖެހޭ އެންމެ މަދު ކުލާސް (އިޚްތިޔާރީ)</string>
+    <string name="class_least_hours">ޓާމެއްގައި ބާއްވަންޖެހޭ އެންމެ މަދު ގަޑިއިރު (އިޚްތިޔާރީ)</string>
+    <string name="class_least_help">ކުލާސް މިހާ ގިނައިން ބާއްވަންޖެހޭނަމަ އެކަނި. ދެން ޓާމު ކިހާ ދުރަށް ދިޔައީތޯ ކުލާހުގެ ޞަފްޙާގައި ފެންނާނެ.</string>
+    <string name="class_on_now_heading">މިހާރު ހިނގަމުން</string>
+    <string name="class_on_now_until">މިހާރު ހިނގަމުން، %1$s އާ ހަމައަށް</string>
+    <string name="class_next_on">ދެން: %1$s</string>
+    <string name="class_join">%1$s ގައި ކުލާހަށް ވަދެވަޑައިގަންނަވާ</string>
+    <string name="class_join_named">%2$s ގައި %1$s އަށް ވަދެވަޑައިގަންނަވާ</string>
+    <string name="calendar_next_classes">ތިޔަބޭފުޅާގެ ދެން އޮތް ކުލާސްތައް</string>
+    <string name="class_change_moved_here">%1$s އިން ބަދަލުކޮށްފައި</string>
+    <string name="class_change_extra_said">އިތުރު ކުލާހެއް</string>
+    <string name="class_change_cancelled_said">%1$s ކެންސަލްކޮށްފި</string>
+    <string name="class_change_moved_said">%1$s، %2$s އަށް ބަދަލުކޮށްފި، %3$s</string>
+    <string name="class_change_extra_on">%1$s، އިތުރު ކުލާހެއް، %2$s</string>
+    <string name="class_changes_heading">%1$s: ބަދަލުކުރި ދުވަސްތައް</string>
+    <string name="class_changes_count">ކެންސަލްކުރި %1$d، ބަދަލުކުރި %2$d، އިތުރު ކުލާސް %3$d.</string>
+    <string name="class_changes_by">%1$s: ކެންސަލް %2$d، ބަދަލު %3$d، އިތުރު %4$d.</string>
+    <string name="class_least_classes_said">މި ޓާމުގައި ބާއްވަންޖެހޭ އެންމެ މަދު %2$d ކުލާހުގެ ތެރެއިން %1$d ބާއްވައިފި.</string>
+    <string name="class_least_hours_said">މި ޓާމުގައި ބާއްވަންޖެހޭ އެންމެ މަދު %2$d ގަޑިއިރުގެ ތެރެއިން %1$s ގަޑިއިރު ބާއްވައިފި.</string>
+    <string name="class_change_cancel">ދުވަހެއް ކެންސަލްކުރޭ</string>
+    <string name="class_change_move">ދުވަހެއް ބަދަލުކުރޭ</string>
+    <string name="class_change_extra">އިތުރު ކުލާހެއް އިތުރުކުރޭ</string>
+    <string name="class_changes_coming">ކުރިއަށް</string>
+    <string name="class_changes_past">ކުރިން</string>
+    <string name="class_change_by">%1$s</string>
+    <string name="class_changes_none">އެއްވެސް ދުވަހެއް ބަދަލުކޮށްފައެއް ނެތް. ކުލާސް ބާއްވަނީ ޓައިމްޓޭބަލްގައިވާ ގޮތަށް.</string>
+    <string name="class_change_saved">ރައްކާކުރެވިއްޖެ. ދަރިވަރުންނަށް މިއީ ޓައިމްޓޭބަލާއި ކެލެންޑަރުގައި ފެންނާނެ.</string>
+    <string name="class_change_removed">އަނބުރާ ނަގައިފި: އެދުވަހު ކުލާސް ބާއްވާނީ އާދަޔާހިލާފެއް ނެތި.</string>
+    <string name="class_change_day">ކޮން ދުވަހެއް</string>
+    <string name="class_change_day_extra">އިތުރު ކުލާސް ބާއްވާ ދުވަސް</string>
+    <string name="class_change_to_day">ބަދަލުކުރާ ދުވަސް</string>
+    <string name="class_change_link">ލިންކު (އިޚްތިޔާރީ)</string>
+    <string name="class_change_link_help">ކުލާހުގެ ލިންކު ބޭނުންކުރަން ހުސްކޮށް ބާއްވާ.</string>
+    <string name="class_change_link_needed">ކުލާހަށް އަދި އޮންލައިން ލިންކެއް ނެތް: މި ދުވަހުގެ ލިންކު މިތަނުގައި ލިޔުއްވާ.</string>
+    <string name="class_change_reason">ސަބަބު (އިޚްތިޔާރީ)</string>
+    <string name="class_change_reason_help">މިސާލަކަށް: ކިޔެވުމުގެ ބްރޭކް، ނުވަތަ ޓީޗަރު ނެތުން.</string>
+    <string name="class_change_told">މިއީ ދަރިވަރުންނާއި ޓީޗަރުންނަށް ޓައިމްޓޭބަލާއި ކެލެންޑަރާއި ދެން އޮތް ކުލާހުގައި ފެންނާނެ.</string>
+    <string name="class_change_take_back">މި ބަދަލު އަނބުރާ ނަގާ</string>
+    <string name="class_change_take_back_body">ދެން އެދުވަހު ކުލާސް ބާއްވާނީ އާދައިގެ ގޮތަށް.</string>
+    <string name="class_change_error_day">ދުވަސް ހޮއްވަވާ.</string>
+    <string name="class_change_error_to_day">ބަދަލުކުރާ ދުވަސް ހޮއްވަވާ.</string>
+    <string name="class_change_error_time">ފެށޭ ވަގުތު ހޮއްވަވާ.</string>
+    <string name="class_change_error_end">ނިމެންވާނީ ފެށުމަށްފަހު.</string>
     <string name="class_time_span">%1$s އިން %2$s އަށް</string>
     <string name="weekday_1">ހޯމަ</string>
     <string name="weekday_2">އަންގާރަ</string>
@@ -4980,5 +5031,21 @@
     <plurals name="class_plan_conditions_said">
         <item quantity="one">ޓެސްޓުތަކުގައި ބައިވެރިވުމަށް 1 ޝަރުޠު</item>
         <item quantity="other">ޓެސްޓުތަކުގައި ބައިވެރިވުމަށް %d ޝަރުޠު</item>
+    </plurals>
+    <plurals name="class_least_hours_unknown">
+        <item quantity="one">(1 ކުލާހަށް ވަގުތެއް ކަނޑައަޅާފައި ނެތީތީ އޭގެ ގަޑިއިރު ނުގުނޭ.)</item>
+        <item quantity="other">(%d ކުލާހަށް ވަގުތެއް ކަނޑައަޅާފައި ނެތީތީ އެތަކުގެ ގަޑިއިރު ނުގުނޭ.)</item>
+    </plurals>
+    <plurals name="class_changes_open">
+        <item quantity="one">ބަދަލުކުރި ދުވަސްތައް (%d)</item>
+        <item quantity="other">ބަދަލުކުރި ދުވަސްތައް (%d)</item>
+    </plurals>
+    <plurals name="class_test_may_sit_count">
+        <item quantity="one">ބައިވެރިވެވޭނެ (%d)</item>
+        <item quantity="other">ބައިވެރިވެވޭނެ (%d)</item>
+    </plurals>
+    <plurals name="class_test_may_not_sit_count">
+        <item quantity="one">އަދި ބައިވެރިނުވެވޭނެ (%d)</item>
+        <item quantity="other">އަދި ބައިވެރިނުވެވޭނެ (%d)</item>
     </plurals>
 </resources>

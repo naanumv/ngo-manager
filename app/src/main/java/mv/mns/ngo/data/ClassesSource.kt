@@ -26,7 +26,10 @@ data class MyClassRecord(val sessions: List<ClassSession>, val tests: List<Class
 data class MyWork(val id: String, val name: String, val part: String, val date: String, val dueOn: String,
                   val instructions: String, val link: String, val noted: Boolean,
                   /** Answered in the app: its questions, without their right answers. */
-                  val questions: List<WorkQuestion> = emptyList())
+                  val questions: List<WorkQuestion> = emptyList(),
+                  /** Its part's id ("" none), and whether the teacher let them sit it though they did not meet its rule. */
+                  val partId: String = "",
+                  val allowed: Boolean = false)
 
 /** A report card as released: each part's score (by part id), the total and the grade, worked out by the teacher's app. */
 data class StudentReport(val parts: Map<String, Double?>, val total: Double, val grade: String, val attendance: Int?, val on: String)
@@ -40,6 +43,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     private fun classes(orgId: String) = db.collection("organizations/$orgId/classes")
     private fun sessions(orgId: String, c: String) = classes(orgId).document(c).collection("sessions")
     private fun tests(orgId: String, c: String) = classes(orgId).document(c).collection("tests")
+    private fun changes(orgId: String, c: String) = classes(orgId).document(c).collection("changes")
     private fun mine(orgId: String, c: String, email: String) = classes(orgId).document(c).collection("mine").document(email)
     // The students, kept apart from the class itself, which its students read too (2026-11-17 review: a student must
     // not see classmates' emails); read by its teachers and those who look after or watch it.
@@ -118,6 +122,14 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             else Result.success(answers.flatMap { it.getOrNull().orEmpty() }.distinctBy { it.id }.sortedWith(ORDER))
         }
     }
+
+    /** The classes [email] teaches or learns in (for Home's "on now": those who are in the class itself). */
+    fun watchTeachOrLearn(orgId: String, email: String): Flow<Result<List<SchoolClass>>> =
+        combine(classes(orgId).whereArrayContains("teacherEmails", email).watch { s -> s.documents.map { read(it.id, it.data.orEmpty()) } },
+            watchLearning(orgId, email)) { taught, learnt ->
+            if (taught.isFailure && learnt.isFailure) taught
+            else Result.success((taught.getOrNull().orEmpty() + learnt.getOrNull().orEmpty()).distinctBy { it.id }.filter { !it.finished })
+        }
 
     fun watchSessions(orgId: String, c: String): Flow<Result<List<ClassSession>>> = sessions(orgId, c).watch { s ->
         s.documents.map { readSession(it.id, it.data.orEmpty()) }.sortedWith(compareBy<ClassSession> { it.date }.thenBy { it.id })
@@ -272,6 +284,23 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /** A class's days changed (cancelled, moved, extra), soonest first; read by its students too. */
+    fun watchChanges(orgId: String, c: String): Flow<Result<List<ClassChange>>> = changes(orgId, c).watch { s ->
+        s.documents.map { readChange(it.id, it.data.orEmpty()) }.sortedBy { it.heldOn ?: it.date }
+    }
+
+    /** One day changed, by a teacher or one who looks after the class; kept with who did it. */
+    suspend fun saveChange(orgId: String, c: SchoolClass, ch: ClassChange, actor: Actor): ActionResult = attempt(orgId, actor) {
+        changes(orgId, c.id).document(ch.id).set(writeChange(ch) + stamp(actor)).await()
+        ActionResult.Done
+    }
+
+    /** A change taken back (the class is held as usual after all). */
+    suspend fun removeChange(orgId: String, c: SchoolClass, ch: ClassChange, actor: Actor): ActionResult = attempt(orgId, actor) {
+        changes(orgId, c.id).document(ch.id).delete().await()
+        ActionResult.Done
+    }
+
     /** A session taken off (entered by mistake), from each student's view too. */
     suspend fun removeSession(orgId: String, c: SchoolClass, s: ClassSession, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch().apply {
@@ -293,7 +322,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 val email = p.email ?: return@forEach
                 val partName = c.plan.parts.firstOrNull { it.id == t.part }?.name.orEmpty()
                 set(mine(orgId, c.id, email), mapOf("marks" to mapOf(t.id to (if (t.released && t.marked) mineOfTest(t, p.key) else FieldValue.delete())),
-                    "work" to mapOf(t.id to (if (t.given) mineOfWork(t, partName) else FieldValue.delete()))) + stamp(actor), SetOptions.merge())
+                    "work" to mapOf(t.id to (if (t.given) mineOfWork(t, partName, p.key) else FieldValue.delete()))) + stamp(actor), SetOptions.merge())
             }
             if (t.released) set(history(orgId), historyEntry(actor, "member", "class.released", c.name, listOf(t.name)))
         }.commit().await()
@@ -402,7 +431,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
         fun write(c: SchoolClass): Map<String, Any?> = mapOf(
             "name" to c.name.trim(), "about" to c.about.trim(), "startsOn" to c.startsOn, "endsOn" to c.endsOn, "schedule" to c.schedule.trim(),
-            "slots" to ClassSlot.sorted(c.slots).map { mapOf("day" to it.day, "from" to it.from, "to" to it.to, "place" to it.place.trim()) },
+            "slots" to ClassSlot.sorted(c.slots).map { mapOf("day" to it.day, "from" to it.from, "to" to it.to, "place" to it.place.trim(),
+                "subject" to it.subject.trim(), "online" to it.online) },
+            "onlineLink" to c.onlineLink.trim(), "leastClasses" to c.leastClasses, "leastHours" to c.leastHours,
             "teachers" to c.teachers.map(::person), "studentCount" to c.students.size,
             // Kept flat for the database rules and for finding one's own classes.
             "teacherEmails" to c.teacherEmails,
@@ -472,8 +503,12 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 schedule = d["schedule"] as? String ?: "",
                 slots = (d["slots"] as? List<*>).orEmpty().mapNotNull { v -> (v as? Map<*, *>)?.let { m ->
                     val day = (m["day"] as? Number)?.toInt()?.takeIf { it in ClassSlot.DAYS } ?: return@let null
-                    ClassSlot(day, m["from"] as? String ?: "", m["to"] as? String ?: "", m["place"] as? String ?: "")
+                    ClassSlot(day, m["from"] as? String ?: "", m["to"] as? String ?: "", m["place"] as? String ?: "",
+                        m["subject"] as? String ?: "", m["online"] == true)
                 } },
+                onlineLink = d["onlineLink"] as? String ?: "",
+                leastClasses = (d["leastClasses"] as? Number)?.toInt() ?: 0,
+                leastHours = (d["leastHours"] as? Number)?.toInt() ?: 0,
                 teachers = maps(d["teachers"]).mapNotNull(::readPerson),
                 // The students are read apart (watchRoster), by those who may; only their number is here.
                 studentCount = int(d["studentCount"]),
@@ -514,6 +549,14 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             (d["away"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             (d["reasons"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap())
 
+        fun writeChange(ch: ClassChange): Map<String, Any> = mapOf("kind" to ch.kind, "date" to ch.date,
+            "toDate" to (if (ch.kind == ClassChange.MOVED) ch.toDate else ""), "from" to ch.from, "to" to ch.to, "online" to ch.online,
+            "place" to ch.place.trim(), "link" to ch.link.trim(), "reason" to ch.reason.trim(), "by" to ch.by, "byEmail" to ch.byEmail)
+
+        fun readChange(id: String, d: Map<String, Any?>) = ClassChange(id, (d["kind"] as? String)?.takeIf { it in ClassChange.KINDS } ?: ClassChange.CANCELLED,
+            d["date"] as? String ?: "", d["toDate"] as? String ?: "", d["from"] as? String ?: "", d["to"] as? String ?: "", d["online"] == true,
+            d["place"] as? String ?: "", d["link"] as? String ?: "", d["reason"] as? String ?: "", d["by"] as? String ?: "", d["byEmail"] as? String ?: "")
+
         fun writeTest(t: ClassTest): Map<String, Any?> = mapOf("name" to t.name.trim(), "part" to t.part, "date" to t.date, "outOf" to t.outOf,
             "marks" to t.marks, "allowed" to t.allowed, "released" to t.released, "releasedOn" to t.releasedOn, "how" to t.how,
             "instructions" to t.instructions.trim(), "link" to t.link.trim(), "dueOn" to t.dueOn, "given" to t.given, "releaseAsked" to t.releaseAsked,
@@ -534,8 +577,12 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             RecitationRules.read(d["recitation"]),
             (d["sheets"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { key -> RecitationSheet.read(v)?.let { key to it } } }.toMap())
 
-        /** What given work puts in each student's own view: what it is and when it is due (not anyone's marks). */
-        fun mineOfWork(t: ClassTest, partName: String): Map<String, Any?> = mapOf("name" to t.name, "part" to partName, "date" to t.date,
+        /**
+         * What given work puts in student [key]'s own view: what it is and when it is due (not anyone's marks), its part (to
+         * judge whether they may sit it), and whether the teacher let them sit it though they did not meet its rule.
+         */
+        fun mineOfWork(t: ClassTest, partName: String, key: String): Map<String, Any?> = mapOf("name" to t.name, "part" to partName,
+            "partId" to t.part, "allowed" to (key in t.allowed), "date" to t.date,
             "dueOn" to t.dueOn, "instructions" to t.instructions, "link" to t.link, "how" to t.how,
             // Answered in the app: the questions without their right answers.
             "questions" to t.questions.map { WorkQuestion.write(it.forStudents()) })
@@ -602,7 +649,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 val m = v as? Map<*, *> ?: return@mapNotNull null
                 MyWork(id as String, m["name"] as? String ?: "", m["part"] as? String ?: "", m["date"] as? String ?: "",
                     m["dueOn"] as? String ?: "", m["instructions"] as? String ?: "", m["link"] as? String ?: "",
-                    (m["how"] as? String) == ClassTest.HOW_NOTED, WorkQuestion.readAll(m["questions"]))
+                    (m["how"] as? String) == ClassTest.HOW_NOTED, WorkQuestion.readAll(m["questions"]),
+                    m["partId"] as? String ?: "", m["allowed"] == true)
             }.sortedWith(compareBy<MyWork> { it.dueOn.isEmpty() }.thenBy { it.dueOn }.thenByDescending { it.date })
             return MyClassRecord(sessions, tests, report, lessons, work)
         }

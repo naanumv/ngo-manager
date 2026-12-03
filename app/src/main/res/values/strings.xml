@@ -3886,9 +3886,60 @@
     <string name="class_slot_from">From</string>
     <string name="class_slot_to">To</string>
     <string name="class_slot_place">Where (optional)</string>
-    <string name="class_slot_place_help">For example: Online, or Room 2.</string>
+    <string name="class_slot_place_help">For example: Room 2, or the hall.</string>
     <string name="class_slot_remove">Take off %1$s</string>
     <string name="class_slot_add">Add a weekly time</string>
+    <string name="class_slot_how">How it meets</string>
+    <string name="class_slot_in_person">In person</string>
+    <string name="class_slot_online">Online</string>
+    <string name="class_slot_subject">What is taught (optional)</string>
+    <string name="class_slot_subject_help">For classes with subjects, for example: Grammar. Leave it empty otherwise.</string>
+    <string name="class_online_link">Online link</string>
+    <string name="class_online_link_help">Google Meet, Zoom, Teams or any. Used for all its online times; change it here when it changes.</string>
+    <string name="class_online_link_error">The link should start with https://</string>
+    <string name="class_least_classes">Least classes in a term (optional)</string>
+    <string name="class_least_hours">Least hours in a term (optional)</string>
+    <string name="class_least_help">Only if the class must hold this many. Its page then says how far the term has got.</string>
+    <string name="class_on_now_heading">On now</string>
+    <string name="class_on_now_until">On now until %1$s</string>
+    <string name="class_next_on">Next: %1$s</string>
+    <string name="class_join">Join the class on %1$s</string>
+    <string name="class_join_named">Join %1$s on %2$s</string>
+    <string name="calendar_next_classes">Your next classes</string>
+    <string name="class_change_moved_here">moved from %1$s</string>
+    <string name="class_change_extra_said">an extra class</string>
+    <string name="class_change_cancelled_said">%1$s cancelled</string>
+    <string name="class_change_moved_said">%1$s moved to %2$s, %3$s</string>
+    <string name="class_change_extra_on">An extra class on %1$s, %2$s</string>
+    <string name="class_changes_heading">%1$s: days changed</string>
+    <string name="class_changes_count">Cancelled %1$d, moved %2$d, extra classes %3$d.</string>
+    <string name="class_changes_by">%1$s: cancelled %2$d, moved %3$d, extra %4$d.</string>
+    <string name="class_least_classes_said">%1$d classes held of at least %2$d this term.</string>
+    <string name="class_least_hours_said">%1$s hours held of at least %2$d this term.</string>
+    <string name="class_change_cancel">Cancel a day</string>
+    <string name="class_change_move">Move a day</string>
+    <string name="class_change_extra">Add an extra class</string>
+    <string name="class_changes_coming">Coming</string>
+    <string name="class_changes_past">Earlier</string>
+    <string name="class_change_by">By %1$s</string>
+    <string name="class_changes_none">No day changed. The class meets by its timetable.</string>
+    <string name="class_change_saved">Saved. Its students see it in their timetable and calendar.</string>
+    <string name="class_change_removed">Taken back: the class meets as usual that day.</string>
+    <string name="class_change_day">Which day</string>
+    <string name="class_change_day_extra">Day of the extra class</string>
+    <string name="class_change_to_day">Moved to</string>
+    <string name="class_change_link">Link (optional)</string>
+    <string name="class_change_link_help">Leave it empty to use the class\'s own link.</string>
+    <string name="class_change_link_needed">The class has no online link yet: put this day\'s link here.</string>
+    <string name="class_change_reason">Why (optional)</string>
+    <string name="class_change_reason_help">For example: study break, or the teacher is away.</string>
+    <string name="class_change_told">Its students and teachers see this in their timetable, calendar and next class.</string>
+    <string name="class_change_take_back">Take back this change</string>
+    <string name="class_change_take_back_body">The class then meets as usual that day.</string>
+    <string name="class_change_error_day">Choose the day.</string>
+    <string name="class_change_error_to_day">Choose the day it is moved to.</string>
+    <string name="class_change_error_time">Choose when it begins.</string>
+    <string name="class_change_error_end">It must end after it begins.</string>
     <string name="class_time_span">%1$s to %2$s</string>
     <string name="weekday_1">Monday</string>
     <string name="weekday_2">Tuesday</string>
@@ -4981,5 +5032,21 @@
     <plurals name="class_plan_conditions_said">
         <item quantity="one">1 condition to sit its tests</item>
         <item quantity="other">%d conditions to sit its tests</item>
+    </plurals>
+    <plurals name="class_least_hours_unknown">
+        <item quantity="one">(1 class has no time set, so its hours are not counted.)</item>
+        <item quantity="other">(%d classes have no time set, so their hours are not counted.)</item>
+    </plurals>
+    <plurals name="class_changes_open">
+        <item quantity="one">Days changed (%d)</item>
+        <item quantity="other">Days changed (%d)</item>
+    </plurals>
+    <plurals name="class_test_may_sit_count">
+        <item quantity="one">May sit (%d)</item>
+        <item quantity="other">May sit (%d)</item>
+    </plurals>
+    <plurals name="class_test_may_not_sit_count">
+        <item quantity="one">May not sit yet (%d)</item>
+        <item quantity="other">May not sit yet (%d)</item>
     </plurals>
 </resources>
