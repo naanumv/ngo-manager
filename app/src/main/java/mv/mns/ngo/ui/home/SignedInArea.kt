@@ -207,6 +207,9 @@ fun SignedInArea(
     // The members' list opened from People, and the row to return to there.
     var membersFromPeople by remember { mutableStateOf<String?>(null) }
     var peopleFocus by remember { mutableStateOf<String?>(null) }
+    // A member just added and someone of another group who may be them, opened side by side in People; back from there
+    // returns to where the member was added.
+    var pairFromMembers by remember { mutableStateOf<Pair<String, String>?>(null) }
     val today = mv.mns.ngo.data.Conditions.today()
     val coming = mv.mns.ngo.data.HomeMeetings.coming(recent, today, MAX_COMING)
     val latest = mv.mns.ngo.data.HomeMeetings.latest(recent, sharedLatest, MAX_LATEST)
@@ -268,8 +271,11 @@ fun SignedInArea(
             onClearTests = if (current?.owner == true && liveSince == null) ({ clearingTests = true }) else null)
     } else if (current != null && tool == TOOL_ACCESS && canSeeAccess(current)) {
         AccessArea(access, current, actor, onBack = leaveTool)
+    } else if (current != null && pairFromMembers != null && (tool == TOOL_MEMBERS || tool == TOOL_PEOPLE)) {
+        val pair = pairFromMembers!!
+        mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = { pairFromMembers = null }, startPair = pair)
     } else if (current != null && tool == TOOL_MEMBERS && canSeeMembers(current)) {
-        MembersArea(people, current, actor, startAtRequests = atRequests,
+        MembersArea(people, current, actor, startAtRequests = atRequests, onSamePerson = { m, o -> pairFromMembers = m to o },
             startWith = if (atApplications) mv.mns.ngo.ui.members.START_APPLICATIONS else null, onBack = {
             when {
                 atRequests -> { atRequests = false; backFromTool = WAITING_REQUESTS; tool = null }
@@ -280,7 +286,9 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_PEOPLE && membersFromPeople != null && canSeeMembers(current)) {
         // One of the members' own tools (adding, the list's filters, import and export, set up), opened from People.
         val mode = membersFromPeople
-        MembersArea(people, current, actor, startWith = mode, onBack = { membersFromPeople = null; backToPerson = null; peopleFocus = "members-$mode" })
+        MembersArea(people, current, actor, startWith = mode, onBack = { membersFromPeople = null; backToPerson = null; peopleFocus = "members-$mode" },
+            // Checked in People, then back in People at the new member's page.
+            onSamePerson = { m, o -> membersFromPeople = null; backToPerson = m; pairFromMembers = m to o })
     } else if (current != null && tool == TOOL_PEOPLE && memberFromPeople != null && canSeeMembers(current)) {
         // A member opened from their page in People: Back returns to that person there.
         MembersArea(people, current, actor, startAt = memberFromPeople, onBack = {

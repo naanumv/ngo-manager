@@ -68,6 +68,10 @@ private sealed interface Place {
     data class Service(val person: Person, val registeredOn: String?, val activities: kotlin.collections.List<Activity>) : Place
 }
 
+/** A member about to be added who may already be in a group: who they may be, and how adding goes on. */
+private class SameCheck(val name: String, val matches: kotlin.collections.List<mv.mns.ngo.data.GroupMatch>, val memberId: String, val success: Int,
+                        val add: suspend () -> ActionResult, val after: () -> Unit)
+
 /**
  * The members register: the list, a member's details, adding and changing members, and setting up
  * the form. Loads the form and the list together; each save is said aloud and leads back to where
@@ -91,7 +95,12 @@ fun MembersArea(
     access: AccessSource = AccessSource(),
     /** Opened from People at one of the members' tools ([START_ADD], [START_SETUP] or the list's tools): back from it returns there. */
     startWith: String? = null,
-    holdersSource: OfficeHoldersSource = OfficeHoldersSource()
+    holdersSource: OfficeHoldersSource = OfficeHoldersSource(),
+    /**
+     * Opens a member just added side by side with someone of another group who may be them, in People (owner,
+     * 2026-12-03); null where that cannot be opened: then a new member is not looked for in other groups.
+     */
+    onSamePerson: ((member: String, other: String) -> Unit)? = null
 ) {
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
     val waitingCount = waiting.size
@@ -275,6 +284,39 @@ fun MembersArea(
             }
             busy = false
         }
+    }
+
+    // A new member is looked for in every group first (owner, 2026-12-03): the same answer to a question with the
+    // duplicate check, or a name written alike. Found: asked over the form, which keeps what was typed.
+    val peopleRoles = mv.mns.ngo.ui.people.rememberPeopleRoles(membership)
+    var sameIn by remember { mutableStateOf<SameCheck?>(null) }
+    fun addChecked(name: String, answers: Map<String, Any?>, memberId: String, success: Int, add: suspend () -> ActionResult, after: () -> Unit) {
+        if (onSamePerson == null) { run(success, add, after); return }
+        busy = true
+        notice = null
+        scope.launch {
+            val found = mv.mns.ngo.data.SamePerson.find(orgId, membership, peopleRoles, form, name, answers)
+            busy = false
+            if (found.isEmpty()) run(success, add, after) else sameIn = SameCheck(name, found, memberId, success, add, after)
+        }
+    }
+    @Composable
+    fun SameInGroupsAsked() {
+        val check = sameIn ?: return
+        SameInGroupsDialog(check.name, check.matches, busy,
+            onCheck = { m -> run(check.success, check.add) { sameIn = null; check.after(); onSamePerson?.invoke(check.memberId, m.id) } },
+            onDifferent = {
+                run(check.success, {
+                    val added = check.add()
+                    // Names written alike are not offered again as one person in People; nothing to undo if this fails.
+                    if (added == ActionResult.Done) check.matches.filter { it.question == null }.forEach { m ->
+                        mv.mns.ngo.data.PeopleJoin().sayApart(orgId, mv.mns.ngo.data.EveryoneEntry(check.memberId, null, emptyList()),
+                            mv.mns.ngo.data.EveryoneEntry(m.id, null, emptyList()), actor)
+                    }
+                    added
+                }) { sameIn = null; check.after() }
+            },
+            onBack = { sameIn = null })
     }
 
     // Opened from People at one tool (adding, setting up): its way back is People, never a second list.
@@ -492,22 +534,26 @@ fun MembersArea(
                     if (shown.person == null && form.approval && !canApprove) run(R.string.applications_sent, {
                         applicationsSource.send(orgId, name, source.storedAnswers(form, answers), joinedOn, actor)
                     }) { place = Place.List }
+                    else if (shown.person == null) {
+                        val newId = source.newId(orgId)
+                        addChecked(name, answers, newId, R.string.member_added,
+                            { source.save(orgId, form, null, beforeAnswers, name, current, answers, everyone, actor, leftReason,
+                                joinedOn = joinedOn, leftOn = if (current) "" else leftOn, newId = newId) }) { place = Place.List }
+                    }
                     else run(
-                        if (shown.person == null) R.string.member_added else R.string.access_saved,
+                        R.string.access_saved,
                         { source.save(orgId, form, shown.person, beforeAnswers, name, current, answers, everyone, actor, leftReason,
                             joinedOn = joinedOn, leftOn = if (current) "" else leftOn) }
                     ) {
-                        if (shown.person == null) place = Place.List
-                        else {
-                            place = Place.Details(shown.person.copy(name = name.trim(), current = current, leftReason = leftReason.takeIf { !current },
-                                joinedOn = joinedOn, leftOn = if (current) "" else leftOn))
-                        }
+                        place = Place.Details(shown.person.copy(name = name.trim(), current = current, leftReason = leftReason.takeIf { !current },
+                            joinedOn = joinedOn, leftOn = if (current) "" else leftOn))
                     }
                 },
                 onCancel = back,
                 joinedOn = joinedOn, leftOn = leftOn,
                 onDates = { j, l -> joinedOn = j; leftOn = l }
             )
+            SameInGroupsAsked()
         }
         Place.SetUp -> {
             BackHandler(enabled = !busy) { go(Place.List) }
@@ -630,7 +676,8 @@ fun MembersArea(
                     form = form, existing = null, existingValues = view.values, busy = busy, notice = notice,
                     otherNames = if (form.nameCheck) everyone.map { it.name } else emptyList(),
                     onSave = { name, _, answers, _ ->
-                        run(R.string.applications_approved, {
+                        // An approved application keeps its id as the member's.
+                        addChecked(name, answers, a.id, R.string.applications_approved, {
                             applicationsSource.approve(orgId, a, source, form, everyone, actor, name = name, values = answers, joinedOn = joinedOn)
                         }) { place = Place.Applications }
                     },
@@ -639,6 +686,7 @@ fun MembersArea(
                     title = stringResource(R.string.applications_approve_heading, view.name.ifBlank { stringResource(R.string.applications_no_name) }),
                     addLabel = R.string.applications_approve_add,
                     joinedOn = joinedOn, onDates = { j, _ -> joinedOn = j })
+                SameInGroupsAsked()
             }
         }
         is Place.ConnectionSetUp -> {

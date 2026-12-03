@@ -67,6 +67,16 @@ class PeopleQuestionsSource(private val db: FirebaseFirestore = FirebaseFirestor
         (doc.get("values") as? Map<String, Any>).orEmpty() to doc.getString("agreedOn").orEmpty()
     }
 
+    /**
+     * The sensitive answers of [ids], live, by id, for groups by answers (owner, 2026-12-03): only those this person may
+     * see come back; the others count as none.
+     */
+    fun watchSensitiveOf(orgId: String, ids: Collection<String>): Flow<Result<Map<String, Map<String, Any>>>> =
+        watchEach(ids.distinct().associateWith { sensitiveDoc(orgId, it) }) { doc ->
+            @Suppress("UNCHECKED_CAST")
+            (doc.get("values") as? Map<String, Any>).orEmpty()
+        }
+
     /** Everyday answers of everyone in [group] this person may see, live, by person id (for lists, filters and "Missing answers"). */
     fun watchGroup(orgId: String, group: String, readerPermission: String): Flow<Result<Map<String, Map<String, Any>>>> =
         details(orgId).whereArrayContains("readers", readerPermission).watch { s ->
@@ -253,7 +263,11 @@ class PeopleJoin(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
     fun watchJoined(orgId: String): Flow<Result<Map<String, String>>> =
         db.collection("${org(orgId)}/joinedPeople").watch { s -> s.documents.associate { it.id to it.getString("into").orEmpty() } }
 
-    suspend fun join(orgId: String, from: EveryoneEntry, into: EveryoneEntry, actor: Actor): ActionResult = try {
+    /**
+     * Joins [from] into [into]: one person from then on. [name]: the name kept (owner, 2026-12-03: either spelling may be
+     * the right one); in their groups it is written here, a member's name is changed in Members by the caller.
+     */
+    suspend fun join(orgId: String, from: EveryoneEntry, into: EveryoneEntry, actor: Actor, name: String = into.name): ActionResult = try {
         db.document("${org(orgId)}/accounts/${actor.email}").get(Source.SERVER).await()
         val details = db.collection("${org(orgId)}/personDetails")
         // Their answers first, while both records are still seen: what [into] has not answered comes from [from].
@@ -284,16 +298,20 @@ class PeopleJoin(private val db: FirebaseFirestore = FirebaseFirestore.getInstan
         for ((role, person) in from.roles) {
             val path = "${org(orgId)}/roleMembers/${role.id}/people"
             if (into.roles.none { it.first.id == role.id }) batch.set(db.document("$path/${into.id}"), mapOf(
-                "name" to into.name, "status" to if (person.current) "current" else "former", "member" to (into.member != null),
+                "name" to name.trim(), "status" to if (person.current) "current" else "former", "member" to (into.member != null),
                 "since" to person.since, "until" to person.until, "values" to person.values,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             batch.delete(db.document("$path/${from.id}"))
         }
+        // The name chosen, in the groups [into] was already in.
+        if (name.trim() != into.name) for ((role, _) in into.roles)
+            batch.update(db.document("${org(orgId)}/roleMembers/${role.id}/people/${into.id}"), mapOf("name" to name.trim(),
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
         // Written once: joining again after a stop finds it there and leaves it.
         val pointer = db.document("${org(orgId)}/joinedPeople/${from.id}")
         if (runCatching { pointer.get(Source.SERVER).await().exists() }.getOrDefault(false).not())
             batch.set(pointer, mapOf("into" to into.id, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
-        batch.set(db.collection("${org(orgId)}/auditLog").document(), historyEntry(actor, "member", "person.joined", into.name, kotlin.collections.listOf(from.name)))
+        batch.set(db.collection("${org(orgId)}/auditLog").document(), historyEntry(actor, "member", "person.joined", name.trim(), kotlin.collections.listOf(from.name)))
         batch.commit().await()
         ActionResult.Done
     } catch (error: Exception) {

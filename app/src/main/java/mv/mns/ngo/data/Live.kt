@@ -10,6 +10,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 
 /**
@@ -57,3 +58,27 @@ fun <T> DocumentReference.watch(read: (DocumentSnapshot) -> T): Flow<Result<T>> 
 }
 
 private fun offline() = FirebaseFirestoreException("No answer from the server", FirebaseFirestoreException.Code.UNAVAILABLE)
+
+/**
+ * Many documents watched together, by key (one person's answers each): one listener per document, kept while watched,
+ * and one answer once every document has come (then on each change), so a screen is not redrawn once per document
+ * while they arrive. A document that cannot be read (access just taken away) counts as empty, not as nothing at all.
+ * Only what the server confirms, as with [watch].
+ */
+fun watchEach(refs: Map<String, DocumentReference>, read: (DocumentSnapshot) -> Map<String, Any>): Flow<Result<Map<String, Map<String, Any>>>> =
+    callbackFlow<Result<Map<String, Map<String, Any>>>> {
+        // Listeners answer on the main thread one at a time, so this map needs no lock.
+        val got = HashMap<String, Map<String, Any>>()
+        fun sendWhenAll() { if (got.size == refs.size) trySend(Result.success(got.toMap())) }
+        val registrations = refs.map { (key, ref) ->
+            ref.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                when {
+                    error != null -> { got.putIfAbsent(key, emptyMap()); sendWhenAll() }
+                    snapshot == null || snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites() -> Unit
+                    else -> { got[key] = read(snapshot); sendWhenAll() }
+                }
+            }
+        }
+        if (refs.isEmpty()) trySend(Result.success(emptyMap<String, Map<String, Any>>()))
+        awaitClose { registrations.forEach { it.remove() } }
+    }.conflate()

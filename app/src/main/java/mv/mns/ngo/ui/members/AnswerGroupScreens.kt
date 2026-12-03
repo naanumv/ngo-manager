@@ -76,6 +76,8 @@ fun AnswerGroupSetupScreen(
     notice: Notice?,
     /** Where its people are shown: a group of its own (""), or a group people are also added to by hand. */
     into: List<Pair<String, String>> = emptyList(),
+    /** The group it brings people into, when it does: then it is that group's rule, with no name of its own. */
+    intoName: String? = null,
     onChange: (AnswerGroup) -> Unit,
     onRule: (AnswerGroup) -> Unit,
     onSave: (AnswerGroup) -> Unit,
@@ -83,15 +85,17 @@ fun AnswerGroupSetupScreen(
     onBack: () -> Unit
 ) {
     var removing by rememberSaveable { mutableStateOf(false) }
-    Page(top = { Heading(group.name.ifBlank { stringResource(R.string.people_by_answers_add) }) }) {
+    val intoGroup = intoName.takeIf { group.into.isNotEmpty() }
+    Page(top = { Heading(intoGroup?.let { stringResource(R.string.people_by_answers_into_heading, it) } ?: group.name.ifBlank { stringResource(R.string.people_by_answers_add) }) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
             notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
         }
-        Text(stringResource(R.string.people_by_answers_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(intoGroup?.let { stringResource(R.string.people_by_answers_into_intro, it) } ?: stringResource(R.string.people_by_answers_intro),
+            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(group.name, { onChange(group.copy(name = it)) }, stringResource(R.string.people_by_answers_name), kind = InputKind.Words,
+                if (intoGroup == null) TextInput(group.name, { onChange(group.copy(name = it)) }, stringResource(R.string.people_by_answers_name), kind = InputKind.Words,
                     enabled = !busy, help = stringResource(R.string.people_by_answers_name_help))
                 // Another circle asks other questions: its answers are chosen again.
                 DropDownChoice(stringResource(R.string.people_by_answers_from), bases, group.base, !busy) { base ->
@@ -110,14 +114,14 @@ fun AnswerGroupSetupScreen(
             Text(stringResource(R.string.access_save_button))
         }
         if (kept) OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.people_by_answers_remove))
+            Text(stringResource(if (intoGroup != null) R.string.people_by_answers_remove_rule else R.string.people_by_answers_remove))
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.roles_back))
         }
     }
     if (removing) ConfirmDialog(
-        title = stringResource(R.string.people_by_answers_remove_title, group.name),
+        title = stringResource(R.string.people_by_answers_remove_title, intoGroup?.let { stringResource(R.string.people_by_answers_into_heading, it) } ?: group.name),
         body = stringResource(R.string.people_by_answers_remove_body),
         yes = stringResource(R.string.people_by_answers_remove),
         no = stringResource(R.string.cancel),

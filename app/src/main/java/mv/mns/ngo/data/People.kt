@@ -9,9 +9,7 @@ import com.google.firebase.firestore.Source
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.tasks.await
 import mv.mns.ngo.R
 import java.security.MessageDigest
@@ -87,6 +85,9 @@ object PersonInput {
 class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 
     private fun people(orgId: String) = db.collection("organizations/$orgId/people")
+
+    /** A new member's id, chosen before adding (so what follows adding, like checking them against a group, knows it). */
+    fun newId(orgId: String): String = people(orgId).document().id
     private fun privatePart(orgId: String, id: String) = db.document("organizations/$orgId/people/$id/private/details")
     private fun formDoc(orgId: String) = db.document("organizations/$orgId/settings/memberForm")
 
@@ -337,27 +338,8 @@ class PeopleSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
      * once): one listener per member, kept while watched, and one answer once every member's part has come (then on
      * each change). Screens add each member's list answers to these as they are now.
      */
-    fun watchAnswers(orgId: String, ids: List<String>): Flow<Result<Map<String, Map<String, Any>>>> = kotlinx.coroutines.flow.callbackFlow<Result<Map<String, Map<String, Any>>>> {
-        // Listeners answer on the main thread one at a time, so this map needs no lock.
-        val got = HashMap<String, Map<String, Any>>()
-        val wanted = ids.distinct()
-        val registrations = wanted.map { id ->
-            privatePart(orgId, id).addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
-                when {
-                    // One part that cannot be read (access just taken away) counts as no answers, not as no list.
-                    error != null -> { got.putIfAbsent(id, emptyMap()); if (got.size == wanted.size) trySend(Result.success(got.toMap())) }
-                    // As everywhere (Live.kt): only what the server confirms.
-                    snapshot == null || snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites() -> Unit
-                    else -> {
-                        got[id] = valuesOf(snapshot)
-                        if (got.size == wanted.size) trySend(Result.success(got.toMap()))
-                    }
-                }
-            }
-        }
-        if (wanted.isEmpty()) trySend(Result.success(emptyMap<String, Map<String, Any>>()))
-        awaitClose { registrations.forEach { it.remove() } }
-    }.conflate()
+    fun watchAnswers(orgId: String, ids: List<String>): Flow<Result<Map<String, Map<String, Any>>>> =
+        watchEach(ids.distinct().associateWith { privatePart(orgId, it) }) { valuesOf(it) }
 
     /** Every member with all the answers the reader may see (list and private parts), read once, for an action that needs them now. */
     suspend fun everyoneWithAnswers(orgId: String, list: List<Person>): Result<List<Pair<Person, Map<String, Any>>>> = runCatching {
