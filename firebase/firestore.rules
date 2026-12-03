@@ -1523,7 +1523,8 @@ service cloud.firestore {
         // Its students, apart from the class (2026-11-17 review: students do not see classmates' emails).
         match /roster/{part} {
           // The students, and (part "memorised") how much each has memorised, which teachers keep and examiners read.
-          allow read: if teaches() || keeps() || watches() || examines();
+          // The examiner is asked about first: the other checks read much more (the rules' limit of 1000 expressions).
+          allow read: if teaches() || examines() || keeps() || watches();
           allow create, update: if (part != 'memorised' && keeps() && request.resource.data.students is list
                                     && request.resource.data.students.size() <= 500 && stamped())
             || (part == 'memorised' && (teaches() || keeps()) && request.resource.data.ranges is map
@@ -1545,8 +1546,8 @@ service cloud.firestore {
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
         match /tests/{test} {
-          allow read: if teaches() || keeps() || (watches() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true))
-            || (examines() && resource.data.how == 'recitation');
+          allow read: if teaches() || (examines() && resource.data.how == 'recitation') || keeps()
+            || (watches() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true));
           allow create, update: if (teaches() || keeps()) && request.resource.data.name is string && request.resource.data.part is string
             && request.resource.data.outOf is number && request.resource.data.marks is map && request.resource.data.released is bool
             && stamped()

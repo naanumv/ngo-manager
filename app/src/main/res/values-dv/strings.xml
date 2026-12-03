@@ -4394,6 +4394,8 @@
     <string name="people_by_answers_intro">ޖަވާބު ދިމާވާ ކޮންމެ މީހަކު އަމިއްލައަށް މި ގްރޫޕަށް ވަދެ، ޖަވާބު ބަދަލުވުމުން ނުކުމެގެންދާނެ. އަތުން އެއްވެސް މީހަކު ނުލެވޭނެ.</string>
     <string name="people_by_answers_from">ނަގަނީ</string>
     <string name="people_by_answers_from_everyone">ކޮންމެ ގްރޫޕެއްގައި ތިބި ހުރިހާ މީހުން</string>
+    <string name="people_by_answers_into">ދައްކާނީ</string>
+    <string name="people_by_answers_own_group">އަމިއްލަ ގްރޫޕެއްގައި</string>
     <string name="people_by_answers_choose_rule">މީހުން ވައްދާނެ ޖަވާބުތައް ހޮވާ</string>
     <string name="people_by_answers_rule_now">ވަދެވޭނީ: %1$s. ބަދަލުކުރައްވާ</string>
     <string name="people_by_answers_rule_heading">%1$s އަށް ވަދެވޭނީ ކާކު</string>

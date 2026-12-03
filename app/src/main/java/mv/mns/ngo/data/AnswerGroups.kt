@@ -13,7 +13,13 @@ import java.util.UUID
  * the answers, so it changes as soon as an answer does. It is seen by whoever sees [base], each counting from the
  * answers they may see. Nothing about any organisation's questions is fixed here.
  */
-data class AnswerGroup(val id: String, val name: String, val base: String, val filter: MemberFilter) {
+data class AnswerGroup(val id: String, val name: String, val base: String, val filter: MemberFilter,
+                       /**
+                        * A group people are also added to by hand ("" for none: a group of its own). Its people are then
+                        * those added to it and those these answers bring in (owner, 2026-12-03: "the blind people of the
+                        * country", members among them), each shown once.
+                        */
+                       val into: String = "") {
     companion object {
         /** Letters and digits only, like a group's id, and never one of them ("a" + ten). */
         fun newId(): String = "a" + UUID.randomUUID().toString().replace("-", "").take(10)
@@ -31,7 +37,7 @@ data class AnswerGroup(val id: String, val name: String, val base: String, val f
             candidates.filter { (p, a) -> group.filter.matches(form, p, a, today) }.map { it.first.id }.toSet()
 
         fun toStored(groups: List<AnswerGroup>): List<Map<String, Any>> = groups.map { g ->
-            mapOf("id" to g.id, "name" to g.name.trim(), "base" to g.base, "who" to g.filter.who,
+            mapOf("id" to g.id, "name" to g.name.trim(), "base" to g.base, "into" to g.into, "who" to g.filter.who,
                 "conditions" to g.filter.conditions.map { c ->
                     mapOf("field" to c.field, "values" to c.values, "text" to c.text, "from" to c.from, "to" to c.to,
                         "age" to c.age, "presence" to c.presence, "notContains" to c.notContains)
@@ -46,7 +52,7 @@ data class AnswerGroup(val id: String, val name: String, val base: String, val f
                     c["presence"] as? String ?: "", c["notContains"] == true)
             }
             AnswerGroup(id, g["name"] as? String ?: "", g["base"] as? String ?: Everyone.MEMBERS,
-                MemberFilter(g["who"] as? String ?: MemberFilter.CURRENT, conditions))
+                MemberFilter(g["who"] as? String ?: MemberFilter.CURRENT, conditions), g["into"] as? String ?: "")
         }
     }
 }

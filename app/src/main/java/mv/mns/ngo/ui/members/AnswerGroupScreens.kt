@@ -74,6 +74,8 @@ fun AnswerGroupSetupScreen(
     count: Int?,
     busy: Boolean,
     notice: Notice?,
+    /** Where its people are shown: a group of its own (""), or a group people are also added to by hand. */
+    into: List<Pair<String, String>> = emptyList(),
     onChange: (AnswerGroup) -> Unit,
     onRule: (AnswerGroup) -> Unit,
     onSave: (AnswerGroup) -> Unit,
@@ -95,6 +97,7 @@ fun AnswerGroupSetupScreen(
                 DropDownChoice(stringResource(R.string.people_by_answers_from), bases, group.base, !busy) { base ->
                     if (base != group.base) onChange(group.copy(base = base, filter = MemberFilter()))
                 }
+                if (into.size > 1) DropDownChoice(stringResource(R.string.people_by_answers_into), into, group.into, !busy) { onChange(group.copy(into = it)) }
             }
         }
         OutlinedButton(onClick = { onRule(group) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

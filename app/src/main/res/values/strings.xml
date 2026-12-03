@@ -4395,6 +4395,8 @@
     <string name="people_by_answers_intro">Everyone whose answers match comes into this group by themselves, and leaves it when an answer changes. Nobody is added by hand.</string>
     <string name="people_by_answers_from">Taken from</string>
     <string name="people_by_answers_from_everyone">Everyone, in any group</string>
+    <string name="people_by_answers_into">Show them in</string>
+    <string name="people_by_answers_own_group">A group of its own</string>
     <string name="people_by_answers_choose_rule">Choose which answers bring people in</string>
     <string name="people_by_answers_rule_now">Who comes in: %1$s. Change</string>
     <string name="people_by_answers_rule_heading">Who comes into %1$s</string>

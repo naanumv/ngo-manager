@@ -347,6 +347,24 @@ class PeopleRolesTest {
     }
 
     @Test
+    fun aGroupAddedToByHand_alsoTakesInThoseWhoseAnswersMatch_eachShownOnce() {
+        // Owner, 2026-12-03: "the blind people of the country", members among them, so the count is right.
+        val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
+        compose.setContent {
+            NgoTheme {
+                EveryoneScreen(all, problem = null, roles = listOf(volunteers, served), canListMembers = true, group = "rserved", onGroup = {},
+                    canSetUp = false, notice = null, returnTo = null, onAdd = null, onAddMember = null,
+                    onOpen = {}, onSetUp = {}, onReload = {}, onBack = {},
+                    alsoIn = mapOf("rserved" to listOf(mv.mns.ngo.ui.people.ByAnswers("Blind members", Everyone.MEMBERS, setOf(aminath.id)))))
+            }
+        }
+        val rows = compose.classicRows()
+        assert(rows.any { it.startsWith("Hassan") }) { rows } // added by hand
+        assert(rows.any { it.startsWith("Aminath") }) { rows } // brought in by her answers
+        assertEquals(1, rows.count { it.startsWith("Aminath") })
+    }
+
+    @Test
     fun peopleSaysHowManyMayBeRecordedTwice_andOpensThem() {
         val all = Everyone.merge(listOf(aminath, former), people, listOf(volunteers, served))
         var opened = false

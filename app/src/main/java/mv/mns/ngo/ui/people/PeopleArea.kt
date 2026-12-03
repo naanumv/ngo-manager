@@ -283,9 +283,13 @@ fun PeopleArea(
             val inIt = e.roles.firstOrNull { it.first.id == base }?.second
             Person(e.id, e.name, current = e.currentIn(base)) to (inIt?.values.orEmpty() + baseAnswers[base]?.get(e.id).orEmpty())
         }
-    val byAnswers = shownAnswerGroups.associate { g ->
+    val worked = shownAnswerGroups.associate { g ->
         g.id to ByAnswers(g.name, g.base, mv.mns.ngo.data.AnswerGroup.ids(g, baseForm(g.base), baseCandidates(g.base), Conditions.today()))
     }
+    // Groups of their own; and those bringing people into a group people are also added to by hand.
+    val byAnswers = worked.filterKeys { id -> shownAnswerGroups.first { it.id == id }.into.isEmpty() }
+    val alsoIn: Map<String, kotlin.collections.List<ByAnswers>> = shownAnswerGroups.filter { it.into.isNotEmpty() }
+        .groupBy({ it.into }, { worked.getValue(it.id) })
 
     // Answers that identify a person (an ID card number), as far as this person may see them (owner, 2026-12-02: the
     // same person in different groups): read from every group they may read, only while such a question exists.
@@ -405,7 +409,7 @@ fun PeopleArea(
                     onAddMember = groupRole?.takeIf { membership.editsRole(it) && canListMembers && it.id !in mv.mns.ngo.data.BuiltInGroups.IDS }
                         ?.let { r -> { go(Place.PickMember(r.id)) } },
                     twice = likely.size, onTwice = { go(Place.Twice) },
-                    byAnswers = byAnswers,
+                    byAnswers = byAnswers, alsoIn = alsoIn,
                     // A group's filter kept as a group that fills itself, by those who make the groups.
                     onKeepFilter = toolGroup?.takeIf { canSetUp && groupFilter.conditions.isNotEmpty() }?.let { g -> { go(Place.KeepFilter(g.id)) } },
                     onOpen = { go(Place.One(it.id)) },
@@ -599,6 +603,8 @@ fun PeopleArea(
             }
             val baseForm = baseForm(g.base)
             mv.mns.ngo.ui.members.AnswerGroupSetupScreen(g, kept != null, bases, mv.mns.ngo.ui.members.filterSummary(g.filter, baseForm),
+                // A group added to by hand can also take people in by these answers.
+                into = listOf("" to stringResource(R.string.people_by_answers_own_group)) + visible.filter { !it.id.startsWith("@") }.map { it.id to it.name },
                 if (g.filter.conditions.isEmpty()) null else mv.mns.ngo.data.AnswerGroup.ids(g, baseForm, baseCandidates(g.base), Conditions.today()).size,
                 busy, notice,
                 onChange = { answerDraft = it },
@@ -896,15 +902,23 @@ internal fun EveryoneScreen(
     /** Groups that fill themselves from answers, offered in Show with the others (id to what People shows of them). */
     byAnswers: Map<String, ByAnswers> = emptyMap(),
     /** Keeps the filter of the group shown as a group by answers; null: not offered. */
-    onKeepFilter: (() -> Unit)? = null
+    onKeepFilter: (() -> Unit)? = null,
+    /** People brought into a hand-made group by answers (group id to who), besides those added to it. */
+    alsoIn: Map<String, kotlin.collections.List<ByAnswers>> = emptyMap()
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val openLabel = stringResource(R.string.org_open)
     val role = roles.firstOrNull { it.id == group }
     // A group by answers: its people are worked out from the answers; still in it means still in the group it is taken from.
     val answers = byAnswers[group]
-    fun inIt(e: EveryoneEntry) = answers?.let { e.id in it.ids } ?: e.inGroup(group)
-    fun currentIn(e: EveryoneEntry) = e.currentIn(answers?.base ?: group)
+    val also = alsoIn[group].orEmpty()
+    fun inIt(e: EveryoneEntry) = answers?.let { e.id in it.ids } ?: (e.inGroup(group) || also.any { e.id in it.ids })
+    // Added by hand: as in the group; brought in by answers: as in the group they were taken from.
+    fun currentIn(e: EveryoneEntry) = when {
+        answers != null -> e.currentIn(answers.base)
+        e.inGroup(group) -> e.currentIn(group)
+        else -> also.any { e.id in it.ids && e.currentIn(it.base) }
+    }
     val wholeGroup = everyone.orEmpty().filter(::inIt)
     val inGroup = wholeGroup.filter(matches)
     val found = Everyone.matching(inGroup, query)
@@ -931,7 +945,8 @@ internal fun EveryoneScreen(
                 val options = buildList {
                     add(Everyone.ALL to stringResource(R.string.people_all_count, all.count { it.currentIn(Everyone.ALL) }))
                     if (canListMembers) add(Everyone.MEMBERS to stringResource(R.string.people_members_count, all.count { it.currentIn(Everyone.MEMBERS) }))
-                    roles.forEach { r -> add(r.id to stringResource(R.string.people_role_count, r.name, all.count { it.currentIn(r.id) })) }
+                    roles.forEach { r -> add(r.id to stringResource(R.string.people_role_count, r.name, all.count { e ->
+                        e.currentIn(r.id) || (!e.inGroup(r.id) && alsoIn[r.id].orEmpty().any { e.id in it.ids && e.currentIn(it.base) }) })) }
                     byAnswers.forEach { (id, g) -> add(id to stringResource(R.string.people_by_answers_count, g.name,
                         all.count { it.id in g.ids && it.currentIn(g.base) })) }
                 }

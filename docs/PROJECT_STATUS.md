@@ -139,6 +139,10 @@ its base, its people worked out each time from the answers that reader may see (
 people.view or people.edit; sensitive questions never); nothing stored per person, nobody added by hand. Set up roles >
 "Groups by answers": change or remove (records unchanged). Not yet: asking questions of, giving permissions to, or
 sending notices to a group by answers.
+Both at once (owner, 2026-12-03: "the blind people of the country", members among them): a group by answers can be
+shown in a group people are added to by hand ("Show them in", AnswerGroup.into): that group's people are then those
+added and those the answers bring in, each once (counted once too). Its own tools (filter, export) still cover only
+those added by hand.
 
 ## LAST BUILD (2026-12-01, build 185, commit 36a3c8c: the one people register)
 Every check passed (all app tests, all database rules tests); the APK built and the rules installed. People is the one
