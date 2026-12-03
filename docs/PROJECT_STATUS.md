@@ -4,6 +4,18 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
+## AGREED FOR THE NEXT BUILD (owner, 2026-12-03, after build 215)
+ - Members' own questions asked of other groups too, staying members' own (owner: "I bring that question there", no
+   new question to make): on a members' question page, "Also ask it of" with a tick per group (Guests, Paid or paying,
+   any group), and "Required for" each group (ID card: required for members, not for Paid or paying, filled later when
+   known). Same field id everywhere, so it stays in the members list, filters, reports and the database's duplicate
+   check for members; in groups the answer is kept with the person (personDetails, same id) and checked by the app
+   against members and every group. One question, so same-person checks compare it directly, and someone becoming a
+   member can bring in what their group record already has. Works for duplicate-checked questions too (today they
+   cannot be moved). The current "Ask one of these of other groups too" (which moves a question out of members') to be
+   reviewed against this so there is one clear way.
+ - A members' question page says whom it is asked of ("Members only" / "Members, Volunteers").
+
 ## SAME PERSON ACROSS GROUPS, RULES ON THE GROUP (build 215, 2026-12-03)
 Owner's asks while testing build 214, all built:
  - "Same person?" page (SamePairScreen, ClassicPage): each name opens that person's page; Back returns to the pair
