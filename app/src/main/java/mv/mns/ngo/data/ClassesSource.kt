@@ -370,9 +370,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                             // A rule kept before conditions could be any component: attendance only.
                             .ifEmpty { listOfNotNull((r["minAttendance"] as? Number)?.let { SitCondition(SitCondition.ATTENDANCE, it.toInt()) }) })
                     } }.filter { it.conditions.isNotEmpty() },
-                    grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } },
-                    excused = (plan?.get("excused") as? String)?.takeIf { it in AssessmentPlan.EXCUSED_WAYS } ?: AssessmentPlan.EXCUSED_LEFT_OUT
-                        .ifEmpty { AssessmentPlan.DEFAULT_GRADES }),
+                    grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } }
+                        .ifEmpty { AssessmentPlan.DEFAULT_GRADES },
+                    excused = (plan?.get("excused") as? String)?.takeIf { it in AssessmentPlan.EXCUSED_WAYS } ?: AssessmentPlan.EXCUSED_LEFT_OUT),
                 finished = d["finished"] == true,
                 studentsSeeAttendance = d["studentsSeeAttendance"] != false,
                 attendanceImport = d["attendanceImport"] == true,
