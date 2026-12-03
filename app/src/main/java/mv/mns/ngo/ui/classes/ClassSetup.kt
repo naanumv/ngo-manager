@@ -27,6 +27,7 @@ import mv.mns.ngo.data.AccessEntry
 import mv.mns.ngo.data.AccessSource
 import mv.mns.ngo.data.AssessmentPlan
 import mv.mns.ngo.data.ClassPerson
+import mv.mns.ngo.data.ClassSlot
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Membership
@@ -133,6 +134,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var startsOn by rememberSaveable { mutableStateOf(existing?.startsOn ?: Conditions.today()) }
     var endsOn by rememberSaveable { mutableStateOf(existing?.endsOn.orEmpty()) }
     var schedule by rememberSaveable { mutableStateOf(existing?.schedule.orEmpty()) }
+    var slots by remember { mutableStateOf(existing?.slots.orEmpty()) }
     var start by rememberSaveable { mutableStateOf(START_USUAL) }
     var teachers by remember { mutableStateOf(existing?.teachers.orEmpty()) }
     var students by remember { mutableStateOf(existing?.students.orEmpty()) }
@@ -159,6 +161,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     /** The class as set up on this page now; [plan] only for a new one (its start is chosen once). */
     fun current(withPlan: Boolean): SchoolClass = (existing ?: SchoolClass(newId, "", plan = if (withPlan) startPlanOf(start, others, usual) else AssessmentPlan())).copy(
         name = name.trim(), about = about.trim(), startsOn = startsOn, endsOn = endsOn, schedule = schedule.trim(),
+        slots = ClassSlot.sorted(slots.filter { it.from.isNotEmpty() }),
         teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, attendanceImport = attendanceImport, viewersSeeAll = viewersSeeAll,
         reportsNeedApproval = approval, finished = finished, runBy = runBy.ifEmpty { null }, committeeKeeps = runBy.isNotEmpty() && committeeKeeps,
         keepers = keepers, monitors = monitors, monitorPositions = monitorPositions, teacherAttendance = teacherAttendance,
@@ -190,8 +193,6 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                         TextInput(name, { name = it }, stringResource(R.string.class_name), kind = InputKind.Words, enabled = !busy,
                             help = stringResource(R.string.class_name_help), error = if (checked) nameProblem?.let { stringResource(it) } else null)
                         TextInput(about, { about = it }, stringResource(R.string.class_about), kind = InputKind.Lines, enabled = !busy)
-                        TextInput(schedule, { schedule = it }, stringResource(R.string.class_schedule), enabled = !busy,
-                            help = stringResource(R.string.class_schedule_help))
                         if (existing == null) {
                             // A new class starts its assessment from the usual parts, nothing, or another class's (owner: nothing forced).
                             DropDownChoice(stringResource(R.string.class_start_plan), listOf(START_USUAL to stringResource(R.string.class_start_usual),
@@ -206,6 +207,16 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                     DateChoice(stringResource(R.string.class_starts), startsOn.ifEmpty { null }, enabled = !busy) { startsOn = it.orEmpty() }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DateChoice(stringResource(R.string.class_ends), endsOn.ifEmpty { null }, enabled = !busy) { endsOn = it.orEmpty() }
+                }
+                PART_TIMES -> {
+                    Text(stringResource(R.string.class_slots_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+                    SlotsEditor(slots, !busy) { slots = it }
+                    Section {
+                        Column(Modifier.padding(16.dp)) {
+                            TextInput(schedule, { schedule = it }, stringResource(R.string.class_schedule), enabled = !busy,
+                                help = stringResource(R.string.class_schedule_help))
+                        }
+                    }
                 }
                 PART_PEOPLE -> Section {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -347,8 +358,10 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         if (changed) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
         if (checked && (nameProblem != null || teacherProblem != null)) add(ClassicRow.Line("problem",
             stringResource(nameProblem ?: teacherProblem!!), error = true, live = true))
-        add(ClassicRow.Item(PART_ABOUT, stringResource(R.string.class_part_about), listOfNotNull(name.ifBlank { null }, schedule.ifBlank { null },
+        add(ClassicRow.Item(PART_ABOUT, stringResource(R.string.class_part_about), listOfNotNull(name.ifBlank { null },
             startsOn.ifBlank { null }?.let { Dates.shown(it) }).joinToString(". "), openWord) { part = PART_ABOUT })
+        add(ClassicRow.Item(PART_TIMES, stringResource(R.string.class_part_times),
+            timetableWords(current(withPlan = false)) ?: stringResource(R.string.class_slots_none), openWord) { part = PART_TIMES })
         add(ClassicRow.Item(PART_PEOPLE, stringResource(R.string.class_part_people), listOfNotNull(
             teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
             pluralStringResource(R.plurals.class_students_count, students.size, students.size)).joinToString(" "), openWord) { part = PART_PEOPLE })
@@ -393,12 +406,14 @@ private fun startPlanOf(start: String, others: List<SchoolClass>, usual: Assessm
 
 private fun partTitle(part: String): Int = when (part) {
     PART_ABOUT -> R.string.class_part_about
+    PART_TIMES -> R.string.class_part_times
     PART_PEOPLE -> R.string.class_part_people
     PART_CARE -> R.string.class_part_care
     else -> R.string.class_part_settings
 }
 
 private const val PART_ABOUT = "about"
+private const val PART_TIMES = "times"
 private const val PART_PEOPLE = "people"
 private const val PART_CARE = "care"
 private const val PART_SETTINGS = "settings"

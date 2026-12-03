@@ -95,6 +95,7 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
     }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var calendarOpen by rememberSaveable { mutableStateOf(false) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -116,6 +117,13 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
         }, onCancel = { adding = false; notice = null })
         return
     }
+    if (calendarOpen) {
+        // Each class's timetable and dated work, as this person may see it: a student only what is given to them.
+        val all = classes.orEmpty()
+        CalendarArea(orgId, actor, all, all.filter { roleIn(it, membership, me, groups.orEmpty()) == ClassRole.STUDENT }.map { it.id }.toSet(),
+            manages, onBack = { calendarOpen = false; returnTo = "calendar" }, source = source)
+        return
+    }
     val shown = classes?.firstOrNull { it.id == open }
     if (open != null && shown != null) {
         val role = roleIn(shown, membership, me, groups.orEmpty())
@@ -132,6 +140,8 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (manages) add(ClassicRow.Action("add", stringResource(R.string.class_add), ClassicRow.FILLED) { adding = true; notice = null })
+        // Open to all in classes (owner, 2026-12-03): the week's classes, tests coming up and the academic calendar.
+        if (manages || classes.orEmpty().isNotEmpty()) add(ClassicRow.Action("calendar", stringResource(R.string.calendar_open)) { calendarOpen = true; notice = null })
         when {
             classes == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.classes_failed), error = true))
             classes == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
@@ -157,7 +167,7 @@ private fun classWords(c: SchoolClass, role: ClassRole): String = listOfNotNull(
     },
     c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
     pluralStringResource(R.plurals.class_students_count, c.studentCount, c.studentCount),
-    c.schedule.ifBlank { null },
+    timetableWords(c)?.let { "$it." },
     if (c.finished) stringResource(R.string.class_finished_said) else null
 ).joinToString(" ")
 
@@ -302,7 +312,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         add(ClassicRow.Line("about", listOfNotNull(
             c.about.ifBlank { null },
             c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
-            c.schedule.ifBlank { null },
+            timetableWords(c)?.let { "$it." },
             listOfNotNull(c.startsOn.ifBlank { null }?.let { Dates.shown(it) }, c.endsOn.ifBlank { null }?.let { Dates.shown(it) })
                 .joinToString(" – ").ifBlank { null },
             if (c.finished) stringResource(R.string.class_finished_said) else null

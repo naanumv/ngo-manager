@@ -285,7 +285,7 @@ class ClassesTest {
         // Excused with the reason as written; Aminath not on the day: not counted; 33 is too high: present, no mark.
         assertEquals(setOf("h"), d3.excused); assertEquals(mapOf("h" to "balive naadhevunee"), d3.reasons)
         assertEquals(setOf("a"), d3.away); assertEquals(setOf("z"), d3.present); assertEquals(emptyMap<String, Int>(), d3.participation)
-        assertEquals(listOf(im.TooHigh("2026-02-08", "zurwath moosa", 33)), check.tooHigh)
+        assertEquals(listOf(mv.mns.ngo.data.ClassAttendanceImport.TooHigh("2026-02-08", "zurwath moosa", 33)), check.tooHigh)
         // Brought in over days already kept (attendance from a form): marks and reasons are added, nothing else changes,
         // and where the sheet differs it is said; it changes only when chosen.
         val kept = listOf(ClassSession("k1", "2026-01-25", present = setOf("a", "z")),
@@ -294,7 +294,7 @@ class ClassesTest {
         val over = im.build(sheet, students, who, meaning, kept, numbers = true, outOf = 3) { "o${n++}" }
         assertEquals(emptyList<Any>(), over.ready)
         assertEquals(4, over.participationAdded); assertEquals(1, over.reasonsAdded)
-        assertEquals(listOf(im.Difference("2026-02-01", "z", im.ABSENT, im.PRESENT, null, 3)), over.differences)
+        assertEquals(listOf(mv.mns.ngo.data.ClassAttendanceImport.Difference("2026-02-01", "z", im.ABSENT, im.PRESENT, null, 3)), over.differences)
         val k2 = over.filled.first { it.id == "k2" }
         assertEquals(setOf("h", "a"), k2.present); assertEquals(mapOf("h" to 3, "a" to 2), k2.participation)
         assertEquals(mapOf("h" to "balive naadhevunee"), over.filled.first { it.id == "k3" }.reasons)
@@ -421,5 +421,34 @@ class ClassesTest {
         val fromAll = ClassResults.of(plan, "a", sessions, listOf(test1, test2))
         assertEquals(fromAll.parts, fromMine.parts)
         assertEquals(fromAll.total, fromMine.total, 0.001)
+    }
+
+    @Test
+    fun theCalendar_meetingsByTheWeeklyTimes_noClassesOnHolidays_andWhatIsComingUp() {
+        // Owner, 2026-12-03: a timetable and an academic calendar, so students can follow their classes and test days.
+        val cal = mv.mns.ngo.data.ClassCalendar
+        assertEquals(7, cal.weekday("2026-12-06")); assertEquals(1, cal.weekday("2026-12-07"))
+        assertEquals("2027-01-01", cal.plusDays("2026-12-31", 1)); assertEquals("2026-02-28", mv.mns.ngo.data.ClassTerms.dayBefore("2026-03-01"))
+        val arabic = SchoolClass("ar", "Arabic", startsOn = "2026-01-01", slots = listOf(mv.mns.ngo.data.ClassSlot(7, "20:00", "21:00", "Online"),
+            mv.mns.ngo.data.ClassSlot(2, "20:00", "21:00")), terms = listOf(mv.mns.ngo.data.ClassTerm("t2", "2027", "2027-01-03", "")))
+        val hifz = SchoolClass("hf", "Hifz", slots = listOf(mv.mns.ngo.data.ClassSlot(7, "16:00")))
+        val ended = SchoolClass("old", "Old class", finished = true, slots = listOf(mv.mns.ngo.data.ClassSlot(7, "10:00")))
+        val holiday = mv.mns.ngo.data.CalendarEntry("e1", "Break", "2026-12-06", kind = mv.mns.ngo.data.CalendarEntry.NO_CLASSES, classes = listOf("ar"))
+        val week = cal.days("2026-12-06", 7, listOf(arabic, hifz, ended), listOf(holiday))
+        // Sunday: the break is for Arabic only, so Hifz meets; a finished class never does.
+        assertEquals(listOf("Hifz"), week[0].meetings.map { it.cls.name }); assertEquals(listOf("Break"), week[0].entries.map { it.title })
+        assertEquals(listOf("Arabic"), week[2].meetings.map { it.cls.name })
+        assertEquals(listOf(listOf(arabic.slots[1]), listOf(hifz.slots[0], arabic.slots[0])), cal.week(listOf(arabic, hifz, ended)).values.map { l -> l.map { it.slot } })
+        // Coming up: a break already begun first, then tests and work due, and the next term, soonest first.
+        val exams = mv.mns.ngo.data.CalendarEntry("e2", "Mid-year exams", "2026-12-20", "2026-12-24", mv.mns.ngo.data.CalendarEntry.EXAMS)
+        val other = mv.mns.ngo.data.CalendarEntry("e3", "Not ours", "2026-12-10", classes = listOf("someone-elses"))
+        val soon = cal.upcoming("2026-12-07", listOf(arabic, hifz), listOf(holiday.copy(to = "2026-12-08"), exams, other),
+            listOf(mv.mns.ngo.data.ClassCalendar.Dated("ar", "Class test 2", "2026-12-13", ""), mv.mns.ngo.data.ClassCalendar.Dated("ar", "Homework", "2026-12-01", "2026-12-09"),
+                cal.Dated("ar", "Past test", "2026-11-01", "")))
+        assertEquals(listOf("Break", "Homework", "Class test 2", "Mid-year exams", "2027"), soon.map { it.title })
+        assertEquals(listOf(mv.mns.ngo.data.CalendarEntry.NO_CLASSES, cal.DUE, cal.TEST, mv.mns.ngo.data.CalendarEntry.EXAMS, cal.TERM_STARTS), soon.map { it.kind })
+        // Kept and read back; one day kept without an end.
+        assertEquals(exams, mv.mns.ngo.data.CalendarSource.read("e2", mv.mns.ngo.data.CalendarSource.write(exams)))
+        assertEquals("", mv.mns.ngo.data.CalendarSource.write(holiday.copy(to = "2026-12-06"))["to"])
     }
 }

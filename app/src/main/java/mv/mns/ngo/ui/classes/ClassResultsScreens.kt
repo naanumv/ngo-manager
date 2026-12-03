@@ -178,7 +178,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     val rows = buildList {
         add(ClassicRow.Line("about", listOfNotNull(c.about.ifBlank { null },
             c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
-            c.schedule.ifBlank { null }).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
+            timetableWords(c)?.let { "$it." }).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
         when {
             mine != null && key.isEmpty() -> add(ClassicRow.Line("not", stringResource(R.string.class_not_your_record)))
             mine == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.classes_failed), error = true))

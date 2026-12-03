@@ -1,0 +1,336 @@
+package mv.mns.ngo.ui.classes
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import mv.mns.ngo.R
+import mv.mns.ngo.data.ActionResult
+import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.CalendarEntry
+import mv.mns.ngo.data.CalendarSource
+import mv.mns.ngo.data.ClassCalendar
+import mv.mns.ngo.data.ClassSlot
+import mv.mns.ngo.data.ClassesSource
+import mv.mns.ngo.data.Conditions
+import mv.mns.ngo.data.SchoolClass
+import mv.mns.ngo.ui.ClassicPage
+import mv.mns.ngo.ui.ClassicRow
+import mv.mns.ngo.ui.ConfirmDialog
+import mv.mns.ngo.ui.DateChoice
+import mv.mns.ngo.ui.Dates
+import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.InputKind
+import mv.mns.ngo.ui.MultiDropDownChoice
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.TimeChoice
+import mv.mns.ngo.ui.spoken
+
+/** The days of the next week shown, from today. */
+private const val DAYS_AHEAD = 7
+
+/**
+ * The timetable and calendar of one's classes (owner, 2026-12-03: "manage the weekly timetable and the academic
+ * calendar, so that students can track the test days of the classes and everything"), in one list:
+ *  - the next 7 days: each day's classes at their weekly times, or the academic calendar's reason there are none;
+ *  - coming up: the academic calendar, tests and work due, classes and terms beginning and ending;
+ *  - every week: the timetable, day by day.
+ * Each sees only their own classes ([classes]: those they teach, learn in, look after or watch); a student sees only
+ * the work given to them. Those who manage classes keep the academic calendar here.
+ */
+@Composable
+internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass>, students: Set<String>, manages: Boolean, onBack: () -> Unit,
+                          source: ClassesSource = ClassesSource(), calendar: CalendarSource = CalendarSource()) {
+    var entries by remember(orgId) { mutableStateOf<List<CalendarEntry>?>(null) }
+    var failed by remember(orgId) { mutableStateOf(false) }
+    LaunchedEffect(orgId) { calendar.watch(orgId).collect { a -> a.onSuccess { entries = it; failed = false }.onFailure { failed = true } } }
+    // Each class's dated work: as given to the student, or every test for those who teach or look after it.
+    var work by remember(orgId) { mutableStateOf<Map<String, List<ClassCalendar.Dated>>>(emptyMap()) }
+    classes.forEach { c ->
+        key(c.id) {
+            LaunchedEffect(c.id, c.id in students) {
+                if (c.id in students) source.watchMyRecord(orgId, c.id, actor.email).collect { a ->
+                    a.getOrNull()?.let { (mine, _) -> work = work + (c.id to mine.work.map { ClassCalendar.Dated(c.id, it.name, it.date, it.dueOn) }) }
+                } else source.watchTests(orgId, c.id).collect { a ->
+                    a.getOrNull()?.let { tests -> work = work + (c.id to tests.map { ClassCalendar.Dated(c.id, it.name, it.date, it.dueOn) }) }
+                }
+            }
+        }
+    }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val editing = entries?.firstOrNull { it.id == open }
+    if (manages && (open == NEW_ENTRY || editing != null)) {
+        val done = { id: String? -> backFrom = id ?: "add"; open = null }
+        EntryPage(editing, classes, busy, notice,
+            onSave = { e ->
+                busy = true; notice = null
+                scope.launch {
+                    when (val r = calendar.save(orgId, e, actor)) {
+                        ActionResult.Done -> { done("e-${e.id}"); notice = Notice(R.string.calendar_saved, isError = false) }
+                        is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                    }
+                    busy = false
+                }
+            },
+            onRemove = editing?.let { e -> {
+                busy = true; notice = null
+                scope.launch {
+                    when (val r = calendar.remove(orgId, e, actor)) {
+                        ActionResult.Done -> { done(null); notice = Notice(R.string.calendar_removed, isError = false) }
+                        is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                    }
+                    busy = false
+                }
+            } },
+            onBack = { done(editing?.let { "e-${it.id}" }); notice = null })
+        return
+    }
+    BackHandler(onBack = onBack)
+    val today = Conditions.today()
+    val all = entries.orEmpty()
+    val openWord = stringResource(R.string.org_open)
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (failed) add(ClassicRow.Line("failed", stringResource(R.string.calendar_failed), error = true))
+        if (manages) add(ClassicRow.Action("add", stringResource(R.string.calendar_add), ClassicRow.FILLED) { open = NEW_ENTRY; notice = null })
+
+        add(ClassicRow.Heading("h-week", stringResource(R.string.calendar_next_days)))
+        val days = ClassCalendar.days(today, DAYS_AHEAD, classes, all).filter { it.meetings.isNotEmpty() || it.entries.isNotEmpty() }
+        if (days.isEmpty()) add(ClassicRow.Line("no-days", stringResource(if (classes.none { it.slots.isNotEmpty() }) R.string.calendar_no_timetable
+            else R.string.calendar_no_classes_soon)))
+        days.forEach { d ->
+            val said = d.meetings.map { m -> listOfNotNull(m.cls.name, timeSpan(m.slot), m.slot.place.ifBlank { null }).joinToString(", ") } +
+                d.entries.map { e -> entryWords(e, classes) }
+            add(ClassicRow.Line("d-${d.date}", stringResource(R.string.calendar_day_said, dayName(d.date), said.joinToString("; "))))
+        }
+
+        add(ClassicRow.Heading("h-soon", stringResource(R.string.calendar_coming_up)))
+        val soon = ClassCalendar.upcoming(today, classes, all, work.values.flatten())
+        if (soon.isEmpty()) add(ClassicRow.Line("no-soon", stringResource(R.string.calendar_nothing_soon)))
+        soon.forEach { h ->
+            val entry = all.firstOrNull { e -> e.from == h.date && e.title == h.title && e.kind == h.kind }
+            val line = stringResource(R.string.calendar_day_said, whenWords(h.date, h.until, today), happeningWords(h, entry, classes))
+            if (manages && entry != null) add(ClassicRow.Item("e-${entry.id}", line, entry.note.ifBlank { null }, openWord) { open = entry.id; notice = null })
+            else add(ClassicRow.Line("h-${h.kind}-${h.date}-${h.title}-${h.cls?.id}", listOfNotNull(line, entry?.note?.ifBlank { null }).joinToString(". ")))
+        }
+
+        add(ClassicRow.Heading("h-timetable", stringResource(R.string.calendar_every_week)))
+        val week = ClassCalendar.week(classes)
+        if (week.isEmpty()) add(ClassicRow.Line("no-timetable", stringResource(R.string.calendar_no_timetable)))
+        week.forEach { (day, meetings) ->
+            add(ClassicRow.Line("w-$day", stringResource(R.string.calendar_day_said, weekdayName(day),
+                meetings.joinToString("; ") { m -> listOfNotNull(m.cls.name, timeSpan(m.slot), m.slot.place.ifBlank { null }).joinToString(", ") })))
+        }
+        // Past entries stay for those who keep the calendar, to correct or remove.
+        val past = all.filter { it.until < today }
+        if (manages && past.isNotEmpty()) {
+            add(ClassicRow.Heading("h-past", stringResource(R.string.calendar_past)))
+            past.sortedByDescending { it.from }.forEach { e ->
+                add(ClassicRow.Item("e-${e.id}", stringResource(R.string.calendar_day_said, whenWords(e.from, e.until, today), entryWords(e, classes)),
+                    e.note.ifBlank { null }, openWord) { open = e.id; notice = null })
+            }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))
+    }
+    ClassicPage(top = { ClassHeading(stringResource(R.string.calendar_heading)) }, rows = rows, focusId = backFrom)
+}
+
+private const val NEW_ENTRY = "@new"
+
+/** One entry of the academic calendar: what, when (one day or several), what kind, for which classes, and a note. */
+@Composable
+private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy: Boolean, notice: Notice?, onSave: (CalendarEntry) -> Unit,
+                      onRemove: (() -> Unit)?, onBack: () -> Unit) {
+    var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
+    var kind by rememberSaveable { mutableStateOf(existing?.kind ?: CalendarEntry.NO_CLASSES) }
+    var from by rememberSaveable { mutableStateOf(existing?.from ?: Conditions.today()) }
+    var to by rememberSaveable { mutableStateOf(existing?.to.orEmpty()) }
+    var forClasses by remember { mutableStateOf(existing?.classes.orEmpty().toSet()) }
+    var note by rememberSaveable { mutableStateOf(existing?.note.orEmpty()) }
+    var checked by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
+    val newId = remember { CalendarEntry.newId() }
+    BackHandler(enabled = !busy, onBack = onBack)
+    val problem = when {
+        title.isBlank() -> R.string.calendar_error_title
+        to.isNotEmpty() && to < from -> R.string.calendar_error_to
+        else -> null
+    }
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { ClassHeading(existing?.title ?: stringResource(R.string.calendar_add)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+            notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
+        }
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextInput(title, { title = it }, stringResource(R.string.calendar_title), kind = InputKind.Words, enabled = !busy,
+                    help = stringResource(R.string.calendar_title_help), error = if (checked && problem == R.string.calendar_error_title) stringResource(problem) else null)
+                DropDownChoice(stringResource(R.string.calendar_kind), CalendarEntry.KINDS.map { it to stringResource(kindName(it)) }, kind, !busy) { kind = it }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DateChoice(stringResource(R.string.calendar_from), from, enabled = !busy) { picked -> picked?.let { from = it } }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DateChoice(stringResource(R.string.calendar_to), to.ifEmpty { null }, enabled = !busy,
+                error = if (checked && problem == R.string.calendar_error_to) stringResource(problem) else null) { to = it.orEmpty() }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // None chosen: every class (the usual for a holiday).
+                MultiDropDownChoice(stringResource(R.string.calendar_for), classes.filter { !it.finished || it.id in forClasses }.map { it.id to it.name },
+                    forClasses, enabled = !busy) { forClasses = it }
+                Text(stringResource(if (forClasses.isEmpty()) R.string.calendar_for_all else R.string.calendar_for_some),
+                    style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextInput(note, { note = it }, stringResource(R.string.calendar_note), kind = InputKind.Lines, enabled = !busy)
+            }
+        }
+        if (checked && problem != null) StatusText(stringResource(problem), isError = true, paragraph)
+        Button(onClick = {
+            checked = true
+            if (problem == null) onSave(CalendarEntry(existing?.id ?: newId, title.trim(), from, to.takeIf { it > from }.orEmpty(), kind,
+                classes.map { it.id }.filter { it in forClasses }, note.trim()))
+        }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.notice_save)) }
+        if (onRemove != null) OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.calendar_remove))
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+    }
+    if (removing && onRemove != null) ConfirmDialog(
+        title = stringResource(R.string.calendar_remove_title, existing?.title.orEmpty()), body = stringResource(R.string.calendar_remove_body),
+        yes = stringResource(R.string.calendar_remove), no = stringResource(R.string.cancel),
+        onYes = { removing = false; onRemove() }, onDismiss = { removing = false })
+}
+
+/**
+ * A class's weekly times, set up with the class (owner, 2026-12-03): each its day, from and to, and where; added and
+ * taken off one at a time.
+ */
+@Composable
+internal fun SlotsEditor(slots: List<ClassSlot>, enabled: Boolean, onChange: (List<ClassSlot>) -> Unit) {
+    val days = ClassSlot.DAYS.map { it.toString() to weekdayName(it) }
+    slots.forEachIndexed { i, slot ->
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DropDownChoice(stringResource(R.string.class_slot_day, i + 1), days, slot.day.toString(), enabled) { d ->
+                    onChange(slots.mapIndexed { j, s -> if (j == i) s.copy(day = d.toInt()) else s })
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            TimeChoice(stringResource(R.string.class_slot_from), slot.from.ifBlank { null }, enabled) { t ->
+                onChange(slots.mapIndexed { j, s -> if (j == i) s.copy(from = t.orEmpty()) else s })
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            TimeChoice(stringResource(R.string.class_slot_to), slot.to.ifBlank { null }, enabled) { t ->
+                onChange(slots.mapIndexed { j, s -> if (j == i) s.copy(to = t.orEmpty()) else s })
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                key(i) {
+                    TextInput(slot.place, { p -> onChange(slots.mapIndexed { j, s -> if (j == i) s.copy(place = p) else s }) },
+                        stringResource(R.string.class_slot_place), enabled = enabled, help = stringResource(R.string.class_slot_place_help))
+                }
+                OutlinedButton(onClick = { onChange(slots.filterIndexed { j, _ -> j != i }) }, enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_slot_remove, slotWords(slot))) }
+            }
+        }
+    }
+    // A new time starts from the last one's (most classes meet at the same hour on several days).
+    OutlinedButton(onClick = { onChange(slots + (slots.lastOrNull()?.copy(day = slots.last().day % 7 + 1) ?: ClassSlot(7, "20:00", "21:00"))) },
+        enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_slot_add)) }
+}
+
+/** "Sunday", "Monday", ... (1 Monday to 7 Sunday). */
+@Composable
+internal fun weekdayName(day: Int): String = stringResource(when (day) {
+    1 -> R.string.weekday_1
+    2 -> R.string.weekday_2
+    3 -> R.string.weekday_3
+    4 -> R.string.weekday_4
+    5 -> R.string.weekday_5
+    6 -> R.string.weekday_6
+    else -> R.string.weekday_7
+})
+
+/** "Sunday, 6 Dec 2026". */
+@Composable
+private fun dayName(date: String): String = stringResource(R.string.calendar_weekday_date, weekdayName(ClassCalendar.weekday(date)), Dates.shown(date))
+
+/** "20:00 to 21:00", or the start alone. */
+@Composable
+private fun timeSpan(slot: ClassSlot): String? = when {
+    slot.from.isNotEmpty() && slot.to.isNotEmpty() -> stringResource(R.string.class_time_span, slot.from, slot.to)
+    else -> slot.from.ifEmpty { null }
+}
+
+/** "Sunday, 20:00 to 21:00, Online". */
+@Composable
+internal fun slotWords(slot: ClassSlot): String = listOfNotNull(weekdayName(slot.day), timeSpan(slot), slot.place.ifBlank { null }).joinToString(", ")
+
+/** A class's week ("Sunday, 20:00 to 21:00; Tuesday, 20:00 to 21:00"), with anything more said about it; null without either. */
+@Composable
+internal fun timetableWords(c: SchoolClass): String? =
+    (ClassSlot.sorted(c.slots).map { slotWords(it) } + listOfNotNull(c.schedule.ifBlank { null })).joinToString("; ").ifBlank { null }
+
+/** "Today", or the day (to the last day, for several). */
+@Composable
+private fun whenWords(from: String, until: String, today: String): String = when {
+    from <= today && until >= today && until != from -> stringResource(R.string.calendar_until, Dates.shown(until))
+    from == today -> stringResource(R.string.calendar_today)
+    until != from -> stringResource(R.string.calendar_from_to, dayName(from), dayName(until))
+    else -> dayName(from)
+}
+
+/** "National Day. No classes", for some classes "Exams: Arabic batch 1, Hifz batch 2". */
+@Composable
+private fun entryWords(e: CalendarEntry, classes: List<SchoolClass>): String = listOfNotNull(
+    e.title, stringResource(kindName(e.kind)).takeIf { e.kind != CalendarEntry.EVENT },
+    e.classes.mapNotNull { id -> classes.firstOrNull { it.id == id }?.name }.joinToString(", ").ifBlank { null }
+).joinToString(". ")
+
+/** What is coming up, in words: "Class test 2, Arabic batch 1", "Due: Homework 3, Arabic batch 1". */
+@Composable
+private fun happeningWords(h: ClassCalendar.Happening, entry: CalendarEntry?, classes: List<SchoolClass>): String {
+    if (entry != null) return entryWords(entry, classes)
+    val className = h.cls?.name.orEmpty()
+    return when (h.kind) {
+        ClassCalendar.TEST -> stringResource(R.string.calendar_test, h.title, className)
+        ClassCalendar.DUE -> stringResource(R.string.calendar_due, h.title, className)
+        ClassCalendar.CLASS_STARTS -> stringResource(R.string.calendar_class_starts, className)
+        ClassCalendar.CLASS_ENDS -> stringResource(R.string.calendar_class_ends, className)
+        ClassCalendar.TERM_STARTS -> stringResource(R.string.calendar_term_starts, h.title, className)
+        else -> stringResource(R.string.calendar_term_ends, h.title, className)
+    }
+}
+
+private fun kindName(kind: String): Int = when (kind) {
+    CalendarEntry.NO_CLASSES -> R.string.calendar_kind_no_classes
+    CalendarEntry.EXAMS -> R.string.calendar_kind_exams
+    else -> R.string.calendar_kind_event
+}

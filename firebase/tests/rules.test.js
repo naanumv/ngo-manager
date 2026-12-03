@@ -1793,6 +1793,22 @@ describe("classes", () => {
     await assertFails(getDoc(doc(as(stranger), path)));
   });
 
+  it("the academic calendar: everyone in classes reads it, only those who manage classes keep it", async () => {
+    const entry = (person, extra = {}) => ({ title: "National Day", from: "2026-12-10", to: "", kind: "noClasses", classes: [], note: "",
+      ...stamp(person), ...extra });
+    const at = `organizations/${ORG}/calendar/e1`;
+    await assertSucceeds(setDoc(doc(as(owner), at), entry(owner)));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/calendar/e2`), entry(owner, { kind: "party" })));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/calendar/e3`), entry(treasurer)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/calendar/e4`), entry(member)));
+    // The student and the teacher read it; someone from outside the organisation does not.
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/calendar`)));
+    await assertSucceeds(getDocs(collection(as(treasurer), `organizations/${ORG}/calendar`)));
+    await assertFails(getDocs(collection(as(stranger), `organizations/${ORG}/calendar`)));
+    await assertFails(deleteDoc(doc(as(member), at)));
+    await assertSucceeds(deleteDoc(doc(as(owner), at)));
+  });
+
   it("a guest examiner marks the recitation tests' sheets and sees nothing else of the class", async () => {
     // The former member (an account of the organisation with no part in classes) is chosen as the guest examiner.
     await env.withSecurityRulesDisabled(async (c) => {

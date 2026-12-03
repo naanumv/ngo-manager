@@ -318,13 +318,7 @@ object ClassTerms {
         all.filter { t -> (t.date.ifEmpty { t.dueOn }).let { it.isEmpty() || inTerm(c, term, it) } }
 
     /** The day before [day] ("2026-01-01" gives "2025-12-31"). */
-    fun dayBefore(day: String): String {
-        val (y, m, d) = day.split("-").map { it.toInt() }
-        val cal = java.util.GregorianCalendar(y, m - 1, d)
-        cal.add(java.util.Calendar.DAY_OF_MONTH, -1)
-        return "%04d-%02d-%02d".format(java.util.Locale.ROOT, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1,
-            cal.get(java.util.Calendar.DAY_OF_MONTH))
-    }
+    fun dayBefore(day: String): String = ClassCalendar.plusDays(day, -1)
 
     /**
      * The terms after a new one, [next], begins: the term before it ends the day before [next] begins and keeps the plan
