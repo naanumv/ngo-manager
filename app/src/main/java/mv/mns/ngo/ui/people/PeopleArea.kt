@@ -603,10 +603,10 @@ fun PeopleArea(
             }
             val baseForm = baseForm(g.base)
             mv.mns.ngo.ui.members.AnswerGroupSetupScreen(g, kept != null, bases, mv.mns.ngo.ui.members.filterSummary(g.filter, baseForm),
-                // A group added to by hand can also take people in by these answers.
-                into = listOf("" to stringResource(R.string.people_by_answers_own_group)) + visible.filter { !it.id.startsWith("@") }.map { it.id to it.name },
                 if (g.filter.conditions.isEmpty()) null else mv.mns.ngo.data.AnswerGroup.ids(g, baseForm, baseCandidates(g.base), Conditions.today()).size,
                 busy, notice,
+                // A group added to by hand can also take people in by these answers.
+                into = listOf("" to stringResource(R.string.people_by_answers_own_group)) + visible.filter { !it.id.startsWith("@") }.map { it.id to it.name },
                 onChange = { answerDraft = it },
                 onRule = { answerDraft = it; go(Place.ByAnswersRule(g.id)) },
                 onSave = { draft ->
