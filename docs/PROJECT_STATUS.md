@@ -29,6 +29,11 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    days already kept are still never doubled, but a student who was added to the class after a day (joinedOn later
    than it) gets that day's mark from the file, and their joined date moves back to their first day in the file;
    everyone else's marks on kept days stay as they are. The import page says how many marks it adds this way.
+ - A student's attendance changed from their own page in the class (owner, 2026-12-03): Students, then one student:
+   their sessions day by day, each one Present, Absent, Excused or Not counted, changed there and saved to that
+   session (the same record, so the session page, results and the student's own view change at once).
+ - Session page clearer: each student one choice, Present / Absent / Excused (not two switches whose absence must be
+   worked out); "Everyone present" first, then only those who differ are changed.
  - A shared members' question's duplicate check in groups also compares with members' answers (today it compares
    only with answers kept in groups: PeopleArea knownAnswers reads groups only).
  - Look and feel pass (carried over from build 217).
