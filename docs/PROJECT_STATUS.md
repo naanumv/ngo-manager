@@ -2740,3 +2740,8 @@ answers and hands them in once (classes/{c}/answers/{work}__{email}; rules: thei
 them, teachers and keepers). The app marks the questions with a right answer (all or nothing; a blank's answer whatever
 the case, spaces or full stop); the teacher marks written answers (test.written); the total becomes the mark when all
 are marked, released as the part says. Stage 3: Hifz (owner to explain).
+Attendance kept elsewhere (owner, 2026-12-03): Sessions > "Bring in attendance from a file" (teachers and keepers):
+a register (Name, then a column per day: P/A, Present/Absent, Yes/No, 1/0, a tick) or a list (Date, Topic, Present
+names, Notes), from Excel, CSV or pasted. Names matched to the class (case and spaces aside); names not in the class
+and unreadable marks or dates listed by row; days already kept left as they are (ClassAttendanceImport). Each day is
+saved as one entered by hand (students' own views too).

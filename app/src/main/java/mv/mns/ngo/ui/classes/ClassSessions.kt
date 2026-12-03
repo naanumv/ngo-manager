@@ -41,6 +41,7 @@ import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
@@ -60,7 +61,23 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val session = if (open == NEW) null else sessions?.firstOrNull { it.id == open }
+    val session = if (open == NEW || open == IMPORT) null else sessions?.firstOrNull { it.id == open }
+    if (open == IMPORT) {
+        AttendanceImportPage(c, sessions.orEmpty(), busy, notice,
+            onImport = { list ->
+                busy = true; notice = null
+                scope.launch {
+                    // One after another, as each is saved by hand: each also goes to the students' own views.
+                    var problem: ActionResult.Problem? = null
+                    for (s in list) { (source.saveSession(orgId, c, s, actor) as? ActionResult.Problem)?.let { problem = it }; if (problem != null) break }
+                    problem?.let { notice = Notice(it.message, args = it.args) }
+                        ?: run { returnTo = IMPORT; open = null; notice = Notice(R.string.class_import_done, args = listOf(list.size.toString()), isError = false) }
+                    busy = false
+                }
+            },
+            onBack = { returnTo = IMPORT; open = null; notice = null })
+        return
+    }
     if (open != null && (open == NEW || session != null)) {
         val close = { returnTo = session?.let { "s-${it.id}" } ?: "add"; open = null; notice = null }
         SessionPage(c, session, sessions.orEmpty(), keeps, busy, notice,
@@ -92,6 +109,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (keeps && !c.finished) add(ClassicRow.Action("add", stringResource(R.string.class_session_add), ClassicRow.FILLED) { open = NEW; notice = null })
+        if (keeps && !c.finished) add(ClassicRow.Action(IMPORT, stringResource(R.string.class_import_open)) { open = IMPORT; notice = null })
         when {
             sessions == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
             sessions.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.class_sessions_none)))
@@ -356,4 +374,77 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
         add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(stringResource(R.string.class_teachers_attendance_heading, c.name)) }, rows = rows, focusId = returnTo)
+}
+
+/** The sessions list's place for bringing in attendance from a file. */
+private const val IMPORT = "import"
+
+/**
+ * Bringing in a class's attendance kept elsewhere (owner, 2026-12-03): a register (a student per row, a day per
+ * column) or a list (a day per row, those present in one cell), from a file or pasted. Checked first: what will come
+ * in, names not in the class, marks it cannot read, and days already kept (left as they are).
+ */
+@Composable
+internal fun AttendanceImportPage(c: SchoolClass, sessions: List<ClassSession>, busy: Boolean, notice: Notice?,
+                                  onImport: (List<ClassSession>) -> Unit, onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var fileTable by remember { mutableStateOf<List<List<String>>?>(null) }
+    var fileName by rememberSaveable { mutableStateOf<String?>(null) }
+    var pasted by rememberSaveable { mutableStateOf("") }
+    var check by remember { mutableStateOf<mv.mns.ngo.data.ClassAttendanceImport.Check?>(null) }
+    var unreadable by remember { mutableStateOf(false) }
+    val chooseFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            fileTable = if (mv.mns.ngo.data.Xlsx.isXlsx(bytes)) mv.mns.ngo.data.Xlsx.read(bytes) else mv.mns.ngo.data.Table.parse(bytes.toString(Charsets.UTF_8))
+            fileName = uri.lastPathSegment?.substringAfterLast('/') ?: ""
+            check = null; unreadable = false
+        }.onFailure { fileTable = null; fileName = null; unreadable = true }
+    }
+    BackHandler(enabled = !busy, onBack = onBack)
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { ClassHeading(stringResource(R.string.class_import_heading, c.name)) }) {
+        notice?.let { StatusText(it.spoken(), it.isError, paragraph) }
+        Text(stringResource(R.string.class_import_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        if (fileName == null) {
+            Button(onClick = { chooseFile.launch(arrayOf("*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.import_choose_file))
+            }
+            TextInput(pasted, { pasted = it; check = null }, stringResource(R.string.import_paste), kind = InputKind.Lines,
+                help = stringResource(R.string.import_paste_help), enabled = !busy)
+        } else {
+            Text(stringResource(R.string.import_file_name, fileName.orEmpty()), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+            OutlinedButton(onClick = { fileName = null; fileTable = null; check = null }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.import_remove_file)) }
+        }
+        if (unreadable) StatusText(stringResource(R.string.import_file_unreadable), isError = true, paragraph)
+        // The ids stay the same while the page is open, so checking again does not change the sessions.
+        val ids = remember { mutableListOf<String>() }
+        Button(onClick = {
+            var n = 0
+            check = mv.mns.ngo.data.ClassAttendanceImport.check(fileTable ?: mv.mns.ngo.data.Table.parse(pasted), c.students, sessions.map { it.date }.toSet()) {
+                if (n >= ids.size) ids += ClassSession.newId(); ids[n++]
+            }
+        }, enabled = !busy && (fileTable != null || pasted.isNotBlank()), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.import_check))
+        }
+        check?.let { ch ->
+            if (ch.notReadable) StatusText(stringResource(R.string.class_import_not_readable), isError = true, paragraph)
+            else {
+                StatusText(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_ready, ch.ready.size, ch.ready.size), isError = false, paragraph)
+                if (ch.existingDays.isNotEmpty()) Text(stringResource(R.string.class_import_existing, ch.existingDays.joinToString(", ") { Dates.shown(it) }),
+                    style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+                ch.problems.forEach { p ->
+                    Text(stringResource(R.string.import_row, p.line, stringResource(p.message, *p.args.toTypedArray())),
+                        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = paragraph)
+                }
+                if (ch.ready.isNotEmpty()) Button(onClick = { onImport(ch.ready.map { it.session }) }, enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_button, ch.ready.size, ch.ready.size))
+                }
+            }
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_back)) }
+    }
 }

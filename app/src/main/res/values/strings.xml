@@ -3941,6 +3941,15 @@
     <string name="class_sessions_heading">%1$s: sessions</string>
     <string name="class_sessions_none">No sessions yet.</string>
     <string name="class_session_add">Add a session</string>
+    <string name="class_import_open">Bring in attendance from a file</string>
+    <string name="class_import_heading">Bring in attendance: %1$s</string>
+    <string name="class_import_intro">Use an Excel or CSV file, or paste rows from a spreadsheet, in either shape. A register: a Name column, then one column per day with the date at the top, each cell P or A (Present, Yes, 1 or a tick; Absent, No, 0 or empty). Or a list: Date, Topic, Present (the names of those present, separated by commas) and Notes. Names must be written as in the class.</string>
+    <string name="class_import_not_readable">No dates found. Put the dates across the top row (a register), or a Date column (a list).</string>
+    <string name="class_import_existing">Already kept, left as they are: %1$s.</string>
+    <string name="class_import_done">Brought in %1$s days of attendance.</string>
+    <string name="class_import_not_in_class">%1$s is not in this class.</string>
+    <string name="class_import_bad_date">%1$s is not a date.</string>
+    <string name="class_import_bad_mark">%1$s on %2$s is not a mark it knows (use P or A).</string>
     <string name="class_session_heading">Session</string>
     <string name="class_session_date">Day</string>
     <string name="class_session_topic">Topic (optional)</string>
@@ -4655,5 +4664,13 @@
     <plurals name="answers_unanswered">
         <item quantity="one">%d question has no answer. After handing in, your answers cannot be changed.</item>
         <item quantity="other">%d questions have no answer. After handing in, your answers cannot be changed.</item>
+    </plurals>
+    <plurals name="class_import_ready">
+        <item quantity="one">%d day of attendance is ready to bring in.</item>
+        <item quantity="other">%d days of attendance are ready to bring in.</item>
+    </plurals>
+    <plurals name="class_import_button">
+        <item quantity="one">Bring in %d day</item>
+        <item quantity="other">Bring in %d days</item>
     </plurals>
 </resources>

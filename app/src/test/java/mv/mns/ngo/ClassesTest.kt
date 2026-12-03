@@ -210,6 +210,27 @@ class ClassesTest {
     }
 
     @Test
+    fun attendanceKeptElsewhere_comesInFromARegisterOrAList_namesMatchedAndNothingGuessed() {
+        // Owner, 2026-12-03: "import the attendance the teachers marked in other platforms".
+        val students = listOf(ClassPerson("a", "Aminath Ali"), ClassPerson("b", "Hassan Ibrahim"))
+        var n = 0
+        val register = listOf(listOf("Name", "01/11/2026", "2026-11-03"), listOf("aminath  ali", "P", "A"), listOf("Hassan Ibrahim", "✓", "?"),
+            listOf("Someone Else", "P", "P"))
+        val r = mv.mns.ngo.data.ClassAttendanceImport.check(register, students, setOf("2026-11-03")) { "s${n++}" }
+        assertEquals(listOf("2026-11-01"), r.ready.map { it.session.date })
+        assertEquals(setOf("a", "b"), r.ready.single().session.present)
+        assertEquals(listOf("2026-11-03"), r.existingDays)
+        assertEquals(listOf(R.string.class_import_bad_mark, R.string.class_import_not_in_class), r.problems.map { it.message })
+        val list = listOf(listOf("Date", "Topic", "Present", "Notes"), listOf("2026-11-05", "Surah Al-Mulk", "Aminath Ali; Hassan Ibrahim", "Revision"),
+            listOf("not a day", "", "", ""))
+        val l = mv.mns.ngo.data.ClassAttendanceImport.check(list, students, emptySet()) { "s${n++}" }
+        assertEquals("Surah Al-Mulk. Revision", l.ready.single().session.topic)
+        assertEquals(setOf("a", "b"), l.ready.single().session.present)
+        assertEquals(listOf(R.string.class_import_bad_date), l.problems.map { it.message })
+        assertEquals(true, mv.mns.ngo.data.ClassAttendanceImport.check(listOf(listOf("Something")), students, emptySet()) { "x" }.notReadable)
+    }
+
+    @Test
     fun aStudentsOwnViewGivesTheSameResultAsTheTeachersList() {
         val mine = ClassesSource.readMine(mapOf(
             "attendance" to sessions.associate { s -> s.id to mapOf("date" to s.date, "present" to ("a" in s.present)) },
