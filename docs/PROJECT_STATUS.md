@@ -13,6 +13,9 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    the new key (sessions, tests, roster, students' own views) so nothing is lost.
  - Same mistake found in committees/groups (Access, "Add someone not in the organisation": GroupPerson "n:" key):
    fix the same way, into the right built-in or chosen group, existing ones turned into people.
+ - Choosing people (owner, same day): every multi-choice of people (class teachers, students, those who look after it,
+   monitors, markers, examiners; committees' people) gets a live search: type part of a name, the list narrows, tick
+   from it, without scrolling the whole members list (the searchable page in Choices.kt, made multi-choice).
 
 ## ATTENDANCE KEPT ELSEWHERE, SHARED MEMBERS' QUESTIONS (build 216, 2026-12-03)
  - Sessions keep excused (absent with a reason) and away (not counted that day: not in the class yet or any more).
