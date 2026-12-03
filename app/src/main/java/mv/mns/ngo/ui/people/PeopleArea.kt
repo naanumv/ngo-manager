@@ -261,7 +261,10 @@ fun PeopleArea(
     val canSeeMemberDetails = membership.can(Permission.ViewPeople.id) || membership.can(Permission.EditPeople.id)
     // Members' private answers, live (one listener each), restarted only when who is a member changes.
     var memberPrivate by remember { mutableStateOf<Map<String, Map<String, Any>>?>(null) }
-    val needsMemberAnswers = canSeeMemberDetails && shownAnswerGroups.any { it.base == Everyone.MEMBERS || it.base == Everyone.ALL }
+    // Needed by the groups shown, and by one being set up (owner, 2026-12-03: a new group's rule counted 0 where the
+    // members filter found 42, because only the answers shown in the list were looked at until it was saved).
+    val settingUp = place is Place.ByAnswersSetup || place is Place.ByAnswersRule
+    val needsMemberAnswers = canSeeMemberDetails && (settingUp || shownAnswerGroups.any { it.base == Everyone.MEMBERS || it.base == Everyone.ALL })
     val memberIds = remember(members) { members?.map { it.id } }
     LaunchedEffect(needsMemberAnswers, memberIds) {
         if (needsMemberAnswers && memberIds != null) people.watchAnswers(orgId, memberIds).collect { a -> a.getOrNull()?.let { memberPrivate = it } }

@@ -20,6 +20,9 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
  - AGREED (owner, same day): sensitive questions may be used in groups by answers. Each reader works the group out
    from the answers they may see, so a sensitive answer brings someone in only for those who may see sensitive
    answers in that person's group (groups mark different questions sensitive: each keeps its own).
+ - FIXED on next-build: a new group by answers counted 0 (members filter: 42) — members' full answers were only
+   read once a group was saved; now also while one is set up.
+ - The rule page says "Show 0 members" / "members match" for any group: say "people".
  - Collect the owner's other test findings and fix them in the same build.
 
 ## LIVE SCREENS AND A SMOOTH PEOPLE (2026-12-03, after build 213)
