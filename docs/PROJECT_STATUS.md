@@ -15,6 +15,9 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
    their days before stay, said as theirs. Everywhere the class lists its students, those who left are listed apart
    ("Former students, left on ..."), never mixed with the current ones. Their own view keeps their history only:
    no asking to be excused, reminders, next class, new work or tests after their left day. Check the rules too.
+ - Also (owner, 2026-12-05): the class's student count still counts those who left (Hifz 2 says 8): count the
+   current ones, those who left said apart. A student's own days list shows only days they were in the class:
+   nothing after their left day (or before they joined), not even as "Not counted".
  - A new term (owner asked how good systems do it: each term has its own students): starting one already asks who
    goes on, and the others get a left day. Check that a student who left before is never offered or listed in the new
    term, and is seen only in the earlier terms' history.
