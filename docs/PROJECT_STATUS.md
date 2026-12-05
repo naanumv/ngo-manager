@@ -8,6 +8,13 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
  - Classes: "How it is assessed" (parts, weights, grades, places) moves into the class's settings ("Change the class"),
    for those who manage it; teachers and viewers keep reading it from the class page (today it is a button on the
    class page for everyone in it, changed only by managers).
+ - "Join into another class" also moves into the class's settings, for those who manage it (owner, 2026-12-05).
+ - Bug (owner, 2026-12-05, Hussain Rasheedh marked left of Hifz class 2): a student who left still shows on a day's
+   marking after their left day (the page lists every student). Days after it, and before one joined, they are not
+   listed on that day's marking, tests' marks, recitation tests, the participation tools or Home's next class;
+   their days before stay, said as theirs. Everywhere the class lists its students, those who left are listed apart
+   ("Former students, left on ..."), never mixed with the current ones. Their own view keeps their history only:
+   no asking to be excused, reminders, next class, new work or tests after their left day. Check the rules too.
  - Policies, agreed to build: search in a policy and "go to article 12"; a reference in the text ("article 21",
    "21 ވަނަ މާއްދާ") opens that part; each part says when it last changed and its earlier wording; words from the
    definitions article explained where used; lists counted in the document's own words ("12 މާއްދާ").
