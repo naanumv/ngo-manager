@@ -21,6 +21,9 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
  - A new term (owner asked how good systems do it: each term has its own students): starting one already asks who
    goes on, and the others get a left day. Check that a student who left before is never offered or listed in the new
    term, and is seen only in the earlier terms' history.
+ - Bug (owner, 2026-12-05, after combining Hifz): the sessions list says "8 of 14 present" on days before the join,
+   counting today's 14 students on every day. Each day is counted out of those in the class that day (joined by
+   then, not left yet, not "not counted"): "8 of 9". The same on the day's own page and wherever a day is counted.
  - Joining classes: the owner nearly joined Hifz 1 into Hifz 2 (started from the wrong class). The page says plainly
    which class ends and which goes on, by name, before the button, and the button names both.
  - Home's "asked to be excused": opened from Home, answered, Back went to the class; it returns to Home.
