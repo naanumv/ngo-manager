@@ -35,8 +35,18 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
  - Classes, who marks teachers' attendance (owner, 2026-12-05): the choice lists every member. Wanted: only those
    who may manage classes (each person of the committee running classes, chosen one by one, not the whole
    committee) and the students of every class (a student of another class may mark a teacher, as at BVISM).
- - Policies: the owner is sending a policy he tried to add; reading it into sections, pages and articles must work
-   for any policy in any language (English, Dhivehi, others), not fitted to that one.
+ - Policies: reading into chapters, points and sub-points must work for any policy in any language (English,
+   Dhivehi, others), not fitted to one. The owner's draft asaasee qavaaidhu (20 chapters "01." to "20.", points
+   "ހ:", numbered "1." under them) came out wrong; causes found in PolicyText:
+   1. A Thaana letter with a colon ("ހ:", also "(ހ):") is not a mark (only "ހ." "ހ)" "(ހ)" are), so those points
+      became plain lines of the chapter, not parts to open or change one by one.
+   2. "01." and "1." are one kind, and a "1." starting again under an open "02." with nothing between is put beside
+      it, not under it: chapter 2's six address lines and chapter 10's duties became top-level items mixed with the
+      chapters. Fix: zero-padded numbering its own kind; a list starting again at 1 directly under one of its kind
+      goes under it.
+   3. "1 text" with no dot (articles 4 and 10) stays a line (a sentence may start with a number); say so to the owner.
+   Add his draft as a test (20 chapters at the top, each point and sub-point its own part), plus English ones.
+   Then each chapter, point and sub-point opens on its own and is changed on its own (title too), as he wants.
  - Classes, teachers on the students' marking page (owner saw it in build 221): cause found, ClassSessions
    SessionPage adds a "Teachers" part with a present toggle for each teacher whenever the class has teachers'
    attendance on, so a teacher marking the students also sees themselves to mark (the count above is of students
