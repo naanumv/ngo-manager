@@ -27,6 +27,17 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    not overwrite each other), each change kept with who made it and when; removed only by its writer or the
    chairs. Live everywhere. "My notes" stays, private only. Existing group notes move into their group's Notices
    as quiet posts (nothing lost). The organisation's notice board stays for everyone.
+ - Classes, marking from the timetable (owner, 2026-12-05): today a new day's marking starts on today's date, not
+   tied to the timetable. Wanted: it offers the timetabled classes (today's first, then earlier ones not marked yet),
+   choosing one fills its day, time and subject; a class not on the timetable is marked as an extra class (kept as a
+   day changed). The class page says held, still to come, and timetabled but not marked; each day keeps which
+   teacher took it, so a teacher's own record is counted too.
+ - Paragraph editing, how it should work (asked 2026-12-05): not one box per paragraph. Reading, tap a paragraph:
+   only it opens in one box. Enter inside it splits it into two; "Join with the paragraph above" joins; removing
+   all its words removes it. Each paragraph keeps its own id, so a change goes to the paragraph meant, never by its
+   place (owner had wrong paragraphs changed or new ones added in his older systems). Someone else changed it
+   meanwhile: say so before saving, nothing overwritten. The whole note can still be changed in one box. Tests for
+   split, join, remove, add between, and two people at once.
  - Notes, editing by paragraph: a note is read line by line but changed in one big field. Wanted: tap a paragraph to
    change just it (and add one between), the Change page split by paragraph too; the same for policies (the owner
    will share a policy to show).
