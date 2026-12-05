@@ -295,6 +295,21 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             }, onCancel = leave)
             return
         }
+        PAGE_GIVE -> {
+            GiveParticipationPage(ct, termSessions.orEmpty(), busy, notice, onSave = { changed ->
+                busy = true; onNotice(null)
+                scope.launch {
+                    var problem: ActionResult.Problem? = null
+                    for (s in changed) { (source.saveSession(orgId, ct, s, actor) as? ActionResult.Problem)?.let { problem = it }; if (problem != null) break }
+                    problem?.let { onNotice(Notice(it.message, args = it.args)) } ?: run {
+                        backFrom = PAGE_GIVE; page = null
+                        onNotice(Notice(R.string.class_give_done, args = listOf(changed.size.toString()), isError = false))
+                    }
+                    busy = false
+                }
+            }, onBack = leave)
+            return
+        }
         PAGE_PLAN -> {
             // The plan of the term shown: a decision for one term never changes another's results.
             androidx.compose.runtime.key(term?.id) { PlanPage(ct, editable = role == ClassRole.MANAGER, busy = busy, notice = notice, onSave = { plan ->
@@ -393,6 +408,17 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes.orEmpty()))[c.id]?.let { n ->
             addAll(nextRows(listOf(n), clockDay, clockNow, showClass = false))
         }
+        // Held, still to come on the timetable, and days it met that nobody marked (owner, 2026-12-05).
+        val kept = sessions
+        if (keeps && c.slots.isNotEmpty() && kept != null) {
+            val toCome = if (c.endsOn.isEmpty() || c.finished) null
+                else ClassCalendar.planned(c, ClassCalendar.plusDays(clockDay, 1), c.endsOn, entries, changes.orEmpty()).count
+            add(ClassicRow.Line("held", listOfNotNull(pluralStringResource(R.plurals.class_held_so_far, kept.size, kept.size),
+                toCome?.let { pluralStringResource(R.plurals.class_to_come, it, it, Dates.shown(c.endsOn)) }).joinToString(" ")))
+            val missed = ClassCalendar.unmarked(c, clockDay, kept, entries, changes.orEmpty()).filter { it < clockDay }
+            if (missed.isNotEmpty()) add(ClassicRow.Line("missed", pluralStringResource(R.plurals.class_not_marked_days, missed.size, missed.size,
+                missed.take(5).map { dayName(it) }.joinToString("; ")), tone = ClassicRow.WARN))
+        }
         // Which term the counts below are of: the one now, an earlier one, or all of them (only for a class with terms).
         if (c.terms.isNotEmpty()) {
             val nowWord = stringResource(R.string.class_term_now)
@@ -409,6 +435,9 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         if (recitationOn && keeps) add(ClassicRow.Action(PAGE_MEMORISED, stringResource(R.string.recitation_memorised_open, memorised.size, c.students.size)) {
             page = PAGE_MEMORISED; onNotice(null)
         })
+        // Participation for many days at once (owner, 2026-12-05: teachers did not mark it every day).
+        if (keeps && !c.finished && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
+            add(ClassicRow.Action(PAGE_GIVE, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
         add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
         add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, ct.students.size, ct.students.size)) {
             page = PAGE_STUDENTS; onNotice(null)
@@ -451,6 +480,7 @@ private const val PAGE_CHANGES = "changes"
 private const val PAGE_JOIN = "join"
 private const val PAGE_EXCUSES = "excuses"
 private const val PAGE_MINE = "mine"
+private const val PAGE_GIVE = "give"
 
 /**
  * The history of the classes joined into [c] (its students' days and marks there before each join), worked out live;

@@ -3894,6 +3894,10 @@
     <string name="classes_back">ކްލާސްތަކަށް އެނބުރި</string>
     <string name="class_back">ކްލާހަށް އެނބުރި</string>
     <string name="class_open_class">ކުލާސް ހުޅުވާ</string>
+    <string name="class_planned_no_dates">ކޮންމެ މަހަކާއި ޖުމްލަ ކިހާވަރެއް ވާނެތޯ ބެލުމަށް، ކުލާހުގެ ފުރަތަމަ ދުވަހާއި ފަހު ދުވަސް ލިޔޭ.</string>
+    <string name="class_planned_short_classes">އެއީ މަދުވެގެން ބޭނުންވާ %2$d ކުލާހަށް ވުރެ %1$d މަދު.</string>
+    <string name="class_planned_short_hours">އެއީ މަދުވެގެން ބޭނުންވާ %2$d ގަޑިއިރަށް ވުރެ %1$s ގަޑިއިރު މަދު.</string>
+    <string name="class_planned_heading">މި ޓައިމްޓޭބަލުން ލިބޭނެ ކުލާސްތައް</string>
     <string name="class_left_on">ކުލާހުން ވަކިވި ދުވަސް</string>
     <string name="class_left_on_said">%1$s ގައި ކުލާހުން ވަކިވި.</string>
     <string name="class_still_in">އަދިވެސް ކުލާހުގައި</string>
@@ -4199,6 +4203,16 @@
     <string name="class_sessions_heading">%1$s: ސެޝަންތައް</string>
     <string name="class_sessions_none">އަދި ސެޝަނެއް ނެތް.</string>
     <string name="class_session_add">ސެޝަނެއް އިތުރުކުރޭ</string>
+    <string name="class_session_add_other">އެހެން ދުވަހެއް މާކްކުރޭ</string>
+    <string name="class_mark_day">%1$s މާކްކުރޭ</string>
+    <string name="class_give_open">ގިނަ ދުވަސްތަކަށް ބައިވެރިވުމުގެ މާކްސް ދޭ</string>
+    <string name="class_give_help">މި ދުވަސްތަކުގައި ހާޒިރުވި ކޮންމެ ދަރިވަރަކަށް އެއް މާކެއް. ފަހުން ވެސް ކޮންމެ ދުވަހަކާއި ކޮންމެ ދަރިވަރެއްގެ މާކް ބަދަލުކުރެވޭނެ.</string>
+    <string name="class_give_from">ފެށޭ ދުވަސް</string>
+    <string name="class_give_to">ނިމޭ ދުވަސް</string>
+    <string name="class_give_keep">ކުރިން ދީފައިވާ މާކްސް ބަދަލުނުކުރާ</string>
+    <string name="class_give_keep_help">މި މާކް ދެވޭނީ އެ ދުވަހު މާކެއް ނުލިބޭ ދަރިވަރުންނަށް.</string>
+    <string name="class_give_save">މި މާކްސް ދޭ</string>
+    <string name="class_give_done">%1$s ދުވަހަށް ރައްކާކުރެވިއްޖެ.</string>
     <string name="class_import_open">ފައިލަކުން ހާޟިރީ ގެންނަވާ</string>
     <string name="class_import_heading">ހާޟިރީ ގެނައުން: %1$s</string>
     <string name="class_import_intro">Excel ނުވަތަ CSV ފައިލެއް، ނުވަތަ ޝީޓަކުން ރޯތައް ޕޭސްޓް ކުރައްވާ، މި ތިން ގޮތުގެ ތެރެއިން އެއް ގޮތަކަށް. ރަޖިސްޓަރެއް: Name ކޮލަމެއް، ދެން ކޮންމެ ދުވަހަކަށް ކޮލަމެއް، މަތީގައި ތާރީޚު، ކޮންމެ ގޭގައި މާކެއް (P، A، ނުވަތަ ތިޔަބޭފުޅުންގެ އަމިއްލަ ބަސްތައް). ލިސްޓެއް: Date، Topic، Present (ހާޟިރުވި މީހުންގެ ނަންތައް، ކޮމާއިން ވަކިކޮށް) އަދި Notes. ނުވަތަ ޓީޗަރެއްގެ ޝީޓެއް: ކޮންމެ ދުވަހަކަށް ދެ ކޮލަމް، ނަންތަކުގެ މަތީގައި ތާރީޚު، ކޮންމެ ނަމެއްގެ ކައިރީގައި މާކް، މިސާލަކަށް ބައިވެރިވި މިންވަރަށް 3، 2 ނުވަތަ 1، ނުކުމެއްނަމަ 0، އަދި ސަބަބާއެކުނަމަ ސަބަބު. ނަންތައް ކުލާހުގައިވާ ގޮތަށް ލިޔެފައި ނެތަސް ރަނގަޅު: މިތަނުން ދިމާކުރެވޭނެ.</string>
@@ -5187,5 +5201,33 @@
     <plurals name="class_excuses_home_line">
         <item quantity="one">%1$s: ޖަވާބަށް %2$d ދަރިވަރަކު އިންތިޒާރުކުރަނީ</item>
         <item quantity="other">%1$s: ޖަވާބަށް %2$d ދަރިވަރުން އިންތިޒާރުކުރަނީ</item>
+    </plurals>
+    <plurals name="class_planned_week">
+        <item quantity="one">ހަފްތާއަކު %1$d ކުލާސް، %2$s ގަޑިއިރު.</item>
+        <item quantity="other">ހަފްތާއަކު %1$d ކުލާސް، %2$s ގަޑިއިރު.</item>
+    </plurals>
+    <plurals name="class_planned_whole">
+        <item quantity="one">%1$s އިން %2$s އަށް: %3$d ކުލާސް، %4$s ގަޑިއިރު. އެކަޑަމިކް ކަލަންޑަރުގެ ބްރޭކްތަކާއި ބަދަލުކުރި ދުވަސްތައް ނުލާ.</item>
+        <item quantity="other">%1$s އިން %2$s އަށް: %3$d ކުލާސް، %4$s ގަޑިއިރު. އެކަޑަމިކް ކަލަންޑަރުގެ ބްރޭކްތަކާއި ބަދަލުކުރި ދުވަސްތައް ނުލާ.</item>
+    </plurals>
+    <plurals name="class_planned_month">
+        <item quantity="one">%1$s: %2$d ކުލާސް، %3$s ގަޑިއިރު.</item>
+        <item quantity="other">%1$s: %2$d ކުލާސް، %3$s ގަޑިއިރު.</item>
+    </plurals>
+    <plurals name="class_held_so_far">
+        <item quantity="one">މިހާތަނަށް %1$d ކުލާސް ބާއްވައިފި.</item>
+        <item quantity="other">މިހާތަނަށް %1$d ކުލާސް ބާއްވައިފި.</item>
+    </plurals>
+    <plurals name="class_to_come">
+        <item quantity="one">%2$s އަށް ޓައިމްޓޭބަލުގައި %1$d ކުލާސް އިތުރަށް.</item>
+        <item quantity="other">%2$s އަށް ޓައިމްޓޭބަލުގައި %1$d ކުލާސް އިތުރަށް.</item>
+    </plurals>
+    <plurals name="class_not_marked_days">
+        <item quantity="one">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަސް މާކް ނުކުރެވި: %2$s.</item>
+        <item quantity="other">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަސް މާކް ނުކުރެވި: %2$s.</item>
+    </plurals>
+    <plurals name="class_give_will">
+        <item quantity="one">%2$d ދުވަހަށް %1$d މާކް ދެވޭނެ.</item>
+        <item quantity="other">%2$d ދުވަހަށް %1$d މާކް ދެވޭނެ.</item>
     </plurals>
 </resources>

@@ -32,11 +32,13 @@ import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.PeopleSource
+import mv.mns.ngo.data.ClassesSource
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.data.PositionsSource
 import mv.mns.ngo.data.SchoolClass
+import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
@@ -100,8 +102,11 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
         everyone.filter { it.active && it.email !in emailOf.values }.associate { ClassPerson.keyFor(null, it.email, it.email) to usesApp }
     // Those who may manage classes, by their access (owner, 2026-12-05: who marks teachers is chosen from them and the students).
     val managers = everyone.filter { e -> e.active && (e.owner || Permission.ManageClasses.id in (e.permissions + e.fromRoles(positions, groups))) }.map { it.email }
+    // The academic calendar and the class's days changed, for what its timetable comes to.
+    val entries = rememberEntries(orgId)
+    val changes = rememberChanges(orgId, listOfNotNull(existing), ClassesSource())[existing?.id].orEmpty()
     ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual,
-        from = from, managers = managers, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),
+        from = from, managers = managers, entries = entries, changes = changes, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),
         addsByName = mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, mv.mns.ngo.data.BuiltInGroups.STUDENTS) ||
             membership.can("people.role.${mv.mns.ngo.data.BuiltInGroups.STUDENTS}.edit"))
 }
@@ -124,6 +129,9 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                             from: Map<String, String> = emptyMap(),
                             /** Emails of those who may manage classes. */
                             managers: List<String> = emptyList(),
+                            /** The academic calendar and this class's days changed, for what its timetable comes to. */
+                            entries: List<mv.mns.ngo.data.CalendarEntry> = emptyList(),
+                            changes: List<mv.mns.ngo.data.ClassChange> = emptyList(),
                             /** The committee a new class is run by to begin with. */
                             startRunBy: String? = null,
                             /** The organisation has recitation tests: guest examiners can be chosen. */
@@ -189,9 +197,9 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     // Who may mark the teachers' attendance (owner, 2026-12-05: not every member): each person of the committee running
     // it and those who may manage classes, and the students of every class (a student of another class may mark the
     // teacher); and whoever is chosen already.
-    val committee = groups.firstOrNull { it.id == runBy }?.people.orEmpty().mapNotNull { gp -> gp.email?.let { it to gp.name } }
+    val committeePeople = groups.firstOrNull { it.id == runBy }?.people.orEmpty().mapNotNull { gp -> gp.email?.let { it to gp.name } }
     val studentsAll = (students + others.flatMap { it.students }).mapNotNull { sp -> sp.email?.let { it to sp.name } }
-    val markerChoices = (committee + managers.map { e -> e to (withApp.firstOrNull { it.email == e }?.let(::said) ?: e) } + studentsAll +
+    val markerChoices = (committeePeople + managers.map { e -> e to (withApp.firstOrNull { it.email == e }?.let(::said) ?: e) } + studentsAll +
         markers.map { e -> e to (emails.firstOrNull { it.first == e }?.second ?: e) })
         .distinctBy { it.first }.sortedBy { it.second.lowercase() }
     val nameProblem = if (name.isBlank()) R.string.class_error_name else null
@@ -229,6 +237,16 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                 PART_TIMES -> {
                     Text(stringResource(R.string.class_slots_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
                     SlotsEditor(slots, !busy) { slots = it }
+                    // What these times come to, worked out as they are changed (owner, 2026-12-05).
+                    val planned = plannedLines(current(withPlan = false), entries, changes)
+                    if (planned.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.class_planned_heading))
+                        Section {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                planned.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                            }
+                        }
+                    }
                     Section {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             // One link for all its online times; asked once any time is online.

@@ -3895,6 +3895,10 @@
     <string name="classes_back">Back to the classes</string>
     <string name="class_back">Back to the class</string>
     <string name="class_open_class">Open the class</string>
+    <string name="class_planned_no_dates">Give the class its first and last day to see what this comes to each month and in all.</string>
+    <string name="class_planned_short_classes">That is %1$d fewer than the least of %2$d classes.</string>
+    <string name="class_planned_short_hours">That is %1$s hours fewer than the least of %2$d hours.</string>
+    <string name="class_planned_heading">What this timetable comes to</string>
     <string name="class_left_on">Left the class</string>
     <string name="class_left_on_said">Left the class on %1$s.</string>
     <string name="class_still_in">Still in the class</string>
@@ -4200,6 +4204,16 @@
     <string name="class_sessions_heading">%1$s: sessions</string>
     <string name="class_sessions_none">No sessions yet.</string>
     <string name="class_session_add">Add a session</string>
+    <string name="class_session_add_other">Mark another day</string>
+    <string name="class_mark_day">Mark %1$s</string>
+    <string name="class_give_open">Give participation for many days</string>
+    <string name="class_give_help">One mark for every student present on these days. Each day can still be changed for one student afterwards.</string>
+    <string name="class_give_from">From</string>
+    <string name="class_give_to">To</string>
+    <string name="class_give_keep">Keep marks already given</string>
+    <string name="class_give_keep_help">Only students with no mark on a day are given this one.</string>
+    <string name="class_give_save">Give these marks</string>
+    <string name="class_give_done">Saved on %1$s days.</string>
     <string name="class_import_open">Bring in attendance from a file</string>
     <string name="class_import_heading">Bring in attendance: %1$s</string>
     <string name="class_import_intro">Use an Excel or CSV file, or paste rows from a spreadsheet, in any of three shapes. A register: a Name column, then one column per day with the date at the top, each cell a mark (P, A, or your own words, such as those of a form). A list: Date, Topic, Present (the names of those present, separated by commas) and Notes. Or a teacher\'s sheet: each day two columns, the date over the names and each one\'s mark beside it, such as 3, 2 or 1 for how well they took part, 0 when absent, and a reason when excused. Names do not need to be written exactly as in the class: you match them here.</string>
@@ -5188,5 +5202,33 @@
     <plurals name="class_excuses_home_line">
         <item quantity="one">%1$s: %2$d student waiting for your answer</item>
         <item quantity="other">%1$s: %2$d students waiting for your answer</item>
+    </plurals>
+    <plurals name="class_planned_week">
+        <item quantity="one">%1$d class a week, %2$s hours.</item>
+        <item quantity="other">%1$d classes a week, %2$s hours.</item>
+    </plurals>
+    <plurals name="class_planned_whole">
+        <item quantity="one">From %1$s to %2$s: %3$d class, %4$s hours, after the academic calendar\'s breaks and the days changed.</item>
+        <item quantity="other">From %1$s to %2$s: %3$d classes, %4$s hours, after the academic calendar\'s breaks and the days changed.</item>
+    </plurals>
+    <plurals name="class_planned_month">
+        <item quantity="one">%1$s: %2$d class, %3$s hours.</item>
+        <item quantity="other">%1$s: %2$d classes, %3$s hours.</item>
+    </plurals>
+    <plurals name="class_held_so_far">
+        <item quantity="one">%1$d class held so far.</item>
+        <item quantity="other">%1$d classes held so far.</item>
+    </plurals>
+    <plurals name="class_to_come">
+        <item quantity="one">%1$d more on the timetable until %2$s.</item>
+        <item quantity="other">%1$d more on the timetable until %2$s.</item>
+    </plurals>
+    <plurals name="class_not_marked_days">
+        <item quantity="one">%1$d day on the timetable not marked: %2$s.</item>
+        <item quantity="other">%1$d days on the timetable not marked: %2$s.</item>
+    </plurals>
+    <plurals name="class_give_will">
+        <item quantity="one">%1$d mark will be given, on %2$d days.</item>
+        <item quantity="other">%1$d marks will be given, on %2$d days.</item>
     </plurals>
 </resources>

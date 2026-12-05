@@ -27,6 +27,8 @@ import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.ClassAttendanceImport
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.ClassResults
+import mv.mns.ngo.data.ClassCalendar
+import mv.mns.ngo.data.ClassChange
 import mv.mns.ngo.data.AssessmentPlan
 import mv.mns.ngo.data.ClassSession
 import mv.mns.ngo.data.ClassTest
@@ -67,6 +69,12 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val session = if (open == NEW || open == IMPORT) null else sessions?.firstOrNull { it.id == open }
+    // The timetable (owner, 2026-12-05: marking connected to it): the days it met and nobody marked yet, each started
+    // from there; a day marked that is not on it is kept as an extra class, so the counts stay right.
+    val entries = rememberEntries(orgId)
+    val changes = rememberChanges(orgId, listOf(c), source)[c.id].orEmpty()
+    var newDay by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    val unmarked = if (keeps && !c.finished && allSessions != null) ClassCalendar.unmarked(c, Conditions.today(), allSessions, entries, changes) else emptyList()
     if (open == IMPORT) {
         AttendanceImportPage(c, (allSessions ?: sessions).orEmpty(), busy, notice,
             onImport = { list, joinedBack ->
@@ -91,11 +99,18 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
         // students saw themselves to mark); with no one chosen, by those who look after the class and do not teach it.
         val marksTeachers = if (c.teacherMarkers.isNotEmpty()) actor.email in c.teacherMarkers
             else keeps && c.teachers.none { it.email == actor.email }
-        SessionPage(c, session, sessions.orEmpty(), keeps, busy, notice, accepted, marksTeachers,
+        val startDay = newDay
+        val startTopic = startDay?.let { d -> ClassCalendar.meetingsOn(d, listOf(c), entries, mapOf(c.id to changes)).firstOrNull()?.slot?.subject }.orEmpty()
+        SessionPage(c, session, sessions.orEmpty(), keeps, busy, notice, accepted, marksTeachers, startDay, startTopic,
             onSave = { s ->
                 busy = true; notice = null
                 scope.launch {
-                    when (val r = source.saveSession(orgId, c, s, actor)) {
+                    val extra = session == null && c.slots.isNotEmpty() &&
+                        ClassCalendar.meetingsOn(s.date, listOf(c), entries, mapOf(c.id to changes)).isEmpty()
+                    val by = c.teachers.firstOrNull { it.email == actor.email }?.name ?: actor.email
+                    val first = if (!extra) ActionResult.Done
+                        else source.saveChange(orgId, c, ClassChange(ClassChange.newId(), ClassChange.EXTRA, s.date, by = by, byEmail = actor.email), actor)
+                    when (val r = if (first is ActionResult.Problem) first else source.saveSession(orgId, c, s, actor)) {
                         ActionResult.Done -> { returnTo = "s-${s.id}"; open = null; notice = Notice(R.string.class_session_saved, isError = false) }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }
@@ -119,7 +134,14 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (keeps && !c.finished) add(ClassicRow.Action("add", stringResource(R.string.class_session_add), ClassicRow.FILLED) { open = NEW; notice = null })
+        // Each day the timetable met and nobody marked yet, today's first.
+        unmarked.forEach { d ->
+            val m = ClassCalendar.meetingsOn(d, listOf(c), entries, mapOf(c.id to changes)).firstOrNull()
+            add(ClassicRow.Action("mark-$d", stringResource(R.string.class_mark_day, listOfNotNull(dayName(d), m?.let { meetingWords(it, showClass = false) })
+                .joinToString(", ")), if (d == unmarked.first()) ClassicRow.FILLED else ClassicRow.OUTLINED) { newDay = d; open = NEW; notice = null })
+        }
+        if (keeps && !c.finished) add(ClassicRow.Action("add", stringResource(R.string.class_session_add_other),
+            if (unmarked.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED) { newDay = null; open = NEW; notice = null })
         if (keeps && !c.finished && c.attendanceImport) add(ClassicRow.Action(IMPORT, stringResource(R.string.class_import_open)) { open = IMPORT; notice = null })
         when {
             sessions == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
@@ -145,10 +167,10 @@ private const val NEW = "@new"
  */
 @Composable
 private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<ClassSession>, keeps: Boolean, busy: Boolean, notice: Notice?,
-                        accepted: List<mv.mns.ngo.data.ExcuseRequest>, marksTeachers: Boolean,
+                        accepted: List<mv.mns.ngo.data.ExcuseRequest>, marksTeachers: Boolean, startDay: String?, startTopic: String,
                         onSave: (ClassSession) -> Unit, onRemove: (() -> Unit)?, onBack: () -> Unit) {
-    var date by rememberSaveable { mutableStateOf(existing?.date ?: Conditions.today()) }
-    var topic by rememberSaveable { mutableStateOf(existing?.topic.orEmpty()) }
+    var date by rememberSaveable { mutableStateOf(existing?.date ?: startDay ?: Conditions.today()) }
+    var topic by rememberSaveable { mutableStateOf(existing?.topic ?: startTopic) }
     var present by remember { mutableStateOf(existing?.present ?: emptySet()) }
     var marks by remember { mutableStateOf(existing?.participation ?: emptyMap()) }
     var notes by remember { mutableStateOf(existing?.notes ?: emptyMap()) }
@@ -180,7 +202,8 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
         }
     }
     var confirming by rememberSaveable { mutableStateOf(false) }
-    var details by rememberSaveable { mutableStateOf(existing == null) }
+    // A day from the timetable starts on its students; another day starts on its date and topic.
+    var details by rememberSaveable { mutableStateOf(existing == null && startDay == null) }
     var student by rememberSaveable { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
     val edit = keeps && !busy
@@ -727,5 +750,56 @@ internal fun AttendanceImportPage(c: SchoolClass, sessions: List<ClassSession>, 
             }
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_back)) }
+    }
+}
+
+/**
+ * Participation given for many days at once (owner, 2026-12-05: Hifz teachers did not mark it every day): from and to,
+ * one mark for every student present on those days, those already marked kept unless chosen otherwise. Each day can
+ * still be changed for one student afterwards, on the day or on the student's own page.
+ */
+@Composable
+internal fun GiveParticipationPage(c: SchoolClass, sessions: List<ClassSession>, busy: Boolean, notice: Notice?,
+                                   onSave: (List<ClassSession>) -> Unit, onBack: () -> Unit) {
+    val dates = sessions.map { it.date }.sorted()
+    var from by rememberSaveable(c.id) { mutableStateOf(dates.firstOrNull() ?: Conditions.today()) }
+    var to by rememberSaveable(c.id) { mutableStateOf(dates.lastOrNull() ?: Conditions.today()) }
+    val outOf = c.plan.participationOutOf
+    var mark by rememberSaveable(c.id) { mutableStateOf(outOf) }
+    var keepGiven by rememberSaveable(c.id) { mutableStateOf(true) }
+    BackHandler(enabled = !busy, onBack = onBack)
+    val students = c.students.map { it.key }.toSet()
+    // What saving does, worked out as it is chosen and said before saving.
+    val giving = sessions.filter { it.date in from..to }.map { s ->
+        s to s.present.filter { k -> k in students && (!keepGiven || s.participation[k] == null) && s.participation[k] != mark }
+    }.filter { it.second.isNotEmpty() }
+    val changed = giving.map { (s, given) -> s.copy(participation = s.participation + given.associateWith { mark }) }
+    val marksGiven = giving.sumOf { it.second.size }
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { ClassHeading(stringResource(R.string.class_give_open)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+            notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
+        }
+        Text(stringResource(R.string.class_give_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        Section {
+            DateChoice(stringResource(R.string.class_give_from), from, enabled = !busy) { picked -> picked?.let { from = it } }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            DateChoice(stringResource(R.string.class_give_to), to, enabled = !busy) { picked -> picked?.let { to = it } }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.padding(16.dp)) {
+                DropDownChoice(stringResource(R.string.class_session_participation_mark),
+                    (0..outOf).map { it.toString() to stringResource(R.string.class_mark_out_of, it.toString(), outOf.toString()) }, mark.toString(), !busy) { v ->
+                    mark = v.toInt()
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            CheckRow(stringResource(R.string.class_give_keep), stringResource(R.string.class_give_keep_help), keepGiven, !busy) { keepGiven = it }
+        }
+        StatusText(pluralStringResource(R.plurals.class_give_will, marksGiven, marksGiven, changed.size), isError = false, paragraph)
+        Button(onClick = { onSave(changed) }, enabled = !busy && changed.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.class_give_save))
+        }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
 }

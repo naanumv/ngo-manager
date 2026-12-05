@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -304,7 +305,7 @@ internal fun weekdayName(day: Int): String = stringResource(when (day) {
 
 /** "Sunday, 6 Dec 2026". */
 @Composable
-private fun dayName(date: String): String = stringResource(R.string.calendar_weekday_date, weekdayName(ClassCalendar.weekday(date)), Dates.shown(date))
+internal fun dayName(date: String): String = stringResource(R.string.calendar_weekday_date, weekdayName(ClassCalendar.weekday(date)), Dates.shown(date))
 
 /** "20:00 to 21:00", or the start alone. */
 @Composable
@@ -416,6 +417,45 @@ internal fun rememberChanges(orgId: String, classes: List<SchoolClass>, source: 
 @Composable
 internal fun timetableWords(c: SchoolClass): String? =
     (ClassSlot.sorted(c.slots).map { slotWords(it) } + listOfNotNull(c.schedule.ifBlank { null })).joinToString("; ").ifBlank { null }
+
+/**
+ * What a class's timetable comes to (owner, 2026-12-05: class managers plan the year from it): a week; each month and
+ * the whole time from its first to its last day, after the academic calendar's breaks and its days changed; and how
+ * that stands against the least classes and hours. Empty without times.
+ */
+@Composable
+internal fun plannedLines(c: SchoolClass, entries: List<CalendarEntry>, changes: List<ClassChange>): List<String> {
+    val slots = c.slots.filter { it.from.isNotEmpty() }
+    if (slots.isEmpty()) return emptyList()
+    fun hours(minutes: Int) = mv.mns.ngo.data.ClassResults.mark(Math.round(minutes / 6.0) / 10.0)
+    val weekMinutes = slots.sumOf { ClassCalendar.minutes(it) ?: 0 }
+    val lines = mutableListOf(pluralStringResource(R.plurals.class_planned_week, slots.size, slots.size, hours(weekMinutes)))
+    if (c.startsOn.isEmpty() || c.endsOn.isEmpty() || c.endsOn < c.startsOn) {
+        lines += stringResource(R.string.class_planned_no_dates)
+        return lines
+    }
+    val whole = ClassCalendar.planned(c, c.startsOn, c.endsOn, entries, changes)
+    lines += pluralStringResource(R.plurals.class_planned_whole, whole.count, Dates.shown(c.startsOn), Dates.shown(c.endsOn), whole.count, hours(whole.minutes))
+    // Each month (up to a year), from its first day in the class's time to its last.
+    var month = c.startsOn.take(7)
+    var shown = 0
+    while (month <= c.endsOn.take(7) && shown < 12) {
+        val from = maxOf("$month-01", c.startsOn)
+        val next = ClassCalendar.plusDays("$month-28", 4).take(7)
+        val to = minOf(ClassCalendar.plusDays("$next-01", -1), c.endsOn)
+        val p = ClassCalendar.planned(c, from, to, entries, changes)
+        lines += pluralStringResource(R.plurals.class_planned_month, p.count, monthName(month), p.count, hours(p.minutes))
+        month = next; shown++
+    }
+    if (c.leastClasses > 0 && whole.count < c.leastClasses) lines += stringResource(R.string.class_planned_short_classes, c.leastClasses - whole.count, c.leastClasses)
+    if (c.leastHours > 0 && whole.minutes < c.leastHours * 60) lines += stringResource(R.string.class_planned_short_hours, hours(c.leastHours * 60 - whole.minutes), c.leastHours)
+    return lines
+}
+
+/** "November 2026". */
+private fun monthName(month: String): String = runCatching {
+    java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault()).format(java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.ROOT).parse(month)!!)
+}.getOrDefault(month)
 
 /** "Today", or the day (to the last day, for several). */
 @Composable

@@ -169,6 +169,38 @@ object ClassCalendar {
             at >= start && at < (minuteOf(m.slot.to)?.takeIf { it > start } ?: (start + 60))
         }
 
+    /**
+     * How many times [c] meets from [from] to [to] (both included) and for how many minutes (meetings without both times
+     * not counted in minutes): its weekly times, less the academic calendar's breaks and its days cancelled or moved
+     * away, plus those moved to or added in the time (owner, 2026-12-05: class managers see what a timetable comes to).
+     */
+    fun planned(c: SchoolClass, from: String, to: String, entries: List<CalendarEntry>, changes: List<ClassChange>): Planned {
+        if (from.isEmpty() || to.isEmpty() || to < from) return Planned(0, 0)
+        var count = 0; var minutes = 0
+        var day = from
+        val withChanges = mapOf(c.id to changes)
+        while (day <= to) {
+            meetingsOn(day, listOf(c.copy(finished = false)), entries, withChanges).forEach { m -> count++; minutes += minutes(m.slot) ?: 0 }
+            day = plusDays(day, 1)
+        }
+        return Planned(count, minutes)
+    }
+
+    /** A number of meetings and their minutes. */
+    data class Planned(val count: Int, val minutes: Int)
+
+    /**
+     * The days [c] met on the timetable, from [today] back [back] days (not before it began), that have no session kept:
+     * today's first, then the latest (owner, 2026-12-05: marking starts from the timetable, and a day forgotten shows).
+     */
+    fun unmarked(c: SchoolClass, today: String, sessions: List<ClassSession>, entries: List<CalendarEntry>, changes: List<ClassChange>,
+                 back: Int = 28): List<String> {
+        val kept = sessions.map { it.date }.toSet()
+        return (0..back).map { plusDays(today, -it) }
+            .filter { day -> (c.startsOn.isEmpty() || day >= c.startsOn) && day !in kept &&
+                meetingsOn(day, listOf(c.copy(finished = false)), entries, mapOf(c.id to changes)).isNotEmpty() }
+    }
+
     /** A class's days changed from [from] to [to] ("" for no end), counted, and by whom. */
     fun changed(changes: List<ClassChange>, from: String = "", to: String = ""): Changed {
         val inTime = changes.filter { (from.isEmpty() || it.date >= from) && (to.isEmpty() || it.date <= to) }

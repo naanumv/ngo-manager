@@ -1,0 +1,41 @@
+package mv.mns.ngo
+
+import mv.mns.ngo.data.CalendarEntry
+import mv.mns.ngo.data.ClassCalendar
+import mv.mns.ngo.data.ClassChange
+import mv.mns.ngo.data.ClassSession
+import mv.mns.ngo.data.ClassSlot
+import mv.mns.ngo.data.SchoolClass
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** What a timetable comes to, and the days on it not marked yet (owner, 2026-12-05). */
+class ClassPlanningTest {
+
+    // Tuesdays and Saturdays, an hour each.
+    private val c = SchoolClass("c1", "Hifz", slots = listOf(ClassSlot(2, "17:45", "18:45"), ClassSlot(6, "20:00", "21:00")),
+        startsOn = "2026-11-01")
+
+    @Test
+    fun theTimetableCounted_lessBreaksAndChanges() {
+        // 1 to 30 November 2026: four Tuesdays and four Saturdays.
+        assertEquals(ClassCalendar.Planned(8, 480), ClassCalendar.planned(c, "2026-11-01", "2026-11-30", emptyList(), emptyList()))
+        // A week's break (16 to 22 Nov: one Tuesday, one Saturday) and one class cancelled, one added.
+        val breakWeek = CalendarEntry("b", "Break", "2026-11-16", "2026-11-22", CalendarEntry.NO_CLASSES)
+        val changes = listOf(ClassChange("x", ClassChange.CANCELLED, "2026-11-03"), ClassChange("y", ClassChange.EXTRA, "2026-11-05", from = "17:00", to = "18:30"))
+        assertEquals(ClassCalendar.Planned(6, 480 - 60 - 120 + 90), ClassCalendar.planned(c, "2026-11-01", "2026-11-30", listOf(breakWeek), changes))
+        // No time, or the wrong way round: nothing.
+        assertEquals(ClassCalendar.Planned(0, 0), ClassCalendar.planned(c, "2026-11-30", "2026-11-01", emptyList(), emptyList()))
+    }
+
+    @Test
+    fun daysOnTheTimetableNotMarked_todayFirst() {
+        // Saturday 5 December 2026; marked on Tuesday 1 December only.
+        val sessions = listOf(ClassSession("s1", "2026-12-01"))
+        assertEquals(listOf("2026-12-05", "2026-11-28", "2026-11-24"),
+            ClassCalendar.unmarked(c, "2026-12-05", sessions, emptyList(), emptyList(), back = 12))
+        // Not before the class began.
+        assertEquals(listOf("2026-11-03"),
+            ClassCalendar.unmarked(c.copy(startsOn = "2026-11-02"), "2026-11-03", emptyList(), emptyList(), emptyList(), back = 5))
+    }
+}
