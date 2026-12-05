@@ -36,6 +36,11 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    participation for many days at once (a day or a range; everyone present starts with one mark, change the few
    who differ), as well as bringing in a file of marks for days already kept (works now, as for Arabic).
  - Classes, a student leaving: only through starting a new term today; wanted on the student's own line ("Left on").
+   Needed before the owner combines the Hifz classes (2026-12-05, from the master sheet and his checks): combined
+   from Wednesday 9 Sep 2026 (committee message 5 Sep); left: Hussain Rasheedh (Hifz batch 2) 20 Aug; removed at
+   the class test for never coming before it (Hifz 27 Jun, Arabic batch 1 30 Aug, batch 2 1 Sep): Mariyam
+   Rasheedhaa (Hifz 1), Zaahiya Umar and Ahmed Amir (Hifz 2), Zubair Mahmoodh (Arabic 2, already brought in).
+   Hifz files given again with their days after leaving blank. Combining must not bring those who left.
  - Classes, who marks teachers' attendance (owner, 2026-12-05): the choice lists every member. Wanted: only those
    who may manage classes (each person of the committee running classes, chosen one by one, not the whole
    committee) and the students of every class (a student of another class may mark a teacher, as at BVISM).
