@@ -32,6 +32,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    choosing one fills its day, time and subject; a class not on the timetable is marked as an extra class (kept as a
    day changed). The class page says held, still to come, and timetabled but not marked; each day keeps which
    teacher took it, so a teacher's own record is counted too.
+ - Classes, who marks teachers' attendance (owner, 2026-12-05): the choice lists every member. Wanted: only those
+   who may manage classes (and the committee running the class) and the class's students.
+ - Classes, teachers on the students' marking page (owner saw it in build 221): cause found, ClassSessions
+   SessionPage adds a "Teachers" part with a present toggle for each teacher whenever the class has teachers'
+   attendance on, so a teacher marking the students also sees themselves to mark (the count above is of students
+   only). Fix: there, teachers' attendance only for those chosen to mark it (others see it said, not changeable);
+   the chosen markers keep their own page. Test marks list only the class's students (ClassTests), so a teacher
+   seen there is also on the students' list: to check with the owner which class.
  - Paragraph editing, how it should work (asked 2026-12-05): not one box per paragraph. Reading, tap a paragraph:
    only it opens in one box. Enter inside it splits it into two; "Join with the paragraph above" joins; removing
    all its words removes it. Each paragraph keeps its own id, so a change goes to the paragraph meant, never by its
