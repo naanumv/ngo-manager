@@ -4,7 +4,6 @@ import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
 import android.widget.ListView
-import androidx.test.core.app.ApplicationProvider
 import mv.mns.ngo.ui.KeepFocusedRow
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class KeepFocusedRowTest {
-    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+    private val context = org.robolectric.RuntimeEnvironment.getApplication()
     private val list = ListView(context)
     private val keep = KeepFocusedRow()
 
