@@ -148,6 +148,8 @@ fun PeopleArea(
     onGroupChosen: (String?) -> Unit = {},
     /** Opens a class from a person's page ([person], [classId]); back from it returns to that person. */
     onOpenClass: (person: String, classId: String) -> Unit = { _, _ -> },
+    /** Opens a finance contact from a person's page; back from it returns to that person. */
+    onOpenContact: (person: String, contactId: String) -> Unit = { _, _ -> },
     /** Opened at a member just added and someone of another group who may be them; back, joining or saying apart leaves. */
     startPair: Pair<String, String>? = null,
     source: RolesSource = RolesSource(),
@@ -681,7 +683,11 @@ fun PeopleArea(
                     // A group by answers opens the person in it (owner, 2026-12-05: it had changed the list to that
                     // group, and Back no longer came to the member's page and the list they came from).
                     onOpenGroup = { id -> go(Place.InAnswers(id, entry.id)) },
-                    onOpenClass = if (membership.has(mv.mns.ngo.data.Feature.Classes)) ({ id -> onOpenClass(entry.id, id) }) else null,
+                    // Opened only by those who manage classes (owner, 2026-12-05); everyone who sees it reads the line.
+                    onOpenClass = if (membership.has(mv.mns.ngo.data.Feature.Classes) && membership.can(Permission.ManageClasses.id))
+                        ({ id -> onOpenClass(entry.id, id) }) else null,
+                    // A finance contact opens in Finance for those who keep contacts there (as it did before).
+                    onOpenContact = if (membership.can(Permission.RecordFinance.id)) ({ id -> onOpenContact(entry.id, id) }) else null,
                     onOpenMember = { entry.member?.let(onOpenMember) },
                     onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
                     onBack = back)
@@ -698,16 +704,31 @@ fun PeopleArea(
             } else {
                 val legacy = entry.roles.fold(emptyMap<String, Any>()) { all, (_, p) -> all + p.values }
                 val label = answerLabels[entry.id].orEmpty().firstOrNull { it.first == g.id }?.second ?: g.name
-                // Why they are in it: the answers its rule looks at, as they are now.
-                val why = g.filter.conditions.mapNotNull { c -> wholeForm.field(c.field) }.distinctBy { it.id }
+                // The group's name as its list is named: the group it fills, or its own.
+                val listName = if (g.into.isEmpty()) g.name else roles.firstOrNull { it.id == g.into }?.name ?: g.name
+                val values = allAnswers(legacy)
+                // Their details as that group shows them (owner, 2026-12-05): what is asked of the group it is taken from.
+                val base = g.into.ifEmpty { g.base }
+                val asked = (if (base == Everyone.MEMBERS || g.base == Everyone.MEMBERS) memberFields(entry) else emptyList()) +
+                    peopleFields(entry, listOf(base, g.base).distinct(), seesSensitiveAny(listOf(base)))
+                val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                // Why they are in it, only for those who set the group up or change its people (not for everyone who looks).
+                val why = if (canSetUp || PeopleGroups.edits(membership, base)) g.filter.conditions.mapNotNull { c -> wholeForm.field(c.field) }.distinctBy { it.id }
+                    else emptyList()
                 val rows = buildList {
                     add(ClassicRow.Line("in", label))
+                    val shownFields = asked.distinctBy { it.id }.filter { wholeForm.shows(it, values) }
+                    if (shownFields.isNotEmpty()) {
+                        add(ClassicRow.Heading("h-details", stringResource(R.string.people_details_heading)))
+                        addAll(mv.mns.ngo.ui.members.detailRows(wholeForm, shownFields, values) { runCatching { uriHandler.openUri(it) } })
+                    }
                     if (why.isNotEmpty()) {
                         add(ClassicRow.Heading("h-why", stringResource(R.string.people_by_answers_why)))
-                        addAll(mv.mns.ngo.ui.members.detailRows(wholeForm, why, allAnswers(legacy)) { })
+                        addAll(mv.mns.ngo.ui.members.detailRows(wholeForm, why, values) { runCatching { uriHandler.openUri(it) } }
+                            .map { r -> if (r is ClassicRow.Item) r.copy(id = "why-" + r.id) else r })
                     }
-                    add(ClassicRow.Action("list", stringResource(R.string.people_by_answers_list, g.name)) {
-                        chosenGroup = g.id; onlyMissing = false; go(Place.Everyone, entry.id)
+                    add(ClassicRow.Action("list", stringResource(R.string.people_by_answers_list, listName)) {
+                        chosenGroup = g.into.ifEmpty { g.id }; onlyMissing = false; go(Place.Everyone, entry.id)
                     })
                     add(ClassicRow.Action("back", stringResource(R.string.people_back_to_person), onClick = back))
                 }
@@ -1203,10 +1224,13 @@ internal fun EveryoneScreen(
                 // The group's tools, the same as members': filter, one answer for those shown, export.
                 if (filterLine != null && wholeGroup.isNotEmpty()) {
                     add(ClassicRow.Action("tools-filter", stringResource(R.string.group_tools_filter, filterLine), dropDown = true, onClick = onFilter))
+                    // Those shown include those no longer in it (owner, 2026-12-05: "103" beside "Now, 99" looked wrong): said.
+                    val formerShown = inGroup.count { !currentIn(it) }
+                    val both = if (formerShown > 0) " " + stringResource(R.string.group_tools_now_before, inGroup.size - formerShown, formerShown) else ""
                     if (onSetAnswer != null && inGroup.isNotEmpty()) add(ClassicRow.Action("tools-set",
-                        pluralStringResource(R.plurals.group_tools_set_open, inGroup.size, inGroup.size), onClick = onSetAnswer))
+                        pluralStringResource(R.plurals.group_tools_set_open, inGroup.size, inGroup.size) + both, onClick = onSetAnswer))
                     if (onExport != null && inGroup.isNotEmpty()) add(ClassicRow.Action("tools-export",
-                        pluralStringResource(R.plurals.group_tools_export_open, inGroup.size, inGroup.size), onClick = onExport))
+                        pluralStringResource(R.plurals.group_tools_export_open, inGroup.size, inGroup.size) + both, onClick = onExport))
                     if (onKeepFilter != null) add(ClassicRow.Action("tools-keep", stringResource(R.string.people_keep_filter), onClick = onKeepFilter))
                 }
                 // Members shown: their own tools, each one step away (nothing else lists them a second time).
@@ -1291,6 +1315,8 @@ internal fun PersonScreen(
     onOpenGroup: (String) -> Unit = {},
     /** Opens one of their classes in Classes; null: not offered. */
     onOpenClass: ((String) -> Unit)? = null,
+    /** Opens one of their finance contacts in Finance; null: not offered. */
+    onOpenContact: ((String) -> Unit)? = null,
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit
@@ -1330,7 +1356,9 @@ internal fun PersonScreen(
         }
         byAnswersOf.forEach { (id, label) -> add(ClassicRow.Item("by-answers-$id", label, clickLabel = stringResource(R.string.org_open)) { onOpenGroup(id) }) }
         entry.contacts.forEach { c ->
-            add(ClassicRow.Line("contact-" + c.id, stringResource(R.string.people_contact_line, c.described)))
+            val said = stringResource(R.string.people_contact_line, c.described)
+            if (onOpenContact != null) add(ClassicRow.Item("contact-" + c.id, said, clickLabel = stringResource(R.string.org_open)) { onOpenContact(c.id) })
+            else add(ClassicRow.Line("contact-" + c.id, said))
         }
         // What they took part in and their money, each a count and a summary first, the list opened with one button.
         if (!classes.isNullOrEmpty()) {

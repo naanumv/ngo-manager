@@ -4,6 +4,17 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
 
+## PEOPLE'S GROUP PAGES SHOW THEIR DETAILS (build 224, 2026-12-05)
+ - Owner's test of 223: a group by answers on a person's page showed only the answers that bring them in. Now it
+   shows their details as that group asks them; why they are in it only for those who set up groups or change its
+   people; "Open the list of" says the group's name (was empty: the group's own name is blank when it fills
+   another group).
+ - A class on a person's page opens only for those who manage classes (others read the line).
+ - A finance contact line opens the contact in Finance for those who record money (it was only said); Back returns
+   to the person.
+ - A group's tools said "103 shown" beside "Now, 99": those shown include 4 no longer in it, now said ("99 now, 4
+   before").
+
 ## CONNECTED CLASSES, ONE PLACE PER GROUP, POLICIES READ RIGHTLY (build 223, 2026-12-05)
  - Policies (PolicyText): a Thaana letter ending in a colon is a point ("ހ:", "(ހ):"), one kind however the letter is
    written; a list starting again at 1 goes under the part above ("1." straight under "02."), so the owner's draft

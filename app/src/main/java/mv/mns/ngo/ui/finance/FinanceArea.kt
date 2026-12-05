@@ -139,6 +139,8 @@ fun FinanceArea(
      * value is when they were last looked at before (what was decided since then is listed).
      */
     startAtMine: Long? = null,
+    /** Opened at one contact from a person's page in People: Back from it returns there. */
+    startContact: String? = null,
     source: FinanceSource = FinanceSource(),
     peopleSource: mv.mns.ngo.data.PeopleSource = mv.mns.ngo.data.PeopleSource()
 ) {
@@ -168,6 +170,7 @@ fun FinanceArea(
         !canView -> Place.Requests("")
         startAtWaiting -> Place.Entries(EntryFilter(period = EntryFilter.PERIOD_ALL, status = FinanceEntry.WAITING))
         startAtMine != null && canRecord -> Place.Mine
+        startContact != null && canRecord -> Place.OneContact(startContact)
         else -> Place.Home
     }) }
     // A receipt shared into the app ([SharedReceipt]): Finance asks what it is for, wherever it was.
@@ -752,9 +755,10 @@ fun FinanceArea(
             val c = contacts.firstOrNull { it.id == shown.id }
             // Approved only, newest first (owner, 2026-11-11: a waiting entry belongs to Finance until approved).
             val theirs = all.filter { it.contact == shown.id && it.status == FinanceEntry.APPROVED }.sortedByDescending { it.date }
-            BackHandler(enabled = !busy) { go(Place.Contacts) }
+            val leave = { if (shown.id == startContact) onBack() else go(Place.Contacts) }
+            BackHandler(enabled = !busy, onBack = leave)
             // Removed (by this person or someone else): back to the list.
-            if (c == null) LaunchedEffect(shown.id) { go(Place.Contacts) }
+            if (c == null) LaunchedEffect(shown.id, contacts) { if (contacts.isNotEmpty()) leave() }
             else ContactEditPage(c, usesOf(c, all, requests), busy, notice,
                 personOf = { peopleById[it] }, sameNamed = sameNamed[c.id].orEmpty(), memberChoices = choices, otherOf = { id -> others[id]?.let { it.name to it.roles } },
                 onNotThem = { p -> run(R.string.finance_contact_saved, { source.saveContact(orgId, c.copy(notMembers = (c.notMembers + p.id).distinct()), actor) }) {} },
@@ -775,7 +779,7 @@ fun FinanceArea(
                 },
                 namedOtherwise = { name -> FinanceMath.namedOtherwise(all, c.id, name).size },
                 onRemove = { run(R.string.finance_contact_removed, { source.removeContact(orgId, c, actor) }) { returnTo = null; place = Place.Contacts } },
-                onCancel = { go(Place.Contacts) },
+                onCancel = leave,
                 money = theirs.map { e -> e.id to entryForMember(e, s, peopleById[c.member]) }, moneySummary = moneySummary(theirs, s),
                 addTo = addableRoles.map { it.id to it.name },
                 onAddTo = { roleId ->

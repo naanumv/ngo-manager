@@ -213,6 +213,8 @@ fun SignedInArea(
     var peopleGroup by remember { mutableStateOf<String?>(null) }
     // A class opened from a person's page in People: Back returns to that person.
     var classFromPeople by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // A finance contact opened from a person's page in People: Back returns to that person.
+    var contactFromPeople by remember { mutableStateOf<Pair<String, String>?>(null) }
     // A member just added and someone of another group who may be them, opened side by side in People; back from there
     // returns to where the member was added.
     var pairFromMembers by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -303,13 +305,18 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_PEOPLE && classFromPeople != null && current.has(mv.mns.ngo.data.Feature.Classes)) {
         val (personId, classId) = classFromPeople!!
         mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { backToPerson = personId; classFromPeople = null }, startClass = classId)
+    } else if (current != null && tool == TOOL_PEOPLE && contactFromPeople != null && canSeeFinance(current)) {
+        val (personId, contactId) = contactFromPeople!!
+        mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email,
+            onBack = { backToPerson = personId; contactFromPeople = null }, startContact = contactId)
     } else if (current != null && tool == TOOL_PEOPLE && canSeePeople(current, peopleRoles)) {
         key(backToPerson, peopleFocus) {
             mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = { backToPerson = null; peopleFocus = null; peopleGroup = null; leaveTool() },
                 onOpenMember = { memberFromPeople = it }, startAt = backToPerson,
                 onOpenMembers = { membersFromPeople = it }, startFocus = peopleFocus,
                 startGroup = peopleGroup, onGroupChosen = { peopleGroup = it },
-                onOpenClass = { personId, classId -> classFromPeople = personId to classId })
+                onOpenClass = { personId, classId -> classFromPeople = personId to classId },
+                onOpenContact = { personId, contactId -> contactFromPeople = personId to contactId })
         }
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)

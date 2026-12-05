@@ -4876,6 +4876,7 @@
     <string name="people_by_answers_why">Their answers that bring them in</string>
     <string name="people_by_answers_list">Open the list of %1$s</string>
     <string name="people_back_to_person">Back to their page</string>
+    <string name="group_tools_now_before">(%1$d now, %2$d before)</string>
     <string name="roles_sort_by">Sort its list by</string>
     <string name="people_opens_on">People opens on</string>
     <string name="people_everyone">Everyone</string>

@@ -4875,6 +4875,7 @@
     <string name="people_by_answers_why">މިފަރާތް މީގެ ތެރެއަށް ވަދެވޭ ޖަވާބުތައް</string>
     <string name="people_by_answers_list">%1$s ގެ ލިސްޓު ހުޅުވާ</string>
     <string name="people_back_to_person">އެފަރާތުގެ ޞަފްޙާއަށް ފަހަތަށް</string>
+    <string name="group_tools_now_before">(މިހާރު %1$d، ކުރިން %2$d)</string>
     <string name="roles_sort_by">ލިސްޓު ތަރުތީބުކުރާނީ</string>
     <string name="people_opens_on">މީހުންގެ ބައި ހުޅުވޭނީ</string>
     <string name="people_everyone">ހުރިހާ މީހުން</string>
