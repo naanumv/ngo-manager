@@ -47,6 +47,10 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    3. "1 text" with no dot (articles 4 and 10) stays a line (a sentence may start with a number); say so to the owner.
    Add his draft as a test (20 chapters at the top, each point and sub-point its own part), plus English ones.
    Then each chapter, point and sub-point opens on its own and is changed on its own (title too), as he wants.
+   Also (owner, 2026-12-05, missed sub-points in his old system): each line in a list says plainly whether it has
+   parts inside ("3 inside, open") or not (its whole text read in the list, opening only for change); a part's
+   explanation before its points stays first on its page, apart from the points; "Read all of it" reads a part with
+   everything inside in one go. Test with a policy of chapters holding articles holding points and sub-points.
  - Classes, teachers on the students' marking page (owner saw it in build 221): cause found, ClassSessions
    SessionPage adds a "Teachers" part with a present toggle for each teacher whenever the class has teachers'
    attendance on, so a teacher marking the students also sees themselves to mark (the count above is of students
