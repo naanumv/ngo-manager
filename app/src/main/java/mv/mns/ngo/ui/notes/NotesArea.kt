@@ -202,6 +202,8 @@ internal fun NoteWrite(orgId: String, actor: Actor, myName: String, where: Strin
 internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, groups: List<Group>, source: NotesSource,
                       startNotice: Notice? = null, onRemoved: () -> Unit, onBack: () -> Unit) {
     var page by rememberSaveable(note.id) { mutableStateOf<String?>(null) }
+    // The paragraph's words as it was opened: kept while it is changed, whatever others change meanwhile.
+    var opened by rememberSaveable(note.id) { mutableStateOf("") }
     var returnTo by rememberSaveable(note.id) { mutableStateOf<String?>(null) }
     var notice by remember(note.id) { mutableStateOf(startNotice) }
     var busy by remember { mutableStateOf(false) }
@@ -253,14 +255,21 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         }
         page != null && canChange && (page == ADD_START || page!!.startsWith("p-")) -> {
             val i = page!!.removePrefix("p-").toIntOrNull() ?: -1
-            val was = paragraphs.getOrNull(i).orEmpty()
+            val was = opened
             ParagraphPage(was, adding = page == ADD_START, canJoin = i > 0, busy, notice,
                 onSave = { written ->
                     if (page == ADD_START) changeText("add-start") { now -> Paragraphs.addAfter(now, -1, "", written) }
                     else changeText("p-$i") { now -> Paragraphs.change(now, i, was, written) }
                 },
                 onAddAfter = { written -> changeText("p-$i") { now -> Paragraphs.addAfter(now, i, was, written) } },
-                onJoin = { changeText("p-${i - 1}") { now -> Paragraphs.joinAbove(now, i, was, paragraphs.getOrElse(i - 1) { "" }) } },
+                onJoin = {
+                    changeText("p-${i - 1}") { now ->
+                        // The one above as it is now, where this paragraph is now.
+                        val ps = Paragraphs.of(now)
+                        val k = ps.indexOf(was).takeIf { ps.count { it == was } == 1 } ?: i
+                        Paragraphs.joinAbove(now, k, was, ps.getOrElse(k - 1) { "" })
+                    }
+                },
                 onCancel = { done(page, null) })
             return
         }
@@ -277,11 +286,11 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         add(ClassicRow.Line("about", aboutNote(note, note.groupId.isNotEmpty())))
         // Each paragraph on its own, opened to change it (owner, 2026-12-05: "edit the middle of the paragraph").
         paragraphs.forEachIndexed { i, line ->
-            if (canChange) add(ClassicRow.Item("p-$i", line, null, change) { page = "p-$i"; notice = null })
+            if (canChange) add(ClassicRow.Item("p-$i", line, null, change) { opened = line; page = "p-$i"; notice = null })
             else add(ClassicRow.Line("p-$i", line))
         }
         if (canChange) {
-            add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { page = ADD_START; notice = null })
+            add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { opened = ""; page = ADD_START; notice = null })
             add(ClassicRow.Action("change", stringResource(R.string.note_change), enabled = !busy) { page = WHOLE; notice = null })
         }
         add(ClassicRow.Action("share", stringResource(R.string.note_share)) { share(context, note) })
