@@ -24,6 +24,16 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
  - Bug (owner, 2026-12-05, after combining Hifz): the sessions list says "8 of 14 present" on days before the join,
    counting today's 14 students on every day. Each day is counted out of those in the class that day (joined by
    then, not left yet, not "not counted"): "8 of 9". The same on the day's own page and wherever a day is counted.
+ - From the owner's screens after the Hifz import (2026-12-05):
+   - Students of a class joined into another show "Left the class on 8 Sept 2026": say "Moved to Hifzu Class 1 on
+     9 Sept 2026" instead; in the class joined into, those who came say "Came from Hifzu Class 2 on 9 Sept 2026".
+   - The students list: current students first and counted ("Students (13)"), then "Former students" apart (left
+     on ..., moved to ...); "Does not use the app" said once at the end of the list ("9 of them do not use the app"),
+     not on every line, and on the student's own page.
+   - The class's about line reads as sentences: "Started 9 Jan 2026. Hifzu Class 2 joined it on 9 Sept 2026." and
+     "2 Jan 2026 to 8 Sept 2026. Joined into Hifzu Class 1 on 9 Sept 2026."
+   - A class that ended by joining another is history: read only, without "Asked to be excused", "Days changed",
+     marking, or its next class.
  - Joining classes: the owner nearly joined Hifz 1 into Hifz 2 (started from the wrong class). The page says plainly
    which class ends and which goes on, by name, before the button, and the button names both.
  - Home's "asked to be excused": opened from Home, answered, Back went to the class; it returns to Home.
