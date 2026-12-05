@@ -4255,6 +4255,8 @@
     <string name="class_attendance_import">Attendance can be brought in from a file</string>
     <string name="class_attendance_import_help">Its teachers and those who look after it can bring in attendance kept elsewhere, such as a sheet or a form\'s answers.</string>
     <string name="class_attendance_import_on">Attendance can be brought in from a file</string>
+    <string name="class_many_days">Participation can be given for many recorded days at once</string>
+    <string name="class_many_days_help">For days kept before this app, for example. Off, each day is marked on its own day, as usual.</string>
     <string name="class_import_leave_out">Leave out: not in this class</string>
     <string name="class_import_who">Who is who</string>
     <string name="class_import_who_intro">Each name in the file and the student it is. The same name, or a very close spelling, is chosen already: check it. Choose the others; the closest names come first.</string>

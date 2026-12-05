@@ -9,6 +9,10 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
    shows their details as that group asks them; why they are in it only for those who set up groups or change its
    people; "Open the list of" says the group's name (was empty: the group's own name is blank when it fills
    another group).
+ - Participation for many days (owner, 2026-12-05: on its own it could make teachers careless): off unless the
+   class's managers turn it on in its settings (for days kept before the app); its first and last day are chosen
+   from the days recorded, the last only from the first on. Each day's own page already gives everyone present the
+   same mark, then the few who differ are changed, before saving. Offered: the same for a test's marks.
  - A class on a person's page opens only for those who manage classes (others read the line).
  - A finance contact line opens the contact in Finance for those who record money (it was only said); Back returns
    to the person.

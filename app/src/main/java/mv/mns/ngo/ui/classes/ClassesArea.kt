@@ -436,7 +436,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             page = PAGE_MEMORISED; onNotice(null)
         })
         // Participation for many days at once (owner, 2026-12-05: teachers did not mark it every day).
-        if (keeps && !c.finished && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
+        if (keeps && !c.finished && c.manyDaysParticipation && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
             add(ClassicRow.Action(PAGE_GIVE, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
         add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
         add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, ct.students.size, ct.students.size)) {

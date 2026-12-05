@@ -252,6 +252,11 @@ data class SchoolClass(
      * the class turn it on, as members', finance and activity imports); then its teachers and keepers may.
      */
     val attendanceImport: Boolean = false,
+    /**
+     * Participation can be given for many recorded days at once (owner, 2026-12-05: for days kept before the app, off
+     * unless its managers turn it on, so marking each day stays the usual way).
+     */
+    val manyDaysParticipation: Boolean = false,
     val viewersSeeAll: Boolean = true,
     val reportsNeedApproval: Boolean = false,
     /** Report cards: released to the students ([reportsReleasedOn]), and approved ([reportsApprovedBy], a name). */

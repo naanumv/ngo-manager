@@ -761,9 +761,10 @@ internal fun AttendanceImportPage(c: SchoolClass, sessions: List<ClassSession>, 
 @Composable
 internal fun GiveParticipationPage(c: SchoolClass, sessions: List<ClassSession>, busy: Boolean, notice: Notice?,
                                    onSave: (List<ClassSession>) -> Unit, onBack: () -> Unit) {
-    val dates = sessions.map { it.date }.sorted()
-    var from by rememberSaveable(c.id) { mutableStateOf(dates.firstOrNull() ?: Conditions.today()) }
-    var to by rememberSaveable(c.id) { mutableStateOf(dates.lastOrNull() ?: Conditions.today()) }
+    // Chosen from the days recorded (owner, 2026-12-05): the last day offered only from the first one chosen on.
+    val dates = sessions.map { it.date }.distinct().sorted()
+    var from by rememberSaveable(c.id) { mutableStateOf(dates.firstOrNull().orEmpty()) }
+    var to by rememberSaveable(c.id) { mutableStateOf(dates.lastOrNull().orEmpty()) }
     val outOf = c.plan.participationOutOf
     var mark by rememberSaveable(c.id) { mutableStateOf(outOf) }
     var keepGiven by rememberSaveable(c.id) { mutableStateOf(true) }
@@ -783,9 +784,12 @@ internal fun GiveParticipationPage(c: SchoolClass, sessions: List<ClassSession>,
         }
         Text(stringResource(R.string.class_give_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         Section {
-            DateChoice(stringResource(R.string.class_give_from), from, enabled = !busy) { picked -> picked?.let { from = it } }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DateChoice(stringResource(R.string.class_give_to), to, enabled = !busy) { picked -> picked?.let { to = it } }
+            Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                DropDownChoice(stringResource(R.string.class_give_from), dates.map { it to dayName(it) }, from, !busy) { picked ->
+                    from = picked; if (to < picked) to = picked
+                }
+                DropDownChoice(stringResource(R.string.class_give_to), dates.filter { it >= from }.map { it to dayName(it) }, to, !busy) { to = it }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(Modifier.padding(16.dp)) {
                 DropDownChoice(stringResource(R.string.class_session_participation_mark),

@@ -165,6 +165,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var examiners by remember { mutableStateOf(existing?.examiners.orEmpty()) }
     var seeAttendance by rememberSaveable { mutableStateOf(existing?.studentsSeeAttendance ?: true) }
     var attendanceImport by rememberSaveable { mutableStateOf(existing?.attendanceImport ?: false) }
+    var manyDays by rememberSaveable { mutableStateOf(existing?.manyDaysParticipation ?: false) }
     var viewersSeeAll by rememberSaveable { mutableStateOf(existing?.viewersSeeAll ?: true) }
     var approval by rememberSaveable { mutableStateOf(existing?.reportsNeedApproval ?: false) }
     var finished by rememberSaveable { mutableStateOf(existing?.finished ?: false) }
@@ -178,7 +179,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         name = name.trim(), about = about.trim(), startsOn = startsOn, endsOn = endsOn, schedule = schedule.trim(),
         slots = ClassSlot.sorted(slots.filter { it.from.isNotEmpty() }), onlineLink = onlineLink.trim(),
         leastClasses = leastClasses, leastHours = leastHours,
-        teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, attendanceImport = attendanceImport, viewersSeeAll = viewersSeeAll,
+        teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, attendanceImport = attendanceImport, manyDaysParticipation = manyDays, viewersSeeAll = viewersSeeAll,
         reportsNeedApproval = approval, finished = finished, runBy = runBy.ifEmpty { null }, committeeKeeps = runBy.isNotEmpty() && committeeKeeps,
         keepers = keepers, monitors = monitors, monitorPositions = monitorPositions, teacherAttendance = teacherAttendance,
         teacherMarkers = if (teacherAttendance) markers else emptyList(), examiners = if (recitationOn) examiners else existing?.examiners.orEmpty())
@@ -357,6 +358,8 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     CheckRow(stringResource(R.string.class_attendance_import), stringResource(R.string.class_attendance_import_help), attendanceImport, !busy) { attendanceImport = it }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckRow(stringResource(R.string.class_many_days), stringResource(R.string.class_many_days_help), manyDays, !busy) { manyDays = it }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     CheckRow(stringResource(R.string.class_viewers_see_all), stringResource(R.string.class_viewers_see_all_help), viewersSeeAll, !busy) { viewersSeeAll = it }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     CheckRow(stringResource(R.string.class_reports_approval), stringResource(R.string.class_reports_approval_help), approval, !busy) { approval = it }
@@ -426,6 +429,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         add(ClassicRow.Item(PART_SETTINGS, stringResource(R.string.class_part_settings), listOfNotNull(
             stringResource(if (seeAttendance) R.string.class_see_attendance_on else R.string.class_see_attendance_off),
             if (attendanceImport) stringResource(R.string.class_attendance_import_on) else null,
+            if (manyDays) stringResource(R.string.class_many_days) else null,
             if (approval) stringResource(R.string.class_reports_approval) else null,
             if (finished) stringResource(R.string.class_finished_said) else null).joinToString(". "), openWord) { part = PART_SETTINGS })
         add(ClassicRow.Action("cancel", stringResource(R.string.notice_cancel), enabled = !busy, onClick = leave))
