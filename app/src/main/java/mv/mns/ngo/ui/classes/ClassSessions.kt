@@ -87,7 +87,11 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     }
     if (open != null && (open == NEW || session != null)) {
         val close = { returnTo = session?.let { "s-${it.id}" } ?: "add"; open = null; notice = null }
-        SessionPage(c, session, sessions.orEmpty(), keeps, busy, notice, accepted,
+        // Teachers' attendance is changed only by those chosen to mark it (owner, 2026-12-05: a teacher marking the
+        // students saw themselves to mark); with no one chosen, by those who look after the class and do not teach it.
+        val marksTeachers = if (c.teacherMarkers.isNotEmpty()) actor.email in c.teacherMarkers
+            else keeps && c.teachers.none { it.email == actor.email }
+        SessionPage(c, session, sessions.orEmpty(), keeps, busy, notice, accepted, marksTeachers,
             onSave = { s ->
                 busy = true; notice = null
                 scope.launch {
@@ -141,7 +145,7 @@ private const val NEW = "@new"
  */
 @Composable
 private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<ClassSession>, keeps: Boolean, busy: Boolean, notice: Notice?,
-                        accepted: List<mv.mns.ngo.data.ExcuseRequest>,
+                        accepted: List<mv.mns.ngo.data.ExcuseRequest>, marksTeachers: Boolean,
                         onSave: (ClassSession) -> Unit, onRemove: (() -> Unit)?, onBack: () -> Unit) {
     var date by rememberSaveable { mutableStateOf(existing?.date ?: Conditions.today()) }
     var topic by rememberSaveable { mutableStateOf(existing?.topic.orEmpty()) }
@@ -281,14 +285,17 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
         if (c.teacherAttendance && c.teachers.isNotEmpty()) {
             add(ClassicRow.Heading("h-teachers", stringResource(R.string.class_teachers_who)))
             c.teachers.forEach { t ->
-                add(ClassicRow.Toggle("t-${t.key}", t.name, stringResource(R.string.class_session_present_word), t.key in teachersPresent, edit) { on ->
+                if (!marksTeachers) add(ClassicRow.Line("t-${t.key}", t.name + ": " + stringResource(
+                    if (t.key in (existing?.teachersPresent ?: emptySet())) R.string.class_session_present_word else R.string.class_not_marked)))
+                else add(ClassicRow.Toggle("t-${t.key}", t.name, stringResource(R.string.class_session_present_word), t.key in teachersPresent, edit) { on ->
                     teachersPresent = if (on) teachersPresent + t.key else teachersPresent - t.key
                 })
             }
         }
         if (keeps) add(ClassicRow.Action("save", stringResource(R.string.notice_save), ClassicRow.FILLED, enabled = !busy) {
             onSave(ClassSession(existing?.id ?: ClassSession.newId(), date, topic.trim(), present,
-                marks.filterKeys { it in present }, notes.filterKeys { it in present }.filterValues { it.isNotBlank() }, teachersPresent,
+                marks.filterKeys { it in present }, notes.filterKeys { it in present }.filterValues { it.isNotBlank() },
+                if (marksTeachers) teachersPresent else existing?.teachersPresent ?: emptySet(),
                 excused - present, away - present - excused, reasons.filterKeys { it in excused && it !in present }.filterValues { it.isNotBlank() }))
         })
         if (onRemove != null) {

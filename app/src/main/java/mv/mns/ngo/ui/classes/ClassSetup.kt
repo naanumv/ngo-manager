@@ -98,8 +98,10 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
     val from = register.mapNotNull { p -> apart[p.id]?.let { ClassPerson.keyFor(p.id, null, p.name) to it } }.toMap() +
         inPeople.values.associate { ClassPerson.keyForPerson(it.id) to it.roles } +
         everyone.filter { it.active && it.email !in emailOf.values }.associate { ClassPerson.keyFor(null, it.email, it.email) to usesApp }
+    // Those who may manage classes, by their access (owner, 2026-12-05: who marks teachers is chosen from them and the students).
+    val managers = everyone.filter { e -> e.active && (e.owner || Permission.ManageClasses.id in (e.permissions + e.fromRoles(positions, groups))) }.map { it.email }
     ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual,
-        from = from, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),
+        from = from, managers = managers, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),
         addsByName = mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, mv.mns.ngo.data.BuiltInGroups.STUDENTS) ||
             membership.can("people.role.${mv.mns.ngo.data.BuiltInGroups.STUDENTS}.edit"))
 }
@@ -120,6 +122,8 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                             usual: AssessmentPlan = AssessmentPlan(),
                             /** For those who are not members: where they are from ("Guests", "Uses the app"). */
                             from: Map<String, String> = emptyMap(),
+                            /** Emails of those who may manage classes. */
+                            managers: List<String> = emptyList(),
                             /** The committee a new class is run by to begin with. */
                             startRunBy: String? = null,
                             /** The organisation has recitation tests: guest examiners can be chosen. */
@@ -182,6 +186,14 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     // People chosen by email (looking after, watching, marking): anyone who uses the app, known or already chosen.
     val emails = (withApp.map { it.email!! to said(it) } + (keepers + monitors + markers + examiners).filter { e -> withApp.none { it.email == e } }.map { it to it })
         .distinctBy { it.first }
+    // Who may mark the teachers' attendance (owner, 2026-12-05: not every member): each person of the committee running
+    // it and those who may manage classes, and the students of every class (a student of another class may mark the
+    // teacher); and whoever is chosen already.
+    val committee = groups.firstOrNull { it.id == runBy }?.people.orEmpty().mapNotNull { gp -> gp.email?.let { it to gp.name } }
+    val studentsAll = (students + others.flatMap { it.students }).mapNotNull { sp -> sp.email?.let { it to sp.name } }
+    val markerChoices = (committee + managers.map { e -> e to (withApp.firstOrNull { it.email == e }?.let(::said) ?: e) } + studentsAll +
+        markers.map { e -> e to (emails.firstOrNull { it.first == e }?.second ?: e) })
+        .distinctBy { it.first }.sortedBy { it.second.lowercase() }
     val nameProblem = if (name.isBlank()) R.string.class_error_name else null
     // A link that cannot be opened is said on its field, and the timetable is opened to it when saving.
     val linkProblem = onlineLink.isNotBlank() && current(withPlan = false).joinLink == null
@@ -306,8 +318,8 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                         if (teacherAttendance) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Column(Modifier.padding(16.dp)) {
-                                MultiDropDownChoice(stringResource(R.string.class_teacher_markers), emails, markers.toSet(), enabled = !busy) { picked ->
-                                    markers = emails.map { it.first }.filter { it in picked }
+                                MultiDropDownChoice(stringResource(R.string.class_teacher_markers), markerChoices, markers.toSet(), enabled = !busy) { picked ->
+                                    markers = markerChoices.map { it.first }.filter { it in picked }
                                 }
                             }
                         }
