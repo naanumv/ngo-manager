@@ -10,6 +10,22 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    Finance contacts line already does), and Back should return to the member's page they came from, with Members
    still the list chosen.
  - People, a person's page: a class line does not open the class yet.
+ - Classes, one connected timetable (owner, 2026-12-05: "every data should be one center"): today "Next classes"
+   is only in "Timetable and calendar", and a line there is said only (Join shows; it does not open the class nor
+   ask to be excused); the class's own page says its next class without asking to be excused (only the student's
+   own record does). Wanted: the next classes at the top of the Classes list; each next class, from the list, the
+   calendar or the class page, opens that class with asking to be excused (students) and Join; the timetable, the
+   calendar's breaks and the class's days changed one picture wherever it is seen.
+ - Classes, planning counts: while setting a class's timetable (and from the calendar), show how many classes and
+   hours it comes to in a week, each month and the whole term or year, counting breaks in the academic calendar and
+   days changed, beside the least classes and hours, so class managers adjust the timetable before it starts.
+ - Notes and notices are confusing (owner added a group note for his committee in "Notes", then the committee's
+   "Notices" button showed nothing: two things, groups/{g}/notes and groups/{g}/board, not a lost note). To decide
+   with the owner: clearer names and where each is reached (a group's page showing both, or the group's notes
+   reached from the group too).
+ - Notes, editing by paragraph: a note is read line by line but changed in one big field. Wanted: tap a paragraph to
+   change just it (and add one between), the Change page split by paragraph too; the same for policies (the owner
+   will share a policy to show).
  - Waiting for the owner's choice: notifications sent by Firebase Cloud Functions instead of the MNS bot on
    Render's free plan (it sleeps; it also depends on the sender's phone telling it).
 
