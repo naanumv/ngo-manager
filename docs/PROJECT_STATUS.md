@@ -13,6 +13,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
    class's managers turn it on in its settings (for days kept before the app); its first and last day are chosen
    from the days recorded, the last only from the first on. Each day's own page already gives everyone present the
    same mark, then the few who differ are changed, before saving. Offered: the same for a test's marks.
+ - Recitation tests reviewed before Hifz uses them (owner, 2026-12-05): questions drawn by the app or from one number
+   now come from each block of parts (were drawn from all parts at once, so ten juz could give questions only from
+   the first five); the time started, the question on now and its start are kept on the sheet (leaving the page
+   restarted it); mistakes saved quietly 3 seconds after each tap (only Save or Finish kept them), never after
+   Finish; an examiner's own question taken back while nothing is marked on it; a range outside the class's parts is
+   said; after Finish, "Next student" opens the next not examined; students who left before the test's day are not
+   listed; those who may not sit it yet are listed apart and not opened unless let sit (as other tests). Test marks
+   are not given all at once (owner: each student's differs).
  - A class on a person's page opens only for those who manage classes (others read the line).
  - A finance contact line opens the contact in Finance for those who record money (it was only said); Back returns
    to the person.
