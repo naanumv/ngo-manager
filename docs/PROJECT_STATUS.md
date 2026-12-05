@@ -21,6 +21,8 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
  - A new term (owner asked how good systems do it: each term has its own students): starting one already asks who
    goes on, and the others get a left day. Check that a student who left before is never offered or listed in the new
    term, and is seen only in the earlier terms' history.
+ - Joining classes: the owner nearly joined Hifz 1 into Hifz 2 (started from the wrong class). The page says plainly
+   which class ends and which goes on, by name, before the button, and the button names both.
  - Home's "asked to be excused": opened from Home, answered, Back went to the class; it returns to Home.
  - Policies, agreed to build: search in a policy and "go to article 12"; a reference in the text ("article 21",
    "21 ވަނަ މާއްދާ") opens that part; each part says when it last changed and its earlier wording; words from the
