@@ -4,6 +4,29 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
 
+## NOTED FOR THE NEXT BUILD (owner testing build 224, 2026-12-05)
+ - Classes: "How it is assessed" (parts, weights, grades, places) moves into the class's settings ("Change the class"),
+   for those who manage it; teachers and viewers keep reading it from the class page (today it is a button on the
+   class page for everyone in it, changed only by managers).
+ - Policies, agreed to build: search in a policy and "go to article 12"; a reference in the text ("article 21",
+   "21 ވަނަ މާއްދާ") opens that part; each part says when it last changed and its earlier wording; words from the
+   definitions article explained where used; lists counted in the document's own words ("12 މާއްދާ").
+ - Home, the tools in a better order by default: Notice board, Notes, Committees and teams, Activities, People,
+   Classes, Finance, Annual report, then the rest. Home made beautiful and clear for everyone: sighted, low vision
+   with very large text, and screen readers.
+ - Scrolling back with TalkBack sometimes lands on or reads a button instead of moving on (Home's tools, and long
+   drop-down lists): find the real cause (list items keyed and focus kept as the list moves; other apps scroll fast
+   without it) and fix it.
+ - Planned direction, agreed: Connections, like Word add-ins and Claude's or ChatGPT's connectors. Those are not code
+   put inside the app: an add-in is a web page shown in a closed frame, a connector a service outside the app it
+   talks to. So, here: an organisation's admins connect their own services with a key allowing only what it needs
+   (read policies, add class questions, write meeting notes by voice or AI...), the app telling them what happens and
+   taking back what they send; later, small tools shown inside the app as web pages in a closed frame (Play allows
+   this). Needs a server part (with notifications' Firebase Cloud Functions). The data stays one store usable from
+   every app to come (iOS, Telegram, Windows): nothing written only for Android.
+ - Notifications by Firebase Cloud Functions: the owner first checks he can pay Firebase from his bank (foreign
+   payment limits); no code before that.
+
 ## PEOPLE'S GROUP PAGES SHOW THEIR DETAILS (build 224, 2026-12-05)
  - Owner's test of 223: a group by answers on a person's page showed only the answers that bring them in. Now it
    shows their details as that group asks them; why they are in it only for those who set up groups or change its
