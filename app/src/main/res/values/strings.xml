@@ -3930,6 +3930,9 @@
     <string name="class_planned_heading">What this timetable comes to</string>
     <string name="class_left_on">Left the class</string>
     <string name="class_left_on_said">Left the class on %1$s.</string>
+    <string name="class_moved_to">Moved to %1$s on %2$s.</string>
+    <string name="class_came_from">Came from %1$s on %2$s.</string>
+    <string name="class_you_left">You left this class on %1$s. Your days and marks here stay.</string>
     <string name="class_still_in">Still in the class</string>
     <string name="class_left_help">Not counted on any day after it. Their days before it stay. Combining this class into another does not bring them over.</string>
     <string name="class_left_save">Save the day they left</string>
@@ -3937,6 +3940,9 @@
     <string name="class_add">Add a class</string>
     <string name="class_add_now">Add the class</string>
     <string name="class_change">Change the class</string>
+    <string name="class_settings_open">Class settings</string>
+    <string name="class_settings_heading">%1$s: settings</string>
+    <string name="class_change_details">Its details, teachers, students and times</string>
     <string name="class_saved">The class is saved.</string>
     <string name="class_name">Name of the class</string>
     <string name="class_name_help">For example: Arabic class 2026, batch 1.</string>
@@ -4073,6 +4079,9 @@
     <string name="class_finished">The class has finished</string>
     <string name="class_finished_help">It is kept with its results; no more sessions or tests are added.</string>
     <string name="class_finished_said">Finished.</string>
+    <string name="class_dates_said">%1$s to %2$s.</string>
+    <string name="class_started_said">Started %1$s.</string>
+    <string name="class_ends_said">Ends %1$s.</string>
     <string name="class_you_teach">You teach.</string>
     <string name="class_you_learn">You are a student.</string>
     <string name="class_no_details">No details yet.</string>
@@ -4163,6 +4172,9 @@
     <string name="class_place_n">Place %1$d</string>
     <string name="class_my_place">Your place: %1$s</string>
     <string name="class_join_into">Join into another class</string>
+    <string name="class_join_heading">Join %1$s into another class</string>
+    <string name="class_join_ends">%1$s ends on %2$s; %3$s goes on.</string>
+    <string name="class_join_button">Join %1$s into %2$s</string>
     <string name="class_join_into_help">For a class divided in two and combined again: from the day chosen, the students of %1$s go on in the other class. Everything before that day stays here, and their days and marks here still count there. This class ends the day before.</string>
     <string name="class_join_into_none">There is no other running class to join into.</string>
     <string name="class_join_into_which">Join into</string>
@@ -4171,8 +4183,8 @@
     <string name="class_join_into_ask">Join %1$s into %2$s?</string>
     <string name="class_join_into_ask_body">From %1$s. Its students then go on there; this class keeps its history.</string>
     <string name="class_join_into_done">Joined into %1$s.</string>
-    <string name="class_joined_into_said">Joined into %1$s from %2$s.</string>
-    <string name="class_joined_from_said">%1$s joined it from %2$s.</string>
+    <string name="class_joined_into_said">Joined into %1$s on %2$s.</string>
+    <string name="class_joined_from_said">%1$s joined it on %2$s.</string>
     <string name="class_day_in">%1$s (in %2$s)</string>
     <string name="class_excuse_heading">Asking to be excused</string>
     <string name="class_excuse_ask">Ask to be excused from a class</string>
@@ -5264,5 +5276,13 @@
     <plurals name="class_give_will">
         <item quantity="one">%1$d mark will be given, on %2$d days.</item>
         <item quantity="other">%1$d marks will be given, on %2$d days.</item>
+    </plurals>
+    <plurals name="class_former_students">
+        <item quantity="one">%1$d former student</item>
+        <item quantity="other">%1$d former students</item>
+    </plurals>
+    <plurals name="class_students_no_app">
+        <item quantity="one">%1$d of them does not use the app yet.</item>
+        <item quantity="other">%1$d of them do not use the app yet.</item>
     </plurals>
 </resources>

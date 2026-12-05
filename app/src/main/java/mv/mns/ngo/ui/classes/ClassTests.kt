@@ -159,7 +159,8 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
                 add(ClassicRow.Item("t-${t.id}", t.name, listOfNotNull(
                     t.date.ifBlank { null }?.let { Dates.shown(it) },
                     t.dueOn.ifBlank { null }?.let { stringResource(R.string.class_work_due, Dates.shown(it)) },
-                    if (t.marked) stringResource(R.string.class_test_marked, t.marks.keys.count { k -> c.students.any { it.key == k } }, c.students.size)
+                    if (t.marked) c.studentsOn(t.date.ifEmpty { Conditions.today() }).let { sat ->
+                        stringResource(R.string.class_test_marked, t.marks.keys.count { k -> sat.any { it.key == k } }, sat.size) }
                     else stringResource(R.string.class_work_noted),
                     when {
                         !t.marked -> null
@@ -397,15 +398,18 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
             stringResource(if (given) R.string.class_work_given else R.string.class_work_not_given)).joinToString(". ")))
         if (keeps) add(ClassicRow.Item("details", stringResource(R.string.class_test_details), null, openWord) { details = true })
         if (inApp) add(ClassicRow.Item("questions", stringResource(R.string.class_work_questions, questions.size, ClassResults.mark(most ?: 0.0)), null, openWord) { showQuestions = true })
+        // Those in the class on its day (owner, 2026-12-05: one who left before it is not marked).
+        val sitting = c.studentsOn(date.ifEmpty { Conditions.today() })
         if (recited) add(ClassicRow.Line("recited", stringResource(R.string.recitation_marks_from_sheets,
-            c.students.count { existing?.sheets?.get(it.key)?.finished == true }, c.students.size)))
+            sitting.count { existing?.sheets?.get(it.key)?.finished == true }, sitting.size)))
         if (marked && !recited) add(ClassicRow.Heading("h-marks", stringResource(R.string.class_test_marks)))
-        if (marked && !recited) add(ClassicRow.Line("count", stringResource(R.string.class_test_marked, marks.count { it.value.isNotBlank() }, c.students.size)))
-        if (marked && !recited && c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
+        if (marked && !recited) add(ClassicRow.Line("count", stringResource(R.string.class_test_marked,
+            marks.count { (k, v) -> v.isNotBlank() && sitting.any { it.key == k } }, sitting.size)))
+        if (marked && !recited && sitting.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
         // Where the part has conditions, those who may sit it and those who may not yet, apart (owner, 2026-12-03).
         val ruled = marked && !recited && c.plan.sitRules.any { it.part == part && it.conditions.isNotEmpty() }
-        val (maySit, mayNot) = c.students.partition { s -> standingOf(s.key)?.let { it.meetsAll || it.allowedBecause != null } ?: true }
-        if (marked && !recited) (if (ruled) maySit + mayNot else c.students).forEach { s ->
+        val (maySit, mayNot) = sitting.partition { s -> standingOf(s.key)?.let { it.meetsAll || it.allowedBecause != null } ?: true }
+        if (marked && !recited) (if (ruled) maySit + mayNot else sitting).forEach { s ->
             if (ruled && s.key == maySit.firstOrNull()?.key) add(ClassicRow.Heading("h-may", pluralStringResource(R.plurals.class_test_may_sit_count, maySit.size, maySit.size)))
             if (ruled && s.key == mayNot.firstOrNull()?.key) add(ClassicRow.Heading("h-may-not", pluralStringResource(R.plurals.class_test_may_not_sit_count, mayNot.size, mayNot.size)))
             val st = standingOf(s.key)

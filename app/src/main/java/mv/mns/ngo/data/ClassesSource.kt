@@ -20,7 +20,9 @@ data class MyClassRecord(val sessions: List<ClassSession>, val tests: List<Class
                          /** Their lessons as the teachers noted them, newest first: (day, note). */
                          val lessons: List<Pair<String, String>> = emptyList(),
                          /** Work given to them (see [MyWork]). */
-                         val work: List<MyWork> = emptyList())
+                         val work: List<MyWork> = emptyList(),
+                         /** The day they left the class ("" still in it): after it, their history only. */
+                         val leftOn: String = "")
 
 /** Work as a student sees it: what it is, under which part ("" not counted), given and due when, and what to do. */
 data class MyWork(val id: String, val name: String, val part: String, val date: String, val dueOn: String,
@@ -177,7 +179,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 newStudent(p.name, actor)) }
             c.students.forEach { p ->
                 val email = p.email ?: return@forEach
-                set(mine(orgId, c.id, email), mapOf("email" to email, "org" to orgId, "key" to p.key, "name" to p.name) + stamp(actor), SetOptions.merge())
+                set(mine(orgId, c.id, email), mapOf("email" to email, "org" to orgId, "key" to p.key, "name" to p.name, "leftOn" to p.leftOn) + stamp(actor),
+                    SetOptions.merge())
             }
             before.orEmpty().mapNotNull { it.email }.filter { e -> c.students.none { it.email == e } }.forEach { delete(mine(orgId, c.id, it)) }
             set(history(orgId), historyEntry(actor, "member", if (isNew) "class.added" else "class.changed", c.name.trim()))
@@ -285,9 +288,15 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         db.batch().apply {
             set(roster(orgId, c.id), mapOf("students" to students.map { p -> person(if (p.key == key) p.copy(leftOn = leftOn) else p) }) + stamp(actor),
                 SetOptions.merge())
+            // Their own view knows it too: after it, they keep their history only.
+            students.firstOrNull { it.key == key }?.email?.let { e -> set(mine(orgId, c.id, e), mapOf("email" to e, "org" to orgId, "leftOn" to leftOn) + stamp(actor), SetOptions.merge()) }
             set(history(orgId), historyEntry(actor, "member", "class.left", c.name,
                 listOf(students.firstOrNull { it.key == key }?.name.orEmpty(), leftOn)))
         }.commit().await()
+        // The count the class's list shows: those still in it. Changed by those who may change the class (a teacher
+        // marking someone left may not; it is then counted again when the class is next saved).
+        val still = students.map { p -> if (p.key == key) p.copy(leftOn = leftOn) else p }.count { it.leftOn.isEmpty() || it.leftOn >= Conditions.today() }
+        runCatching { classes(orgId).document(c.id).update(mapOf("studentCount" to still) + stamp(actor)).await() }
         ActionResult.Done
     }
 
@@ -524,7 +533,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 "subject" to it.subject.trim(), "online" to it.online) },
             "onlineLink" to c.onlineLink.trim(), "leastClasses" to c.leastClasses, "leastHours" to c.leastHours,
             "joinedFrom" to c.joinedFrom.map(::writeJoin), "joinedInto" to c.joinedInto?.let(::writeJoin),
-            "teachers" to c.teachers.map(::person), "studentCount" to c.students.size,
+            "teachers" to c.teachers.map(::person), "studentCount" to c.currentStudents(Conditions.today()).size,
             // Kept flat for the database rules and for finding one's own classes.
             "teacherEmails" to c.teacherEmails,
             "plan" to planField(c),
@@ -762,7 +771,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     (m["how"] as? String) == ClassTest.HOW_NOTED, WorkQuestion.readAll(m["questions"]),
                     m["partId"] as? String ?: "", m["allowed"] == true)
             }.sortedWith(compareBy<MyWork> { it.dueOn.isEmpty() }.thenBy { it.dueOn }.thenByDescending { it.date })
-            return MyClassRecord(sessions, tests, report, lessons, work)
+            return MyClassRecord(sessions, tests, report, lessons, work, d["leftOn"] as? String ?: "")
         }
     }
 }

@@ -133,7 +133,8 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
     val shown = classes?.firstOrNull { it.id == open }
     if (open != null && shown != null) {
         val role = roleIn(shown, membership, me, groups.orEmpty())
-        val back: () -> Unit = if (shown.id == startClass) onBack else ({ returnTo = "c-${shown.id}"; open = null; notice = null })
+        // Opened at it from elsewhere (People, or Home's requests to be excused): Back goes straight back there.
+        val back: () -> Unit = if (shown.id == startClass || shown.id == startExcusesOf) onBack else ({ returnTo = "c-${shown.id}"; open = null; notice = null })
         androidx.compose.runtime.key(shown.id) {
             ClassArea(membership, shown, role, actor, source, notice, groups.orEmpty(), classes.orEmpty(), onNotice = { notice = it }, onBack = back,
                 startPage = if (shown.id == startExcusesOf) PAGE_EXCUSES else null)
@@ -262,7 +263,12 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val testsWithJoined = termTests?.let { it + mv.mns.ngo.data.ClassTerms.tests(c, term, joinedTests) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val leave: () -> Unit = { backFrom = page; page = null; onNotice(null) }
+    // Pages opened from the class's settings (owner, 2026-12-05: managing the class kept in one place) go back there.
+    fun close(done: String?) { backFrom = done; page = if (done in SETTINGS_PAGES && role == ClassRole.MANAGER) PAGE_MANAGE else null }
+    val leave: () -> Unit = { close(page); onNotice(null) }
+    // A class joined into another is history (owner, 2026-12-05): read, never marked, asked or changed again.
+    val ended = c.joinedInto != null
+    val keepsNow = keeps && !ended
     // Requests to be excused (owner, 2026-12-03), for its teachers and those who look after it.
     var excuses by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.ExcuseRequest>?>(null) }
     LaunchedEffect(c.id, keeps) { if (keeps) source.watchExcuses(orgId, c.id).collect { a -> a.getOrNull()?.let { excuses = it } } }
@@ -271,12 +277,27 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val entries = rememberEntries(orgId)
     val (clockDay, clockNow) = rememberClock()
     when (page) {
+        PAGE_MANAGE -> {
+            BackHandler { backFrom = PAGE_MANAGE; page = null }
+            val rows = buildList {
+                notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+                add(ClassicRow.Action(PAGE_SETUP, stringResource(R.string.class_change_details)) { page = PAGE_SETUP; onNotice(null) })
+                add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
+                add(ClassicRow.Action(PAGE_TERMS, if (c.terms.isEmpty()) stringResource(R.string.class_terms_set_up)
+                    else pluralStringResource(R.plurals.class_terms_open, c.terms.size, c.terms.size)) { page = PAGE_TERMS; onNotice(null) })
+                if (membership.can(Permission.ManageClasses.id) && c.joinedInto == null && !c.finished)
+                    add(ClassicRow.Action(PAGE_JOIN, stringResource(R.string.class_join_into)) { page = PAGE_JOIN; onNotice(null) })
+                add(ClassicRow.Action("back", stringResource(R.string.class_back)) { backFrom = PAGE_MANAGE; page = null })
+            }
+            ClassicPage(top = { ClassHeading(stringResource(R.string.class_settings_heading, c.name)) }, rows = rows, focusId = backFrom)
+            return
+        }
         PAGE_JOIN -> {
             JoinPage(orgId, c, others, busy, notice, source, onJoin = { into, on ->
                 busy = true; onNotice(null)
                 scope.launch {
                     when (val r = source.join(orgId, into, c, on, actor)) {
-                        ActionResult.Done -> { backFrom = PAGE_JOIN; page = null; onNotice(Notice(R.string.class_join_into_done, args = listOf(into.name), isError = false)) }
+                        ActionResult.Done -> { close(PAGE_JOIN); onNotice(Notice(R.string.class_join_into_done, args = listOf(into.name), isError = false)) }
                         is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
                     }
                     busy = false
@@ -285,7 +306,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_CHANGES -> {
-            ChangesArea(orgId, c, changes, term, termSessions, canChange = keeps, actor = actor, source = source, onBack = leave)
+            ChangesArea(orgId, c, changes, term, termSessions, canChange = keepsNow, actor = actor, source = source, onBack = leave)
             return
         }
         PAGE_SETUP -> {
@@ -293,7 +314,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                 busy = true; onNotice(null)
                 scope.launch {
                     when (val r = source.save(orgId, changed, c.students, actor)) {
-                        ActionResult.Done -> { backFrom = PAGE_SETUP; page = null; onNotice(Notice(R.string.class_saved, isError = false)) }
+                        ActionResult.Done -> { close(PAGE_SETUP); onNotice(Notice(R.string.class_saved, isError = false)) }
                         is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
                     }
                     busy = false
@@ -322,7 +343,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                 busy = true; onNotice(null)
                 scope.launch {
                     when (val r = source.savePlan(orgId, c, plan, actor, term)) {
-                        ActionResult.Done -> { backFrom = PAGE_PLAN; page = null; onNotice(Notice(R.string.class_plan_saved, isError = false)) }
+                        ActionResult.Done -> { close(PAGE_PLAN); onNotice(Notice(R.string.class_plan_saved, isError = false)) }
                         is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
                     }
                     busy = false
@@ -344,11 +365,12 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_SESSIONS -> {
-            SessionsArea(orgId, ct, termSessions, keeps, actor, source, onBack = leave, allSessions = sessions,
+            SessionsArea(orgId, ct, termSessions, keepsNow, actor, source, onBack = leave, allSessions = sessions,
                 accepted = excuses.orEmpty().filter { it.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED })
             return
         }
-        PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = leave); return }
+        // From Home's "asked to be excused", Back returns to Home (owner, 2026-12-05), not to the class.
+        PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = if (startPage == PAGE_EXCUSES) onBack else leave); return }
         // Their own record as a student, for one who also looks after or teaches the class (owner, 2026-12-05).
         PAGE_MINE -> { MyClassPage(orgId, c, actor, source, leave); return }
         PAGE_TESTS -> { TestsArea(orgId, ct, termSessions.orEmpty(), termTests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER,
@@ -403,20 +425,25 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             c.about.ifBlank { null },
             c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
             timetableWords(c)?.let { "$it." },
-            listOfNotNull(c.startsOn.ifBlank { null }?.let { Dates.shown(it) }, c.endsOn.ifBlank { null }?.let { Dates.shown(it) })
-                .joinToString(" – ").ifBlank { null },
+            // As sentences (owner, 2026-12-05): "Started 9 Jan 2026." or "2 Jan 2026 to 8 Sept 2026."
+            when {
+                c.startsOn.isNotBlank() && c.endsOn.isNotBlank() -> stringResource(R.string.class_dates_said, Dates.shown(c.startsOn), Dates.shown(c.endsOn))
+                c.startsOn.isNotBlank() -> stringResource(R.string.class_started_said, Dates.shown(c.startsOn))
+                c.endsOn.isNotBlank() -> stringResource(R.string.class_ends_said, Dates.shown(c.endsOn))
+                else -> null
+            },
             if (c.finished) stringResource(R.string.class_finished_said) else null,
             // Classes combined (owner, 2026-12-03), said on both.
             c.joinedInto?.let { stringResource(R.string.class_joined_into_said, it.name, Dates.shown(it.on)) },
             c.joinedFrom.map { stringResource(R.string.class_joined_from_said, it.name, Dates.shown(it.on)) }.joinToString(" ").ifBlank { null }
         ).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
         // Its next class, with Join when it is online (owner, 2026-12-03).
-        ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes.orEmpty()))[c.id]?.let { n ->
+        if (!ended) ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes.orEmpty()))[c.id]?.let { n ->
             addAll(nextRows(listOf(n), clockDay, clockNow, showClass = false))
         }
         // Held, still to come on the timetable, and days it met that nobody marked (owner, 2026-12-05).
         val kept = sessions
-        if (keeps && c.slots.isNotEmpty() && kept != null) {
+        if (keepsNow && c.slots.isNotEmpty() && kept != null) {
             val toCome = if (c.endsOn.isEmpty() || c.finished) null
                 else ClassCalendar.planned(c, ClassCalendar.plusDays(clockDay, 1), c.endsOn, entries, changes.orEmpty()).count
             add(ClassicRow.Line("held", listOfNotNull(pluralStringResource(R.plurals.class_held_so_far, kept.size, kept.size),
@@ -442,36 +469,36 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             page = PAGE_MEMORISED; onNotice(null)
         })
         // Participation for many days at once (owner, 2026-12-05: teachers did not mark it every day).
-        if (keeps && !c.finished && c.manyDaysParticipation && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
+        if (keepsNow && !c.finished && c.manyDaysParticipation && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
             add(ClassicRow.Action(PAGE_GIVE, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
         add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
-        add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, ct.students.size, ct.students.size)) {
+        val stillIn = ct.currentStudents(clockDay).size
+        add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, stillIn, stillIn)) {
             page = PAGE_STUDENTS; onNotice(null)
         })
-        add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
+        // Read by everyone in the class; changed in the class's settings by those who manage it.
+        if (role != ClassRole.MANAGER) add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
         // One who looks after the class and learns in it too sees what a student sees, as a student (owner, 2026-12-05).
         if (c.students.any { it.email == actor.email && it.leftOn.isEmpty() })
             add(ClassicRow.Action(PAGE_MINE, stringResource(R.string.class_my_record_open)) { page = PAGE_MINE; onNotice(null) })
         // Students asking to be excused, those waiting said (owner, 2026-12-03).
-        if (keeps) {
+        if (keepsNow) {
             val waiting = excuses.orEmpty().count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }
             add(ClassicRow.Action(PAGE_EXCUSES, pluralStringResource(R.plurals.class_excuses_open, waiting, waiting),
                 if (waiting > 0) ClassicRow.FILLED else ClassicRow.OUTLINED) { page = PAGE_EXCUSES; onNotice(null) })
         }
         // Days cancelled, moved or added, counted (owner, 2026-12-03).
-        add(ClassicRow.Action(PAGE_CHANGES, pluralStringResource(R.plurals.class_changes_open, changes.orEmpty().size, changes.orEmpty().size)) {
+        if (!ended) add(ClassicRow.Action(PAGE_CHANGES, pluralStringResource(R.plurals.class_changes_open, changes.orEmpty().size, changes.orEmpty().size)) {
             page = PAGE_CHANGES; onNotice(null)
         })
-        if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_TERMS, if (c.terms.isEmpty()) stringResource(R.string.class_terms_set_up)
-            else pluralStringResource(R.plurals.class_terms_open, c.terms.size, c.terms.size)) { page = PAGE_TERMS; onNotice(null) })
-        if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_SETUP, stringResource(R.string.class_change)) { page = PAGE_SETUP; onNotice(null) })
-        if (membership.can(Permission.ManageClasses.id) && c.joinedInto == null && !c.finished)
-            add(ClassicRow.Action(PAGE_JOIN, stringResource(R.string.class_join_into)) { page = PAGE_JOIN; onNotice(null) })
+        // Managing the class in one place: its details, how it is assessed, its terms, joining it into another.
+        if (role == ClassRole.MANAGER) add(ClassicRow.Action(PAGE_MANAGE, stringResource(R.string.class_settings_open)) { page = PAGE_MANAGE; onNotice(null) })
         add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(c.name) }, rows = rows, focusId = backFrom)
 }
 
+private const val PAGE_MANAGE = "manage"
 private const val PAGE_SETUP = "setup"
 private const val PAGE_TERMS = "terms"
 /** The choice of all terms together. */
@@ -487,6 +514,8 @@ private const val PAGE_JOIN = "join"
 private const val PAGE_EXCUSES = "excuses"
 private const val PAGE_MINE = "mine"
 private const val PAGE_GIVE = "give"
+/** The pages opened from the class's settings, which go back there. */
+private val SETTINGS_PAGES = setOf(PAGE_SETUP, PAGE_PLAN, PAGE_TERMS, PAGE_JOIN)
 
 /**
  * The history of the classes joined into [c] (its students' days and marks there before each join), worked out live;

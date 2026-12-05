@@ -266,11 +266,14 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     val changes = rememberChanges(orgId, listOf(c), source)[c.id].orEmpty()
     val entries = rememberEntries(orgId)
     val (clockDay, clockNow) = rememberClock()
+    // Left the class (owner, 2026-12-05): their history only, no next class nor asking to be excused.
+    val gone = record?.leftOn?.let { it.isNotEmpty() && it < clockDay } == true
     val rows = buildList {
+        if (gone) add(ClassicRow.Line("left", stringResource(R.string.class_you_left, Dates.shown(record!!.leftOn))))
         add(ClassicRow.Line("about", listOfNotNull(c.about.ifBlank { null },
             c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
             timetableWords(c)?.let { "$it." }).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
-        mv.mns.ngo.data.ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes))[c.id]?.let { n ->
+        if (!gone) mv.mns.ngo.data.ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes))[c.id]?.let { n ->
             addAll(nextRows(listOf(n), clockDay, clockNow, showClass = false,
                 onAskExcuse = if (c.finished || myKey == null) null else ({ nx -> askDate = nx.date; asking = NEW_EXCUSE; askNotice = null })))
         }
@@ -306,7 +309,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
             // Asking to be excused from a coming class, and the answers (owner, 2026-12-03).
             add(ClassicRow.Heading("h-excuse", stringResource(R.string.class_excuse_heading)))
             askNotice?.let { add(ClassicRow.Line("excuse-notice", it.spoken(), it.isError, live = true)) }
-            if (!c.finished) add(ClassicRow.Action("excuse", stringResource(R.string.class_excuse_ask)) { askDate = null; asking = NEW_EXCUSE; askNotice = null })
+            if (!c.finished && !gone) add(ClassicRow.Action("excuse", stringResource(R.string.class_excuse_ask)) { askDate = null; asking = NEW_EXCUSE; askNotice = null })
             excuses.sortedByDescending { it.date }.forEach { e ->
                 if (e.status == mv.mns.ngo.data.ExcuseRequest.ASKED) add(ClassicRow.Item("ex-${e.id}", excuseWords(e, withName = false), null,
                     stringResource(R.string.org_open)) { asking = e.id; askNotice = null })

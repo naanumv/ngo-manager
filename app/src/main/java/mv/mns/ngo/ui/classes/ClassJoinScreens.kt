@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.data.ClassCalendar
 import mv.mns.ngo.data.ClassJoins
 import mv.mns.ngo.data.ClassPerson
 import mv.mns.ngo.data.ClassesSource
@@ -55,7 +56,9 @@ internal fun JoinPage(orgId: String, c: SchoolClass, others: List<SchoolClass>, 
     val preview = into?.let { ClassJoins.combine(it, c, on).first }
     BackHandler(enabled = !busy, onBack = onBack)
     val paragraph = Modifier.padding(horizontal = 4.dp)
-    Page(top = { ClassHeading(stringResource(R.string.class_join_into)) }) {
+    // The class this is opened from is the one that ends (owner, 2026-12-05: nearly joined the wrong way round): said
+    // in the heading, and both named on the button.
+    Page(top = { ClassHeading(stringResource(R.string.class_join_heading, c.name)) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
             notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
@@ -74,9 +77,11 @@ internal fun JoinPage(orgId: String, c: SchoolClass, others: List<SchoolClass>, 
             val there = c.students.count { it.leftOn.isEmpty() || it.leftOn >= on } - coming
             Text(stringResource(R.string.class_join_into_said, c.name, into.name, Dates.shown(on), coming, there),
                 style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+            Text(stringResource(R.string.class_join_ends, c.name, Dates.shown(ClassCalendar.plusDays(on, -1)), into.name),
+                style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         } else if (target != null) StatusText(stringResource(R.string.working), isError = false, paragraph)
         Button(onClick = { asking = true }, enabled = !busy && into != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.class_join_into))
+            Text(into?.let { stringResource(R.string.class_join_button, c.name, it.name) } ?: stringResource(R.string.class_join_into))
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }

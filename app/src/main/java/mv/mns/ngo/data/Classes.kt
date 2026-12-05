@@ -287,6 +287,18 @@ data class SchoolClass(
     val joinLink: String? get() = onlineLink.trim().takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
     val studentEmails: List<String> get() = students.mapNotNull { it.email }.distinct()
 
+    /** Those in the class on [day] ("2026-11-05"): joined by then and not left yet (owner, 2026-12-05). */
+    fun studentsOn(day: String): List<ClassPerson> = students.filter { it.inClassOn(day) }
+
+    /** Those still in the class: not left, or leaving later than [today]. */
+    fun currentStudents(today: String): List<ClassPerson> = students.filter { it.leftOn.isEmpty() || it.leftOn >= today }
+
+    /** The class [p] moved to, when they left it by this class being joined into another (not a leaving of their own). */
+    fun movedTo(p: ClassPerson): ClassJoin? = joinedInto?.takeIf { p.leftOn.isNotEmpty() && p.leftOn == ClassCalendar.plusDays(it.on, -1) }
+
+    /** The class [p] came from, when they joined this class by another being joined into it. */
+    fun cameFrom(p: ClassPerson): ClassJoin? = joinedFrom.firstOrNull { p.joinedOn.isNotEmpty() && p.joinedOn == it.on }
+
     companion object {
         fun newId(): String = "cls" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
