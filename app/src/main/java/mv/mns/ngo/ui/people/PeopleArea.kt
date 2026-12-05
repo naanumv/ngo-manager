@@ -1228,7 +1228,7 @@ internal fun EveryoneScreen(
                     add(ClassicRow.Action("tools-filter", stringResource(R.string.group_tools_filter, filterLine), dropDown = true, onClick = onFilter))
                     // Those shown include those no longer in it (owner, 2026-12-05: "103" beside "Now, 99" looked wrong): said.
                     val formerShown = inGroup.count { !currentIn(it) }
-                    val both = if (formerShown > 0) " " + stringResource(R.string.group_tools_now_before, inGroup.size - formerShown, formerShown) else ""
+                    val both = if (formerShown > 0 && formerShown < inGroup.size) " " + stringResource(R.string.group_tools_now_before, inGroup.size - formerShown, formerShown) else ""
                     if (onSetAnswer != null && inGroup.isNotEmpty()) add(ClassicRow.Action("tools-set",
                         pluralStringResource(R.plurals.group_tools_set_open, inGroup.size, inGroup.size) + both, onClick = onSetAnswer))
                     if (onExport != null && inGroup.isNotEmpty()) add(ClassicRow.Action("tools-export",
