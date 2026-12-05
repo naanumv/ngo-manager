@@ -330,6 +330,7 @@ fun DropDownChoice(
             }
             .setNegativeButton(cancel, null)
             .show()
+            .listView?.accessibilityDelegate = KeepFocusedRow()
     }
 }
 
@@ -376,6 +377,7 @@ fun MultiDropDownChoice(
             }
             .setNegativeButton(cancel, null)
             .show()
+            .listView?.accessibilityDelegate = KeepFocusedRow()
     }
 }
 

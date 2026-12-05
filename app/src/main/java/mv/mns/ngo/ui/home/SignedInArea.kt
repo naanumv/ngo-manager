@@ -405,11 +405,11 @@ fun SignedInArea(
             focusMenu = backFromMenu,
             classesNow = {
                 if (current.has(mv.mns.ngo.data.Feature.Classes)) {
-                    mv.mns.ngo.ui.classes.ClassesOnNow(current.orgId, current.name.orEmpty(), actor)
-                    // Students waiting to hear whether they are excused, for those who answer (owner, 2026-12-05).
-                    mv.mns.ngo.ui.classes.ExcusesWaiting(current.orgId, actor, current.can(Permission.ManageClasses.id),
-                        onOpen = { id -> excusesOf = id; tool = TOOL_CLASSES })
-                }
+                    mv.mns.ngo.ui.classes.classesOnNowRows(current.orgId, current.name.orEmpty(), actor) +
+                        // Students waiting to hear whether they are excused, for those who answer (owner, 2026-12-05).
+                        mv.mns.ngo.ui.classes.excusesWaitingRows(current.orgId, actor, current.can(Permission.ManageClasses.id),
+                            onOpen = { id -> excusesOf = id; tool = TOOL_CLASSES })
+                } else emptyList()
             },
             // In this person's order, without the ones they hid (Settings, Arrange Home).
             tools = HomeLayout.apply(toolsFor(current, peopleRoles) { backFromTool = null; groupsStart = null; tool = it }),
@@ -552,22 +552,22 @@ private fun canSeePeople(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>)
     canSeeMembers(m) || m.can(Permission.SetUpMembers.id) || roles.any { it.on && m.seesRole(it) }
 
 /**
- * The tools this person may use, in the order they appear on Home (owner, 2026-11-17): what members open most first
- * (the notice board), then the daily work, then the organisation's papers, and the administration last. Someone who
- * arranged Home keeps their own order (Settings, Arrange Home).
+ * The tools this person may use, in the order they appear on Home (owner, 2026-12-05): the notice board and notes,
+ * then the committees and teams people go to most, activities, People, classes, finance, the annual report, policies,
+ * and the administration last. Someone who arranged Home keeps their own order (Settings, Arrange Home).
  */
 private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, open: (String) -> Unit): List<HomeTool> = buildList {
     if (m.has(mv.mns.ngo.data.Feature.Notices)) add(HomeTool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail) { open(TOOL_NOTICES) })
-    if (canSeePeople(m, roles)) add(HomeTool(TOOL_PEOPLE, R.string.people_heading, R.string.people_entry_detail) { open(TOOL_PEOPLE) })
-    if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
-    if (canSeeFinance(m)) add(HomeTool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail) { open(TOOL_FINANCE) })
-    if (m.can(Permission.ViewReports.id)) add(HomeTool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail) { open(TOOL_REPORTS) })
-    // Classes: everyone, since anyone may teach or learn in one (owner, 2026-11-17).
-    if (m.has(mv.mns.ngo.data.Feature.Classes)) add(HomeTool(TOOL_CLASSES, R.string.classes_heading, R.string.classes_entry_detail) { open(TOOL_CLASSES) })
-    if (m.has(mv.mns.ngo.data.Feature.Policies)) add(HomeTool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail) { open(TOOL_POLICIES) })
+    if (m.has(mv.mns.ngo.data.Feature.Notes)) add(HomeTool(TOOL_NOTES, R.string.notes_heading, R.string.notes_entry_detail) { open(TOOL_NOTES) })
     // Everyone sees the organisation's committees and teams, who is in them, and what they share.
     add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
-    if (m.has(mv.mns.ngo.data.Feature.Notes)) add(HomeTool(TOOL_NOTES, R.string.notes_heading, R.string.notes_entry_detail) { open(TOOL_NOTES) })
+    if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
+    if (canSeePeople(m, roles)) add(HomeTool(TOOL_PEOPLE, R.string.people_heading, R.string.people_entry_detail) { open(TOOL_PEOPLE) })
+    // Classes: everyone, since anyone may teach or learn in one (owner, 2026-11-17).
+    if (m.has(mv.mns.ngo.data.Feature.Classes)) add(HomeTool(TOOL_CLASSES, R.string.classes_heading, R.string.classes_entry_detail) { open(TOOL_CLASSES) })
+    if (canSeeFinance(m)) add(HomeTool(TOOL_FINANCE, R.string.finance_heading, R.string.finance_entry_detail) { open(TOOL_FINANCE) })
+    if (m.can(Permission.ViewReports.id)) add(HomeTool(TOOL_REPORTS, R.string.reports_heading, R.string.reports_entry_detail) { open(TOOL_REPORTS) })
+    if (m.has(mv.mns.ngo.data.Feature.Policies)) add(HomeTool(TOOL_POLICIES, R.string.policies_heading, R.string.policies_entry_detail) { open(TOOL_POLICIES) })
     if (canSeeAccess(m)) add(HomeTool(TOOL_ACCESS, R.string.access_heading, R.string.access_entry_detail) { open(TOOL_ACCESS) })
     if (m.can(Permission.ViewHistory.id)) add(HomeTool(TOOL_HISTORY, R.string.history_heading, R.string.history_entry_detail) { open(TOOL_HISTORY) })
 }

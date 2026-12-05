@@ -1,26 +1,6 @@
 package mv.mns.ngo.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.AccountBox
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material3.Icon
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +44,8 @@ import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.Permission
 import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.ClassicPage
+import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
@@ -206,71 +188,45 @@ fun OrganisationHomeScreen(
     latest: List<HomeLink> = emptyList(),
     /** New notices on the notice board, not read yet. */
     notices: List<HomeLink> = emptyList(),
-    /** One's classes on now, at the top (Classes draws it; nothing when none is on). */
-    classesNow: @Composable () -> Unit = {}
+    /** One's classes on now and excuses waiting, at the top (Classes works them out; none when nothing is on). */
+    classesNow: @Composable () -> List<ClassicRow> = { emptyList() }
 ) {
     // Back from something opened here that is now done (the item has gone): focus goes to the
     // Menu just above, instead of being lost.
     val itemGone = HomeWaiting.wasDone(focusTool, waiting) ||
         // A new notice read is no longer new, so it has left Home too.
         (focusTool?.startsWith("notice_") == true && notices.none { it.id == focusTool })
+    val open = stringResource(R.string.org_open)
+    fun links(list: List<HomeLink>) = list.map { ClassicRow.Item(it.id, it.title, it.detail, open, onClick = it.onOpen) }
+    // Android's own list, as every long screen (owner, 2026-12-05: scrolling back with TalkBack landed on a button):
+    // Home has grown long (classes on now, waiting, notices, meetings, a dozen tools).
+    val rows = buildList {
+        addAll(classesNow())
+        add(ClassicRow.Line("signed-in", stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email)))
+        addAll(notificationsOfferRows())
+        if (!waiting.isNullOrEmpty()) {
+            add(ClassicRow.Heading("h-waiting", stringResource(R.string.inbox_heading)))
+            waiting.forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, onClick = it.onOpen)) }
+        }
+        if (notices.isNotEmpty()) { add(ClassicRow.Heading("h-notices", stringResource(R.string.home_notices))); addAll(links(notices)) }
+        if (liveNow.isNotEmpty()) { add(ClassicRow.Heading("h-live", stringResource(R.string.live_now))); addAll(links(liveNow)) }
+        if (comingUp.isNotEmpty()) { add(ClassicRow.Heading("h-coming", stringResource(R.string.home_coming_up))); addAll(links(comingUp)) }
+        if (latest.isNotEmpty()) { add(ClassicRow.Heading("h-latest", stringResource(R.string.home_latest))); addAll(links(latest)) }
+        add(ClassicRow.Line("role", stringResource(R.string.org_role, roleText(membership.owner))))
+        if (myPosition != null) add(ClassicRow.Line("position", stringResource(R.string.org_my_position, myPosition)))
+        if (myGroups.isNotEmpty()) add(ClassicRow.Line("my-groups", stringResource(R.string.org_my_groups, myGroups.joinToString(", "))))
+        if (tools.isNotEmpty()) {
+            add(ClassicRow.Heading("h-tools", stringResource(R.string.admin_heading)))
+            tools.forEach { t -> add(ClassicRow.Item(t.id, stringResource(t.title), stringResource(t.detail), open, toolIcon(t.id), t.onOpen)) }
+        }
+        if (onSwitch != null) add(ClassicRow.Action("switch", stringResource(R.string.org_switch), onClick = onSwitch))
+    }
     // The heading and the menu stay at the top while the page scrolls (owner, 2026-11-12), reachable at once from
     // anywhere on Home; the rest scrolls under them.
-    Page(top = {
+    ClassicPage(top = {
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
         MenuButton(onMenu, focusMenu || itemGone)
-    }) {
-        classesNow()
-        SignedInAs(person)
-        NotificationsOffer()
-        if (!waiting.isNullOrEmpty()) {
-            SectionTitle(stringResource(R.string.inbox_heading))
-            waiting.forEach { item -> key(item.id) {
-                AdminEntry(title = item.title, detail = item.detail, focusHere = focusTool == item.id, onClick = item.onOpen)
-                }
-            }
-        }
-        if (notices.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.home_notices))
-            notices.forEach { item -> key(item.id) { AdminEntry(title = item.title, detail = item.detail, focusHere = focusTool == item.id, onClick = item.onOpen) } }
-        }
-        if (liveNow.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.live_now))
-            liveNow.forEach { item -> key(item.id) { AdminEntry(title = item.title, detail = item.detail, focusHere = false, onClick = item.onOpen) } }
-        }
-        if (comingUp.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.home_coming_up))
-            comingUp.forEach { item -> key(item.id) { AdminEntry(title = item.title, detail = item.detail, focusHere = false, onClick = item.onOpen) } }
-        }
-        if (latest.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.home_latest))
-            latest.forEach { item -> key(item.id) { AdminEntry(title = item.title, detail = item.detail, focusHere = false, onClick = item.onOpen) } }
-        }
-        Section {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.org_role, roleText(membership.owner)), style = MaterialTheme.typography.bodyLarge)
-                if (myPosition != null) Text(stringResource(R.string.org_my_position, myPosition), style = MaterialTheme.typography.bodyLarge)
-                if (myGroups.isNotEmpty()) Text(stringResource(R.string.org_my_groups, myGroups.joinToString(", ")), style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-        if (tools.isNotEmpty()) {
-            SectionTitle(stringResource(R.string.admin_heading))
-            tools.forEach { tool ->
-                AdminEntry(
-                    title = stringResource(tool.title),
-                    detail = stringResource(tool.detail),
-                    focusHere = focusTool == tool.id,
-                    onClick = tool.onOpen,
-                    icon = toolIcon(tool.id)
-                )
-            }
-        }
-        if (onSwitch != null) {
-            OutlinedButton(onClick = onSwitch, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.org_switch))
-            }
-        }
-    }
+    }, rows = rows, focusId = focusTool?.takeIf { !itemGone && !focusMenu })
 }
 
 /**
@@ -279,7 +235,7 @@ fun OrganisationHomeScreen(
  * remembered on the phone; Settings -> Notifications opens the phone's settings later.
  */
 @Composable
-private fun NotificationsOffer() {
+private fun notificationsOfferRows(): List<ClassicRow> {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("notifications", android.content.Context.MODE_PRIVATE) }
     var hidden by remember { mutableStateOf(mv.mns.ngo.Notifications.allowed(context) || prefs.getBoolean("offer_done", false)) }
@@ -291,19 +247,17 @@ private fun NotificationsOffer() {
         hidden = true
         denied = !granted
     }
-    if (denied) StatusText(stringResource(R.string.notify_offer_denied), isError = false)
-    if (hidden || android.os.Build.VERSION.SDK_INT < 33) return
-    SectionTitle(stringResource(R.string.notify_offer_heading))
-    Section {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.notify_offer_text), style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = { ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.notify_offer_turn_on))
-            }
-            OutlinedButton(onClick = { prefs.edit().putBoolean("offer_done", true).apply(); hidden = true },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.notify_offer_not_now))
-            }
+    return buildList {
+        if (denied) add(ClassicRow.Line("notify-denied", stringResource(R.string.notify_offer_denied), live = true))
+        if (!hidden && android.os.Build.VERSION.SDK_INT >= 33) {
+            add(ClassicRow.Heading("h-notify", stringResource(R.string.notify_offer_heading)))
+            add(ClassicRow.Line("notify-text", stringResource(R.string.notify_offer_text)))
+            add(ClassicRow.Action("notify-on", stringResource(R.string.notify_offer_turn_on), ClassicRow.FILLED) {
+                ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            })
+            add(ClassicRow.Action("notify-later", stringResource(R.string.notify_offer_not_now)) {
+                prefs.edit().putBoolean("offer_done", true).apply(); hidden = true
+            })
         }
     }
 }
@@ -330,53 +284,23 @@ class HomeWaiting(val id: String, val title: String, val detail: String, val onO
 class HomeLink(val id: String, val title: String, val detail: String, val onOpen: () -> Unit)
 
 /**
- * A tool's picture on Home (2026-11-17 review: text-only cards looked plain). Decoration only: the tool's name says
- * what it is, so screen readers skip the picture.
+ * A tool's picture on Home (2026-11-17 review: text-only cards looked plain), 0 for none. Decoration only: the tool's
+ * name says what it is, so screen readers skip the picture.
  */
-private fun toolIcon(id: String): ImageVector? = when (id) {
-    "notices" -> Icons.Outlined.Notifications
-    "members" -> Icons.Outlined.Person
-    "activities" -> Icons.Outlined.DateRange
-    "finance" -> Icons.Outlined.ShoppingCart
-    "reports" -> Icons.AutoMirrored.Outlined.List
-    "classes" -> Icons.Outlined.Star
-    "policies" -> Icons.Outlined.Info
-    "groups" -> Icons.Outlined.AccountBox
-    "notes" -> Icons.Outlined.Edit
-    "access" -> Icons.Outlined.Lock
-    "history" -> Icons.Outlined.Refresh
-    else -> null
-}
-
-/** A way into a tool: one button with a title and what it is for, and (for a tool) its picture. */
-@Composable
-private fun AdminEntry(title: String, detail: String, focusHere: Boolean, onClick: () -> Unit,
-                       icon: ImageVector? = null) {
-    val focus = remember { FocusRequester() }
-    Section {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .focusRequester(focus)
-                .clickable(onClickLabel = stringResource(R.string.org_open), role = Role.Button, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            if (icon != null) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)) {
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-    LaunchedEffect(focusHere) { if (focusHere) runCatching { focus.requestFocus() } }
+private fun toolIcon(id: String): Int = when (id) {
+    "notices" -> R.drawable.ic_tool_notices
+    "notes" -> R.drawable.ic_tool_notes
+    "groups" -> R.drawable.ic_tool_groups
+    "activities" -> R.drawable.ic_tool_activities
+    "members" -> R.drawable.ic_tool_members
+    "people" -> R.drawable.ic_tool_people
+    "classes" -> R.drawable.ic_tool_classes
+    "finance" -> R.drawable.ic_tool_finance
+    "reports" -> R.drawable.ic_tool_reports
+    "policies" -> R.drawable.ic_tool_policies
+    "access" -> R.drawable.ic_tool_access
+    "history" -> R.drawable.ic_tool_history
+    else -> 0
 }
 
 @Composable

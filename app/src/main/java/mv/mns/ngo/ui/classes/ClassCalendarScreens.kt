@@ -1,7 +1,6 @@
 package mv.mns.ngo.ui.classes
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -496,16 +495,13 @@ private fun kindName(kind: String): Int = when (kind) {
 }
 
 /**
- * On Home, at the top (owner, 2026-12-03): each class of one's own (taught or learnt in) on now, by its timetable or the
- * day as changed: until when, and "Join the class" when it is online with a link, else where it is held. It comes and
- * goes by itself with the time.
- */
-/**
  * On Home, for a class's teachers and those who look after it (owner, 2026-12-05: "when they open the app, they cannot
- * see it from the home"): each class with students waiting for an answer to be excused, opening its requests.
+ * see it from the home"): each class with students waiting for an answer to be excused, opening its requests. Home's
+ * rows (Home is Android's own list, so TalkBack scrolls it as every long screen); none while nothing waits.
  */
 @Composable
-fun ExcusesWaiting(orgId: String, actor: Actor, manages: Boolean, onOpen: (String) -> Unit, source: ClassesSource = ClassesSource()) {
+fun excusesWaitingRows(orgId: String, actor: Actor, manages: Boolean, onOpen: (String) -> Unit,
+                       source: ClassesSource = ClassesSource()): List<ClassicRow> {
     var classes by remember(orgId) { mutableStateOf<List<SchoolClass>>(emptyList()) }
     LaunchedEffect(orgId, actor.email, manages) {
         (if (manages) source.watchAll(orgId) else source.watchTeachOrLearn(orgId, actor.email)).collect { a ->
@@ -521,50 +517,45 @@ fun ExcusesWaiting(orgId: String, actor: Actor, manages: Boolean, onOpen: (Strin
         }
     }
     val shown = classes.filter { (waiting[it.id] ?: 0) > 0 }
-    if (shown.isEmpty()) return
-    mv.mns.ngo.ui.SectionTitle(stringResource(R.string.class_excuses_home))
-    Section {
-        shown.forEachIndexed { i, c ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val n = waiting[c.id] ?: 0
-            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.class_excuses_home_line, n, c.name, n), style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .clickable(onClickLabel = stringResource(R.string.org_open), role = androidx.compose.ui.semantics.Role.Button) { onOpen(c.id) }.padding(horizontal = 16.dp, vertical = 14.dp))
-        }
-    }
+    if (shown.isEmpty()) return emptyList()
+    val open = stringResource(R.string.org_open)
+    val heading = stringResource(R.string.class_excuses_home)
+    val lines = shown.map { c -> val n = waiting[c.id] ?: 0; c to pluralStringResource(R.plurals.class_excuses_home_line, n, c.name, n) }
+    return listOf<ClassicRow>(ClassicRow.Heading("h-excuses", heading)) +
+        lines.map { (c, line) -> ClassicRow.Item("excuses-${c.id}", line, clickLabel = open) { onOpen(c.id) } }
 }
 
+/**
+ * On Home, at the top (owner, 2026-12-03): each class of one's own (taught or learnt in) on now, by its timetable or the
+ * day as changed: until when, and "Join the class" when it is online with a link, else where it is held. It comes and
+ * goes by itself with the time. Also keeps the phone's class reminders up to date, so it is always drawn on Home.
+ */
 @Composable
-fun ClassesOnNow(orgId: String, orgName: String, actor: Actor, source: ClassesSource = ClassesSource()) {
+fun classesOnNowRows(orgId: String, orgName: String, actor: Actor, source: ClassesSource = ClassesSource()): List<ClassicRow> {
     val context = androidx.compose.ui.platform.LocalContext.current
     var classes by remember(orgId) { mutableStateOf<List<SchoolClass>?>(null) }
     LaunchedEffect(orgId, actor.email) { source.watchTeachOrLearn(orgId, actor.email).collect { a -> a.getOrNull()?.let { classes = it } } }
-    val mine = classes ?: return
+    val mine = classes ?: return emptyList()
     val changes = rememberChanges(orgId, mine, source)
     val entries = rememberEntries(orgId)
     val (today, now) = rememberClock()
     // The phone keeps its coming classes, so their reminders come on time even without internet (owner, 2026-12-03).
     val meets = remember(mine, entries, changes, today) { ReminderPlan.meets(orgId, orgName, today, mv.mns.ngo.ClassReminders.DAYS, mine, entries, changes) }
     LaunchedEffect(meets) { mv.mns.ngo.ClassReminders.update(context, orgId, meets) }
-    if (mine.isEmpty()) return
-    val on = ClassCalendar.onNow(today, now, mine, entries, changes)
-    if (on.isEmpty()) return
+    val on = if (mine.isEmpty()) emptyList() else ClassCalendar.onNow(today, now, mine, entries, changes)
+    if (on.isEmpty()) return emptyList()
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-    mv.mns.ngo.ui.SectionTitle(stringResource(R.string.class_on_now_heading))
-    on.forEach { m ->
-        key(m.cls.id) {
-            Section {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(m.cls.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                    Text(listOfNotNull(stringResource(R.string.class_on_now_until, m.slot.to.ifBlank { "?" }), meetingWords(m, showClass = false))
-                        .joinToString(", "), style = MaterialTheme.typography.bodyLarge)
-                    m.joinLink?.let { url ->
-                        Button(onClick = { runCatching { uriHandler.openUri(url) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            Text(stringResource(R.string.class_join, mv.mns.ngo.data.Minutes.serviceOf(url)))
-                        }
-                    }
-                }
-            }
+    val heading = stringResource(R.string.class_on_now_heading)
+    val shown = on.map { m ->
+        Triple(m, listOfNotNull(stringResource(R.string.class_on_now_until, m.slot.to.ifBlank { "?" }), meetingWords(m, showClass = false)).joinToString(", "),
+            m.joinLink?.let { stringResource(R.string.class_join, mv.mns.ngo.data.Minutes.serviceOf(it)) })
+    }
+    return buildList {
+        add(ClassicRow.Heading("h-on-now", heading))
+        shown.forEach { (m, detail, join) ->
+            add(ClassicRow.Item("on-${m.cls.id}", m.cls.name, detail))
+            val url = m.joinLink
+            if (join != null && url != null) add(ClassicRow.Action("join-${m.cls.id}", join, ClassicRow.FILLED) { runCatching { uriHandler.openUri(url) } })
         }
     }
 }

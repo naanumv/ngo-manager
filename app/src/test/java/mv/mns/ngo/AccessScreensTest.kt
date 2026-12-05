@@ -153,17 +153,17 @@ class AccessScreensTest {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, tools = emptyList()) } }
-        compose.onAllNodesWithText("People with access").assertCountEquals(0)
+        assertEquals(false, compose.classicRows().any { it.startsWith("People with access") })
     }
 
     @Test
-    fun theAdminEntryOpensPeopleWithAccess() {
+    fun theToolOnHomeOpensPeopleWithAccess() {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val owner = Membership("org", "BVISM", owner = true, status = Membership.Status.Open)
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, owner, null, {},
             tools = listOf(HomeTool("access", R.string.access_heading, R.string.access_entry_detail) { opened += "access" })) } }
-        compose.onNode(hasText("Manage") and isHeading).assertExists()
-        tap("People with access")
+        assertEquals(true, compose.classicHeading("Manage"))
+        compose.tapRow("People with access")
         assertEquals(listOf("access"), opened)
     }
 
@@ -344,7 +344,7 @@ class AccessScreensTest {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, tools = emptyList()) } }
-        compose.onAllNodesWithText("Manage").assertCountEquals(0)
+        assertEquals(false, "Manage" in compose.classicRows())
     }
 
     @Test
@@ -353,8 +353,8 @@ class AccessScreensTest {
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {},
             waiting = listOf(HomeWaiting("waiting_requests", "2 changes waiting for approval", "Open to approve or reject them.") { opened += "requests" })) } }
-        compose.onNode(hasText("Waiting for you") and isHeading).assertExists()
-        tap("2 changes waiting for approval")
+        assertEquals(true, compose.classicHeading("Waiting for you"))
+        compose.tapRow("2 changes waiting for approval")
         assertEquals(listOf("requests"), opened)
     }
 
@@ -363,7 +363,7 @@ class AccessScreensTest {
         val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, waiting = emptyList()) } }
-        compose.onAllNodesWithText("Waiting for you").assertCountEquals(0)
+        assertEquals(false, "Waiting for you" in compose.classicRows())
     }
 
     @Test

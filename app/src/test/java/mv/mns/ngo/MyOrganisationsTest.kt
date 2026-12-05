@@ -5,7 +5,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -34,7 +34,7 @@ import org.robolectric.RobolectricTestRunner
 class MyOrganisationsTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
     private val person = SignedInPerson("aminath@bvism.mv", "Aminath Ali", emailConfirmed = true)
@@ -127,8 +127,8 @@ class MyOrganisationsTest {
             NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = { calls += "switch" }, onMenu = { calls += "menu" }) }
         }
         compose.onNode(hasText("BVISM") and isHeading).assertExists()
-        compose.onNodeWithText("Your role: Owner").assertExists()
-        compose.onNodeWithText("Switch organisation").performScrollTo().performClick()
+        assertEquals(true, "Your role: Owner" in compose.classicRows())
+        compose.tapRow("Switch organisation")
         // At the top, outside the scrolling part: no scrolling to it.
         compose.onNodeWithText("Menu").performClick()
         assertEquals(listOf("switch", "menu"), calls)
@@ -137,7 +137,7 @@ class MyOrganisationsTest {
     @Test
     fun withOneOrganisationThereIsNothingToSwitchTo() {
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, bvism, onSwitch = null, onMenu = {}) } }
-        compose.onNodeWithText("Switch organisation").assertDoesNotExist()
+        assertEquals(false, "Switch organisation" in compose.classicRows())
     }
 
     @Test

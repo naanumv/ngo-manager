@@ -316,6 +316,7 @@ private fun WordsInput(value: String, onChange: (String) -> Unit, label: String,
             }
             .setNegativeButton(cancel, null)
             .show()
+            .listView?.accessibilityDelegate = mv.mns.ngo.ui.KeepFocusedRow()
     }
 }
 

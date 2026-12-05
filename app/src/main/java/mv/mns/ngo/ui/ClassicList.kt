@@ -67,12 +67,16 @@ sealed interface ClassicRow {
     data class Line(override val id: String, val text: String, val error: Boolean = false, val live: Boolean = false,
                     val tone: Int = PLAIN) : ClassicRow
 
-    /** An entry: [line], then [detail] (smaller), read as one; [onClick] opens or acts on it. */
+    /**
+     * An entry: [line], then [detail] (smaller), read as one; [onClick] opens or acts on it. [icon]: a picture at its
+     * start (a drawable, 0 for none), for those who see the screen only; the words say what it is.
+     */
     data class Item(
         override val id: String,
         val line: String,
         val detail: String? = null,
         val clickLabel: String? = null,
+        val icon: Int = 0,
         val onClick: (() -> Unit)? = null
     ) : ClassicRow
 
@@ -191,6 +195,7 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
         modifier = modifier,
         factory = { context ->
             ListView(context).apply {
+                accessibilityDelegate = KeepFocusedRow()
                 adapter = RowsAdapter()
                 // Rows act through their own buttons and clicks: no list-wide selection colour.
                 selector = ColorDrawable(android.graphics.Color.TRANSPARENT)
@@ -257,7 +262,7 @@ private class RowsAdapter : BaseAdapter() {
     /** What a row shows and how it behaves, without its actions (which are new on every redraw). */
     private fun shown(row: ClassicRow): Any = when (row) {
         is ClassicRow.Heading, is ClassicRow.Line -> row
-        is ClassicRow.Item -> listOf(row.line, row.detail, row.clickLabel, row.onClick != null)
+        is ClassicRow.Item -> listOf(row.line, row.detail, row.clickLabel, row.icon, row.onClick != null)
         is ClassicRow.Action -> listOf(row.text, row.style, row.enabled, row.dropDown)
         is ClassicRow.Toggle -> listOf(row.text, row.detail, row.checked, row.enabled)
         is ClassicRow.Choice -> listOf(row.label, row.options, row.selected)
@@ -333,20 +338,25 @@ private class RowsAdapter : BaseAdapter() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 minHeight = dp(this, 56)
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                val picture = if (row.icon != 0) iconBadge(this, row.icon, look) else null
                 if (row.onClick != null) {
                     val id = row.id
                     setOnClickListener { current<ClassicRow.Item>(id)?.onClick?.invoke() }
                     ViewCompat.replaceAccessibilityAction(this, androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                         row.clickLabel, null)
                     // An arrow for those who see that it opens (a picture only; screen readers say the click label).
-                    setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_row_open, 0)
-                    compoundDrawableTintList = android.content.res.ColorStateList.valueOf(look.dim)
-                    compoundDrawablePadding = dp(this, 8)
+                    val arrow = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_row_open)!!.mutate().apply {
+                        setTint(look.dim)
+                        setBounds(0, 0, intrinsicWidth, intrinsicHeight)
+                    }
+                    setCompoundDrawablesRelative(picture, null, arrow, null)
                 } else {
                     setOnClickListener(null)
                     isClickable = false
-                    setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+                    setCompoundDrawablesRelative(picture, null, null, null)
                 }
+                compoundDrawableTintList = null
+                compoundDrawablePadding = dp(this, if (picture != null) 14 else 8)
                 card(this, position, look, clickable = row.onClick != null, top = 12, bottom = 12)
             }
             is ClassicRow.Action -> if (row.dropDown) dropDown(convertView, context, look, row.text).apply {
@@ -404,6 +414,7 @@ private class RowsAdapter : BaseAdapter() {
                         }
                         .setNegativeButton(look.cancel, null)
                         .show()
+                        .listView?.accessibilityDelegate = KeepFocusedRow()
                 }
             }.parent as View
             is ClassicRow.MultiChoice -> dropDown(convertView, context, look, "${row.label}: ${chosenText(context, row)}").apply {
@@ -420,6 +431,7 @@ private class RowsAdapter : BaseAdapter() {
                         }
                         .setNegativeButton(look.cancel, null)
                         .show()
+                        .listView?.accessibilityDelegate = KeepFocusedRow()
                 }
             }.parent as View
         }
@@ -557,4 +569,49 @@ private class RowsAdapter : BaseAdapter() {
 
     private fun dp(view: View, value: Int) = (value * view.resources.displayMetrics.density).toInt()
 
+    /**
+     * An item's picture in a soft circle, as Home's tools (2026-11-17 review: text-only cards looked plain). It grows
+     * with the app's text size, up to half again, so very large text keeps room for the words.
+     */
+    private fun iconBadge(view: TextView, icon: Int, look: Look): android.graphics.drawable.Drawable {
+        val size = (dp(view, 44) * look.scale.coerceIn(1f, 1.5f)).toInt()
+        val glyph = androidx.core.content.ContextCompat.getDrawable(view.context, icon)!!.mutate().apply { setTint(look.onTonal) }
+        val circle = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(look.tonal) }
+        return android.graphics.drawable.LayerDrawable(arrayOf(circle, glyph)).apply {
+            val inset = size / 4
+            setLayerInset(1, inset, inset, inset, inset)
+            setBounds(0, 0, size, size)
+        }
+    }
+
+}
+
+/**
+ * Keeps the row a screen reader is on for that row while the list scrolls (owner, 2026-12-05: scrolling back with
+ * TalkBack sometimes landed on or read a button instead of moving on, on Home and in long drop-down lists). The cause:
+ * Android's list reuses a row that scrolls out of sight to draw another one coming in; the screen reader's focus stays
+ * on the reused row, which now shows other words, so it reads them out (often a button) and its place in the list is
+ * lost. A row marked as in use ("transient state") is kept aside and not reused, so the focus stays with its own item.
+ * Set on our lists and on the drop-downs' lists; only the one focused row is ever kept.
+ */
+internal class KeepFocusedRow : View.AccessibilityDelegate() {
+    private var held: View? = null
+
+    override fun onRequestSendAccessibilityEvent(host: ViewGroup, child: View, event: android.view.accessibility.AccessibilityEvent): Boolean {
+        when (event.eventType) {
+            android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED -> if (held !== child) {
+                // The row left before may be out of the list now, so its "cleared" never arrives: let it go here.
+                release()
+                held = child
+                child.setHasTransientState(true)
+            }
+            android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED -> if (held === child) release()
+        }
+        return super.onRequestSendAccessibilityEvent(host, child, event)
+    }
+
+    private fun release() {
+        held?.setHasTransientState(false)
+        held = null
+    }
 }
