@@ -51,6 +51,12 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    parts inside ("3 inside, open") or not (its whole text read in the list, opening only for change); a part's
    explanation before its points stays first on its page, apart from the points; "Read all of it" reads a part with
    everything inside in one go. Test with a policy of chapters holding articles holding points and sub-points.
+   Looked at how laws are shown (2026-12-05): Maldivian laws are ބާބު > މާއްދާ (title, then number) > (ހ) > (1),
+   with a preamble and a definitions article; mvlaw.gov.mv offers search, consolidated text with amendments,
+   bookmarks and Dhivehi read-aloud; NSW and UK legislation sites a contents pane and a timeline of versions.
+   Ideas offered to the owner, waiting for his choice: search in a policy and "go to article 12"; "article 21" in
+   the text opens article 21; each part says when it last changed and its earlier wording; terms from the
+   definitions article explained where they are used; lists counted in the document's own words (12 މާއްދާ).
  - Classes, teachers on the students' marking page (owner saw it in build 221): cause found, ClassSessions
    SessionPage adds a "Teachers" part with a present toggle for each teacher whenever the class has teachers'
    attendance on, so a teacher marking the students also sees themselves to mark (the count above is of students
