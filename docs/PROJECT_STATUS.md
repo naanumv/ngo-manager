@@ -33,7 +33,10 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    day changed). The class page says held, still to come, and timetabled but not marked; each day keeps which
    teacher took it, so a teacher's own record is counted too.
  - Classes, who marks teachers' attendance (owner, 2026-12-05): the choice lists every member. Wanted: only those
-   who may manage classes (and the committee running the class) and the class's students.
+   who may manage classes (each person of the committee running classes, chosen one by one, not the whole
+   committee) and the students of every class (a student of another class may mark a teacher, as at BVISM).
+ - Policies: the owner is sending a policy he tried to add; reading it into sections, pages and articles must work
+   for any policy in any language (English, Dhivehi, others), not fitted to that one.
  - Classes, teachers on the students' marking page (owner saw it in build 221): cause found, ClassSessions
    SessionPage adds a "Teachers" part with a present toggle for each teacher whenever the class has teachers'
    attendance on, so a teacher marking the students also sees themselves to mark (the count above is of students
