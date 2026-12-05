@@ -4,6 +4,15 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
+## NOTED FOR THE NEXT BUILD (owner testing build 222, 2026-12-05)
+ - People, a person's page opened from Members: "Also they belong to" a group by answers (Blind people) went to
+   People's Everyone list and focused the person there. It should open the person's page in that group (as a
+   Finance contacts line already does), and Back should return to the member's page they came from, with Members
+   still the list chosen.
+ - People, a person's page: a class line does not open the class yet.
+ - Waiting for the owner's choice: notifications sent by Firebase Cloud Functions instead of the MNS bot on
+   Render's free plan (it sleeps; it also depends on the sender's phone telling it).
+
 ## ONE PERSON'S DETAILS EVERYWHERE, LIVE TESTS AND SESSIONS, EXCUSES ON HOME (build 222, 2026-12-05)
  - Owner's test (2026-12-05): in People a member's page said "Not given" to every member question (Ibrahim
    Rushdhee), or showed no details at all (Abdul Latheef Ibrahim, a member in no other group); a group's page only
