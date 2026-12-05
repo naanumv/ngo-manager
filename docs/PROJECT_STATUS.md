@@ -2,85 +2,41 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
 
-## NOTED FOR THE NEXT BUILD (owner testing build 222, 2026-12-05)
- - People, a person's page opened from Members: "Also they belong to" a group by answers (Blind people) went to
-   People's Everyone list and focused the person there. It should open the person's page in that group (as a
-   Finance contacts line already does), and Back should return to the member's page they came from, with Members
-   still the list chosen.
- - People, a person's page: a class line does not open the class yet.
- - Classes, one connected timetable (owner, 2026-12-05: "every data should be one center"): today "Next classes"
-   is only in "Timetable and calendar", and a line there is said only (Join shows; it does not open the class nor
-   ask to be excused); the class's own page says its next class without asking to be excused (only the student's
-   own record does). Wanted: the next classes at the top of the Classes list; each next class, from the list, the
-   calendar or the class page, opens that class with asking to be excused (students) and Join; the timetable, the
-   calendar's breaks and the class's days changed one picture wherever it is seen.
- - Classes, planning counts: while setting a class's timetable (and from the calendar), show how many classes and
-   hours it comes to in a week, each month and the whole term or year, counting breaks in the academic calendar and
-   days changed, beside the least classes and hours, so class managers adjust the timetable before it starts.
- - Notes and notices joined (agreed with the owner, 2026-12-05; he added a group note for his committee in "Notes",
-   then the committee's "Notices" showed nothing: two places, groups/{g}/notes and groups/{g}/board). One "Notices"
-   per group, the same list from the group's page and from Home. Posting chooses: with a notification or quietly;
-   optionally ask to confirm reading or to reply; the group's settings still decide who posts and chair approval.
-   Shared also to other groups. Teamwork: everyone in the group can change a post (by paragraph, so two people do
-   not overwrite each other), each change kept with who made it and when; removed only by its writer or the
-   chairs. Live everywhere. "My notes" stays, private only. Existing group notes move into their group's Notices
-   as quiet posts (nothing lost). The organisation's notice board stays for everyone.
- - Classes, marking from the timetable (owner, 2026-12-05): today a new day's marking starts on today's date, not
-   tied to the timetable. Wanted: it offers the timetabled classes (today's first, then earlier ones not marked yet),
-   choosing one fills its day, time and subject; a class not on the timetable is marked as an extra class (kept as a
-   day changed). The class page says held, still to come, and timetabled but not marked; each day keeps which
-   teacher took it, so a teacher's own record is counted too.
- - Classes, participation given easily (owner, 2026-12-05: Hifz teachers did not record it each day): a page to give
-   participation for many days at once (a day or a range; everyone present starts with one mark, change the few
-   who differ), as well as bringing in a file of marks for days already kept (works now, as for Arabic).
- - Classes, a student leaving: only through starting a new term today; wanted on the student's own line ("Left on").
-   Needed before the owner combines the Hifz classes (2026-12-05, from the master sheet and his checks): combined
-   from Wednesday 9 Sep 2026 (committee message 5 Sep); left: Hussain Rasheedh (Hifz batch 2) 20 Aug; removed at
-   the class test for never coming before it (Hifz 27 Jun, Arabic batch 1 30 Aug, batch 2 1 Sep): Mariyam
-   Rasheedhaa (Hifz 1), Zaahiya Umar and Ahmed Amir (Hifz 2), Zubair Mahmoodh (Arabic 2, already brought in).
-   Hifz files given again with their days after leaving blank. Combining must not bring those who left.
- - Classes, who marks teachers' attendance (owner, 2026-12-05): the choice lists every member. Wanted: only those
-   who may manage classes (each person of the committee running classes, chosen one by one, not the whole
-   committee) and the students of every class (a student of another class may mark a teacher, as at BVISM).
- - Policies: reading into chapters, points and sub-points must work for any policy in any language (English,
-   Dhivehi, others), not fitted to one. The owner's draft asaasee qavaaidhu (20 chapters "01." to "20.", points
-   "ހ:", numbered "1." under them) came out wrong; causes found in PolicyText:
-   1. A Thaana letter with a colon ("ހ:", also "(ހ):") is not a mark (only "ހ." "ހ)" "(ހ)" are), so those points
-      became plain lines of the chapter, not parts to open or change one by one.
-   2. "01." and "1." are one kind, and a "1." starting again under an open "02." with nothing between is put beside
-      it, not under it: chapter 2's six address lines and chapter 10's duties became top-level items mixed with the
-      chapters. Fix: zero-padded numbering its own kind; a list starting again at 1 directly under one of its kind
-      goes under it.
-   3. "1 text" with no dot (articles 4 and 10) stays a line (a sentence may start with a number); say so to the owner.
-   Add his draft as a test (20 chapters at the top, each point and sub-point its own part), plus English ones.
-   Then each chapter, point and sub-point opens on its own and is changed on its own (title too), as he wants.
-   Also (owner, 2026-12-05, missed sub-points in his old system): each line in a list says plainly whether it has
-   parts inside ("3 inside, open") or not (its whole text read in the list, opening only for change); a part's
-   explanation before its points stays first on its page, apart from the points; "Read all of it" reads a part with
-   everything inside in one go. Test with a policy of chapters holding articles holding points and sub-points.
-   Looked at how laws are shown (2026-12-05): Maldivian laws are ބާބު > މާއްދާ (title, then number) > (ހ) > (1),
-   with a preamble and a definitions article; mvlaw.gov.mv offers search, consolidated text with amendments,
-   bookmarks and Dhivehi read-aloud; NSW and UK legislation sites a contents pane and a timeline of versions.
-   Ideas offered to the owner, waiting for his choice: search in a policy and "go to article 12"; "article 21" in
-   the text opens article 21; each part says when it last changed and its earlier wording; terms from the
-   definitions article explained where they are used; lists counted in the document's own words (12 މާއްދާ).
- - Classes, teachers on the students' marking page (owner saw it in build 221): cause found, ClassSessions
-   SessionPage adds a "Teachers" part with a present toggle for each teacher whenever the class has teachers'
-   attendance on, so a teacher marking the students also sees themselves to mark (the count above is of students
-   only). Fix: there, teachers' attendance only for those chosen to mark it (others see it said, not changeable);
-   the chosen markers keep their own page. Test marks list only the class's students (ClassTests), so a teacher
-   seen there is also on the students' list: to check with the owner which class.
- - Paragraph editing, how it should work (asked 2026-12-05): not one box per paragraph. Reading, tap a paragraph:
-   only it opens in one box. Enter inside it splits it into two; "Join with the paragraph above" joins; removing
-   all its words removes it. Each paragraph keeps its own id, so a change goes to the paragraph meant, never by its
-   place (owner had wrong paragraphs changed or new ones added in his older systems). Someone else changed it
-   meanwhile: say so before saving, nothing overwritten. The whole note can still be changed in one box. Tests for
-   split, join, remove, add between, and two people at once.
- - Notes, editing by paragraph: a note is read line by line but changed in one big field. Wanted: tap a paragraph to
-   change just it (and add one between), the Change page split by paragraph too; the same for policies (the owner
-   will share a policy to show).
+## CONNECTED CLASSES, ONE PLACE PER GROUP, POLICIES READ RIGHTLY (build 223, 2026-12-05)
+ - Policies (PolicyText): a Thaana letter ending in a colon is a point ("ހ:", "(ހ):"), one kind however the letter is
+   written; a list starting again at 1 goes under the part above ("1." straight under "02."), so the owner's draft
+   reads as 20 chapters with their points and sub-points (his draft is a test, with chapters > articles > points).
+   "1 text" without its dot stays a line (a sentence may start with a number). A part without parts is read whole in
+   the list (opened only to share or change); one with parts says how many; "Read all of it" reads a part with
+   everything inside. Waiting for the owner's choice: search, references opening, history per part, definitions.
+ - Classes: a student's "Left the class" day on their own page (not counted after it; combining leaves them out;
+   history says it). Who marks teachers' attendance is chosen from the committee running the class, those who may
+   manage classes and the students of every class; on the students' marking page teachers' attendance is changed
+   only by them (or, with none chosen, by those who look after the class and do not teach it).
+ - Classes connected (owner: "every data should be one center"): the Classes list starts with each class's next
+   meeting, which opens the class (as in the calendar); a class on a person's page in People opens it and Back
+   returns to them. Marking offers the days the timetable met and nobody marked, today's first, starting with its
+   subject; a day marked off the timetable is kept as an extra class. Setting the times shows what they come to a
+   week, each month and in all, after the calendar's breaks and changes, against the least classes and hours
+   (ClassCalendar.planned, tested). The class page says held, still to come and days not marked. Participation for
+   a range of days at once, keeping marks given (Give participation for many days). Which teacher took a day is
+   kept by teachers' attendance.
+ - People: a group by answers on a person's page opens them in it (the answers that bring them in, and its list),
+   Back returns to their page; the list chosen in People is kept after visiting Members (was reset to everyone).
+ - One place per group (agreed 2026-12-05): posting in a group asks how, with a notification (a notice, as before:
+   readers, responses, approval) or quietly (the group's notes). Both show on the group's page and from Home's notes,
+   the same list. Kept where they were (groups/{g}/board and groups/{g}/notes): nothing moved, nothing lost.
+   Quiet posts: everyone in the group changes them (rules and tests), paragraph by paragraph (Paragraphs, tested:
+   a paragraph is found by its words as opened, so a change never goes to the wrong one and someone else's change
+   meanwhile is never overwritten; a new line splits, join with the one above, add after, clear to remove), or
+   whole; each change kept with who and when (…/notes/{n}/changes, add only), listed on the note; removed only by
+   its writer; shared to another group as a copy. My notes stay private.
+ - Hifz import, owner's steps: create Hifz class 2 and its students; bring "Hifz batch 2 before combining 2026" into
+   it; set Left the class: Hussain Rasheedh 20 Aug, Zaahiya Umar and Ahmed Amir 27 Jun (class 2), Mariyam
+   Rasheedhaa 27 Jun (class 1); join class 2 into class 1 from 9 Sep 2026; bring "Hifz batch 1 with batch 2 2026"
+   into class 1. Arabic batch 2: Zubair Mahmoodh left 1 Sep.
  - Waiting for the owner's choice: notifications sent by Firebase Cloud Functions instead of the MNS bot on
    Render's free plan (it sleeps; it also depends on the sender's phone telling it).
 
