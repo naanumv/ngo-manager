@@ -13,6 +13,11 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
    class's managers turn it on in its settings (for days kept before the app); its first and last day are chosen
    from the days recorded, the last only from the first on. Each day's own page already gives everyone present the
    same mark, then the few who differ are changed, before saving. Offered: the same for a test's marks.
+ - Who marks teachers' attendance showed only 2 or 3 people (owner, 2026-12-05, setting up Hifz): the other classes'
+   students were taken from the classes themselves, which do not carry their students (kept apart in each class's
+   list), and people without an email on the list itself were left out though their member record is linked to the
+   app. Now each other class's list is read, and a member's email found through their record. Someone who has never
+   used the app still cannot be chosen (marking needs them signed in); they appear once they use it.
  - A student chosen to mark the teachers' attendance only had the teachers' page (being a marker hid their own record
    as a student): now it has "Your own record as a student" too. Markers still never see the students' attendance.
  - Recitation tests reviewed before Hifz uses them (owner, 2026-12-05): questions drawn by the app or from one number

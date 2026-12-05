@@ -102,11 +102,19 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
         everyone.filter { it.active && it.email !in emailOf.values }.associate { ClassPerson.keyFor(null, it.email, it.email) to usesApp }
     // Those who may manage classes, by their access (owner, 2026-12-05: who marks teachers is chosen from them and the students).
     val managers = everyone.filter { e -> e.active && (e.owner || Permission.ManageClasses.id in (e.permissions + e.fromRoles(positions, groups))) }.map { it.email }
+    // The other classes' students (owner, 2026-12-05: a student of another class marks this class's teachers): read
+    // from each class's list of students, which the class itself does not carry.
+    var otherStudents by remember(orgId) { mutableStateOf<List<ClassPerson>>(emptyList()) }
+    LaunchedEffect(others.map { it.id }) {
+        if (others.isEmpty()) return@LaunchedEffect
+        kotlinx.coroutines.flow.combine(others.map { o -> ClassesSource().watchRoster(orgId, o.id) }) { all -> all.flatMap { it.getOrNull().orEmpty() } }
+            .collect { otherStudents = it }
+    }
     // The academic calendar and the class's days changed, for what its timetable comes to.
     val entries = rememberEntries(orgId)
     val changes = rememberChanges(orgId, listOfNotNull(existing), ClassesSource())[existing?.id].orEmpty()
     ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual,
-        from = from, managers = managers, entries = entries, changes = changes, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),
+        from = from, managers = managers, entries = entries, changes = changes, otherStudents = otherStudents, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),
         addsByName = mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, mv.mns.ngo.data.BuiltInGroups.STUDENTS) ||
             membership.can("people.role.${mv.mns.ngo.data.BuiltInGroups.STUDENTS}.edit"))
 }
@@ -129,6 +137,8 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                             from: Map<String, String> = emptyMap(),
                             /** Emails of those who may manage classes. */
                             managers: List<String> = emptyList(),
+                            /** The students of the organisation's other classes. */
+                            otherStudents: List<ClassPerson> = emptyList(),
                             /** The academic calendar and this class's days changed, for what its timetable comes to. */
                             entries: List<mv.mns.ngo.data.CalendarEntry> = emptyList(),
                             changes: List<mv.mns.ngo.data.ClassChange> = emptyList(),
@@ -198,8 +208,11 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     // Who may mark the teachers' attendance (owner, 2026-12-05: not every member): each person of the committee running
     // it and those who may manage classes, and the students of every class (a student of another class may mark the
     // teacher); and whoever is chosen already.
-    val committeePeople = groups.firstOrNull { it.id == runBy }?.people.orEmpty().mapNotNull { gp -> gp.email?.let { it to gp.name } }
-    val studentsAll = (students + others.flatMap { it.students }).mapNotNull { sp -> sp.email?.let { it to sp.name } }
+    // Each one's email as the app knows them: on the list itself, or a member's through their record's link.
+    fun emailOf(key: String, memberId: String?, email: String?) = email ?: pool.firstOrNull { it.key == key }?.email
+        ?: memberId?.let { m -> pool.firstOrNull { it.memberId == m }?.email }
+    val committeePeople = groups.firstOrNull { it.id == runBy }?.people.orEmpty().mapNotNull { gp -> emailOf(gp.key, gp.memberId, gp.email)?.let { it to gp.name } }
+    val studentsAll = (students + otherStudents).mapNotNull { sp -> emailOf(sp.key, sp.memberId, sp.email)?.let { it to sp.name } }
     val markerChoices = (committeePeople + managers.map { e -> e to (withApp.firstOrNull { it.email == e }?.let(::said) ?: e) } + studentsAll +
         markers.map { e -> e to (emails.firstOrNull { it.first == e }?.second ?: e) })
         .distinctBy { it.first }.sortedBy { it.second.lowercase() }
