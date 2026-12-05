@@ -12,8 +12,11 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
  - A class on a person's page opens only for those who manage classes (others read the line).
  - A finance contact line opens the contact in Finance for those who record money (it was only said); Back returns
    to the person.
- - A group's tools said "103 shown" beside "Now, 99": those shown include 4 no longer in it, now said ("99 now, 4
-   before").
+ - "103 shown" beside "Now, 99" in blind peoples: people its answers bring in took "now" or "before" from their
+   membership, so 4 former members whose record says blind were "before". Owner (2026-12-05): each group keeps its
+   own now and before, membership says nothing of another group (one central person, any group: volunteers,
+   students, blind people of the whole country). Now everyone its answers bring in is in it now; someone added by
+   hand is now or before by their own dates in that group. The tools also say "(N now, M before)" when both show.
 
 ## CONNECTED CLASSES, ONE PLACE PER GROUP, POLICIES READ RIGHTLY (build 223, 2026-12-05)
  - Policies (PolicyText): a Thaana letter ending in a colon is a point ("ހ:", "(ހ):"), one kind however the letter is

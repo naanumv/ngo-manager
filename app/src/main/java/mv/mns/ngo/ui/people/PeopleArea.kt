@@ -1171,15 +1171,17 @@ internal fun EveryoneScreen(
     var query by rememberSaveable { mutableStateOf("") }
     val openLabel = stringResource(R.string.org_open)
     val role = roles.firstOrNull { it.id == group }
-    // A group by answers: its people are worked out from the answers; still in it means still in the group it is taken from.
+    // A group by answers: its people are worked out from the answers, and each one its answers bring in is in it now.
+    // Each group keeps its own now and before (owner, 2026-12-05: someone who left the members is still blind; being
+    // a former member says nothing of another group). Whom its answers look at, current or former, is its own set-up.
     val answers = byAnswers[group]
     val also = alsoIn[group].orEmpty()
     fun inIt(e: EveryoneEntry) = answers?.let { e.id in it.ids } ?: (e.inGroup(group) || also.any { e.id in it.ids })
-    // Added by hand: as in the group; brought in by answers: as in the group they were taken from.
+    // Added by hand: as in the group (since, until); brought in by answers: in it now.
     fun currentIn(e: EveryoneEntry) = when {
-        answers != null -> e.currentIn(answers.base)
+        answers != null -> true
         e.inGroup(group) -> e.currentIn(group)
-        else -> also.any { e.id in it.ids && e.currentIn(it.base) }
+        else -> also.any { e.id in it.ids }
     }
     val wholeGroup = everyone.orEmpty().filter(::inIt)
     val inGroup = wholeGroup.filter(matches)
@@ -1212,9 +1214,9 @@ internal fun EveryoneScreen(
                     add(Everyone.ALL to stringResource(R.string.people_all_count, all.count { it.currentIn(Everyone.ALL) }))
                     if (canListMembers) add(Everyone.MEMBERS to stringResource(R.string.people_members_count, all.count { it.currentIn(Everyone.MEMBERS) }))
                     roles.forEach { r -> add(r.id to stringResource(R.string.people_role_count, r.name, all.count { e ->
-                        e.currentIn(r.id) || (!e.inGroup(r.id) && alsoIn[r.id].orEmpty().any { e.id in it.ids && e.currentIn(it.base) }) })) }
+                        e.currentIn(r.id) || (!e.inGroup(r.id) && alsoIn[r.id].orEmpty().any { e.id in it.ids }) })) }
                     byAnswers.forEach { (id, g) -> add(id to stringResource(R.string.people_by_answers_count, g.name,
-                        all.count { it.id in g.ids && it.currentIn(g.base) })) }
+                        all.count { it.id in g.ids })) }
                 }
                 if (options.size > 1) add(ClassicRow.Choice("group", stringResource(R.string.people_show), options, group, onGroup))
                 sortedBy?.let { (by, _) -> add(ClassicRow.Line("sorted", stringResource(R.string.people_sorted_by, by))) }
