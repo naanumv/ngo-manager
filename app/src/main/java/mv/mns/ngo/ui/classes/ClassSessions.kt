@@ -514,7 +514,9 @@ internal fun standingLines(plan: AssessmentPlan, st: SitStanding, forStudent: Bo
  * in the class: each session's day with who taught, and adding a session that holds only that.
  */
 @Composable
-internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List<ClassSession>?, actor: Actor, source: ClassesSource, onBack: () -> Unit) {
+internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List<ClassSession>?, actor: Actor, source: ClassesSource, onBack: () -> Unit,
+                                   /** Opens this person's own record as a student of the class; null when they are not one. */
+                                   onMine: (() -> Unit)? = null) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var date by rememberSaveable(c.id) { mutableStateOf(Conditions.today()) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
@@ -573,6 +575,7 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
             add(ClassicRow.Item("s-${s.id}", Dates.shown(s.date), c.teachers.filter { it.key in s.teachersPresent }.joinToString(", ") { it.name }
                 .ifBlank { stringResource(R.string.class_no_teacher_marked) }, openWord) { open = s.id; notice = null })
         }
+        if (onMine != null) add(ClassicRow.Action("mine", stringResource(R.string.class_my_record_open), onClick = onMine))
         add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(stringResource(R.string.class_teachers_attendance_heading, c.name)) }, rows = rows, focusId = returnTo)

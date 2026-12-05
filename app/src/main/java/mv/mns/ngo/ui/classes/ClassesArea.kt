@@ -202,10 +202,16 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     }
     val orgId = membership.orgId
     if (role == ClassRole.MARKER) {
-        // Only the teachers' attendance: the sessions' days and who taught.
+        // Only the teachers' attendance: the sessions' days and who taught (never the students' attendance).
         var sessions by remember(c0.id) { mutableStateOf<List<mv.mns.ngo.data.ClassSession>?>(null) }
         LaunchedEffect(c0.id) { source.watchSessions(orgId, c0.id).collect { a -> a.getOrNull()?.let { sessions = it } } }
-        TeacherAttendanceArea(orgId, c0, sessions, actor, source, onBack)
+        // A student of the class chosen to mark its teachers keeps their own record as a student too (review,
+        // 2026-12-05: being chosen hid it): known by their own view of the class.
+        var learns by remember(c0.id) { mutableStateOf(false) }
+        LaunchedEffect(c0.id) { source.watchMyRecord(orgId, c0.id, actor.email).collect { a -> learns = a.isSuccess && a.getOrNull()?.second?.isNotEmpty() == true } }
+        var mine by rememberSaveable(c0.id) { mutableStateOf(false) }
+        if (mine && learns) { MyClassPage(orgId, c0, actor, source) { mine = false }; return }
+        TeacherAttendanceArea(orgId, c0, sessions, actor, source, onBack, onMine = if (learns) ({ mine = true }) else null)
         return
     }
     val recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation)

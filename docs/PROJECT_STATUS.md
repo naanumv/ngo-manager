@@ -13,6 +13,8 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
    class's managers turn it on in its settings (for days kept before the app); its first and last day are chosen
    from the days recorded, the last only from the first on. Each day's own page already gives everyone present the
    same mark, then the few who differ are changed, before saving. Offered: the same for a test's marks.
+ - A student chosen to mark the teachers' attendance only had the teachers' page (being a marker hid their own record
+   as a student): now it has "Your own record as a student" too. Markers still never see the students' attendance.
  - Recitation tests reviewed before Hifz uses them (owner, 2026-12-05): questions drawn by the app or from one number
    now come from each block of parts (were drawn from all parts at once, so ten juz could give questions only from
    the first five); the time started, the question on now and its start are kept on the sheet (leaving the page
