@@ -1,0 +1,83 @@
+package mv.mns.ngo.ui.home
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.util.zip.ZipInputStream
+
+/**
+ * Text, a document or a link shared into the app from another one (owner, 2026-12-05: "as a receipt goes to Finance"):
+ * kept here until the person says where it goes, among the places they may write (Home asks). A text file and a Word
+ * file (.docx) are read as their text; a link alone is kept as a link (a class's online link, or a note).
+ */
+object SharedContent {
+    /** What was shared: a title (the subject or the file's name), its text, and the link when the text is only one. */
+    data class Shared(val title: String, val text: String, val link: String?)
+
+    /** Waiting to be placed, or null. Observed, so Home asks at once. */
+    var waiting by mutableStateOf<Shared?>(null)
+        private set
+
+    /** Takes text or a document from a share [intent]; true when it was something this app reads. */
+    fun take(context: Context, intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_SEND) return false
+        val type = intent.type.orEmpty()
+        if (type.startsWith("image/")) return false
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().trim()
+        val shared = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }?.let { read(subject, it) }
+            ?: streamOf(intent)?.let { uri -> runCatching { readFile(context, uri, type) }.getOrNull() }
+            ?: return false
+        waiting = shared
+        return true
+    }
+
+    /** Placed, or the person chose not to: let go. */
+    fun done() { waiting = null }
+
+    /** A text as shared: a link alone is a link; otherwise its first line titles it when no subject came with it. */
+    fun read(subject: String, text: String): Shared {
+        val link = text.trim().takeIf { t -> !t.contains(Regex("\\s")) && (t.startsWith("https://", true) || t.startsWith("http://", true)) }
+        return Shared(subject, text.trim(), link)
+    }
+
+    private fun streamOf(intent: Intent): Uri? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
+
+    private fun readFile(context: Context, uri: Uri, type: String): Shared? {
+        val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }.orEmpty().substringBeforeLast('.')
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val text = when {
+            type == DOCX || isZip(bytes) -> docxText(bytes)
+            type.startsWith("text/") -> bytes.toString(Charsets.UTF_8)
+            else -> null
+        }?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return Shared(name, text, null)
+    }
+
+    private fun isZip(b: ByteArray) = b.size > 4 && b[0] == 'P'.code.toByte() && b[1] == 'K'.code.toByte()
+
+    /** A Word file's text, one paragraph a line (its word/document.xml, tags taken out). */
+    fun docxText(bytes: ByteArray): String? {
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: return null
+                if (entry.name == "word/document.xml") return xmlText(zip.readBytes().toString(Charsets.UTF_8))
+            }
+        }
+    }
+
+    /** The words of a Word document's XML: paragraphs and line breaks as new lines, everything else taken out. */
+    fun xmlText(xml: String): String = xml
+        .replace(Regex("</w:p>"), "\n").replace(Regex("<w:br[^>]*/>"), "\n").replace(Regex("<w:tab[^>]*/>"), "\t")
+        .replace(Regex("<[^>]+>"), "")
+        .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
+        .lines().map { it.trimEnd() }.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
+
+    const val DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+}

@@ -85,7 +85,9 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
                  * A group's page with its quiet posts too (its notes; owner, 2026-12-05: one place per group, posted with
                  * a notification or quietly, the same list from the group and from Home's notes).
                  */
-                quietPosts: Boolean = false, onBack: () -> Unit) {
+                quietPosts: Boolean = false, onBack: () -> Unit,
+                /** Opened writing what was shared into the app: a quiet post here, or a notice. */
+                startQuiet: mv.mns.ngo.data.Note? = null, startNotice: BoardNotice? = null) {
     // Every group, so who a notice reaches is worked out from the whole ladder (not only this person's groups).
     var allGroups by remember(orgId) { mutableStateOf<List<Group>?>(null) }
     LaunchedEffect(orgId) { mv.mns.ngo.data.GroupsSource().watchList(orgId).collect { answer -> answer.getOrNull()?.let { allGroups = it } } }
@@ -112,7 +114,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     val quietHere = quietPosts && group != null && group.includes(rights.me)
     val quiet = if (quietHere) mv.mns.ngo.ui.notes.rememberGroupNotes(orgId, group!!.id, notesSource).first else null
     var openNote by rememberSaveable { mutableStateOf<String?>(null) }
-    var writingNote by rememberSaveable { mutableStateOf(false) }
+    var writingNote by rememberSaveable { mutableStateOf(startQuiet != null) }
     var choosingHow by rememberSaveable { mutableStateOf(false) }
     // Bringing in posts kept elsewhere, when the group's set-up allows it, by those who post its notices.
     var bringingIn by rememberSaveable { mutableStateOf(false) }
@@ -120,7 +122,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     // The notice whose response is being written.
     var respondingTo by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    var writing by rememberSaveable { mutableStateOf(false) }
+    var writing by rememberSaveable { mutableStateOf(startNotice != null) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -131,7 +133,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     if (writingNote && quietHere) {
         mv.mns.ngo.ui.notes.NoteWrite(orgId, actor, myName, group!!.id, myGroups, notesSource,
             onSaved = { id -> writingNote = false; openNote = id; notice = Notice(R.string.note_saved, isError = false) },
-            onCancel = { writingNote = false; notice = null })
+            onCancel = { writingNote = false; notice = null; if (startQuiet != null) onBack() }, start = startQuiet)
         return
     }
     if (bringingIn && bringsIn) {
@@ -213,7 +215,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
                     busy = false
                 }
             },
-            onCancel = { writing = false; notice = null },
+            onCancel = { writing = false; notice = null; if (startNotice != null && existing == null) onBack() },
+            prefill = startNotice.takeIf { existing == null },
             earlier = notices.orEmpty(), group = group, groups = rights.all, canPostEveryone = rights.canPostEveryone, classes = classes)
         return
     }
@@ -484,7 +487,9 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
                            onCancel: () -> Unit, earlier: List<BoardNotice> = emptyList(),
                            /** The group posting it (null: the board), every group (to choose who sees it), and whether it may go to everyone. */
                            group: Group? = null, groups: List<Group> = emptyList(), canPostEveryone: Boolean = false,
-                           classes: List<Pair<String, String>> = emptyList()) {
+                           classes: List<Pair<String, String>> = emptyList(),
+                           /** A new notice's title and text to start from (shared into the app). */
+                           prefill: BoardNotice? = null) {
     // The group whose notice it is: the one posting, or (changing one) the one that posted it. None: the board's own.
     val home = if (existing != null) existing.group?.let { id -> groups.firstOrNull { it.id == id } } else group
     val audiences = home?.let { h -> buildList {
@@ -499,8 +504,8 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
         .takeIf { it in audiences } ?: NoticeAudience.GROUP) }
     var chosen by rememberSaveable { mutableStateOf(existing?.takeIf { it.audience == NoticeAudience.CHOSEN }?.targets.orEmpty()
         .filter { it != home?.id }) }
-    var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
-    var text by rememberSaveable { mutableStateOf(existing?.text.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf(existing?.title ?: prefill?.title.orEmpty()) }
+    var text by rememberSaveable { mutableStateOf(existing?.text ?: prefill?.text.orEmpty()) }
     var pinned by rememberSaveable { mutableStateOf(existing?.pinned ?: false) }
     var until by rememberSaveable { mutableStateOf(existing?.until.orEmpty()) }
     var checked by rememberSaveable { mutableStateOf(false) }

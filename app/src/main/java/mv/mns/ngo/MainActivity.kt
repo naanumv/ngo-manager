@@ -45,7 +45,7 @@ class MainActivity : AppCompatActivity() {
         mv.mns.ngo.data.Push.init(this)
         mv.mns.ngo.ui.home.HomeLayout.load(this)
         openTappedOrganisation(intent)
-        mv.mns.ngo.ui.finance.SharedReceipt.take(this, intent)
+        mv.mns.ngo.ui.finance.SharedReceipt.take(this, intent) || mv.mns.ngo.ui.home.SharedContent.take(this, intent)
         setContent { NgoTheme { App() } }
     }
 
@@ -54,6 +54,8 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         // A receipt shared while the app is open: Home opens Finance for it.
         if (mv.mns.ngo.ui.finance.SharedReceipt.take(this, intent)) return
+        // Text, a document or a link shared while the app is open: Home asks where it goes.
+        if (mv.mns.ngo.ui.home.SharedContent.take(this, intent)) return
         if (intent.hasExtra(Notifications.EXTRA_ORG)) {
             openTappedOrganisation(intent)
             // Started afresh (not recreated, which would keep the screen the person was on).

@@ -84,7 +84,9 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
                 /** Opened from Home at a class's requests to be excused (owner, 2026-12-05): that class, on that page. */
                 startExcusesOf: String? = null,
                 /** Opened at one class from elsewhere (a person's page in People): Back from it leaves, to there. */
-                startClass: String? = null) {
+                startClass: String? = null,
+                /** A link shared into the app, offered as [startClass]'s online link. */
+                startLink: String? = null) {
     val orgId = membership.orgId
     val manages = membership.can(Permission.ManageClasses.id)
     // Those who run the organisation see every class, as they see every committee's work (owner, 2026-12-02).
@@ -147,7 +149,8 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
         val back: () -> Unit = if (shown.id == startClass || shown.id == startExcusesOf) onBack else ({ returnTo = "c-${shown.id}"; open = null; notice = null })
         androidx.compose.runtime.key(shown.id) {
             ClassArea(membership, shown, role, actor, source, notice, groups.orEmpty(), classes.orEmpty(), onNotice = { notice = it }, onBack = back,
-                startPage = if (shown.id == startExcusesOf) PAGE_EXCUSES else null)
+                startPage = when { shown.id == startExcusesOf -> PAGE_EXCUSES; shown.id == startClass && startLink != null -> PAGE_LINK; else -> null },
+                startLink = startLink.takeIf { shown.id == startClass })
         }
         return
     }
@@ -205,7 +208,8 @@ private fun classWords(c: SchoolClass, role: ClassRole): String = listOfNotNull(
 /** One class, as this person may see it: its page for teachers and those who manage or view classes; one's own page for a student. */
 @Composable
 private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRole, actor: Actor, source: ClassesSource, notice: Notice?,
-                      groups: List<Group>, others: List<SchoolClass>, onNotice: (Notice?) -> Unit, onBack: () -> Unit, startPage: String? = null) {
+                      groups: List<Group>, others: List<SchoolClass>, onNotice: (Notice?) -> Unit, onBack: () -> Unit, startPage: String? = null,
+                      startLink: String? = null) {
     val c0 = shown
     if (role == ClassRole.STUDENT) {
         MyClassPage(membership.orgId, c0, actor, source, onBack)
@@ -382,16 +386,16 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         // From Home's "asked to be excused", Back returns to Home (owner, 2026-12-05), not to the class.
         PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = if (startPage == PAGE_EXCUSES) onBack else leave); return }
         PAGE_LINK -> {
-            LinkPage(c, busy, notice, onSave = { link ->
+            LinkPage(c, busy, notice, start = startLink, onSave = { link ->
                 busy = true; onNotice(null)
                 scope.launch {
                     when (val r = source.saveLink(orgId, c, link, actor)) {
-                        ActionResult.Done -> { close(PAGE_LINK); onNotice(Notice(R.string.class_link_saved, isError = false)) }
+                        ActionResult.Done -> { if (startPage == PAGE_LINK) onBack() else close(PAGE_LINK); onNotice(Notice(R.string.class_link_saved, isError = false)) }
                         is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
                     }
                     busy = false
                 }
-            }, onBack = leave)
+            }, onBack = if (startPage == PAGE_LINK) onBack else leave)
             return
         }
         // Their own record as a student, for one who also looks after or teaches the class (owner, 2026-12-05).
@@ -570,8 +574,8 @@ private fun rememberJoinedHistory(orgId: String, c: SchoolClass, others: List<Sc
 
 /** The class's online link: one that opens (https://), or none. */
 @Composable
-private fun LinkPage(c: SchoolClass, busy: Boolean, notice: Notice?, onSave: (String) -> Unit, onBack: () -> Unit) {
-    var link by rememberSaveable(c.id) { mutableStateOf(c.onlineLink) }
+private fun LinkPage(c: SchoolClass, busy: Boolean, notice: Notice?, start: String? = null, onSave: (String) -> Unit, onBack: () -> Unit) {
+    var link by rememberSaveable(c.id) { mutableStateOf(start ?: c.onlineLink) }
     var checked by rememberSaveable(c.id) { mutableStateOf(false) }
     BackHandler(enabled = !busy, onBack = onBack)
     val opens = link.isBlank() || c.copy(onlineLink = link).joinLink != null

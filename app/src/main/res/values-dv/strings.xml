@@ -3289,6 +3289,12 @@
     <string name="posts_import_done_heading">ކުރިން ގެނެވުނު</string>
     <string name="posts_import_saved">%1$s ލިޔުން ގެނެވިއްޖެ.</string>
     <string name="posts_import_undone">އެ ގެނައުން ބާތިލުކުރެވިއްޖެ.</string>
+    <string name="share_heading">މި ފޮނުވާނީ ކޮންތާކަށް؟</string>
+    <string name="share_as_class_link">ކުލާހެއްގެ އޮންލައިން ލިންކެއްގެ ގޮތުގައި</string>
+    <string name="share_as_note">ނޯޓެއްގެ ގޮތުގައި</string>
+    <string name="share_quiet_in">%1$s ގައި ނޯޓިފިކޭޝަން ނުލައި ލިޔުމެއް</string>
+    <string name="share_on_board">ނޯޓިސް ބޯޑުގައި ނޯޓިހެއް</string>
+    <string name="share_help">މިއީ ފުރިފައި ހުޅުވޭ ފޯމެއް، ރައްކާކުރުމުގެ ކުރިން ބަލާލުމަށް. އެހާތަނަށް އެއްވެސް އެއްޗެއް ރައްކާ ނުކުރެވޭ.</string>
     <string name="notices_failed">ނޯޓިސް ބޯޑު ކިޔޭކަށް ނުވި. އިންޓަނެޓް ބައްލަވާފައި އަލުން މަސައްކަތްކުރައްވާ.</string>
     <string name="notices_none">މިހާރު ބޯޑުގައި އެއްވެސް ނޯޓިސެއް ނެތް.</string>
     <string name="notices_past_show">ކުރީގެ ނޯޓިސްތައް ދައްކާ</string>

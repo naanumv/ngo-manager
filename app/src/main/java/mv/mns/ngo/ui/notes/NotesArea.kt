@@ -72,25 +72,31 @@ internal const val MINE = ""
 fun NotesArea(orgId: String, actor: Actor, myName: String, groups: List<Group>, onBack: () -> Unit, source: NotesSource = NotesSource(),
               /**
                * A group's own place, its notices with its quiet posts, when the organisation has notices (owner,
-               * 2026-12-05: one place per group, the same from Home and from the group); null: its notes here.
+               * 2026-12-05: one place per group, the same from Home and from the group), opened writing [Note] when
+               * one is given; null: its notes here.
                */
-              groupPlace: (@Composable (Group, () -> Unit) -> Unit)? = null) {
+              groupPlace: (@Composable (Group, Note?, () -> Unit) -> Unit)? = null,
+              /** Opened writing a note shared into the app: where ([MINE] or a group's id) and its title and text. */
+              startWrite: Pair<String, Note>? = null) {
     var mine by remember(orgId) { mutableStateOf<List<Note>?>(null) }
     var failed by remember(orgId) { mutableStateOf(false) }
     LaunchedEffect(orgId) { source.watchMine(orgId, actor.email).collect { a -> a.onSuccess { mine = it; failed = false }.onFailure { failed = true } } }
     // The group open (null: the first page).
-    var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var openGroup by rememberSaveable { mutableStateOf(startWrite?.first?.takeIf { it != MINE }) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     val group = groups.firstOrNull { it.id == openGroup }
     if (openGroup != null && group != null) {
-        val back = { returnTo = "g-${group.id}"; openGroup = null }
+        // Opened for something shared: Back leaves (to Home), as it was not opened from this list.
+        val shared = startWrite?.takeIf { it.first == group.id }?.second
+        val back = if (shared != null) onBack else ({ returnTo = "g-${group.id}"; openGroup = null })
         androidx.compose.runtime.key(group.id) {
-            if (groupPlace != null) groupPlace(group, back)
-            else NotesPlace(orgId, actor, myName, group.id, group.name, groups, null, source, onBack = back)
+            if (groupPlace != null) groupPlace(group, shared, back)
+            else NotesPlace(orgId, actor, myName, group.id, group.name, groups, null, source, onBack = back, start = shared)
         }
         return
     }
     NotesPlace(orgId, actor, myName, MINE, stringResource(R.string.notes_heading), groups, mine, source, failed = failed,
+        start = startWrite?.takeIf { it.first == MINE }?.second,
         groupRows = groups.map { g ->
             ClassicRow.Item("g-${g.id}", g.name, stringResource(if (groupPlace != null) R.string.notes_group_place_detail else R.string.notes_group_detail),
                 stringResource(R.string.org_open)) { openGroup = g.id }
@@ -105,19 +111,21 @@ fun NotesArea(orgId: String, actor: Actor, myName: String, groups: List<Group>, 
 @Composable
 private fun NotesPlace(orgId: String, actor: Actor, myName: String, where: String, title: String, groups: List<Group>, loaded: List<Note>?,
                        source: NotesSource, failed: Boolean = false, groupRows: List<ClassicRow> = emptyList(), focusId: String? = null,
-                       onBack: () -> Unit) {
+                       onBack: () -> Unit,
+                       /** A note to start writing with (shared into the app). */
+                       start: Note? = null) {
     val groupNotes = if (where != MINE) rememberGroupNotes(orgId, where, source) else null
     val notes = if (where == MINE) loaded else groupNotes?.first
     val notesFailed = if (where == MINE) failed else groupNotes?.second == true
     var open by rememberSaveable(where) { mutableStateOf<String?>(null) }
-    var writing by rememberSaveable(where) { mutableStateOf(false) }
+    var writing by rememberSaveable(where) { mutableStateOf(start != null) }
     var returnTo by rememberSaveable(where) { mutableStateOf<String?>(null) }
     var notice by remember(where) { mutableStateOf<Notice?>(null) }
     val note = notes?.firstOrNull { it.id == open }
 
     if (writing) {
         NoteWrite(orgId, actor, myName, where, groups, source, onSaved = { id -> writing = false; open = id; notice = Notice(R.string.note_saved, isError = false) },
-            onCancel = { writing = false; notice = null })
+            onCancel = { writing = false; notice = null; if (start != null) onBack() }, start = start)
         return
     }
     if (open != null && note != null) {
@@ -176,7 +184,7 @@ internal fun aboutNote(n: Note, withWriter: Boolean): String = listOfNotNull(
 /** Writing a new note in [where] ([MINE] or a group): [onSaved] gets its id. */
 @Composable
 internal fun NoteWrite(orgId: String, actor: Actor, myName: String, where: String, groups: List<Group>, source: NotesSource,
-                       onSaved: (String) -> Unit, onCancel: () -> Unit) {
+                       onSaved: (String) -> Unit, onCancel: () -> Unit, start: Note? = null) {
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     val scope = rememberCoroutineScope()
@@ -190,7 +198,7 @@ internal fun NoteWrite(orgId: String, actor: Actor, myName: String, where: Strin
             }
             busy = false
         }
-    }, onCancel = onCancel)
+    }, onCancel = onCancel, start = start)
 }
 
 /**
@@ -422,9 +430,11 @@ private fun share(context: Context, n: Note) {
  */
 @Composable
 private fun NoteFormPage(orgId: String, existing: Note?, where: String, groups: List<Group>, busy: Boolean, notice: Notice?,
-                         onSave: (Note) -> Unit, onCancel: () -> Unit, meetingsSource: MeetingsSource = MeetingsSource()) {
-    var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
-    var text by rememberSaveable { mutableStateOf(existing?.text.orEmpty()) }
+                         onSave: (Note) -> Unit, onCancel: () -> Unit, meetingsSource: MeetingsSource = MeetingsSource(),
+                         /** A new note's title and text to start from (shared into the app). */
+                         start: Note? = null) {
+    var title by rememberSaveable { mutableStateOf(existing?.title ?: start?.title.orEmpty()) }
+    var text by rememberSaveable { mutableStateOf(existing?.text ?: start?.text.orEmpty()) }
     var meetingGroup by rememberSaveable { mutableStateOf(existing?.meetingGroup?.ifEmpty { null } ?: where) }
     var meetingId by rememberSaveable { mutableStateOf(existing?.meetingId.orEmpty()) }
     var checked by rememberSaveable { mutableStateOf(false) }

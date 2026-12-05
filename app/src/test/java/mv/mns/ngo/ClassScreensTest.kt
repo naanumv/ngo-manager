@@ -62,7 +62,9 @@ class ClassScreensTest {
         val sessions = listOf(ClassSession("s1", "2026-03-01", present = setOf("m:1", "n:ibrahim")), ClassSession("s2", "2026-03-08", present = setOf("m:1")))
         compose.setContent { NgoTheme { StudentsPage(c, sessions, emptyList(), onBack = {}) } }
         val rows = compose.classicRows()
-        assertTrue(rows.toString(), rows.any { it.startsWith("Ibrahim.") && "May not sit Final exam yet." in it && "Attendance at least 75% (now 50%)." in it && "Attending the next 2 sessions in a row reaches it." in it && "Does not use the app." in it })
+        assertTrue(rows.toString(), rows.any { it.startsWith("Ibrahim.") && "May not sit Final exam yet." in it && "Attendance at least 75% (now 50%)." in it && "Attending the next 2 sessions in a row reaches it." in it })
+        // Said once at the end, not on every line (owner, 2026-12-05).
+        assertTrue(rows.toString(), "1 of them does not use the app yet." in rows && rows.none { "Does not use the app." in it })
         assertTrue(rows.toString(), rows.any { it.startsWith("Aisha.") && "Attendance 100% (2 of 2 sessions)." in it })
     }
 

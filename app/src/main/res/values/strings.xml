@@ -3290,6 +3290,12 @@
     <string name="posts_import_done_heading">Brought in before</string>
     <string name="posts_import_saved">Brought in %1$s posts.</string>
     <string name="posts_import_undone">That bringing-in is undone.</string>
+    <string name="share_heading">Where should this go?</string>
+    <string name="share_as_class_link">As a class\'s online link</string>
+    <string name="share_as_note">As a note</string>
+    <string name="share_quiet_in">A quiet post in %1$s</string>
+    <string name="share_on_board">A notice on the notice board</string>
+    <string name="share_help">It opens filled in, to check before saving. Nothing is saved until then.</string>
     <string name="notices_failed">The notice board could not be read. Check the internet and try again.</string>
     <string name="notices_none">No notices on the board now.</string>
     <string name="notices_past_show">Show past notices</string>
