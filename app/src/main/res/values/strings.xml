@@ -3894,6 +3894,7 @@
     <string name="classes_none_manager">No classes yet. Add the first one.</string>
     <string name="classes_back">Back to the classes</string>
     <string name="class_back">Back to the class</string>
+    <string name="class_open_class">Open the class</string>
     <string name="class_left_on">Left the class</string>
     <string name="class_left_on_said">Left the class on %1$s.</string>
     <string name="class_still_in">Still in the class</string>
@@ -4829,6 +4830,9 @@
     <string name="people_add_choose">Choose: %1$s</string>
     <string name="people_sorted_by">Sorted by %1$s.</string>
     <string name="people_by_answers_label">%1$s, by answers</string>
+    <string name="people_by_answers_why">Their answers that bring them in</string>
+    <string name="people_by_answers_list">Open the list of %1$s</string>
+    <string name="people_back_to_person">Back to their page</string>
     <string name="roles_sort_by">Sort its list by</string>
     <string name="people_opens_on">People opens on</string>
     <string name="people_everyone">Everyone</string>

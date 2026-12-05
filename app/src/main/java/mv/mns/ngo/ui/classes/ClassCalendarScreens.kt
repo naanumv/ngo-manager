@@ -67,7 +67,9 @@ private const val DAYS_AHEAD = 7
  */
 @Composable
 internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass>, students: Set<String>, manages: Boolean, onBack: () -> Unit,
-                          source: ClassesSource = ClassesSource(), calendar: CalendarSource = CalendarSource()) {
+                          source: ClassesSource = ClassesSource(), calendar: CalendarSource = CalendarSource(),
+                          /** Opens one class, from its next meeting. */
+                          onOpenClass: ((String) -> Unit)? = null) {
     var entries by remember(orgId) { mutableStateOf<List<CalendarEntry>?>(null) }
     var failed by remember(orgId) { mutableStateOf(false) }
     LaunchedEffect(orgId) { calendar.watch(orgId).collect { a -> a.onSuccess { entries = it; failed = false }.onFailure { failed = true } } }
@@ -131,7 +133,8 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         val next = ClassCalendar.next(today, now, classes, all, changes)
         if (next.isNotEmpty()) {
             add(ClassicRow.Heading("h-next", stringResource(R.string.calendar_next_classes)))
-            addAll(nextRows(next.values.sortedWith(compareBy({ it.date }, { it.meeting.slot.from })), today, now, showClass = true))
+            addAll(nextRows(next.values.sortedWith(compareBy({ it.date }, { it.meeting.slot.from })), today, now, showClass = true,
+                onOpen = onOpenClass?.let { go -> { n: ClassCalendar.Next -> go(n.meeting.cls.id) } }))
         }
 
         add(ClassicRow.Heading("h-week", stringResource(R.string.calendar_next_days)))
@@ -349,7 +352,9 @@ internal fun changeWords(ch: ClassChange, className: String): String {
 @Composable
 internal fun nextRows(next: List<ClassCalendar.Next>, today: String, now: String, showClass: Boolean,
                       /** A student's next class opens asking to be excused from it (owner, 2026-12-05); null: said only. */
-                      onAskExcuse: ((ClassCalendar.Next) -> Unit)? = null): List<ClassicRow> {
+                      onAskExcuse: ((ClassCalendar.Next) -> Unit)? = null,
+                      /** Opens the class (owner, 2026-12-05: from the list and the calendar, one connected picture). */
+                      onOpen: ((ClassCalendar.Next) -> Unit)? = null): List<ClassicRow> {
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     return buildList {
         next.forEach { n ->
@@ -361,6 +366,7 @@ internal fun nextRows(next: List<ClassCalendar.Next>, today: String, now: String
             val said = listOfNotNull(if (showClass) m.cls.name else null, whenSaid, meetingWords(m, showClass = false)).joinToString(", ")
             if (onAskExcuse != null && !onNow) add(ClassicRow.Item("next-${m.cls.id}", said, stringResource(R.string.class_next_ask_excuse),
                 stringResource(R.string.class_excuse_ask)) { onAskExcuse(n) })
+            else if (onOpen != null) add(ClassicRow.Item("next-${m.cls.id}", said, null, stringResource(R.string.class_open_class)) { onOpen(n) })
             else add(ClassicRow.Line("next-${m.cls.id}", said, tone = if (onNow) ClassicRow.GOOD else ClassicRow.PLAIN))
             m.joinLink?.let { url ->
                 add(ClassicRow.Action("join-${m.cls.id}", if (showClass) stringResource(R.string.class_join_named, m.cls.name, mv.mns.ngo.data.Minutes.serviceOf(url))

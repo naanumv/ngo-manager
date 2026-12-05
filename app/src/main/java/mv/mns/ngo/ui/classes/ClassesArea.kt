@@ -72,7 +72,9 @@ internal fun roleIn(c: SchoolClass, m: Membership, me: AccessEntry, groups: List
 @Composable
 fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source: ClassesSource = ClassesSource(),
                 /** Opened from Home at a class's requests to be excused (owner, 2026-12-05): that class, on that page. */
-                startExcusesOf: String? = null) {
+                startExcusesOf: String? = null,
+                /** Opened at one class from elsewhere (a person's page in People): Back from it leaves, to there. */
+                startClass: String? = null) {
     val orgId = membership.orgId
     val manages = membership.can(Permission.ManageClasses.id)
     // Those who run the organisation see every class, as they see every committee's work (owner, 2026-12-02).
@@ -96,7 +98,7 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
         val all = classes
         if (manages && all != null) source.keepNamedStudents(orgId, all, actor)
     }
-    var open by rememberSaveable { mutableStateOf(startExcusesOf) }
+    var open by rememberSaveable { mutableStateOf(startExcusesOf ?: startClass) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -124,13 +126,14 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
         // Each class's timetable and dated work, as this person may see it: a student only what is given to them.
         val all = classes.orEmpty()
         CalendarArea(orgId, actor, all, all.filter { roleIn(it, membership, me, groups.orEmpty()) == ClassRole.STUDENT }.map { it.id }.toSet(),
-            manages, onBack = { calendarOpen = false; returnTo = "calendar" }, source = source)
+            manages, onBack = { calendarOpen = false; returnTo = "calendar" }, source = source,
+            onOpenClass = { id -> calendarOpen = false; open = id; returnTo = "calendar"; notice = null })
         return
     }
     val shown = classes?.firstOrNull { it.id == open }
     if (open != null && shown != null) {
         val role = roleIn(shown, membership, me, groups.orEmpty())
-        val back = { returnTo = "c-${shown.id}"; open = null; notice = null }
+        val back: () -> Unit = if (shown.id == startClass) onBack else ({ returnTo = "c-${shown.id}"; open = null; notice = null })
         androidx.compose.runtime.key(shown.id) {
             ClassArea(membership, shown, role, actor, source, notice, groups.orEmpty(), classes.orEmpty(), onNotice = { notice = it }, onBack = back,
                 startPage = if (shown.id == startExcusesOf) PAGE_EXCUSES else null)
@@ -141,8 +144,21 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
     val openWord = stringResource(R.string.org_open)
     val running = classes.orEmpty().filter { !it.finished }
     val finished = classes.orEmpty().filter { it.finished }
+    // The next class of each one this person teaches or learns in (or, for one who only looks after them, of every
+    // class running), at the top, each opening its class (owner, 2026-12-05: one connected picture).
+    val mineRunning = running.filter { roleIn(it, membership, me, groups.orEmpty()).let { r -> r == ClassRole.TEACHER || r == ClassRole.STUDENT } }
+        .ifEmpty { running }
+    val changes = rememberChanges(orgId, mineRunning, source)
+    val entries = rememberEntries(orgId)
+    val (clockDay, clockNow) = rememberClock()
+    val next = ClassCalendar.next(clockDay, clockNow, mineRunning, entries, changes).values.sortedWith(compareBy({ it.date }, { it.meeting.slot.from }))
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        if (next.isNotEmpty()) {
+            add(ClassicRow.Heading("h-next", stringResource(R.string.calendar_next_classes)))
+            addAll(nextRows(next, clockDay, clockNow, showClass = true, onOpen = { n -> open = n.meeting.cls.id; returnTo = "c-${n.meeting.cls.id}"; notice = null }))
+            add(ClassicRow.Heading("h-classes", stringResource(R.string.classes_heading)))
+        }
         if (manages) add(ClassicRow.Action("add", stringResource(R.string.class_add), ClassicRow.FILLED) { adding = true; notice = null })
         // Open to all in classes (owner, 2026-12-03): the week's classes, tests coming up and the academic calendar.
         if (manages || classes.orEmpty().isNotEmpty()) add(ClassicRow.Action("calendar", stringResource(R.string.calendar_open)) { calendarOpen = true; notice = null })

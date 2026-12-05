@@ -105,6 +105,8 @@ private sealed interface Place {
     data class SamePair(val person: String, val other: String, val from: String? = null) : Place
     /** One person's place in one role (since when, still in it), from their page. */
     data class InRole(val role: String, val person: String) : Place
+    /** One person in a group filled by answers ([group]): why they are in it, from their page. */
+    data class InAnswers(val group: String, val person: String) : Place
     /** Adding ([person] null) or changing; [member]: a member being added to the role, who keeps their id and name. */
     data class Edit(val role: String, val person: String?, val member: mv.mns.ngo.data.Person? = null) : Place
     data object Setup : Place
@@ -138,6 +140,14 @@ fun PeopleArea(
     onOpenMembers: (String) -> Unit = {},
     /** The row to return to when coming back here ("members-list"). */
     startFocus: String? = null,
+    /**
+     * The group the list was showing, kept by the caller while this person is in People (owner, 2026-12-05: back from a
+     * member's page in Members, the list had changed from Members to everyone), and told each time it changes.
+     */
+    startGroup: String? = null,
+    onGroupChosen: (String?) -> Unit = {},
+    /** Opens a class from a person's page ([person], [classId]); back from it returns to that person. */
+    onOpenClass: (person: String, classId: String) -> Unit = { _, _ -> },
     /** Opened at a member just added and someone of another group who may be them; back, joining or saying apart leaves. */
     startPair: Pair<String, String>? = null,
     source: RolesSource = RolesSource(),
@@ -165,7 +175,8 @@ fun PeopleArea(
     // The group the organisation chose for People to open on, until this person chooses another.
     var opensOn by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { source.watchOpensOn(orgId).collect { a -> a.getOrNull()?.let { opensOn = it } } }
-    var chosenGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var chosenGroup by rememberSaveable { mutableStateOf(startGroup) }
+    LaunchedEffect(chosenGroup) { onGroupChosen(chosenGroup) }
     val group = chosenGroup ?: opensOn ?: Everyone.ALL
     var onlyMissing by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -399,6 +410,7 @@ fun PeopleArea(
         is Place.One -> p.person
         is Place.Details -> p.person
         is Place.InRole -> p.person
+        is Place.InAnswers -> p.person
         is Place.Edit -> p.person ?: p.member?.id
         else -> null
     }
@@ -666,11 +678,40 @@ fun PeopleArea(
                     likelySame = likelyFor(entry.id).map { it.id to "${it.name} (${groupWords(it)})" },
                     onLikely = { other -> go(Place.SamePair(entry.id, other, from = entry.id)) },
                     byAnswersOf = answerLabels[entry.id].orEmpty(),
-                    // A group by answers opens its list, at this person.
-                    onOpenGroup = { id -> chosenGroup = id; onlyMissing = false; go(Place.Everyone, entry.id) },
+                    // A group by answers opens the person in it (owner, 2026-12-05: it had changed the list to that
+                    // group, and Back no longer came to the member's page and the list they came from).
+                    onOpenGroup = { id -> go(Place.InAnswers(id, entry.id)) },
+                    onOpenClass = if (membership.has(mv.mns.ngo.data.Feature.Classes)) ({ id -> onOpenClass(entry.id, id) }) else null,
                     onOpenMember = { entry.member?.let(onOpenMember) },
                     onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
                     onBack = back)
+            }
+        }
+
+        is Place.InAnswers -> {
+            val entry = everyone?.firstOrNull { it.id == shown.person }
+            val g = shownAnswerGroups.firstOrNull { it.id == shown.group }
+            val back = { go(Place.One(shown.person), "by-answers-${shown.group}") }
+            BackHandler(onBack = back)
+            if (entry == null || g == null) {
+                LaunchedEffect(everyone) { if (everyone != null) back() }
+            } else {
+                val legacy = entry.roles.fold(emptyMap<String, Any>()) { all, (_, p) -> all + p.values }
+                val label = answerLabels[entry.id].orEmpty().firstOrNull { it.first == g.id }?.second ?: g.name
+                // Why they are in it: the answers its rule looks at, as they are now.
+                val why = g.filter.conditions.mapNotNull { c -> wholeForm.field(c.field) }.distinctBy { it.id }
+                val rows = buildList {
+                    add(ClassicRow.Line("in", label))
+                    if (why.isNotEmpty()) {
+                        add(ClassicRow.Heading("h-why", stringResource(R.string.people_by_answers_why)))
+                        addAll(mv.mns.ngo.ui.members.detailRows(wholeForm, why, allAnswers(legacy)) { })
+                    }
+                    add(ClassicRow.Action("list", stringResource(R.string.people_by_answers_list, g.name)) {
+                        chosenGroup = g.id; onlyMissing = false; go(Place.Everyone, entry.id)
+                    })
+                    add(ClassicRow.Action("back", stringResource(R.string.people_back_to_person), onClick = back))
+                }
+                ClassicPage(top = { Heading(entry.name) }, rows = rows)
             }
         }
 
@@ -1248,6 +1289,8 @@ internal fun PersonScreen(
     /** Groups filled by answers they are in: id and "Blind peoples, by answers"; each opens its list. */
     byAnswersOf: kotlin.collections.List<Pair<String, String>> = emptyList(),
     onOpenGroup: (String) -> Unit = {},
+    /** Opens one of their classes in Classes; null: not offered. */
+    onOpenClass: ((String) -> Unit)? = null,
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit
@@ -1293,7 +1336,10 @@ internal fun PersonScreen(
         if (!classes.isNullOrEmpty()) {
             add(ClassicRow.Heading("h-classes", pluralStringResource(R.plurals.people_classes, classes.size, classes.size)))
             classes.forEach { (c, teaches) ->
-                add(ClassicRow.Line("class-" + c.id, stringResource(if (teaches) R.string.people_class_teaches else R.string.people_class_learns, c.name)))
+                val said = stringResource(if (teaches) R.string.people_class_teaches else R.string.people_class_learns, c.name)
+                // Each opens its class (owner, 2026-12-05), when this person can open classes.
+                if (onOpenClass != null) add(ClassicRow.Item("class-" + c.id, said, clickLabel = stringResource(R.string.class_open_class)) { onOpenClass(c.id) })
+                else add(ClassicRow.Line("class-" + c.id, said))
             }
         }
         if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities.list, activities.settings, showActivities) { showActivities = it })

@@ -3893,6 +3893,7 @@
     <string name="classes_none_manager">އަދި ކްލާހެއް ނެތް. ފުރަތަމަ ކްލާސް އިތުރުކުރައްވާ.</string>
     <string name="classes_back">ކްލާސްތަކަށް އެނބުރި</string>
     <string name="class_back">ކްލާހަށް އެނބުރި</string>
+    <string name="class_open_class">ކުލާސް ހުޅުވާ</string>
     <string name="class_left_on">ކުލާހުން ވަކިވި ދުވަސް</string>
     <string name="class_left_on_said">%1$s ގައި ކުލާހުން ވަކިވި.</string>
     <string name="class_still_in">އަދިވެސް ކުލާހުގައި</string>
@@ -4828,6 +4829,9 @@
     <string name="people_add_choose">ހޮވާ: %1$s</string>
     <string name="people_sorted_by">ތަރުތީބުކުރެވިފައިވަނީ %1$s އިން.</string>
     <string name="people_by_answers_label">%1$s، ޖަވާބުތަކުން</string>
+    <string name="people_by_answers_why">މިފަރާތް މީގެ ތެރެއަށް ވަދެވޭ ޖަވާބުތައް</string>
+    <string name="people_by_answers_list">%1$s ގެ ލިސްޓު ހުޅުވާ</string>
+    <string name="people_back_to_person">އެފަރާތުގެ ޞަފްޙާއަށް ފަހަތަށް</string>
     <string name="roles_sort_by">ލިސްޓު ތަރުތީބުކުރާނީ</string>
     <string name="people_opens_on">މީހުންގެ ބައި ހުޅުވޭނީ</string>
     <string name="people_everyone">ހުރިހާ މީހުން</string>
