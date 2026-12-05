@@ -81,7 +81,12 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
     if (test != null && test.recited && !details) {
         val key = examining
         if (key != null) {
+            // The next student still to examine, in the list's order.
+            val order = recitationOrder(c, test, sessions, tests.orEmpty()).first
+            val next = order.drop(order.indexOfFirst { it.key == key } + 1).firstOrNull { test.sheets[it.key]?.finished != true }
             RecitationStudentPage(c, test, key, memorised[key], busy, notice,
+                onQuietSave = { sheet -> scope.launch { source.saveSheet(orgId, c, test, key, sheet, actor) } },
+                next = next, onNext = { examining = next?.key; notice = null },
                 onSave = { sheet ->
                     busy = true; notice = null
                     scope.launch {
@@ -95,7 +100,7 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
                 onBack = { returnTo = "st-$key"; examining = null; notice = null })
             return
         }
-        RecitationTestPage(c, test, memorised, notice, returnTo, onStudent = { examining = it; notice = null },
+        RecitationTestPage(c, test, memorised, notice, returnTo, recitationOrder(c, test, sessions, tests.orEmpty()), onStudent = { examining = it; notice = null },
             onDetails = if (keeps) ({ details = true; notice = null }) else null,
             onBack = { returnTo = "t-${test.id}"; open = null; notice = null })
         return
@@ -467,4 +472,18 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         add(ClassicRow.Action("back", stringResource(if (keeps) R.string.notice_cancel else R.string.class_back), enabled = !busy, onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(existing?.name?.ifBlank { null } ?: stringResource(R.string.class_test_add)) }, rows = rows, focusId = backFrom)
+}
+
+/**
+ * A recitation test's students (review, 2026-12-05): those in the class on its day (one who left before it, or came
+ * after it, is not examined), split into those who may sit it under the part's conditions (or were let sit) and those
+ * who may not yet.
+ */
+internal fun recitationOrder(c: SchoolClass, test: mv.mns.ngo.data.ClassTest, sessions: List<mv.mns.ngo.data.ClassSession>?,
+                             tests: List<mv.mns.ngo.data.ClassTest>): Pair<List<mv.mns.ngo.data.ClassPerson>, List<mv.mns.ngo.data.ClassPerson>> {
+    val inClass = c.students.filter { test.date.isEmpty() || it.inClassOn(test.date) }
+    return inClass.partition { s ->
+        ClassResults.standing(c.plan, test.part, s.key, sessions.orEmpty(), tests.filter { it.id != test.id }, test.allowed[s.key])
+            ?.let { it.meetsAll || it.allowedBecause != null } ?: true
+    }
 }

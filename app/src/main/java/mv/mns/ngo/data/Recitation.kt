@@ -97,12 +97,17 @@ data class RecitationRules(
         }
         fun random(vararg keys: Any) = Random(keys.joinToString("|").hashCode().toLong())
         return when (drawing) {
-            DRAW_ONE_NUMBER -> picked.firstOrNull()?.let { n -> from(random(test, n, m.low, m.high), m.parts, questionCount(m), n) }.orEmpty()
+            // Each block of parts gets its own questions (4 for every 5 parts means 4 from each 5), so a student who
+            // memorised ten is never asked only from the first five (review, 2026-12-05).
+            DRAW_ONE_NUMBER -> picked.firstOrNull()?.let { n ->
+                val random = random(test, n, m.low, m.high)
+                blocks.flatMap { block -> from(random, block, perBlock, n) }
+            }.orEmpty()
             DRAW_NUMBER_PER_BLOCK -> blocks.flatMapIndexed { i, block ->
                 picked.getOrNull(i)?.let { n -> from(random(test, n, block.first(), block.last()), block, perBlock, n) }.orEmpty()
             }
             DRAW_NUMBER_PER_QUESTION -> picked.flatMap { n -> from(random(test, n, m.low, m.high), m.parts, 1, n) }
-            DRAW_APP -> from(Random(seed xor student.hashCode().toLong()), m.parts, questionCount(m), null)
+            DRAW_APP -> Random(seed xor student.hashCode().toLong()).let { random -> blocks.flatMap { block -> from(random, block, perBlock, null) } }
             else -> emptyList()
         }
     }
@@ -163,7 +168,14 @@ data class RecitationSheet(
     val questions: List<RecitationQuestion> = emptyList(),
     val seed: Long = 0,
     val finished: Boolean = false,
-    val note: String = ""
+    val note: String = "",
+    /**
+     * When the examiner started the time, and the question on now with when it began (milliseconds; 0: not started),
+     * kept with the sheet so leaving the page, or the phone, never restarts a student's time (review, 2026-12-05).
+     */
+    val startedAt: Long = 0,
+    val current: Int = 0,
+    val currentAt: Long = 0
 ) {
     /** What the mistakes take off, and the mark: [RecitationRules.total] less that, never below 0. */
     fun takenOff(rules: RecitationRules): Double = questions.sumOf { q ->
@@ -175,7 +187,8 @@ data class RecitationSheet(
     companion object {
         fun write(s: RecitationSheet): Map<String, Any?> = mapOf("from" to s.memorised.from, "to" to s.memorised.to, "picked" to s.picked,
             "questions" to s.questions.map { q -> mapOf("part" to q.part, "place" to q.place, "number" to q.number, "mistakes" to q.mistakes) },
-            "seed" to s.seed, "finished" to s.finished, "note" to s.note.trim())
+            "seed" to s.seed, "finished" to s.finished, "note" to s.note.trim(), "startedAt" to s.startedAt, "current" to s.current,
+            "currentAt" to s.currentAt)
 
         fun read(v: Any?): RecitationSheet? {
             val m = v as? Map<*, *> ?: return null
@@ -186,7 +199,8 @@ data class RecitationSheet(
                     RecitationQuestion(int(q["part"]) ?: return@mapNotNull null, int(q["place"]) ?: 1, int(q["number"]),
                         (q["mistakes"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, n) -> (k as? String)?.let { it to (int(n) ?: 0) } }.toMap())
                 },
-                (m["seed"] as? Number)?.toLong() ?: 0, m["finished"] == true, m["note"] as? String ?: "")
+                (m["seed"] as? Number)?.toLong() ?: 0, m["finished"] == true, m["note"] as? String ?: "",
+                (m["startedAt"] as? Number)?.toLong() ?: 0, int(m["current"]) ?: 0, (m["currentAt"] as? Number)?.toLong() ?: 0)
         }
     }
 }

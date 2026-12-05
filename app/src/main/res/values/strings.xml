@@ -4384,6 +4384,8 @@
     <string name="recitation_numbers_problem">Give every number, each within the numbers to pick from.</string>
     <string name="recitation_one_minute">One minute left.</string>
     <string name="recitation_outside_range">This is outside what the student has memorised.</string>
+    <string name="recitation_range_problem">Write %1$s numbers from 1 to %2$d.</string>
+    <string name="recitation_question_remove">Take back question %1$d</string>
     <string name="recitation_part_default">Part</string>
     <string name="recitation_part_name">What the parts are called</string>
     <string name="recitation_part_name_help">For example: Juz.</string>

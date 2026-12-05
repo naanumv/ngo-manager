@@ -392,9 +392,16 @@ class ClassesTest {
         assertEquals(q.size, q.map { it.part to it.place }.distinct().size)
         assertEquals(q, perBlock.draw(seven, "t1", "a", listOf(3, 17), 0))
         assert(rules.draw(eleven, "t1", "a", emptyList(), 42).all { it.part in 20..30 })
+        // Every block gets its questions, however they are given: never all from the first five parts.
+        val ten = mv.mns.ngo.data.Memorised(1, 10)
+        listOf(rules.draw(ten, "t1", "a", emptyList(), 42),
+            rules.copy(drawing = mv.mns.ngo.data.RecitationRules.DRAW_ONE_NUMBER).draw(ten, "t1", "a", listOf(9), 0)).forEach { drawn ->
+            assertEquals(4, drawn.count { it.part in 1..5 })
+            assertEquals(4, drawn.count { it.part in 6..10 })
+        }
         // The mark: the total less what the mistakes take off, never below 0.
         val sheet = mv.mns.ngo.data.RecitationSheet(seven, questions = listOf(mv.mns.ngo.data.RecitationQuestion(2, 5, mistakes = mapOf("k1" to 3, "k2" to 2)),
-            mv.mns.ngo.data.RecitationQuestion(6, 1, mistakes = mapOf("k2" to 1))), finished = true)
+            mv.mns.ngo.data.RecitationQuestion(6, 1, mistakes = mapOf("k2" to 1))), finished = true, startedAt = 1_765_000_000_000, current = 1, currentAt = 1_765_000_120_000)
         assertEquals(92.5, sheet.mark(rules), 0.001)
         assertEquals(0.0, sheet.mark(rules.copy(total = 5.0)), 0.001)
         // Kept and read back as they were; ranges as written in sheets.

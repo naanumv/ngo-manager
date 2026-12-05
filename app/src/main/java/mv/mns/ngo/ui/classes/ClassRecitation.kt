@@ -147,24 +147,32 @@ private fun timerWords(t: String) = stringResource(when (t) {
  */
 @Composable
 internal fun RecitationTestPage(c: SchoolClass, test: ClassTest, memorised: Map<String, Memorised>, notice: Notice?, returnTo: String?,
+                                /** Those who may sit it, and those who may not yet ([recitationOrder]). */
+                                order: Pair<List<mv.mns.ngo.data.ClassPerson>, List<mv.mns.ngo.data.ClassPerson>>,
                                 onStudent: (String) -> Unit, onDetails: (() -> Unit)?, onBack: () -> Unit) {
     val rules = test.recitation ?: RecitationRules()
     BackHandler(onBack = onBack)
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        val done = c.students.count { test.sheets[it.key]?.finished == true }
-        add(ClassicRow.Line("count", stringResource(R.string.recitation_done_count, done, c.students.size)))
+        val (maySit, mayNot) = order
+        val done = maySit.count { test.sheets[it.key]?.finished == true }
+        add(ClassicRow.Line("count", stringResource(R.string.recitation_done_count, done, maySit.size)))
         if (onDetails != null) add(ClassicRow.Item("details", stringResource(R.string.recitation_details), null, openWord, onClick = onDetails))
-        c.students.forEach { s ->
+        if (mayNot.isNotEmpty() && maySit.isNotEmpty()) add(ClassicRow.Heading("h-may", pluralStringResource(R.plurals.class_test_may_sit_count, maySit.size, maySit.size)))
+        (maySit + mayNot).forEach { s ->
+            if (s.key == mayNot.firstOrNull()?.key) add(ClassicRow.Heading("h-may-not", pluralStringResource(R.plurals.class_test_may_not_sit_count, mayNot.size, mayNot.size)))
             val sheet = test.sheets[s.key]
-            add(ClassicRow.Item("st-${s.key}", s.name, listOfNotNull(
+            val said = listOfNotNull(
                 memorisedWords(rules, sheet?.memorised ?: memorised[s.key]),
                 when {
                     sheet?.finished == true -> stringResource(R.string.class_mark_out_of, ClassResults.mark(sheet.mark(rules)), ClassResults.mark(rules.total))
                     sheet != null -> stringResource(R.string.recitation_started)
                     else -> stringResource(R.string.recitation_not_started)
-                }).joinToString(". "), openWord) { onStudent(s.key) })
+                }).joinToString(". ")
+            // One who may not sit it yet is not examined, unless they are let sit it on the test's details (owner's rule).
+            if (s in mayNot) add(ClassicRow.Line("st-${s.key}", s.name + ". " + said))
+            else add(ClassicRow.Item("st-${s.key}", s.name, said, openWord) { onStudent(s.key) })
         }
         add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = onBack))
     }
@@ -179,7 +187,11 @@ internal fun RecitationTestPage(c: SchoolClass, test: ClassTest, memorised: Map<
  */
 @Composable
 internal fun RecitationStudentPage(c: SchoolClass, test: ClassTest, key: String, known: Memorised?, busy: Boolean, notice: Notice?,
-                                   onSave: (RecitationSheet) -> Unit, onBack: () -> Unit) {
+                                   onSave: (RecitationSheet) -> Unit, onBack: () -> Unit,
+                                   /** Saves without a word said: as mistakes are tapped, so nothing is lost if the phone stops. */
+                                   onQuietSave: (RecitationSheet) -> Unit = {},
+                                   /** The next student not examined yet, opened once this one is finished. */
+                                   next: mv.mns.ngo.data.ClassPerson? = null, onNext: () -> Unit = {}) {
     val rules = test.recitation ?: RecitationRules()
     val student = c.students.firstOrNull { it.key == key } ?: return
     val start = test.sheets[key]
@@ -188,18 +200,27 @@ internal fun RecitationStudentPage(c: SchoolClass, test: ClassTest, key: String,
     var picked by remember(key) { mutableStateOf(start?.picked?.map { it.toString() }.orEmpty()) }
     var questions by remember(key) { mutableStateOf(start?.questions.orEmpty()) }
     var note by rememberSaveable(key) { mutableStateOf(start?.note.orEmpty()) }
-    var current by rememberSaveable(key) { mutableStateOf(0) }
+    var current by rememberSaveable(key) { mutableStateOf(start?.current ?: 0) }
     var askPart by rememberSaveable(key) { mutableStateOf("") }
     var askPlace by rememberSaveable(key) { mutableStateOf("") }
     var problem by remember(key) { mutableStateOf<Int?>(null) }
     val m = from.toIntOrNull()?.let { f -> to.toIntOrNull()?.let { t -> Memorised(f, t) } }?.takeIf { it.low >= 1 && it.high <= rules.parts }
     val finished = start?.finished == true
     val edit = !busy && !finished
+    // The timer: started at the first question; time carried forward unless each question has its own. Kept on the
+    // sheet, so the time goes on from where it was when the page, or the phone, is left and opened again.
+    var startedAt by rememberSaveable(key) { mutableLongStateOf(start?.startedAt ?: 0L) }
+    var questionStartedAt by rememberSaveable(key) { mutableLongStateOf(start?.currentAt ?: 0L) }
     fun sheet(done: Boolean) = RecitationSheet(m ?: Memorised(1, 1), picked.mapNotNull { it.toIntOrNull() }, questions,
-        start?.seed ?: System.currentTimeMillis(), done, note)
-    // The timer: started at the first question; time carried forward unless each question has its own.
-    var startedAt by rememberSaveable(key) { mutableLongStateOf(0L) }
-    var questionStartedAt by rememberSaveable(key) { mutableLongStateOf(0L) }
+        start?.seed ?: System.currentTimeMillis(), done, note, startedAt, current, questionStartedAt)
+    // Saved quietly a few seconds after each change (a mistake tapped, a note written), while being examined.
+    // Never after Finish (it would open the sheet again).
+    var finishing by remember(key) { mutableStateOf(false) }
+    LaunchedEffect(questions, note, finished) {
+        if (finished || questions.isEmpty() || (questions == start?.questions.orEmpty() && note == start?.note.orEmpty())) return@LaunchedEffect
+        delay(3000)
+        if (!finishing) onQuietSave(sheet(false))
+    }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var said by remember(key) { mutableStateOf<Int?>(null) }
     val haptics = LocalHapticFeedback.current
@@ -232,6 +253,9 @@ internal fun RecitationStudentPage(c: SchoolClass, test: ClassTest, key: String,
                 if (questions.isEmpty() && edit) {
                     TextInput(from, { from = it.filter { ch -> ch.isDigit() }.take(3) }, stringResource(R.string.recitation_from, partWord(rules)), kind = InputKind.Number)
                     TextInput(to, { to = it.filter { ch -> ch.isDigit() }.take(3) }, stringResource(R.string.recitation_to, partWord(rules)), kind = InputKind.Number)
+                    // Written, but not inside the class's parts: said, so the questions are not simply missing.
+                    if (m == null && from.isNotEmpty() && to.isNotEmpty())
+                        StatusText(stringResource(R.string.recitation_range_problem, partWord(rules), rules.parts), isError = true)
                 }
                 if (m != null) Text(listOfNotNull(pluralStringResource(R.plurals.recitation_questions_count, rules.questionCount(m), rules.questionCount(m)),
                     limit?.let { stringResource(R.string.recitation_minutes_total, ClassResults.mark(it)) }).joinToString(". "), style = MaterialTheme.typography.bodyLarge)
@@ -283,7 +307,7 @@ internal fun RecitationStudentPage(c: SchoolClass, test: ClassTest, key: String,
         }
         if (questions.isNotEmpty()) {
             if (limit != null && startedAt == 0L && !finished) Button(onClick = {
-                startedAt = System.currentTimeMillis(); questionStartedAt = startedAt; now = startedAt
+                startedAt = System.currentTimeMillis(); questionStartedAt = startedAt; now = startedAt; onQuietSave(sheet(false))
             }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.recitation_start)) }
             if (leftSeconds != null && !finished) Text(stringResource(R.string.recitation_time_left, timeWords(leftSeconds.coerceAtLeast(0)),
                 timeWords((now - startedAt) / 1000)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
@@ -292,6 +316,10 @@ internal fun RecitationStudentPage(c: SchoolClass, test: ClassTest, key: String,
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(questionWords(rules, i, q), style = MaterialTheme.typography.titleMedium)
                         if (q.part !in (m?.low ?: 1)..(m?.high ?: rules.parts)) StatusText(stringResource(R.string.recitation_outside_range), isError = true)
+                        // The examiner's own question, written wrongly: taken back while nothing is marked on it.
+                        if (edit && rules.drawing == RecitationRules.DRAW_EXAMINER && q.mistakes.isEmpty()) OutlinedButton(onClick = {
+                            questions = questions.filterIndexed { j, _ -> j != i }; onSave(sheet(false))
+                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.recitation_question_remove, i + 1)) }
                         rules.mistakes.forEach { k ->
                             val n = q.mistakes[k.id] ?: 0
                             fun change(by: Int) {
@@ -327,11 +355,17 @@ internal fun RecitationStudentPage(c: SchoolClass, test: ClassTest, key: String,
                 OutlinedButton(onClick = { onSave(sheet(false)) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.recitation_save))
                 }
-                Button(onClick = { startedAt = 0; onSave(sheet(true)) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Button(onClick = { finishing = true; startedAt = 0; onSave(sheet(true)) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.recitation_finish))
                 }
-            } else OutlinedButton(onClick = { onSave(start!!.copy(finished = false)) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.recitation_reopen))
+            } else {
+                // Finished: straight on to the next student (review, 2026-12-05: back to the list each time was slow).
+                if (next != null) Button(onClick = onNext, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.class_next_student, next.name))
+                }
+                OutlinedButton(onClick = { finishing = false; onSave(start!!.copy(finished = false)) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.recitation_reopen))
+                }
             }
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_back)) }

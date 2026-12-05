@@ -4383,6 +4383,8 @@
     <string name="recitation_numbers_problem">ކޮންމެ ނަންބަރެއް ދެއްވާ، ނަގާ ނަންބަރުތަކުގެ ތެރެއިން.</string>
     <string name="recitation_one_minute">އެއް މިނެޓު ބާކީ.</string>
     <string name="recitation_outside_range">މިއީ ދަރިވަރު ހިތުދަސްކުރި މިންވަރުން ބޭރު.</string>
+    <string name="recitation_range_problem">%1$s ގެ ނަންބަރު 1 އިން %2$d އަށް ލިޔޭ.</string>
+    <string name="recitation_question_remove">%1$d ވަނަ ސުވާލު ނަގާލާ</string>
     <string name="recitation_part_default">ބައި</string>
     <string name="recitation_part_name">ބައިތަކަށް ކިޔާ ނަން</string>
     <string name="recitation_part_name_help">މިސާލަކަށް: ޖުޒް.</string>
