@@ -19,10 +19,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
  - Classes, planning counts: while setting a class's timetable (and from the calendar), show how many classes and
    hours it comes to in a week, each month and the whole term or year, counting breaks in the academic calendar and
    days changed, beside the least classes and hours, so class managers adjust the timetable before it starts.
- - Notes and notices are confusing (owner added a group note for his committee in "Notes", then the committee's
-   "Notices" button showed nothing: two things, groups/{g}/notes and groups/{g}/board, not a lost note). To decide
-   with the owner: clearer names and where each is reached (a group's page showing both, or the group's notes
-   reached from the group too).
+ - Notes and notices joined (agreed with the owner, 2026-12-05; he added a group note for his committee in "Notes",
+   then the committee's "Notices" showed nothing: two places, groups/{g}/notes and groups/{g}/board). One "Notices"
+   per group, the same list from the group's page and from Home. Posting chooses: with a notification or quietly;
+   optionally ask to confirm reading or to reply; the group's settings still decide who posts and chair approval.
+   Shared also to other groups. Teamwork: everyone in the group can change a post (by paragraph, so two people do
+   not overwrite each other), each change kept with who made it and when; removed only by its writer or the
+   chairs. Live everywhere. "My notes" stays, private only. Existing group notes move into their group's Notices
+   as quiet posts (nothing lost). The organisation's notice board stays for everyone.
  - Notes, editing by paragraph: a note is read line by line but changed in one big field. Wanted: tap a paragraph to
    change just it (and add one between), the Change page split by paragraph too; the same for policies (the owner
    will share a policy to show).
