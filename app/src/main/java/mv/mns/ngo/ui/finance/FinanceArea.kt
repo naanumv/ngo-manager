@@ -1227,7 +1227,7 @@ private fun AccountPage(a: FinanceAccount, s: FinanceSettings, all: List<Finance
         if (waiting > 0) {
             add(ClassicRow.Line("after", stringResource(R.string.finance_after_waiting, money(FinanceMath.shown(a, all, withWaiting = true)))))
             add(ClassicRow.Item("waiting", pluralStringResource(R.plurals.finance_waiting_here, waiting, waiting), null,
-                stringResource(R.string.org_open), onWaiting))
+                stringResource(R.string.org_open), onClick = onWaiting))
         }
         add(ClassicRow.Line("year", stringResource(R.string.finance_this_year,
             amounts(FinanceMath.income(here, listOf(a), "$year-01-01", "$year-12-31")),

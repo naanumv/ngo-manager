@@ -86,7 +86,7 @@ internal fun BankRolesPage(s: FinanceSettings, busy: Boolean, notice: Notice?, r
             add(ClassicRow.Action("add-$role", stringResource(R.string.bank_add, bankRoleName(role)), enabled = !busy) { onHolder(null, role) })
         }
         add(ClassicRow.Heading("h-rule", stringResource(R.string.bank_rule)))
-        add(ClassicRow.Item("rule", s.bankRule.ifBlank { stringResource(R.string.bank_rule_none) }, null, change, onRule))
+        add(ClassicRow.Item("rule", s.bankRule.ifBlank { stringResource(R.string.bank_rule_none) }, null, change, onClick = onRule))
         add(ClassicRow.Action("back", stringResource(R.string.finance_back), onClick = onBack))
     }
     ClassicPage(top = { FinanceHeading(stringResource(R.string.bank_roles)) }, rows = rows, focusId = returnTo)

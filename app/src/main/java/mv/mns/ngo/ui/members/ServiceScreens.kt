@@ -204,7 +204,7 @@ fun ServiceArea(
                         val entry = if (line.byHand && line.kind == ServiceLine.OTHER) record.entries.firstOrNull { it.title == line.title && it.from == line.from } else null
                         add(ClassicRow.Item("l$index-${entry?.id.orEmpty()}", lineWords(line),
                             listOf(period(line.from, line.to), byHand.takeIf { line.byHand }.orEmpty()).filter { it.isNotBlank() }.joinToString(". ").ifEmpty { null },
-                            openLabel, if (canEdit && entry != null) ({ go(ServicePlace.Entry(entry)) }) else null))
+                            openLabel, onClick = if (canEdit && entry != null) ({ go(ServicePlace.Entry(entry)) }) else null))
                     }
                     if (issued.isNotEmpty()) {
                         add(ClassicRow.Heading("h-letters", pluralStringResource(R.plurals.letters_issued, issued.size, issued.size)))

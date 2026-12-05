@@ -647,7 +647,7 @@ private fun FormatPage(year: String?, sections: List<ReportSection>, saved: Bool
         add(ClassicRow.Action("paste", stringResource(R.string.reports_format_paste), enabled = !busy, onClick = onPaste))
         add(ClassicRow.Heading("h-sections", pluralStringResource(R.plurals.reports_sections_count, sections.size, sections.size)))
         sections.forEachIndexed { i, s ->
-            add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", reportKindName(s.kind), if (saved) change else null, if (saved) ({ onSection(s.id) }) else null))
+            add(ClassicRow.Item(s.id, "${i + 1}. ${s.title}", reportKindName(s.kind), if (saved) change else null, onClick = if (saved) ({ onSection(s.id) }) else null))
             if (saved && i > 0) add(ClassicRow.Action("up-${s.id}", stringResource(R.string.reports_move_up, s.title), enabled = !busy) { onMove(s.id, -1) })
             if (saved && i < sections.lastIndex) add(ClassicRow.Action("down-${s.id}", stringResource(R.string.reports_move_down, s.title), enabled = !busy) { onMove(s.id, 1) })
         }

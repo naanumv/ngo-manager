@@ -112,7 +112,7 @@ fun AccessListScreen(
         }.joinToString(". ")
         // Rows open only for people who may change access, and never one's own.
         val open = if (isMe || onAdd == null) null else ({ onOpen(entry) })
-        return ClassicRow.Item(entry.email, name ?: entry.email, detail, changeLabel, open)
+        return ClassicRow.Item(entry.email, name ?: entry.email, detail, changeLabel, onClick = open)
     }
     val rows = buildList {
         add(ClassicRow.Line("intro", stringResource(if (onAdd != null) R.string.access_intro else R.string.access_intro_view, orgName)))
