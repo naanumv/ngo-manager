@@ -345,6 +345,16 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                         })
                         busy = false
                     }
+                }) else null,
+                onLeft = if (keeps) ({ key, on ->
+                    busy = true; onNotice(null)
+                    scope.launch {
+                        onNotice(when (val r = source.saveStudentLeft(orgId, ct, key, on, actor)) {
+                            ActionResult.Done -> Notice(R.string.access_saved, isError = false)
+                            is ActionResult.Problem -> Notice(r.message, args = r.args)
+                        })
+                        busy = false
+                    }
                 }) else null)
             return
         }

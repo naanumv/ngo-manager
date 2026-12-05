@@ -312,12 +312,15 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
 @Composable
 internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: List<ClassTest>, onBack: () -> Unit,
                           /** Changes one session's attendance (teachers and those who look after the class); null to see only. */
-                          onSaveSession: ((ClassSession) -> Unit)? = null, busy: Boolean = false, notice: Notice? = null) {
+                          onSaveSession: ((ClassSession) -> Unit)? = null, busy: Boolean = false, notice: Notice? = null,
+                          /** Saves the day a student left ("" still in it); null when this person cannot. */
+                          onLeft: ((key: String, leftOn: String) -> Unit)? = null) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     val student = c.students.firstOrNull { it.key == open }
     if (student != null) {
-        StudentAttendancePage(c, student, sessions, onSaveSession, busy, notice, onBack = { backFrom = "p-${student.key}"; open = null })
+        StudentAttendancePage(c, student, sessions, onSaveSession, busy, notice, onLeft = onLeft?.let { save -> { on: String -> save(student.key, on) } },
+            onBack = { backFrom = "p-${student.key}"; open = null })
         return
     }
     BackHandler(onBack = onBack)
@@ -330,7 +333,8 @@ internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: L
                 if (held == 0) stringResource(R.string.class_no_sessions_yet)
                 else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held),
                 ClassResults.lastNote(p.key, sessions)?.let { (day, note) -> stringResource(R.string.class_last_lesson, Dates.shown(day), note) },
-                if (p.email == null) stringResource(R.string.class_student_no_app) else null
+                if (p.email == null) stringResource(R.string.class_student_no_app) else null,
+                p.leftOn.ifBlank { null }?.let { stringResource(R.string.class_left_on_said, Dates.shown(it)) }
             )
             // Only what needs the teacher's eye: a part they may not sit yet, or are close to missing.
             val warnings = c.plan.sitRules.flatMap { rule ->
@@ -352,7 +356,12 @@ internal fun StudentsPage(c: SchoolClass, sessions: List<ClassSession>, tests: L
  */
 @Composable
 private fun StudentAttendancePage(c: SchoolClass, p: mv.mns.ngo.data.ClassPerson, sessions: List<ClassSession>, onSave: ((ClassSession) -> Unit)?,
-                                  busy: Boolean, notice: Notice?, onBack: () -> Unit) {
+                                  busy: Boolean, notice: Notice?, onLeft: ((String) -> Unit)?, onBack: () -> Unit) {
+    var choosingLeft by rememberSaveable(p.key) { mutableStateOf(false) }
+    if (choosingLeft && onLeft != null) {
+        LeftPage(p, busy, onSave = { on -> onLeft(on); choosingLeft = false }, onCancel = { choosingLeft = false })
+        return
+    }
     BackHandler(enabled = !busy, onBack = onBack)
     val marks4 = attendanceWords()
     val (attended, held) = ClassResults.attendance(c.plan, p.key, sessions)
@@ -368,6 +377,10 @@ private fun StudentAttendancePage(c: SchoolClass, p: mv.mns.ngo.data.ClassPerson
         }
         add(ClassicRow.Line("sum", if (held == 0) stringResource(R.string.class_no_sessions_yet)
             else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held)))
+        // The day they left (owner, 2026-12-05), said to all; changed by those who look after the class.
+        val leftWords = p.leftOn.ifBlank { null }?.let { Dates.shown(it) } ?: stringResource(R.string.class_still_in)
+        if (onLeft != null) add(ClassicRow.Action("left", stringResource(R.string.class_left_on) + ": " + leftWords, enabled = !busy) { choosingLeft = true })
+        else if (p.leftOn.isNotBlank()) add(ClassicRow.Line("left", stringResource(R.string.class_left_on_said, leftWords)))
         if (participation) add(ClassicRow.Line("rate", ClassResults.participation(c.plan, p.key, sessions)
             ?.let { stringResource(R.string.class_participation_rate, ClassResults.percent(it)) } ?: stringResource(R.string.class_participation_none)))
         sessions.sortedByDescending { it.date }.forEach { s ->
@@ -400,6 +413,27 @@ private fun StudentAttendancePage(c: SchoolClass, p: mv.mns.ngo.data.ClassPerson
         add(ClassicRow.Action("back", stringResource(R.string.class_back), enabled = !busy, onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(p.name) }, rows = rows)
+}
+
+/** The day a student left the class, chosen; or cleared, still in it. */
+@Composable
+private fun LeftPage(p: mv.mns.ngo.data.ClassPerson, busy: Boolean, onSave: (String) -> Unit, onCancel: () -> Unit) {
+    var day by rememberSaveable(p.key) { mutableStateOf(p.leftOn.ifBlank { Conditions.today() }) }
+    BackHandler(enabled = !busy, onBack = onCancel)
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { ClassHeading(p.name) }) {
+        Text(stringResource(R.string.class_left_help), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        Section {
+            DateChoice(stringResource(R.string.class_left_on), day, enabled = !busy) { picked -> picked?.let { day = it } }
+        }
+        Button(onClick = { onSave(day) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.class_left_save))
+        }
+        if (p.leftOn.isNotBlank()) OutlinedButton(onClick = { onSave("") }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.class_left_clear))
+        }
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+    }
 }
 
 /** "1 Feb 2026, class 2: Present, participation 3 out of 3. Reason: sick." */

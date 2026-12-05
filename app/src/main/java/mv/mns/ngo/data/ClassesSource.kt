@@ -275,6 +275,22 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         ActionResult.Done
     }
 
+    /**
+     * The day a student left the class ("" still in it; owner, 2026-12-05: students removed at the class test, or who
+     * left before classes were combined): not counted on any day after it, their days before it kept; combining the
+     * class does not bring them over.
+     */
+    suspend fun saveStudentLeft(orgId: String, c: SchoolClass, key: String, leftOn: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val students = watchRoster(orgId, c.id).first().getOrNull() ?: return@attempt ActionResult.Problem(R.string.class_join_no_class)
+        db.batch().apply {
+            set(roster(orgId, c.id), mapOf("students" to students.map { p -> person(if (p.key == key) p.copy(leftOn = leftOn) else p) }) + stamp(actor),
+                SetOptions.merge())
+            set(history(orgId), historyEntry(actor, "member", "class.left", c.name,
+                listOf(students.firstOrNull { it.key == key }?.name.orEmpty(), leftOn)))
+        }.commit().await()
+        ActionResult.Done
+    }
+
     /** A session saved, with each student's own view of it (attendance only when the class shows it). */
     suspend fun saveSession(orgId: String, c: SchoolClass, s: ClassSession, actor: Actor): ActionResult = attempt(orgId, actor) {
         db.batch().apply {

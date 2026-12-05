@@ -344,6 +344,10 @@ fun historySentence(entry: HistoryEntry): String {
         "class.reports" -> stringResource(R.string.history_class_reports, who, about)
         "class.reports_back" -> stringResource(R.string.history_class_reports_back, who, about)
         "class.draw" -> stringResource(R.string.history_class_draw, who, about)
+        "class.left" -> entry.details.getOrNull(1).orEmpty().let { on ->
+            if (on.isEmpty()) stringResource(R.string.history_class_back_in, who, entry.details.firstOrNull().orEmpty(), about)
+            else stringResource(R.string.history_class_left, who, entry.details.firstOrNull().orEmpty(), about, mv.mns.ngo.ui.Dates.shown(on))
+        }
         else -> stringResource(R.string.history_other, who, entry.action)
     }
 }

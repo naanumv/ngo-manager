@@ -234,6 +234,8 @@
     <string name="history_class_reports">%1$s released the report cards of %2$s.</string>
     <string name="history_class_reports_back">%1$s took back the report cards of %2$s.</string>
     <string name="history_class_draw">%1$s drew lots for places in %2$s.</string>
+    <string name="history_class_left">%1$s said %2$s left %3$s on %4$s.</string>
+    <string name="history_class_back_in">%1$s said %2$s is still in %3$s.</string>
 
     <!-- Members: list, details, form -->
     <string name="perm_people_list_title">See the members list</string>
@@ -3892,6 +3894,12 @@
     <string name="classes_none_manager">No classes yet. Add the first one.</string>
     <string name="classes_back">Back to the classes</string>
     <string name="class_back">Back to the class</string>
+    <string name="class_left_on">Left the class</string>
+    <string name="class_left_on_said">Left the class on %1$s.</string>
+    <string name="class_still_in">Still in the class</string>
+    <string name="class_left_help">Not counted on any day after it. Their days before it stay. Combining this class into another does not bring them over.</string>
+    <string name="class_left_save">Save the day they left</string>
+    <string name="class_left_clear">Still in the class: clear the day</string>
     <string name="class_add">Add a class</string>
     <string name="class_add_now">Add the class</string>
     <string name="class_change">Change the class</string>

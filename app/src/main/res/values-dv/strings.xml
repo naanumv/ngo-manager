@@ -233,6 +233,8 @@
     <string name="history_class_reports">%1$s، %2$s ގެ ރިޕޯޓް ކާޑުތައް ރިލީޒްކުރި.</string>
     <string name="history_class_reports_back">%1$s، %2$s ގެ ރިޕޯޓް ކާޑުތައް އަނބުރާ ނެގި.</string>
     <string name="history_class_draw">%1$s، %2$s ގައި ޤުރުޢަތުލައިގެން ދަރަޖަތައް ކަނޑައެޅި.</string>
+    <string name="history_class_left">%1$s ބުނީ %2$s، %4$s ގައި %3$s އިން ވަކިވި ކަމަށް.</string>
+    <string name="history_class_back_in">%1$s ބުނީ %2$s އަދިވެސް %3$s ގައި ތިބި ކަމަށް.</string>
 
     <!-- Members: list, details, form -->
     <string name="perm_people_list_title">މެންބަރުންގެ ލިސްޓު ބެލުން</string>
@@ -3891,6 +3893,12 @@
     <string name="classes_none_manager">އަދި ކްލާހެއް ނެތް. ފުރަތަމަ ކްލާސް އިތުރުކުރައްވާ.</string>
     <string name="classes_back">ކްލާސްތަކަށް އެނބުރި</string>
     <string name="class_back">ކްލާހަށް އެނބުރި</string>
+    <string name="class_left_on">ކުލާހުން ވަކިވި ދުވަސް</string>
+    <string name="class_left_on_said">%1$s ގައި ކުލާހުން ވަކިވި.</string>
+    <string name="class_still_in">އަދިވެސް ކުލާހުގައި</string>
+    <string name="class_left_help">މި ދުވަހަށް ފަހު އެއްވެސް ދުވަހެއް ނުގުނެ. ކުރީގެ ދުވަސްތައް ހުރޭ. މި ކުލާސް އެހެން ކުލާހަކާ ގުޅާއިރު، މިފަރާތް އެ ކުލާހަށް ނުދޭ.</string>
+    <string name="class_left_save">ވަކިވި ދުވަސް ރައްކާކުރޭ</string>
+    <string name="class_left_clear">އަދިވެސް ކުލާހުގައި: ދުވަސް ފޮހެލާ</string>
     <string name="class_add">ކްލާހެއް އިތުރުކުރޭ</string>
     <string name="class_add_now">ކްލާސް އިތުރުކުރޭ</string>
     <string name="class_change">ކްލާސް ބަދަލުކުރޭ</string>
