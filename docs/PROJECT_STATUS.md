@@ -2,75 +2,47 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
 
-## NOTED FOR THE NEXT BUILD (owner testing build 224, 2026-12-05)
- - Classes: "How it is assessed" (parts, weights, grades, places) moves into the class's settings ("Change the class"),
-   for those who manage it; teachers and viewers keep reading it from the class page (today it is a button on the
-   class page for everyone in it, changed only by managers).
- - "Join into another class" also moves into the class's settings, for those who manage it (owner, 2026-12-05).
- - Bug (owner, 2026-12-05, Hussain Rasheedh marked left of Hifz class 2): a student who left still shows on a day's
-   marking after their left day (the page lists every student). Days after it, and before one joined, they are not
-   listed on that day's marking, tests' marks, recitation tests, the participation tools or Home's next class;
-   their days before stay, said as theirs. Everywhere the class lists its students, those who left are listed apart
-   ("Former students, left on ..."), never mixed with the current ones. Their own view keeps their history only:
-   no asking to be excused, reminders, next class, new work or tests after their left day. Check the rules too.
- - Also (owner, 2026-12-05): the class's student count still counts those who left (Hifz 2 says 8): count the
-   current ones, those who left said apart. A student's own days list shows only days they were in the class:
-   nothing after their left day (or before they joined), not even as "Not counted".
- - A new term (owner asked how good systems do it: each term has its own students): starting one already asks who
-   goes on, and the others get a left day. Check that a student who left before is never offered or listed in the new
-   term, and is seen only in the earlier terms' history.
- - Bug (owner, 2026-12-05, after combining Hifz): the sessions list says "8 of 14 present" on days before the join,
-   counting today's 14 students on every day. Each day is counted out of those in the class that day (joined by
-   then, not left yet, not "not counted"): "8 of 9". The same on the day's own page and wherever a day is counted.
- - From the owner's screens after the Hifz import (2026-12-05):
-   - Students of a class joined into another show "Left the class on 8 Sept 2026": say "Moved to Hifzu Class 1 on
-     9 Sept 2026" instead; in the class joined into, those who came say "Came from Hifzu Class 2 on 9 Sept 2026".
-   - The students list: current students first and counted ("Students (13)"), then "Former students" apart (left
-     on ..., moved to ...); "Does not use the app" said once at the end of the list ("9 of them do not use the app"),
-     not on every line, and on the student's own page.
-   - The class's about line reads as sentences: "Started 9 Jan 2026. Hifzu Class 2 joined it on 9 Sept 2026." and
-     "2 Jan 2026 to 8 Sept 2026. Joined into Hifzu Class 1 on 9 Sept 2026."
-   - A class that ended by joining another is history: read only, without "Asked to be excused", "Days changed",
-     marking, or its next class.
- - Joining classes: the owner nearly joined Hifz 1 into Hifz 2 (started from the wrong class). The page says plainly
-   which class ends and which goes on, by name, before the button, and the button names both.
- - Home's "asked to be excused": opened from Home, answered, Back went to the class; it returns to Home.
- - Sharing into the app (owner, 2026-12-05; as a receipt shared goes to Finance today): a text, a Word file or a
-   document shared to NGO Manager asks where it goes, among what this person may write: My notes, a group's notes or
-   notices, the notice board, a policy's draft, the annual report's draft; it opens in that form, title and text
-   filled in, to check before saving. A link shared (Google Meet, Zoom, Teams): a class's online link (its
-   teachers) or a group's meeting link (those who plan its meetings), asked first, never changed at once. Ideas
-   offered: a spreadsheet shared opens the import that fits it (members, attendance, finance, meetings); a photo or
-   PDF to an activity or a person's record; a contact card to People.
- - Classes, the online link: its teachers change it at any time (now only in the timetable, by those who manage
-   the class); managers still can.
- - Importing notices (owner's old system's export, 2026-12-05: 23 notices, CSV columns Key, Title, Body, Author,
-   AuthorUID, Timestamp, Status, Visibility internal or public, Priority, RejectionNote, RejectedBy; Body paragraphs
-   joined by " | ", starting with a stray "userdata: 0x0 |" from the old app). "Import notices" to the notice board
-   (those who post there) or a group's notices (a group's set-up allows it): file or pasted rows, each notice with
-   its title, text in paragraphs, poster's name as written, its date; brought in quietly (no notifications), past
-   ones kept as past; internal or public mapped to who it reaches (to confirm with the owner); shown before
-   importing, undo as other imports.
- - Policies, agreed to build: search in a policy and "go to article 12"; a reference in the text ("article 21",
-   "21 ވަނަ މާއްދާ") opens that part; each part says when it last changed and its earlier wording; words from the
-   definitions article explained where used; lists counted in the document's own words ("12 މާއްދާ").
- - Home, the tools in a better order by default: Notice board, Notes, Committees and teams, Activities, People,
-   Classes, Finance, Annual report, then the rest. Home made beautiful and clear for everyone: sighted, low vision
-   with very large text, and screen readers.
- - Scrolling back with TalkBack sometimes lands on or reads a button instead of moving on (Home's tools, and long
-   drop-down lists): find the real cause (list items keyed and focus kept as the list moves; other apps scroll fast
-   without it) and fix it.
- - Planned direction, agreed: Connections, like Word add-ins and Claude's or ChatGPT's connectors. Those are not code
-   put inside the app: an add-in is a web page shown in a closed frame, a connector a service outside the app it
-   talks to. So, here: an organisation's admins connect their own services with a key allowing only what it needs
-   (read policies, add class questions, write meeting notes by voice or AI...), the app telling them what happens and
-   taking back what they send; later, small tools shown inside the app as web pages in a closed frame (Play allows
-   this). Needs a server part (with notifications' Firebase Cloud Functions). The data stays one store usable from
-   every app to come (iOS, Telegram, Windows): nothing written only for Android.
- - Notifications by Firebase Cloud Functions: the owner first checks he can pay Firebase from his bank (foreign
-   payment limits); no code before that.
+## HOME AS A LIST, SHARING IN, POSTS BROUGHT IN, CLASSES' FORMER STUDENTS, POLICY SEARCH (build 225, 2026-12-06)
+Everything noted while the owner tested build 224, except Connections and Cloud Functions notifications (below).
+ - Scrolling with TalkBack, the real cause: Android's list reuses a row that scrolls out of sight to draw the one
+   coming in. The screen reader's focus stayed on the reused row, now showing other words, so it read them (often a
+   button) and lost its place. Now the row a screen reader is on is marked in use and kept for its own item
+   (ui/ClassicList.kt KeepFocusedRow), on every list screen and in every drop-down's list (Choices.kt,
+   ClassicList.kt, the minutes' word list). Home was still a Compose scrolling column (which screen readers scroll
+   badly, as the build 81 test showed), so Home is now Android's own list too (ClassicPage): heading and Menu fixed at
+   the top; classes on now and excuses waiting (classesOnNowRows, excusesWaitingRows), signed in as, the
+   notifications offer, Waiting for you, new notices, meetings, your role, the tools, Switch organisation.
+ - Home looks: each tool has its picture (Material outlined icons, res/drawable/ic_tool_*.xml) in a soft circle that
+   grows with the text size up to half again; cards between headings. Default order (owner): Notice board, Notes,
+   Committees and teams, Activities, People, Classes, Finance, Annual reports, Policies, Access, History (each
+   person can still arrange their own in Settings).
+ - Classes: one "Class settings" page for managers (its details, how it is assessed, terms, join into another
+   class); others read "How it is assessed" from the class page. Students who left (or moved to another class) are
+   listed apart as former students, not counted, not on a day's marking, tests or participation after their left
+   day, and their own days list shows only their days. Each day is counted out of those in the class that day. "Moved
+   to <class> on <day>" and "Came from <class> on <day>". A class joined into another is history (read only). The
+   about line reads as sentences. The join page says which class ends and which goes on; the button names both.
+   Back from Home's excuses returns Home. Teachers change the class's online link (rules allow only that field).
+   A new term offers only students still in the class (checked: those who left are never offered).
+ - Sharing into the app: text, a text or Word file, or a link shared to NGO Manager asks where it goes (My notes, a
+   group's quiet posts, the notice board, a class's online link) and opens that form filled in, to check and save.
+ - Groups: "Bring in posts from a file" (a group's setting allows it): the old system's export (Excel or CSV),
+   each post listed to leave out or keep, so the same file goes into each committee with only its posts; brought in
+   quietly, undo per bringing-in. Internal or public does not matter (owner).
+ - Policies: search ("article 12", or words), references in the text open their part, words from the definitions
+   explained where used, a part's earlier wording, lists counted in the document's own marks.
+ Not built, kept for later: a policy's draft and the annual report as places to share into; a spreadsheet shared
+ opening its import, a photo or PDF to an activity or person, a contact card to People.
+ Still planned, not in this build:
+ - Connections (agreed direction): like Word add-ins and Claude's or ChatGPT's connectors. An organisation's admins
+   connect their own services with a key allowing only what it needs (read policies, add class questions, write
+   meeting notes...), the app saying what happens; later small tools shown inside the app as web pages in a closed
+   frame (Play allows this). Needs a server part (with Cloud Functions). The data stays one store usable from every
+   app to come (iOS, Telegram, Windows).
+ - Notifications by Firebase Cloud Functions: the owner first checks he can pay Firebase from his bank; no code
+   before that.
 
 ## PEOPLE'S GROUP PAGES SHOW THEIR DETAILS (build 224, 2026-12-05)
  - Owner's test of 223: a group by answers on a person's page showed only the answers that bring them in. Now it

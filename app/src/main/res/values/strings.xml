@@ -3961,7 +3961,6 @@
     <string name="class_left_clear">Still in the class: clear the day</string>
     <string name="class_add">Add a class</string>
     <string name="class_add_now">Add the class</string>
-    <string name="class_change">Change the class</string>
     <string name="class_settings_open">Class settings</string>
     <string name="class_settings_heading">%1$s: settings</string>
     <string name="class_change_details">Its details, teachers, students and times</string>

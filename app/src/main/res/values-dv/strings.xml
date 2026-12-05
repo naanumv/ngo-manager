@@ -3960,7 +3960,6 @@
     <string name="class_left_clear">އަދިވެސް ކުލާހުގައި: ދުވަސް ފޮހެލާ</string>
     <string name="class_add">ކްލާހެއް އިތުރުކުރޭ</string>
     <string name="class_add_now">ކްލާސް އިތުރުކުރޭ</string>
-    <string name="class_change">ކްލާސް ބަދަލުކުރޭ</string>
     <string name="class_settings_open">ކުލާހުގެ ސެޓިންގްސް</string>
     <string name="class_settings_heading">%1$s: ސެޓިންގްސް</string>
     <string name="class_change_details">ކުލާހުގެ ތަފްސީލު، މުދައްރިސުން، ދަރިވަރުން އަދި ވަގުތުތައް</string>
