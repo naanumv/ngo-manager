@@ -1533,7 +1533,10 @@ service cloud.firestore {
         allow update: if (keeps() && validClass())
           || (teaches() && validClass() && resource.data.get('reportsNeedApproval', false) != true
               && request.resource.data.diff(resource.data).affectedKeys()
-                   .hasOnly(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy', 'updatedBy', 'updatedAt']));
+                   .hasOnly(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy', 'updatedBy', 'updatedAt']))
+          // Its teachers change its online link at any time (owner, 2026-12-05), nothing else of it this way.
+          || (teaches() && validClass() && request.resource.data.onlineLink is string && request.resource.data.onlineLink.size() <= 500
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['onlineLink', 'updatedBy', 'updatedAt']));
         allow delete: if clearingTests(org);
         // Its students, apart from the class (2026-11-17 review: students do not see classmates' emails).
         match /roster/{part} {

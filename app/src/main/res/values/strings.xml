@@ -3933,6 +3933,9 @@
     <string name="class_moved_to">Moved to %1$s on %2$s.</string>
     <string name="class_came_from">Came from %1$s on %2$s.</string>
     <string name="class_you_left">You left this class on %1$s. Your days and marks here stay.</string>
+    <string name="class_link_change">Change the online link (%1$s)</string>
+    <string name="class_link_add">Add the online link</string>
+    <string name="class_link_saved">The online link is saved.</string>
     <string name="class_still_in">Still in the class</string>
     <string name="class_left_help">Not counted on any day after it. Their days before it stay. Combining this class into another does not bring them over.</string>
     <string name="class_left_save">Save the day they left</string>

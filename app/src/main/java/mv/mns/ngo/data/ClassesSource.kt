@@ -497,6 +497,12 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /** Lots drawn among [among] (equal totals), by one who manages classes, written in the history too. */
+    /** The class's online link, changed by its teachers or those who look after it ("" for none; owner, 2026-12-05). */
+    suspend fun saveLink(orgId: String, c: SchoolClass, link: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+        classes(orgId).document(c.id).update(mapOf("onlineLink" to link.trim()) + stamp(actor)).await()
+        ActionResult.Done
+    }
+
     suspend fun saveDraw(orgId: String, className: String, among: List<String>, order: List<String>, by: String, today: String, actor: Actor): ActionResult =
         attempt(orgId, actor) {
             db.batch().apply {

@@ -1,8 +1,13 @@
 package mv.mns.ngo.ui.classes
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +38,12 @@ import mv.mns.ngo.data.SchoolClass
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.Dates
+import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
 
 /*
@@ -371,6 +381,19 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         }
         // From Home's "asked to be excused", Back returns to Home (owner, 2026-12-05), not to the class.
         PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = if (startPage == PAGE_EXCUSES) onBack else leave); return }
+        PAGE_LINK -> {
+            LinkPage(c, busy, notice, onSave = { link ->
+                busy = true; onNotice(null)
+                scope.launch {
+                    when (val r = source.saveLink(orgId, c, link, actor)) {
+                        ActionResult.Done -> { close(PAGE_LINK); onNotice(Notice(R.string.class_link_saved, isError = false)) }
+                        is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
+                    }
+                    busy = false
+                }
+            }, onBack = leave)
+            return
+        }
         // Their own record as a student, for one who also looks after or teaches the class (owner, 2026-12-05).
         PAGE_MINE -> { MyClassPage(orgId, c, actor, source, leave); return }
         PAGE_TESTS -> { TestsArea(orgId, ct, termSessions.orEmpty(), termTests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER,
@@ -476,6 +499,11 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, stillIn, stillIn)) {
             page = PAGE_STUDENTS; onNotice(null)
         })
+        // The online link, changed by its teachers at any time, not only by those who manage the class (owner, 2026-12-05).
+        if (keepsNow && (c.onlineLink.isNotBlank() || c.slots.any { it.online })) add(ClassicRow.Action(PAGE_LINK,
+            c.joinLink?.let { stringResource(R.string.class_link_change, mv.mns.ngo.data.Minutes.serviceOf(it)) } ?: stringResource(R.string.class_link_add)) {
+            page = PAGE_LINK; onNotice(null)
+        })
         // Read by everyone in the class; changed in the class's settings by those who manage it.
         if (role != ClassRole.MANAGER) add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
         // One who looks after the class and learns in it too sees what a student sees, as a student (owner, 2026-12-05).
@@ -499,6 +527,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
 }
 
 private const val PAGE_MANAGE = "manage"
+private const val PAGE_LINK = "link"
 private const val PAGE_SETUP = "setup"
 private const val PAGE_TERMS = "terms"
 /** The choice of all terms together. */
@@ -537,4 +566,32 @@ private fun rememberJoinedHistory(orgId: String, c: SchoolClass, others: List<Sc
         }
     }
     return history.values.flatMap { it.first } to history.values.flatMap { it.second }
+}
+
+/** The class's online link: one that opens (https://), or none. */
+@Composable
+private fun LinkPage(c: SchoolClass, busy: Boolean, notice: Notice?, onSave: (String) -> Unit, onBack: () -> Unit) {
+    var link by rememberSaveable(c.id) { mutableStateOf(c.onlineLink) }
+    var checked by rememberSaveable(c.id) { mutableStateOf(false) }
+    BackHandler(enabled = !busy, onBack = onBack)
+    val opens = link.isBlank() || c.copy(onlineLink = link).joinLink != null
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { ClassHeading(stringResource(R.string.class_online_link)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+            notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
+        }
+        Section {
+            Column(Modifier.padding(16.dp)) {
+                TextInput(link, { link = it }, stringResource(R.string.class_online_link), kind = InputKind.Link, enabled = !busy,
+                    help = stringResource(R.string.class_online_link_help),
+                    error = if (checked && !opens) stringResource(R.string.class_online_link_error) else null)
+            }
+        }
+        Button(onClick = { checked = true; if (opens) onSave(link) }, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.access_save_button)) }
+        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
+    }
 }

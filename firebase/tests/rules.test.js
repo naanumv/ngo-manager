@@ -1942,6 +1942,12 @@ describe("classes", () => {
     await assertFails(updateDoc(doc(as(treasurer), path), { name: "Mine now", ...stamp(treasurer) }));
   });
 
+  it("a teacher changes the class's online link and nothing else that way", async () => {
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { onlineLink: "https://meet.google.com/abc-defg-hij", ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { onlineLink: "https://zoom.us/j/1", name: "Mine now", ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(member), path), { onlineLink: "https://zoom.us/j/1", ...stamp(member) }));
+  });
+
   it("a committee that runs a class sees it, and looks after it when the class says so", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       await setDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { name: "Education committee", emails: [formerMember.email], monitors: [],
