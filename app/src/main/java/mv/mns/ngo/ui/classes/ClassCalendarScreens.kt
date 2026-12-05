@@ -1,6 +1,7 @@
 package mv.mns.ngo.ui.classes
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -346,7 +347,9 @@ internal fun changeWords(ch: ClassChange, className: String): String {
  * online and has a link, "Join the class on Zoom".
  */
 @Composable
-internal fun nextRows(next: List<ClassCalendar.Next>, today: String, now: String, showClass: Boolean): List<ClassicRow> {
+internal fun nextRows(next: List<ClassCalendar.Next>, today: String, now: String, showClass: Boolean,
+                      /** A student's next class opens asking to be excused from it (owner, 2026-12-05); null: said only. */
+                      onAskExcuse: ((ClassCalendar.Next) -> Unit)? = null): List<ClassicRow> {
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     return buildList {
         next.forEach { n ->
@@ -355,8 +358,10 @@ internal fun nextRows(next: List<ClassCalendar.Next>, today: String, now: String
             val onNow = n.date == today && m.slot.from.isNotEmpty() && m.slot.from <= now
             val whenSaid = if (onNow) stringResource(R.string.class_on_now_until, m.slot.to.ifBlank { m.slot.from })
                 else stringResource(R.string.class_next_on, if (n.date == today) stringResource(R.string.calendar_today) else dayName(n.date))
-            add(ClassicRow.Line("next-${m.cls.id}", listOfNotNull(if (showClass) m.cls.name else null, whenSaid, meetingWords(m, showClass = false))
-                .joinToString(", "), tone = if (onNow) ClassicRow.GOOD else ClassicRow.PLAIN))
+            val said = listOfNotNull(if (showClass) m.cls.name else null, whenSaid, meetingWords(m, showClass = false)).joinToString(", ")
+            if (onAskExcuse != null && !onNow) add(ClassicRow.Item("next-${m.cls.id}", said, stringResource(R.string.class_next_ask_excuse),
+                stringResource(R.string.class_excuse_ask)) { onAskExcuse(n) })
+            else add(ClassicRow.Line("next-${m.cls.id}", said, tone = if (onNow) ClassicRow.GOOD else ClassicRow.PLAIN))
             m.joinLink?.let { url ->
                 add(ClassicRow.Action("join-${m.cls.id}", if (showClass) stringResource(R.string.class_join_named, m.cls.name, mv.mns.ngo.data.Minutes.serviceOf(url))
                     else stringResource(R.string.class_join, mv.mns.ngo.data.Minutes.serviceOf(url)), if (onNow) ClassicRow.FILLED else ClassicRow.OUTLINED) {
@@ -449,6 +454,40 @@ private fun kindName(kind: String): Int = when (kind) {
  * day as changed: until when, and "Join the class" when it is online with a link, else where it is held. It comes and
  * goes by itself with the time.
  */
+/**
+ * On Home, for a class's teachers and those who look after it (owner, 2026-12-05: "when they open the app, they cannot
+ * see it from the home"): each class with students waiting for an answer to be excused, opening its requests.
+ */
+@Composable
+fun ExcusesWaiting(orgId: String, actor: Actor, manages: Boolean, onOpen: (String) -> Unit, source: ClassesSource = ClassesSource()) {
+    var classes by remember(orgId) { mutableStateOf<List<SchoolClass>>(emptyList()) }
+    LaunchedEffect(orgId, actor.email, manages) {
+        (if (manages) source.watchAll(orgId) else source.watchTeachOrLearn(orgId, actor.email)).collect { a ->
+            a.getOrNull()?.let { list -> classes = list.filter { !it.finished && (manages || actor.email in it.teacherEmails || actor.email in it.keepers) } }
+        }
+    }
+    var waiting by remember(orgId) { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    classes.forEach { c ->
+        key(c.id) {
+            LaunchedEffect(c.id) {
+                source.watchExcuses(orgId, c.id).collect { a -> a.getOrNull()?.let { l -> waiting = waiting + (c.id to l.count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }) } }
+            }
+        }
+    }
+    val shown = classes.filter { (waiting[it.id] ?: 0) > 0 }
+    if (shown.isEmpty()) return
+    mv.mns.ngo.ui.SectionTitle(stringResource(R.string.class_excuses_home))
+    Section {
+        shown.forEachIndexed { i, c ->
+            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val n = waiting[c.id] ?: 0
+            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.class_excuses_home_line, n, c.name, n), style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .clickable(onClickLabel = stringResource(R.string.org_open), role = androidx.compose.ui.semantics.Role.Button) { onOpen(c.id) }.padding(horizontal = 16.dp, vertical = 14.dp))
+        }
+    }
+}
+
 @Composable
 fun ClassesOnNow(orgId: String, orgName: String, actor: Actor, source: ClassesSource = ClassesSource()) {
     val context = androidx.compose.ui.platform.LocalContext.current

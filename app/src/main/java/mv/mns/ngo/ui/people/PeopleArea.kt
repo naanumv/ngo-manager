@@ -398,6 +398,7 @@ fun PeopleArea(
     val personId = when (val p = place) {
         is Place.One -> p.person
         is Place.Details -> p.person
+        is Place.InRole -> p.person
         is Place.Edit -> p.person ?: p.member?.id
         else -> null
     }
@@ -413,6 +414,30 @@ fun PeopleArea(
     }
     /** Their answers as the forms start from: role answers kept before People's questions, then theirs, then sensitive ones. */
     fun startAnswers(legacy: Map<String, Any>): Map<String, Any> = legacy + answers.values + sensitive?.first.orEmpty()
+
+    // One person, one set of details (owner, 2026-12-05: "if it's the same person, the system should know"): a member's
+    // answers live in their member record, so the open person's are read there too and shown with People's, wherever
+    // the person is opened from (before, a member's questions said "Not given", or nothing, outside Members).
+    val openMember = everyone?.firstOrNull { it.id == personId }?.member
+    var memberValues by remember(openMember?.id) { mutableStateOf<Map<String, Any>>(emptyMap()) }
+    LaunchedEffect(openMember?.id, openMember?.listValues, canSeeMemberDetails, reload) {
+        val m = openMember ?: return@LaunchedEffect
+        memberValues = m.listValues
+        if (canSeeMemberDetails) people.watchAnswers(orgId, listOf(m.id)).collect { a -> a.getOrNull()?.get(m.id)?.let { memberValues = m.listValues + it } }
+    }
+    /** Every answer kept for the person: People's (and older role answers), and their member record's, which comes first. */
+    fun allAnswers(legacy: Map<String, Any>): Map<String, Any> = startAnswers(legacy) + memberValues.filterValues { v -> v.toString().isNotBlank() }
+    /** A member's own questions, as Members shows them to this person (private ones to those who see members' details). */
+    fun memberFields(entry: EveryoneEntry): kotlin.collections.List<FormField> {
+        val mf = memberForm ?: return emptyList()
+        if (entry.member == null) return emptyList()
+        return if (canSeeMemberDetails) mf.inUse else mf.listFields
+    }
+    /** People's questions asked of [groups] that are not a member's own (those are already [memberFields] for a member). */
+    fun peopleFields(entry: EveryoneEntry, groups: Collection<String>, withSensitive: Boolean): kotlin.collections.List<FormField> =
+        PeopleAnswers.askedFor(form, groups).filter { f -> (entry.member == null || memberForm?.field(f.id) == null) && (!f.sensitive || withSensitive) }
+    /** The form both kinds of question are read with (so a question shown only after another's answer is shown rightly). */
+    val wholeForm = remember(form, memberForm) { MemberForm(memberForm?.fields.orEmpty() + form.fields.filter { f -> memberForm?.field(f.id) == null }) }
 
     // A group's answers, for "Missing answers": read with a permission of that group this person has.
     val shownGroup = when {
@@ -448,8 +473,8 @@ fun PeopleArea(
         val byId = everyone.orEmpty().associateBy { it.id }
         shownAnswerGroups.flatMap { g ->
             val label = byAnswersWord.format(if (g.into.isEmpty()) g.name else roles.firstOrNull { it.id == g.into }?.name ?: g.name)
-            worked[g.id]?.ids.orEmpty().filter { id -> g.into.isEmpty() || byId[id]?.inGroup(g.into) != true }.map { it to label }
-        }.groupBy({ it.first }, { it.second }).mapValues { it.value.distinct() }
+            worked[g.id]?.ids.orEmpty().filter { id -> g.into.isEmpty() || byId[id]?.inGroup(g.into) != true }.map { it to (g.id to label) }
+        }.groupBy({ it.first }, { it.second }).mapValues { it.value.distinctBy { (_, l) -> l } }
     }
     val missingCounts = remember(groupAnswers, everyone, form, shownGroup, membership) {
         groupAnswers?.let { all ->
@@ -535,7 +560,7 @@ fun PeopleArea(
                     canSetUp = canSetUp, notice = notice, returnTo = returnTo,
                     onAdd = groupRole?.takeIf { membership.editsRole(it) }?.let { r -> { go(Place.Edit(r.id, null)) } },
                     twice = likely.size, onTwice = { go(Place.Twice) },
-                    byAnswers = byAnswers, alsoIn = alsoIn, sortedBy = sortedBy, answerGroupsOf = { e -> answerLabels[e.id].orEmpty() },
+                    byAnswers = byAnswers, alsoIn = alsoIn, sortedBy = sortedBy, answerGroupsOf = { e -> answerLabels[e.id].orEmpty().map { it.second } },
                     // A group's filter kept as a group that fills itself, by those who make the groups.
                     onKeepFilter = toolGroup?.takeIf { canSetUp && groupFilter.conditions.isNotEmpty() }?.let { g -> { go(Place.KeepFilter(g.id)) } },
                     onOpen = { go(Place.One(it.id)) },
@@ -631,14 +656,18 @@ fun PeopleArea(
                     money = personMoney(orgId, entry, canSeeFinance),
                     classes = personClasses(orgId, entry, membership.can(Permission.ViewClasses.id) || membership.can(Permission.ManageClasses.id)),
                     activities = personActivities(orgId, entry, canSeeActivities),
-                    details = PersonDetails(form, PeopleAnswers.askedFor(form, groups).filter { !it.sensitive || seesSensitiveAny(groups) },
-                        startAnswers(legacy), sensitive?.second.orEmpty(),
-                        PeopleAnswers.missing(form, groups, startAnswers(legacy), seesSensitiveAny(groups)).size),
-                    onDetails = if (editsAny(groups) && PeopleAnswers.askedOf(form, groups).isNotEmpty()) ({ go(Place.Details(entry.id)) }) else null,
+                    details = PersonDetails(wholeForm, memberFields(entry) + peopleFields(entry, groups, seesSensitiveAny(groups)),
+                        allAnswers(legacy), sensitive?.second.orEmpty(),
+                        PeopleAnswers.missing(form, groups, allAnswers(legacy), seesSensitiveAny(groups))
+                            .count { f -> entry.member == null || memberForm?.field(f.id) == null }),
+                    onDetails = if (editsAny(groups) && (memberFields(entry).isNotEmpty() && PeopleGroups.edits(membership, Everyone.MEMBERS) ||
+                        PeopleAnswers.askedOf(form, groups).isNotEmpty())) ({ go(Place.Details(entry.id)) }) else null,
                     onJoin = if (canJoin(entry) && joinable(entry).isNotEmpty()) ({ go(Place.Join(entry.id)) }) else null,
                     likelySame = likelyFor(entry.id).map { it.id to "${it.name} (${groupWords(it)})" },
                     onLikely = { other -> go(Place.SamePair(entry.id, other, from = entry.id)) },
                     byAnswersOf = answerLabels[entry.id].orEmpty(),
+                    // A group by answers opens its list, at this person.
+                    onOpenGroup = { id -> chosenGroup = id; onlyMissing = false; go(Place.Everyone, entry.id) },
                     onOpenMember = { entry.member?.let(onOpenMember) },
                     onOpenRole = { r -> go(Place.InRole(r.id, entry.id)) },
                     onBack = back)
@@ -655,14 +684,27 @@ fun PeopleArea(
                 val groups = groupsOf(entry).filter { PeopleGroups.edits(membership, it) }
                 val withSensitive = seesSensitiveAny(groups)
                 val legacy = entry.roles.fold(emptyMap<String, Any>()) { all, (_, p) -> all + p.values }
+                // A member's own questions are changed here too, saved to their member record as Members saves it.
+                val member = entry.member?.takeIf { Everyone.MEMBERS in groups && canSeeMemberDetails }
+                val ownFields = if (member != null) memberForm?.inUse.orEmpty() else emptyList()
+                val memberIds = ownFields.map { it.id }.toSet()
                 key(entry.id, sensitive != null || !withSensitive) {
                     PersonEditScreen(
-                        title = entry.name, form = form,
-                        asked = PeopleAnswers.askedFor(form, groups).filter { !it.sensitive || withSensitive },
-                        start = startAnswers(legacy), agreedOn = sensitive?.second.orEmpty(), busy = busy, notice = notice,
+                        title = entry.name, form = wholeForm,
+                        asked = ownFields + peopleFields(entry, groups, withSensitive),
+                        start = allAnswers(legacy), agreedOn = sensitive?.second.orEmpty(), busy = busy, notice = notice,
                         taken = takenFrom(entry.id),
                         onSave = { values, agreed ->
-                            run(R.string.access_saved, { questions.save(orgId, entry.id, entry.name, form, groups, values, withSensitive, agreed, actor) }) {
+                            run(R.string.access_saved, {
+                                val mf = memberForm
+                                val own = if (member != null && mf != null) {
+                                    val d = people.details(orgId, member).getOrElse { return@run ActionResult.Problem(messageForDatabaseError(it)) }
+                                    people.save(orgId, mf, member, d.values, member.name, member.current, d.values + values.filterKeys { it in memberIds },
+                                        members.orEmpty(), actor)
+                                } else ActionResult.Done
+                                if (own != ActionResult.Done) own
+                                else questions.save(orgId, entry.id, entry.name, form, groups, values.filterKeys { it !in memberIds }, withSensitive, agreed, actor)
+                            }) {
                                 place = Place.One(entry.id); returnTo = "details"
                             }
                         },
@@ -826,6 +868,12 @@ fun PeopleArea(
             if (person == null) {
                 LaunchedEffect(rolePeople) { if (rolePeople != null && !busy) { place = Place.Everyone; notice = Notice(R.string.removed_elsewhere, isError = false) } }
             } else RolePersonScreen(role!!, person, membership.editsRole(role), busy, notice,
+                // The person's details asked of this group, whoever's question it is (owner, 2026-12-05).
+                details = everyone?.firstOrNull { it.id == shown.person }?.let { e ->
+                    val legacy = e.roles.fold(emptyMap<String, Any>()) { all, (_, p) -> all + p.values }
+                    Triple(wholeForm, PeopleAnswers.askedFor(form, listOf(role.id)).filter { !it.sensitive || seesSensitiveAny(listOf(role.id)) }, allAnswers(legacy))
+                },
+                onDetails = everyone?.firstOrNull { it.id == shown.person }?.takeIf { membership.editsRole(role) }?.let { e -> { go(Place.Details(e.id)) } },
                 onEdit = { go(Place.Edit(shown.role, person.id)) },
                 onDelete = { run(R.string.roles_person_deleted, { source.delete(orgId, role, person, actor) }) { returnTo = null; place = Place.Everyone } },
                 onBack = back)
@@ -1197,8 +1245,9 @@ internal fun PersonScreen(
     /** Records whose names are written like this one's (id to "Name (groups)"), each offered to check. */
     likelySame: kotlin.collections.List<kotlin.Pair<String, String>> = emptyList(),
     onLikely: (String) -> Unit = {},
-    /** Groups filled by answers they are in ("Blind peoples, by answers"). */
-    byAnswersOf: kotlin.collections.List<String> = emptyList(),
+    /** Groups filled by answers they are in: id and "Blind peoples, by answers"; each opens its list. */
+    byAnswersOf: kotlin.collections.List<Pair<String, String>> = emptyList(),
+    onOpenGroup: (String) -> Unit = {},
     onOpenMember: () -> Unit,
     onOpenRole: (PeopleRole) -> Unit,
     onBack: () -> Unit
@@ -1236,7 +1285,7 @@ internal fun PersonScreen(
                 else -> stringResource(R.string.roles_status_former, role.name)
             }, clickLabel = stringResource(R.string.org_open)) { onOpenRole(role) })
         }
-        byAnswersOf.forEachIndexed { i, label -> add(ClassicRow.Line("by-answers-$i", label)) }
+        byAnswersOf.forEach { (id, label) -> add(ClassicRow.Item("by-answers-$id", label, clickLabel = stringResource(R.string.org_open)) { onOpenGroup(id) }) }
         entry.contacts.forEach { c ->
             add(ClassicRow.Line("contact-" + c.id, stringResource(R.string.people_contact_line, c.described)))
         }
@@ -1333,11 +1382,16 @@ internal fun RolePersonScreen(
     canEdit: Boolean,
     busy: Boolean,
     notice: Notice?,
+    /** Their answers to the questions asked of this group (the form they are read with, the questions, the answers). */
+    details: Triple<MemberForm, kotlin.collections.List<FormField>, Map<String, Any>>? = null,
+    /** Changes their details (the same page as from their own page); null: not offered. */
+    onDetails: (() -> Unit)? = null,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit
 ) {
     var confirming by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
@@ -1349,7 +1403,13 @@ internal fun RolePersonScreen(
             person.until.isNotEmpty() -> stringResource(R.string.roles_status_until, role.name, Dates.shown(person.until))
             else -> stringResource(R.string.roles_status_former, role.name)
         }))
-        if (person.member) add(ClassicRow.Line("member", stringResource(R.string.roles_member_line)))
+        details?.let { (f, asked, values) ->
+            if (asked.isNotEmpty()) {
+                add(ClassicRow.Heading("h-details", stringResource(R.string.roles_details_in, role.name)))
+                addAll(detailRows(f, asked.filter { f.shows(it, values) }, values) { runCatching { uriHandler.openUri(it) } })
+                if (onDetails != null) add(ClassicRow.Action("details", stringResource(R.string.people_change_details), onClick = onDetails))
+            }
+        }
         if (canEdit) {
             add(ClassicRow.Action("edit", stringResource(R.string.roles_change), ClassicRow.FILLED, enabled = !busy, onClick = onEdit))
             add(ClassicRow.Action("delete", stringResource(R.string.roles_delete), ClassicRow.DANGER, enabled = !busy) { confirming = true })

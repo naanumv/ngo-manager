@@ -4152,6 +4152,9 @@
     <string name="class_excuse_decline">ހުއްދަ ނުދޭ</string>
     <string name="class_excuse_accepted_now">ހުއްދަ ދެވިއްޖެ. އެދުވަހުގެ ހާޒިރީގައި ސަބަބާއެކު ޣައިރު ހާޟިރުކަމަށް ފެށޭނެ.</string>
     <string name="class_excuse_declined_now">ހުއްދަ ނުދެވުނު. ދަރިވަރަށް އެންގޭނެ.</string>
+    <string name="class_my_record_open">ދަރިވަރެއްގެ ގޮތުގައި ތިޔަބޭފުޅާގެ ރެކޯޑު</string>
+    <string name="class_next_ask_excuse">ބައިވެރިނުވެވޭނަމަ؟ ނުކުމެވޭނެ ކަމަށް އެދޭ.</string>
+    <string name="class_excuses_home">ނުކުމެވޭނެ ކަމަށް އެދުން</string>
     <string name="notify_class_excuse_asked">%1$s އިން ނުކުމެވޭނެ ކަމަށް އެދިއްޖެ</string>
     <string name="notify_class_excuse_asked_text">%1$s، %2$s: %3$s</string>
     <string name="notify_class_excuse_accepted">%1$s އިން ނުކުމެވުމުގެ ހުއްދަ ލިބިއްޖެ</string>
@@ -4624,7 +4627,7 @@
     <string name="roles_status_current">%1$s ގައި.</string>
     <string name="roles_status_until">%2$s އިން ފެށިގެން %1$s ގައި ނޫން.</string>
     <string name="roles_status_former">މިހާރު %1$s ގައި ނޫން.</string>
-    <string name="roles_member_line">މެމްބަރެއްވެސް: ނަމާއި މެމްބަރުގެ މަޢުލޫމާތު ހުންނަނީ މެމްބަރުންގެ ބައިގައި.</string>
+    <string name="roles_details_in">%1$s ގައި އެމީހާގެ މަޢުލޫމާތު</string>
     <string name="roles_change">ބަދަލުކުރުން</string>
     <string name="roles_delete">ފޮހެލުން، ގޯހުން އިތުރުކުރެވުނީ</string>
     <string name="roles_delete_title">%1$s، %2$s އިން ފޮހެލަންތަ؟</string>
@@ -5164,5 +5167,9 @@
     <plurals name="notify_class_soon">
         <item quantity="one">%2$d މިނިޓުން %1$s ފެށޭ</item>
         <item quantity="other">%2$d މިނިޓުން %1$s ފެށޭ</item>
+    </plurals>
+    <plurals name="class_excuses_home_line">
+        <item quantity="one">%1$s: ޖަވާބަށް %2$d ދަރިވަރަކު އިންތިޒާރުކުރަނީ</item>
+        <item quantity="other">%1$s: ޖަވާބަށް %2$d ދަރިވަރުން އިންތިޒާރުކުރަނީ</item>
     </plurals>
 </resources>

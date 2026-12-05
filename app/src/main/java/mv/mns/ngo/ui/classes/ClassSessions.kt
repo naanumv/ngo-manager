@@ -154,6 +154,19 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
     var away by remember { mutableStateOf(existing?.away ?: emptySet()) }
     // Why each excused student was away (owner, 2026-12-03: the teacher writes the reason).
     var reasons by remember { mutableStateOf(existing?.reasons ?: emptyMap()) }
+    // Live while open (owner, 2026-12-05: two people on one page see each other's saves): the students this person
+    // has changed keep their changes; everyone else follows the day as saved by anyone.
+    var touched by remember { mutableStateOf(emptySet<String>()) }
+    androidx.compose.runtime.LaunchedEffect(existing) {
+        val saved = existing ?: return@LaunchedEffect
+        fun mine(k: String) = k in touched
+        present = present.filter(::mine).toSet() + saved.present.filterNot(::mine)
+        excused = excused.filter(::mine).toSet() + saved.excused.filterNot(::mine)
+        away = away.filter(::mine).toSet() + saved.away.filterNot(::mine)
+        marks = marks.filterKeys(::mine) + saved.participation.filterKeys { !mine(it) }
+        notes = notes.filterKeys(::mine) + saved.notes.filterKeys { !mine(it) }
+        reasons = reasons.filterKeys(::mine) + saved.reasons.filterKeys { !mine(it) }
+    }
     // A new day starts with those whose request to be excused was accepted for it, with their reason; still the
     // teacher's to change (one who comes after all is marked present).
     if (existing == null) androidx.compose.runtime.LaunchedEffect(date) {
@@ -198,21 +211,21 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
             if (isExcused) Section {
                 Column(Modifier.padding(16.dp)) {
                     androidx.compose.runtime.key(p.key) {
-                        TextInput(reasons[p.key].orEmpty(), { t -> reasons = reasons + (p.key to t) }, stringResource(R.string.class_session_reason),
+                        TextInput(reasons[p.key].orEmpty(), { t -> touched = touched + p.key; reasons = reasons + (p.key to t) }, stringResource(R.string.class_session_reason),
                             enabled = edit, help = stringResource(R.string.class_session_reason_help))
                     }
                 }
             } else Section {
                 if (participation) {
                     DropDownChoice(stringResource(R.string.class_session_participation_mark), listOf("" to stringResource(R.string.class_not_marked)) + markWords,
-                        marks[p.key]?.toString().orEmpty(), edit) { v -> marks = if (v.isEmpty()) marks - p.key else marks + (p.key to v.toInt()) }
+                        marks[p.key]?.toString().orEmpty(), edit) { v -> touched = touched + p.key; marks = if (v.isEmpty()) marks - p.key else marks + (p.key to v.toInt()) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
                 // What they did today, starting from where they stopped last time (owner: "this student has last read here").
                 val last = ClassResults.lastNote(p.key, all.filter { it.id != existing?.id }, before = date)
                 Column(Modifier.padding(16.dp)) {
                     androidx.compose.runtime.key(p.key) {
-                        TextInput(notes[p.key].orEmpty(), { t -> notes = notes + (p.key to t) }, stringResource(R.string.class_session_lesson),
+                        TextInput(notes[p.key].orEmpty(), { t -> touched = touched + p.key; notes = notes + (p.key to t) }, stringResource(R.string.class_session_lesson),
                             enabled = edit, help = last?.let { (day, note) -> stringResource(R.string.class_session_note_last, Dates.shown(day), note) }
                                 ?: stringResource(R.string.class_session_note_help))
                     }
@@ -235,11 +248,11 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
         add(ClassicRow.Line("count", stringResource(R.string.class_session_present, present.count { k -> c.students.any { it.key == k } }, c.students.size)))
         if (c.students.isEmpty()) add(ClassicRow.Line("none", stringResource(R.string.class_students_none)))
         if (keeps && c.students.isNotEmpty()) add(ClassicRow.Action("all", stringResource(R.string.class_session_all_present), enabled = edit) {
-            present = c.students.map { it.key }.toSet(); excused = emptySet(); away = away - present
+            present = c.students.map { it.key }.toSet(); excused = emptySet(); away = away - present; touched = touched + present
         })
         // The same participation mark for everyone present at once; then only the few who differ are changed.
         if (keeps && participation && present.isNotEmpty()) add(ClassicRow.Choice("same", stringResource(R.string.class_session_same_mark), markWords, null) { v ->
-            marks = marks + present.associateWith { v.toInt() }
+            marks = marks + present.associateWith { v.toInt() }; touched = touched + present
         })
         // Each student one choice (owner, 2026-12-03: "what if they are absent?"): present, absent, excused, or not
         // counted that day; everyone present first, then only those who differ.
@@ -247,6 +260,7 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
         c.students.forEach { s ->
             val now = ClassAttendanceImport.markOf(s.key, present, excused, away)
             if (keeps) add(ClassicRow.Choice("p-${s.key}", s.name, marks4, now) { m ->
+                touched = touched + s.key
                 present = if (m == ClassAttendanceImport.PRESENT) present + s.key else present - s.key
                 excused = if (m == ClassAttendanceImport.EXCUSED) excused + s.key else excused - s.key
                 away = if (m == ClassAttendanceImport.AWAY) away + s.key else away - s.key

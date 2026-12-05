@@ -226,11 +226,6 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                                 error = if (linkProblem) stringResource(R.string.class_online_link_error) else null)
                             TextInput(schedule, { schedule = it }, stringResource(R.string.class_schedule), enabled = !busy,
                                 help = stringResource(R.string.class_schedule_help))
-                            // For classes that must be held a number of times or hours in a term (owner: "every case").
-                            TextInput(leastClasses.takeIf { it > 0 }?.toString().orEmpty(), { leastClasses = it.filter(Char::isDigit).take(3).toIntOrNull() ?: 0 },
-                                stringResource(R.string.class_least_classes), kind = InputKind.Number, enabled = !busy, help = stringResource(R.string.class_least_help))
-                            TextInput(leastHours.takeIf { it > 0 }?.toString().orEmpty(), { leastHours = it.filter(Char::isDigit).take(4).toIntOrNull() ?: 0 },
-                                stringResource(R.string.class_least_hours), kind = InputKind.Number, enabled = !busy, help = stringResource(R.string.class_least_help))
                         }
                     }
                 }
@@ -335,6 +330,15 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                     CheckRow(stringResource(R.string.class_viewers_see_all), stringResource(R.string.class_viewers_see_all_help), viewersSeeAll, !busy) { viewersSeeAll = it }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     CheckRow(stringResource(R.string.class_reports_approval), stringResource(R.string.class_reports_approval_help), approval, !busy) { approval = it }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    // For classes that must be held a number of times or hours in a term (owner: "every case"); a
+                    // setting of the class, not of its timetable (owner, 2026-12-05).
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TextInput(leastClasses.takeIf { it > 0 }?.toString().orEmpty(), { leastClasses = it.filter(Char::isDigit).take(3).toIntOrNull() ?: 0 },
+                            stringResource(R.string.class_least_classes), kind = InputKind.Number, enabled = !busy, help = stringResource(R.string.class_least_help))
+                        TextInput(leastHours.takeIf { it > 0 }?.toString().orEmpty(), { leastHours = it.filter(Char::isDigit).take(4).toIntOrNull() ?: 0 },
+                            stringResource(R.string.class_least_hours), kind = InputKind.Number, enabled = !busy, help = stringResource(R.string.class_least_help))
+                    }
                     if (existing != null) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         CheckRow(stringResource(R.string.class_finished), stringResource(R.string.class_finished_help), finished, !busy) { finished = it }

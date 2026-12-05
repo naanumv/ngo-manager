@@ -70,7 +70,9 @@ internal fun roleIn(c: SchoolClass, m: Membership, me: AccessEntry, groups: List
 }
 
 @Composable
-fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source: ClassesSource = ClassesSource()) {
+fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source: ClassesSource = ClassesSource(),
+                /** Opened from Home at a class's requests to be excused (owner, 2026-12-05): that class, on that page. */
+                startExcusesOf: String? = null) {
     val orgId = membership.orgId
     val manages = membership.can(Permission.ManageClasses.id)
     // Those who run the organisation see every class, as they see every committee's work (owner, 2026-12-02).
@@ -94,7 +96,7 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
         val all = classes
         if (manages && all != null) source.keepNamedStudents(orgId, all, actor)
     }
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var open by rememberSaveable { mutableStateOf(startExcusesOf) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -130,7 +132,8 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
         val role = roleIn(shown, membership, me, groups.orEmpty())
         val back = { returnTo = "c-${shown.id}"; open = null; notice = null }
         androidx.compose.runtime.key(shown.id) {
-            ClassArea(membership, shown, role, actor, source, notice, groups.orEmpty(), classes.orEmpty(), onNotice = { notice = it }, onBack = back)
+            ClassArea(membership, shown, role, actor, source, notice, groups.orEmpty(), classes.orEmpty(), onNotice = { notice = it }, onBack = back,
+                startPage = if (shown.id == startExcusesOf) PAGE_EXCUSES else null)
         }
         return
     }
@@ -175,7 +178,7 @@ private fun classWords(c: SchoolClass, role: ClassRole): String = listOfNotNull(
 /** One class, as this person may see it: its page for teachers and those who manage or view classes; one's own page for a student. */
 @Composable
 private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRole, actor: Actor, source: ClassesSource, notice: Notice?,
-                      groups: List<Group>, others: List<SchoolClass>, onNotice: (Notice?) -> Unit, onBack: () -> Unit) {
+                      groups: List<Group>, others: List<SchoolClass>, onNotice: (Notice?) -> Unit, onBack: () -> Unit, startPage: String? = null) {
     val c0 = shown
     if (role == ClassRole.STUDENT) {
         MyClassPage(membership.orgId, c0, actor, source, onBack)
@@ -221,7 +224,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             recitationOn = true, examines = true, memorised = memorised)
         return
     }
-    var page by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    var page by rememberSaveable(c.id) { mutableStateOf(startPage) }
     var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     // The term shown (owner, 2026-12-03): the one counted now, an earlier one, or all ("@all"); the class in it.
     var termChoice by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
@@ -309,6 +312,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = leave); return }
+        // Their own record as a student, for one who also looks after or teaches the class (owner, 2026-12-05).
+        PAGE_MINE -> { MyClassPage(orgId, c, actor, source, leave); return }
         PAGE_TESTS -> { TestsArea(orgId, ct, termSessions.orEmpty(), termTests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER,
             recitationOn = recitationOn, memorised = memorised); return }
         PAGE_MEMORISED -> {
@@ -383,6 +388,9 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             page = PAGE_STUDENTS; onNotice(null)
         })
         add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
+        // One who looks after the class and learns in it too sees what a student sees, as a student (owner, 2026-12-05).
+        if (c.students.any { it.email == actor.email && it.leftOn.isEmpty() })
+            add(ClassicRow.Action(PAGE_MINE, stringResource(R.string.class_my_record_open)) { page = PAGE_MINE; onNotice(null) })
         // Students asking to be excused, those waiting said (owner, 2026-12-03).
         if (keeps) {
             val waiting = excuses.orEmpty().count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }
@@ -416,6 +424,7 @@ private const val PAGE_MEMORISED = "memorised"
 private const val PAGE_CHANGES = "changes"
 private const val PAGE_JOIN = "join"
 private const val PAGE_EXCUSES = "excuses"
+private const val PAGE_MINE = "mine"
 
 /**
  * The history of the classes joined into [c] (its students' days and marks there before each join), worked out live;

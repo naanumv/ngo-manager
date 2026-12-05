@@ -100,6 +100,8 @@ fun SignedInArea(
     val featureScope = androidx.compose.runtime.rememberCoroutineScope()
     // "Waiting for you" on Home; null while it is being worked out.
     var waiting by remember { mutableStateOf<List<WaitingItem>?>(null) }
+    // A class whose requests to be excused were opened from Home.
+    var excusesOf by rememberSaveable { mutableStateOf<String?>(null) }
     // Members opened straight at the changes to approve, or My details opened, from "Waiting for you".
     var atRequests by rememberSaveable { mutableStateOf(false) }
     var atApplications by rememberSaveable { mutableStateOf(false) }
@@ -328,7 +330,7 @@ fun SignedInArea(
         mv.mns.ngo.ui.policies.PoliciesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
             canManage = current.can(Permission.ManagePolicies.id), onBack = leaveTool)
     } else if (current != null && tool == TOOL_CLASSES && current.has(mv.mns.ngo.data.Feature.Classes)) {
-        mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = leaveTool)
+        mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { excusesOf = null; leaveTool() }, startExcusesOf = excusesOf)
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
         mv.mns.ngo.ui.notes.NotesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email, groupsOfMine, onBack = leaveTool)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
@@ -359,7 +361,14 @@ fun SignedInArea(
             onSwitch = if (canSwitch) backToList else null,
             onMenu = { backFromMenu = false; menu = true },
             focusMenu = backFromMenu,
-            classesNow = { if (current.has(mv.mns.ngo.data.Feature.Classes)) mv.mns.ngo.ui.classes.ClassesOnNow(current.orgId, current.name.orEmpty(), actor) },
+            classesNow = {
+                if (current.has(mv.mns.ngo.data.Feature.Classes)) {
+                    mv.mns.ngo.ui.classes.ClassesOnNow(current.orgId, current.name.orEmpty(), actor)
+                    // Students waiting to hear whether they are excused, for those who answer (owner, 2026-12-05).
+                    mv.mns.ngo.ui.classes.ExcusesWaiting(current.orgId, actor, current.can(Permission.ManageClasses.id),
+                        onOpen = { id -> excusesOf = id; tool = TOOL_CLASSES })
+                }
+            },
             // In this person's order, without the ones they hid (Settings, Arrange Home).
             tools = HomeLayout.apply(toolsFor(current, peopleRoles) { backFromTool = null; groupsStart = null; tool = it }),
             // Live first, under its own heading: started on another day, its date is said.

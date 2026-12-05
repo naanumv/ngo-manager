@@ -211,8 +211,19 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
     val release = markParts.firstOrNull { it.id == part }?.release ?: AssessmentPart.RELEASE_TEACHER
     var date by rememberSaveable { mutableStateOf(existing?.date ?: Conditions.today()) }
     var outOf by rememberSaveable { mutableStateOf(existing?.outOf?.let { ClassResults.mark(it) } ?: "") }
-    var marks by remember { mutableStateOf(existing?.marks.orEmpty().mapValues { ClassResults.mark(it.value) }) }
-    var allowed by remember { mutableStateOf(existing?.allowed.orEmpty()) }
+    // Live while open (owner, 2026-12-05: a second person on the same test saw "Not marked" after the marks were
+    // saved): the marks and let-sits saved by anyone, with what this person has typed over them; a typed mark that is
+    // now the one saved is no longer this person's own.
+    val savedMarks = existing?.marks.orEmpty().mapValues { ClassResults.mark(it.value) }
+    var markEdits by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var allowEdits by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
+    LaunchedEffect(existing) {
+        markEdits = markEdits.filter { (k, v) -> savedMarks[k].orEmpty() != v }
+        allowEdits = allowEdits.filter { (k, v) -> existing?.allowed?.get(k) != v }
+    }
+    val marks = savedMarks + markEdits
+    val allowed = (existing?.allowed.orEmpty() + allowEdits.filterValues { it != null }.mapValues { it.value.orEmpty() }) -
+        allowEdits.filterValues { it == null }.keys
     var released by rememberSaveable { mutableStateOf(existing?.released ?: false) }
     var checked by rememberSaveable { mutableStateOf(false) }
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -348,7 +359,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
             Section {
                 Column(Modifier.padding(16.dp)) {
                     androidx.compose.runtime.key(p.key) {
-                        TextInput(marks[p.key].orEmpty(), { t -> marks = marks + (p.key to t.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6)) },
+                        TextInput(marks[p.key].orEmpty(), { t -> markEdits = markEdits + (p.key to t.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6)) },
                             stringResource(R.string.class_test_mark_out_of, outOf.ifBlank { "?" }), kind = InputKind.Number, enabled = edit,
                             error = problem?.let { stringResource(it) })
                     }
@@ -356,10 +367,10 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                 if (standing != null && !standing.meetsAll) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     CheckRow(stringResource(R.string.class_test_allow, p.name), stringResource(R.string.class_test_allow_help), p.key in allowed, edit) { on ->
-                        allowed = if (on) allowed + (p.key to "") else allowed - p.key
+                        allowEdits = allowEdits + (p.key to if (on) "" else null)
                     }
                     if (p.key in allowed) Column(Modifier.padding(16.dp)) {
-                        TextInput(allowed[p.key].orEmpty(), { t -> allowed = allowed + (p.key to t) }, stringResource(R.string.class_test_allow_reason),
+                        TextInput(allowed[p.key].orEmpty(), { t -> allowEdits = allowEdits + (p.key to t) }, stringResource(R.string.class_test_allow_reason),
                             enabled = edit, help = stringResource(R.string.class_test_allow_reason_help))
                     }
                 }

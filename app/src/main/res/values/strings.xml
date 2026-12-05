@@ -4153,6 +4153,9 @@
     <string name="class_excuse_decline">Do not excuse</string>
     <string name="class_excuse_accepted_now">Excused. That day\'s marking starts them as excused.</string>
     <string name="class_excuse_declined_now">Not excused. The student is told.</string>
+    <string name="class_my_record_open">Your own record as a student</string>
+    <string name="class_next_ask_excuse">Cannot come? Ask to be excused.</string>
+    <string name="class_excuses_home">Asking to be excused</string>
     <string name="notify_class_excuse_asked">Asked to be excused from %1$s</string>
     <string name="notify_class_excuse_asked_text">%1$s, %2$s: %3$s</string>
     <string name="notify_class_excuse_accepted">Excused from %1$s</string>
@@ -4625,7 +4628,7 @@
     <string name="roles_status_current">In %1$s.</string>
     <string name="roles_status_until">No longer in %1$s, since %2$s.</string>
     <string name="roles_status_former">No longer in %1$s.</string>
-    <string name="roles_member_line">Also a member: their name and member details are kept in Members.</string>
+    <string name="roles_details_in">Their details in %1$s</string>
     <string name="roles_change">Change</string>
     <string name="roles_delete">Remove, added by mistake</string>
     <string name="roles_delete_title">Remove %1$s from %2$s?</string>
@@ -5165,5 +5168,9 @@
     <plurals name="notify_class_soon">
         <item quantity="one">%1$s in %2$d minute</item>
         <item quantity="other">%1$s in %2$d minutes</item>
+    </plurals>
+    <plurals name="class_excuses_home_line">
+        <item quantity="one">%1$s: %2$d student waiting for your answer</item>
+        <item quantity="other">%1$s: %2$d students waiting for your answer</item>
     </plurals>
 </resources>
