@@ -175,7 +175,7 @@ fun GroupsArea(
         mv.mns.ngo.ui.notices.NoticesArea(orgId, actor,
             group.people.firstOrNull { it.email == actor.email }?.name ?: holders.now.firstOrNull { it.email == actor.email }?.name ?: myName ?: actor.email,
             given = mv.mns.ngo.data.NoticeRights(me, membership.can(Permission.PostNotices.id), mine = all.filter { it.includes(me) }, all = all, group = group),
-            onBack = { inside = null; groupFocus = FOCUS_NOTICES })
+            quietPosts = membership.has(Feature.Notes), onBack = { inside = null; groupFocus = FOCUS_NOTICES })
         return
     }
     if (group != null && inside == INSIDE_RULES && membership.has(Feature.Policies)) {

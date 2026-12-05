@@ -341,7 +341,15 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_CLASSES && current.has(mv.mns.ngo.data.Feature.Classes)) {
         mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { excusesOf = null; leaveTool() }, startExcusesOf = excusesOf)
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
-        mv.mns.ngo.ui.notes.NotesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email, groupsOfMine, onBack = leaveTool)
+        val myName = person.name?.ifBlank { null } ?: actor.email
+        // A group's notes open in its own place, its notices with its quiet posts, as from the group (owner, 2026-12-05).
+        mv.mns.ngo.ui.notes.NotesArea(current.orgId, actor, myName, groupsOfMine, onBack = leaveTool,
+            groupPlace = if (current.has(mv.mns.ngo.data.Feature.Notices)) ({ g, back ->
+                mv.mns.ngo.ui.notices.NoticesArea(current.orgId, actor, g.people.firstOrNull { it.email == actor.email }?.name ?: myName,
+                    given = mv.mns.ngo.data.NoticeRights(mv.mns.ngo.data.AccessEntry(actor.email, true, current.owner, emptyList(), position = current.position),
+                        current.can(Permission.PostNotices.id), mine = groupsOfMine, group = g),
+                    quietPosts = true, onBack = back)
+            }) else null)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)
     } else if (inPlatform && found?.platformAdmin == true) {

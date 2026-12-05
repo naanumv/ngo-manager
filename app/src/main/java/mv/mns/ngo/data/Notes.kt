@@ -10,8 +10,10 @@ import mv.mns.ngo.R
 
 /*
  * Notes (owner, 2026-11-12): "My notes", seen only by the one who writes them, and a group's notes, seen by everyone
- * in that group. A note may be for a meeting, so it is found with it. Only its writer changes or removes a note. Kept
- * at organizations/{org}/myNotes/{note} (with the writer's email) and organizations/{org}/groups/{group}/notes/{note}.
+ * in that group. A note may be for a meeting, so it is found with it. Kept at organizations/{org}/myNotes/{note} (with
+ * the writer's email) and organizations/{org}/groups/{group}/notes/{note}. A group's notes are its quiet posts, shown
+ * with its notices (owner, 2026-12-05: one place per group): everyone in the group changes them, paragraph by
+ * paragraph, each change kept with who made it and when (…/notes/{note}/changes); only the writer removes one.
  */
 
 /**
@@ -29,7 +31,11 @@ data class Note(
     val meetingId: String = "",
     val meetingName: String = "",
     val writtenOn: String = "",
-    val changedOn: String = ""
+    val changedOn: String = "",
+    /** Who changed it last ("" when only its writer has). */
+    val changedByName: String = "",
+    /** The group it was shared from, said with it ("" for one written here). */
+    val sharedFrom: String = ""
 ) {
     companion object {
         fun newId(): String = FirebaseFirestore.getInstance().collection("x").document().id
@@ -38,6 +44,9 @@ data class Note(
         val ORDER: Comparator<Note> = compareByDescending<Note> { it.changedOn.ifEmpty { it.writtenOn } }.thenBy { it.title.lowercase() }
     }
 }
+
+/** One change to a group's note: by whom, on which day, the text before and after. */
+data class NoteChange(val by: String, val on: String, val before: String, val after: String, val at: Long)
 
 /** Checks for the note form; a text resource, or null when fine. */
 object NoteInput {
@@ -57,12 +66,56 @@ class NotesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
     fun watchGroup(orgId: String, groupId: String): Flow<Result<List<Note>>> =
         group(orgId, groupId).watch { s -> s.documents.map { read(it.id, groupId, it.data.orEmpty()) }.sortedWith(Note.ORDER) }
 
-    /** A note written ([isNew]) or changed; the writer stays the one who wrote it. */
-    suspend fun save(orgId: String, n: Note, isNew: Boolean, actor: Actor): ActionResult = attempt(orgId, actor) {
+    /**
+     * A note written ([isNew]) or changed; the writer stays the one who wrote it. A group's note changed ([before]: as it
+     * was) keeps the change with who made it ([name]) and when.
+     */
+    suspend fun save(orgId: String, n: Note, isNew: Boolean, actor: Actor, before: Note? = null, name: String = ""): ActionResult = attempt(orgId, actor) {
         val doc = place(orgId, n).document(n.id)
-        if (isNew) doc.set(write(n) + stamp(actor)).await() else doc.update(write(n) - "author" - "writtenOn" + stamp(actor)).await()
+        if (isNew) doc.set(write(n) + stamp(actor)).await()
+        else db.batch().apply {
+            update(doc, write(n) - "author" - "writtenOn" + stamp(actor))
+            if (n.groupId.isNotEmpty() && before != null && before.text != n.text.trim()) set(doc.collection("changes").document(),
+                mapOf("byEmail" to actor.email, "byName" to name, "on" to n.changedOn, "before" to before.text, "after" to n.text.trim(),
+                    "at" to FieldValue.serverTimestamp()))
+        }.commit().await()
         ActionResult.Done
     }
+
+    /**
+     * A change to the note's text made on the text as it is now on the server ([change] gives the new text, or null when
+     * the part being changed was changed by someone else meanwhile: then nothing is saved). A group's note keeps the
+     * change with who made it and when.
+     */
+    suspend fun changeText(orgId: String, n: Note, actor: Actor, name: String, today: String, change: (String) -> String?): ActionResult =
+        attempt(orgId, actor) {
+            val doc = place(orgId, n).document(n.id)
+            val changed = db.runTransaction { t ->
+                val now = t.get(doc)
+                if (!now.exists()) return@runTransaction R.string.removed_elsewhere
+                val before = now.getString("text").orEmpty()
+                val after = change(before) ?: return@runTransaction R.string.note_changed_meanwhile
+                if (after.isBlank() && now.getString("title").isNullOrBlank()) return@runTransaction R.string.note_error_empty
+                t.update(doc, mapOf("text" to after.trim(), "changedOn" to today, "changedByName" to name) + stamp(actor))
+                if (n.groupId.isNotEmpty()) t.set(doc.collection("changes").document(), mapOf("byEmail" to actor.email, "byName" to name,
+                    "on" to today, "before" to before, "after" to after.trim(), "at" to FieldValue.serverTimestamp()))
+                null
+            }.await()
+            changed?.let { ActionResult.Problem(it) } ?: ActionResult.Done
+        }
+
+    /** The changes made to a group's note, newest first. */
+    fun watchChanges(orgId: String, n: Note): Flow<Result<List<NoteChange>>> =
+        place(orgId, n).document(n.id).collection("changes").watch { s ->
+            s.documents.map { d -> NoteChange(d.getString("byName").orEmpty().ifBlank { d.getString("byEmail").orEmpty() }, d.getString("on").orEmpty(),
+                d.getString("before").orEmpty(), d.getString("after").orEmpty(), d.getTimestamp("at")?.seconds ?: 0L) }
+                .sortedByDescending { it.at }
+        }
+
+    /** A copy of the note given to another group ([to]), said as shared from [fromName]. */
+    suspend fun shareTo(orgId: String, n: Note, to: String, fromName: String, actor: Actor, name: String, today: String): ActionResult =
+        save(orgId, n.copy(id = Note.newId(), groupId = to, author = actor.email, authorName = name, writtenOn = today, changedOn = "",
+            changedByName = "", sharedFrom = fromName, meetingGroup = "", meetingId = "", meetingName = ""), isNew = true, actor = actor)
 
     suspend fun remove(orgId: String, n: Note, actor: Actor): ActionResult = attempt(orgId, actor) {
         place(orgId, n).document(n.id).delete().await()
@@ -83,13 +136,13 @@ class NotesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         fun write(n: Note): Map<String, Any> = mapOf(
             "title" to n.title.trim(), "text" to n.text.trim(), "author" to n.author, "authorName" to n.authorName,
             "meetingGroup" to n.meetingGroup, "meetingId" to n.meetingId, "meetingName" to n.meetingName,
-            "writtenOn" to n.writtenOn, "changedOn" to n.changedOn
+            "writtenOn" to n.writtenOn, "changedOn" to n.changedOn, "changedByName" to n.changedByName, "sharedFrom" to n.sharedFrom
         )
 
         fun read(id: String, groupId: String, d: Map<String, Any?>): Note {
             fun s(k: String) = d[k] as? String ?: ""
             return Note(id, s("title"), s("text"), groupId, s("author"), s("authorName"), s("meetingGroup"), s("meetingId"), s("meetingName"),
-                s("writtenOn"), s("changedOn"))
+                s("writtenOn"), s("changedOn"), s("changedByName"), s("sharedFrom"))
         }
     }
 }

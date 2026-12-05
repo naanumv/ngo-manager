@@ -827,14 +827,25 @@ service cloud.firestore {
 
         // -- Meetings: planned (notices) by its planners; recorded by those above; approved by
         //    those the group's set-up names; the group's people ask for corrections before approval. --
-        // The group's notes (owner, 2026-11-12): everyone in the group reads them; only the writer changes or removes one.
+        // The group's notes (owner, 2026-11-12): everyone in the group reads them. Teamwork (owner, 2026-12-05): everyone
+        // in the group changes them, the writer staying who wrote it; only the writer removes one. Each change is kept
+        // with who made it and when, added only, never changed.
         match /notes/{note} {
           allow read: if inGroup(group) && featureOn(org, 'notes.read');
           allow create: if member(org) && inGroup(group) && featureOn(org, 'notes.read') && validNote()
             && request.resource.data.author == myEmail();
-          allow update: if member(org) && inGroup(group) && resource.data.author == myEmail() && validNote()
-            && request.resource.data.author == myEmail();
+          allow update: if member(org) && inGroup(group) && validNote()
+            && request.resource.data.author == resource.data.author;
           allow delete: if (member(org) && resource.data.author == myEmail()) || clearingTests(org);
+          match /changes/{change} {
+            allow read: if inGroup(group) && featureOn(org, 'notes.read');
+            allow create: if member(org) && inGroup(group) && request.resource.data.byEmail == myEmail()
+              && request.resource.data.keys().hasOnly(['byEmail', 'byName', 'on', 'before', 'after', 'at'])
+              && request.resource.data.byName is string && request.resource.data.on is string
+              && request.resource.data.before is string && request.resource.data.before.size() <= 100000
+              && request.resource.data.after is string && request.resource.data.after.size() <= 100000;
+            allow delete: if clearingTests(org);
+          }
         }
 
         match /meetings/{meeting} {

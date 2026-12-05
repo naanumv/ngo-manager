@@ -2052,7 +2052,7 @@ describe("notes", () => {
     await assertSucceeds(deleteDoc(doc(as(member), path)));
   });
 
-  it("a group's notes are read by everyone in the group and changed only by their writer", async () => {
+  it("a group's notes are read and changed by everyone in the group, removed only by their writer", async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/groups/board`),
       group("Board", { emails: [member.email, treasurer.email] })));
     const path = `organizations/${ORG}/groups/board/notes/n1`;
@@ -2060,9 +2060,19 @@ describe("notes", () => {
     await assertSucceeds(getDoc(doc(as(treasurer), path)));
     await assertFails(getDoc(doc(as(owner), path)));
     await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/groups/board/notes/n2`), note(owner)));
-    await assertFails(updateDoc(doc(as(treasurer), path), { text: "changed", ...stamp(treasurer) }));
+    // Teamwork: another in the group changes it, the writer staying who wrote it; someone outside cannot.
+    await assertSucceeds(updateDoc(doc(as(treasurer), path), { text: "changed", ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), path), { author: treasurer.email, ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(owner), path), { text: "changed again", ...stamp(owner) }));
     await assertFails(deleteDoc(doc(as(treasurer), path)));
-    await assertSucceeds(updateDoc(doc(as(member), path), { text: "changed", ...stamp(member) }));
+    // Each change kept with who made it, only as themselves, never changed afterwards.
+    const change = { byEmail: treasurer.email, byName: "Treasurer", on: "2026-12-05", before: "a", after: "b", at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/changes/c1`), change));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/changes/c2`), { ...change, byEmail: member.email }));
+    await assertFails(setDoc(doc(as(owner), `${path}/changes/c3`), { ...change, byEmail: owner.email }));
+    await assertFails(updateDoc(doc(as(treasurer), `${path}/changes/c1`), { after: "c" }));
+    await assertSucceeds(getDoc(doc(as(member), `${path}/changes/c1`)));
+    await assertSucceeds(deleteDoc(doc(as(member), path)));
   });
 
   it("without notes turned on, nobody writes new ones", async () => {

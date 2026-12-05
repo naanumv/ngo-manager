@@ -37,6 +37,8 @@ import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.Note
 import mv.mns.ngo.data.NoteInput
 import mv.mns.ngo.data.NotesSource
+import mv.mns.ngo.data.NoteChange
+import mv.mns.ngo.data.Paragraphs
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.Dates
@@ -52,7 +54,10 @@ import mv.mns.ngo.ui.spoken
 
 /*
  * Notes (owner, 2026-11-12): "My notes", for the one who writes them only, and each group's notes, for everyone in
- * that group ([groups]: the open groups this person is in, as Home already watches them). A note can be for a meeting. Each line of a note is read on its own. Only its writer changes a note.
+ * that group ([groups]: the open groups this person is in, as Home already watches them). A note can be for a meeting.
+ * Each paragraph of a note is read on its own and changed on its own (owner, 2026-12-05). A group's notes are its
+ * quiet posts: shown with its notices where the organisation has them, changed by everyone in the group, each change
+ * kept; only the writer removes one.
  */
 
 @Composable
@@ -61,26 +66,34 @@ private fun NotesHeading(text: String) {
 }
 
 /** Where notes are kept: the person's own ([MINE]) or a group's id. */
-private const val MINE = ""
+internal const val MINE = ""
 
 @Composable
-fun NotesArea(orgId: String, actor: Actor, myName: String, groups: List<Group>, onBack: () -> Unit, source: NotesSource = NotesSource()) {
+fun NotesArea(orgId: String, actor: Actor, myName: String, groups: List<Group>, onBack: () -> Unit, source: NotesSource = NotesSource(),
+              /**
+               * A group's own place, its notices with its quiet posts, when the organisation has notices (owner,
+               * 2026-12-05: one place per group, the same from Home and from the group); null: its notes here.
+               */
+              groupPlace: (@Composable (Group, () -> Unit) -> Unit)? = null) {
     var mine by remember(orgId) { mutableStateOf<List<Note>?>(null) }
     var failed by remember(orgId) { mutableStateOf(false) }
     LaunchedEffect(orgId) { source.watchMine(orgId, actor.email).collect { a -> a.onSuccess { mine = it; failed = false }.onFailure { failed = true } } }
-    // The group open (null: the first page), the note open, and a note being written or changed.
+    // The group open (null: the first page).
     var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     val group = groups.firstOrNull { it.id == openGroup }
     if (openGroup != null && group != null) {
+        val back = { returnTo = "g-${group.id}"; openGroup = null }
         androidx.compose.runtime.key(group.id) {
-            NotesPlace(orgId, actor, myName, group.id, group.name, groups, null, source) { returnTo = "g-${group.id}"; openGroup = null }
+            if (groupPlace != null) groupPlace(group, back)
+            else NotesPlace(orgId, actor, myName, group.id, group.name, groups, null, source, onBack = back)
         }
         return
     }
     NotesPlace(orgId, actor, myName, MINE, stringResource(R.string.notes_heading), groups, mine, source, failed = failed,
         groupRows = groups.map { g ->
-            ClassicRow.Item("g-${g.id}", g.name, stringResource(R.string.notes_group_detail), stringResource(R.string.org_open)) { openGroup = g.id }
+            ClassicRow.Item("g-${g.id}", g.name, stringResource(if (groupPlace != null) R.string.notes_group_place_detail else R.string.notes_group_detail),
+                stringResource(R.string.org_open)) { openGroup = g.id }
         }, focusId = returnTo, onBack = onBack)
 }
 
@@ -93,51 +106,23 @@ fun NotesArea(orgId: String, actor: Actor, myName: String, groups: List<Group>, 
 private fun NotesPlace(orgId: String, actor: Actor, myName: String, where: String, title: String, groups: List<Group>, loaded: List<Note>?,
                        source: NotesSource, failed: Boolean = false, groupRows: List<ClassicRow> = emptyList(), focusId: String? = null,
                        onBack: () -> Unit) {
-    var groupNotes by remember(where) { mutableStateOf<List<Note>?>(null) }
-    var groupFailed by remember(where) { mutableStateOf(false) }
-    if (where != MINE) LaunchedEffect(where) {
-        source.watchGroup(orgId, where).collect { a -> a.onSuccess { groupNotes = it; groupFailed = false }.onFailure { groupFailed = true } }
-    }
-    val notes = if (where == MINE) loaded else groupNotes
-    val notesFailed = if (where == MINE) failed else groupFailed
+    val groupNotes = if (where != MINE) rememberGroupNotes(orgId, where, source) else null
+    val notes = if (where == MINE) loaded else groupNotes?.first
+    val notesFailed = if (where == MINE) failed else groupNotes?.second == true
     var open by rememberSaveable(where) { mutableStateOf<String?>(null) }
     var writing by rememberSaveable(where) { mutableStateOf(false) }
-    var editing by rememberSaveable(where) { mutableStateOf(false) }
     var returnTo by rememberSaveable(where) { mutableStateOf<String?>(null) }
     var notice by remember(where) { mutableStateOf<Notice?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val today = Conditions.today()
     val note = notes?.firstOrNull { it.id == open }
 
-    if (writing || (editing && note != null)) {
-        NoteFormPage(orgId, if (editing) note else null, where, groups, busy, notice, onSave = { n ->
-            busy = true; notice = null
-            val isNew = !editing
-            val saved = if (isNew) n.copy(author = actor.email, authorName = myName, writtenOn = today) else n.copy(changedOn = today)
-            scope.launch {
-                when (val r = source.save(orgId, saved, isNew, actor)) {
-                    ActionResult.Done -> { writing = false; editing = false; open = saved.id; notice = Notice(R.string.note_saved, isError = false) }
-                    is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
-                }
-                busy = false
-            }
-        }, onCancel = { writing = false; editing = false; notice = null })
+    if (writing) {
+        NoteWrite(orgId, actor, myName, where, groups, source, onSaved = { id -> writing = false; open = id; notice = Notice(R.string.note_saved, isError = false) },
+            onCancel = { writing = false; notice = null })
         return
     }
     if (open != null && note != null) {
-        NotePage(note, mine = note.author == actor.email, busy, notice,
-            onChange = { editing = true; notice = null },
-            onRemove = {
-                busy = true; notice = null
-                scope.launch {
-                    when (val r = source.remove(orgId, note, actor)) {
-                        ActionResult.Done -> { open = null; returnTo = "write"; notice = Notice(R.string.note_removed, isError = false) }
-                        is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
-                    }
-                    busy = false
-                }
-            },
+        NoteOpen(orgId, actor, myName, note, groups, source, startNotice = notice,
+            onRemoved = { open = null; returnTo = "write"; notice = Notice(R.string.note_removed, isError = false) },
             onBack = { returnTo = "n-${note.id}"; open = null; notice = null })
         return
     }
@@ -164,42 +149,255 @@ private fun NotesPlace(orgId: String, actor: Actor, myName: String, where: Strin
     ClassicPage(top = { NotesHeading(title) }, rows = rows, focusId = returnTo ?: focusId)
 }
 
-/** A note's name: its title, or its first line when it has none. */
-private fun noteName(n: Note): String = n.title.ifBlank { n.text.lines().firstOrNull { it.isNotBlank() }.orEmpty().trim() }
-
-/** "For the meeting 3, 20 Nov 2026. Written by Ali, changed 21 Nov 2026." */
+/** A group's notes, live, and whether reading them failed. */
 @Composable
-private fun aboutNote(n: Note, withWriter: Boolean): String = listOfNotNull(
+internal fun rememberGroupNotes(orgId: String, groupId: String, source: NotesSource = NotesSource()): Pair<List<Note>?, Boolean> {
+    var notes by remember(orgId, groupId) { mutableStateOf<List<Note>?>(null) }
+    var failed by remember(orgId, groupId) { mutableStateOf(false) }
+    LaunchedEffect(orgId, groupId) {
+        source.watchGroup(orgId, groupId).collect { a -> a.onSuccess { notes = it; failed = false }.onFailure { failed = true } }
+    }
+    return notes to failed
+}
+
+/** A note's name: its title, or its first line when it has none. */
+internal fun noteName(n: Note): String = n.title.ifBlank { n.text.lines().firstOrNull { it.isNotBlank() }.orEmpty().trim() }
+
+/** "For the meeting 3, 20 Nov 2026. Written by Ali. Changed by Aisha, 21 Nov 2026." */
+@Composable
+internal fun aboutNote(n: Note, withWriter: Boolean): String = listOfNotNull(
+    n.sharedFrom.ifBlank { null }?.let { stringResource(R.string.note_shared_from, it) },
     n.meetingName.ifBlank { null }?.let { stringResource(R.string.note_for_meeting, it) },
     if (withWriter) stringResource(R.string.note_written_by, n.authorName.ifBlank { n.author }) else null,
-    Dates.shown(n.changedOn.ifEmpty { n.writtenOn }).ifBlank { null }?.let { stringResource(R.string.note_on, it) }
+    if (withWriter && n.changedByName.isNotBlank() && n.changedOn.isNotBlank()) stringResource(R.string.note_changed_by, n.changedByName, Dates.shown(n.changedOn))
+    else Dates.shown(n.changedOn.ifEmpty { n.writtenOn }).ifBlank { null }?.let { stringResource(R.string.note_on, it) }
 ).joinToString(" ")
 
+/** Writing a new note in [where] ([MINE] or a group): [onSaved] gets its id. */
 @Composable
-private fun NotePage(n: Note, mine: Boolean, busy: Boolean, notice: Notice?, onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit) {
+internal fun NoteWrite(orgId: String, actor: Actor, myName: String, where: String, groups: List<Group>, source: NotesSource,
+                       onSaved: (String) -> Unit, onCancel: () -> Unit) {
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    val scope = rememberCoroutineScope()
+    NoteFormPage(orgId, null, where, groups, busy, notice, onSave = { n ->
+        busy = true; notice = null
+        val saved = n.copy(author = actor.email, authorName = myName, writtenOn = Conditions.today())
+        scope.launch {
+            when (val r = source.save(orgId, saved, isNew = true, actor = actor)) {
+                ActionResult.Done -> onSaved(saved.id)
+                is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+            }
+            busy = false
+        }
+    }, onCancel = onCancel)
+}
+
+/**
+ * One note open, live: read paragraph by paragraph; each paragraph changed on its own by whoever may change it (its
+ * writer for one's own; everyone in the group for a group's), the whole note changed at once, its changes listed, and
+ * shared with another group.
+ */
+@Composable
+internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, groups: List<Group>, source: NotesSource,
+                      startNotice: Notice? = null, onRemoved: () -> Unit, onBack: () -> Unit) {
+    var page by rememberSaveable(note.id) { mutableStateOf<String?>(null) }
+    var returnTo by rememberSaveable(note.id) { mutableStateOf<String?>(null) }
+    var notice by remember(note.id) { mutableStateOf(startNotice) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val today = Conditions.today()
+    val mine = note.author == actor.email
+    val canChange = mine || note.groupId.isNotEmpty()
+    val paragraphs = Paragraphs.of(note.text)
+    fun done(focus: String?, message: Int?) { page = null; returnTo = focus; notice = message?.let { Notice(it, isError = false) } }
+    fun changeText(focus: String?, change: (String) -> String?) {
+        busy = true; notice = null
+        scope.launch {
+            when (val r = source.changeText(orgId, note, actor, myName, today, change)) {
+                ActionResult.Done -> done(focus, R.string.note_saved)
+                is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+            }
+            busy = false
+        }
+    }
+    when {
+        page == WHOLE && canChange -> {
+            NoteFormPage(orgId, note, note.groupId, groups, busy, notice, onSave = { n ->
+                busy = true; notice = null
+                scope.launch {
+                    when (val r = source.save(orgId, n.copy(changedOn = today, changedByName = if (mine) "" else myName), isNew = false, actor = actor,
+                        before = note, name = myName)) {
+                        ActionResult.Done -> done("change", R.string.note_saved)
+                        is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                    }
+                    busy = false
+                }
+            }, onCancel = { done("change", null) })
+            return
+        }
+        page == HISTORY -> { NoteChangesPage(orgId, note, source) { done("history", null) }; return }
+        page == SHARE -> {
+            ShareToGroupPage(note, groups.filter { it.id != note.groupId }, busy, notice, onShare = { g ->
+                busy = true; notice = null
+                scope.launch {
+                    val from = groups.firstOrNull { it.id == note.groupId }?.name ?: myName
+                    when (val r = source.shareTo(orgId, note, g.id, from, actor, myName, today)) {
+                        ActionResult.Done -> { page = null; returnTo = "to-group"; notice = Notice(R.string.note_shared_to, args = listOf(g.name), isError = false) }
+                        is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                    }
+                    busy = false
+                }
+            }, onCancel = { done("to-group", null) })
+            return
+        }
+        page != null && canChange && (page == ADD_START || page!!.startsWith("p-")) -> {
+            val i = page!!.removePrefix("p-").toIntOrNull() ?: -1
+            val was = paragraphs.getOrNull(i).orEmpty()
+            ParagraphPage(was, adding = page == ADD_START, canJoin = i > 0, busy, notice,
+                onSave = { written ->
+                    if (page == ADD_START) changeText("add-start") { now -> Paragraphs.addAfter(now, -1, "", written) }
+                    else changeText("p-$i") { now -> Paragraphs.change(now, i, was, written) }
+                },
+                onAddAfter = { written -> changeText("p-$i") { now -> Paragraphs.addAfter(now, i, was, written) } },
+                onJoin = { changeText("p-${i - 1}") { now -> Paragraphs.joinAbove(now, i, was, paragraphs.getOrElse(i - 1) { "" }) } },
+                onCancel = { done(page, null) })
+            return
+        }
+    }
     val context = LocalContext.current
-    var confirming by rememberSaveable(n.id) { mutableStateOf(false) }
+    var confirming by rememberSaveable(note.id) { mutableStateOf(false) }
     BackHandler(onBack = onBack)
+    val change = stringResource(R.string.note_paragraph_change)
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
-            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice!!.spoken(), notice!!.isError, live = true))
         }
-        add(ClassicRow.Line("about", aboutNote(n, n.groupId.isNotEmpty())))
-        n.text.lines().map { it.trim() }.filter { it.isNotEmpty() }.forEachIndexed { i, line -> add(ClassicRow.Line("l-$i", line)) }
-        add(ClassicRow.Action("share", stringResource(R.string.note_share)) { share(context, n) })
+        add(ClassicRow.Line("about", aboutNote(note, note.groupId.isNotEmpty())))
+        // Each paragraph on its own, opened to change it (owner, 2026-12-05: "edit the middle of the paragraph").
+        paragraphs.forEachIndexed { i, line ->
+            if (canChange) add(ClassicRow.Item("p-$i", line, null, change) { page = "p-$i"; notice = null })
+            else add(ClassicRow.Line("p-$i", line))
+        }
+        if (canChange) {
+            add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { page = ADD_START; notice = null })
+            add(ClassicRow.Action("change", stringResource(R.string.note_change), enabled = !busy) { page = WHOLE; notice = null })
+        }
+        add(ClassicRow.Action("share", stringResource(R.string.note_share)) { share(context, note) })
+        if (groups.any { it.id != note.groupId }) add(ClassicRow.Action("to-group", stringResource(R.string.note_share_group), enabled = !busy) { page = SHARE; notice = null })
+        if (note.groupId.isNotEmpty()) add(ClassicRow.Action("history", stringResource(R.string.note_changes_open)) { page = HISTORY; notice = null })
         if (mine) {
-            add(ClassicRow.Action("change", stringResource(R.string.note_change), enabled = !busy, onClick = onChange))
             if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.note_remove), enabled = !busy) { confirming = true })
             else {
                 add(ClassicRow.Line("remove-ask", stringResource(R.string.note_remove_ask), live = true))
-                add(ClassicRow.Action("remove-yes", stringResource(R.string.policy_remove_yes), enabled = !busy) { confirming = false; onRemove() })
+                add(ClassicRow.Action("remove-yes", stringResource(R.string.policy_remove_yes), enabled = !busy) {
+                    confirming = false; busy = true; notice = null
+                    scope.launch {
+                        when (val r = source.remove(orgId, note, actor)) {
+                            ActionResult.Done -> onRemoved()
+                            is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                        }
+                        busy = false
+                    }
+                })
                 add(ClassicRow.Action("remove-no", stringResource(R.string.notice_remove_no)) { confirming = false })
             }
         }
         add(ClassicRow.Action("back", stringResource(R.string.notes_back), onClick = onBack))
     }
-    ClassicPage(top = { NotesHeading(noteName(n)) }, rows = rows)
+    ClassicPage(top = { NotesHeading(noteName(note)) }, rows = rows, focusId = returnTo)
+}
+
+private const val WHOLE = "whole"
+private const val HISTORY = "history"
+private const val SHARE = "share"
+private const val ADD_START = "add-start"
+
+/**
+ * One paragraph changed on its own: a new line written in it makes two paragraphs there; all its words taken out
+ * removes it; joined onto the one above; or a new paragraph put after it ([adding]: a new one at the start).
+ */
+@Composable
+private fun ParagraphPage(was: String, adding: Boolean, canJoin: Boolean, busy: Boolean, notice: Notice?, onSave: (String) -> Unit,
+                          onAddAfter: (String) -> Unit, onJoin: () -> Unit, onCancel: () -> Unit) {
+    var text by rememberSaveable(was) { mutableStateOf(if (adding) "" else was) }
+    var after by rememberSaveable(was) { mutableStateOf("") }
+    var addingAfter by rememberSaveable(was) { mutableStateOf(false) }
+    BackHandler(enabled = !busy, onBack = onCancel)
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { NotesHeading(stringResource(if (adding) R.string.note_paragraph_add_start else R.string.note_paragraph_heading)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+            notice != null -> StatusText(notice.spoken(), notice.isError, paragraph)
+        }
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!addingAfter) TextInput(text, { text = it }, stringResource(R.string.note_paragraph), kind = InputKind.Lines, enabled = !busy,
+                    help = stringResource(R.string.note_paragraph_help))
+                else TextInput(after, { after = it }, stringResource(R.string.note_paragraph_new), kind = InputKind.Lines, enabled = !busy)
+            }
+        }
+        if (addingAfter) {
+            Button(onClick = { onAddAfter(after) }, enabled = !busy && after.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.note_paragraph_add_save))
+            }
+            OutlinedButton(onClick = { addingAfter = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.notice_cancel))
+            }
+        } else {
+            Button(onClick = { onSave(text) }, enabled = !busy && (text != was || adding), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.note_paragraph_save))
+            }
+            if (!adding) {
+                OutlinedButton(onClick = { addingAfter = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.note_paragraph_add_after))
+                }
+                if (canJoin) OutlinedButton(onClick = onJoin, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.note_paragraph_join))
+                }
+            }
+            OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.notice_cancel)) }
+        }
+    }
+}
+
+/** A group's note's changes, newest first: who, when, and what was taken out and written. */
+@Composable
+private fun NoteChangesPage(orgId: String, note: Note, source: NotesSource, onBack: () -> Unit) {
+    var changes by remember(note.id) { mutableStateOf<List<NoteChange>?>(null) }
+    LaunchedEffect(note.id) { source.watchChanges(orgId, note).collect { a -> a.getOrNull()?.let { changes = it } } }
+    BackHandler(onBack = onBack)
+    val rows = buildList {
+        when {
+            changes == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
+            changes!!.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.note_changes_none)))
+        }
+        changes.orEmpty().forEachIndexed { k, c ->
+            add(ClassicRow.Heading("h-$k", stringResource(R.string.note_changed_by, c.by, Dates.shown(c.on))))
+            val before = Paragraphs.of(c.before); val after = Paragraphs.of(c.after)
+            before.filter { it !in after }.forEachIndexed { i, p -> add(ClassicRow.Line("o-$k-$i", stringResource(R.string.note_change_out, p))) }
+            after.filter { it !in before }.forEachIndexed { i, p -> add(ClassicRow.Line("i-$k-$i", stringResource(R.string.note_change_in, p))) }
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.note_back_to_note), onClick = onBack))
+    }
+    ClassicPage(top = { NotesHeading(stringResource(R.string.note_changes_heading, noteName(note))) }, rows = rows)
+}
+
+/** Choosing a group to give a copy of the note to. */
+@Composable
+private fun ShareToGroupPage(note: Note, groups: List<Group>, busy: Boolean, notice: Notice?, onShare: (Group) -> Unit, onCancel: () -> Unit) {
+    BackHandler(enabled = !busy, onBack = onCancel)
+    val rows = buildList {
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
+        }
+        add(ClassicRow.Line("help", stringResource(R.string.note_share_group_help)))
+        groups.forEach { g -> add(ClassicRow.Item("g-${g.id}", g.name, null, stringResource(R.string.note_share_here)) { if (!busy) onShare(g) }) }
+        add(ClassicRow.Action("back", stringResource(R.string.notice_cancel), onClick = onCancel))
+    }
+    ClassicPage(top = { NotesHeading(stringResource(R.string.note_share_group_heading, noteName(note))) }, rows = rows)
 }
 
 private fun share(context: Context, n: Note) {
