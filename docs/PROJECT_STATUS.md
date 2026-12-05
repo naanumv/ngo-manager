@@ -4,6 +4,24 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
 
+## ONE PERSON'S DETAILS EVERYWHERE, LIVE TESTS AND SESSIONS, EXCUSES ON HOME (build 222, 2026-12-05)
+ - Owner's test (2026-12-05): in People a member's page said "Not given" to every member question (Ibrahim
+   Rushdhee), or showed no details at all (Abdul Latheef Ibrahim, a member in no other group); a group's page only
+   offered Change and Remove. Causes: the person page read answers only from People's records, while a member's live
+   in their member record; and members' questions were included only when also asked of another of their groups.
+   Now (PeopleArea): a member's answers are read from their record and shown with People's for every person, from
+   any list; one Change page saves member questions to the member record (as Members does) and People's to People;
+   a group's page shows the person's details asked of that group; a group by answers opens its list.
+ - Tests and sessions live while two people have them open (cause: the page copied the record once): others' saves
+   appear; only what this person changed is theirs until saved.
+ - Someone who looks after or teaches a class and learns in it: "Your own record as a student" on the class page.
+ - A student's next class opens asking to be excused from it. Home lists classes with students waiting for an
+   answer (for their teachers and keepers), each opening its requests.
+ - The teacher was not notified of a request: the bot now also tells those who look after the class through the
+   committee running it (MNS-TTS-Bot); whether Render deployed the bot and its logs ("[NGO] class_excuse: sent to
+   N phone(s)" or "refused: ...") are to be checked by the owner.
+ - Least classes and hours: in the class's settings, not its timetable.
+
 ## PLACES, COMBINING CLASSES, ASKING TO BE EXCUSED, CLASS REMINDERS, SETTINGS BY TOOL (build 221, 2026-12-04)
  - Places (PlacesRule in the plan; ClassPlaces): how many (0 to 5), the least total for a place, equal totals shared
    (1, 1, 3 as competitions count), decided by a chosen part, or a lucky draw by the app (classDraws, created by those
