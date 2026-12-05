@@ -215,6 +215,98 @@ object PolicyText {
         return Read(intro, top)
     }
 
+    /** Every part, at every level, in reading order. */
+    fun all(read: Read): List<Part> {
+        val out = mutableListOf<Part>()
+        fun walk(ps: List<Part>) { ps.forEach { out += it; walk(it.parts) } }
+        walk(read.parts)
+        return out
+    }
+
+    /** Which in its list a part is (3 for "3.", "Article 3", "3 ވަނަ މާއްދާ", (ނ)), or null. */
+    fun numberOfPart(p: Part): Int? = numberOf(p.kind, p.mark) ?: Regex("\\d+").find(p.mark)?.value?.toIntOrNull()
+
+    /**
+     * Searching a policy (owner, 2026-12-05): a number alone, or a heading word and a number ("12", "article 12",
+     * "12 ވަނަ މާއްދާ"), finds the parts numbered so first; then every part whose words hold what was written, in
+     * reading order.
+     */
+    fun search(read: Read, query: String): List<Part> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val n = Regex("\\d+").find(q)?.value?.toIntOrNull()
+        val word = q.replace(Regex("[\\d.:()]"), " ").replace("ވަނަ", " ").trim().lowercase(Locale.ROOT)
+        val parts = all(read)
+        val numbered = if (n == null || (word.isNotEmpty() && WORDS.none { it == word })) emptyList()
+            else parts.filter { p -> numberOfPart(p) == n && (word.isEmpty() || p.kind == "word:$word") }.sortedBy { it.path.count { c -> c == '.' } }
+        val lower = q.lowercase(Locale.ROOT)
+        val worded = parts.filter { p -> p !in numbered && (p.title.lowercase(Locale.ROOT).contains(lower) || p.body.any { it.lowercase(Locale.ROOT).contains(lower) }) }
+        return numbered + worded
+    }
+
+    private val REFERENCE = Regex("(?i)\\b(${WORDS.filter { it.first().isLetter() && it.first() < '\u0780' }.joinToString("|")})\\s+(\\d+)\\b")
+    private val THAANA_REFERENCE = Regex("(\\d+)\\s*ވަނަ\\s*(ބާބު|މާއްދާ|ފަސްލު)")
+
+    /**
+     * The parts a line refers to ("see article 21", "21 ވަނަ މާއްދާ"), each once: a part of that heading word and number,
+     * else (a document numbered "21." without the word) the top part numbered so. Never the part the line is in.
+     */
+    fun references(read: Read, line: String, inPath: String = ""): List<Part> {
+        val parts = all(read)
+        val found = REFERENCE.findAll(line).map { it.groupValues[1].lowercase(Locale.ROOT) to it.groupValues[2].toInt() } +
+            THAANA_REFERENCE.findAll(line).map { it.groupValues[2] to it.groupValues[1].toInt() }
+        return found.mapNotNull { (word, n) ->
+            parts.firstOrNull { it.kind == "word:$word" && numberOfPart(it) == n } ?: read.parts.firstOrNull { numberOfPart(it) == n }
+        }.filter { it.path != inPath }.distinctBy { it.path }.toList()
+    }
+
+    /**
+     * The words a policy explains, from its lines written as definitions ("Member" means ..., "މެންބަރު" ކިޔާނީ ...):
+     * each word and the line that explains it.
+     */
+    fun definitions(read: Read): Map<String, String> {
+        val pattern = Regex("[\"“”]([^\"“”]{2,60})[\"“”]\\s*(means|ކިޔާނީ|އަކީ)")
+        return all(read).flatMap { p -> listOf(p.title) + p.body }.mapNotNull { line ->
+            pattern.find(line)?.let { it.groupValues[1].trim() to line.trim() }
+        }.toMap()
+    }
+
+    /** The words of [definitions] that [part]'s own lines use (its own definition left out). */
+    fun wordsUsed(definitions: Map<String, String>, part: Part): Map<String, String> {
+        val own = (listOf(part.title) + part.body).joinToString("\n")
+        return definitions.filter { (word, line) -> own.contains(word, ignoreCase = true) && !own.contains(line) }
+    }
+
+    /**
+     * The earlier wording of the part at [path] in [now]: the latest of [earlier] (newest first, each a version's number and
+     * text) in which the part with the same marks on the way to it read otherwise; null when it never changed.
+     */
+    fun earlierWording(now: Read, nowText: String, path: String, earlier: List<Pair<Int, String>>): Pair<Int, String>? {
+        val trail = trailOf(now, path) ?: return null
+        val current = ownText(nowText, path)
+        for ((version, text) in earlier) {
+            val then = read(text)
+            val samePath = pathOfTrail(then, trail) ?: return version to ""
+            val was = ownText(text, samePath)
+            if (was != current) return version to was
+        }
+        return null
+    }
+
+    private fun trailOf(r: Read, path: String): List<String>? {
+        val segs = path.split(".")
+        return segs.indices.map { k -> r.at(segs.take(k + 1).joinToString("."))?.mark ?: return null }
+    }
+
+    private fun pathOfTrail(r: Read, trail: List<String>): String? {
+        var level = r.parts; var path = ""
+        trail.forEach { mark ->
+            val p = level.firstOrNull { it.mark == mark } ?: return null
+            path = p.path; level = p.parts
+        }
+        return path
+    }
+
     /**
      * [text] with the part at [path] written as [replacement] (its first line and its own lines, not its parts):
      * exactly its own lines change; the lines before, its parts and everything after stay as they are.

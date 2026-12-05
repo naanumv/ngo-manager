@@ -3409,6 +3409,13 @@
     <string name="policy_share_all">Share the whole policy</string>
     <string name="policy_share_part">Share this part</string>
     <string name="policy_read_all">Read all of it</string>
+    <string name="policy_search">Search this policy</string>
+    <string name="policy_search_box">Words, or a number such as 12 or article 12</string>
+    <string name="policy_search_help">A number finds the part numbered so first.</string>
+    <string name="policy_open_ref">Open %1$s</string>
+    <string name="policy_word_said">%1$s: %2$s</string>
+    <string name="policy_part_changed">Changed since version %1$d. Before: %2$s</string>
+    <string name="policy_part_new_in">New since version %1$d.</string>
     <string name="policy_read_all_heading">%1$s: all of it</string>
     <string name="policy_part_more">Share or change</string>
     <string name="policy_part_share_word">Share</string>
@@ -3423,10 +3430,6 @@
     <string name="policy_remove_ask">Remove this policy for good, with all its versions and confirmations?</string>
     <string name="policy_remove_yes">Yes, remove it</string>
     <string name="policy_version_from">In force from %1$s.</string>
-    <plurals name="policy_parts_inside">
-        <item quantity="one">%1$d part inside</item>
-        <item quantity="other">%1$d parts inside</item>
-    </plurals>
     <plurals name="policy_versions_open">
         <item quantity="one">%1$d version published</item>
         <item quantity="other">%1$d versions published</item>
@@ -5315,5 +5318,13 @@
     <plurals name="posts_import_undo">
         <item quantity="one">Undo: %1$d post brought in</item>
         <item quantity="other">Undo: %1$d posts brought in</item>
+    </plurals>
+    <plurals name="policy_parts_inside_named">
+        <item quantity="one">%1$d inside, %2$s to %3$s</item>
+        <item quantity="other">%1$d inside, %2$s to %3$s</item>
+    </plurals>
+    <plurals name="policy_search_found">
+        <item quantity="one">%1$d part found.</item>
+        <item quantity="other">%1$d parts found.</item>
     </plurals>
 </resources>

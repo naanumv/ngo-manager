@@ -3408,6 +3408,13 @@
     <string name="policy_share_all">މުޅި ސިޔާސަތު ހިއްސާކުރޭ</string>
     <string name="policy_share_part">މި ބައި ހިއްސާކުރޭ</string>
     <string name="policy_read_all">މުޅި ބައި ކިޔާލާ</string>
+    <string name="policy_search">މި ސިޔާސަތުގައި ހޯދާ</string>
+    <string name="policy_search_box">ބަސްތައް، ނުވަތަ 12 ނުވަތަ 12 ވަނަ މާއްދާ ފަދަ ނަންބަރެއް</string>
+    <string name="policy_search_help">ނަންބަރަކުން ފުރަތަމަ ހޯދޭނީ އެ ނަންބަރުގެ ބައި.</string>
+    <string name="policy_open_ref">%1$s ހުޅުވާ</string>
+    <string name="policy_word_said">%1$s: %2$s</string>
+    <string name="policy_part_changed">%1$d ވަނަ ވާޝަނަށް ފަހު ބަދަލުކުރެވިފައި. ކުރިން: %2$s</string>
+    <string name="policy_part_new_in">%1$d ވަނަ ވާޝަނަށް ފަހު އިތުރުކުރެވުނު.</string>
     <string name="policy_read_all_heading">%1$s: މުޅި ބައި</string>
     <string name="policy_part_more">ހިއްސާކުރުމަށް ނުވަތަ ބަދަލުކުރުމަށް</string>
     <string name="policy_part_share_word">ހިއްސާކުރުމަށް</string>
@@ -3422,10 +3429,6 @@
     <string name="policy_remove_ask">މި ސިޔާސަތު، އޭގެ ހުރިހާ ނުސްޚާތަކާއި ކަށަވަރުކުރުންތަކާއެކު މުޅިން ފުހެލަންވީތޯ؟</string>
     <string name="policy_remove_yes">އާދެ، ފުހެލާ</string>
     <string name="policy_version_from">%1$s އިން ފެށިގެން ހިނގި.</string>
-    <plurals name="policy_parts_inside">
-        <item quantity="one">ތެރޭގައި %1$d ބައި</item>
-        <item quantity="other">ތެރޭގައި %1$d ބައި</item>
-    </plurals>
     <plurals name="policy_versions_open">
         <item quantity="one">ޝާއިޢުކުރި %1$d ނުސްޚާ</item>
         <item quantity="other">ޝާއިޢުކުރި %1$d ނުސްޚާ</item>
@@ -5314,5 +5317,13 @@
     <plurals name="posts_import_undo">
         <item quantity="one">ބާތިލުކުރޭ: ގެނެވުނު %1$d ލިޔުމެއް</item>
         <item quantity="other">ބާތިލުކުރޭ: ގެނެވުނު %1$d ލިޔުން</item>
+    </plurals>
+    <plurals name="policy_parts_inside_named">
+        <item quantity="one">ތެރޭގައި %1$d، %2$s އިން %3$s އަށް</item>
+        <item quantity="other">ތެރޭގައި %1$d، %2$s އިން %3$s އަށް</item>
+    </plurals>
+    <plurals name="policy_search_found">
+        <item quantity="one">%1$d ބައި ފެނުނު.</item>
+        <item quantity="other">%1$d ބައި ފެނުނު.</item>
     </plurals>
 </resources>

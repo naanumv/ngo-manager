@@ -140,6 +140,29 @@ class PolicyTextTest {
     }
 
     @Test
+    fun searchingReferencesDefinitionsAndEarlierWording() {
+        val law = PolicyText.read("Article 1. Terms\n\"Member\" means a person who joined.\nArticle 2. Members\nA Member may vote, see article 1.\n" +
+            "Article 12. Fees\nEach Member pays a yearly fee.")
+        // A number, or the word and the number, finds that part first; words find every part holding them.
+        assertEquals(listOf("Article 12"), PolicyText.search(law, "article 12").map { it.mark })
+        assertEquals("Article 12", PolicyText.search(law, "12").first().mark)
+        assertEquals(listOf("Article 12"), PolicyText.search(law, "yearly").map { it.mark })
+        // "see article 1" opens article 1; a Dhivehi reference to a top part numbered so, too.
+        assertEquals(listOf("Article 1"), PolicyText.references(law, "A Member may vote, see article 1.", "2").map { it.mark })
+        val numbered = PolicyText.read("01. Name\n02. Logo\nThe logo is in 01 ވަނަ މާއްދާ.")
+        assertEquals(listOf("01."), PolicyText.references(numbered, "The logo is in 01 ވަނަ މާއްދާ.", "2").map { it.mark })
+        // Words the definitions explain, where another part uses them.
+        val defs = PolicyText.definitions(law)
+        assertEquals(setOf("Member"), defs.keys)
+        assertEquals(setOf("Member"), PolicyText.wordsUsed(defs, law.at("3")!!).keys)
+        assertEquals(emptySet<String>(), PolicyText.wordsUsed(defs, law.at("1")!!).keys)
+        // Earlier wording: the latest version in which the part read otherwise.
+        val v1 = "1. Name\n2. Office in Male"; val v2 = "1. Name\n2. Office in Addu"
+        assertEquals(1 to "2. Office in Male", PolicyText.earlierWording(PolicyText.read(v2), v2, "2", listOf(1 to v1)))
+        assertNull(PolicyText.earlierWording(PolicyText.read(v2), v2, "1", listOf(1 to v1)))
+    }
+
+    @Test
     fun changingOnePartChangesExactlyItsOwnLines() {
         // The old system's mistake: changing "apple" changed "ball", or kept the old line and added a new one.
         val list = "1. Apple\n2. Ball\n3. Cat"
