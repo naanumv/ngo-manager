@@ -32,6 +32,10 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-03.
    choosing one fills its day, time and subject; a class not on the timetable is marked as an extra class (kept as a
    day changed). The class page says held, still to come, and timetabled but not marked; each day keeps which
    teacher took it, so a teacher's own record is counted too.
+ - Classes, participation given easily (owner, 2026-12-05: Hifz teachers did not record it each day): a page to give
+   participation for many days at once (a day or a range; everyone present starts with one mark, change the few
+   who differ), as well as bringing in a file of marks for days already kept (works now, as for Arabic).
+ - Classes, a student leaving: only through starting a new term today; wanted on the student's own line ("Left on").
  - Classes, who marks teachers' attendance (owner, 2026-12-05): the choice lists every member. Wanted: only those
    who may manage classes (each person of the committee running classes, chosen one by one, not the whole
    committee) and the students of every class (a student of another class may mark a teacher, as at BVISM).
