@@ -508,6 +508,10 @@ fun GroupPage(
                         }
                         Text(stringResource(R.string.group_notices_seen_by_help), style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        CheckRow(stringResource(R.string.group_imports_posts), stringResource(R.string.group_imports_posts_help), draft.importsPosts, edit) {
+                            draft = draft.copy(importsPosts = it)
+                        }
                         if (rulesOn) {
                             // Its rules and procedures are kept by its chairs, or by the positions chosen.
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

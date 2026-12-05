@@ -114,6 +114,9 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     var openNote by rememberSaveable { mutableStateOf<String?>(null) }
     var writingNote by rememberSaveable { mutableStateOf(false) }
     var choosingHow by rememberSaveable { mutableStateOf(false) }
+    // Bringing in posts kept elsewhere, when the group's set-up allows it, by those who post its notices.
+    var bringingIn by rememberSaveable { mutableStateOf(false) }
+    val bringsIn = quietHere && group!!.importsPosts && rights.canPostHere
     // The notice whose response is being written.
     var respondingTo by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -129,6 +132,31 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
         mv.mns.ngo.ui.notes.NoteWrite(orgId, actor, myName, group!!.id, myGroups, notesSource,
             onSaved = { id -> writingNote = false; openNote = id; notice = Notice(R.string.note_saved, isError = false) },
             onCancel = { writingNote = false; notice = null })
+        return
+    }
+    if (bringingIn && bringsIn) {
+        mv.mns.ngo.ui.notes.PostsImportPage(group!!.name, quiet.orEmpty(), busy, notice,
+            onBringIn = { posts ->
+                busy = true; notice = null
+                scope.launch {
+                    notice = when (val r = notesSource.bringIn(orgId, group.id, posts, "i" + System.currentTimeMillis(), actor, myName, today)) {
+                        ActionResult.Done -> { bringingIn = false; returnTo = "bring-in"; Notice(R.string.posts_import_saved, args = listOf(posts.size.toString()), isError = false) }
+                        is ActionResult.Problem -> Notice(r.message, args = r.args)
+                    }
+                    busy = false
+                }
+            },
+            onUndo = { id ->
+                busy = true; notice = null
+                scope.launch {
+                    notice = when (val r = notesSource.undoBringIn(orgId, group.id, id, actor)) {
+                        ActionResult.Done -> Notice(R.string.posts_import_undone, isError = false)
+                        is ActionResult.Problem -> Notice(r.message, args = r.args)
+                    }
+                    busy = false
+                }
+            },
+            onBack = { bringingIn = false; returnTo = "bring-in"; notice = null })
         return
     }
     val noteOpen = quiet?.firstOrNull { it.id == openNote }
@@ -218,7 +246,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     NoticeBoardPage(notices, failed, actor.email, rights, today, returnTo, notice, orgId,
         onOpen = { open = it; notice = null },
         onPost = { if (quietHere) choosingHow = true else { editing = null; writing = true }; notice = null },
-        onBack = onBack, quiet = quiet, canQuiet = quietHere, onOpenQuiet = { openNote = it; notice = null })
+        onBack = onBack, quiet = quiet, canQuiet = quietHere, onOpenQuiet = { openNote = it; notice = null },
+        onBringIn = if (bringsIn) ({ bringingIn = true; notice = null }) else null)
 }
 
 /** The board: what is on it now (pinned first, then the newest), each said new until read; past notices for those who post. */
@@ -226,7 +255,9 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
 private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email: String, rights: NoticeRights, today: String, returnTo: String?,
                             notice: Notice?, orgId: String, onOpen: (String) -> Unit, onPost: () -> Unit, onBack: () -> Unit,
                             /** The group's quiet posts (null: none here), each opened with [onOpenQuiet]; [canQuiet]: this person posts them. */
-                            quiet: List<mv.mns.ngo.data.Note>? = null, canQuiet: Boolean = false, onOpenQuiet: (String) -> Unit = {}) {
+                            quiet: List<mv.mns.ngo.data.Note>? = null, canQuiet: Boolean = false, onOpenQuiet: (String) -> Unit = {},
+                            /** Brings in posts kept elsewhere; null when this group does not allow it or this person may not. */
+                            onBringIn: (() -> Unit)? = null) {
     // On the board, notices from several places can be narrowed to one: the organisation's own, or one group's.
     var from by rememberSaveable { mutableStateOf("") }
     val places = notices.orEmpty().mapNotNull { it.group }.distinct()
@@ -260,6 +291,7 @@ private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email:
             add(ClassicRow.Action("past-show", stringResource(if (showPast) R.string.notices_past_hide else R.string.notices_past_show)) { showPast = !showPast })
             if (showPast) past.forEach { n -> add(ClassicRow.Item("n-${n.id}", n.title, aboutWords(n, null), open) { onOpen(n.id) }) }
         }
+        if (onBringIn != null) add(ClassicRow.Action("bring-in", stringResource(R.string.posts_import_open), onClick = onBringIn))
         add(ClassicRow.Action("back", stringResource(if (rights.group == null) R.string.notices_back_home else R.string.group_notices_back),
             onClick = onBack))
     }

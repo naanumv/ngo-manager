@@ -61,7 +61,7 @@ import mv.mns.ngo.ui.spoken
  */
 
 @Composable
-private fun NotesHeading(text: String) {
+internal fun NotesHeading(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
 }
 

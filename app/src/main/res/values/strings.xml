@@ -3282,6 +3282,14 @@
     <string name="post_quietly">Quietly, without a notification</string>
     <string name="post_how_help">Quiet posts stay with the group\'s notices. Everyone in the group can read and change them, and each change is kept.</string>
     <string name="posts_quiet_heading">Posted quietly</string>
+    <string name="posts_import_open">Bring in posts from a file</string>
+    <string name="posts_import_heading">Bring in posts: %1$s</string>
+    <string name="posts_import_intro">Choose an Excel or CSV file with a title or text column, and the writer and date if it has them. Each post comes in quietly, with its own date. Leave out those not for %1$s.</string>
+    <string name="posts_import_unreadable">No posts found: the file needs a Title or a Body (text) column.</string>
+    <string name="posts_import_each">Each post, ticked to bring in</string>
+    <string name="posts_import_done_heading">Brought in before</string>
+    <string name="posts_import_saved">Brought in %1$s posts.</string>
+    <string name="posts_import_undone">That bringing-in is undone.</string>
     <string name="notices_failed">The notice board could not be read. Check the internet and try again.</string>
     <string name="notices_none">No notices on the board now.</string>
     <string name="notices_past_show">Show past notices</string>
@@ -3899,6 +3907,8 @@
     <string name="group_notice_posters_help">Whoever posts a notice can change it or take it down. The chairs can change or take down any of the group\'s notices.</string>
     <string name="group_notices_seen_by">Who sees its notices at first</string>
     <string name="group_notices_seen_by_help">Whoever posts can choose otherwise for each notice. A notice for everyone in the organisation goes on the notice board, by those who may post there.</string>
+    <string name="group_imports_posts">Posts can be brought in from a file</string>
+    <string name="group_imports_posts_help">Those who post its notices bring in posts kept elsewhere, as quiet posts with their own dates.</string>
     <string name="rule_add">Add a rule or procedure</string>
     <string name="rules_heading">%1$s: rules and procedures</string>
     <string name="rule_kept_by">Kept by %1$s.</string>
@@ -5287,5 +5297,17 @@
     <plurals name="class_students_no_app">
         <item quantity="one">%1$d of them does not use the app yet.</item>
         <item quantity="other">%1$d of them do not use the app yet.</item>
+    </plurals>
+    <plurals name="posts_import_found">
+        <item quantity="one">%1$d post found, %2$d to bring in.</item>
+        <item quantity="other">%1$d posts found, %2$d to bring in.</item>
+    </plurals>
+    <plurals name="posts_import_button">
+        <item quantity="one">Bring in %1$d post</item>
+        <item quantity="other">Bring in %1$d posts</item>
+    </plurals>
+    <plurals name="posts_import_undo">
+        <item quantity="one">Undo: %1$d post brought in</item>
+        <item quantity="other">Undo: %1$d posts brought in</item>
     </plurals>
 </resources>

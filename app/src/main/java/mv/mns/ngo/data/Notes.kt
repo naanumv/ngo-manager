@@ -35,7 +35,9 @@ data class Note(
     /** Who changed it last ("" when only its writer has). */
     val changedByName: String = "",
     /** The group it was shared from, said with it ("" for one written here). */
-    val sharedFrom: String = ""
+    val sharedFrom: String = "",
+    /** The bringing-in it came with, from a file ("" written here), so one bringing-in can be undone. */
+    val importId: String = ""
 ) {
     companion object {
         fun newId(): String = FirebaseFirestore.getInstance().collection("x").document().id
@@ -117,6 +119,30 @@ class NotesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         save(orgId, n.copy(id = Note.newId(), groupId = to, author = actor.email, authorName = name, writtenOn = today, changedOn = "",
             changedByName = "", sharedFrom = fromName, meetingGroup = "", meetingId = "", meetingName = ""), isNew = true, actor = actor)
 
+    /**
+     * Posts read from a file ([PostsImport]) brought into a group as its quiet posts, each with its own day and writer as
+     * written, all marked with one [importId] (in batches of 400, as one write may hold no more than 500).
+     */
+    suspend fun bringIn(orgId: String, groupId: String, posts: List<PostsImport.Post>, importId: String, actor: Actor, myName: String,
+                        today: String): ActionResult = attempt(orgId, actor) {
+        posts.chunked(400).forEach { part ->
+            db.batch().apply {
+                part.forEach { p ->
+                    set(group(orgId, groupId).document(Note.newId()), write(Note("", p.title, p.text, groupId, actor.email, p.writer.ifBlank { myName },
+                        writtenOn = p.date.ifEmpty { today }, importId = importId)) + stamp(actor))
+                }
+            }.commit().await()
+        }
+        ActionResult.Done
+    }
+
+    /** One bringing-in undone: the posts it brought into [groupId] taken out (only one's own, as the rules allow). */
+    suspend fun undoBringIn(orgId: String, groupId: String, importId: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val docs = group(orgId, groupId).whereEqualTo("importId", importId).whereEqualTo("author", actor.email).get(Source.SERVER).await().documents
+        docs.chunked(400).forEach { part -> db.batch().apply { part.forEach { delete(it.reference) } }.commit().await() }
+        ActionResult.Done
+    }
+
     suspend fun remove(orgId: String, n: Note, actor: Actor): ActionResult = attempt(orgId, actor) {
         place(orgId, n).document(n.id).delete().await()
         ActionResult.Done
@@ -136,13 +162,13 @@ class NotesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         fun write(n: Note): Map<String, Any> = mapOf(
             "title" to n.title.trim(), "text" to n.text.trim(), "author" to n.author, "authorName" to n.authorName,
             "meetingGroup" to n.meetingGroup, "meetingId" to n.meetingId, "meetingName" to n.meetingName,
-            "writtenOn" to n.writtenOn, "changedOn" to n.changedOn, "changedByName" to n.changedByName, "sharedFrom" to n.sharedFrom
+            "writtenOn" to n.writtenOn, "changedOn" to n.changedOn, "changedByName" to n.changedByName, "sharedFrom" to n.sharedFrom, "importId" to n.importId
         )
 
         fun read(id: String, groupId: String, d: Map<String, Any?>): Note {
             fun s(k: String) = d[k] as? String ?: ""
             return Note(id, s("title"), s("text"), groupId, s("author"), s("authorName"), s("meetingGroup"), s("meetingId"), s("meetingName"),
-                s("writtenOn"), s("changedOn"), s("changedByName"), s("sharedFrom"))
+                s("writtenOn"), s("changedOn"), s("changedByName"), s("sharedFrom"), s("importId"))
         }
     }
 }

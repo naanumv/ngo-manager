@@ -125,6 +125,11 @@ data class Group(
     val noticePosters: String = NoticeAudience.CHAIRS,
     val noticePosterPlaces: List<String> = emptyList(),
     val noticesSeenBy: String = NoticeAudience.GROUP,
+    /**
+     * Posts kept elsewhere may be brought in from a file as its quiet posts, each with its own date and writer (owner,
+     * 2026-12-05: the old system's notices, sorted into each committee); off unless the group's set-up allows it.
+     */
+    val importsPosts: Boolean = false,
     /** Who keeps its rules and procedures: its chairs ([NoticeAudience.CHAIRS]) or the places chosen ([NoticeAudience.PLACES]). */
     val ruleKeepers: String = NoticeAudience.CHAIRS,
     val ruleKeeperPlaces: List<String> = emptyList()
@@ -387,7 +392,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
             "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain,
             "approval" to g.approval,
-            "noticePosters" to g.noticePosters, "noticePosterPlaces" to g.noticePosterPlaces, "noticesSeenBy" to g.noticesSeenBy,
+            "noticePosters" to g.noticePosters, "noticePosterPlaces" to g.noticePosterPlaces, "noticesSeenBy" to g.noticesSeenBy, "importsPosts" to g.importsPosts,
             // Kept flat for the database rules: who posts its notices (as for chairs below), and its chairs, who
             // change or take down any of them.
             "postersAll" to (g.noticePosters == NoticeAudience.EVERYONE_IN),
@@ -465,6 +470,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                     ?: NoticeAudience.CHAIRS,
                 noticePosterPlaces = strings(d["noticePosterPlaces"]),
                 noticesSeenBy = (d["noticesSeenBy"] as? String)?.takeIf { it in NoticeAudience.ALL } ?: NoticeAudience.GROUP,
+                importsPosts = d["importsPosts"] == true,
                 ruleKeepers = if (d["ruleKeepers"] == NoticeAudience.PLACES) NoticeAudience.PLACES else NoticeAudience.CHAIRS,
                 ruleKeeperPlaces = strings(d["ruleKeeperPlaces"]),
                 minutesTemplate = (d["minutesTemplate"] as? Map<*, *>)?.let { t ->

@@ -3281,6 +3281,14 @@
     <string name="post_quietly">ނޯޓިފިކޭޝަނެއް ނުލައި</string>
     <string name="post_how_help">ނޯޓިފިކޭޝަން ނުލައި ލިޔާ ލިޔުންތައް ހުންނާނީ މި ބައިގެ ނޯޓިސްތަކާއެކު. މި ބައިގެ ކޮންމެ މީހަކަށް ވެސް އެ ކިޔައި ބަދަލުކުރެވޭނެ، އަދި ކޮންމެ ބަދަލެއް ރައްކާވޭ.</string>
     <string name="posts_quiet_heading">ނޯޓިފިކޭޝަން ނުލައި ލިޔުނު ލިޔުންތައް</string>
+    <string name="posts_import_open">ފައިލަކުން ލިޔުންތައް ގެނޭ</string>
+    <string name="posts_import_heading">ލިޔުންތައް ގެނައުން: %1$s</string>
+    <string name="posts_import_intro">ސުރުޚީ ނުވަތަ ލިޔުމުގެ ކޮލަމެއް ހުރި އެކްސެލް ނުވަތަ ސީއެސްވީ ފައިލެއް އިޚްތިޔާރުކުރޭ. ކޮންމެ ލިޔުމެއް ނޯޓިފިކޭޝަނެއް ނުލައި، އޭގެ ތާރީޚާއެކު ގެނެވޭނެ. %1$s އަށް ނުވާ ލިޔުންތައް ދޫކޮށްލާ.</string>
+    <string name="posts_import_unreadable">އެއްވެސް ލިޔުމެއް ނުފެނުނު: ފައިލުގައި ސުރުޚީ ނުވަތަ ލިޔުމުގެ ކޮލަމެއް ހުންނަން ޖެހޭ.</string>
+    <string name="posts_import_each">ކޮންމެ ލިޔުމެއް، ގެނައުމަށް ފާހަގަކޮށްފައި</string>
+    <string name="posts_import_done_heading">ކުރިން ގެނެވުނު</string>
+    <string name="posts_import_saved">%1$s ލިޔުން ގެނެވިއްޖެ.</string>
+    <string name="posts_import_undone">އެ ގެނައުން ބާތިލުކުރެވިއްޖެ.</string>
     <string name="notices_failed">ނޯޓިސް ބޯޑު ކިޔޭކަށް ނުވި. އިންޓަނެޓް ބައްލަވާފައި އަލުން މަސައްކަތްކުރައްވާ.</string>
     <string name="notices_none">މިހާރު ބޯޑުގައި އެއްވެސް ނޯޓިސެއް ނެތް.</string>
     <string name="notices_past_show">ކުރީގެ ނޯޓިސްތައް ދައްކާ</string>
@@ -3898,6 +3906,8 @@
     <string name="group_notice_posters_help">ނޯޓިސް ޖެހި މީހާއަށް އެ ނޯޓިސް ބަދަލުކުރެވޭނެ ނުވަތަ ނަގާލެވޭނެ. ރިޔާސަތަށް ގްރޫޕުގެ ކޮންމެ ނޯޓިހެއް ބަދަލުކުރެވޭނެ ނުވަތަ ނަގާލެވޭނެ.</string>
     <string name="group_notices_seen_by">އޭގެ ނޯޓިސްތައް ފުރަތަމަ ފެންނާނީ ކާކަށް</string>
     <string name="group_notices_seen_by_help">ނޯޓިސް ޖަހާ މީހާއަށް ކޮންމެ ނޯޓިހަކަށް އެހެން ގޮތެއް ހޮވިދާނެ. ޖަމްޢިއްޔާގެ ހުރިހާ މީހުންނަށް ނޯޓިހެއް ޖަހާނީ ނޯޓިސް ބޯޑުގައި، އެތަނުގައި ޖެހުމުގެ ހުއްދަ ލިބިފައިވާ މީހުން.</string>
+    <string name="group_imports_posts">ފައިލަކުން ލިޔުންތައް ގެނެވިދާނެ</string>
+    <string name="group_imports_posts_help">ނޯޓިސް ޖަހާ މީހުންނަށް، އެހެން ތަނެއްގައި ހުރި ލިޔުންތައް، އެ ތާރީޚުތަކާއެކު ނޯޓިފިކޭޝަން ނުލައި ގެނެވޭނެ.</string>
     <string name="rule_add">ޤަވާއިދެއް ނުވަތަ އުޞޫލެއް އިތުރުކުރޭ</string>
     <string name="rules_heading">%1$s: ޤަވާއިދުތަކާއި އުޞޫލުތައް</string>
     <string name="rule_kept_by">ބަލަހައްޓަނީ %1$s.</string>
@@ -5286,5 +5296,17 @@
     <plurals name="class_students_no_app">
         <item quantity="one">%1$d ދަރިވަރަކު އަދި އެޕް ބޭނުން ނުކުރޭ.</item>
         <item quantity="other">%1$d ދަރިވަރުން އަދި އެޕް ބޭނުން ނުކުރޭ.</item>
+    </plurals>
+    <plurals name="posts_import_found">
+        <item quantity="one">%1$d ލިޔުމެއް ފެނުނު، %2$d ގެނެވޭނެ.</item>
+        <item quantity="other">%1$d ލިޔުން ފެނުނު، %2$d ގެނެވޭނެ.</item>
+    </plurals>
+    <plurals name="posts_import_button">
+        <item quantity="one">%1$d ލިޔުމެއް ގެނޭ</item>
+        <item quantity="other">%1$d ލިޔުން ގެނޭ</item>
+    </plurals>
+    <plurals name="posts_import_undo">
+        <item quantity="one">ބާތިލުކުރޭ: ގެނެވުނު %1$d ލިޔުމެއް</item>
+        <item quantity="other">ބާތިލުކުރޭ: ގެނެވުނު %1$d ލިޔުން</item>
     </plurals>
 </resources>
