@@ -37,6 +37,22 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-05.
  - Joining classes: the owner nearly joined Hifz 1 into Hifz 2 (started from the wrong class). The page says plainly
    which class ends and which goes on, by name, before the button, and the button names both.
  - Home's "asked to be excused": opened from Home, answered, Back went to the class; it returns to Home.
+ - Sharing into the app (owner, 2026-12-05; as a receipt shared goes to Finance today): a text, a Word file or a
+   document shared to NGO Manager asks where it goes, among what this person may write: My notes, a group's notes or
+   notices, the notice board, a policy's draft, the annual report's draft; it opens in that form, title and text
+   filled in, to check before saving. A link shared (Google Meet, Zoom, Teams): a class's online link (its
+   teachers) or a group's meeting link (those who plan its meetings), asked first, never changed at once. Ideas
+   offered: a spreadsheet shared opens the import that fits it (members, attendance, finance, meetings); a photo or
+   PDF to an activity or a person's record; a contact card to People.
+ - Classes, the online link: its teachers change it at any time (now only in the timetable, by those who manage
+   the class); managers still can.
+ - Importing notices (owner's old system's export, 2026-12-05: 23 notices, CSV columns Key, Title, Body, Author,
+   AuthorUID, Timestamp, Status, Visibility internal or public, Priority, RejectionNote, RejectedBy; Body paragraphs
+   joined by " | ", starting with a stray "userdata: 0x0 |" from the old app). "Import notices" to the notice board
+   (those who post there) or a group's notices (a group's set-up allows it): file or pasted rows, each notice with
+   its title, text in paragraphs, poster's name as written, its date; brought in quietly (no notifications), past
+   ones kept as past; internal or public mapped to who it reaches (to confirm with the owner); shown before
+   importing, undo as other imports.
  - Policies, agreed to build: search in a policy and "go to article 12"; a reference in the text ("article 21",
    "21 ވަނަ މާއްދާ") opens that part; each part says when it last changed and its earlier wording; words from the
    definitions article explained where used; lists counted in the document's own words ("12 މާއްދާ").
