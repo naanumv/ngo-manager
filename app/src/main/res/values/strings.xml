@@ -3388,6 +3388,10 @@
     <string name="policy_published">Published. Everyone now reads the new version.</string>
     <string name="policy_share_all">Share the whole policy</string>
     <string name="policy_share_part">Share this part</string>
+    <string name="policy_read_all">Read all of it</string>
+    <string name="policy_read_all_heading">%1$s: all of it</string>
+    <string name="policy_part_more">Share or change</string>
+    <string name="policy_part_share_word">Share</string>
     <string name="policy_part_change">Change this part</string>
     <string name="policy_part_add_after">Add a part after this one</string>
     <string name="policy_part_help">Only these lines change. The parts inside it, and every other part, stay as they are.</string>

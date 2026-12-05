@@ -180,6 +180,7 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
     // Those who manage start on the draft while there is no version yet.
     var viewing by rememberSaveable { mutableStateOf(if (canManage && p.version == 0) DRAFT else IN_FORCE) }
     var path by rememberSaveable { mutableStateOf<String?>(null) }
+    var readingAll by rememberSaveable { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     var editPath by rememberSaveable { mutableStateOf<String?>(null) }
     var editAfter by rememberSaveable { mutableStateOf(false) }
@@ -263,6 +264,30 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
     }
     val read = PolicyText.read(text)
     val part = path?.let { read.at(it) }
+    // "Read all of it" (owner, 2026-12-05): the policy or a part with everything inside, line by line, in one go.
+    if (readingAll != null) {
+        val whole = readingAll.orEmpty().ifEmpty { null }?.let { read.at(it) }
+        val done = { returnTo = "read-all"; readingAll = null }
+        BackHandler(onBack = done)
+        val lines = buildList {
+            fun walk(q: PolicyText.Part) {
+                add(ClassicRow.Line("l-${q.path}", listOf(q.mark, q.title).filter { it.isNotBlank() }.joinToString(" ")))
+                q.body.forEachIndexed { i, line -> add(ClassicRow.Line("l-${q.path}-$i", line)) }
+                q.parts.forEach { walk(it) }
+            }
+            if (whole == null) {
+                read.intro.forEachIndexed { i, line -> add(ClassicRow.Line("intro-$i", line)) }
+                read.parts.forEach { walk(it) }
+            } else {
+                whole.body.forEachIndexed { i, line -> add(ClassicRow.Line("l-${whole.path}-$i", line)) }
+                whole.parts.forEach { walk(it) }
+            }
+            add(ClassicRow.Action("back", stringResource(R.string.policy_part_back), onClick = done))
+        }
+        val named = whole?.let { listOf(it.mark, it.title).filter { s -> s.isNotBlank() }.joinToString(" ") } ?: p.title
+        ClassicPage(top = { PolicyHeading(stringResource(R.string.policy_read_all_heading, named)) }, rows = lines)
+        return
+    }
     // The part open was removed or the version changed under it: back to the policy's own page.
     LaunchedEffect(path, part == null) { if (path != null && part == null) path = null }
     val back: () -> Unit = {
@@ -318,7 +343,8 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
                 editBase = draftText; page = PAGE_PASTE; notice = null
             })
             if (read.parts.isNotEmpty()) add(ClassicRow.Heading("h-contents", stringResource(R.string.policy_contents)))
-            read.parts.forEach { part1 -> add(partItem(part1, openWord) { path = part1.path; notice = null }) }
+            read.parts.forEach { part1 -> add(partItem(part1, openWord, editable) { path = part1.path; notice = null }) }
+            if (read.parts.any { it.parts.isNotEmpty() }) add(ClassicRow.Action("read-all", stringResource(R.string.policy_read_all)) { readingAll = ""; notice = null })
             if (versions.isNotEmpty()) add(ClassicRow.Action("versions", pluralStringResource(R.plurals.policy_versions_open, versions.size, versions.size)) { page = PAGE_VERSIONS })
             if (!empty) add(ClassicRow.Action("share-all", stringResource(R.string.policy_share_all)) { share(context, p.title, text) })
             if (canManage) add(ClassicRow.Action("manage", stringResource(if (managing) R.string.policy_manage_close else R.string.policy_manage_open)) { managing = !managing })
@@ -348,7 +374,10 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
         } else {
             // A part: its own lines one by one, then the parts inside it, each opening further in.
             part.body.forEachIndexed { i, line -> add(ClassicRow.Line("body-$i", line)) }
-            part.parts.forEach { inner -> add(partItem(inner, openWord) { path = inner.path; notice = null }) }
+            part.parts.forEach { inner -> add(partItem(inner, openWord, editable) { path = inner.path; notice = null }) }
+            if (part.parts.any { it.parts.isNotEmpty() || it.body.isNotEmpty() }) add(ClassicRow.Action("read-all", stringResource(R.string.policy_read_all)) {
+                readingAll = part.path; notice = null
+            })
             add(ClassicRow.Action("share", stringResource(R.string.policy_share_part)) {
                 share(context, p.title + ", " + trail(read, part.path), PolicyText.ownText(text, part.path))
             })
@@ -367,16 +396,19 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
     ClassicPage(top = { PolicyHeading(title) }, rows = rows, focusId = returnTo)
 }
 
-/** A part as an entry to open: its mark and title, and what is inside it. */
+/**
+ * A part as an entry: its mark and title. One with parts inside says how many, to open (owner, 2026-12-05: in his old
+ * system sub-points were easily missed); one without is read whole in the list, opened only to share or change it.
+ */
 @Composable
-private fun partItem(part: PolicyText.Part, openWord: String, onOpen: () -> Unit): ClassicRow.Item {
+private fun partItem(part: PolicyText.Part, openWord: String, editable: Boolean, onOpen: () -> Unit): ClassicRow.Item {
     val name = listOf(part.mark, part.title).filter { it.isNotBlank() }.joinToString(" ").ifBlank { part.body.firstOrNull().orEmpty() }
-    val inside = when {
-        part.parts.isNotEmpty() -> pluralStringResource(R.plurals.policy_parts_inside, part.parts.size, part.parts.size)
-        part.body.isNotEmpty() && part.title.isNotBlank() -> part.body.first()
-        else -> ""
+    if (part.parts.isEmpty()) {
+        val rest = if (part.title.isBlank()) part.body.drop(1) else part.body
+        return ClassicRow.Item("part-${part.path}", name, rest.joinToString(" "),
+            stringResource(if (editable) R.string.policy_part_more else R.string.policy_part_share_word), onClick = onOpen)
     }
-    return ClassicRow.Item("part-${part.path}", name, inside, openWord, onClick = onOpen)
+    return ClassicRow.Item("part-${part.path}", name, pluralStringResource(R.plurals.policy_parts_inside, part.parts.size, part.parts.size), openWord, onClick = onOpen)
 }
 
 /** "Chapter 1 › 2. › A." for a part's place, as said when it is shared. */

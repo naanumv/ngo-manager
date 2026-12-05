@@ -93,6 +93,53 @@ class PolicyTextTest {
     }
 
     @Test
+    fun theOwnersDhivehiDraft_twentyChaptersWithTheirPointsAndSubPoints() {
+        // Owner's draft rules (2026-12-05): chapters "01." to "20.", points "ހ:" (one "(ހ):"), numbered points under
+        // some of them. Before, "ހ:" was only text and chapter 02's lines 1 to 6 came out beside the chapters.
+        val text = javaClass.classLoader!!.getResource("policy-dhivehi-draft.txt")!!.readText()
+        val r = PolicyText.read(text)
+        assertEquals((1..20).map { if (it < 10) "0$it." else "$it." }, r.parts.map { it.mark })
+        assertEquals(13, r.at("1")!!.parts.size)
+        assertEquals("ހ:", r.at("1.1")!!.mark)
+        assertEquals((1..6).map { "$it." }, r.at("2.1")!!.parts.map { it.mark })
+        assertEquals(2, r.at("2")!!.parts.size)
+        // "(ހ):" and "ށ:" are one list.
+        assertEquals(5, r.at("4")!!.parts.size)
+        // Chapter 10: seven posts, each with its numbered duties.
+        assertEquals(listOf(10, 7, 9, 7, 4, 5, 4), r.at("10")!!.parts.map { it.parts.size })
+        // "4 ..." written without its dot stays a line of the part above it.
+        assertEquals(1, r.at("10.5.3")!!.body.size)
+        assertEquals(8, r.at("12")!!.parts.size)
+    }
+
+    @Test
+    fun chaptersHoldingArticlesHoldingPoints_andAListStartingAgainUnderItsOwnKind() {
+        val rules = """
+            Chapter 1: General
+            Article 1. Name
+            The name is set by the founders.
+            (a) In English.
+            (1) On letters.
+            (2) On the website.
+            (b) In Dhivehi.
+            Article 2. Office
+            Chapter 2: Members
+            Article 3. Joining
+        """.trimIndent()
+        val r = PolicyText.read(rules)
+        assertEquals(listOf("Chapter 1", "Chapter 2"), r.parts.map { it.mark })
+        assertEquals(listOf("Article 1", "Article 2"), r.at("1")!!.parts.map { it.mark })
+        assertEquals(listOf("The name is set by the founders."), r.at("1.1")!!.body)
+        assertEquals(listOf("(a)", "(b)"), r.at("1.1")!!.parts.map { it.mark })
+        assertEquals(listOf("(1)", "(2)"), r.at("1.1.1")!!.parts.map { it.mark })
+        assertEquals(listOf("Article 3"), r.at("2")!!.parts.map { it.mark })
+        // "1." straight under "2." is a list inside it.
+        val r2 = PolicyText.read("1. Name\n2. Office:\n1. Island\n2. Phone")
+        assertEquals(listOf("1.", "2."), r2.parts.map { it.mark })
+        assertEquals(listOf("1.", "2."), r2.at("2")!!.parts.map { it.mark })
+    }
+
+    @Test
     fun changingOnePartChangesExactlyItsOwnLines() {
         // The old system's mistake: changing "apple" changed "ball", or kept the old line and added a new one.
         val list = "1. Apple\n2. Ball\n3. Cat"

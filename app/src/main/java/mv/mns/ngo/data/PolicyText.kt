@@ -78,7 +78,8 @@ object PolicyText {
     private val THAANA_WORD = Regex("^([0-9]+(?:\\s*ވަނަ)?|ފުރަތަމަ|[\\u0780-\\u07BF]+ވަނަ)\\s+(ބާބު|މާއްދާ|ފަސްލު)\\s*[:.\\-–]?\\s*(.*)$")
     // Thaana letters as laws number with them: (ހ) (ށ) (ނ) ...
     private val THAANA_LETTER = Regex("^[\\u0780-\\u07A5]$")
-    private val MARK = Regex("^(\\(([^()\\s]{1,6})\\)|([0-9]+(?:\\.[0-9]+)+)\\.?|([0-9]+)[.)]|([A-Za-z]{1,4})[.)]|([\\u0780-\\u07A5])[.)]|[-•*])\\s+(.*)$")
+    // A Thaana letter may be followed by a colon too ("ހ: ..." and "(ހ): ...", as Dhivehi documents often write it).
+    private val MARK = Regex("^(\\(([^()\\s]{1,6})\\):?|([0-9]+(?:\\.[0-9]+)+)\\.?|([0-9]+)[.)]|([A-Za-z]{1,4})[.)]|([\\u0780-\\u07A5])[.):]|[-•*])\\s+(.*)$")
 
     /** The kind and parts of a line that starts a part, or null for a line of text. [lastLetter]: the last a, b, c... met. */
     private fun markOf(line: String, lastLetter: Char?): Triple<String, String, String>? {
@@ -98,12 +99,12 @@ object PolicyText {
             inBrackets.isNotEmpty() -> {
                 val kind = when {
                     inBrackets.all { it.isDigit() } -> "(1)"
-                    THAANA_LETTER.matches(inBrackets) -> "(ހ)"
+                    THAANA_LETTER.matches(inBrackets) -> "ހ"
                     roman(inBrackets, lastLetter) -> "(i)"
                     inBrackets.all { it.isLetter() } && inBrackets.length == 1 -> if (inBrackets[0].isUpperCase()) "(A)" else "(a)"
                     else -> return null
                 }
-                Triple(kind, m.groupValues[1], rest)
+                Triple(kind, m.groupValues[1].removeSuffix(":"), rest)
             }
             m.groupValues[3].isNotEmpty() -> Triple("1." + ".1".repeat(m.groupValues[3].count { it == '.' }), m.groupValues[3], rest)
             m.groupValues[4].isNotEmpty() -> Triple("1.", m.groupValues[0].substringBefore(' ').trim(), rest)
@@ -115,7 +116,8 @@ object PolicyText {
                     else -> null
                 }
             }
-            m.groupValues[6].isNotEmpty() -> Triple("ހ.", m.groupValues[0].substringBefore(' '), rest)
+            // One kind however the letter is written ((ހ), ހ., ހ:), so a document mixing them keeps one level.
+            m.groupValues[6].isNotEmpty() -> Triple("ހ", m.groupValues[0].substringBefore(' '), rest)
             else -> Triple("-", m.groupValues[1], rest)
         }
     }
@@ -124,7 +126,7 @@ object PolicyText {
 
     /** Which in its list a mark is (1 for "1.", "a.", "(i)", "(ހ)"), or null (a heading word in words, a bullet). */
     private fun numberOf(kind: String, mark: String): Int? {
-        val token = mark.removePrefix("(").trimEnd(')', '.').substringAfterLast(' ').substringAfterLast('.')
+        val token = mark.removePrefix("(").trimEnd(')', '.', ':').substringAfterLast(' ').substringAfterLast('.')
         return when {
             kind == "-" -> null
             token.all { it.isDigit() } && token.isNotEmpty() -> token.toInt()
@@ -195,12 +197,14 @@ object PolicyText {
             val number = numberOf(kind, shown)
             val same = stack.indices.filter { stack[it].kind == kind }
             // The level it goes on: one of its kind it follows on from (2 after 1); a list of that kind starting again
-            // ("1." under "a.") under a deeper part is deeper still; else the deepest of its kind; none yet: deeper.
+            // at 1 is deeper still ("1." under "a.", or "1." straight under "02."; owner's draft, 2026-12-05: the
+            // address lines 1 to 6 of chapter 02 had come out beside the chapters); else the deepest of its kind;
+            // none yet: deeper.
             val follows = same.lastOrNull { j -> number != null && stack[j].number?.let { it + 1 } == number }
             val at = when {
                 same.isEmpty() -> -1
                 follows != null -> follows
-                number == 1 && same.last() < stack.lastIndex -> -1
+                number == 1 -> -1
                 else -> same.last()
             }
             if (at >= 0) closeFrom(at, i)

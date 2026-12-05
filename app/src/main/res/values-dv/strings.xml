@@ -3387,6 +3387,10 @@
     <string name="policy_published">ޝާއިޢުކުރެވިއްޖެ. މިހާރު ހުރިހާ މީހުން ކިޔަނީ އާ ނުސްޚާ.</string>
     <string name="policy_share_all">މުޅި ސިޔާސަތު ހިއްސާކުރޭ</string>
     <string name="policy_share_part">މި ބައި ހިއްސާކުރޭ</string>
+    <string name="policy_read_all">މުޅި ބައި ކިޔާލާ</string>
+    <string name="policy_read_all_heading">%1$s: މުޅި ބައި</string>
+    <string name="policy_part_more">ހިއްސާކުރުމަށް ނުވަތަ ބަދަލުކުރުމަށް</string>
+    <string name="policy_part_share_word">ހިއްސާކުރުމަށް</string>
     <string name="policy_part_change">މި ބައި ބަދަލުކުރޭ</string>
     <string name="policy_part_add_after">މީގެ ފަހަތުން ބައެއް އިތުރުކުރޭ</string>
     <string name="policy_part_help">ބަދަލުވާނީ މި ސަތަރުތައް އެކަނި. މީގެ ތެރޭގައިވާ ބައިތަކާއި އެހެން ހުރިހާ ބައިތަކެއް ހުންނާނީ ހުރި ގޮތަށް.</string>
