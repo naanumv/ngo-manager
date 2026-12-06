@@ -88,6 +88,9 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
  - A team's work seen higher up (owner): today a group shares its work only with the group just above it, plus its
    chosen watchers (by name or position) and those who run the organisation. Add "Share its work with every group
    above it" (the awareness team under the event committee under the executive committee).
+ - Wording (owner asked what it means): "Who sees its notices at first" is the audience already chosen when someone
+   posts a new notice in the group, changeable on each notice. Say it plainly: "Who sees a new notice (each notice
+   can change it)". Look for other "at first" wording ("How it is assessed at first") and say it as plainly.
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
