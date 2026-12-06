@@ -4,6 +4,17 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
 
+## NOTED FOR THE NEXT BUILD (owner testing, 2026-12-06 afternoon)
+ - Results in the class's own weights (owner): a student's page and the report say each part as points of its weight
+   from "How it is assessed", not a percentage of 100 beside it ("Class tests: 16 of 20 points", "Attendance: 15.5 of
+   20 points", then "Total: 84 of 100"), with each test's own mark under its part; nothing said twice.
+ - The results report as universities make it: clear, professional, laid out like a transcript or report card (the
+   organisation and class, the student, the term, each part with its weight and points, total, grade, attendance and
+   who may sit the final), in the app's language: Dhivehi when the app is in Dhivehi, written naturally.
+ - The keyboard stays open after leaving a page with a text field (for example: entering a student's test mark, Done,
+   back on the list of students). Close it whenever a page without a field is shown; check every such page.
+ - Waiting: the owner's screenshot of a People with access issue.
+
 ## AGREED AND BUILT: REQUESTS PAID ONCE, "/" WHILE WRITING, DELETING AFTER REAL USE, COMMITTEES BETWEEN TERMS (build 228, 2026-12-06)
 What the owner agreed after build 227, and everything build 227 left out.
  - An approved money request is never paid twice: a payment that counts at once because of it adds its amount to what
