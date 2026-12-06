@@ -63,7 +63,9 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
                           /** Every session of the class, in any term: days already kept are never brought in twice. */
                           allSessions: List<ClassSession>? = null,
                           /** Requests to be excused that were accepted: a new day's marking starts with them. */
-                          accepted: List<mv.mns.ngo.data.ExcuseRequest> = emptyList()) {
+                          accepted: List<mv.mns.ngo.data.ExcuseRequest> = emptyList(),
+                          /** Joined into another class: its days kept are filled in or brought in, no new day is added. */
+                          pastOnly: Boolean = false) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -75,7 +77,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     val entries = rememberEntries(orgId)
     val changes = rememberChanges(orgId, listOf(c), source)[c.id].orEmpty()
     var newDay by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
-    val unmarked = if (keeps && !c.finished && allSessions != null) ClassCalendar.unmarked(c, Conditions.today(), allSessions, entries, changes) else emptyList()
+    val unmarked = if (keeps && !pastOnly && !c.finished && allSessions != null) ClassCalendar.unmarked(c, Conditions.today(), allSessions, entries, changes) else emptyList()
     if (open == IMPORT) {
         AttendanceImportPage(c, (allSessions ?: sessions).orEmpty(), busy, notice,
             onImport = { list, joinedBack ->
@@ -141,7 +143,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
             add(ClassicRow.Action("mark-$d", stringResource(R.string.class_mark_day, listOfNotNull(dayName(d), m?.let { meetingWords(it, showClass = false) })
                 .joinToString(", ")), if (d == unmarked.first()) ClassicRow.FILLED else ClassicRow.OUTLINED) { newDay = d; open = NEW; notice = null })
         }
-        if (keeps && !c.finished) add(ClassicRow.Action("add", stringResource(R.string.class_session_add_other),
+        if (keeps && !pastOnly && !c.finished) add(ClassicRow.Action("add", stringResource(R.string.class_session_add_other),
             if (unmarked.isEmpty()) ClassicRow.FILLED else ClassicRow.OUTLINED) { newDay = null; open = NEW; notice = null })
         if (keeps && !c.finished && c.attendanceImport) add(ClassicRow.Action(IMPORT, stringResource(R.string.class_import_open)) { open = IMPORT; notice = null })
         when {

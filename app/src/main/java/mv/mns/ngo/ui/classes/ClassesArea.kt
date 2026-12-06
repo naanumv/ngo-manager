@@ -283,7 +283,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     // Pages opened from the class's settings (owner, 2026-12-05: managing the class kept in one place) go back there.
     fun close(done: String?) { backFrom = done; page = if (done in SETTINGS_PAGES && role == ClassRole.MANAGER) PAGE_MANAGE else null }
     val leave: () -> Unit = { close(page); onNotice(null) }
-    // A class joined into another is history (owner, 2026-12-05): read, never marked, asked or changed again.
+    // A class joined into another is history (owner, 2026-12-05): no new days, links or lessons; its past days can still be
+    // filled in and its tests recorded by those who keep it (owner, 2026-12-06).
     val ended = c.joinedInto != null
     val keepsNow = keeps && !ended
     // Requests to be excused (owner, 2026-12-03), for its teachers and those who look after it.
@@ -382,7 +383,9 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_SESSIONS -> {
-            SessionsArea(orgId, ct, termSessions, keepsNow, actor, source, onBack = leave, allSessions = sessions,
+            // A class joined into another: its past days can still be filled in (owner, 2026-12-06: the sheet brought in,
+            // participation agreed later), never a day after it ended.
+            SessionsArea(orgId, ct, termSessions, keeps, actor, source, onBack = leave, allSessions = sessions, pastOnly = ended,
                 accepted = excuses.orEmpty().filter { it.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED })
             return
         }
@@ -505,7 +508,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             page = PAGE_MEMORISED; onNotice(null)
         })
         // Participation for many days at once (owner, 2026-12-05: teachers did not mark it every day).
-        if (keepsNow && !c.finished && c.manyDaysParticipation && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
+        if (keeps && !c.finished && c.manyDaysParticipation && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
             add(ClassicRow.Action(PAGE_GIVE, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
         add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
         // Lesson notes, written by its teachers for its students to read (owner, 2026-12-06).

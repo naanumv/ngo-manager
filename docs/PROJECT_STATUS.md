@@ -39,6 +39,9 @@ What the owner agreed after build 227, and everything build 227 left out.
    starting from their average so far, given only on days they were present (never absent or excused days); each
    student's days can be opened and any one changed before saving; marks already given kept unless chosen otherwise
    (data/Classes.kt ManyDaysParticipation, GiveParticipationPage).
+ - A class joined into another (Hifzu Class 2 into Class 1) can still have its past days filled in by those who keep it
+   (owner, 2026-12-06): its days opened and changed, a sheet brought in for days up to its last, participation for many
+   days, and its tests recorded. No new day is added after it ended, no next class, link or lesson.
  - Corrected from build 227's review: the notice counter was not a gap (it counts each person's first answer once,
    checked by the rules), so nothing was changed. Importing by those who record money stays as the owner set it: only
    when the set-up turns importing on.
