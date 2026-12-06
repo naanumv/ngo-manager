@@ -142,10 +142,10 @@ fun SignedInArea(
     val found = state as? MyOrganisations.Found
     val list = found?.list.orEmpty()
     val current: Membership? = list.firstOrNull { it.orgId == opened && it.status == Membership.Status.Open }
-    // "Online" while the app is on the screen, "last seen" from when it leaves it (owner, 2026-12-06).
-    current?.let { KeepSayingOnline(it.orgId, actor.email) }
     // Email in lower case, as the access lists and the history use it.
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
+    // "Online" while the app is on the screen, "last seen" from when it leaves it (owner, 2026-12-06).
+    current?.let { KeepSayingOnline(it.orgId, actor.email) }
     val leaveTool = { backFromTool = tool; tool = null }
     LaunchedEffect(current?.orgId) {
         myMember = null
