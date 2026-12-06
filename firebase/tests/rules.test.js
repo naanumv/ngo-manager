@@ -1705,10 +1705,14 @@ describe("group notices", () => {
       { name: "Member", record: [], values: {}, on: "2026-11-17", changedOn: "", at: serverTimestamp(), via: "edu" });
     b.set(doc(mdb, `${main}/count/total`), { n: 1 });
     await assertSucceeds(b.commit());
-    // Whoever posted it reads who read it and the responses; another member does not.
+    // Whoever posted it reads the responses; another member does not.
     await assertSucceeds(getDocs(collection(as(treasurer), `${main}/responses`)));
+    await assertFails(getDocs(collection(as(member), `${main}/responses`)));
+    // Who has seen it: everyone in the group that posted it (shared work, owner 2026-12-06); not those outside it.
     await assertSucceeds(getDocs(collection(as(treasurer), `${main}/reads`)));
-    await assertFails(getDocs(collection(as(member), `${main}/reads`)));
+    await assertSucceeds(getDocs(collection(as(member), `${main}/reads`)));
+    await assertFails(getDocs(collection(as(owner), `${main}/reads`)));
+    await assertFails(getDocs(collection(as(stranger), `${main}/reads`)));
   });
 });
 
@@ -2078,6 +2082,15 @@ describe("notes", () => {
     await assertFails(setDoc(doc(as(owner), `${path}/changes/c3`), { ...change, byEmail: owner.email }));
     await assertFails(updateDoc(doc(as(treasurer), `${path}/changes/c1`), { after: "c" }));
     await assertSucceeds(getDoc(doc(as(member), `${path}/changes/c1`)));
+    // Who has seen it: each marks their own once, as themselves; everyone in the group reads who and when.
+    const seen = { name: "Treasurer", at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/reads/${treasurer.email}`), seen));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/reads/${member.email}`), seen));
+    await assertFails(setDoc(doc(as(owner), `${path}/reads/${owner.email}`), { ...seen, name: "Owner" }));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/reads/${treasurer.email}`), { ...seen, name: "Changed" }));
+    await assertFails(setDoc(doc(as(member), `${path}/reads/${member.email}`), { ...seen, name: "Member", extra: 1 }));
+    await assertSucceeds(getDocs(collection(as(member), `${path}/reads`)));
+    await assertFails(getDocs(collection(as(owner), `${path}/reads`)));
     await assertSucceeds(deleteDoc(doc(as(member), path)));
   });
 

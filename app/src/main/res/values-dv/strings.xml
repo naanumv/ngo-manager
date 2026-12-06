@@ -3310,9 +3310,9 @@
     <string name="notice_tap_email">%1$s އަށް އީމެއިލް ކުރޭ</string>
     <string name="notice_tap_link">%1$s ހުޅުވާ</string>
     <string name="notice_share">ނޯޓިސް ހިއްސާކުރުން ނުވަތަ ކޮޕީކުރުން</string>
-    <string name="notice_reads_heading_loading">ކިޔައިފިމީހުން</string>
-    <string name="notice_reads_show">ކިޔައިފިމީހުން ދައްކާ</string>
-    <string name="notice_reads_hide">ކިޔައިފިމީހުން ފޮރުވާ</string>
+    <string name="notice_reads_heading_loading">ފެނުނު މީހުން</string>
+    <string name="notice_reads_show">ފެނުނު މީހުންނާއި ފެނުނު ވަގުތު ދައްކާ</string>
+    <string name="notice_reads_hide">ފެނުނު މީހުން ފޮރުވާ</string>
     <string name="notice_read_line">%1$s، %2$s</string>
     <string name="notice_change">ނޯޓިސް ބަދަލުކުރުން</string>
     <string name="notice_remove">ބޯޑުން ނަގާލުން</string>
@@ -3345,8 +3345,8 @@
         <item quantity="other">ކުރީގެ ނޯޓިސްތައް (%d)</item>
     </plurals>
     <plurals name="notice_reads_heading">
-        <item quantity="one">%d މީހަކު ކިޔައިފި</item>
-        <item quantity="other">%d މީހަކު ކިޔައިފި</item>
+        <item quantity="one">%d މީހަކަށް ފެނިއްޖެ</item>
+        <item quantity="other">%d މީހަކަށް ފެނިއްޖެ</item>
     </plurals>
     <string name="finance_link_move_others_help">ނުހޮވައިފިނަމަ: އެއީ އެ ބަޖެޓުގައި ހުންނާނެ، އަދި ގުޅުވޭނީ އެހެންތައް އެކަނި.</string>
     <plurals name="finance_link_move_others">

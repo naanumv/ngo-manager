@@ -3311,9 +3311,9 @@
     <string name="notice_tap_email">Write to %1$s</string>
     <string name="notice_tap_link">Open %1$s</string>
     <string name="notice_share">Share or copy the notice</string>
-    <string name="notice_reads_heading_loading">Who has read it</string>
-    <string name="notice_reads_show">Show who has read it</string>
-    <string name="notice_reads_hide">Hide who has read it</string>
+    <string name="notice_reads_heading_loading">Who has seen it</string>
+    <string name="notice_reads_show">Show who has seen it, and when</string>
+    <string name="notice_reads_hide">Hide who has seen it</string>
     <string name="notice_read_line">%1$s, %2$s</string>
     <string name="notice_change">Change the notice</string>
     <string name="notice_remove">Take it off the board</string>
@@ -3346,8 +3346,8 @@
         <item quantity="other">Past notices (%d)</item>
     </plurals>
     <plurals name="notice_reads_heading">
-        <item quantity="one">Read by %d person</item>
-        <item quantity="other">Read by %d people</item>
+        <item quantity="one">Seen by %d person</item>
+        <item quantity="other">Seen by %d people</item>
     </plurals>
     <string name="finance_link_move_others_help">Off: they stay with their budget, and only the others are linked.</string>
     <plurals name="finance_link_move_others">

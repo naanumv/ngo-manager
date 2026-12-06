@@ -98,6 +98,11 @@ object Dates {
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(stored().parse(value)!!)
     }.getOrDefault(value)
 
+    /** A moment ([millis]) as people read it, to the minute: "6 Dec 2026, 07:31". */
+    fun moment(millis: Long): String =
+        DateFormat.getDateInstance(DateFormat.MEDIUM).format(java.util.Date(millis)) + ", " +
+            DateFormat.getTimeInstance(DateFormat.SHORT).format(java.util.Date(millis))
+
     /** A stored month ("2026-02") as people read it: "February 2026". */
     fun month(value: String): String = runCatching {
         SimpleDateFormat("LLLL yyyy", Locale.getDefault()).format(SimpleDateFormat("yyyy-MM", Locale.ROOT).apply { isLenient = false }.parse(value)!!)

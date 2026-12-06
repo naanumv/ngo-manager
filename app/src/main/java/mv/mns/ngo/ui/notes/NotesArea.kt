@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +36,7 @@ import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.Meeting
 import mv.mns.ngo.data.MeetingsSource
 import mv.mns.ngo.data.Note
+import mv.mns.ngo.data.NoteSeen
 import mv.mns.ngo.data.NoteInput
 import mv.mns.ngo.data.NotesSource
 import mv.mns.ngo.data.NoteChange
@@ -221,6 +223,13 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
     val mine = note.author == actor.email
     val canChange = mine || note.groupId.isNotEmpty()
     val paragraphs = Paragraphs.of(note.text)
+    // A group's note: opening it marks it seen; everyone in the group sees who has, and when (owner, 2026-12-06).
+    var seen by remember(note.id) { mutableStateOf<List<NoteSeen>?>(null) }
+    var showSeen by rememberSaveable(note.id) { mutableStateOf(false) }
+    if (note.groupId.isNotEmpty()) {
+        LaunchedEffect(note.id) { source.markSeen(orgId, note, actor, myName) }
+        LaunchedEffect(note.id) { source.watchSeen(orgId, note).collect { a -> a.getOrNull()?.let { seen = it } } }
+    }
     fun done(focus: String?, message: Int?) { page = null; returnTo = focus; notice = message?.let { Notice(it, isError = false) } }
     fun changeText(focus: String?, change: (String) -> String?) {
         busy = true; notice = null
@@ -302,6 +311,14 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         if (canChange) {
             add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { opened = ""; page = ADD_START; notice = null })
             add(ClassicRow.Action("change", stringResource(R.string.note_change), enabled = !busy) { page = WHOLE; notice = null })
+        }
+        seen?.let { s ->
+            add(ClassicRow.Heading("h-seen", pluralStringResource(R.plurals.notice_reads_heading, s.size, s.size)))
+            if (s.isNotEmpty()) {
+                add(ClassicRow.Action("seen-show", stringResource(if (showSeen) R.string.notice_reads_hide else R.string.notice_reads_show)) { showSeen = !showSeen })
+                if (showSeen) s.forEach { p -> add(ClassicRow.Line("seen-${p.email}", if (p.at > 0) stringResource(R.string.notice_read_line,
+                    p.name.ifBlank { p.email }, Dates.moment(p.at)) else p.name.ifBlank { p.email })) }
+            }
         }
         add(ClassicRow.Action("share", stringResource(R.string.note_share)) { share(context, note) })
         if (groups.any { it.id != note.groupId }) add(ClassicRow.Action("to-group", stringResource(R.string.note_share_group), enabled = !busy) { page = SHARE; notice = null })

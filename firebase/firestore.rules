@@ -701,8 +701,10 @@ service cloud.firestore {
             return r.name is string && r.record is list && r.record.size() <= 100 && r.values is map && r.on is string
               && r.changedOn is string && r.at == request.time && reaches(r.via);
           }
+          // Who has seen a group's notice, and when: everyone in the group that posted it, as its work is shared
+          // (owner, 2026-12-06); each person their own.
           match /reads/{reader} {
-            allow read: if managesHome() || (member(org) && reader == myEmail());
+            allow read: if managesHome() || (member(org) && reader == myEmail()) || (member(org) && inGroup(group));
             allow create: if reader == myEmail() && reaches(request.resource.data.via)
               && request.resource.data.name is string && request.resource.data.on is string && request.resource.data.at == request.time;
             allow update: if false;
@@ -837,6 +839,16 @@ service cloud.firestore {
           allow update: if member(org) && inGroup(group) && validNote()
             && request.resource.data.author == resource.data.author;
           allow delete: if (member(org) && resource.data.author == myEmail()) || clearingTests(org);
+          // Who has seen it and when (owner, 2026-12-06): marked by each person once, as themselves; read by everyone in
+          // the group. Never changed.
+          match /reads/{reader} {
+            allow read: if inGroup(group) && featureOn(org, 'notes.read');
+            allow create: if member(org) && inGroup(group) && reader == myEmail()
+              && request.resource.data.keys().hasOnly(['name', 'at']) && request.resource.data.name is string
+              && request.resource.data.name.size() <= 200 && request.resource.data.at == request.time;
+            allow update: if false;
+            allow delete: if clearingTests(org);
+          }
           match /changes/{change} {
             allow read: if inGroup(group) && featureOn(org, 'notes.read');
             allow create: if member(org) && inGroup(group) && request.resource.data.byEmail == myEmail()

@@ -148,7 +148,8 @@ data class ResponseFile(val id: String, val name: String, val type: String, val 
 }
 
 /** Who has read a notice, and when ("2026-11-12"). */
-data class NoticeRead(val email: String, val name: String, val on: String)
+/** [at]: the moment, in milliseconds (0 for reads kept before it was), shown to the minute. */
+data class NoticeRead(val email: String, val name: String, val on: String, val at: Long = 0)
 
 /** What a notice's text is made of, for reading it one part at a time and tapping what can be tapped. */
 object NoticeText {
@@ -304,7 +305,8 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
     /** Who has read notice [id] (for whoever may post), first readers first. */
     fun watchReads(orgId: String, id: String): Flow<Result<List<NoticeRead>>> = reads(orgId, id).watch { s ->
-        s.documents.map { NoticeRead(it.id, it.getString("name").orEmpty(), it.getString("on").orEmpty()) }.sortedBy { it.on }
+        s.documents.map { NoticeRead(it.id, it.getString("name").orEmpty(), it.getString("on").orEmpty(), it.getTimestamp("at")?.toDate()?.time ?: 0) }
+            .sortedWith(compareBy({ it.on }, { it.at }))
     }
 
     /** How many have responded to notice [id], live (everyone may read the number). */

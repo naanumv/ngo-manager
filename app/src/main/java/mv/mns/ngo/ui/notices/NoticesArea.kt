@@ -229,6 +229,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     if (open != null && shown != null) {
         val back = { if (startAt != null && open == startAt) onBack() else { returnTo = "n-${shown.id}"; open = null; notice = null } }
         NoticePage(orgId, shown, actor, myName, rights.manages(shown), busy, notice,
+            // Who has seen a group's notice: everyone in the group that posted it, its work being shared (owner, 2026-12-06).
+            seesReads = rights.manages(shown) || (shown.group != null && rights.mine.any { it.id == shown.group }),
             onChange = { editing = shown.id; writing = true; notice = null },
             onRemove = {
                 busy = true; notice = null
@@ -337,7 +339,7 @@ internal fun aboutWords(n: BoardNotice, read: Boolean?): String = listOfNotNull(
  * read it, and change or take it down.
  */
 @Composable
-private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: String, canPost: Boolean, busy: Boolean, notice: Notice?,
+private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: String, canPost: Boolean, busy: Boolean, notice: Notice?, seesReads: Boolean,
                        onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit, source: NoticesSource, via: String?,
                        memberForm: MemberForm, onRespond: () -> Unit) {
     val context = LocalContext.current
@@ -345,7 +347,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
     // A group's notice is marked read through a group of theirs it reaches (a monitor only reading it marks nothing).
     LaunchedEffect(n.id) { if (n.group == null || via != null) source.markRead(orgId, n.id, actor, myName, today, via) }
     var reads by remember(n.id) { mutableStateOf<List<NoticeRead>?>(null) }
-    if (canPost) LaunchedEffect(n.id) { source.watchReads(orgId, n.id).collect { answer -> answer.getOrNull()?.let { reads = it } } }
+    if (seesReads) LaunchedEffect(n.id) { source.watchReads(orgId, n.id).collect { answer -> answer.getOrNull()?.let { reads = it } } }
     var showReads by rememberSaveable(n.id) { mutableStateOf(false) }
     // Responses, when the notice asks for them: how many, one's own, and everyone's for whoever posts.
     val asking = n.responding
@@ -423,13 +425,13 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
                 onOpenResponse = { responseOpen = it.email; backFrom = null }, canRespond = n.group == null || via != null,
                 onExport = { export() }))
         }
-        if (canPost) {
+        if (seesReads) {
             val r = reads
             add(ClassicRow.Heading("h-reads", if (r == null) stringResource(R.string.notice_reads_heading_loading)
                 else pluralStringResource(R.plurals.notice_reads_heading, r.size, r.size)))
             if (!r.isNullOrEmpty()) {
                 add(ClassicRow.Action("reads-show", stringResource(if (showReads) R.string.notice_reads_hide else R.string.notice_reads_show)) { showReads = !showReads })
-                if (showReads) r.forEach { add(ClassicRow.Line("r-${it.email}", stringResource(R.string.notice_read_line, it.name.ifBlank { it.email }, Dates.shown(it.on)))) }
+                if (showReads) r.forEach { add(ClassicRow.Line("r-${it.email}", stringResource(R.string.notice_read_line, it.name.ifBlank { it.email }, if (it.at > 0) Dates.moment(it.at) else Dates.shown(it.on)))) }
                 // Read it, but not responded yet (independent review, 2026-11-17: someone to follow up with).
                 val answered = everyone?.map { it.email }?.toSet()
                 if (asking != null && answered != null) {
@@ -438,6 +440,8 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
                         waiting.size, waiting.size, waiting.joinToString(", ") { it.name.ifBlank { it.email } })))
                 }
             }
+        }
+        if (canPost) {
             add(ClassicRow.Action("change", stringResource(R.string.notice_change), enabled = !busy, onClick = onChange))
             if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.notice_remove), enabled = !busy) { confirming = true })
             else {

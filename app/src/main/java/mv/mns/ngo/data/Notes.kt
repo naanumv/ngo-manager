@@ -50,6 +50,9 @@ data class Note(
 /** One change to a group's note: by whom, on which day, the text before and after. */
 data class NoteChange(val by: String, val on: String, val before: String, val after: String, val at: Long)
 
+/** Someone who has seen a group's note: [at] in milliseconds (0 while the server has not said yet). */
+data class NoteSeen(val email: String, val name: String, val at: Long)
+
 /** Checks for the note form; a text resource, or null when fine. */
 object NoteInput {
     fun problem(title: String, text: String): Int? = if (title.isBlank() && text.isBlank()) R.string.note_error_empty else null
@@ -104,6 +107,24 @@ class NotesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
                 null
             }.await()
             changed?.let { ActionResult.Problem(it) } ?: ActionResult.Done
+        }
+
+    /**
+     * Marks a group's note seen by [actor] ([name] as said to the others), once (owner, 2026-12-06: "seen by this many
+     * people, and when"); its writer is not counted.
+     */
+    suspend fun markSeen(orgId: String, n: Note, actor: Actor, name: String) {
+        if (n.groupId.isEmpty() || n.author == actor.email) return
+        runCatching {
+            val doc = place(orgId, n).document(n.id).collection("reads").document(actor.email)
+            if (!doc.get().await().exists()) doc.set(mapOf("name" to name, "at" to FieldValue.serverTimestamp())).await()
+        }
+    }
+
+    /** Who has seen a group's note and when, the first first. */
+    fun watchSeen(orgId: String, n: Note): Flow<Result<List<NoteSeen>>> =
+        place(orgId, n).document(n.id).collection("reads").watch { s ->
+            s.documents.map { d -> NoteSeen(d.id, d.getString("name").orEmpty(), d.getTimestamp("at")?.toDate()?.time ?: 0L) }.sortedBy { it.at }
         }
 
     /** The changes made to a group's note, newest first. */
