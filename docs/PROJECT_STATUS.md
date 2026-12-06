@@ -91,6 +91,13 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
  - Wording (owner asked what it means): "Who sees its notices at first" is the audience already chosen when someone
    posts a new notice in the group, changeable on each notice. Say it plainly: "Who sees a new notice (each notice
    can change it)". Look for other "at first" wording ("How it is assessed at first") and say it as plainly.
+ - A student never manages their own class's records (owner, 2026-12-06: as one who asks for money never approves
+   it): someone who is a student in a class, even with "Manage classes", in the committee that runs it, or chosen to
+   look after it, cannot mark its attendance or participation, give or change marks, excuse, approve or release
+   results and report cards, or answer excuse requests, for anyone in it; they see the class as a student (their own
+   page). They may still change its other settings (details, timetable, assessment parts and weights, terms), as the
+   owner said. Enforced in the database rules too, not only hidden in the app; say why on the class page ("You
+   learn in this class, so its marks and attendance are kept by others").
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
