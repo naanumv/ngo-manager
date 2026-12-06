@@ -575,4 +575,12 @@ class ClassesTest {
         assertEquals(0.0, ClassResults.score(plan, tests, "b", emptyList(), listOf(june)))
         assertEquals(null, ClassResults.score(plan, tests, "late", emptyList(), listOf(june)))
     }
+    @Test
+    fun studentsBroughtByAJoinedClass_areInThisClassFromTheDayItWasJoined() {
+        // Owner, 2026-12-06: batch 2's students had no joined day in Hifzu Class 1, so a June test listed them.
+        val c = mv.mns.ngo.data.SchoolClass("c1", "Hifzu Class 1", students = listOf(mv.mns.ngo.data.ClassPerson("a", "Habeeba"),
+            mv.mns.ngo.data.ClassPerson("z", "Zuruath")), joinedFrom = listOf(mv.mns.ngo.data.ClassJoin("c2", "Hifzu Class 2", "2026-08-18", mapOf("z2" to "z"))))
+        assertEquals(listOf("a"), c.studentsOn("2026-06-27").map { it.key })
+        assertEquals(listOf("a", "z"), c.studentsOn("2026-10-04").map { it.key })
+    }
 }

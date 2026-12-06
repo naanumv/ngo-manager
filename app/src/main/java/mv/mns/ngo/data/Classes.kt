@@ -293,7 +293,15 @@ data class SchoolClass(
     val studentEmails: List<String> get() = students.mapNotNull { it.email }.distinct()
 
     /** Those in the class on [day] ("2026-11-05"): joined by then and not left yet (owner, 2026-12-05). */
-    fun studentsOn(day: String): List<ClassPerson> = students.filter { it.inClassOn(day) }
+    fun studentsOn(day: String): List<ClassPerson> = students.filter { it.inClassOn(day) && !cameLaterFromJoined(it, day) }
+
+    /**
+     * Whether [p] came from a class joined into this one after [day], with no joined day of their own here (owner,
+     * 2026-12-06: batch 2's students were added to Hifzu Class 1 by its attendance sheet before the classes were combined,
+     * so they had no joined day, and a test of June listed them). Such a student is in this class from the day it was joined.
+     */
+    private fun cameLaterFromJoined(p: ClassPerson, day: String): Boolean =
+        p.joinedOn.isEmpty() && joinedFrom.any { j -> j.on > day && p.key in j.keys.values }
 
     /** Those still in the class: not left, or leaving later than [today]. */
     fun currentStudents(today: String): List<ClassPerson> = students.filter { it.leftOn.isEmpty() || it.leftOn >= today }
