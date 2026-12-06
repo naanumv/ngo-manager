@@ -91,6 +91,25 @@ describe("clearing test entries before real use", () => {
     await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/settings/letterCounter`)));
   });
 
+  it("while trying the app, the owner removes a group made for testing and lists its quiet posts to clear them", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "meetings", "notices", "notes"] });
+      await setDoc(doc(db, `organizations/${ORG}/groups/test`), { name: "Test team", parent: null, ancestors: [], emails: [member.email],
+        monitors: [], permissions: [], reach: [], people: [], positions: [], closed: false, updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/groups/test/notes/n1`), { title: "T", text: "x", author: member.email, updatedBy: "seed", updatedAt: new Date() });
+    });
+    // In real use: neither.
+    await assertFails(getDocs(collection(as(owner), `organizations/${ORG}/groups/test/notes`)));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/groups/test`)));
+    await notLive();
+    await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/groups/test/notes`)));
+    await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/groups/test/notes/n1`)));
+    await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/groups/test`)));
+    // Someone else, not the owner, never.
+    await assertFails(getDocs(collection(as(treasurer), `organizations/${ORG}/groups/test/notes`)));
+  });
+
   it("while trying the app, those who manage budgets remove one made by mistake; nobody else does", async () => {
     await notLive();
     await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/budgets/b1`)));
@@ -1055,7 +1074,7 @@ describe("groups", () => {
     await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/board/meetings/m1`)));
   });
 
-  it("a group cannot change its own group or the one above, and groups are never deleted", async () => {
+  it("a group cannot change its own group or the one above, and groups are never deleted in real use", async () => {
     await seedExecutive();
     await assertFails(updateDoc(doc(as(treasurer), `organizations/${ORG}/groups/exec`), { purpose: "Ours now", ...stamp(treasurer) }));
     await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/groups/exec`)));

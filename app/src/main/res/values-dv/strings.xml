@@ -2858,7 +2858,7 @@
         <item quantity="other">ހަރަކާތް %d، ލިޔުނުއިރު ދިން ބައިތަކުގެ ދަށަށް ލާ</item>
     </plurals>
     <string name="tests_heading">ޓެސްޓް އެންޓްރީތައް ފޮހެލުން</string>
-    <string name="tests_intro">ޖަމްޢިއްޔާއިން ހަގީގީ ބޭނުން ފެށުމުގެ ކުރިން، އެޕް ތަޖުރިބާކުރަމުން ލިޔުނު ތަކެތި ފޮހެލައްވާ. މޮޑިއުލެއް ޓިކްކުރާއިރު އޭގެ ހުރިހާ ބައިތަކެއް ޓިކްވެ، އެ މޮޑިއުލުގެ ދަށުގައި ލިސްޓުވާނެ؛ ބާއްވަން ބޭނުންވާ ބައެއްގެ ޓިކް ނައްތާލައްވާ. އެކްސެސް ލިބިފައިވާ ފަރާތްތަކާއި، މަގާމުތަކާއި، ގްރޫޕުތަކާއި، އެކައުންޓުތަކާއި، ހުރިހާ ސެޓަޕެއް ބާކީ ހުންނާނެ. ހަރަކާތްތަކުގެ ތާރީޚު ދުވަހަކުވެސް ނުފޮހެވޭނެ: ފޮހެލި ތަކެތި އޭގެ އެއް ލައިނެއްގައި ބުނާނެ. މިކަން ކުރެވޭނީ ވެރިފަރާތަށް، އަދި ހަގީގީ ބޭނުން ފެށެންދެން.</string>
+    <string name="tests_intro">ހަޤީޤީ ބޭނުން ފެށުމުގެ ކުރިން، އެޕް ތަޖުރިބާކުރަމުން ވެއްދި އެއްޗެހި ނަގާލައްވާ. މޮޑިއުލަކަށް ޓިކް ޖެހުމުން އޭގެ ދަށުގައިވާ ހުރިހާ ބައެއްގައި ޓިކް ޖެހޭނެ؛ ބާއްވަން ބޭނުންވާ ބައެއްގެ ޓިކް ނަގާލައްވާ. އެޕަށް ވަދެވޭ މީހުންނާއި މަޤާމުތަކާއި އެކައުންޓުތަކާއި ހުރިހާ ސެޓްއަޕްއެއް، އަދި ޓެސްޓަށް ހެދި ގްރޫޕުތައް ހޮވައިފިނަމަ މެނުވީ ގްރޫޕުތައް، އެގޮތަށް ހުންނާނެ. ކޮންމެ މީހެއްގެ އަމިއްލަ ނޯޓްސް ނަގާލާނީ އެ މީހަކު. ހިސްޓްރީ ދުވަހަކުވެސް ފުހެނުލެވޭނެ: ނަގާލި އެއްޗެއް ކިޔައިދޭ އެއް ލައިނެއް ލިޔެވޭނެ. މިކަން ކުރެވޭނީ ހަމައެކަނި އޯނަރަށް، ހަޤީޤީ ބޭނުން ފަށާހާ ހިނދަކު.</string>
     <string name="tests_unreadable">އެންޓްރީތައް ގުނިނުލެވުނު. ކަނެކްޝަން ބައްލަވާފައި މި ސަފުޙާ އަލުން ހުޅުއްވާ.</string>
     <string name="tests_what">ފޮހެލާނެ އެއްޗެހި</string>
     <string name="tests_members">މީހުން (މެންބަރުން، ކޮންމެ ގްރޫޕެއްގައިވާ ހުރިހާ މީހުން، އެމީހުންގެ ޖަވާބުތައް، ހުށަހެޅި ބަދަލުތަކާއި ސިޓީތައް)</string>
@@ -2867,6 +2867,19 @@
     <string name="tests_finance">ފައިނޭންސް (އެންޓްރީ، ފައިސާ އެދުން، ބަޖެޓާއި ފަރާތްތައް)</string>
     <string name="tests_reports">އަހަރީ ރިޕޯޓުތައް</string>
     <string name="tests_past_holders">ކުރިން މަގާމު ފުރުއްވި ފަރާތްތައް</string>
+    <string name="tests_notices">ނޯޓިސްތައް (ނޯޓިސް ބޯޑާއި ކޮމިޓީތަކުގެ ނޯޓިސްތައް)</string>
+    <string name="tests_notes">ކޮމިޓީތަކުގެ ހަމަޖެހިގެން ފޮނުވާ ޕޯސްޓުތައް</string>
+    <string name="tests_policies">ޕޮލިސީތަކާއި ގްރޫޕުތަކުގެ ޤަވާޢިދު</string>
+    <string name="tests_groups">ކޮމިޓީތަކާއި ޓީމުތައް</string>
+    <string name="tests_piece_presence">އޮންލައިން އާއި އެންމެ ފަހުން ފެނުނު ވަގުތު</string>
+    <string name="tests_piece_notice_board">ނޯޓިސް ބޯޑު</string>
+    <string name="tests_piece_group_notices">ކޮމިޓީތަކާއި ޓީމުތަކުގެ ނޯޓިސްތައް</string>
+    <string name="tests_piece_classes">ކުލާސްތަކާއި އޭގެ ހުރިހާ ކަމެއް</string>
+    <string name="tests_piece_calendar">ތަޢުލީމީ ކެލެންޑަރު</string>
+    <string name="tests_piece_group_past">ކުރިން ޚިދުމަތްކުރި ބޭފުޅުން (ގްރޫޕުތަކާއި އެ މަސައްކަތް އެގޮތަށް ހުންނާނެ)</string>
+    <string name="tests_piece_test_groups">ޓެސްޓަށް ހެދި ގްރޫޕުތައް، އޭގެ ހުރިހާ މަސައްކަތާއެކު</string>
+    <string name="tests_groups_whole_help">ހަމައެކަނި ޓެސްޓަށް ހެދި ކޮންމެ ގްރޫޕަކަށް ޓިކް ޖައްސަވާ. ދަށުގައި ގްރޫޕު ހުންނަ ގްރޫޕެއް ނުދައްކާނެ.</string>
+    <string name="tests_start_real_use">ހަޤީޤީ ބޭނުން ފަށާ</string>
     <string name="tests_real_use">ހަގީގީ ބޭނުން</string>
     <string name="tests_live">ހަގީގީ ބޭނުން މިހާރު ފެށޭ</string>
     <string name="tests_live_help">މީގެ ފަހުން، އެއްވެސް މީހަކަށް ޓެސްޓް އެންޓްރީތައް ދެން ނުފޮހެވޭނެ. އެންމެ ފަހުގެ ފޮހެލުމާއެކު މިއަށް ފާހަގަ ޖައްސަވާ.</string>
@@ -5431,5 +5444,29 @@
     <plurals name="notice_emails_copy_all">
         <item quantity="one">%1$d އީމެއިލް ކޮޕީކުރޭ</item>
         <item quantity="other">%1$d އީމެއިލް ކޮޕީކުރޭ</item>
+    </plurals>
+    <plurals name="tests_count_records">
+        <item quantity="one">%d ރެކޯޑް</item>
+        <item quantity="other">%d ރެކޯޑް</item>
+    </plurals>
+    <plurals name="tests_count_posts">
+        <item quantity="one">%d ޕޯސްޓް</item>
+        <item quantity="other">%d ޕޯސްޓް</item>
+    </plurals>
+    <plurals name="tests_count_policies">
+        <item quantity="one">%d ޕޮލިސީ</item>
+        <item quantity="other">%d ޕޮލިސީ</item>
+    </plurals>
+    <plurals name="tests_count_entries_calendar">
+        <item quantity="one">%d އެންޓްރީ</item>
+        <item quantity="other">%d އެންޓްރީ</item>
+    </plurals>
+    <plurals name="tests_count_groups">
+        <item quantity="one">%d ގްރޫޕު ހޮވޭނެ</item>
+        <item quantity="other">%d ގްރޫޕު ހޮވޭނެ</item>
+    </plurals>
+    <plurals name="tests_count_past_people">
+        <item quantity="one">%2$d ގެ ތެރެއިން %1$d ނަގާލެވޭނެ</item>
+        <item quantity="other">%2$d ގެ ތެރެއިން %1$d ނަގާލެވޭނެ</item>
     </plurals>
 </resources>

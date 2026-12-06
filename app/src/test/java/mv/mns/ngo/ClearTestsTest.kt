@@ -29,7 +29,7 @@ class ClearTestsTest {
         val counts = TestCounts(mapOf(TestPiece.FINANCE_ENTRIES to 140, TestPiece.FINANCE_BUDGETS to 4, TestPiece.FINANCE_STARTS to 2,
             TestPiece.ACTIVITIES to 30))
         var cleared: Set<TestPiece>? = null
-        compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { p, _ -> cleared = p }, onBack = {}) } }
+        compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { p, _, _ -> cleared = p }, onBack = {}) } }
         val app = compose.activity
         compose.onNodeWithText(app.getString(R.string.tests_finance)).performScrollTo().performClick()
         // Its parts appear under it, each ticked; parts holding nothing are not offered.
@@ -44,10 +44,35 @@ class ClearTestsTest {
     }
 
     @Test
+    fun onlyTheTestPeopleWhoServedBefore_andRealUseWithoutClearing() {
+        // Owner, 2026-12-06: keep the committee and its real former members; take off only the test people.
+        val counts = TestCounts(mapOf(TestPiece.GROUP_PAST to 2), groups = listOf(
+            mv.mns.ngo.data.TestGroup("edu", "Education committee", listOf("Real Person, Chair", "Test Person"), hasGroupsUnder = false)))
+        var cleared: Set<TestPiece>? = null
+        var choices: mv.mns.ngo.data.TestChoices? = null
+        var live: Boolean? = null
+        compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null,
+            onClear = { p, l, c -> cleared = p; live = l; choices = c }, onBack = {}) } }
+        val app = compose.activity
+        compose.onNodeWithText(app.getString(R.string.tests_groups)).performScrollTo().performClick()
+        // Each person under the group, ticked; keep the real one.
+        compose.onNodeWithText("Real Person, Chair").performScrollTo().assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithText("Test Person").performScrollTo().assertIsOn()
+        compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
+        assertEquals(setOf(TestPiece.GROUP_PAST), cleared)
+        assertEquals(mapOf("edu" to setOf(1)), choices?.pastOf)
+        assertEquals(false, live)
+        // Nothing ticked and real use ticked: the button says so.
+        compose.onNodeWithText(app.getString(R.string.tests_live)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.tests_start_real_use)).performScrollTo().assertExists()
+    }
+
+    @Test
     fun classesAreClearedTooAndClearingPeopleGivesActivitiesTheirGuestsByName() {
         val counts = TestCounts(mapOf(TestPiece.CLASSES to 3))
         var cleared: Set<TestPiece>? = null
-        compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { p, _ -> cleared = p }, onBack = {}) } }
+        compose.setContent { NgoTheme { ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { p, _, _ -> cleared = p }, onBack = {}) } }
         val app = compose.activity
         compose.onNodeWithText(app.getString(R.string.tests_classes)).performScrollTo().performClick()
         compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()

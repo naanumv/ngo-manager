@@ -2859,7 +2859,7 @@
         <item quantity="other">Put %d activities under the areas they were recorded with</item>
     </plurals>
     <string name="tests_heading">Clear test entries</string>
-    <string name="tests_intro">Before your organisation starts real use, remove what was entered while trying the app. Ticking a module ticks all its parts, listed under it; untick any part you want to keep. People with access, positions, groups, the accounts and every set-up stay. The activity history is never cleared: one line in it says what was cleared. Only the owner can do this, and only until real use starts.</string>
+    <string name="tests_intro">Before your organisation starts real use, remove what was entered while trying the app. Ticking a module ticks all its parts, listed under it; untick any part you want to keep. People with access, positions, the accounts and every set-up stay, and so do groups, unless you choose groups made for testing. Everyone\'s own notes are theirs to remove. The activity history is never cleared: one line in it says what was cleared. Only the owner can do this, and only until real use starts.</string>
     <string name="tests_unreadable">The entries could not be counted. Check the connection and open this page again.</string>
     <string name="tests_what">What to clear</string>
     <string name="tests_members">People (members, everyone in every group, their answers, suggested changes and letters)</string>
@@ -2868,6 +2868,19 @@
     <string name="tests_finance">Finance (entries, requests, budgets and contacts)</string>
     <string name="tests_reports">Annual reports</string>
     <string name="tests_past_holders">Who held a position before</string>
+    <string name="tests_notices">Notices (the notice board and committees\' notices)</string>
+    <string name="tests_notes">Committees\' quiet posts</string>
+    <string name="tests_policies">Policies and groups\' rules</string>
+    <string name="tests_groups">Committees and teams</string>
+    <string name="tests_piece_presence">Online and last seen</string>
+    <string name="tests_piece_notice_board">The notice board</string>
+    <string name="tests_piece_group_notices">Committees\' and teams\' notices</string>
+    <string name="tests_piece_classes">Classes and everything in them</string>
+    <string name="tests_piece_calendar">The academic calendar</string>
+    <string name="tests_piece_group_past">Who served before (the groups and their work stay)</string>
+    <string name="tests_piece_test_groups">Groups made for testing, with all their work</string>
+    <string name="tests_groups_whole_help">Tick each group made only for testing. A group with groups under it is not offered.</string>
+    <string name="tests_start_real_use">Start real use</string>
     <string name="tests_real_use">Real use</string>
     <string name="tests_live">Real use starts now</string>
     <string name="tests_live_help">After this, test entries can never be cleared again, by anyone. Tick it with the last clearing.</string>
@@ -5432,5 +5445,29 @@
     <plurals name="notice_emails_copy_all">
         <item quantity="one">Copy all %1$d emails</item>
         <item quantity="other">Copy all %1$d emails</item>
+    </plurals>
+    <plurals name="tests_count_records">
+        <item quantity="one">%d record</item>
+        <item quantity="other">%d records</item>
+    </plurals>
+    <plurals name="tests_count_posts">
+        <item quantity="one">%d post</item>
+        <item quantity="other">%d posts</item>
+    </plurals>
+    <plurals name="tests_count_policies">
+        <item quantity="one">%d policy or rules</item>
+        <item quantity="other">%d policies or rules</item>
+    </plurals>
+    <plurals name="tests_count_entries_calendar">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <plurals name="tests_count_groups">
+        <item quantity="one">%d group can be chosen</item>
+        <item quantity="other">%d groups can be chosen</item>
+    </plurals>
+    <plurals name="tests_count_past_people">
+        <item quantity="one">%1$d of %2$d to take off</item>
+        <item quantity="other">%1$d of %2$d to take off</item>
     </plurals>
 </resources>

@@ -25,6 +25,7 @@ import mv.mns.ngo.R
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.TestChoices
 import mv.mns.ngo.data.TestCounts
 import mv.mns.ngo.data.TestEntriesSource
 import mv.mns.ngo.data.TestPart
@@ -46,11 +47,11 @@ internal fun ClearTestsScreen(membership: Membership, actor: Actor, onBusy: (Boo
     var result by remember { mutableStateOf<mv.mns.ngo.data.Cleared?>(null) }
     LaunchedEffect(reading) { counts = null; counts = source.counts(membership.orgId) }
     ClearTestsPage(counts, busy, result,
-        onClear = { parts, live ->
+        onClear = { parts, live, choices ->
             val c = counts?.getOrNull() ?: return@ClearTestsPage
             busy = true; onBusy(true); result = null
             scope.launch {
-                result = source.clear(membership.orgId, parts, c, live, Conditions.today(), actor)
+                result = source.clear(membership.orgId, parts, c, live, Conditions.today(), actor, choices)
                 busy = false; onBusy(false)
                 // Read again, so the page shows what is left.
                 reading++
@@ -67,8 +68,12 @@ internal fun ClearTestsScreen(membership: Membership, actor: Actor, onBusy: (Boo
  */
 @Composable
 internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: mv.mns.ngo.data.Cleared?,
-                            onClear: (Set<TestPiece>, Boolean) -> Unit, onBack: () -> Unit) {
+                            onClear: (Set<TestPiece>, Boolean, TestChoices) -> Unit, onBack: () -> Unit) {
     var ticked by remember { mutableStateOf(emptySet<TestPiece>()) }
+    // Inside "who served before": the people to take off in each group, by group id (owner, 2026-12-06: only those
+    // added for testing); all of them unless some are unticked. Inside "groups made for testing": none until chosen.
+    var pastOf by remember { mutableStateOf<Map<String, Set<Int>>>(emptyMap()) }
+    var wholeGroups by remember { mutableStateOf(emptySet<String>()) }
     var live by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -108,6 +113,31 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                                     sure = false
                                     ticked = if (on) ticked + piece else ticked - piece
                                 }
+                                // Finer still (owner, 2026-12-06): each group's former people, and whole test groups.
+                                if (piece == TestPiece.GROUP_PAST && piece in ticked) c.groups.filter { it.past.isNotEmpty() }.forEach { g ->
+                                    val drop = pastOf[g.id] ?: g.past.indices.toSet()
+                                    CheckRow(g.name, pluralStringResource(R.plurals.tests_count_past_people, drop.size, drop.size, g.past.size), drop.isNotEmpty(),
+                                        enabled = !busy, modifier = Modifier.padding(start = 48.dp)) { on ->
+                                        sure = false
+                                        pastOf = pastOf + (g.id to if (on) g.past.indices.toSet() else emptySet())
+                                    }
+                                    g.past.forEachIndexed { i, person ->
+                                        CheckRow(person, null, i in drop, enabled = !busy, modifier = Modifier.padding(start = 72.dp)) { on ->
+                                            sure = false
+                                            pastOf = pastOf + (g.id to if (on) drop + i else drop - i)
+                                        }
+                                    }
+                                }
+                                if (piece == TestPiece.TEST_GROUPS && piece in ticked) {
+                                    Text(stringResource(R.string.tests_groups_whole_help), style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.padding(start = 48.dp, end = 16.dp))
+                                    c.groups.filter { !it.hasGroupsUnder }.forEach { g ->
+                                        CheckRow(g.name, null, g.id in wholeGroups, enabled = !busy, modifier = Modifier.padding(start = 48.dp)) { on ->
+                                            sure = false
+                                            wholeGroups = if (on) wholeGroups + g.id else wholeGroups - g.id
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -116,10 +146,16 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                 Section {
                     CheckRow(stringResource(R.string.tests_live), stringResource(R.string.tests_live_help), live, !busy) { live = it; sure = false }
                 }
-                val total = c.total(ticked)
+                // What is chosen inside the finer parts counts, not all they hold.
+                val chosenPast = if (TestPiece.GROUP_PAST in ticked) c.groups.sumOf { g -> (pastOf[g.id] ?: g.past.indices.toSet()).size } else 0
+                val chosenGroups = if (TestPiece.TEST_GROUPS in ticked) wholeGroups.size else 0
+                val total = c.total(ticked - setOf(TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS)) + chosenPast + chosenGroups
                 if (!sure) {
+                    // Nothing ticked: it only starts real use, and says so (owner, 2026-12-06).
                     Button(onClick = { sure = true }, enabled = !busy && (ticked.isNotEmpty() || live),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.tests_clear)) }
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text(stringResource(if (ticked.isEmpty() && live) R.string.tests_start_real_use else R.string.tests_clear))
+                    }
                 } else {
                     // Asked again with what it means, in one sentence, before anything is removed.
                     StatusText(when {
@@ -127,7 +163,8 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                         live -> pluralStringResource(R.plurals.tests_sure_and_live, total, total)
                         else -> pluralStringResource(R.plurals.tests_sure, total, total)
                     }, isError = true, paragraph)
-                    Button(onClick = { sure = false; onClear(ticked, live); ticked = emptySet() }, enabled = !busy,
+                    Button(onClick = { sure = false; onClear(ticked, live, TestChoices(pastOf, wholeGroups)); ticked = emptySet(); pastOf = emptyMap(); wholeGroups = emptySet() },
+                        enabled = !busy,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.tests_clear_yes)) }
                     OutlinedButton(onClick = { sure = false }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -148,6 +185,10 @@ internal fun partName(part: TestPart): String = stringResource(when (part) {
     TestPart.FINANCE -> R.string.tests_finance
     TestPart.ANNUAL_REPORTS -> R.string.tests_reports
     TestPart.CLASSES -> R.string.tests_classes
+    TestPart.NOTICES -> R.string.tests_notices
+    TestPart.NOTES -> R.string.tests_notes
+    TestPart.POLICIES -> R.string.tests_policies
+    TestPart.GROUPS -> R.string.tests_groups
     TestPart.PAST_HOLDERS -> R.string.tests_past_holders
 })
 
@@ -164,6 +205,13 @@ internal fun pieceName(piece: TestPiece): String = when (piece) {
     TestPiece.FINANCE_BUDGETS -> stringResource(R.string.tests_piece_budgets)
     TestPiece.FINANCE_CONTACTS -> stringResource(R.string.tests_piece_contacts)
     TestPiece.FINANCE_STARTS -> stringResource(R.string.tests_piece_starts)
+    TestPiece.MEMBER_PRESENCE -> stringResource(R.string.tests_piece_presence)
+    TestPiece.NOTICE_BOARD -> stringResource(R.string.tests_piece_notice_board)
+    TestPiece.GROUP_NOTICES -> stringResource(R.string.tests_piece_group_notices)
+    TestPiece.CLASSES -> stringResource(R.string.tests_piece_classes)
+    TestPiece.CALENDAR -> stringResource(R.string.tests_piece_calendar)
+    TestPiece.GROUP_PAST -> stringResource(R.string.tests_piece_group_past)
+    TestPiece.TEST_GROUPS -> stringResource(R.string.tests_piece_test_groups)
     else -> partName(piece.part)
 }
 
@@ -190,5 +238,11 @@ private fun pieceCount(piece: TestPiece, c: TestCounts): String {
         TestPiece.ANNUAL_REPORTS -> pluralStringResource(R.plurals.tests_count_reports, n, n)
         TestPiece.PAST_HOLDERS -> pluralStringResource(R.plurals.tests_count_past, n, n)
         TestPiece.CLASSES -> pluralStringResource(R.plurals.tests_count_classes, n, n)
+        TestPiece.MEMBER_PRESENCE, TestPiece.GROUP_PAST -> pluralStringResource(R.plurals.tests_count_records, n, n)
+        TestPiece.NOTICE_BOARD, TestPiece.GROUP_NOTICES -> pluralStringResource(R.plurals.tests_count_notices, n, n)
+        TestPiece.GROUP_NOTES -> pluralStringResource(R.plurals.tests_count_posts, n, n)
+        TestPiece.POLICIES -> pluralStringResource(R.plurals.tests_count_policies, n, n)
+        TestPiece.CALENDAR -> pluralStringResource(R.plurals.tests_count_entries_calendar, n, n)
+        TestPiece.TEST_GROUPS -> pluralStringResource(R.plurals.tests_count_groups, n, n)
     }
 }

@@ -325,7 +325,7 @@ class ReadingOrderTest {
     fun clearingTestEntries() = assertNoReadingGroups {
         val counts = mv.mns.ngo.data.TestCounts(mapOf(mv.mns.ngo.data.TestPiece.MEMBER_RECORDS to 12, mv.mns.ngo.data.TestPiece.ACTIVITIES to 30,
             mv.mns.ngo.data.TestPiece.FINANCE_ENTRIES to 140, mv.mns.ngo.data.TestPiece.FINANCE_BUDGETS to 4, mv.mns.ngo.data.TestPiece.FINANCE_STARTS to 2))
-        mv.mns.ngo.ui.home.ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { _, _ -> }, onBack = {})
+        mv.mns.ngo.ui.home.ClearTestsPage(Result.success(counts), busy = false, result = null, onClear = { _, _, _ -> }, onBack = {})
     }
 
     @Test

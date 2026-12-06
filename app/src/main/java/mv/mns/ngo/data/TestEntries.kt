@@ -23,9 +23,15 @@ enum class TestPart(val id: String) {
     MEMBERS("members"),
     ACTIVITIES("activities"),
     MEETINGS("meetings"),
+    /** The notice board and committees' notices (owner, 2026-12-06: added since, and missed). */
+    NOTICES("notices"),
+    NOTES("notes"),
+    POLICIES("policies"),
     FINANCE("finance"),
     ANNUAL_REPORTS("reports"),
     CLASSES("classes"),
+    /** Committees and teams: who served before, and whole groups made for testing (chosen one by one). */
+    GROUPS("groups"),
     PAST_HOLDERS("pastHolders");
 
     val pieces: List<TestPiece> get() = TestPiece.entries.filter { it.part == this }
@@ -46,10 +52,20 @@ enum class TestPiece(val part: TestPart, val id: String) {
     MEMBER_CHANGES(TestPart.MEMBERS, "members.changes"),
     /** Letters, and their numbering starts again. */
     MEMBER_LETTERS(TestPart.MEMBERS, "members.letters"),
+    /** Who was online and when (kept for People with access). */
+    MEMBER_PRESENCE(TestPart.MEMBERS, "members.presence"),
     ACTIVITIES(TestPart.ACTIVITIES, "activities"),
     /** Every group's meetings with their votes and planned times, and what they shared with everyone. */
     MEETINGS_HELD(TestPart.MEETINGS, "meetings.meetings"),
     MEETING_NOTICES(TestPart.MEETINGS, "meetings.notices"),
+    /** The organisation's notice board, with who read each and their responses. */
+    NOTICE_BOARD(TestPart.NOTICES, "notices.board"),
+    /** Every committee's and team's notices, with who saw each and their responses. */
+    GROUP_NOTICES(TestPart.NOTICES, "notices.groups"),
+    /** Every group's quiet posts (brought in too), with their changes and who saw them. */
+    GROUP_NOTES(TestPart.NOTES, "notes.groups"),
+    /** The organisation's policies and groups' rules, with their versions, drafts and confirmations. */
+    POLICIES(TestPart.POLICIES, "policies"),
     /** Entries and their receipts. */
     FINANCE_ENTRIES(TestPart.FINANCE, "finance.entries"),
     FINANCE_REQUESTS(TestPart.FINANCE, "finance.requests"),
@@ -58,8 +74,14 @@ enum class TestPiece(val part: TestPart, val id: String) {
     /** Not removed: each account's starting balance and date are set back to empty (the accounts stay). */
     FINANCE_STARTS(TestPart.FINANCE, "finance.starts"),
     ANNUAL_REPORTS(TestPart.ANNUAL_REPORTS, "reports"),
-    /** Every class with its students, sessions, tests and each student's own view. */
+    /** Every class with its students, sessions, tests, days changed, excuses, lesson notes, answers and own views. */
     CLASSES(TestPart.CLASSES, "classes"),
+    /** The academic calendar, its draft, and the lots drawn for places. */
+    CALENDAR(TestPart.CLASSES, "classes.calendar"),
+    /** Not removed: each group's "served before" list, all of it or the people chosen (see [TestChoices]). */
+    GROUP_PAST(TestPart.GROUPS, "groups.past"),
+    /** Whole groups made for testing, with all their work: only those chosen, never one with groups under it. */
+    TEST_GROUPS(TestPart.GROUPS, "groups.whole"),
     /** Not removed: the office holders' record is rewritten without who held a position before. */
     PAST_HOLDERS(TestPart.PAST_HOLDERS, "pastHolders");
 
@@ -68,8 +90,18 @@ enum class TestPiece(val part: TestPart, val id: String) {
     }
 }
 
-/** How much each part holds (accounts with a start, for [TestPiece.FINANCE_STARTS]). */
-data class TestCounts(val of: Map<TestPiece, Int>) {
+/** A group as clearing offers it: its name, who served in it before (as said), and whether groups sit under it. */
+data class TestGroup(val id: String, val name: String, val past: List<String>, val hasGroupsUnder: Boolean)
+
+/**
+ * What to clear inside a part (owner, 2026-12-06: finer clearing): for [TestPiece.GROUP_PAST], by group id the
+ * served-before people to take off (their places in the list; a group not named: all of them); for
+ * [TestPiece.TEST_GROUPS], the groups to remove.
+ */
+data class TestChoices(val pastOf: Map<String, Set<Int>> = emptyMap(), val wholeGroups: Set<String> = emptySet())
+
+/** How much each part holds (accounts with a start, for [TestPiece.FINANCE_STARTS]); [groups]: the groups, for choosing. */
+data class TestCounts(val of: Map<TestPiece, Int>, val groups: List<TestGroup> = emptyList()) {
     fun of(piece: TestPiece): Int = of[piece] ?: 0
     fun of(part: TestPart): Int = part.pieces.sumOf { of(it) }
     /** Everything [pieces] would remove or reset, for "This removes 45 entries for good". */
@@ -115,6 +147,15 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             }
             TestPiece.MEMBER_CHANGES -> ids("$o/changeRequests")
             TestPiece.MEMBER_LETTERS -> ids("$o/letters")
+            TestPiece.MEMBER_PRESENCE -> ids("$o/presence")
+            TestPiece.NOTICE_BOARD -> if (!has(orgId, Feature.Notices)) emptyList() else noticesIn("$o/notices")
+            TestPiece.GROUP_NOTICES -> if (!has(orgId, Feature.Notices)) emptyList() else ids("$o/groups").flatMap { g -> noticesIn("${g.path}/board") }
+            TestPiece.GROUP_NOTES -> if (!has(orgId, Feature.Notes)) emptyList()
+                else ids("$o/groups").flatMap { g -> ids("${g.path}/notes").flatMap { n -> ids("${n.path}/changes") + ids("${n.path}/reads") + n } }
+            TestPiece.POLICIES -> if (!has(orgId, Feature.Policies)) emptyList() else (ids("$o/policies") + ids("$o/groups").flatMap { g -> ids("${g.path}/rules") }).flatMap { p ->
+                listOf("draft", "versions", "acks").flatMap { ids("${p.path}/$it") } + p
+            }
+            TestPiece.CALENDAR -> if (!has(orgId, Feature.Classes)) emptyList() else ids("$o/calendar") + ids("$o/calendarDraft") + ids("$o/classDraws")
             TestPiece.ACTIVITIES -> ids("$o/activities")
             TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->
                 val meetings = ids("${g.path}/meetings")
@@ -129,11 +170,29 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             // Who was working on each report goes with it.
             TestPiece.ANNUAL_REPORTS -> ids("$o/annualReports").flatMap { ids("${it.path}/presence") + it }
             TestPiece.CLASSES -> if (!has(orgId, Feature.Classes)) emptyList() else ids("$o/classes").flatMap { c ->
-                listOf("roster", "sessions", "tests", "mine").flatMap { ids("${c.path}/$it") } + c
+                listOf("roster", "sessions", "tests", "changes", "excuses", "lessons", "answers", "mine").flatMap { ids("${c.path}/$it") } + c
             }
-            // Rewritten, not removed (see [clear]).
-            TestPiece.FINANCE_STARTS, TestPiece.PAST_HOLDERS -> emptyList()
+            // Rewritten, or chosen one by one (see [clear]).
+            TestPiece.FINANCE_STARTS, TestPiece.PAST_HOLDERS, TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS -> emptyList()
         }
+    }
+
+    /** Notices kept at [path] with everything under each: who read it, responses with their tallies and files, counts. */
+    private suspend fun noticesIn(path: String): List<DocumentReference> = ids(path).flatMap { n ->
+        val responses = ids("${n.path}/responses")
+        ids("${n.path}/reads") + responses.flatMap { r ->
+            ids("${r.path}/tally") + ids("${r.path}/files").flatMap { f -> ids("${f.path}/pieces") + f } + r
+        } + ids("${n.path}/count") + n
+    }
+
+    /** A whole group with all its work, for [TestPiece.TEST_GROUPS]. */
+    private suspend fun wholeGroup(g: DocumentReference): List<DocumentReference> {
+        val meetings = ids("${g.path}/meetings")
+        val rules = ids("${g.path}/rules")
+        return meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") + it } + ids("${g.path}/busy") +
+            ids("${g.path}/notices") + noticesIn("${g.path}/board") +
+            rules.flatMap { p -> listOf("draft", "versions", "acks").flatMap { ids("${p.path}/$it") } + p } +
+            ids("${g.path}/notes").flatMap { n -> ids("${n.path}/changes") + ids("${n.path}/reads") + n } + g
     }
 
     private suspend fun unlinkContacts(orgId: String, stamp: Map<String, Any>) {
@@ -162,7 +221,25 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         suspend fun size(path: String) = db.collection(path).get(Source.SERVER).await().size()
         val groups = ids("$o/groups")
         val accounts = FinanceSource.readSettings(financeDoc(orgId).get(Source.SERVER).await()).accounts
-        TestCounts(mapOf(
+        val notices = has(orgId, Feature.Notices); val notes = has(orgId, Feature.Notes); val policies = has(orgId, Feature.Policies)
+        val classes = has(orgId, Feature.Classes)
+        val groupDocs = db.collection("$o/groups").get(Source.SERVER).await().documents
+        val testGroups = groupDocs.map { d ->
+            val past = (d.get("past") as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.map { p ->
+                listOfNotNull(p["name"] as? String, (p["position"] as? String)?.ifBlank { null },
+                    listOf(p["from"] as? String, p["to"] as? String).filter { !it.isNullOrBlank() }.joinToString(" to ").ifBlank { null }).joinToString(", ")
+            }
+            TestGroup(d.id, d.getString("name").orEmpty(), past, groupDocs.any { it.getString("parent") == d.id })
+        }.sortedBy { it.name.lowercase() }
+        TestCounts(groups = testGroups, of = mapOf(
+            TestPiece.MEMBER_PRESENCE to size("$o/presence"),
+            TestPiece.NOTICE_BOARD to if (notices) size("$o/notices") else 0,
+            TestPiece.GROUP_NOTICES to if (notices) groups.sumOf { size("${it.path}/board") } else 0,
+            TestPiece.GROUP_NOTES to if (notes) groups.sumOf { size("${it.path}/notes") } else 0,
+            TestPiece.POLICIES to if (policies) size("$o/policies") + groups.sumOf { size("${it.path}/rules") } else 0,
+            TestPiece.CALENDAR to if (classes) size("$o/calendar") + size("$o/calendarDraft") else 0,
+            TestPiece.GROUP_PAST to testGroups.sumOf { it.past.size },
+            TestPiece.TEST_GROUPS to testGroups.count { !it.hasGroupsUnder },
             TestPiece.MEMBER_RECORDS to size("$o/people") + roleIds(orgId).sumOf { size("$o/roleMembers/$it/people") },
             TestPiece.MEMBER_CHANGES to size("$o/changeRequests"),
             TestPiece.MEMBER_LETTERS to size("$o/letters"),
@@ -184,13 +261,27 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
      * others are not held up), writes one history line ("Test entries cleared: finance entries 140, budgets 4"),
      * and, when [startRealUse], says real use has started from [today] (clearing is then refused for good).
      */
-    suspend fun clear(orgId: String, pieces: Set<TestPiece>, counts: TestCounts, startRealUse: Boolean, today: String, actor: Actor): Cleared {
+    suspend fun clear(orgId: String, pieces: Set<TestPiece>, counts: TestCounts, startRealUse: Boolean, today: String, actor: Actor,
+                      choices: TestChoices = TestChoices()): Cleared {
         val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
         val done = mutableSetOf<TestPiece>()
         for (piece in TestPiece.entries.filter { it in pieces }) {
             try {
                 refs(orgId, piece).chunked(BATCH).forEach { chunk -> db.batch().apply { chunk.forEach { delete(it) } }.commit().await() }
                 when (piece) {
+                    // Only the groups chosen, and never one with groups under it (they would be left with no group above).
+                    TestPiece.TEST_GROUPS -> counts.groups.filter { it.id in choices.wholeGroups && !it.hasGroupsUnder }.forEach { g ->
+                        wholeGroup(db.document("${org(orgId)}/groups/${g.id}")).chunked(BATCH).forEach { chunk ->
+                            db.batch().apply { chunk.forEach { delete(it) } }.commit().await()
+                        }
+                    }
+                    // Who served before: all of it, or the people chosen, in each group; the group and its work stay.
+                    TestPiece.GROUP_PAST -> counts.groups.filter { it.past.isNotEmpty() && it.id !in choices.wholeGroups }.forEach { g ->
+                        val ref = db.document("${org(orgId)}/groups/${g.id}")
+                        val past = (ref.get(Source.SERVER).await().get("past") as? List<*>).orEmpty()
+                        val drop = choices.pastOf[g.id] ?: past.indices.toSet()
+                        if (drop.isNotEmpty()) ref.update(mapOf("past" to past.filterIndexed { i, _ -> i !in drop }) + stamp).await()
+                    }
                     TestPiece.MEMBER_LETTERS -> db.document("${org(orgId)}/settings/letterCounter").delete().await()
                     // People cleared but money or activities kept: nothing points at someone no longer there. A
                     // contact is a plain contact again (to sort again); an activity's guests are typed names again.
