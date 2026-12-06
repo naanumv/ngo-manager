@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.ChoiceButton
+import mv.mns.ngo.ui.InputFocus
+import mv.mns.ngo.ui.WritingHelpPage
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.AccessEntry
@@ -562,6 +565,10 @@ private fun PolicyDetailsPage(p: Policy?, busy: Boolean, notice: Notice?, onSave
 private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onSave: (String) -> Unit, onCancel: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(current) }
     var checked by rememberSaveable { mutableStateOf(false) }
+    var helping by rememberSaveable { mutableStateOf(false) }
+    if (helping) { WritingHelpPage(forPolicy = true, onBack = { helping = false }); return }
+    val focus = remember { InputFocus() }
+    val context = LocalContext.current
     BackHandler(enabled = !busy, onBack = onCancel)
     val read = PolicyText.read(text)
     val problem = PolicyInput.textProblem(text)
@@ -571,8 +578,29 @@ private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onS
         Section {
             Column(Modifier.padding(16.dp)) {
                 TextInput(text, { text = it }, stringResource(R.string.policy_text), kind = InputKind.Lines, enabled = !busy,
-                    error = if (checked) problem?.let { stringResource(it) } else null)
+                    error = if (checked) problem?.let { stringResource(it) } else null, focus = focus)
             }
+            // Insert at the cursor (owner, 2026-12-06): the right mark and number, for those who do not know the rules.
+            val insertWhat = listOf(PolicyText.Insert.NEXT to stringResource(R.string.policy_insert_next),
+                PolicyText.Insert.INSIDE to stringResource(R.string.policy_insert_inside), PolicyText.Insert.TOP to stringResource(R.string.policy_insert_top))
+            val insertTitle = stringResource(R.string.policy_insert)
+            val cancelWord = stringResource(R.string.cancel)
+            ChoiceButton(insertTitle, stringResource(R.string.policy_insert_where), enabled = !busy, error = null, dropDown = true) {
+                android.app.AlertDialog.Builder(context)
+                    .setTitle(insertTitle)
+                    .setItems(insertWhat.map { it.second }.toTypedArray()) { _, which ->
+                        val edits = PolicyText.insert(text, focus.cursor() ?: text.length, insertWhat[which].first)
+                        // Made in the field itself, as typing does, so a screen reader stays where it was.
+                        if (!edits.all { e -> focus.insert(e.from, e.to, e.text) }) text = PolicyText.apply(text, edits)
+                        focus.request(showKeyboard = true)
+                    }
+                    .setNegativeButton(cancelWord, null)
+                    .show()
+                    .listView?.accessibilityDelegate = mv.mns.ngo.ui.KeepFocusedRow()
+            }
+        }
+        OutlinedButton(onClick = { helping = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.writing_help_open))
         }
         // How it was read, level by level, so a mistake shows before saving.
         StatusText(if (levels.isEmpty()) stringResource(R.string.policy_read_none)
@@ -589,6 +617,8 @@ private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onS
 private fun PartEditPage(start: String, adding: Boolean, busy: Boolean, notice: Notice?, onSave: (String) -> Unit, onCancel: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(start) }
     var checked by rememberSaveable { mutableStateOf(false) }
+    var helping by rememberSaveable { mutableStateOf(false) }
+    if (helping) { WritingHelpPage(forPolicy = true, onBack = { helping = false }); return }
     BackHandler(enabled = !busy, onBack = onCancel)
     val empty = text.isBlank()
     Page(top = { PolicyHeading(stringResource(if (adding) R.string.policy_part_add_after else R.string.policy_part_change)) }) {
@@ -598,6 +628,9 @@ private fun PartEditPage(start: String, adding: Boolean, busy: Boolean, notice: 
                 TextInput(text, { text = it }, stringResource(R.string.policy_part_text), kind = InputKind.Lines, enabled = !busy,
                     error = if (checked && empty) stringResource(R.string.policy_error_text) else null)
             }
+        }
+        OutlinedButton(onClick = { helping = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.writing_help_open))
         }
         if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
         Button(onClick = { checked = true; if (!empty) onSave(text) }, enabled = !busy,

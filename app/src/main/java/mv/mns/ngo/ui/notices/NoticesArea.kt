@@ -511,6 +511,8 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
             forMembers = false, requiredHelp = R.string.notice_respond_required)
         return
     }
+    var helping by rememberSaveable { mutableStateOf(false) }
+    if (helping) { mv.mns.ngo.ui.WritingHelpPage(forPolicy = false, onBack = { helping = false }); return }
     BackHandler(enabled = !busy, onBack = onCancel)
     val titleProblem = NoticeInput.titleProblem(title)
     val textProblem = NoticeInput.textProblem(text)
@@ -528,6 +530,9 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
                 TextInput(text, { text = it }, stringResource(R.string.notice_text), kind = InputKind.Lines, enabled = !busy,
                     help = stringResource(R.string.notice_text_help), error = if (checked) textProblem?.let { stringResource(it) } else null,
                     focus = textFocus)
+                OutlinedButton(onClick = { helping = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.writing_help_open))
+                }
             }
         }
         // Who sees a group's notice, said in full under the choice ("Seen by: Education committee, Executive committee").

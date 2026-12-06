@@ -336,4 +336,148 @@ object PolicyText {
         val part = read(text).at(path) ?: return ""
         return text.lines().subList(part.first, part.ownEnd).joinToString("\n").trimEnd()
     }
+
+    /** What Insert puts in at the cursor (owner, 2026-12-06: as in text editors, for those who do not know the rules). */
+    enum class Insert {
+        /** The next point after the one the cursor is in, at its level. */
+        NEXT,
+        /** A point inside the one the cursor is in, after its own points. */
+        INSIDE,
+        /** The next top part: a chapter, or whatever the document's top parts are. */
+        TOP
+    }
+
+    /** One change to the text: [from] to [to] (characters) written as [text]. */
+    data class Edit(val from: Int, val to: Int, val text: String)
+
+    /**
+     * What putting a new part in at [cursor] (a character in [text]) changes, last first, so each can be made in turn
+     * in the field itself: the new part's line, with the right mark in the document's own style ("4.", "(d)", "ހ:",
+     * "Chapter 3:"), after the part the cursor is in with all its own points; and the points after it at its level
+     * numbered on ("3." becomes "4."), so no number is written twice. The last edit is the new line; the cursor goes
+     * at its end, ready for its words.
+     */
+    fun insert(text: String, cursor: Int, what: Insert): List<Edit> {
+        val read = read(text)
+        val lines = text.lines()
+        val line = text.take(cursor.coerceIn(0, text.length)).count { it == '\n' }
+        // The parts holding the cursor's line, the top one first.
+        val chain = mutableListOf<Part>()
+        var level = read.parts
+        while (true) {
+            val p = level.lastOrNull { it.first <= line && (line < it.end || it === level.last()) } ?: break
+            chain += p
+            level = p.parts
+        }
+        val thaana = text.any { it in '\u0780'..'\u07BF' }
+        val anchor: Part?
+        val siblings: List<Part>
+        val mark: String
+        when {
+            what == Insert.INSIDE && chain.isNotEmpty() -> {
+                anchor = chain.last()
+                siblings = emptyList()
+                val last = anchor.parts.lastOrNull()
+                mark = if (last != null) markLike(last, lines, (numberOfPart(last) ?: anchor.parts.size) + 1)
+                    else firstMarkAtDepth(read, chain.size + 1, anchor, lines, thaana)
+            }
+            what == Insert.NEXT && chain.isNotEmpty() -> {
+                anchor = chain.last()
+                siblings = if (chain.size == 1) read.parts else chain[chain.size - 2].parts
+                mark = markLike(anchor, lines, (numberOfPart(anchor) ?: (siblings.indexOf(anchor) + 1)) + 1)
+            }
+            else -> {
+                anchor = chain.firstOrNull()
+                siblings = read.parts
+                val like = anchor ?: read.parts.firstOrNull()
+                mark = when {
+                    like == null -> if (thaana) "1 ވަނަ ބާބު:" else "Chapter 1:"
+                    anchor == null -> markLike(like, lines, 1)
+                    else -> markLike(like, lines, (numberOfPart(like) ?: (siblings.indexOf(like) + 1)) + 1)
+                }
+            }
+        }
+        // Where the new line goes: after the anchor with all its parts; before the first top part from the intro.
+        val at = anchor?.end ?: read.parts.firstOrNull()?.first ?: lines.size
+        val edits = mutableListOf<Edit>()
+        // The points after it at its level, numbered on, the last first.
+        if (what != Insert.INSIDE) {
+            val after = if (anchor == null) siblings else siblings.drop(siblings.indexOf(anchor) + 1)
+            val start = if (anchor == null) 1 else (numberOfPart(anchor) ?: (siblings.indexOf(anchor) + 1)) + 1
+            after.withIndex().reversed().forEach { (k, sib) ->
+                if (numberOf(sib.kind, sib.mark) == null) return@forEach
+                val now = markLike(sib, lines, start + k + 1, withSeparator = false)
+                val lineStart = offsetOf(lines, sib.first)
+                val inLine = lines[sib.first].indexOf(sib.mark)
+                if (inLine >= 0) edits += Edit(lineStart + inLine, lineStart + inLine + sib.mark.length, now)
+            }
+        }
+        // The new line, ending where its words go (an empty text: just the mark).
+        edits += if (text.isBlank()) Edit(0, text.length, "$mark ") else if (at > 0) {
+            val end = offsetOf(lines, at - 1) + lines[at - 1].length
+            Edit(end, end, "\n$mark ")
+        } else Edit(0, 0, "$mark \n")
+        return edits
+    }
+
+    /** [text] with [edits] made, in turn. */
+    fun apply(text: String, edits: List<Edit>): String =
+        edits.fold(StringBuilder(text)) { b, e -> b.replace(e.from, e.to, e.text) }.toString()
+
+    private fun offsetOf(lines: List<String>, index: Int): Int = lines.take(index).sumOf { it.length + 1 }
+
+    /** The first point's mark at [depth] in the document's own style, else the usual one under [parent]. */
+    private fun firstMarkAtDepth(read: Read, depth: Int, parent: Part, lines: List<String>, thaana: Boolean): String {
+        fun find(ps: List<Part>, d: Int): Part? = if (d == depth) ps.firstOrNull { numberOf(it.kind, it.mark) != null }
+            else ps.firstNotNullOfOrNull { find(it.parts, d + 1) }
+        find(read.parts, 1)?.let { return markLike(it, lines, 1) }
+        return when {
+            parent.kind.startsWith("word:") -> "1."
+            parent.kind == "1." || parent.kind.startsWith("1.") -> if (thaana) "(ހ)" else "(a)"
+            parent.kind == "ހ" || parent.kind == "a." || parent.kind == "(a)" || parent.kind == "A." || parent.kind == "(A)" -> if (thaana) "(1)" else "(i)"
+            else -> "-"
+        }
+    }
+
+    /**
+     * [p]'s mark written for number [n] in the same style: "3." gives "4.", "(c)" "(d)", "ހ:" "ށ:", "Chapter 3" with
+     * its ":" "Chapter 4:", "01." "02.", "iv." "v.", "1.2" "1.3". [withSeparator]: with the ":" or "." written after a
+     * heading word's number.
+     */
+    private fun markLike(p: Part, lines: List<String>, n: Int, withSeparator: Boolean = true): String {
+        val m = p.mark
+        if (p.kind == "-") return m
+        if (p.kind.startsWith("word:")) {
+            val digits = Regex("\\d+").find(m)
+            val shown = if (digits != null) m.replaceRange(digits.range, n.toString().padStart(digits.value.length, '0'))
+                else m.substringBeforeLast(' ') + " " + roman(n, m.substringAfterLast(' ').firstOrNull()?.isUpperCase() == true)
+            val after = lines.getOrNull(p.first)?.trim()?.removePrefix(m)?.trimStart()?.firstOrNull()
+            return if (withSeparator && after != null && after in ":.-–") "$shown$after" else shown
+        }
+        // The number token: after the last dot of "1.2", else inside brackets or before the dot, colon or bracket.
+        val core = m.removePrefix("(")
+        val tokenEnd = core.indexOfFirst { it == ')' || it == ':' || (it == '.' && p.kind != "1." && !p.kind.startsWith("1.1")) }
+            .let { if (it < 0) core.length else it }
+        val token0 = core.substring(0, tokenEnd)
+        val tokenStart = if (p.kind.startsWith("1.1")) token0.lastIndexOf('.') + 1 else if (p.kind == "1.") 0 else 0
+        val token = token0.substring(tokenStart).trimEnd('.')
+        val written = when {
+            token.isNotEmpty() && token.all { it.isDigit() } -> n.toString().padStart(token.length, '0')
+            p.kind == "i." || p.kind == "(i)" -> roman(n, token.firstOrNull()?.isUpperCase() == true)
+            THAANA_LETTER.matches(token) -> THAANA_ORDER.getOrNull(n - 1)?.toString() ?: return "-"
+            token.length == 1 && token[0].isLetter() -> ((if (token[0].isUpperCase()) 'A' else 'a') + (n - 1)).toString()
+            else -> return m
+        }
+        val prefix = if (m.startsWith("(")) "(" else ""
+        val startInMark = prefix.length + tokenStart
+        return m.substring(0, startInMark) + written + m.substring(startInMark + token.length)
+    }
+
+    private fun roman(n: Int, upper: Boolean): String {
+        val pairs = listOf(50 to "l", 40 to "xl", 10 to "x", 9 to "ix", 5 to "v", 4 to "iv", 1 to "i")
+        var left = n
+        val out = StringBuilder()
+        pairs.forEach { (v, r) -> while (left >= v) { out.append(r); left -= v } }
+        return if (upper) out.toString().uppercase(Locale.ROOT) else out.toString()
+    }
 }

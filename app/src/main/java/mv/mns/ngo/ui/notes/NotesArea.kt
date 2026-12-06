@@ -48,6 +48,7 @@ import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.tapRows
+import mv.mns.ngo.ui.WritingHelpPage
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.StatusText
@@ -457,6 +458,8 @@ private fun NoteFormPage(orgId: String, existing: Note?, where: String, groups: 
     var meetingGroup by rememberSaveable { mutableStateOf(existing?.meetingGroup?.ifEmpty { null } ?: where) }
     var meetingId by rememberSaveable { mutableStateOf(existing?.meetingId.orEmpty()) }
     var checked by rememberSaveable { mutableStateOf(false) }
+    var helping by rememberSaveable { mutableStateOf(false) }
+    if (helping) { WritingHelpPage(forPolicy = false, onBack = { helping = false }); return }
     var meetings by remember(meetingGroup) { mutableStateOf<List<Meeting>>(emptyList()) }
     if (meetingGroup.isNotEmpty()) LaunchedEffect(meetingGroup) {
         meetingsSource.watchList(orgId, meetingGroup).collect { a -> a.onSuccess { meetings = it.sortedByDescending { m -> m.date + m.time } } }
@@ -472,6 +475,9 @@ private fun NoteFormPage(orgId: String, existing: Note?, where: String, groups: 
                 TextInput(title, { title = it }, stringResource(R.string.note_title), kind = InputKind.Words, enabled = !busy)
                 TextInput(text, { text = it }, stringResource(R.string.note_text), kind = InputKind.Lines, enabled = !busy,
                     error = if (checked) problem?.let { stringResource(it) } else null)
+                OutlinedButton(onClick = { helping = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.writing_help_open))
+                }
                 if (where == MINE && groups.isNotEmpty()) {
                     DropDownChoice(stringResource(R.string.note_meeting_group), listOf(MINE to none) + groups.map { it.id to it.name }, meetingGroup,
                         enabled = !busy) { picked -> if (picked != meetingGroup) { meetingGroup = picked; meetingId = "" } }

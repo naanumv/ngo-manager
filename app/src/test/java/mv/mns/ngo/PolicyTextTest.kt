@@ -163,6 +163,33 @@ class PolicyTextTest {
     }
 
     @Test
+    fun insertingAtTheCursor_writesTheRightMarkAndNumbersOn() {
+        // Owner, 2026-12-06: Insert, as in text editors, for those who do not know the rules.
+        fun ins(text: String, at: String, what: PolicyText.Insert) = PolicyText.apply(text, PolicyText.insert(text, text.indexOf(at), what))
+        val list = "1. Apple\n2. Ball\n3. Cat"
+        // After the point the cursor is in, at its level; those after it numbered on.
+        assertEquals("1. Apple\n2. Ball\n3. \n4. Cat", ins(list, "Ball", PolicyText.Insert.NEXT))
+        // Inside it: a list of its own, in the usual style under numbers.
+        assertEquals("1. Apple\n2. Ball\n(a) \n3. Cat", ins(list, "Ball", PolicyText.Insert.INSIDE))
+        // Inside a point that has points: after them, in their style.
+        val withLetters = "1. Apple\n(a) Red\n(b) Green\n2. Ball"
+        assertEquals("1. Apple\n(a) Red\n(b) Green\n(c) \n2. Ball", ins(withLetters, "Apple", PolicyText.Insert.INSIDE))
+        // A new chapter after the one the cursor is in, with its ":", the next chapter numbered on.
+        val book = "Chapter 1: Name\n1. The name.\nChapter 2: Members\n1. Anyone may join."
+        assertEquals("Chapter 1: Name\n1. The name.\nChapter 2: \nChapter 3: Members\n1. Anyone may join.",
+            ins(book, "The name", PolicyText.Insert.TOP))
+        // The owner's Dhivehi style: "01." chapters and "ހ:" points.
+        val dv = "01. ތަޢާރަފު\nހ: ނަން\nށ: ލޯގޯ\n02. މެމްބަރުން"
+        assertEquals("01. ތަޢާރަފު\nހ: ނަން\nށ: \nނ: ލޯގޯ\n02. މެމްބަރުން", ins(dv, "ނަން", PolicyText.Insert.NEXT))
+        assertEquals("01. ތަޢާރަފު\nހ: ނަން\nށ: ލޯގޯ\n02. \n03. މެމްބަރުން", ins(dv, "ލޯގޯ", PolicyText.Insert.TOP))
+        // An empty text begins with a chapter; the cursor goes just after the new mark.
+        assertEquals("Chapter 1: ", PolicyText.apply("", PolicyText.insert("", 0, PolicyText.Insert.TOP)))
+        val edits = PolicyText.insert(list, list.indexOf("Ball"), PolicyText.Insert.NEXT)
+        val last = edits.last()
+        assertEquals("1. Apple\n2. Ball\n3. ".length, last.from + last.text.length)
+    }
+
+    @Test
     fun changingOnePartChangesExactlyItsOwnLines() {
         // The old system's mistake: changing "apple" changed "ball", or kept the old line and added a new one.
         val list = "1. Apple\n2. Ball\n3. Cat"
