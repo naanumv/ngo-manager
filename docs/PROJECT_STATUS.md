@@ -43,6 +43,11 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    button), but the button still says "Clear the ticked entries": say "Start real use" when nothing is ticked.
  - After real use (owner): a way for the owner to delete every record of the organisation if ever needed. Agree with
    the owner first how (offer a full export first, type the organisation's name to confirm, one line kept in history).
+ - Imports and activities already recorded (owner, 2026-12-06): a row counts as recorded only with the same day, kind
+   and short title; the same activity with its title corrected in the app since ("VLR launching" now "Launch of
+   Male' City's Voluntary Local Review") came as new, and would have been recorded twice. Make it safe: a row on the
+   same day and kind as a recorded activity with another title is shown as "maybe already recorded" (with both
+   titles), left out unless ticked. Same care in the other imports (finance, members, notices brought in).
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
