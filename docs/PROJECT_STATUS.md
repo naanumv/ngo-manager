@@ -10,12 +10,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    answers group is taken from; "blind peoples" is taken from everyone, where nothing is asked, so no details. Fix:
    from any group, show the person's whole record as their own page does (member details and every answer they
    have, within what the viewer may see), then why they are in it.
- - Finance contacts are a list of their own (name, account or phone, place): "Mohamed Rasheed" in Finance is not
-   tied to Mohamed Rasheed in People, so his phone and details are missing there. Fix: a finance contact is the
-   person in People: link each contact to their record (the app finds the likely same by name, the finance team
-   confirms; an exact single match brought in by an import links by itself), show and use the record's details,
-   and keep only shops and companies as contacts of their own. Check every other place that keeps names
-   (activities, classes, groups, notes' writers) for the same.
+ - Finance contacts linked to People (built: "This is a member" / "same person?", and linking every contact the
+   owner did) still show only their own fields: a linked contact's page shows the contact's own "Account or phone
+   number" and "Where", empty for Mohamed Rasheed, not his phone and island from his record in People. Real cause:
+   the link is kept, but Finance never reads the person's details through it; it shows its own copy. Fix: a linked
+   contact's page shows the person's details from their record (phone, island, and the rest they may see), with
+   Open their record; its own fields stay only for what is Finance's alone (a bank account number) and for shops and
+   companies. Check every other place showing a linked person (activities, classes, groups) shows the record too.
+   Also check why contacts the owner already sorted were asked about again before (fixed once; confirm it holds).
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
