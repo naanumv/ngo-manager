@@ -18,6 +18,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    Open their record; its own fields stay only for what is Finance's alone (a bank account number) and for shops and
    companies. Check every other place showing a linked person (activities, classes, groups) shows the record too.
    Also check why contacts the owner already sorted were asked about again before (fixed once; confirm it holds).
+ - Finance names and their questions (owner): a person added while recording an entry is kept in People in "Paid or
+   paying" (BuiltInGroups.PAYEES). From Finance, from People or from the entry, their details are the questions set
+   up for the groups they are in, so an organisation that wants account numbers adds an "Account number" question to
+   Paid or paying (or any group) and fills it there; Finance shows and uses that answer instead of its own box. Check
+   that Paid or paying can carry questions like any group, and that its form opens from the contact and the entry.
+ - Sending to many emails (owner): where a notice, note or post holds several emails (the old "emails" notice), offer
+   "Copy all emails" (comma-separated, to paste as Bcc in Gmail) and "Write to all" (opens the email app with them
+   all as Bcc), besides each email's own button.
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
