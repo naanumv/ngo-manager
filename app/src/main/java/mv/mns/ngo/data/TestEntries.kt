@@ -183,7 +183,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.MEMBER_RECORDS -> {
                 val people = ids("$o/people")
                 val details = ids("$o/personDetails")
-                people.flatMap { ids("${it.path}/private") } + people + ids("$o/unique") + ids("$o/selfLinks") +
+                people.flatMap { ids("${it.path}/private") } + people + ids("$o/unique") + ids("$o/selfLinks") + ids("$o/personLinks") +
                     roleIds(orgId).flatMap { ids("$o/roleMembers/$it/people") } +
                     details.flatMap { ids("${it.path}/sensitive") } + details + ids("$o/joinedPeople") + ids("$o/applications")
             }

@@ -64,6 +64,18 @@ object PersonEmails {
         return if (changed) now else null
     }
 
+    /**
+     * Who in People each email belongs to (owner, 2026-12-07: their own details filled into a notice response), from
+     * the answers to People's email questions: email to (person id, name). Members are left out (their record is linked
+     * by selfLinks); an email two people share links to neither, as it cannot say who signs in with it.
+     */
+    fun peopleLinks(answers: Map<String, Map<String, Any>>, form: MemberForm, names: Map<String, String>,
+                    memberIds: Set<String>): Map<String, Pair<String, String>> {
+        val byEmail = of(emptyMap(), answers.filterKeys { it !in memberIds }, form)
+            .flatMap { (id, emails) -> emails.map { it to id } }.groupBy({ it.first }, { it.second })
+        return byEmail.filterValues { it.distinct().size == 1 }.mapValues { (_, ids) -> ids.first() to names[ids.first()].orEmpty() }
+    }
+
     /** [g]'s people with the emails their records have now; null when nobody changes or it is closed. */
     fun group(g: Group, emailsOf: Map<String, List<String>>, withAccess: Set<String>): Group? =
         if (g.closed) null

@@ -7,7 +7,22 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
 Project rule (owner, 2026-12-06): every list and page is live. A change anyone makes (the calendar's draft included,
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
-## NOTED FOR THE NEXT BUILD (owner, 2026-12-07, after build 235)
+## NEXT BUILD (owner, 2026-12-07, after build 235)
+ - Notices open several classes (Responding.joinsClasses; one class, as kept before, still reads): each person picks
+   one or more ("Which classes would you like to join?"; one opened is asked by itself), the response keeps them
+   (NoticeResponse.classes), shows them ("Asks to join: ..."), exports them (a Classes column when several), and each
+   is added from the response ("Add to the class ...").
+ - Who sees everyone's responses (owner): whoever manages the notice; a new permission See notice responses
+   (notices.responses, included in Post notices) for the board's own notices; the people of up to three committees
+   the notice shares them with ("Responses also seen by these committees"); and, when it opens classes, those who
+   manage classes. Rules: seesSharedResponses / inOrgGroup; NoticeRights.seesResponses mirrors them. Adding to a
+   class is offered to those who manage classes and the shared committees' people (the database decides).
+ - A response carries the name in the person's one record (a member's, or theirs in People), not the account's, and
+   "Details filled in from their record" offers People's everyday questions too and fills them for anyone in People,
+   not only members. personLinks/{email} (person, name), kept by the owner's app (PeopleReachedKeeper) from People's
+   email answers as selfLinks links members; one reads their own link and their own everyday answers (rules).
+ - Leaving work with changes not saved asks first (Save them, Leave without saving, Stay); Back on its details page
+   and Cancel there too; a wrong mark asks "Correct the mark" or "Leave without this mark".
  - DONE (not built): Back on a new piece of work, a test or an exam with no name did nothing, so the app had to be
    closed (the details page only left once the details were right). Back now leaves: new work is not added, changes
    to a saved one's details are put back; a Cancel button says so too. Back on a student's mark that is more than the

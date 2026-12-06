@@ -114,6 +114,24 @@ service cloud.firestore {
     }
 
     // Every saved record says who changed it and when; the time must be the server's own time.
+    // In the committee or team [id] (organisations/{org}/groups/{id}): added to it, holding one of its organisation
+    // positions, or anyone in the organisation when it is all members.
+    function inOrgGroup(org, id) {
+      let g = get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
+      return myEmail() in g.emails || get(accountPath(org)).data.get('position', '') in g.get('orgPositions', [])
+        || (g.get('allMembers', false) == true && member(org));
+    }
+
+    // Who sees everyone's responses to a notice besides whoever manages it (owner, 2026-12-07): the people of the
+    // committees it shares them with (at most three), and, when it opens classes, those who manage classes.
+    function seesSharedResponses(org, r) {
+      let shared = r.get('sharedWith', []);
+      return member(org) && (
+        (shared.size() > 0 && inOrgGroup(org, shared[0])) || (shared.size() > 1 && inOrgGroup(org, shared[1]))
+        || (shared.size() > 2 && inOrgGroup(org, shared[2]))
+        || ((r.get('joinsClasses', []).size() > 0 || r.get('joinsClass', '') != '') && can(org, 'classes.manage')));
+    }
+
     function stamped() {
       return request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
@@ -258,6 +276,15 @@ service cloud.firestore {
 
       // -- Which member record belongs to which email, kept by those who change members, so a
       //    member can see their own record and suggest changes to it. --
+      // -- Which person in People each email belongs to (owner, 2026-12-07: one person, one record, reached by the email
+      //    they sign in with): kept from their answers to People's email questions by the owner's app, with their name
+      //    as People keeps it. Each person reads only their own. --
+      match /personLinks/{email} {
+        allow read: if (confirmed() && email == myEmail()) || isOwner(org);
+        allow create, update: if isOwner(org) && request.resource.data.person is string && request.resource.data.name is string && stamped();
+        allow delete: if isOwner(org) || clearingTests(org);
+      }
+
       match /selfLinks/{email} {
         // Also for people.view: it shows who in People with access is a member, and a member's
         // page shows their app access; it holds no more than their record's email already does.
@@ -358,8 +385,15 @@ service cloud.firestore {
             && request.resource.data.editors.hasOnly(request.resource.data.readers)
             && request.resource.data.get('sensitiveReaders', []) is list;
         }
+        // One's own everyday answers too (owner, 2026-12-07: a student's details filled into a notice response), linked
+        // to the email they sign in with: a member's record (selfLinks) or anyone's in People (personLinks).
+        function ownDetails() {
+          let link = /databases/$(database)/documents/organizations/$(org)/personLinks/$(myEmail());
+          let self = /databases/$(database)/documents/organizations/$(org)/selfLinks/$(myEmail());
+          return confirmed() && ((exists(link) && get(link).data.person == person) || (exists(self) && get(self).data.member == person));
+        }
         allow read: if member(org) && featureOn(org, 'people.view')
-          && (isOwner(org) || resource.data.readers.hasAny(mine()));
+          && (isOwner(org) || resource.data.readers.hasAny(mine()) || ownDetails());
         // Security review (2026-12-06): the person must really be in a group the writer changes (one of the first
         // three editors), so nobody starts a record of answers for someone outside their own groups (a member's,
         // say) and makes themselves its reader.
@@ -756,7 +790,8 @@ service cloud.firestore {
             allow delete: if managesHome() || clearingTests(org);
           }
           match /responses/{reader} {
-            allow read: if managesHome() || (member(org) && reader == myEmail());
+            allow read: if (member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
             allow create: if reader == myEmail() && groupResponding() != null && validGroupResponse() && stillOpen(groupResponding())
               && getAfter(groupCountPath()).data.n == (exists(groupCountPath()) ? get(groupCountPath()).data.n : 0) + 1
               && (groupResponding().most == 0 || getAfter(groupCountPath()).data.n <= groupResponding().most);
@@ -774,7 +809,8 @@ service cloud.firestore {
               return existsAfter(groupFilePath(ids[ids.size() - 1])) && !exists(groupFilePath(ids[ids.size() - 1]));
             }
             match /tally/{name} {
-              allow read: if managesHome() || (member(org) && reader == myEmail());
+              allow read: if (member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
               allow create: if member(org) && reader == myEmail() && name == 'files' && groupResponding() != null
                 && request.resource.data.keys().hasOnly(['ids'])
                 && tallyGrows([], request.resource.data.ids, groupResponding().get('files', 0)) && groupFileAdded(request.resource.data.ids);
@@ -793,7 +829,8 @@ service cloud.firestore {
                   && f.type in ['image/jpeg', 'application/pdf'] && f.size is int && f.size > 0 && f.size <= 5000000
                   && f.pieces is int && f.pieces >= 1 && f.pieces <= 7 && f.on is string && f.at == request.time && reaches(f.via);
               }
-              allow read: if managesHome() || (member(org) && reader == myEmail());
+              allow read: if (member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
               allow create: if member(org) && reader == myEmail() && groupResponding() != null
                 && groupResponding().get('files', 0) > 0 && validGroupFile() && stillOpen(groupResponding())
                 && (groupResponding().get('canChange', true) == true || !exists(myGroupResponsePath()))
@@ -806,7 +843,8 @@ service cloud.firestore {
                 function groupFileDoc() {
                   return /databases/$(database)/documents/organizations/$(org)/groups/$(group)/board/$(notice)/responses/$(reader)/files/$(file);
                 }
-                allow read: if managesHome() || (member(org) && reader == myEmail());
+                allow read: if (member(org) && reader == myEmail()) || managesHome()
+                || (groupResponding() != null && seesSharedResponses(org, groupResponding()));
                 allow create: if member(org) && reader == myEmail() && existsAfter(groupFileDoc()) && !exists(groupFileDoc())
                   && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is bytes
                   && request.resource.data.data.size() <= 800000;
@@ -1398,6 +1436,11 @@ service cloud.firestore {
         function responding() {
           return get(/databases/$(database)/documents/organizations/$(org)/notices/$(notice)).data.get('responding', null);
         }
+        // Everyone's responses: those who post notices or are given See notice responses, and those it shares them with.
+        function seesResponses() {
+          return can(org, 'notices.post') || can(org, 'notices.responses')
+            || (responding() != null && seesSharedResponses(org, responding()));
+        }
         function countPath() {
           return /databases/$(database)/documents/organizations/$(org)/notices/$(notice)/count/total;
         }
@@ -1410,7 +1453,7 @@ service cloud.firestore {
             && r.changedOn is string && r.at == request.time;
         }
         match /responses/{reader} {
-          allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
+          allow read: if (member(org) && reader == myEmail()) || seesResponses();
           allow create: if member(org) && featureOn(org, 'notices.read') && reader == myEmail() && responding() != null
             && validResponse() && stillOpen(responding())
             && getAfter(countPath()).data.n == (exists(countPath()) ? get(countPath()).data.n : 0) + 1
@@ -1430,7 +1473,7 @@ service cloud.firestore {
             return existsAfter(filePath(ids[ids.size() - 1])) && !exists(filePath(ids[ids.size() - 1]));
           }
           match /tally/{name} {
-            allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
+            allow read: if (member(org) && reader == myEmail()) || seesResponses();
             allow create: if member(org) && reader == myEmail() && name == 'files' && responding() != null
               && request.resource.data.keys().hasOnly(['ids']) && tallyGrows([], request.resource.data.ids, responding().get('files', 0)) && fileAdded(request.resource.data.ids);
             allow update: if member(org) && reader == myEmail() && name == 'files' && responding() != null
@@ -1450,7 +1493,7 @@ service cloud.firestore {
                 && f.type in ['image/jpeg', 'application/pdf'] && f.size is int && f.size > 0 && f.size <= 5000000
                 && f.pieces is int && f.pieces >= 1 && f.pieces <= 7 && f.on is string && f.at == request.time;
             }
-            allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
+            allow read: if (member(org) && reader == myEmail()) || seesResponses();
             allow create: if member(org) && featureOn(org, 'notices.read') && reader == myEmail() && responding() != null
               && responding().get('files', 0) > 0 && validFile() && stillOpen(responding())
               // Once sent, a response that may not change takes no new files either.
@@ -1465,7 +1508,7 @@ service cloud.firestore {
               function fileDoc() {
                 return /databases/$(database)/documents/organizations/$(org)/notices/$(notice)/responses/$(reader)/files/$(file);
               }
-              allow read: if can(org, 'notices.post') || (member(org) && reader == myEmail());
+              allow read: if (member(org) && reader == myEmail()) || seesResponses();
               allow create: if member(org) && reader == myEmail() && existsAfter(fileDoc()) && !exists(fileDoc())
                 && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is bytes
                 && request.resource.data.data.size() <= 800000;

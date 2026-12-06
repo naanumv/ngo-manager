@@ -35,7 +35,7 @@ fun PeopleReachedKeeper(membership: Membership, actor: Actor) {
     val orgId = membership.orgId
     val keepsGroups = membership.can(Permission.ManageOrganisation.id)
     val keepsClasses = membership.has(Feature.Classes) && membership.can(Permission.ManageClasses.id)
-    if (!keepsGroups && !keepsClasses) return
+    if (!keepsGroups && !keepsClasses && !membership.owner) return
     val seesLinks = membership.can(Permission.ViewPeople.id) || membership.can(Permission.EditPeople.id) || membership.can(Permission.ManageAccess.id)
     val seesAccess = membership.can(Permission.ViewAccess.id) || membership.can(Permission.ManageAccess.id)
 
@@ -58,6 +58,30 @@ fun PeopleReachedKeeper(membership: Membership, actor: Actor) {
     LaunchedEffect(orgId) { PositionsSource().watchList(orgId).collect { a -> positions = a.getOrNull() ?: positions ?: emptyList() } }
     LaunchedEffect(orgId) { if (keepsGroups) groupsSource.watchList(orgId).collect { a -> groups = a.getOrNull() ?: groups ?: emptyList() } }
     LaunchedEffect(orgId) { if (keepsClasses) classesSource.watchAll(orgId).collect { a -> classes = a.getOrNull() ?: classes ?: emptyList() } }
+
+    // The owner's app also links each email in People to its person (owner, 2026-12-07), as selfLinks links members:
+    // their names as People keeps them, every group of people read.
+    if (membership.owner) {
+        var roleIds by remember(orgId) { mutableStateOf<List<String>?>(null) }
+        var names by remember(orgId) { mutableStateOf<Map<String, String>?>(null) }
+        var personLinks by remember(orgId) { mutableStateOf<Map<String, Pair<String, String>>?>(null) }
+        val roles = remember { mv.mns.ngo.data.RolesSource() }
+        val linksSource = remember { mv.mns.ngo.data.PersonLinksSource() }
+        LaunchedEffect(orgId) { roles.watchRoles(orgId).collect { a -> a.getOrNull()?.let { r -> roleIds = (r.map { it.id } + mv.mns.ngo.data.BuiltInGroups.IDS).distinct() } } }
+        LaunchedEffect(roleIds) {
+            val ids = roleIds ?: return@LaunchedEffect
+            kotlinx.coroutines.flow.combine(ids.map { roles.watchPeople(orgId, it) }) { all ->
+                all.flatMap { it.getOrNull().orEmpty() }.associate { it.id to it.name }
+            }.collect { names = it }
+        }
+        LaunchedEffect(orgId) { linksSource.watchAll(orgId).collect { a -> a.getOrNull()?.let { personLinks = it } } }
+        LaunchedEffect(links, answers, form, names, personLinks) {
+            val l = links; val a = answers; val f = form; val n = names; val now = personLinks
+            if (l == null || a == null || f == null || n == null || now == null) return@LaunchedEffect
+            kotlinx.coroutines.delay(SETTLE_MS)
+            linksSource.keep(orgId, PersonEmails.peopleLinks(a, f, n, l.values.toSet()), now, actor)
+        }
+    }
 
     LaunchedEffect(links, answers, form, everyone, positions, groups, classes) {
         val l = links; val a = answers; val f = form; val e = everyone; val p = positions; val g = groups; val c = classes

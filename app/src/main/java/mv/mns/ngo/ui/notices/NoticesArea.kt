@@ -102,8 +102,13 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
             .collect { answer -> answer.onSuccess { notices = it; failed = false }.onFailure { failed = true } }
     }
     // The member form, for details a notice fills in from each responder's record and for asking them.
-    var memberForm by remember(orgId) { mutableStateOf(MemberForm(emptyList())) }
-    LaunchedEffect(orgId) { PeopleSource().watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
+    var membersForm by remember(orgId) { mutableStateOf(MemberForm(emptyList())) }
+    LaunchedEffect(orgId) { PeopleSource().watchForm(orgId).collect { answer -> answer.getOrNull()?.let { membersForm = it } } }
+    var peopleForm by remember(orgId) { mutableStateOf(MemberForm(emptyList())) }
+    LaunchedEffect(orgId) { mv.mns.ngo.data.PeopleQuestionsSource().watchForm(orgId).collect { answer -> answer.getOrNull()?.let { peopleForm = it } } }
+    // The details a response may take from one's own record (owner, 2026-12-07: anyone in People, not only members):
+    // the member form's questions, then People's everyday ones (sensitive answers never).
+    val memberForm = MemberForm(membersForm.fields + peopleForm.fields.filter { f -> !f.sensitive && membersForm.field(f.id) == null })
     // Classes a notice can open for joining: those this person may see in full (looking after classes); none otherwise.
     var classes by remember(orgId) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     LaunchedEffect(orgId) { mv.mns.ngo.data.ClassesSource().watchAll(orgId).collect { a -> a.getOrNull()?.let { all -> classes = all.filter { !it.finished }.map { it.id to it.name } } } }
@@ -229,6 +234,11 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     if (open != null && shown != null) {
         val back = { if (startAt != null && open == startAt) onBack() else { returnTo = "n-${shown.id}"; open = null; notice = null } }
         NoticePage(orgId, shown, actor, myName, rights.manages(shown), busy, notice,
+            seesResponses = rights.seesResponses(shown),
+            // Adding to a class: those who manage classes, or people of a committee the responses are shared with (it may
+            // look after the class); the database decides in the end.
+            addsToClasses = rights.me.owner || mv.mns.ngo.data.Permission.ManageClasses.id in rights.me.permissions ||
+                shown.responding?.sharedWith.orEmpty().any { id -> rights.mine.any { it.id == id && it.includes(rights.me) } },
             // Who has seen a group's notice: everyone in the group that posted it, its work being shared (owner, 2026-12-06).
             seesReads = rights.manages(shown) || (shown.group != null && rights.mine.any { it.id == shown.group }),
             onChange = { editing = shown.id; writing = true; notice = null },
@@ -340,6 +350,8 @@ internal fun aboutWords(n: BoardNotice, read: Boolean?): String = listOfNotNull(
  */
 @Composable
 private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: String, canPost: Boolean, busy: Boolean, notice: Notice?, seesReads: Boolean,
+                       /** Everyone's responses (see NoticeRights.seesResponses), and whether people are added to its classes from them. */
+                       seesResponses: Boolean, addsToClasses: Boolean,
                        onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit, source: NoticesSource, via: String?,
                        memberForm: MemberForm, onRespond: () -> Unit) {
     val context = LocalContext.current
@@ -359,7 +371,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
     if (asking != null) {
         LaunchedEffect(n.id) { source.watchCount(orgId, n.id).collect { answer -> answer.getOrNull()?.let { count = it } } }
         LaunchedEffect(n.id) { source.watchMyResponse(orgId, n.id, actor.email).collect { answer -> answer.onSuccess { mine = it; mineLoaded = true } } }
-        if (canPost) LaunchedEffect(n.id) { source.watchResponses(orgId, n.id).collect { answer -> answer.getOrNull()?.let { everyone = it } } }
+        if (seesResponses) LaunchedEffect(n.id) { source.watchResponses(orgId, n.id).collect { answer -> answer.getOrNull()?.let { everyone = it } } }
     }
     var exportNotice by remember(n.id) { mutableStateOf<Notice?>(null) }
     var tapNotice by remember(n.id) { mutableStateOf<Notice?>(null) }
@@ -384,11 +396,12 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
             val addScope = rememberCoroutineScope()
             ResponsePage(one, asking, files, onOpenFile = { fileOpen = it.id }, onBack = { responseOpen = null; backFrom = "resp-${one.email}" },
                 focusId = backFrom?.takeIf { it.startsWith("file-") },
-                onAddToClass = if (canPost && asking.joinsClass.isNotEmpty()) ({
+                onAddToClass = if (addsToClasses && asking.joinsClasses.isNotEmpty()) ({ classId ->
+                    val className = asking.joinsClasses.firstOrNull { it.first == classId }?.second.orEmpty()
                     adding = true; said = null
                     addScope.launch {
-                        said = when (val r = mv.mns.ngo.data.ClassesSource().addStudent(orgId, asking.joinsClass, one.name, one.email, actor)) {
-                            mv.mns.ngo.data.ActionResult.Done -> Notice(R.string.notice_response_added_to_class, args = listOf(one.name.ifBlank { one.email }, asking.joinsClassName), isError = false)
+                        said = when (val r = mv.mns.ngo.data.ClassesSource().addStudent(orgId, classId, one.name, one.email, actor)) {
+                            mv.mns.ngo.data.ActionResult.Done -> Notice(R.string.notice_response_added_to_class, args = listOf(one.name.ifBlank { one.email }, className), isError = false)
                             is mv.mns.ngo.data.ActionResult.Problem -> Notice(r.message, args = r.args)
                         }
                         adding = false
@@ -420,7 +433,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         val export = { table?.let { exportNotice = mv.mns.ngo.ui.ShareFile.table(context, it, sheetName, fileName) } }
         if (asking != null) {
             exportNotice?.let { add(ClassicRow.Line("export-notice", it.spoken(), it.isError, live = true)) }
-            addAll(responseRows(n, asking, count, mine, mineLoaded, today, everyone, canPost, showAll, onShowAll = { showAll = !showAll },
+            addAll(responseRows(n, asking, count, mine, mineLoaded, today, everyone, seesResponses, showAll, onShowAll = { showAll = !showAll },
                 onRespond = onRespond,
                 onOpenResponse = { responseOpen = it.email; backFrom = null }, canRespond = n.group == null || via != null,
                 onExport = { export() }))
@@ -573,7 +586,8 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
             }
             RespondingSection(draft, memberForm, busy, if (checked) respondProblem?.let { stringResource(it) } else null,
                 onAddQuestion = { question = NEW_QUESTION }, onChangeQuestion = { question = it },
-                earlier = earlier.filter { it.responding != null && it.id != existing?.id }, classes = classes)
+                earlier = earlier.filter { it.responding != null && it.id != existing?.id }, classes = classes,
+                committees = groups.filter { !it.closed && !it.allMembers }.map { it.id to it.name })
         }
         // A problem in a part that is closed opens it, so it is seen.
         LaunchedEffect(checked, respondProblem) { if (checked && respondProblem != null) more = true }
@@ -622,23 +636,36 @@ private const val NEW_QUESTION = "@new"
 private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm: MemberForm, actor: Actor, myName: String, today: String,
                         source: NoticesSource, via: String?, onDone: (Boolean) -> Unit) {
     val self = remember { SelfServiceSource() }
+    val personLinks = remember { mv.mns.ngo.data.PersonLinksSource() }
+    val peopleAnswers = remember { mv.mns.ngo.data.PeopleQuestionsSource() }
     var memberId by remember { mutableStateOf<String?>(null) }
     var linkKnown by remember { mutableStateOf(false) }
-    var record by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var person by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var personKnown by remember { mutableStateOf(false) }
+    var memberValues by remember { mutableStateOf<Map<String, Any>?>(null) }
+    var memberName by remember { mutableStateOf<String?>(null) }
+    var peopleValues by remember { mutableStateOf<Map<String, Any>>(emptyMap()) }
     var mine by remember { mutableStateOf<NoticeResponse?>(null) }
     var mineKnown by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<Notice?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(n.id) { source.watchMyResponse(orgId, n.id, actor.email).collect { answer -> answer.onSuccess { mine = it }; mineKnown = true } }
-    if (r.fromRecord.isNotEmpty()) {
-        LaunchedEffect(orgId) { self.watchMyMember(orgId, actor.email).collect { answer -> memberId = answer.getOrNull(); linkKnown = true } }
-        val id = memberId
-        if (id != null) LaunchedEffect(id) { self.watchMyRecord(orgId, id).collect { answer -> answer.getOrNull()?.let { record = it.second } } }
+    // Who they are in the one record (owner, 2026-12-07): a member, or anyone in People, linked by the email they sign
+    // in with; their name and details come from there, not from the account they signed in with.
+    LaunchedEffect(orgId) { self.watchMyMember(orgId, actor.email).collect { answer -> memberId = answer.getOrNull(); linkKnown = true } }
+    LaunchedEffect(orgId) { personLinks.watchMine(orgId, actor.email).collect { answer -> person = answer.getOrNull(); personKnown = true } }
+    val id = memberId
+    if (id != null) LaunchedEffect(id) { self.watchMyRecord(orgId, id).collect { answer -> answer.getOrNull()?.let { memberValues = it.second; memberName = it.first.name } } }
+    val personId = id ?: person?.first
+    if (personId != null && r.fromRecord.isNotEmpty()) LaunchedEffect(personId) {
+        peopleAnswers.watch(orgId, personId).collect { answer -> peopleValues = answer.getOrNull()?.values.orEmpty() }
     }
-    // The details asked are named by the member form, so it must have loaded too, or they would be sent empty.
-    val ready = mineKnown && (r.fromRecord.isEmpty() || (linkKnown && (memberId == null || record != null) &&
-        r.fromRecord.all { memberForm.field(it) != null || memberForm.fields.isNotEmpty() }))
+    val record = if (personId == null) null else peopleValues + memberValues.orEmpty()
+    val theirName = memberName?.ifBlank { null } ?: person?.second?.ifBlank { null } ?: myName
+    // The details asked are named by the form, so it must have loaded too, or they would be sent empty.
+    val ready = mineKnown && linkKnown && personKnown && (id == null || memberValues != null) &&
+        (r.fromRecord.isEmpty() || r.fromRecord.all { memberForm.field(it) != null || memberForm.fields.isNotEmpty() })
     if (!ready) {
         BackHandler { onDone(false) }
         Page(top = { NoticeHeading(n.title) }) { StatusText(stringResource(R.string.working), isError = false) }
@@ -689,11 +716,11 @@ private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm
     }
     // keyed by the response loaded, so its answers start the form
     pages.SaveableStateProvider("respond") { androidx.compose.runtime.key(mine?.changedOn, mine?.on) {
-        NoticeRespondPage(n, r, memberForm, record, hasRecord = memberId != null, mine = mine, busy = busy, notice = problem,
-            onSend = { details, values ->
+        NoticeRespondPage(n, r, memberForm, record, hasRecord = personId != null, mine = mine, busy = busy, notice = problem,
+            onSend = { details, values, classes ->
                 busy = true; problem = null
                 scope.launch {
-                    val response = NoticeResponse(actor.email, myName, details, values, today)
+                    val response = NoticeResponse(actor.email, theirName, details, values, today, classes = classes)
                     when (val result = source.respond(orgId, n, response, actor, today, via)) {
                         ActionResult.Done -> onDone(true)
                         is ActionResult.Problem -> problem = Notice(result.message)

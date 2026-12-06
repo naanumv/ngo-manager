@@ -46,6 +46,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     ViewReports("reports.view", PermissionArea.Reports, R.string.perm_reports_view_title, R.string.perm_reports_view_description),
     EditReports("reports.edit", PermissionArea.Reports, R.string.perm_reports_edit_title, R.string.perm_reports_edit_description),
     PostNotices("notices.post", PermissionArea.Notices, R.string.perm_notices_post_title, R.string.perm_notices_post_description),
+    /** Everyone's responses to the organisation's notices, without posting (owner, 2026-12-07); included in posting. */
+    SeeNoticeResponses("notices.responses", PermissionArea.Notices, R.string.perm_notices_responses_title, R.string.perm_notices_responses_description),
     ManagePolicies("policies.manage", PermissionArea.Policies, R.string.perm_policies_manage_title, R.string.perm_policies_manage_description),
     /**
      * Classes (owner, 2026-11-17): set up classes, their teachers, students and assessment plans, and see everything in
@@ -78,6 +80,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         EditReports -> listOf(ViewReports)
         ManageAccess -> listOf(ViewAccess)
         ManageClasses -> listOf(ViewClasses)
+        PostNotices -> listOf(SeeNoticeResponses)
         else -> emptyList()
     }
 

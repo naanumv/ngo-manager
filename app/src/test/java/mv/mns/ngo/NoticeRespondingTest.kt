@@ -86,4 +86,31 @@ class NoticeRespondingTest {
         }
         assertEquals(Responding(), NoticesSource.read("n1", old).responding)
     }
+
+    @Test
+    fun severalClassesAndSharedCommittees_storedAndReadBack_andAnOlderOneClassNoticeStillReads() {
+        val n = BoardNotice("n1", "Classes open", "Apply now.", responding = Responding(joinsClasses = listOf("c1" to "Hifz 1", "c2" to "Arabic"),
+            sharedWith = listOf("g1", "g2", "g3", "g4")))
+        val back = NoticesSource.read("n1", NoticesSource.write(n)).responding!!
+        assertEquals(listOf("c1" to "Hifz 1", "c2" to "Arabic"), back.joinsClasses)
+        // As many committees as the database rules look through.
+        assertEquals(listOf("g1", "g2", "g3"), back.sharedWith)
+        val old = NoticesSource.write(n).toMutableMap().apply {
+            put("responding", mapOf("fromRecord" to emptyList<String>(), "questions" to emptyList<Any>(), "closesOn" to "", "most" to 0,
+                "joinsClass" to "c1", "joinsClassName" to "Hifz 1"))
+        }
+        assertEquals(listOf("c1" to "Hifz 1"), NoticesSource.read("n1", old).responding!!.joinsClasses)
+    }
+
+    @Test
+    fun aResponseSaysTheClassesItAsksToJoin_anOlderOneTheOnlyClassOpened() {
+        val two = Responding(joinsClasses = listOf("c1" to "Hifz 1", "c2" to "Arabic"))
+        val one = mv.mns.ngo.data.NoticeResponse("a@x.mv", "Aisha", emptyList(), emptyMap(), "2026-12-07", classes = listOf("c2"))
+        assertEquals(listOf("c2" to "Arabic"), mv.mns.ngo.ui.notices.askedClasses(one, two))
+        val older = one.copy(classes = emptyList())
+        assertEquals(listOf("c1" to "Hifz 1"), mv.mns.ngo.ui.notices.askedClasses(older, Responding(joinsClasses = listOf("c1" to "Hifz 1"))))
+        assertEquals(emptyList<Pair<String, String>>(), mv.mns.ngo.ui.notices.askedClasses(older, two))
+        val read = NoticesSource.readResponse("a@x.mv", mapOf("name" to "Aisha", "classes" to listOf("c1", "c2")))
+        assertEquals(listOf("c1", "c2"), read.classes)
+    }
 }

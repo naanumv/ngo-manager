@@ -113,11 +113,15 @@ data class Responding(
     /** At least one file is needed to send. */
     val fileRequired: Boolean = false,
     /**
-     * A class those who respond ask to join (owner, 2026-12-03: "we open for the classes and they apply"): its id and
-     * name; those who look after it add each one from the responses. "" for none.
+     * Classes those who respond ask to join (owner, 2026-12-03: "we open for the classes and they apply"; 2026-12-07:
+     * several, each person picking one or more), id to name; those who look after a class add each one from the responses.
      */
-    val joinsClass: String = "",
-    val joinsClassName: String = ""
+    val joinsClasses: List<Pair<String, String>> = emptyList(),
+    /**
+     * Committees whose people see the responses too (owner, 2026-12-07: a class committee adds the students it accepts,
+     * though it does not post notices), group ids, at most [MAX_SHARED].
+     */
+    val sharedWith: List<String> = emptyList()
 ) {
     /** Whether new responses are taken on [today] with [count] already in. */
     fun open(today: String, count: Int): Boolean = (closesOn.isEmpty() || closesOn >= today) && (most == 0 || count < most)
@@ -127,6 +131,8 @@ data class Responding(
 
     companion object {
         const val MAX_FILES = 3
+        /** As many committees as the database rules look through. */
+        const val MAX_SHARED = 3
     }
 
     val form: MemberForm get() = MemberForm(questions)
@@ -137,7 +143,9 @@ data class Responding(
  * answers to the notice's own questions by field id.
  */
 data class NoticeResponse(val email: String, val name: String, val record: List<Pair<String, String>>, val values: Map<String, Any>,
-                          val on: String, val changedOn: String = "")
+                          val on: String, val changedOn: String = "",
+                          /** The classes they ask to join, of those the notice opened (ids). */
+                          val classes: List<String> = emptyList())
 
 /**
  * A file sent with a response (a CV, a letter, a photo), kept in the database in pieces as finance papers are: a PDF
@@ -204,6 +212,18 @@ class NoticeRights(val me: AccessEntry, val canPostEveryone: Boolean, val mine: 
     fun manages(n: BoardNotice): Boolean {
         val g = groupOf(n.group) ?: return n.group == null && canPostEveryone
         return (n.postedBy.equals(me.email, ignoreCase = true) && g.postsNotices(me)) || g.holds(g.chairs, me)
+    }
+
+    /**
+     * Whether everyone's responses to [n] are seen (owner, 2026-12-07): whoever manages it, those given See notice
+     * responses (the organisation's own notices), the people of the committees it shares them with, and, when it opens
+     * classes, those who manage classes. Mirrors the database rules.
+     */
+    fun seesResponses(n: BoardNotice): Boolean {
+        val r = n.responding ?: return false
+        return manages(n) || (n.group == null && (me.owner || Permission.SeeNoticeResponses.id in me.permissions)) ||
+            r.sharedWith.any { id -> (all + mine).any { it.id == id && it.includes(me) } } ||
+            (r.joinsClasses.isNotEmpty() && (me.owner || Permission.ManageClasses.id in me.permissions))
     }
 
     /** The group of theirs through which [n] is read and answered (null: the board's own notice, or none). */
@@ -332,7 +352,7 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             val before = t.get(doc)
             val counted = t.get(counter)
             val fields = mapOf("name" to response.name, "record" to response.record.map { (label, value) -> mapOf("label" to label, "value" to value) },
-                "values" to response.values, "at" to FieldValue.serverTimestamp()) + viaField(via)
+                "values" to response.values, "classes" to response.classes, "at" to FieldValue.serverTimestamp()) + viaField(via)
             if (before.exists()) {
                 if (n.responding?.changeable(today) != true) return@runTransaction ActionResult.Problem(R.string.notice_respond_closed)
                 t.update(doc, fields + mapOf("changedOn" to today))
@@ -412,7 +432,8 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "responding" to n.responding?.let { r ->
                 mapOf("fromRecord" to r.fromRecord, "questions" to FormFields.toStored(r.questions), "closesOn" to r.closesOn, "most" to r.most,
                     "canChange" to r.canChange, "files" to r.files.coerceIn(0, Responding.MAX_FILES), "filesAsk" to r.filesAsk.trim(),
-                    "fileRequired" to (r.fileRequired && r.files > 0), "joinsClass" to r.joinsClass, "joinsClassName" to r.joinsClassName.trim())
+                    "fileRequired" to (r.fileRequired && r.files > 0), "joinsClasses" to r.joinsClasses.map { (id, name) -> mapOf("id" to id, "name" to name.trim()) },
+                    "sharedWith" to r.sharedWith.distinct().take(Responding.MAX_SHARED))
             }
         ) + (n.group?.let { g -> mapOf("from" to g, "audience" to n.audience, "targets" to (listOf(g) + n.targets).distinct()) } ?: emptyMap())
 
@@ -422,7 +443,8 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             record = (d["record"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map { (it["label"] as? String).orEmpty() to (it["value"] as? String).orEmpty() },
             values = (d["values"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }.toMap(),
             on = d["on"] as? String ?: "",
-            changedOn = d["changedOn"] as? String ?: ""
+            changedOn = d["changedOn"] as? String ?: "",
+            classes = (d["classes"] as? List<*>).orEmpty().filterIsInstance<String>()
         )
 
         fun read(id: String, d: Map<String, Any?>) = BoardNotice(
@@ -441,7 +463,11 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     // A notice from before this setting lets responses change, as it did then.
                     canChange = r["canChange"] != false, files = ((r["files"] as? Number)?.toInt() ?: 0).coerceIn(0, Responding.MAX_FILES),
                     filesAsk = r["filesAsk"] as? String ?: "", fileRequired = r["fileRequired"] == true,
-                    joinsClass = r["joinsClass"] as? String ?: "", joinsClassName = r["joinsClassName"] as? String ?: "")
+                    // One class, as notices kept it before several could be opened.
+                    joinsClasses = (r["joinsClasses"] as? List<*>)?.filterIsInstance<Map<*, *>>()?.mapNotNull { c ->
+                        (c["id"] as? String)?.takeIf { it.isNotEmpty() }?.let { it to (c["name"] as? String).orEmpty() } }
+                        ?: listOfNotNull((r["joinsClass"] as? String)?.takeIf { it.isNotEmpty() }?.let { it to (r["joinsClassName"] as? String).orEmpty() }),
+                    sharedWith = (r["sharedWith"] as? List<*>).orEmpty().filterIsInstance<String>())
             },
             group = d["from"] as? String,
             audience = d["audience"] as? String ?: NoticeAudience.GROUP,

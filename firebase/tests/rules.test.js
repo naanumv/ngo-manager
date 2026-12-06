@@ -1679,6 +1679,34 @@ describe("notice board", () => {
     await assertFails(getDoc(doc(as(treasurer), `${path}/responses/${member.email}/files/f1`)));
   });
 
+  it("responses are also seen by those given See notice responses, the committees they are shared with, and class managers when it opens classes", async () => {
+    const reply = { name: "M", record: [], values: {}, on: "2026-11-12", changedOn: "", at: new Date() };
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "notices", "classes"] });
+      await setDoc(doc(db, path), { ...notice, responding: { fromRecord: [], questions: [], closesOn: "", most: 0, sharedWith: ["classcom"] } });
+      await setDoc(doc(db, `${path}/responses/${member.email}`), reply);
+      await setDoc(doc(db, `organizations/${ORG}/groups/classcom`), { name: "Class committee", parent: null, ancestors: [], emails: [treasurer.email],
+        monitors: [], permissions: [], reach: [], updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/accounts/${formerMember.email}`), account(formerMember.email, { permissions: ["notices.responses"] }));
+    });
+    // In the committee it is shared with: sees everyone's.
+    await assertSucceeds(getDocs(collection(as(treasurer), `${path}/responses`)));
+    // Given See notice responses: sees them, without posting.
+    await assertSucceeds(getDocs(collection(as(formerMember), `${path}/responses`)));
+    await assertFails(setDoc(doc(as(formerMember), `organizations/${ORG}/notices/n2`), { ...notice, ...stamp(formerMember) }));
+    // Nobody else, until the notice opens classes and they manage classes.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`),
+      { permissions: ["classes.manage", "classes.view"] }));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path),
+      { responding: { fromRecord: [], questions: [], closesOn: "", most: 0, sharedWith: [] } }));
+    await assertFails(getDocs(collection(as(treasurer), `${path}/responses`)));
+    await assertFails(getDoc(doc(as(member), `${path}/responses/${treasurer.email}`)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path),
+      { responding: { fromRecord: [], questions: [], closesOn: "", most: 0, joinsClasses: [{ id: "c1", name: "Hifz" }] } }));
+    await assertSucceeds(getDocs(collection(as(member), `${path}/responses`)));
+  });
+
   it("responses close at the end of their last day, whatever the phone's date", async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path),
       { ...notice, responding: { fromRecord: [], questions: [], closesOn: "2020-01-31", most: 0 } }));
@@ -2530,5 +2558,31 @@ describe("a person's answers, kept once and seen through any of their groups", (
     await seed();
     await assertSucceeds(getDoc(doc(as(owner), path("s1"))));
     await assertSucceeds(getDocs(collection(as(owner), `organizations/${ORG}/personDetails`)));
+  });
+});
+
+describe("people linked by the email they sign in with (personLinks)", () => {
+  it("the owner's app keeps the links; each person reads only their own link and their own everyday answers", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/personDetails/s1`), { values: { mail: "member@bvism.mv" }, readers: ["people.role.students.view"],
+        editors: [], sensitiveReaders: [], updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/personDetails/s2`), { values: {}, readers: ["people.role.students.view"],
+        editors: [], sensitiveReaders: [], updatedBy: "seed", updatedAt: new Date() });
+    });
+    const link = `organizations/${ORG}/personLinks/${member.email}`;
+    // Only the owner keeps them.
+    await assertFails(setDoc(doc(as(treasurer), link), { person: "s1", name: "Zara", ...stamp(treasurer) }));
+    await assertFails(setDoc(doc(as(member), link), { person: "s1", name: "Zara", ...stamp(member) }));
+    await assertSucceeds(setDoc(doc(as(owner), link), { person: "s1", name: "Zara", ...stamp(owner) }));
+    // Each reads their own link, nobody else's.
+    await assertSucceeds(getDoc(doc(as(member), link)));
+    await assertFails(getDoc(doc(as(treasurer), link)));
+    // Their own everyday answers, not another person's.
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/personDetails/s1`)));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/personDetails/s2`)));
+    await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/personDetails/s1`)));
+    // Not their sensitive answers.
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/personDetails/s1/sensitive/answers`)));
   });
 });

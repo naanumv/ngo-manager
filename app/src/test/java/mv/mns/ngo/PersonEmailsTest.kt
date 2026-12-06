@@ -61,4 +61,13 @@ class PersonEmailsTest {
         assertEquals("b@x.mv", PersonEmails.forPlace(null, listOf("a@x.mv", "b@x.mv"), setOf("a@x.mv"), setOf("a@x.mv")))
         assertEquals("a@x.mv", PersonEmails.forPlace("a@x.mv", listOf("a@x.mv", "b@x.mv"), setOf("b@x.mv"), emptySet()))
     }
+
+    @Test
+    fun peopleInPeopleAreLinkedByTheirEmail_membersAndSharedEmailsAreNot() {
+        val links = PersonEmails.peopleLinks(
+            answers = mapOf("s1" to mapOf("mail" to "Zara@Mail.com"), "m1" to mapOf("mail" to "amjad@bvism.mv"),
+                "s2" to mapOf("mail" to "family@mail.com"), "s3" to mapOf("mail" to "family@mail.com")),
+            form = form, names = mapOf("s1" to "Zara Ali"), memberIds = setOf("m1"))
+        assertEquals(mapOf("zara@mail.com" to ("s1" to "Zara Ali")), links)
+    }
 }
