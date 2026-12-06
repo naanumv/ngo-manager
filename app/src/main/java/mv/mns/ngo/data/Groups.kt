@@ -92,6 +92,12 @@ data class Group(
      */
     val shareWithAbove: Boolean = false,
     /**
+     * Its terms follow the group above's (owner, 2026-12-06: when the board's term ends, the new board chooses the
+     * committees' people at a meeting some days later, and until then the committees do nothing). From the day the
+     * group above begins a new term, this group is between terms ([betweenTermsSince]) until its own new term begins.
+     */
+    val followsParentTerms: Boolean = false,
+    /**
      * Organisation positions ([Position.id]) whose holders are in this group by holding them (a
      * governing body whose seats are its membership). Optional: most groups choose their people
      * one by one. Each organisation position belongs to at most one group.
@@ -237,6 +243,16 @@ data class Group(
      * kept among the earlier terms, ending the day before, with who served in it; everyone now in it becomes past;
      * [keep] carries them into the new term. Its work (notices, notes, meetings) stays as it was, for the new term too.
      */
+    /**
+     * The day the group above began a term this group has not begun its own after, when its terms follow the group
+     * above's: between terms since then, waiting for its new people; null otherwise. Worked out, never kept twice.
+     */
+    fun betweenTermsSince(all: List<Group>): String? {
+        if (!followsParentTerms || closed) return null
+        val above = parent?.let { p -> all.firstOrNull { it.id == p } } ?: return null
+        return above.termStartedOn.takeIf { it.isNotEmpty() && it > termStartedOn }
+    }
+
     /**
      * A new term from [from], named [name]: everyone now is kept as having served until the day before, and only those
      * whose keys are in [goOn] stay for the new term (owner, 2026-12-06: chosen one by one), with their positions.
@@ -469,6 +485,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             },
             // Kept flat for the database rules: who is in it, who may see its work, and its reach.
             "emails" to g.emails, "monitors" to g.monitors, "monitorPositions" to g.monitorPositions, "shareWithParent" to g.shareWithParent, "shareWithAbove" to g.shareWithAbove,
+            "followsParentTerms" to g.followsParentTerms,
             "reach" to g.reach(orgPositions)
         )
 
@@ -498,6 +515,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 monitorPositions = strings(d["monitorPositions"]),
                 shareWithParent = d["shareWithParent"] == true,
                 shareWithAbove = d["shareWithAbove"] == true,
+                followsParentTerms = d["followsParentTerms"] == true,
                 orgPositions = strings(d["orgPositions"]),
                 allMembers = d["allMembers"] == true,
                 quorum = Quorum((d["quorum"] as? Number)?.toInt() ?: 0, d["quorumPercent"] as? Boolean ?: true),

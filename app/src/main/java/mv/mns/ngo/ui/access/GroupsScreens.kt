@@ -598,11 +598,19 @@ fun GroupPage(
                     Section {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(termWords(draft), style = MaterialTheme.typography.bodyLarge)
+                            draft.betweenTermsSince(all)?.let { since ->
+                                StatusText(stringResource(R.string.group_between_terms, all.first { it.id == draft.parent }.name, Dates.shown(since)), isError = false)
+                            }
                             TextInput(draft.termName, { draft = draft.copy(termName = it) }, stringResource(R.string.group_term_name), kind = InputKind.Words,
                                 enabled = edit, help = stringResource(R.string.group_term_name_help))
                         }
                         DateChoice(stringResource(R.string.group_term_started), draft.termStartedOn.ifEmpty { null }, enabled = edit) {
                             draft = draft.copy(termStartedOn = it.orEmpty())
+                        }
+                        // Terms following the group above's (owner, 2026-12-06), for a group set up by another.
+                        draft.parent?.let { p -> all.firstOrNull { it.id == p } }?.let { above ->
+                            CheckRow(stringResource(R.string.group_follows_terms, above.name), stringResource(R.string.group_follows_terms_help),
+                                draft.followsParentTerms, edit) { draft = draft.copy(followsParentTerms = it) }
                         }
                         Text(stringResource(R.string.group_term_started_help), style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
@@ -848,6 +856,7 @@ internal fun GroupView(
         group.parent?.let { p -> all.firstOrNull { it.id == p } }?.let { stringResource(R.string.group_set_up_by, it.name) },
         stringResource(R.string.group_is_closed).takeIf { group.closed },
         termWords(group).takeIf { group.termStartedOn.isNotEmpty() || group.termName.isNotBlank() }?.let { if (it.endsWith(".")) it else "$it." },
+        group.betweenTermsSince(all)?.let { since -> stringResource(R.string.group_between_terms, all.first { it.id == group.parent }.name, Dates.shown(since)) },
         stringResource(R.string.group_all_members_title).takeIf { group.allMembers },
         quorumWords(group.quorum),
         // Where its meetings go, so everyone knows what they can see and why.

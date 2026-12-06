@@ -405,7 +405,12 @@ data class Contact(
      * Said to be a shop, company or office, not a person (sorted, or answered on importing or adding it), so "Which
      * contacts are people?" does not ask again (owner, 2026-12-01). Adding them to People later still works.
      */
-    val notPerson: Boolean = false
+    val notPerson: Boolean = false,
+    /**
+     * Answers to the questions asked of Paid or paying in People (owner, 2026-12-06): kept here only for a shop,
+     * company or office (not in People); a person's go on their one record in People when they are added.
+     */
+    val values: Map<String, Any> = emptyMap()
 ) {
     /** Who in the register this contact is: the member, or someone in People; empty for a shop or someone not added. */
     val linkedTo: String get() = member.ifEmpty { person.takeIf { it != NEW_PERSON }.orEmpty() }
@@ -883,7 +888,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         s.documents.map { Contact(it.id, it.getString("name").orEmpty(), it.getString("detail").orEmpty(), it.getString("place").orEmpty(),
             it.getString("member").orEmpty(), it.getString("importId").orEmpty(), it.getBoolean("wellWisher") == true,
             (it.get("notMembers") as? List<*>)?.filterIsInstance<String>().orEmpty(), it.getString("person").orEmpty(),
-            it.getBoolean("notPerson") == true) }
+            it.getBoolean("notPerson") == true,
+            (it.get("values") as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> v?.let { key to it } } }.toMap()) }
             .sortedBy { it.name.lowercase() }
     }
 
@@ -1039,9 +1045,16 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             batch.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.PAYEES}/people/$id"), mapOf(
                 "name" to c.name.trim(), "status" to "current", "member" to false, "since" to Conditions.today(), "until" to "",
                 "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            // Their answers to Paid or paying's questions, on their one record in People (owner, 2026-12-06).
+            if (c.values.isNotEmpty()) batch.set(db.document("organizations/$orgId/personDetails/$id"), mapOf("values" to c.values,
+                "readers" to PeopleGroups.readers(BuiltInGroups.PAYEES), "editors" to listOf(PeopleGroups.editor(BuiltInGroups.PAYEES)),
+                "sensitiveReaders" to listOf(PeopleGroups.sensitive(BuiltInGroups.PAYEES)), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
         } else c.person
+        // A shop, company or office keeps its answers with the contact.
+        val ownValues = if (c.person == Contact.NEW_PERSON) emptyMap() else c.values
         batch.set(contacts(orgId).document(c.id), mapOf("name" to c.name.trim(), "detail" to c.detail.trim(), "place" to c.place.trim(), "member" to c.member, "person" to person,
-            "notPerson" to c.notPerson, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()) + (if (importId.isNotEmpty()) mapOf("importId" to importId) else emptyMap()))
+            "notPerson" to c.notPerson, "values" to ownValues, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()) +
+            (if (importId.isNotEmpty()) mapOf("importId" to importId) else emptyMap()))
     }
 
     /**
@@ -1307,7 +1320,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             val name = contact.name.trim()
             contacts(orgId).document(contact.id).set(mapOf("name" to name, "detail" to contact.detail.trim(),
                 "place" to contact.place.trim(), "member" to contact.member, "person" to contact.person, "importId" to contact.importId, "wellWisher" to contact.wellWisher,
-                "notMembers" to contact.notMembers, "notPerson" to contact.notPerson, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+                "notMembers" to contact.notMembers, "notPerson" to contact.notPerson, "values" to contact.values,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
             if (renameIn.isNotEmpty()) {
                 renameIn.chunked(200).forEach { chunk ->
                     db.batch().apply { chunk.forEach { id -> update(entries(orgId).document(id), mapOf("contactName" to name) + stamp(actor)) } }.commit().await()

@@ -231,6 +231,13 @@ fun FinanceArea(
     // Whether a new contact said to be a person is kept in People at once (their own group, "Paid or paying").
     val keepsNewPeople = allRoles.any { it.id == mv.mns.ngo.data.BuiltInGroups.PAYEES && it.on &&
         (membership.can(it.editPermission) || mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, it.id)) }
+    // The questions asked of Paid or paying in People, for a new contact (owner, 2026-12-06), sensitive ones left to People.
+    var payeeQuestions by remember { mutableStateOf(mv.mns.ngo.data.MemberForm(emptyList())) }
+    LaunchedEffect(orgId) {
+        mv.mns.ngo.data.PeopleQuestionsSource().watchForm(orgId).collect { a -> a.getOrNull()?.let { f ->
+            payeeQuestions = mv.mns.ngo.data.MemberForm(mv.mns.ngo.data.PeopleAnswers.askedFor(f, listOf(mv.mns.ngo.data.BuiltInGroups.PAYEES)).filter { !it.sensitive })
+        } }
+    }
     val addableRoles = allRoles.filter { it.on && (membership.can(it.editPermission) || mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, it.id)) }
     val othersRoles = remember(others) { others.mapValues { it.value.roles } }
     val paidOrPayingName = allRoles.firstOrNull { it.id == mv.mns.ngo.data.BuiltInGroups.PAYEES }?.name.orEmpty()
@@ -534,7 +541,7 @@ fun FinanceArea(
                 }
             }
             BackHandler(enabled = !busy, onBack = back)
-            androidx.compose.runtime.CompositionLocalProvider(LocalKeepsNewPeople provides keepsNewPeople) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalKeepsNewPeople provides keepsNewPeople, LocalPayeeQuestions provides payeeQuestions) {
             EntryForm(shown.start, sv, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, all, busy, notice,
                 members = choices,
                 startReceipt = if (shown.shared) SharedReceipt.waiting else null,
@@ -773,7 +780,7 @@ fun FinanceArea(
                 val details = if (linkedId.isEmpty()) emptyList() else mv.mns.ngo.ui.people.rememberRecordDetails(membership, linkedId,
                     c.member.ifEmpty { null }, others[c.person]?.roleIds.orEmpty())
                 ContactEditPage(c, usesOf(c, all, requests), busy, notice,
-                recordDetails = details,
+                recordDetails = details, questions = payeeQuestions,
                 onOpenRecord = onOpenPerson?.takeIf { linkedId.isNotEmpty() }?.let { open -> { open(linkedId, c.id) } },
                 personOf = { peopleById[it] }, sameNamed = sameNamed[c.id].orEmpty(), memberChoices = choices, otherOf = { id -> others[id]?.let { it.name to it.roles } },
                 onNotThem = { p -> run(R.string.finance_contact_saved, { source.saveContact(orgId, c.copy(notMembers = (c.notMembers + p.id).distinct()), actor) }) {} },
@@ -952,7 +959,7 @@ fun FinanceArea(
             val existing = shown.start.id.takeIf { it.isNotEmpty() }
             val back = { if (existing != null) go(Place.Request(existing)) else if (canView) go(Place.Home) else go(Place.Requests("")) }
             BackHandler(enabled = !busy, onBack = back)
-            androidx.compose.runtime.CompositionLocalProvider(LocalKeepsNewPeople provides keepsNewPeople) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalKeepsNewPeople provides keepsNewPeople, LocalPayeeQuestions provides payeeQuestions) {
             RequestForm(shown.start, s, contacts, FinanceMath.purposes(all), budgets.filter { !it.closed }, busy, notice,
                 members = choices,
                 all = all,

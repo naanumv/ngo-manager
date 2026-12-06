@@ -778,6 +778,9 @@
     <string name="group_term_earlier_add">އިތުރުކުރޭ</string>
     <string name="group_term_new">އައު ދައުރެއް ފައްޓަވާ</string>
     <string name="group_term_new_help">މިހާރު ގްރޫޕުގައި ތިބި ކޮންމެ ބޭފުޅަކު އާ ދައުރު ފެށޭ ދުވަހުގެ ކުރީ ދުވަހާ ހަމައަށް ޚިދުމަތްކުރި ކަމަށް ރައްކާވާނެ، އަދި މި ދައުރު ކުރީގެ ދައުރުތަކުގެ ތެރޭގައި ރައްކާވާނެ. ގްރޫޕުގެ ނޯޓިސްތަކާއި ނޯޓްސްތަކާއި ބައްދަލުވުންތައް އެގޮތަށް ހުންނާނެ. އައު ދައުރަށް ކުރިއަށް ދާނެ ބޭފުޅުން ފާހަގަކުރައްވާ:</string>
+    <string name="group_follows_terms">މިއީ %1$s ގެ ދައުރުތަކާ ގުޅިގެން ހިނގާ ގްރޫޕެއް</string>
+    <string name="group_follows_terms_help">މަތީގައިވާ ގްރޫޕުގެ އައު ދައުރެއް ފެށުމުން، މި ގްރޫޕުގެ އައު ބޭފުޅުން ހޮވައި އަމިއްލަ އައު ދައުރު ފަށައިފިނަމަ މެނުވީ، މި ގްރޫޕަކީ ދެ ދައުރުގެ މެދުގައިވާ ގްރޫޕެއް. އެ ހިސާބަށް މީގައި ތިބޭނީ ކުރީ ދައުރުގެ ބޭފުޅުން.</string>
+    <string name="group_between_terms">ދެ ދައުރުގެ މެދުގައި: %1$s ގެ އައު ދައުރު %2$s ގައި ފެށުނު. އައު ބޭފުޅުން ހޮވުމުން، މި ގްރޫޕުގެ އައު ދައުރު ފައްޓަވާ (ދައުރާއި ކުރިން ޚިދުމަތްކުރި ބޭފުޅުން، އައު ދައުރެއް ފެށުން).</string>
     <plurals name="group_past_count">
         <item quantity="one">ކުރިން ޚިދުމަތްކުރި (%d)</item>
         <item quantity="other">ކުރިން ޚިދުމަތްކުރި (%d)</item>
@@ -1439,6 +1442,10 @@
     <string name="finance_contact_detail_linked_help">ފައިނޭންސަށް އެކަނި ބޭނުންވާ އެއްޗެއް، މިސާލަކަށް ބޭންކް އެކައުންޓް ނަންބަރު. ފޯނު ނަންބަރާއި ރަށާއި އެހެން މަޢުލޫމާތު ހުންނަނީ މީހުންގެ ތެރޭގައިވާ އެ ބޭފުޅާގެ ރެކޯޑުގައި.</string>
     <string name="finance_contact_from_record">މީހުންގެ ތެރޭގައިވާ އެ ބޭފުޅާގެ ރެކޯޑުން</string>
     <string name="finance_contact_record_line">%1$s: %2$s</string>
+    <string name="finance_contact_questions">އެ ފަރާތުގެ މަޢުލޫމާތު (ފައިސާ ދެއްކި ނުވަތަ ދައްކާ ފަރާތްތަކުގެ ސުވާލުތައް)</string>
+    <string name="payee_kind_condition">ފައިސާ ދެއްކި ނުވަތަ ދައްކާ ފަރާތް: މީހެއް، ނުވަތަ ފިހާރައެއް ނުވަތަ ކުންފުންޏެއް</string>
+    <string name="payee_kind_person">މީހެއް</string>
+    <string name="payee_kind_company">ފިހާރައެއް، ކުންފުންޏެއް ނުވަތަ އޮފީހެއް</string>
     <string name="finance_contact_open_record">އެ ބޭފުޅާގެ ރެކޯޑު ހުޅުއްވާ</string>
     <string name="finance_contact_place">ކޮންތާކު (ތަން)</string>
     <string name="finance_contact_add">އިތުރުކުރުމަށް</string>

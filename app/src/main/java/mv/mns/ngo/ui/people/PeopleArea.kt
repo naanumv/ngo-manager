@@ -1095,7 +1095,11 @@ fun PeopleArea(
                     requiredHelp = R.string.field_required_person,
                     askGroups = allGroups,
                     startGroups = listOf(shown.group).filter { g -> allGroups.any { it.first == g } },
-                    offerSensitive = true)
+                    offerSensitive = true,
+                    // Paid or paying: a question for a person (an ID card) or for a shop or company (a registration number).
+                    fixed = listOf(mv.mns.ngo.data.FixedCondition(mv.mns.ngo.data.FixedCondition.PAYEE_KIND, stringResource(R.string.payee_kind_condition), listOf(
+                        mv.mns.ngo.data.FixedCondition.PERSON to stringResource(R.string.payee_kind_person),
+                        mv.mns.ngo.data.FixedCondition.COMPANY to stringResource(R.string.payee_kind_company)))))
             }
         }
     }

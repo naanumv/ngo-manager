@@ -202,7 +202,7 @@ data class MemberForm(
      */
     fun shows(field: FormField, answers: Map<String, Any?>): Boolean {
         val fixed = field.showWhenField?.takeIf { FixedCondition.isFixed(it) }
-        if (fixed != null && !FixedCondition.matches(answers[fixed], field.showWhenValue)) return false
+        if (fixed != null && !FixedCondition.matches(answers[fixed] ?: FixedCondition.DEFAULTS[fixed], field.showWhenValue)) return false
         val condition = field.showWhenField?.let { inUseField(it) }
         if (condition != null && (!shows(condition, answers) || FormField.answerText(answers[condition.id]) != field.showWhenValue)) return false
         // Choices that depend on another answer appear once that answer is given and has choices.
@@ -510,6 +510,16 @@ object FormFields {
 data class FixedCondition(val id: String, val label: String, val options: List<Pair<String, String>>) {
     companion object {
         fun isFixed(id: String) = id.startsWith("@")
+
+        /**
+         * Whether someone paid or paying is a person or a shop, company or office (owner, 2026-12-06: "a person: ID card;
+         * a company: registration number"), asked when Finance adds them; a question asked of Paid or paying can be
+         * shown for one or the other. Everyone kept in People is a person, so that is the answer when none is given.
+         */
+        const val PAYEE_KIND = "@payeeKind"
+        const val PERSON = "person"
+        const val COMPANY = "company"
+        val DEFAULTS: Map<String, String> = mapOf(PAYEE_KIND to PERSON)
 
         /** An answer of several values (the kinds of an entry's parts) matches when one of them is [wanted]. */
         fun matches(answer: Any?, wanted: String?): Boolean = when (answer) {

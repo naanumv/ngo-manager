@@ -69,6 +69,17 @@ class GroupsTest {
     }
 
     @Test
+    fun aCommitteeFollowingTheBoardsTerms_isBetweenTermsUntilItsOwnNewTermBegins() {
+        // Owner, 2026-12-06: the new board chooses the committees' people at a meeting some days after its term begins.
+        val board = Group("board", "Executive committee", termStartedOn = "2027-01-01")
+        val committee = Group("c", "Education committee", parent = "board", termStartedOn = "2025-01-05", followsParentTerms = true)
+        assertEquals("2027-01-01", committee.betweenTermsSince(listOf(board, committee)))
+        assertEquals(null, committee.copy(termStartedOn = "2027-01-10").betweenTermsSince(listOf(board, committee)))
+        assertEquals(null, committee.copy(followsParentTerms = false).betweenTermsSince(listOf(board, committee)))
+        assertEquals(null, committee.betweenTermsSince(listOf(board.copy(termStartedOn = ""), committee)))
+    }
+
+    @Test
     fun whoServedWhenIsKept_whenSomeoneLeavesOrANewTermStarts() {
         val g = report.copy(termStartedOn = "2026-01-01")
         val left = g.without(g.people.first(), "2026-06-30")

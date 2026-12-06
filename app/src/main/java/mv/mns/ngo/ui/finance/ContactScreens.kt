@@ -32,6 +32,8 @@ import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
+import mv.mns.ngo.ui.shown
+import mv.mns.ngo.ui.shownChoice
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.spoken
@@ -117,6 +119,22 @@ private fun NewContactPage(title: String, start: String, hasNamesake: Boolean, o
     // A person (not a shop or organisation) is kept in People when saved, linked, so the same person is one everywhere.
     val keepsPeople = LocalKeepsNewPeople.current
     var isPerson by rememberSaveable { mutableStateOf(false) }
+    // The questions asked of Paid or paying in People (owner, 2026-12-06), each shown for a person or a shop or company as
+    // set up: a person's answers go on their record in People, a shop's stay with the contact.
+    val form = LocalPayeeQuestions.current
+    val answers = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, Any?>() }
+    val fieldErrors = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    val fieldFocus = androidx.compose.runtime.remember { mutableMapOf<String, mv.mns.ngo.ui.InputFocus>() }
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    val kind = mapOf(mv.mns.ngo.data.FixedCondition.PAYEE_KIND to if (isPerson) mv.mns.ngo.data.FixedCondition.PERSON else mv.mns.ngo.data.FixedCondition.COMPANY)
+    val asked = if (keepsPeople) form.inUse.filter { form.shows(it, answers + kind) } else emptyList()
+    picking?.let { id -> form.field(id) }?.let { field ->
+        androidx.activity.compose.BackHandler { picking = null }
+        mv.mns.ngo.ui.ChoicePage(field.shown, form.options(field, answers + kind).map { it to field.shownChoice(it) }, answers[field.id] as? String,
+            if (field.required) null else stringResource(R.string.field_not_chosen),
+            onPick = { answers[field.id] = it.ifEmpty { null }; fieldErrors.remove(field.id); picking = null }, onCancel = { picking = null })
+        return
+    }
     Page(top = { FinanceHeading(title) }) {
         if (hasNamesake) StatusText(stringResource(R.string.finance_contact_namesake), isError = true, Modifier.padding(horizontal = 4.dp))
         Section {
@@ -129,9 +147,29 @@ private fun NewContactPage(title: String, start: String, hasNamesake: Boolean, o
         if (keepsPeople) Section {
             mv.mns.ngo.ui.CheckRow(stringResource(R.string.finance_contact_is_person), stringResource(R.string.finance_contact_is_person_help), isPerson) { isPerson = it }
         }
+        if (asked.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.finance_contact_questions))
+            asked.forEach { field ->
+                Section {
+                    Column(Modifier.padding(vertical = 8.dp)) {
+                        mv.mns.ngo.ui.members.FieldAnswer(field = field, options = form.options(field, answers + kind), value = answers[field.id],
+                            error = fieldErrors[field.id]?.let { stringResource(it) }, enabled = true,
+                            focus = fieldFocus.getOrPut(field.id) { mv.mns.ngo.ui.InputFocus() }, pickModifier = Modifier,
+                            onPick = { picking = field.id }) { answers[field.id] = it; fieldErrors.remove(field.id) }
+                    }
+                }
+            }
+        }
         // Left unticked where asked: a shop, company or office, so sorting contacts does not ask about it again.
-        Button(onClick = { onAdd(Contact("", name.trim(), detail.trim(), place.trim(), person = if (keepsPeople && isPerson) Contact.NEW_PERSON else "",
-            notPerson = keepsPeople && !isPerson)) },
+        Button(onClick = {
+            fieldErrors.clear()
+            asked.forEach { f -> mv.mns.ngo.data.FieldInput.problem(f, answers[f.id])?.let { fieldErrors[f.id] = it } }
+            if (fieldErrors.isEmpty()) {
+                val values = asked.associate { it.id to mv.mns.ngo.data.FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! }
+                onAdd(Contact("", name.trim(), detail.trim(), place.trim(), person = if (keepsPeople && isPerson) Contact.NEW_PERSON else "",
+                    notPerson = keepsPeople && !isPerson, values = values))
+            } else asked.firstOrNull { it.id in fieldErrors }?.let { fieldFocus[it.id]?.request() }
+        },
             enabled = name.isNotBlank() && (!hasNamesake || detail.isNotBlank() || place.isNotBlank()),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_contact_add)) }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
@@ -140,6 +178,9 @@ private fun NewContactPage(title: String, start: String, hasNamesake: Boolean, o
 
 /** Whether a new contact said to be a person is kept in People at once (Finance provides it for those who may). */
 internal val LocalKeepsNewPeople = androidx.compose.runtime.compositionLocalOf { false }
+
+/** The questions asked of Paid or paying in People, not sensitive, for a new contact (Finance provides them). */
+internal val LocalPayeeQuestions = androidx.compose.runtime.compositionLocalOf { mv.mns.ngo.data.MemberForm(emptyList()) }
 
 /** How many entries and requests name [c]. A contact nothing names may be removed. */
 internal fun usesOf(c: Contact, all: List<FinanceEntry>, requests: List<MoneyRequest>): Int =
@@ -237,7 +278,9 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                              /** Their details from their one record in People (question to answer), when linked and readable. */
                              recordDetails: List<Pair<String, String>> = emptyList(),
                              /** Opens their record in People (null: not linked, or this person may not see People). */
-                             onOpenRecord: (() -> Unit)? = null) {
+                             onOpenRecord: (() -> Unit)? = null,
+                             /** Paid or paying's questions: answered here for a shop, company or office (kept with the contact). */
+                             questions: mv.mns.ngo.data.MemberForm = mv.mns.ngo.data.MemberForm(emptyList())) {
     var name by rememberSaveable(c.id) { mutableStateOf(c.name) }
     var detail by rememberSaveable(c.id) { mutableStateOf(c.detail) }
     var place by rememberSaveable(c.id) { mutableStateOf(c.place) }
@@ -251,6 +294,18 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
     // Or someone in People who is not a member (a volunteer...): one link or the other, never both.
     var personId by rememberSaveable(c.id) { mutableStateOf(c.person) }
     var picking by rememberSaveable(c.id) { mutableStateOf(false) }
+    // A shop, company or office: its answers to Paid or paying's questions, kept with the contact (owner, 2026-12-06).
+    val answers = androidx.compose.runtime.remember(c.id) { androidx.compose.runtime.mutableStateMapOf<String, Any?>().apply { putAll(c.values) } }
+    val fieldErrors = androidx.compose.runtime.remember(c.id) { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    var pickingField by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    val company = mapOf(mv.mns.ngo.data.FixedCondition.PAYEE_KIND to mv.mns.ngo.data.FixedCondition.COMPANY)
+    pickingField?.let { id -> questions.field(id) }?.let { field ->
+        BackHandler { pickingField = null }
+        mv.mns.ngo.ui.ChoicePage(field.shown, questions.options(field, answers + company).map { it to field.shownChoice(it) }, answers[field.id] as? String,
+            if (field.required) null else stringResource(R.string.field_not_chosen),
+            onPick = { answers[field.id] = it.ifEmpty { null }; fieldErrors.remove(field.id); pickingField = null }, onCancel = { pickingField = null })
+        return
+    }
     fun link(p: Person) { memberId = p.id; personId = ""; name = p.name }
     fun linkTo(id: String) {
         personOf(id)?.let { link(it); return }
@@ -347,6 +402,21 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                 if (!linked || place.isNotBlank()) TextInput(place, { place = it }, stringResource(R.string.finance_contact_place), kind = InputKind.Words, enabled = !busy)
             }
         }
+        // A shop, company or office (not linked to anyone): Paid or paying's questions for it, answered here.
+        val ownAsked = if (memberId.isEmpty() && personId.isEmpty() && c.notPerson) questions.inUse.filter { questions.shows(it, answers + company) } else emptyList()
+        if (ownAsked.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.finance_contact_questions))
+            ownAsked.forEach { field -> androidx.compose.runtime.key(field.id) {
+                Section {
+                    Column(Modifier.padding(vertical = 8.dp)) {
+                        mv.mns.ngo.ui.members.FieldAnswer(field = field, options = questions.options(field, answers + company), value = answers[field.id],
+                            error = fieldErrors[field.id]?.let { stringResource(it) }, enabled = !busy,
+                            focus = androidx.compose.runtime.remember(field.id) { mv.mns.ngo.ui.InputFocus() }, pickModifier = Modifier,
+                            onPick = { pickingField = field.id }) { answers[field.id] = it; fieldErrors.remove(field.id) }
+                    }
+                }
+            } }
+        }
         Section {
             mv.mns.ngo.ui.CheckRow(stringResource(R.string.finance_contact_well_wisher), stringResource(R.string.finance_contact_well_wisher_help), wellWisher, !busy) { wellWisher = it }
         }
@@ -356,8 +426,15 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                 stringResource(R.string.finance_contact_rename_payments_help), alsoPayments, !busy) { alsoPayments = it }
         }
         Button(onClick = {
-            onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim(), wellWisher = wellWisher, member = memberId, person = personId,
-                notMembers = c.notMembers - memberId), alsoPayments && toCorrect > 0)
+            fieldErrors.clear()
+            ownAsked.forEach { f -> mv.mns.ngo.data.FieldInput.problem(f, answers[f.id])?.let { fieldErrors[f.id] = it } }
+            if (fieldErrors.isEmpty()) {
+                // Answers to questions not shown now (another condition) stay as they were.
+                val values = c.values.filterKeys { k -> ownAsked.none { it.id == k } } +
+                    ownAsked.associate { it.id to mv.mns.ngo.data.FieldInput.stored(it, answers[it.id]) }.filterValues { it != null }.mapValues { it.value!! }
+                onSave(c.copy(name = name.trim(), detail = detail.trim(), place = place.trim(), wellWisher = wellWisher, member = memberId, person = personId,
+                    notMembers = c.notMembers - memberId, values = values), alsoPayments && toCorrect > 0)
+            }
         },
             enabled = !busy && name.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_save)) }
         Text(pluralStringResource(R.plurals.finance_contact_uses, uses, uses), modifier = Modifier.padding(horizontal = 4.dp))

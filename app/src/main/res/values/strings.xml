@@ -779,6 +779,9 @@
     <string name="group_term_earlier_add">Add it</string>
     <string name="group_term_new">Start a new term</string>
     <string name="group_term_new_help">Everyone in the group now is kept as having served until the day before the new term begins, and this term is kept among the earlier terms. The group\'s notices, notes and meetings all stay. Tick who goes on into the new term:</string>
+    <string name="group_follows_terms">Its terms follow those of %1$s</string>
+    <string name="group_follows_terms_help">When the group above begins a new term, this group is between terms until its new people are chosen and its own new term begins. Until then its people are those of the term before.</string>
+    <string name="group_between_terms">Between terms: %1$s began a new term on %2$s. Once the new people are chosen, start this group\'s new term (Term and who served before, Start a new term).</string>
     <plurals name="group_past_count">
         <item quantity="one">Served before (%d)</item>
         <item quantity="other">Served before (%d)</item>
@@ -1440,6 +1443,10 @@
     <string name="finance_contact_detail_linked_help">Only what is for Finance alone, such as a bank account number. Their phone, island and other details are kept on their record in People.</string>
     <string name="finance_contact_from_record">From their record in People</string>
     <string name="finance_contact_record_line">%1$s: %2$s</string>
+    <string name="finance_contact_questions">Their details (the questions of Paid or paying)</string>
+    <string name="payee_kind_condition">Paid or paying: a person, or a shop or company</string>
+    <string name="payee_kind_person">A person</string>
+    <string name="payee_kind_company">A shop, company or office</string>
     <string name="finance_contact_open_record">Open their record</string>
     <string name="finance_contact_place">Where (place)</string>
     <string name="finance_contact_add">Add them</string>

@@ -375,6 +375,14 @@ service cloud.firestore {
         }
         allow create: if member(org) && featureOn(org, 'people.edit') && validDetails() && stamped()
           && (isOwner(org) || startsForOwnGroup());
+        // Whoever records money adds someone new to Paid or paying with their answers to its questions, in the same step
+        // (owner, 2026-12-06); the record is that group's alone, changed afterwards in People.
+        allow create: if can(org, 'finance.record') && validDetails() && stamped()
+          && existsAfter(/databases/$(database)/documents/organizations/$(org)/roleMembers/payees/people/$(person))
+          && !exists(/databases/$(database)/documents/organizations/$(org)/roleMembers/payees/people/$(person))
+          && request.resource.data.readers.hasOnly(['people.role.payees.view', 'people.role.payees.edit', 'people.role.payees.sensitive'])
+          && request.resource.data.editors.hasOnly(['people.role.payees.edit'])
+          && request.resource.data.get('sensitiveReaders', []).hasOnly(['people.role.payees.sensitive']);
         allow update: if member(org) && featureOn(org, 'people.edit') && validDetails() && stamped()
           && (isOwner(org) || (resource.data.editors.hasAny(mine()) && request.resource.data.editors.hasAny(mine())));
         // Someone already kept in other groups joins one more: whoever adds them to it adds only that group's own

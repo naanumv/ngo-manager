@@ -2506,6 +2506,26 @@ describe("a person's answers, kept once and seen through any of their groups", (
     await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/joinedPeople`)));
   });
 
+  it("whoever records money adds someone new to Paid or paying with their answers, in one step, and nothing more", async () => {
+    await env.withSecurityRulesDisabled((c) =>
+      updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["finance.view", "finance.record"] }));
+    const P = ["people.role.payees.view", "people.role.payees.edit", "people.role.payees.sensitive"];
+    const details = (extra = {}) => ({ values: { q1: "A123456" }, readers: P, editors: ["people.role.payees.edit"],
+      sensitiveReaders: ["people.role.payees.sensitive"], ...stamp(member), ...extra });
+    const added = async (id, extra = {}) => {
+      const db = as(member);
+      const b = writeBatch(db);
+      b.set(doc(db, `organizations/${ORG}/roleMembers/payees/people/${id}`), { name: "Ali", status: "current", member: false, values: {}, ...stamp(member) });
+      b.set(doc(db, path(id)), details(extra));
+      return b.commit();
+    };
+    await assertSucceeds(added("n1"));
+    // Another group's permissions, or someone already kept: refused.
+    await assertFails(added("n2", { readers: [...P, "people.view"] }));
+    await assertFails(setDoc(doc(as(member), path("n1")), details()));
+    await assertFails(setDoc(doc(as(member), path("v9")), details()));
+  });
+
   it("the owner sees and changes everyone's answers", async () => {
     await seed();
     await assertSucceeds(getDoc(doc(as(owner), path("s1"))));
