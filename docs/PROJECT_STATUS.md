@@ -13,6 +13,12 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    not by its terms. When the term now has an end day and no next term is started, stop showing next classes after
    it (say "The next term has not started yet"), and remind those who look after the class to start the next term
    (who goes on), so a class that goes on year after year needs no break added by hand.
+ - The academic calendar planned like a policy (owner): those who manage classes draft the year (terms, exam
+   periods, holidays, events), change it while it is a draft, and publish it when it is ready; only then do students
+   and teachers see it (and are told). Later changes are drafted and published the same way, and the published one
+   stays as it is until then. The exam timetable stays separate: each class's test is given in the class with its day
+   when that is known, and the calendar shows it inside the exam period ("Final exams, 10 to 13 December: Hifz class
+   test on the 10th, ..."), as tests with a day already show in Coming up.
 
 ## HOME AS A LIST, SHARING IN, POSTS BROUGHT IN, CLASSES' FORMER STUDENTS, POLICY SEARCH (build 225, 2026-12-06)
 Everything noted while the owner tested build 224, except Connections and Cloud Functions notifications (below).
