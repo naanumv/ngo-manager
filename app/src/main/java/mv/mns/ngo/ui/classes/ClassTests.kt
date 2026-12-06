@@ -268,7 +268,19 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
 
     if (details && keeps) {
         val done = { checked = true; if (nameProblem == null && outOfProblem == null) { details = false; backFrom = "details" } }
-        BackHandler(enabled = !busy, onBack = done)
+        // Leaving without finishing (owner, 2026-12-07: Back on a new piece of work with no name did nothing, and the
+        // app had to be closed): new work is not added; changes to the details of saved work are put back as they were.
+        val cancel = {
+            if (existing == null) onBack() else {
+                name = existing.name; part = existing.part; how = existing.how; instructions = existing.instructions
+                link = existing.link; dueOn = existing.dueOn; given = existing.given; date = existing.date
+                outOf = ClassResults.mark(existing.outOf); questions = existing.questions
+                rules = existing.recitation ?: mv.mns.ngo.data.RecitationRules()
+                checked = false; details = false; backFrom = "details"
+            }
+            Unit
+        }
+        BackHandler(enabled = !busy) { if (nameProblem == null && outOfProblem == null) done() else cancel() }
         Page(top = { ClassHeading(stringResource(R.string.class_test_details)) }) {
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -305,6 +317,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                 CheckRow(stringResource(R.string.class_work_give), stringResource(R.string.class_work_give_help), given, edit) { given = it }
             }
             Button(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
+            OutlinedButton(onClick = cancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
         }
         return
     }
@@ -359,7 +372,11 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         val next = nextAfter(p.key)
         val problem = markProblem(marks[p.key].orEmpty())
         val done = { if (problem == null) { student = null; backFrom = "m-${p.key}" } }
-        BackHandler(enabled = !busy, onBack = done)
+        // Back always leaves: a mark that is not right (more than the most) is not kept, so nobody is stuck here.
+        BackHandler(enabled = !busy) {
+            if (problem != null) markEdits = markEdits - p.key
+            student = null; backFrom = "m-${p.key}"
+        }
         val standing = standingOf(p.key)
         Page(top = { ClassHeading(p.name) }) {
             if (standing != null && !standing.meetsAll) {

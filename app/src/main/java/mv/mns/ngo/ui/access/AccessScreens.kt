@@ -85,24 +85,25 @@ fun AccessListScreen(
     groups: List<Group> = emptyList(),
     /** Who has the app open now, and when each last had (by email); [now]: the time it is said against. */
     presence: Map<String, Presence> = emptyMap(),
-    now: Long = System.currentTimeMillis()
+    now: Long = System.currentTimeMillis(),
+    /** Who teaches, and who learns, in a class still running (by email): their own sections. Empty when not known. */
+    teachers: Set<String> = emptySet(),
+    students: Set<String> = emptySet()
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    // How many of each section are shown (owner, 2026-12-07: a long list shows a few, then more on asking).
+    val shownOf = remember { androidx.compose.runtime.mutableStateMapOf<Int, Int>() }
+    var focusAfterMore by remember { mutableStateOf<String?>(null) }
     val changeLabel = stringResource(R.string.access_change)
     val loaded = state as? AccessList.Loaded
     // Searched by email, or by the member's name the email belongs to.
     val found = loaded?.list.orEmpty().filter { e ->
         query.isBlank() || e.email.contains(query.trim(), ignoreCase = true) || members[e.email]?.contains(query.trim(), ignoreCase = true) == true
     }
-    // Hundreds of members may have access: grouped so office holders and those who can do more
-    // are found first, and people whose access is off last.
-    val sections = listOf(
-        R.string.access_group_owners to found.filter { it.active && it.owner },
-        R.string.access_group_positions to found.filter { it.active && !it.owner && it.position != null },
-        R.string.access_group_permissions to found.filter { it.active && !it.owner && it.position == null && it.permissions.isNotEmpty() },
-        R.string.access_group_members to found.filter { it.active && !it.owner && it.position == null && it.permissions.isEmpty() },
-        R.string.access_group_off to found.filter { !it.active }
-    )
+    // Hundreds may have access: grouped so office holders and those who can do more are found first, then teachers
+    // and students of the classes, then those who can only sign in, and people whose access is off last. Each A to Z
+    // by name (owner, 2026-12-07), each person in the first section that fits them.
+    val sections = AccessSections.of(found, members, teachers, students)
     @Composable
     fun row(entry: AccessEntry): ClassicRow {
         val isMe = entry.email == myEmail
@@ -121,7 +122,7 @@ fun AccessListScreen(
             add(accessSummary(entry))
         }.joinToString(". ")
         // Rows open only for people who may change access, and never one's own.
-        val open = if (isMe || onAdd == null) null else ({ onOpen(entry) })
+        val open = if (isMe || onAdd == null) null else ({ focusAfterMore = null; onOpen(entry) })
         return ClassicRow.Item(entry.email, name ?: entry.email, detail, changeLabel, onClick = open)
     }
     val rows = buildList {
@@ -142,7 +143,21 @@ fun AccessListScreen(
                 sections.forEach { (title, people) ->
                     if (people.isNotEmpty()) {
                         add(ClassicRow.Heading("h-$title", stringResource(R.string.access_group_count, stringResource(title), people.size)))
-                        people.forEach { add(row(it)) }
+                        // Searching shows everyone found; otherwise the first few, and more on asking.
+                        // Coming back from someone further down, the list is shown as far as them, so focus returns to them.
+                        val upTo = people.indexOfFirst { it.email == returnTo } + 1
+                        val shown = if (query.isNotBlank()) people.size
+                            else maxOf(shownOf[title] ?: AccessSections.FIRST, upTo).coerceAtMost(people.size)
+                        people.take(shown).forEach { add(row(it)) }
+                        val left = people.size - shown
+                        if (left > 0) {
+                            val more = minOf(left, AccessSections.MORE)
+                            add(ClassicRow.Action("more-$title", stringResource(R.string.access_show_more, more, left)) {
+                                // Focus goes to the first person newly shown, so the list is read on from there.
+                                focusAfterMore = people[shown].email
+                                shownOf[title] = shown + more
+                            })
+                        }
                     }
                 }
             }
@@ -159,7 +174,29 @@ fun AccessListScreen(
         if (loaded != null && loaded.list.size > 1) {
             TextInput(query, { query = it }, stringResource(R.string.access_search), kind = InputKind.Words)
         }
-    }, rows = rows, focusId = returnTo)
+    }, rows = rows, focusId = focusAfterMore ?: returnTo)
+}
+
+/** People with access in their sections, each A to Z by name; pure, so it is tested. */
+object AccessSections {
+    /** Shown in each section at first, and how many more each "Show more" adds. */
+    const val FIRST = 6
+    const val MORE = 15
+
+    fun of(found: List<AccessEntry>, members: Map<String, String>, teachers: Set<String>, students: Set<String>): List<Pair<Int, List<AccessEntry>>> {
+        val byName = found.sortedBy { (members[it.email] ?: it.email).lowercase() }
+        val placed = mutableSetOf<String>()
+        fun take(title: Int, fits: (AccessEntry) -> Boolean) = title to byName.filter { it.email !in placed && fits(it) }.also { placed += it.map { e -> e.email } }
+        return listOf(
+            take(R.string.access_group_off) { !it.active },
+            take(R.string.access_group_owners) { it.owner },
+            take(R.string.access_group_positions) { it.position != null },
+            take(R.string.access_group_permissions) { it.permissions.isNotEmpty() },
+            take(R.string.access_group_teachers) { it.email in teachers },
+            take(R.string.access_group_students) { it.email in students },
+            take(R.string.access_group_sign_in_only) { true }
+        ).let { all -> all.drop(1) + all.first() }
+    }
 }
 
 @Composable

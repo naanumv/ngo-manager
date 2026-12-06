@@ -2022,8 +2022,11 @@
     <string name="access_group_owners">ވެރިން</string>
     <string name="access_group_positions">މަޤާމު ފުރުއްވާ ބޭފުޅުން</string>
     <string name="access_group_permissions">ހުއްދަތައް ލިބިފައިވާ ބޭފުޅުން</string>
-    <string name="access_group_members">މެންބަރުން</string>
     <string name="access_group_off">ހުއްދަ ހުއްޓާލެވިފައިވާ ބޭފުޅުން</string>
+    <string name="access_group_teachers">ޓީޗަރުން</string>
+    <string name="access_group_students">ދަރިވަރުން</string>
+    <string name="access_group_sign_in_only">ހަމައެކަނި ސައިން އިން ކުރެވޭ މީހުން</string>
+    <string name="access_show_more">އިތުރު %1$d ދައްކާ (އަދި %2$d ނުދައްކާ)</string>
     <string name="access_many_heading">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ދިނުން</string>
     <string name="access_many_summary">ލިސްޓުގައި %1$d މެންބަރުން ފެންނަން ހުރި. އެބައިމީހުންގެ ތެރެއިން %2$d މެންބަރުންގެ ރެކޯޑުގައި އީމެއިލް އެޑްރެސް ހުރި، އަދި އެއިން %3$d މެންބަރުންނަށް މިހާރުވެސް ހުއްދަ ލިބިފައިވޭ.</string>
     <string name="access_many_what">އެބައިމީހުންނަށް އެ އީމެއިލުން ސައިން އިން ކޮށް، އަމިއްލަ މަޢުލޫމާތު ބަލައި އަޕްޑޭޓް ކުރެވޭނެ. އެހެން ހުއްދައެއް ނުދެވޭނެ؛ އެ ހުއްދަތައް އެކްސެސް ލިބިފައިވާ މީހުންގެ ތެރެއިން އެކަކު އެކަކަށް ދެއްވާ.</string>

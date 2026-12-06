@@ -126,6 +126,24 @@ fun AccessArea(
     LaunchedEffect(membership.orgId) { mv.mns.ngo.data.PresenceSource().watchAll(membership.orgId).collect { a -> a.getOrNull()?.let { presence = it } } }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); now = System.currentTimeMillis() } }
+    // Teachers and students of the classes still running, for their own sections (owner, 2026-12-07); only for those
+    // who may see the classes, otherwise they are among those who can sign in.
+    val seesClasses = membership.has(mv.mns.ngo.data.Feature.Classes) &&
+        (membership.can(Permission.ViewClasses.id) || membership.can(Permission.ManageClasses.id))
+    var running by remember { mutableStateOf<List<mv.mns.ngo.data.SchoolClass>>(emptyList()) }
+    var learners by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val classesSource = remember { mv.mns.ngo.data.ClassesSource() }
+    LaunchedEffect(reload, seesClasses) {
+        if (seesClasses) classesSource.watchAll(membership.orgId).collect { a -> a.getOrNull()?.let { all -> running = all.filter { !it.finished } } }
+    }
+    val runningIds = running.map { it.id }
+    LaunchedEffect(runningIds) {
+        if (runningIds.isEmpty()) { learners = emptySet(); return@LaunchedEffect }
+        kotlinx.coroutines.flow.combine(runningIds.map { classesSource.watchRoster(membership.orgId, it) }) { rosters ->
+            rosters.flatMap { r -> r.getOrNull().orEmpty().filter { it.leftOn.isEmpty() }.mapNotNull { it.email } }.toSet()
+        }.collect { learners = it }
+    }
+    val teaching = running.flatMap { it.teacherEmails }.toSet()
     fun memberOf(email: String): Person? = links[email]?.let { id -> registered.firstOrNull { it.id == id } }
 
     val everyone = (state as? AccessList.Loaded)?.list.orEmpty()
@@ -170,7 +188,9 @@ fun AccessArea(
                 members = everyone.mapNotNull { e -> memberOf(e.email)?.let { e.email to it.name } }.toMap(),
                 groups = groups,
                 presence = presence,
-                now = now
+                now = now,
+                teachers = teaching,
+                students = learners
             )
         }
         Place.WhoCan -> {

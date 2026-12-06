@@ -2023,8 +2023,11 @@
     <string name="access_group_owners">Owners</string>
     <string name="access_group_positions">Office holders</string>
     <string name="access_group_permissions">With permissions</string>
-    <string name="access_group_members">Members</string>
     <string name="access_group_off">Access turned off</string>
+    <string name="access_group_teachers">Teachers</string>
+    <string name="access_group_students">Students</string>
+    <string name="access_group_sign_in_only">Can sign in only</string>
+    <string name="access_show_more">Show %1$d more (%2$d not shown yet)</string>
     <string name="access_many_heading">Give app access</string>
     <string name="access_many_summary">The list shows %1$d members. %2$d of them have an email address in their record, and %3$d of those already have access.</string>
     <string name="access_many_what">They will be able to sign in with that email and see and update their own details. No other permissions are given; give those one by one in People with access.</string>

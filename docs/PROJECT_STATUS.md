@@ -8,6 +8,13 @@ Project rule (owner, 2026-12-06): every list and page is live. A change anyone m
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
 ## NOTED FOR THE NEXT BUILD (owner, 2026-12-07, after build 235)
+ - DONE (not built): Back on a new piece of work, a test or an exam with no name did nothing, so the app had to be
+   closed (the details page only left once the details were right). Back now leaves: new work is not added, changes
+   to a saved one's details are put back; a Cancel button says so too. Back on a student's mark that is more than the
+   most now leaves too, the wrong mark not kept.
+ - DONE (not built): People with access sorted A to Z by name in each section; new sections Teachers and Students
+   (of classes still running) before "Can sign in only" (was "Members", though not all were); each section shows 6,
+   then "Show 15 more (N not shown yet)", focus going to the first one newly shown; searching shows everyone found.
  - A notice's responses join only one class (a drop-down: one class or none). Owner: open it for several or every
    class; to agree: does each person pick one class, or may they pick several?
  - A response carries the name the person signed in with (their Google or account name), not the name in their
