@@ -16,9 +16,9 @@
     <string name="version_label">ވަރޝަން %1$s</string>
 
     <!-- Sign in -->
-    <string name="continue_with_google">ގޫގުލް އެކައުންޓުން ވަދެލާ</string>
+    <string name="continue_with_google">ގޫގުލް އެކައުންޓުން ކުރިއަށްދޭ</string>
     <string name="sign_in_heading">ސައިން އިން</string>
-    <string name="sign_in_intro">ތިބާގެ ޖަމްޢިއްޔާއިން ތިބާއަށް އިތުރުކުރި އީމެއިލް ބޭނުންކުރައްވާ. އެންމެ ފަސޭހައީ ގޫގުލް: އެއް ފިއްތުމުން، ޕާސްވޯޑެއް ނުލާ.</string>
+    <string name="sign_in_intro">ޖަމްޢިއްޔާއިން ދީފައިވާ އީމެއިލް ބޭނުންކުރައްވާ. އެންމެ އަވަހީ ގޫގުލް: އެއް ފިއްތުމުން، ޕާސްވޯޑަކާ ނުލައި.</string>
     <string name="email_heading_sign_in">އީމެއިލާއި ޕާސްވޯޑުން ސައިން އިން</string>
     <string name="email_label">އީމެއިލް</string>
     <string name="password_label">ޕާސްވޯޑް</string>
@@ -32,7 +32,7 @@
     <string name="error_password_missing">ޕާސްވޯޑް ލިޔުއްވާ.</string>
     <string name="error_password_short">މަދުވެގެން 8 އަކުރު ބޭނުންކުރައްވާ.</string>
     <string name="error_wrong_email_or_password">އީމެއިލް ނުވަތަ ޕާސްވޯޑް ރަނގަޅެއް ނޫން.</string>
-    <string name="error_account_exists">މި އީމެއިލްގައި އެކައުންޓެއް ވަނީ ހުރެފައި. ސައިން އިން ކުރައްވާ.</string>
+    <string name="error_account_exists">މި އީމެއިލްގައި އެކައުންޓެއް އެބައޮތް. ސައިން އިން ކުރައްވާ.</string>
     <string name="error_no_internet">އިންޓަނެޓް ކަނެކްޝަނެއް ނެތް. އޮންލައިން ވުމުން އަލުން މަސައްކަތް ކުރައްވާ.</string>
     <string name="error_too_many_tries">ގިނަ ފަހަރު މަސައްކަތްކުރެވިއްޖެ. މިނިޓުކޮޅަކަށްފަހު އަލުން މަސައްކަތް ކުރައްވާ.</string>
     <string name="error_something_went_wrong">ކުށެއް ދިމާވެއްޖެ. އަލުން މަސައްކަތް ކުރައްވާ.</string>
@@ -41,10 +41,10 @@
 
     <!-- Confirm email -->
     <string name="confirm_heading">ތިބާގެ އީމެއިލް ކަށަވަރުކުރައްވާ</string>
-    <string name="confirm_body">%1$s އަށް ލިންކެއް ފޮނުވައިފީމު. އެ ލިންކު ހުޅުވުމަށްފަހު، އެނބުރި އައިސް \"ކަށަވަރުކޮށްފީމު\" އިޚްތިޔާރު ކުރައްވާ.</string>
+    <string name="confirm_body">%1$s އަށް ލިންކެއް ފޮނުވައިފީމު. އެ ލިންކު ހުޅުވުމަށްފަހު، އެނބުރި އައިސް \"ކަށަވަރުކޮށްފީމު\" އިޚްތިޔާރުކުރޭ.</string>
     <string name="confirm_check">ކަށަވަރުކޮށްފީމު</string>
     <string name="confirm_resend">އީމެއިލް އަލުން ފޮނުވާ</string>
-    <string name="confirm_resent">ފޮނުވައިފީމު. އިންބޮކްސް އާއި ސްޕޭމް ފޯލްޑަރު ބައްލަވާލައްވާ.</string>
+    <string name="confirm_resent">ފޮނުވިއްޖެ. އިންބޮކްސް އާއި ސްޕޭމް ފޯލްޑަރު ބައްލަވާލައްވާ.</string>
     <string name="confirm_not_yet">އީމެއިލް އަދި ކަށަވަރެއް ނުކުރޭ. ފުރަތަމަ އީމެއިލްގައިވާ ލިންކު ހުޅުއްވާ.</string>
     <string name="use_another_account">އެހެން އެކައުންޓެއް ބޭނުންކުރާ</string>
 
@@ -54,8 +54,8 @@
 
     <!-- Your organisations -->
     <string name="orgs_heading">ތިބާގެ ޖަމްޢިއްޔާތައް</string>
-    <string name="orgs_looking">ތިބާގެ ޖަމްޢިއްޔާތައް ހޯދަނީ…</string>
-    <string name="signed_out_not_registered">%1$s އެއްވެސް ޖަމްޢިއްޔާއެއްގައި ރަޖިސްޓަރީ ކޮށްފައި ނުވާތީ ސައިން އިން ނުކުރެވުނު. މިއީ ގޯހެއްނަމަ، މި އީމެއިލް އިތުރުކޮށްދިނުމަށް ތިބާގެ ޖަމްޢިއްޔާގެ އެޑްމިނަށް އެދިވަޑައިގަންނަވާ. އައު ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރުމަށް، ތިރީގައިވާ \"އައު ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީކުރުން\" ބޭނުންކުރައްވާ.</string>
+    <string name="orgs_looking">ޖަމްޢިއްޔާތައް ހޯދަނީ…</string>
+    <string name="signed_out_not_registered">%1$s އެއްވެސް ޖަމްޢިއްޔާއެއްގައި ރަޖިސްޓަރީ ކޮށްފައި ނުވާތީ ސައިން އިން ނުކުރެވުނު. މިއީ ގޯހެއްނަމަ، މި އީމެއިލް އިތުރުކޮށްދިނުމަށް ޖަމްޢިއްޔާގެ އެޑްމިން ގާތު އެދިލައްވާ. އައު ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރުމަށް، ތިރީގައިވާ \"އައު ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީކުރުން\" ބޭނުންކުރައްވާ.</string>
     <string name="check_again">އަލުން ބަލާ</string>
     <string name="org_unnamed">ޖަމްޢިއްޔާއެއް</string>
     <string name="org_role">ތިބާގެ ދައުރު: %1$s</string>
@@ -65,8 +65,8 @@
     <string name="home_latest">އެންމެ ފަހުގެ ބައްދަލުވުންތައް</string>
     <string name="home_latest_met">ބޭއްވީ %1$s</string>
     <string name="role_owner">ވެރިފަރާތް</string>
-    <string name="role_member">މެމްބަރު</string>
-    <string name="org_access_off">ތިބާގެ އެކްސެސް ހުއްޓާލެވިފައި. މިއީ ގޯހެއް ނަމަ، އެ ޖަމްޢިއްޔާގެ އެޑްމިނާ ގުޅުއްވާ.</string>
+    <string name="role_member">މެންބަރު</string>
+    <string name="org_access_off">އެކްސެސް ވަނީ ކަނޑާލާފައި. މިއީ ގޯހެއް ނަމަ، އެ ޖަމްޢިއްޔާގެ އެޑްމިނާ ގުޅުއްވާ.</string>
     <string name="org_paused">މި ޖަމްޢިއްޔާ މިވަގުތު ހުއްޓާލެވިފައި.</string>
     <string name="org_open">ހުޅުވާ</string>
     <string name="org_switch">އެހެން ޖަމްޢިއްޔާއަކަށް ބަދަލުވާ</string>
@@ -74,7 +74,7 @@
     <!-- Platform (only for platform admins) -->
     <string name="platform_heading">ޕްލެޓްފޯމް</string>
     <string name="platform_entry_detail">ޖަމްޢިއްޔާތައް ރަޖިސްޓަރީ ކުރުމާއި ހިންގުން</string>
-    <string name="platform_intro">މިތާނގައި ޖަމްޢިއްޔާތައް ރަޖިސްޓަރީ ކުރެވި، ހުއްޓާލެވި، އަލުން ފަށައިގަނެވި، އެ ޖަމްޢިއްޔާތަކުގެ ފީޗަރުތައް ކަނޑައަޅައި، އިތުރު ޕްލެޓްފޯމް އެޑްމިނުން އިތުރުކުރެވޭނެ. ޕްލެޓްފޯމަށް އެއްވެސް ޖަމްޢިއްޔާއެއްގެ މެމްބަރުންނާއި ރެކޯޑްތައް ނުފެނޭނެ. މިތާނގައި ކުރާ ކޮންމެ ކަމެއް ޕްލެޓްފޯމުގެ ތާރީޚުގައި ރައްކާވާނެ. ޖަމްޢިއްޔާއަކާ ބެހޭ ކަމެއް އެ ޖަމްޢިއްޔާގެ ތާރީޚުގައިވެސް ފެންނާނެ.</string>
+    <string name="platform_intro">މިތާނގައި ޖަމްޢިއްޔާތައް ރަޖިސްޓަރީ ކުރެވި، ހުއްޓާލެވި، އަލުން ފަށައިގަނެވި، އެ ޖަމްޢިއްޔާތަކުގެ ފީޗަރުތައް ކަނޑައަޅައި، އިތުރު ޕްލެޓްފޯމް އެޑްމިނުން އިތުރުކުރެވޭނެ. ޕްލެޓްފޯމަށް އެއްވެސް ޖަމްޢިއްޔާއެއްގެ މެންބަރުންނާއި ރެކޯޑްތައް ނުފެނޭނެ. މިތާނގައި ކުރާ ކޮންމެ ކަމެއް ޕްލެޓްފޯމުގެ ތާރީޚުގައި ރައްކާވާނެ. ޖަމްޢިއްޔާއަކާ ބެހޭ ކަމެއް އެ ޖަމްޢިއްޔާގެ ތާރީޚުގައިވެސް ފެންނާނެ.</string>
     <string name="register_heading">ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރުން</string>
     <string name="org_name_label">ޖަމްޢިއްޔާގެ ނަން</string>
     <string name="first_owner_label">ފުރަތަމަ ވެރިފަރާތުގެ އީމެއިލް</string>
@@ -92,16 +92,16 @@
     <string name="platform_log_admin_added">%1$s، %2$s ޕްލެޓްފޯމް އެޑްމިނަކަށް ހައްދަވައިފި.</string>
     <string name="platform_log_admin_removed">%1$s، %2$s ޕްލެޓްފޯމް އެޑްމިނުންގެ ތެރެއިން ވަކިކުރެއްވި.</string>
     <string name="platform_admins_heading">ޕްލެޓްފޯމް އެޑްމިނުން</string>
-    <string name="platform_admins_intro">ޕްލެޓްފޯމް އެޑްމިނުން ޖަމްޢިއްޔާތައް ރަޖިސްޓަރީ ކޮށް ބެލެހެއްޓެވޭނެ. އެއްވެސް ޖަމްޢިއްޔާއެއްގެ މެމްބަރުން ނުވަތަ ރެކޯޑުތައް އެބޭފުޅުންނަށް ނުފެނޭނެ. އެހީތެރިވުމަށް އެހެން ބޭފުޅަކު އިތުރުކުރެވޭނެ. އަމިއްލަ ނަފްސު ފިޔަވައި ކޮންމެ ބޭފުޅަކު ވަކިކުރެވޭނެ.</string>
+    <string name="platform_admins_intro">ޕްލެޓްފޯމް އެޑްމިނުން ޖަމްޢިއްޔާތައް ރަޖިސްޓަރީ ކޮށް ބެލެހެއްޓެވޭނެ. އެއްވެސް ޖަމްޢިއްޔާއެއްގެ މެންބަރުން ނުވަތަ ރެކޯޑުތައް އެބޭފުޅުންނަށް ނުފެނޭނެ. އެހީތެރިވުމަށް އެހެން ބޭފުޅަކު އިތުރުކުރެވޭނެ. އަމިއްލަ ނަފްސު ފިޔަވައި ކޮންމެ ބޭފުޅަކު ވަކިކުރެވޭނެ.</string>
     <string name="platform_admin_you">%1$s (ތިބާ)</string>
-    <string name="platform_admin_remove">ވަކިކުރައްވާ</string>
+    <string name="platform_admin_remove">ވަކިކުރޭ</string>
     <string name="platform_admin_remove_named">%1$s ވަކިކުރައްވާ</string>
     <string name="platform_admin_remove_title">%1$s ޕްލެޓްފޯމް އެޑްމިނުންގެ ތެރެއިން ވަކިކުރައްވަންތޯ؟</string>
     <string name="platform_admin_remove_body">އެބޭފުޅާއަށް ޖަމްޢިއްޔާތައް ރަޖިސްޓަރީ ކުރުމާއި ބަދަލުކުރުން އިތުރަށް ނުކުރެވޭނެ. މިކަން ޕްލެޓްފޯމުގެ ތާރީޚުގައި ރައްކާވާނެ.</string>
     <string name="platform_admin_add_heading">ޕްލެޓްފޯމް އެޑްމިނެއް އިތުރުކުރައްވާ</string>
     <string name="platform_admin_email">އެބޭފުޅާގެ އީމެއިލް</string>
     <string name="platform_admin_email_help">މި އީމެއިލުން ސައިން އިން ކުރެއްވުމުން ޕްލެޓްފޯމް އެޑްމިނަކަށް ވާނެ.</string>
-    <string name="platform_admin_add">ޕްލެޓްފޯމް އެޑްމިނެއްގެ ގޮތުގައި އިތުރުކުރައްވާ</string>
+    <string name="platform_admin_add">ޕްލެޓްފޯމް އެޑްމިނެއްގެ ގޮތުގައި އިތުރުކުރޭ</string>
     <string name="platform_admin_added">އިތުރުކުރެވިއްޖެ. އެ އީމެއިލުން ސައިން އިން ކުރެއްވުމުން ޕްލެޓްފޯމް އެޑްމިނަކަށް ވާނެ.</string>
     <string name="platform_admin_removed">ޕްލެޓްފޯމް އެޑްމިނުންގެ ތެރެއިން ވަކިކުރެވިއްޖެ.</string>
     <string name="platform_admin_already">މި އީމެއިލަކީ މިހާރުވެސް ޕްލެޓްފޯމް އެޑްމިނެއް.</string>
@@ -119,7 +119,7 @@
     <string name="pause_named">%1$s ހުއްޓާލާ</string>
     <string name="resume_named">%1$s އަލުން ފަށާ</string>
     <string name="pause_confirm_title">%1$s ހުއްޓާލަންތަ؟</string>
-    <string name="pause_confirm_body">އަލުން ފަށާހާ ހިނދަކު މެމްބަރުންނަށް އެ ޖަމްޢިއްޔާ ނުހުޅުވޭނެ. އެއްވެސް އެއްޗެއް ފުހެވިގެން ނުދާނެ.</string>
+    <string name="pause_confirm_body">އަލުން ފަށާހާ ހިނދަކު މެންބަރުންނަށް އެ ޖަމްޢިއްޔާ ނުހުޅުވޭނެ. އެއްވެސް އެއްޗެއް ފުހެވިގެން ނުދާނެ.</string>
     <string name="cancel">ކެންސަލް</string>
     <string name="writing_help_open">ލިޔާނެ ގޮތް</string>
     <string name="slash_title">ލައްވާ</string>
@@ -155,12 +155,12 @@
     <string name="policy_insert_next">މި ނުކުތާގެ ފަހަތަށް ނުކުތާއެއް</string>
     <string name="policy_insert_inside">މި ނުކުތާގެ ތެރެއަށް ނުކުތާއެއް</string>
     <string name="policy_insert_top">އާ ބާބެއް</string>
-    <string name="org_paused_done">ހުއްޓާލެވިއްޖެ. އަލުން ފަށާހާ ހިނދަކު މެމްބަރުންނަށް ނުހުޅުވޭނެ.</string>
-    <string name="org_resumed_done">އަލުން ފަށައިފި. މެމްބަރުންނަށް އަލުން ހުޅުވޭނެ.</string>
+    <string name="org_paused_done">ހުއްޓާލެވިއްޖެ. އަލުން ފަށާހާ ހިނދަކު މެންބަރުންނަށް ނުހުޅުވޭނެ.</string>
+    <string name="org_resumed_done">އަލުން ފަށައިފި. މެންބަރުންނަށް އަލުން ހުޅުވޭނެ.</string>
     <string name="back_to_organisations">ތިބާގެ ޖަމްޢިއްޔާތަކަށް އެނބުރި</string>
     <string name="error_org_name_missing">ޖަމްޢިއްޔާގެ ނަން ލިޔުއްވާ.</string>
     <string name="error_org_name_taken">މި ނަމުގައި ޖަމްޢިއްޔާއެއް ރަޖިސްޓަރީ ކުރެވިފައި ވޭ.</string>
-    <string name="error_not_allowed">މި ކަން ކުރުމުގެ ހުއްދައެއް ތިބާއަކަށް ނެތް.</string>
+    <string name="error_not_allowed">މިކަން ކުރުމުގެ ހުއްދައެއް ނެތް.</string>
 
     <!-- Admin: people with access -->
     <string name="admin_heading">ހިންގުން</string>
@@ -233,7 +233,7 @@
     <string name="perm_org_description">މަޤާމުތައް ސެޓަޕް ކުރުން، އަދި ފަހުން ޖަމްޢިއްޔާގެ ޕްރޮފައިލް.</string>
 
     <!-- Members register -->
-    <string name="members_heading">މެމްބަރުން</string>
+    <string name="members_heading">މެންބަރުން</string>
     <string name="members_add">މެމްބަރަކު އިތުރުކުރުން</string>
     <string name="members_search">ނަމުން ހޯދާ</string>
     <string name="members_none">އަދި އެއްވެސް މެމްބަރެއް ނެތް.</string>
@@ -241,12 +241,12 @@
     <string name="members_no_match">ހޯދި ނަމާ ދިމާވާ މެމްބަރެއް ނެތް.</string>
     <string name="member_name">ފުރިހަމަ ނަން</string>
     <string name="member_current_title">ހަރަކާތްތެރި މެމްބަރެއް</string>
-    <string name="member_current_description">މެމްބަރުކަން ނިމުމުން ފާހަގަ ނަގާލާ. ރެކޯޑާއި ތާރީޚު ބެހެއްޓޭނެ، ފުހެވިގެން ނުދާނެ.</string>
+    <string name="member_current_description">މެންބަރުކަން ނިމުމުން ފާހަގަ ނަގާލާ. ރެކޯޑާއި ތާރީޚު ބެހެއްޓޭނެ، ފުހެވިގެން ނުދާނެ.</string>
     <string name="member_status_current">ހަރަކާތްތެރި މެމްބަރެއް</string>
     <string name="member_status_former">ކުރީގެ މެމްބަރެއް</string>
     <string name="member_not_given">ދީފައެއް ނުވޭ</string>
-    <string name="member_added">މެމްބަރުންގެ ރަޖިސްޓަރީއަށް އިތުރުކުރެވިއްޖެ.</string>
-    <string name="back_to_members">މެމްބަރުންނަށް އެނބުރި</string>
+    <string name="member_added">މެންބަރުންގެ ރަޖިސްޓަރީއަށް އިތުރުކުރެވިއްޖެ.</string>
+    <string name="back_to_members">މެންބަރުންނަށް އެނބުރި</string>
     <string name="error_member_name_missing">ފުރިހަމަ ނަން ލިޔުއްވާ.</string>
 
     <!-- Activity history -->
@@ -275,8 +275,8 @@
     <!-- Members: list, details, form -->
     <string name="perm_people_list_title">މެންބަރުންގެ ލިސްޓު ބެލުން</string>
     <string name="perm_people_list_description">ނަންތަކާއި، ތިޔަ ޖަމްޢިއްޔާއިން ލިސްޓުގައި ދައްކާ މަޢުލޫމާތު.</string>
-    <string name="members_active_count">ހަރަކާތްތެރި މެމްބަރުން، %1$d</string>
-    <string name="members_former_count">ކުރީގެ މެމްބަރުން، %1$d</string>
+    <string name="members_active_count">ހަރަކާތްތެރި މެންބަރުން، %1$d</string>
+    <string name="members_former_count">ކުރީގެ މެންބަރުން، %1$d</string>
     <string name="member_edit">މަޢުލޫމާތު ބަދަލުކުރުން</string>
     <string name="service_open">ޚިދުމަތުގެ ރެކޯޑާއި ސިޓީތައް</string>
     <string name="service_heading">ޚިދުމަތުގެ ރެކޯޑު: %1$s</string>
@@ -286,24 +286,24 @@
     <string name="service_joined">%1$s އަށް ވަނީ</string>
     <string name="service_by_hand">އަތުން ލިޔެފައި</string>
     <string name="service_saved">ޚިދުމަތުގެ ރެކޯޑު ރައްކާވެއްޖެ.</string>
-    <string name="service_since_add">މެމްބަރުވި ތާރީޚު: ލިޔެފައެއް ނުވޭ. ލިޔުއްވާ</string>
-    <string name="service_since_change">މެމްބަރުވި ތާރީޚު: %1$s. ބަދަލުކުރައްވާ</string>
-    <string name="service_add">ކުރީގެ ޚިދުމަތެއް އިތުރުކުރައްވާ</string>
+    <string name="service_since_add">މެންބަރުވި ތާރީޚު: ލިޔެފައެއް ނުވޭ. ލިޔުއްވާ</string>
+    <string name="service_since_change">މެންބަރުވި ތާރީޚު: %1$s. ބަދަލުކުރައްވާ</string>
+    <string name="service_add">ކުރީގެ ޚިދުމަތެއް އިތުރުކުރޭ</string>
     <plurals name="service_count">
         <item quantity="one">ޚިދުމަތުގެ ރެކޯޑު: %d</item>
         <item quantity="other">ޚިދުމަތުގެ ރެކޯޑު: %d</item>
     </plurals>
     <string name="service_none">އަދި އެއްވެސް އެއްޗެއް ރެކޯޑު ނުކުރޭ.</string>
-    <string name="service_since_heading">%1$s މެމްބަރުވި ތާރީޚު</string>
+    <string name="service_since_heading">%1$s މެންބަރުވި ތާރީޚު</string>
     <string name="service_since_help">އެނގޭ ވަރަކަށް: ދުވަހެއް، މަހެއް، ނުވަތަ އަހަރެއް (މިސާލަކަށް ކުރީގެ އަހަރީ ރިޕޯޓަކުން).</string>
-    <string name="service_member_since">މެމްބަރުވި ތާރީޚު</string>
+    <string name="service_member_since">މެންބަރުވި ތާރީޚު</string>
     <string name="service_back">ޚިދުމަތުގެ ރެކޯޑަށް އެނބުރި</string>
     <string name="service_how_exact">%1$s: އެނގޭ ގޮތް</string>
     <string name="service_exact_day">ދުވަހެއް</string>
     <string name="service_exact_month">މަހެއް</string>
     <string name="service_exact_year">އަހަރެއް އެކަނި</string>
     <string name="service_title">ކޮންކަމެއް (މަޤާމު ނުވަތަ ދައުރު)</string>
-    <string name="service_title_help">މިސާލަކަށް: ޚަޒާނާދާރު، އިވެންޓް ކޮމިޓީގެ މެމްބަރު، ވޮލަންޓިއަރ ކޯޑިނޭޓަރ.</string>
+    <string name="service_title_help">މިސާލަކަށް: ޚަޒާނާދާރު، އިވެންޓް ކޮމިޓީގެ މެންބަރު، ވޮލަންޓިއަރ ކޯޑިނޭޓަރ.</string>
     <string name="service_title_missing">ޚިދުމަތަކީ ކޮބައިކަން ލިޔުއްވާ.</string>
     <string name="service_where">ކޮންތާކު (ބޭނުންނަމަ)</string>
     <string name="service_where_help">މިސާލަކަށް: އެގްޒެކެޓިވް ކޮމިޓީ، އަހަރީ ކޭމްޕް 2019.</string>
@@ -312,7 +312,7 @@
     <string name="service_still">މިހާރުވެސް ޚިދުމަތްކުރޭ</string>
     <string name="service_source">މި މަޢުލޫމާތު ލިބުނު ތަން (ބޭނުންނަމަ)</string>
     <string name="service_source_help">މިސާލަކަށް: އަހަރީ ރިޕޯޓު 2019.</string>
-    <string name="service_remove">މި އެއްޗެއް ފުހެލައްވާ</string>
+    <string name="service_remove">މި އެއްޗެއް ފުހެލާ</string>
     <string name="letter_write">ރެފަރެންސް ސިޓީއެއް ލިޔުއްވާ</string>
     <string name="letter_heading">ރެފަރެންސް ސިޓީ: %1$s</string>
     <string name="letter_scope">ސިޓީ ލިޔެވެނީ</string>
@@ -324,7 +324,7 @@
     <string name="letter_which_group">ކޮން ކޮމިޓީއެއް ނުވަތަ ޓީމެއް</string>
     <string name="letter_text">ސިޓީ</string>
     <string name="letter_text_help">ރެކޯޑުން ލިޔެވިފައި؛ ކޮންމެ އެއްޗެއް ބަދަލުކުރެވޭނެ. ޕެރެގްރާފްތަކުގެ ދެމެދު ހުސް ލައިނެއް ދޫކޮށްލައްވާ.</string>
-    <string name="letter_issue">ސިޓީ ނެރުއްވައި ޑޮކިއުމަންޓެއްގެ ގޮތުގައި ރައްކާކުރައްވާ</string>
+    <string name="letter_issue">ސިޓީ ނެރުއްވައި ޑޮކިއުމަންޓެއްގެ ގޮތުގައި ރައްކާކުރޭ</string>
     <string name="letter_issued">%1$s ނަންބަރުގެ ސިޓީ ނެރެވިއްޖެ. ރައްކާކުރާނެ ތަން ހޮއްވަވާ.</string>
     <string name="letter_saved">ސިޓީ ރައްކާވެއްޖެ. ވޯޑާއި ގޫގުލް ޑޮކްސްގައި ހުޅުވޭނެ.</string>
     <string name="letter_ref">ނަންބަރު %1$s</string>
@@ -354,8 +354,8 @@
     </plurals>
     <string name="member_details_heading">މަޢުލޫމާތު</string>
     <string name="member_private_note">އެހެން މަޢުލޫމާތަކީ ސިއްރު މަޢުލޫމާތު.</string>
-    <string name="member_history_heading">މެމްބަރުކަމުގެ ތާރީޚު</string>
-    <string name="member_history_none">އަދި މެމްބަރުކަމުގެ ތާރީޚެއް ނެތް.</string>
+    <string name="member_history_heading">މެންބަރުކަމުގެ ތާރީޚު</string>
+    <string name="member_history_none">އަދި މެންބަރުކަމުގެ ތާރީޚެއް ނެތް.</string>
     <string name="member_event_joined">%1$s ގައި %2$s އިތުރުކުރި.</string>
     <string name="member_event_left">%1$s ގައި %2$s ކުރީގެ މެމްބަރަކަށް ހެދި.</string>
     <string name="member_event_rejoined">%1$s އިން ފެށިގެން އަލުން ހަރަކާތްތެރި، %2$s.</string>
@@ -380,23 +380,23 @@
     <string name="field_type_email">އީމެއިލް އެޑްރެސް</string>
 
     <!-- Set up members -->
-    <string name="setup_heading">މެމްބަރުން ސެޓަޕްކުރުން</string>
-    <string name="setup_intro">މެމްބަރުންގެ ފޯމުގައި ސުވާލުކުރާނެ ކަންކަމާއި މެމްބަރުންގެ ލިސްޓުގައި ދައްކާނެ ކަންކަން ކަނޑައަޅާ. ކޮންމެ ބަދަލެއް އެވަގުތު ސޭވްވެ، ހުރިހާ ބޭފުޅުންނަށް ބޭނުންކުރެވޭނެ.</string>
-    <string name="setup_form_heading">މެމްބަރުންގެ ފޯމު</string>
+    <string name="setup_heading">މެންބަރުން ސެޓަޕްކުރުން</string>
+    <string name="setup_intro">މެންބަރުންގެ ފޯމުގައި ސުވާލުކުރާނެ ކަންކަމާއި މެންބަރުންގެ ލިސްޓުގައި ދައްކާނެ ކަންކަން ކަނޑައަޅާ. ކޮންމެ ބަދަލެއް އެވަގުތު ސޭވްވެ، ހުރިހާ ބޭފުޅުންނަށް ބޭނުންކުރެވޭނެ.</string>
+    <string name="setup_form_heading">މެންބަރުންގެ ފޯމު</string>
     <string name="setup_name_always">ފުރިހަމަ ނަން އަބަދުވެސް ފުރަތަމަ ސުވާލުކުރެވޭނެ، އަދި ކޮންމެ މެންބަރަކަށް ނަމެއް ބޭނުންވޭ.</string>
     <string name="setup_add_field">ފީލްޑެއް އިތުރުކުރުން</string>
-    <string name="setup_list_heading">މެމްބަރުންގެ ލިސްޓު</string>
-    <string name="setup_list_only_names">ލިސްޓުގައި ދައްކަނީ ނަންތައް އެކަނި. އިތުރު ދައްކަން، ފީލްޑެއް ހުޅުވައި \"މެމްބަރުންގެ ލިސްޓުގައި ދައްކާ\" ފާހަގަކުރައްވާ.</string>
+    <string name="setup_list_heading">މެންބަރުންގެ ލިސްޓު</string>
+    <string name="setup_list_only_names">ލިސްޓުގައި ދައްކަނީ ނަންތައް އެކަނި. އިތުރު ދައްކަން، ފީލްޑެއް ހުޅުވައި \"މެންބަރުންގެ ލިސްޓުގައި ދައްކާ\" ފާހަގަކުރައްވާ.</string>
     <string name="setup_list_shows">ލިސްޓުގައި ނަމާއެކު ދައްކަނީ: %1$s.</string>
     <string name="setup_list_order">ކޮންމެ ލައިނެއްގައި ދައްކާ ތަރުތީބު</string>
-    <string name="setup_sort_by">މެމްބަރުން ތަރުތީބުކުރާނީ</string>
+    <string name="setup_sort_by">މެންބަރުން ތަރުތީބުކުރާނީ</string>
     <string name="setup_move_up">މައްޗަށް</string>
     <string name="setup_move_down">ތިރިއަށް</string>
     <string name="setup_move_up_named">%1$s މައްޗަށް</string>
     <string name="setup_move_down_named">%1$s ތިރިއަށް</string>
     <string name="setup_moved">ބަދަލުކުރެވިއްޖެ.</string>
     <string name="setup_summary_required">ލާޒިމް</string>
-    <string name="setup_summary_in_list">މެމްބަރުންގެ ލިސްޓުގައި ދައްކާ</string>
+    <string name="setup_summary_in_list">މެންބަރުންގެ ލިސްޓުގައި ދައްކާ</string>
     <string name="setup_summary_private">ސިއްރު</string>
     <string name="field_label">ފީލްޑުގެ ނަން</string>
     <string name="field_label_help">ފޯމުން އަހާ ސުވާލު، މިސާލަކަށް: ރަށް، ނުވަތަ އުފަން ތާރީޚު.</string>
@@ -412,9 +412,9 @@
     <string name="error_field_choices">ކޮންމެ ލައިނެއްގައި އެއް އިޚްތިޔާރު ލިޔެ، މަދުވެގެން ދެ އިޚްތިޔާރު ލިޔުއްވާ.</string>
     <string name="field_required_title">ލާޒިމް</string>
     <string name="field_required_description">މި ޖަވާބު ނެތި މެމްބަރަކު ސޭވެއް ނުކުރެވޭނެ.</string>
-    <string name="field_in_list_title">މެމްބަރުންގެ ލިސްޓުގައި ދައްކާ</string>
-    <string name="field_in_list_description">މެމްބަރުންގެ ލިސްޓު ބެލޭ ހުރިހާ މީހުންނަށް މިއީ ފެންނާނެ ކަމެއް. ސިއްރު މަޢުލޫމާތަށް މި ފާހަގަ ނުކުރައްވާ.</string>
-    <string name="field_in_list_needs_edit">މިއީ ބަދަލުކުރެވޭނީ މެމްބަރުންގެ ރަޖިސްޓަރީ ބަދަލުކުރެވޭ މީހަކަށް.</string>
+    <string name="field_in_list_title">މެންބަރުންގެ ލިސްޓުގައި ދައްކާ</string>
+    <string name="field_in_list_description">މެންބަރުންގެ ލިސްޓު ބެލޭ ހުރިހާ މީހުންނަށް މިއީ ފެންނާނެ ކަމެއް. ސިއްރު މަޢުލޫމާތަށް މި ފާހަގަ ނުކުރައްވާ.</string>
+    <string name="field_in_list_needs_edit">މިއީ ބަދަލުކުރެވޭނީ މެންބަރުންގެ ރަޖިސްޓަރީ ބަދަލުކުރެވޭ މީހަކަށް.</string>
     <string name="field_retire_title">މި ފީލްޑު ބޭނުން ނުކުރާ</string>
     <string name="field_retire_description">ފޯމާއި ލިސްޓުން ފިލައިގެން ދާނެ. ކުރިން ދީފައިވާ ޖަވާބުތައް ބެހެއްޓޭނެ.</string>
     <string name="history_member_left">%1$s، %2$s ކުރީގެ މެމްބަރަކަށް ހެދި.</string>
@@ -476,23 +476,23 @@
     <string name="import_prepare_columns">އެކްސެލް ނުވަތަ CSV ފައިލެއް ބޭނުން ކުރައްވާ، ނުވަތަ ސްޕްރެޑްޝީޓަކުން ކޮޕީ ކުރި ރޯތައް ޕޭސްޓް ކުރައްވާ. ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް: ފުރިހަމަ ނަން، ދެން ފޯމުގައިވާ ގޮތަށް ނަން ދީފައިވާ ސުވާލުތައް.</string>
     <string name="import_your_columns">ތިޔަ ފޯމުގެ ކޮލަމްތަކުގެ ނަންތައް: %1$s.</string>
     <string name="import_prepare_answers">އިޚްތިޔާރުތައް ތިޔަ ފޯމުގެ އިޚްތިޔާރުތަކާ އެއްގޮތް ވާން ޖެހޭ. ތާރީޚު 20/10/2026 ގޮތަށް. އާން ނުވަތަ ނޫން. މިހާރުގެ މެންބަރު: އާން ނުވަތަ ނޫން؛ ހުސްނަމަ އާން.</string>
-    <string name="import_copy_columns">ކޮލަމްތަކުގެ ނަންތައް ކޮޕީ ކުރައްވާ</string>
+    <string name="import_copy_columns">ކޮލަމްތަކުގެ ނަންތައް ކޮޕީ ކުރޭ</string>
     <string name="import_columns_copied">ކޮލަމްތަކުގެ ނަންތައް ކޮޕީ ކުރެވިއްޖެ. ސްޕްރެޑްޝީޓުގެ ފުރަތަމަ ރޯގައި ޕޭސްޓް ކުރައްވާ.</string>
     <string name="import_add_heading">2. ޓޭބަލް އިތުރު ކުރައްވާ</string>
-    <string name="import_choose_file">އެކްސެލް ނުވަތަ CSV ފައިލެއް އިޚްތިޔާރު ކުރައްވާ</string>
+    <string name="import_choose_file">އެކްސެލް ނުވަތަ CSV ފައިލެއް އިޚްތިޔާރު ކުރޭ</string>
     <string name="import_paste">ނުވަތަ ރޯތައް މިތަނަށް ޕޭސްޓް ކުރައްވާ</string>
     <string name="import_paste_help">ކޮލަމްތަކުގެ ނަންތައް ހުންނަ ރޯއާއެކު، ސްޕްރެޑްޝީޓުން ރޯތައް ކޮޕީ ކުރައްވާ.</string>
     <string name="import_file_name">ފައިލް: %1$s</string>
-    <string name="import_remove_file">ފައިލް ނައްތާލައްވާ</string>
+    <string name="import_remove_file">ފައިލް ނައްތާލާ</string>
     <string name="import_file_chosen">ފައިލް އިޚްތިޔާރު ކުރެވިއްޖެ. ޗެކް ކުރައްވާ އަށް ފިއްތަވާ.</string>
     <string name="import_file_unreadable">އެ ފައިލް ކިޔޭކަށް ނެތް. އެކްސެލް (.xlsx) ނުވަތަ CSV ފައިލެއް ބޭނުން ކުރައްވާ.</string>
-    <string name="import_check">ޗެކް ކުރައްވާ</string>
+    <string name="import_check">ޗެކް ކުރޭ</string>
     <string name="import_check_heading">ޗެކް ކުރުމުގެ ނަތީޖާ</string>
     <string name="import_no_name_column">ޓޭބަލުގައި ފުރިހަމަ ނަން ކޮލަމް ބޭނުންވޭ. ފުރަތަމަ ރޯ ޗެކް ކުރައްވާ.</string>
     <string name="import_all_ready">%1$d މެންބަރުން ވެސް އިމްޕޯޓް ކުރުމަށް ތައްޔާރު.</string>
     <string name="import_some_ready">%1$d މެންބަރުން އިމްޕޯޓް ކުރުމަށް ތައްޔާރު. %2$d ރޯ ރަނގަޅު ކުރަން ޖެހޭ، އެ ރޯތައް އިމްޕޯޓް ނުކުރެވޭނެ. އެ ރޯތައް ތިރީގައި ލިސްޓު ކުރެވިފައި.</string>
     <string name="import_unused_columns">މި ކޮލަމްތައް އެއްވެސް ސުވާލަކާ ނުގުޅޭތީ ދޫކޮށްލެވޭނެ: %1$s</string>
-    <string name="import_button">%1$d މެންބަރުން އިމްޕޯޓް ކުރައްވާ</string>
+    <string name="import_button">%1$d މެންބަރުން އިމްޕޯޓް ކުރޭ</string>
     <string name="import_working">އިމްޕޯޓް ކުރަނީ…</string>
     <string name="import_done">%1$d މެންބަރުން އިމްޕޯޓް ކުރެވިއްޖެ.</string>
     <string name="import_done_skipped">%1$d މެންބަރުން އިމްޕޯޓް ކުރެވިއްޖެ. %2$d ރޯ އިމްޕޯޓް ނުކުރެވުނު:</string>
@@ -525,7 +525,7 @@
     <string name="menu_button">މެނޫ</string>
     <string name="menu_heading">މެނޫ</string>
     <string name="menu_account_heading">އެކައުންޓް</string>
-    <string name="menu_close">މެނޫ ބަންދު ކުރައްވާ</string>
+    <string name="menu_close">މެނޫ ބަންދު ކުރޭ</string>
     <string name="perm_people_delete_title">ގޯހުން އިތުރުކުރެވުނު މެންބަރުންގެ ރެކޯޑު ފުހެލުން</string>
     <string name="perm_people_delete_description">މެންބަރުން އިތުރުކުރުމާއި ބަދަލުކުރުން ހިމެނޭ. ދޫކޮށްލާ މެންބަރުން ފުހެނުލައި ބަހައްޓާނެ.</string>
     <string name="perm_letters_title">ރެފަރެންސް ސިޓީ ލިޔުން</string>
@@ -542,9 +542,9 @@
     <string name="members_former_show">ދައްކާ ކުރީގެ މެންބަރުން</string>
     <string name="members_former_all">ހުރިހާ (%1$d)</string>
     <string name="members_former_reason_count">%1$s (%2$d)</string>
-    <string name="member_delete">މި ރެކޯޑު ފުހެލައްވާ</string>
+    <string name="member_delete">މި ރެކޯޑު ފުހެލާ</string>
     <string name="member_delete_confirm">%1$s ގެ ރެކޯޑު ފުހެލަންތަ؟ މިކަން އަނބުރާ ނުގެނެވޭނެ. ގޯހުން އިތުރުކުރެވުނު ރެކޯޑަކަށް ހަމައެކަނި ބޭނުން ކުރައްވާ. ދޫކޮށްލި މެންބަރަކަށްނަމަ، މިހާރުގެ މެންބަރު ގެ ފާހަގަ ނައްތާލައްވާ.</string>
-    <string name="member_delete_yes">ރެކޯޑު ފުހެލައްވާ</string>
+    <string name="member_delete_yes">ރެކޯޑު ފުހެލާ</string>
     <string name="member_delete_no">ރެކޯޑު ބަހައްޓަވާ</string>
     <string name="member_deleted">ރެކޯޑު ފުހެލެވިއްޖެ.</string>
     <string name="setup_reasons_heading">ދޫކޮށްލާ ސަބަބުތައް</string>
@@ -1239,20 +1239,20 @@
     <string name="import_problem_no_member">%1$s %2$s ހުންނަ މެންބަރެއް ނެތް.</string>
     <string name="import_problem_many_members">%1$s %2$s ހުންނަ ގިނަ މެންބަރުން ތިބި. ކޮންމެ މެންބަރަކަށް ތަފާތު ޖަވާބު ހުންނަ ކޮލަމެއް ބޭނުން ކުރައްވާ.</string>
     <string name="import_problem_member_twice">%1$s، މި ޓޭބަލުގެ %2$s ވަނަ ރޯގައި ވެސް އެބަހުރި.</string>
-    <string name="export_button">މެންބަރުން އެކްސްޕޯޓް ކުރައްވާ</string>
+    <string name="export_button">މެންބަރުން އެކްސްޕޯޓް ކުރޭ</string>
     <string name="export_file_name">%1$s members</string>
     <string name="export_done">%1$s މެންބަރުން އެކްސްޕޯޓް ކުރެވިއްޖެ. ފައިލް އެކްސެލް ނުވަތަ ގޫގަލް ޝީޓްސްގައި ހުޅުއްވާ.</string>
     <string name="export_failed">ފައިލް ރައްކާ ނުކުރެވުނު. އަލުން މަސައްކަތްކޮށް އެހެން ތަނެއް އިޚްތިޔާރު ކުރައްވާ.</string>
     <plurals name="import_update_ready">
-        <item quantity="one">%d މެންބަރުން އަޕްޑޭޓް ކުރެވޭނެ.</item>
+        <item quantity="one">%d މެންބަރަކު އަޕްޑޭޓް ކުރެވޭނެ.</item>
         <item quantity="other">%d މެންބަރުން އަޕްޑޭޓް ކުރެވޭނެ.</item>
     </plurals>
     <plurals name="import_update_button">
-        <item quantity="one">%d މެންބަރުން އަޕްޑޭޓް ކުރައްވާ</item>
-        <item quantity="other">%d މެންބަރުން އަޕްޑޭޓް ކުރައްވާ</item>
+        <item quantity="one">%d މެންބަރަކު އަޕްޑޭޓްކުރޭ</item>
+        <item quantity="other">%d މެންބަރުން އަޕްޑޭޓްކުރޭ</item>
     </plurals>
     <plurals name="import_updated">
-        <item quantity="one">%d މެންބަރުން އަޕްޑޭޓް ކުރެވިއްޖެ.</item>
+        <item quantity="one">%d މެންބަރަކު އަޕްޑޭޓް ކުރެވިއްޖެ.</item>
         <item quantity="other">%d މެންބަރުން އަޕްޑޭޓް ކުރެވިއްޖެ.</item>
     </plurals>
     <string name="perm_area_activities">ހަރަކާތްތައް</string>
@@ -1821,15 +1821,15 @@
     <string name="requests_heading">ފާސްކުރުމަށް އިންތިޒާރުގައިވާ ބަދަލުތައް</string>
     <string name="requests_none">އިންތިޒާރުގައި އެއްވެސް ބަދަލެއް ނެތް.</string>
     <string name="requests_asked_by">އެދިވަޑައިގަތީ %1$s</string>
-    <string name="requests_approve_named">%1$s ގެ ބަދަލު ފާސް ކުރައްވާ</string>
-    <string name="requests_reject_named">%1$s ގެ ބަދަލު ރަދްދު ކުރައްވާ</string>
+    <string name="requests_approve_named">%1$s ގެ ބަދަލު ފާސް ކުރޭ</string>
+    <string name="requests_reject_named">%1$s ގެ ބަދަލު ރަދްދު ކުރޭ</string>
     <string name="requests_approved">ފާސްކޮށް ރައްކާ ކުރެވިއްޖެ.</string>
     <string name="requests_rejected">ރަދްދު ކުރެވިއްޖެ.</string>
     <string name="member_event_changed_request">%3$s ގެ އެދުމަށް، %1$s ގައި %2$s ބަދަލު ކުރެއްވި.</string>
     <string name="history_detail_request">%1$s ގެ އެދުމަށް</string>
     <string name="history_request_rejected">%1$s، %3$s އެދިވަޑައިގަތް %2$s ގެ ބަދަލުތައް ރަދްދު ކުރެއްވި.</string>
     <plurals name="requests_waiting">
-        <item quantity="one">ފާސްކުރުމަށް އިންތިޒާރުގައި %d ބަދަލު</item>
+        <item quantity="one">ފާސްކުރުމަށް އިންތިޒާރުގައި %d ބަދަލެއް</item>
         <item quantity="other">ފާސްކުރުމަށް އިންތިޒާރުގައި %d ބަދަލު</item>
     </plurals>
     <string name="perm_activities_setup_title">ހަރަކާތްތައް ސެޓަޕް ކުރުން</string>
@@ -1843,7 +1843,7 @@
     <string name="text_size_largest">އެންމެ ބޮޑު</string>
     <string name="settings_high_contrast">ހައި ކޮންޓްރާސްޓް</string>
     <string name="settings_high_contrast_description">ކިޔުން ފަސޭހަ ކުރުމަށް، ސާފު ކަޅު އަދި ހުދު، ފުރިހަމަ ކުލައިގެ ލިޔުން، އަދި ފަލަ ބޯޑަރުތައް.</string>
-    <string name="settings_close">ސެޓިންގްސް ބަންދު ކުރައްވާ</string>
+    <string name="settings_close">ސެޓިންގްސް ބަންދު ކުރޭ</string>
     <string name="perm_activities_report_title">ހަރަކާތްތަކުގެ ރިޕޯޓު ހެދުން</string>
     <string name="perm_activities_report_description">ރިޕޯޓުތައް އިޚްތިޔާރުކޮށް، ގްރޫޕްކޮށް، ލިޔުން. ހަރަކާތްތައް ބެލުން ހިމެނޭ.</string>
     <string name="perm_included_in">ހިމެނެނީ: %1$s ގައި</string>
@@ -1880,8 +1880,8 @@
 <string name="inbox_heading">ތިޔަބޭފުޅާގެ ސަމާލުކަމަށް</string>
     <string name="inbox_requests_detail">ހުޅުއްވައިގެން ފާސް ނުވަތަ ރަދްދު ކުރައްވާ.</string>
     <plurals name="inbox_decided">
-        <item quantity="one">ތިޔަބޭފުޅާ ހުށަހެޅުއްވި ބަދަލަށް ޖަވާބު ލިބިއްޖެ</item>
-        <item quantity="other">ތިޔަބޭފުޅާ ހުށަހެޅުއްވި %d ބަދަލަށް ޖަވާބު ލިބިއްޖެ</item>
+        <item quantity="one">ހުށަހެޅުއްވި ބަދަލަށް ޖަވާބު ލިބިއްޖެ</item>
+        <item quantity="other">ހުށަހެޅުއްވި %d ބަދަލަކަށް ޖަވާބު ލިބިއްޖެ</item>
     </plurals>
     <string name="inbox_decided_detail">ފާސްވި: %1$d. ފާސްނުވި: %2$d. \"އަހަރެންގެ މަޢުލޫމާތު\" ހުޅުއްވައިގެން ބައްލަވާ.</string>
     <string name="my_details_answered_heading">ޖަވާބު ލިބިފައިވާ</string>
@@ -1894,7 +1894,7 @@
     <string name="member_access_none">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ: އަދި ދީފައެއް ނުވޭ.</string>
     <string name="member_access_needs_email">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ: އަދި ދީފައެއް ނުވޭ. ފުރަތަމަ ރެކޯޑަށް އީމެއިލް އެޑްރެހެއް ލިޔުއްވާ.</string>
     <string name="member_access_give">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ދެއްވާ</string>
-    <string name="member_access_change">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ބަދަލުކުރައްވާ</string>
+    <string name="member_access_change">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ބަދަލުކުރޭ</string>
     <string name="back_to_member">%1$s އަށް އެނބުރި</string>
     <string name="access_member_named">މެމްބަރު: %1$s</string>
     <string name="access_open_member">މެމްބަރުގެ ރެކޯޑު ހުޅުއްވާ: %1$s</string>
@@ -1907,7 +1907,7 @@
     <string name="import_fix_heading">ރޯ %1$d ރަނގަޅުކުރުން</string>
     <string name="import_fix_cells">މި ރޯ</string>
     <string name="import_fix_empty">ހުސްކޮށް ބާއްވާ</string>
-    <string name="import_fix_save">ރައްކާކޮށް އަލުން ޗެކްކުރައްވާ</string>
+    <string name="import_fix_save">ރައްކާކޮށް އަލުން ޗެކްކުރޭ</string>
     <string name="import_column_is_for">\"%1$s\" ކޮލަމަކީ</string>
     <string name="import_column_leave_out">ދޫކޮށްލާ</string>
     <string name="import_fix_different_person">އެއް ނަމެއްގެ އެހެން މީހެއް</string>
@@ -1915,8 +1915,8 @@
     <string name="import_fix_who">މިއީ ކާކު؟</string>
     <string name="import_fix_who_is">%1$s އަކީ ކާކު؟</string>
     <string name="import_fix_leave_name_out">މި ނަން ދޫކޮށްލާ</string>
-    <string name="filter_who_current">މިހާރުގެ މެމްބަރުން</string>
-    <string name="filter_who_former">ކުރީގެ މެމްބަރުން</string>
+    <string name="filter_who_current">މިހާރުގެ މެންބަރުން</string>
+    <string name="filter_who_former">ކުރީގެ މެންބަރުން</string>
     <string name="filter_who_everyone">ހުރިހާ ބޭފުޅުން</string>
     <string name="filter_or">ނުވަތަ</string>
     <string name="filter_range">%1$s އިން %2$s އަށް</string>
@@ -1929,10 +1929,10 @@
     <string name="filter_show">ދައްކާ</string>
     <string name="filter_who">ކާކު</string>
     <string name="filter_conditions">ޝަރުތުތައް</string>
-    <string name="filter_change">%1$s ބަދަލުކުރައްވާ</string>
-    <string name="filter_remove">%1$s ނައްތާލައްވާ</string>
+    <string name="filter_change">%1$s ބަދަލުކުރޭ</string>
+    <string name="filter_remove">%1$s ނައްތާލާ</string>
     <string name="filter_add">ޝަރުތެއް އިތުރުކުރައްވާ</string>
-    <string name="filter_clear">ފިލްޓަރު ނައްތާލައްވާ</string>
+    <string name="filter_clear">ފިލްޓަރު ނައްތާލާ</string>
     <string name="filter_from_label">ފެށޭ</string>
     <string name="filter_to_label">ނިމޭ</string>
     <string name="filter_by_age">އުމުރުން</string>
@@ -1947,10 +1947,10 @@
     <string name="filter_nothing_chosen">ފިލްޓަރު ކުރުމަށް އެއްޗެއް ހޮއްވަވާ ނުވަތަ ލިޔުއްވާ.</string>
     <string name="filter_use">މި ޝަރުތު ބޭނުންކުރައްވާ</string>
     <string name="filter_showing">ދައްކަނީ: %1$s (%2$d)</string>
-    <string name="filter_heading">މެމްބަރުން ފިލްޓަރުކުރުން</string>
+    <string name="filter_heading">މެންބަރުން ފިލްޓަރުކުރުން</string>
     <string name="filter_none_match">މި ފިލްޓަރާ ގުޅޭ މެމްބަރެއް ނެތް.</string>
-    <string name="export_filter_heading">އެކްސްޕޯޓްކުރާ މެމްބަރުން</string>
-    <string name="export_heading">މެމްބަރުން އެކްސްޕޯޓްކުރުން</string>
+    <string name="export_filter_heading">އެކްސްޕޯޓްކުރާ މެންބަރުން</string>
+    <string name="export_heading">މެންބަރުން އެކްސްޕޯޓްކުރުން</string>
     <string name="export_go">އެކްސްޕޯޓް ކުރައްވާ: %1$s، %2$s</string>
     <string name="export_quick">އަވަސް އެކްސްޕޯޓްތައް</string>
     <string name="export_members">މެމްބަރުން</string>
@@ -1976,30 +1976,30 @@
     <string name="export_untick_all">ހުރިހާ ޓިކެއް ނައްތާލާ</string>
     <string name="export_tick_all">ހުރިހާ އެއްޗެއް ޓިކްކުރޭ</string>
     <string name="export_people_heading">އެކްސްޕޯޓުގައި ހިމެނޭ މީހުން</string>
-    <string name="export_copied">%1$s މެމްބަރުން ކޮޕީ ކުރެވިއްޖެ. މެސެޖަކަށް ލައްވާ.</string>
+    <string name="export_copied">%1$s މެންބަރުން ކޮޕީ ކުރެވިއްޖެ. މެސެޖަކަށް ލައްވާ.</string>
     <string name="export_quick_saved">އަވަސް އެކްސްޕޯޓެއްގެ ގޮތުގައި ރައްކާކުރެވިއްޖެ: %1$s.</string>
     <string name="history_members_exported">%1$s، %2$s މެމްބަރުން އެކްސްޕޯޓް ކުރެއްވި: %3$s.</string>
     <plurals name="filter_show_count">
-        <item quantity="one">%d މެމްބަރު ދައްކާ</item>
-        <item quantity="other">%d މެމްބަރުން ދައްކާ</item>
+        <item quantity="one">%d މެންބަރު ދައްކާ</item>
+        <item quantity="other">%d މެންބަރުން ދައްކާ</item>
     </plurals>
     <plurals name="filter_match">
-        <item quantity="one">%d މެމްބަރު ގުޅޭ</item>
-        <item quantity="other">%d މެމްބަރުން ގުޅޭ</item>
+        <item quantity="one">%d މެންބަރު ގުޅޭ</item>
+        <item quantity="other">%d މެންބަރުން ގުޅޭ</item>
     </plurals>
     <plurals name="export_members">
-        <item quantity="one">%d މެމްބަރު</item>
-        <item quantity="other">%d މެމްބަރުން</item>
+        <item quantity="one">%d މެންބަރު</item>
+        <item quantity="other">%d މެންބަރުން</item>
     </plurals>
     <plurals name="export_columns">
-        <item quantity="one">%d ކޮލަމް</item>
+        <item quantity="one">%d ކޮލަމެއް</item>
         <item quantity="other">%d ކޮލަމް</item>
     </plurals>
     <plurals name="export_columns_done">
         <item quantity="one">ނިމުނީ، %d ކޮލަމް</item>
         <item quantity="other">ނިމުނީ، %d ކޮލަމް</item>
     </plurals>
-    <string name="filter_show_whose">މެމްބަރުން ދައްކާނީ</string>
+    <string name="filter_show_whose">މެންބަރުން ދައްކާނީ</string>
     <string name="filter_by_answer">އެ ބޭފުޅުންގެ ޖަވާބުން</string>
     <string name="filter_has_answer">ޖަވާބެއް ހުރި</string>
     <string name="filter_no_answer">ޖަވާބެއް ނެތް</string>
@@ -2025,49 +2025,49 @@
     <string name="access_group_members">މެމްބަރުން</string>
     <string name="access_group_off">ހުއްދަ ހުއްޓާލެވިފައިވާ ބޭފުޅުން</string>
     <string name="access_many_heading">އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ދިނުން</string>
-    <string name="access_many_summary">ލިސްޓުގައި %1$d މެމްބަރުން ފެންނަން ހުރި. އެބައިމީހުންގެ ތެރެއިން %2$d މެމްބަރުންގެ ރެކޯޑުގައި އީމެއިލް އެޑްރެސް ހުރި، އަދި އެއިން %3$d މެމްބަރުންނަށް މިހާރުވެސް ހުއްދަ ލިބިފައިވޭ.</string>
+    <string name="access_many_summary">ލިސްޓުގައި %1$d މެންބަރުން ފެންނަން ހުރި. އެބައިމީހުންގެ ތެރެއިން %2$d މެންބަރުންގެ ރެކޯޑުގައި އީމެއިލް އެޑްރެސް ހުރި، އަދި އެއިން %3$d މެންބަރުންނަށް މިހާރުވެސް ހުއްދަ ލިބިފައިވޭ.</string>
     <string name="access_many_what">އެބައިމީހުންނަށް އެ އީމެއިލުން ސައިން އިން ކޮށް، އަމިއްލަ މަޢުލޫމާތު ބަލައި އަޕްޑޭޓް ކުރެވޭނެ. އެހެން ހުއްދައެއް ނުދެވޭނެ؛ އެ ހުއްދަތައް އެކްސެސް ލިބިފައިވާ މީހުންގެ ތެރެއިން އެކަކު އެކަކަށް ދެއްވާ.</string>
-    <string name="access_many_nothing">ފެންނަން ހުރި، އީމެއިލް ހުރި ހުރިހާ މެމްބަރުންނަށް މިހާރުވެސް ހުއްދަ ލިބިފައިވޭ.</string>
+    <string name="access_many_nothing">ފެންނަން ހުރި، އީމެއިލް ހުރި ހުރިހާ މެންބަރުންނަށް މިހާރުވެސް ހުއްދަ ލިބިފައިވޭ.</string>
     <string name="access_many_done">ނިމުނީ. އެބައިމީހުންނަށް މިހާރު ސައިން އިން ކުރެވޭނެ.</string>
     <string name="history_access_added_many">%1$s، %2$s މެމްބަރުންނަށް އެޕް ބޭނުންކުރުމުގެ ހުއްދަ ދެއްވި.</string>
     <plurals name="access_many_button">
         <item quantity="one">މި މެމްބަރަށް އެޕްގެ ހުއްދަ ދެއްވާ</item>
-        <item quantity="other">މި %d މެމްބަރުންނަށް އެޕްގެ ހުއްދަ ދެއްވާ</item>
+        <item quantity="other">މި %d މެންބަރުންނަށް އެޕްގެ ހުއްދަ ދެއްވާ</item>
     </plurals>
     <plurals name="access_many_give">
         <item quantity="one">%d މެމްބަރަކަށް ހުއްދަ ދެއްވާ</item>
-        <item quantity="other">%d މެމްބަރުންނަށް ހުއްދަ ދެއްވާ</item>
+        <item quantity="other">%d މެންބަރުންނަށް ހުއްދަ ދެއްވާ</item>
     </plurals>
-    <string name="categories_heading">މެމްބަރުންގެ ބާވަތްތައް</string>
-    <string name="categories_intro">މެމްބަރުން ތިބެނީ ތަފާތު ބާވަތްތަކަށްނަމަ، މިސާލަކަށް ޢާންމު މެމްބަރު އަދި ވޮލަންޓިއަރ މެމްބަރު، އެ ބާވަތްތައް މިތަނުގައި ކޮންމެ ސަތުރެއްގައި އެއްޗެއް ލިޔުއްވާ. ދެން ކޮންމެ މެމްބަރަކަށް ބާވަތެއް ލިބޭނެ، އެއީ މެމްބަރަކު އިތުރުކުރާއިރު ހޮވޭނެ އެއްޗެއް. މިހާރު ތިބި ގިނަ މެމްބަރުންނަށް އެއްފަހަރާ މެމްބަރުންގެ ލިސްޓުން ބާވަތް ކަނޑައަޅުއްވާ.</string>
+    <string name="categories_heading">މެންބަރުންގެ ބާވަތްތައް</string>
+    <string name="categories_intro">މެންބަރުން ތިބެނީ ތަފާތު ބާވަތްތަކަށްނަމަ، މިސާލަކަށް ޢާންމު މެންބަރު އަދި ވޮލަންޓިއަރ މެންބަރު، އެ ބާވަތްތައް މިތަނުގައި ކޮންމެ ސަތުރެއްގައި އެއްޗެއް ލިޔުއްވާ. ދެން ކޮންމެ މެމްބަރަކަށް ބާވަތެއް ލިބޭނެ، އެއީ މެމްބަރަކު އިތުރުކުރާއިރު ހޮވޭނެ އެއްޗެއް. މިހާރު ތިބި ގިނަ މެންބަރުންނަށް އެއްފަހަރާ މެންބަރުންގެ ލިސްޓުން ބާވަތް ކަނޑައަޅުއްވާ.</string>
     <string name="categories_names">ބާވަތްތައް، ކޮންމެ ސަތުރެއްގައި އެއްޗެއް</string>
-    <string name="categories_names_help">މަދުވެގެން ދޭއް، މިސާލު: ޢާންމު މެމްބަރު، ވޮލަންޓިއަރ މެމްބަރު.</string>
+    <string name="categories_names_help">މަދުވެގެން ދޭއް، މިސާލު: ޢާންމު މެންބަރު، ވޮލަންޓިއަރ މެންބަރު.</string>
     <string name="categories_create">މި ބާވަތްތައް ބޭނުންކުރައްވާ</string>
-    <string name="categories_now">މެމްބަރުންގެ ބާވަތް ސުވާލުކުރެވެނީ %1$s ގެ ގޮތުގައި: %2$s.</string>
-    <string name="categories_change">ބާވަތްތައް ބަދަލުކުރައްވާ</string>
+    <string name="categories_now">މެންބަރުންގެ ބާވަތް ސުވާލުކުރެވެނީ %1$s ގެ ގޮތުގައި: %2$s.</string>
+    <string name="categories_change">ބާވަތްތައް ބަދަލުކުރޭ</string>
     <string name="categories_question">ބާވަތް ބުނާ ސުވާލު</string>
     <string name="categories_none">ބާވަތެއް ނެތް</string>
-    <string name="categories_field_label">މެމްބަރުގެ ބާވަތް</string>
+    <string name="categories_field_label">މެންބަރުގެ ބާވަތް</string>
     <string name="history_detail_category">މެމްބަރުންގެ ބާވަތްތައް</string>
     <string name="set_answer_heading">ޖަވާބެއް ކަނޑައެޅުން</string>
     <string name="set_answer_question">ސުވާލު</string>
     <string name="set_answer_value">%1$s: ޖަވާބު</string>
-    <string name="set_answer_only_empty">ހަމައެކަނި ޖަވާބެއް ނެތް މެމްބަރުންނަށް</string>
+    <string name="set_answer_only_empty">ހަމައެކަނި ޖަވާބެއް ނެތް މެންބަރުންނަށް</string>
     <string name="set_answer_only_empty_help">ކުރިން ދީފައިވާ ޖަވާބުތައް ބަދަލެއް ނުވާނެ. އެ ޖަވާބުތައްވެސް ބަދަލުކުރަން ބޭނުންނަމަ ޓިކް ނައްތާލައްވާ.</string>
     <plurals name="set_answer_intro">
-        <item quantity="one">މެމްބަރުންގެ ލިސްޓުގައި ފެންނަ %d މެމްބަރަށް.</item>
-        <item quantity="other">މެމްބަރުންގެ ލިސްޓުގައި ފެންނަ %d މެމްބަރުންނަށް.</item>
+        <item quantity="one">މެންބަރުންގެ ލިސްޓުގައި ފެންނަ %d މެމްބަރަށް.</item>
+        <item quantity="other">މެންބަރުންގެ ލިސްޓުގައި ފެންނަ %d މެންބަރުންނަށް.</item>
     </plurals>
     <plurals name="set_answer_button">
         <item quantity="one">%d މެމްބަރަށް ކަނޑައަޅުއްވާ</item>
-        <item quantity="other">%d މެމްބަރުންނަށް ކަނޑައަޅުއްވާ</item>
+        <item quantity="other">%d މެންބަރުންނަށް ކަނޑައަޅުއްވާ</item>
     </plurals>
     <plurals name="set_answer_open">
         <item quantity="one">މި މެމްބަރަށް ޖަވާބެއް ކަނޑައަޅުއްވާ</item>
-        <item quantity="other">މި %d މެމްބަރުންނަށް ޖަވާބެއް ކަނޑައަޅުއްވާ</item>
+        <item quantity="other">މި %d މެންބަރުންނަށް ޖަވާބެއް ކަނޑައަޅުއްވާ</item>
     </plurals>
-    <string name="feature_members">މެމްބަރުން</string>
-    <string name="feature_members_description">މެމްބަރުންގެ ރަޖިސްޓަރީ: ފޯމުތައް، އިމްޕޯޓް އަދި އެކްސްޕޯޓް، މެމްބަރުންގެ އަމިއްލަ މަޢުލޫމާތު.</string>
+    <string name="feature_members">މެންބަރުން</string>
+    <string name="feature_members_description">މެންބަރުންގެ ރަޖިސްޓަރީ: ފޯމުތައް، އިމްޕޯޓް އަދި އެކްސްޕޯޓް، މެންބަރުންގެ އަމިއްލަ މަޢުލޫމާތު.</string>
     <string name="feature_activities">ހަރަކާތްތައް</string>
     <string name="feature_activities_description">ހަރަކާތްތަކުގެ ލޮގް، އިމްޕޯޓް އަދި ރިޕޯޓްތައް.</string>
     <string name="feature_meetings">ބައްދަލުވުންތައް</string>
@@ -2203,7 +2203,7 @@
     <string name="notify_channel_important">މުހިންމު</string>
     <string name="notify_channel_important_about">ތިބާގެ ހުއްދައަށް މަޑުކުރާ ކަންކަން، ތިބާ ލިޔުއްވި ލިޔުންތަކާއި ފައިސާއަށް އެދުންތަކުގެ ޖަވާބު، އަދި ބައްދަލުވުންތައް، އަޑާއެކު.</string>
     <string name="notify_channel_quiet">އަޕްޑޭޓްތައް</string>
-    <string name="notify_channel_quiet_about">ބަލަން ޖެހޭ މެމްބަރުންގެ މަޢުލޫމާތު، ތިބާ ހުށަހެޅުއްވި ބަދަލުތަކުގެ ޖަވާބު، އަދި ލިޔަން ޖެހޭ ބައްދަލުވުންތައް، އަޑެއް ނެތި.</string>
+    <string name="notify_channel_quiet_about">ބަލަން ޖެހޭ މެންބަރުންގެ މަޢުލޫމާތު، ތިބާ ހުށަހެޅުއްވި ބަދަލުތަކުގެ ޖަވާބު، އަދި ލިޔަން ޖެހޭ ބައްދަލުވުންތައް، އަޑެއް ނެތި.</string>
     <string name="notify_type_transfer">އެކައުންޓަކުން އަނެއް އެކައުންޓަށް ބަދަލުކުރުމެއް</string>
     <string name="notify_entry_waiting">ތިބާގެ ހުއްދައަށް މަޑުކުރަނީ</string>
     <string name="notify_entry_waiting_text">%1$s، %2$s، ލިޔުއްވީ %3$s.</string>
@@ -2335,12 +2335,12 @@
         <item quantity="other">%d ރަނގަޅުކުރަން.</item>
     </plurals>
     <plurals name="finance_mine_approved">
-        <item quantity="one">%d އަށް ހުއްދަ ލިބިއްޖެ</item>
-        <item quantity="other">%d އަށް ހުއްދަ ލިބިއްޖެ</item>
+        <item quantity="one">%d ހުށަހެޅުމަކަށް ހުއްދަ ލިބިއްޖެ</item>
+        <item quantity="other">%d ހުށަހެޅުމަކަށް ހުއްދަ ލިބިއްޖެ</item>
     </plurals>
     <plurals name="finance_mine_rejected">
-        <item quantity="one">%d ރިޖެކްޓްކުރެވިއްޖެ</item>
-        <item quantity="other">%d ރިޖެކްޓްކުރެވިއްޖެ</item>
+        <item quantity="one">%d ހުށަހެޅުމެއް ރިޖެކްޓްކުރެވިއްޖެ</item>
+        <item quantity="other">%d ހުށަހެޅުމެއް ރިޖެކްޓްކުރެވިއްޖެ</item>
     </plurals>
     <plurals name="finance_mine_waiting">
         <item quantity="one">%d ހުއްދައަށް މަޑުކުރަނީ.</item>
@@ -2913,7 +2913,7 @@
     <string name="delete_records_heading">ރެކޯޑުތައް ފޮހެލުން</string>
     <string name="delete_records_intro">ހަގީގީ ބޭނުން ފެށިއްޖެ. ފޮހެލުމަކީ ކުރަންޖެހޭ ކަމެއް ނޫން، އެއީ ތިޔަ ބޭފުޅާގެ އިޚްތިޔާރު: ހޮވާ ބައެއް ރެކޯޑު، ނުވަތަ ހުރިހާ ކަމެއް. ބަދަލުތަކުގެ ތާރީޚު އަބަދުވެސް ހުންނާނެ. ސަލާމަތުގެ ގޮތުން، ފުރަތަމަ ހުރިހާ ކަމެއްގެ ކޮޕީއެއް ރައްކާކުރެވޭނެ، ދެން ޖަމްޢިއްޔާގެ ނަން ލިޔުއްވާ، ދެން 25 މިނިޓު ވަންދެން ފޮހެލެވޭނެ.</string>
     <string name="delete_records_step_copy">1. ހުރިހާ ކަމެއްގެ ކޮޕީއެއް ރައްކާކުރެއްވުން</string>
-    <string name="delete_records_save_copy">ހުރިހާ ކަމެއްގެ ކޮޕީ ފައިލެއްގެ ގޮތުގައި ރައްކާކުރައްވާ</string>
+    <string name="delete_records_save_copy">ހުރިހާ ކަމެއްގެ ކޮޕީ ފައިލެއްގެ ގޮތުގައި ރައްކާކުރޭ</string>
     <string name="delete_records_copy_saved">ހުރިހާ ކަމެއްގެ ކޮޕީ ރައްކާވެއްޖެ.</string>
     <string name="delete_records_copy_failed">ކޮޕީ ރައްކާނުކުރެވުނު. އިންޓަރނެޓް ބައްލަވާފައި އަލުން މަސައްކަތް ކުރައްވާ.</string>
     <string name="delete_records_step_name">2. ޖަމްޢިއްޔާގެ ނަން ލިޔުއްވުން</string>
@@ -3325,7 +3325,7 @@
     <string name="notify_part_classes_about">ދޫކުރާ މަސައްކަތް، ތިޔަބޭފުޅާގެ މާކްސް، މާދަމާ ހަވާލުކުރަންޖެހޭ މަސައްކަތް، އެޕްރޫވްކުރަންޖެހޭ މާކްސް، އަދި ނުކުމެވޭނެ ކަމަށް އެދުންތަކާއި ޖަވާބުތައް.</string>
     <string name="notify_group_finance">ފައިނޭންސް</string>
     <string name="notify_group_meetings">ބައްދަލުވުންތައް</string>
-    <string name="notify_group_members">މެމްބަރުން</string>
+    <string name="notify_group_members">މެންބަރުން</string>
     <string name="notify_group_classes">ކުލާސްތައް</string>
     <string name="notify_group_platform">އެޕުގެ ފީޗަރުތައް</string>
     <string name="notify_remind_classes">ކުލާސްތަކުގެ ހަނދާންކޮށްދޭ</string>
@@ -3449,7 +3449,7 @@
         <item quantity="other">އެހެން ބަޖެޓްތަކާ ގުޅިފައިވާ %d ފައިސާވެސް ބަދަލުކުރޭ</item>
     </plurals>
     <string name="feature_policies">ސިޔާސަތުތައް</string>
-    <string name="feature_policies_description">ޖަމްޢިއްޔާގެ ޤަވާޢިދާއި ސިޔާސަތުތައް، ބައިން ބަޔަށް ހުޅުވޭނެ، ކުރީގެ ނުސްޚާތައް ރައްކާވެފައި، އަދި މެމްބަރުން ކިޔައިފިކަން ކަށަވަރުކުރެވޭނެ.</string>
+    <string name="feature_policies_description">ޖަމްޢިއްޔާގެ ޤަވާޢިދާއި ސިޔާސަތުތައް، ބައިން ބަޔަށް ހުޅުވޭނެ، ކުރީގެ ނުސްޚާތައް ރައްކާވެފައި، އަދި މެންބަރުން ކިޔައިފިކަން ކަށަވަރުކުރެވޭނެ.</string>
     <string name="perm_area_policies">ސިޔާސަތުތައް</string>
     <string name="perm_policies_manage_title">ސިޔާސަތުތައް ބެލެހެއްޓުން</string>
     <string name="perm_policies_manage_description">ސިޔާސަތު އިތުރުކުރުން، ޑްރާފްޓުގައި ބައިން ބަޔަށް ބަދަލުކުރުން، އާ ނުސްޚާ ޝާއިޢުކުރުން، އަދި ކިޔައިފިކަން ކަށަވަރުކުރި މީހުން ބެލުން.</string>
@@ -4871,10 +4871,10 @@
     <string name="class_part_next">އެހެން ބައިތަކަށް</string>
     <!-- People in the organisation's own roles (2026-12-01). -->
     <string name="people_heading">މީހުން</string>
-    <string name="people_entry_detail">މެމްބަރުން، ވޮލަންޓިއަރުން، އަދި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ހުރިހާ މީހުން</string>
+    <string name="people_entry_detail">މެންބަރުން، ވޮލަންޓިއަރުން، އަދި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ހުރިހާ މީހުން</string>
     <string name="roles_none_setup">އަދި ގްރޫޕެއް ނެތް. ފުރަތަމަ ގްރޫޕު \"ގްރޫޕުތައް ސެޓަޕްކުރުން\"ގައި އިތުރުކުރައްވާ.</string>
     <string name="roles_setup_heading">ގްރޫޕުތައް ސެޓަޕްކުރުން</string>
-    <string name="roles_setup_intro">ގްރޫޕަކީ މެމްބަރުންނަށް ފިޔަވައި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ބާވަތެއްގެ މީހުން، މިސާލަކަށް ވޮލަންޓިއަރުން ނުވަތަ ޚިދުމަތް ދޭ މީހުން، ކޮންމެ ގްރޫޕަކާ އޭގެ ސުވާލުތަކާއެކު. މެމްބަރަކަށްވެސް ގްރޫޕެއްގައި ހުރެވިދާނެ. ގްރޫޕުތައް ފޮހެލެވެނީ ނޫން، ހުއްޓާލެވެނީ، އެހެންވެ ރެކޯޑުކުރި އެއްވެސް އެއްޗެއް ގެއްލިގެން ނުދާނެ.</string>
+    <string name="roles_setup_intro">ގްރޫޕަކީ މެންބަރުންނަށް ފިޔަވައި ޖަމްޢިއްޔާއިން ބަލަހައްޓާ ބާވަތެއްގެ މީހުން، މިސާލަކަށް ވޮލަންޓިއަރުން ނުވަތަ ޚިދުމަތް ދޭ މީހުން، ކޮންމެ ގްރޫޕަކާ އޭގެ ސުވާލުތަކާއެކު. މެމްބަރަކަށްވެސް ގްރޫޕެއްގައި ހުރެވިދާނެ. ގްރޫޕުތައް ފޮހެލެވެނީ ނޫން، ހުއްޓާލެވެނީ، އެހެންވެ ރެކޯޑުކުރި އެއްވެސް އެއްޗެއް ގެއްލިގެން ނުދާނެ.</string>
     <string name="roles_list_heading">ގްރޫޕުތައް</string>
     <string name="roles_in_use">ބޭނުންކުރަމުން</string>
     <string name="roles_off">ހުއްޓާލާފައި</string>
@@ -4892,7 +4892,7 @@
     <string name="roles_turned_on">ގްރޫޕު ބޭނުންކުރަމުން.</string>
     <string name="roles_turned_off">ގްރޫޕު ހުއްޓާލެވިއްޖެ. އޭގައި ތިބި ހުރިހާ މީހުން ބެހެއްޓޭނެ.</string>
     <string name="roles_who_heading">ފެންނާނީ ކާކަށް</string>
-    <string name="roles_who_intro">އޯނަރުންނަށް ހުރިހާ މީހުން ފެންނާނެ. އެހެން މީހުންނަށް %1$s ބެލުމަށް، އިތުރުކޮށް ބަދަލުކުރުމަށް، ނުވަތަ ހަސާސް މަޢުލޫމާތު ބެލުމަށް، \"އެކްސެސް ލިބިފައިވާ މީހުން\"ގައި، މަޤާމެއްގައި، ނުވަތަ ކޮމިޓީއެއް ނުވަތަ ޓީމެއްގައި \"%1$s ބެލުން\"، \"%1$s އިތުރުކުރުމާއި ބަދަލުކުރުން\" ނުވަތަ \"%1$s ގެ ހަސާސް މަޢުލޫމާތު ބެލުން\" ދެއްވާ. މެމްބަރުން ފެނުމުން މިމީހުން ނުފެންނާނެ، އަދި މިމީހުން ފެނުމުން މެމްބަރުން ނުފެންނާނެ.</string>
+    <string name="roles_who_intro">އޯނަރުންނަށް ހުރިހާ މީހުން ފެންނާނެ. އެހެން މީހުންނަށް %1$s ބެލުމަށް، އިތުރުކޮށް ބަދަލުކުރުމަށް، ނުވަތަ ހަސާސް މަޢުލޫމާތު ބެލުމަށް، \"އެކްސެސް ލިބިފައިވާ މީހުން\"ގައި، މަޤާމެއްގައި، ނުވަތަ ކޮމިޓީއެއް ނުވަތަ ޓީމެއްގައި \"%1$s ބެލުން\"، \"%1$s އިތުރުކުރުމާއި ބަދަލުކުރުން\" ނުވަތަ \"%1$s ގެ ހަސާސް މަޢުލޫމާތު ބެލުން\" ދެއްވާ. މެންބަރުން ފެނުމުން މިމީހުން ނުފެންނާނެ، އަދި މިމީހުން ފެނުމުން މެންބަރުން ނުފެންނާނެ.</string>
     <string name="roles_questions_heading">ސުވާލުތައް</string>
     <string name="roles_questions_none">އަދި ސުވާލެއް ނެތް: ސުވާލުކުރެވޭނީ ނަން އެކަނި. މި ގްރޫޕަށް ބޭނުންވާ ސުވާލުތައް ހޮވައިދެއްވާ، މިސާލަކަށް ފޯނު ނަންބަރު.</string>
     <string name="roles_back">މީހުންނަށް އެނބުރި</string>
@@ -4917,7 +4917,7 @@
     <string name="roles_delete_yes">ފޮހެލުން</string>
     <string name="roles_person_added">އިތުރުކުރެވިއްޖެ.</string>
     <string name="roles_person_deleted">ފޮހެލެވިއްޖެ.</string>
-    <string name="roles_name_from_members">ނަން: %1$s. މެމްބަރެއްގެ ނަން ބަދަލުކުރެވޭނީ މެމްބަރުންގެ ބައިގައި.</string>
+    <string name="roles_name_from_members">ނަން: %1$s. މެމްބަރެއްގެ ނަން ބަދަލުކުރެވޭނީ މެންބަރުންގެ ބައިގައި.</string>
     <string name="roles_since">%1$s ގައި ފެށި ތާރީޚު</string>
     <string name="roles_current_title">މިހާރު %1$s ގައި</string>
     <string name="roles_current_description">ހުއްޓާލުމުން ފާހަގަ ނައްތާލައްވާ. ހުއްޓާލި ތާރީޚާއެކު އެމީހަކު ބެހެއްޓޭނެ.</string>
@@ -4942,7 +4942,7 @@
     <string name="history_detail_role_off">%1$s ހުއްޓާލި</string>
     <string name="people_show">ދައްކާނީ</string>
     <string name="people_all_count">ހުރިހާ މީހުން، %1$d</string>
-    <string name="people_members_count">މެމްބަރުން، %1$d</string>
+    <string name="people_members_count">މެންބަރުން، %1$d</string>
     <string name="people_role_count">%1$s، %2$d</string>
     <string name="people_by_answers_count">%1$s (ޖަވާބުތަކުން)، %2$d</string>
     <string name="people_keep_filter">މި ފިލްޓަރު ގްރޫޕެއްގެ ގޮތުގައި ބަހައްޓާ</string>
@@ -4973,7 +4973,7 @@
     <string name="people_by_answers_rule_from">ގެނެވެނީ: %1$s</string>
     <string name="roles_by_answers_heading">ޖަވާބުތަކުން ވެސް ގެނެވޭ މީހުން</string>
     <string name="roles_by_answers_intro">އެހެން ގްރޫޕުތަކުގެ މީހުން ވެސް ޖަވާބުތަކުން %1$s ގައި ފެންނާނެ، މިސާލަކަށް ލޯ ނުފެންނަ ކަމަށް ޖަވާބު ދީފައިވާ ހުރިހާ މީހުން. އެއްވެސް މީހަކު ބަދަލެއް ނުކުރެވޭނެ: އެމީހުން ތިބޭނީ އަމިއްލަ ގްރޫޕުތަކުގައި.</string>
-    <string name="roles_by_answers_add">ޖަވާބުތަކުން މީހުން އިތުރުކުރައްވާ</string>
+    <string name="roles_by_answers_add">ޖަވާބުތަކުން މީހުން އިތުރުކުރޭ</string>
     <string name="people_member">މެމްބަރެއް</string>
     <string name="people_former_member">ކުރީގެ މެމްބަރެއް</string>
     <string name="people_role_until">%2$s އާ ހަމައަށް %1$s</string>
@@ -4982,7 +4982,7 @@
     <string name="people_belongs_heading">ހިމެނޭ ތަންތަން</string>
     <string name="people_member_since">%1$s އިން ފެށިގެން މެމްބަރެއް</string>
     <string name="people_member_left">ކުރީގެ މެމްބަރެއް، %1$s ގައި ދޫކޮށްލި</string>
-    <string name="people_open_members">މެމްބަރުންގެ ބައިގައި ހުޅުވުން</string>
+    <string name="people_open_members">މެންބަރުންގެ ބައިގައި ހުޅުވުން</string>
     <string name="people_contact_line">ފައިސާގެ ކޮންޓެކްޓެއް: %1$s</string>
     <string name="finance_contact_in_people">މީހުންގެ ބައިގައި</string>
     <string name="finance_contact_person_is">މިއީ މީހުންގެ ބައިގައިވާ %1$s (%2$s). އެތާނގައިވާ ރެކޯޑު ބަދަލެއް ނުވާނެ.</string>
@@ -5031,10 +5031,10 @@
     <string name="people_agreed_title">ހަސާސް މަޢުލޫމާތު ބެހެއްޓުމަށް އެމީހަކު ރުހުން ދީފި</string>
     <string name="people_agreed_description">ފުރަތަމަ އެމީހަކާ ސުވާލުކުރައްވާ. ތާރީޚު ރެކޯޑުކުރެވޭނެ.</string>
     <string name="people_questions_heading">މީހުންގެ ސުވާލުތައް</string>
-    <string name="people_questions_intro">ކޮންމެ ސުވާލަކީ ކާކާ ކުރާ ސުވާލެއްކަން އެނގޭނެ: މެމްބަރުން، ތިޔަ ގްރޫޕުތަކުން ކޮންމެ ގްރޫޕަކާ، ނުވަތަ ގިނަ ގްރޫޕުތަކަކާ. އެއް ގްރޫޕެއް ދެއްކުމުން އެ ގްރޫޕާ ކުރާ ސުވާލުތައް ފެނޭނެ؛ އޭރު އައު ސުވާލެއް ކުރެވޭނީ އެ ގްރޫޕާ.</string>
+    <string name="people_questions_intro">ކޮންމެ ސުވާލަކީ ކާކާ ކުރާ ސުވާލެއްކަން އެނގޭނެ: މެންބަރުން، ތިޔަ ގްރޫޕުތަކުން ކޮންމެ ގްރޫޕަކާ، ނުވަތަ ގިނަ ގްރޫޕުތަކަކާ. އެއް ގްރޫޕެއް ދެއްކުމުން އެ ގްރޫޕާ ކުރާ ސުވާލުތައް ފެނޭނެ؛ އޭރު އައު ސުވާލެއް ކުރެވޭނީ އެ ގްރޫޕާ.</string>
     <string name="people_questions_for">ސުވާލުތައް ދައްކާނީ</string>
     <string name="people_questions_all">ހުރިހާ ގްރޫޕެއް</string>
-    <string name="people_questions_members_own">މެމްބަރުންގެ ސުވާލުތައް</string>
+    <string name="people_questions_members_own">މެންބަރުންގެ ސުވާލުތައް</string>
     <string name="people_questions_of">%1$s އާ ކުރާ ސުވާލުތައް</string>
     <string name="people_questions_groups">ތިޔަ ގްރޫޕުތަކުގެ ސުވާލުތައް</string>
     <string name="people_questions_none_of">%1$s ގެ އިތުރު ސުވާލެއް އަދި ނެތް.</string>
@@ -5062,7 +5062,7 @@
     <string name="people_joined">އެއްކުރެވިއްޖެ. މިހާރު އެއީ އެއް މީހެއް.</string>
     <string name="people_likely_same">ނަން ލިޔެފައިވަނީ އެއްގޮތަކަށް</string>
     <string name="people_twice_pair">%1$s އާއި %2$s</string>
-    <string name="people_maybe_same">%1$s އަކީ ހަމަ މި މީހާ ކަމަށް ވެދާނެ. ބައްލަވާ</string>
+    <string name="people_maybe_same">%1$s އަކީ ހަމަ މި މީހާ ކަމަށް ވެދާނެ. ބަލާ</string>
     <string name="people_twice_heading">ދެފަހަރު ލިޔެވިފައިތޯ؟</string>
     <string name="people_twice_intro">މި ރެކޯޑުތަކުގެ ނަންތައް ލިޔެފައިވަނީ އެއްގޮތަކަށް. ކޮންމެ އެއްޗެއް ހުޅުއްވައިގެން އެކަކު ކަމުގައި ގުޅުއްވާ، ނުވަތަ ތަފާތު މީހުން ކަމަށް ބުނެދެއްވާ.</string>
     <string name="people_twice_none">ބަލަންޖެހޭ އެއްޗެއް ނެތް.</string>
@@ -5100,7 +5100,7 @@
     <string name="people_add_chosen">އިތުރުކުރެވޭނީ %1$s، އެ މީހާ.</string>
     <string name="people_add_not_chosen">މީނާ ނޫން: އާ މީހެއް</string>
     <string name="people_add_choose">ހޮވާ: %1$s</string>
-    <string name="people_sorted_by">ތަރުތީބުކުރެވިފައިވަނީ %1$s އިން.</string>
+    <string name="people_sorted_by">ތަރުތީބުކުރެވިފައިވަނީ %1$s އަށް.</string>
     <string name="people_by_answers_label">%1$s، ޖަވާބުތަކުން</string>
     <string name="people_by_answers_why">މިފަރާތް މީގެ ތެރެއަށް ވަދެވޭ ޖަވާބުތައް</string>
     <string name="people_by_answers_list">%1$s ގެ ލިސްޓު ހުޅުވާ</string>
@@ -5111,8 +5111,8 @@
     <string name="people_everyone">ހުރިހާ މީހުން</string>
     <string name="history_people_opens_on">%1$s، މީހުންގެ ބައި ހުޅުވޭނެ ގޮތް ހޮވި: %2$s.</string>
     <string name="people_add_member">މެމްބަރެއް އިތުރުކުރުން</string>
-    <string name="people_members_tools">މެމްބަރުން ފިލްޓަރުކުރުން، އިމްޕޯޓް ނުވަތަ އެކްސްޕޯޓް</string>
-    <string name="people_members_setup">މެމްބަރުން ސެޓަޕްކުރުން</string>
+    <string name="people_members_tools">މެންބަރުން ފިލްޓަރުކުރުން، އިމްޕޯޓް ނުވަތަ އެކްސްޕޯޓް</string>
+    <string name="people_members_setup">މެންބަރުން ސެޓަޕްކުރުން</string>
     <string name="activity_past_guests_heading">ކުރީގެ ހަރަކާތްތަކުގެ މެހުމާނުން ގެނައުން</string>
     <string name="activity_past_guests_intro">މި މެހުމާނުންގެ ނަން ލިޔެވިފައިވަނީ ކުރީގެ ހަރަކާތްތަކުގައި. ޓިކް ޖަހާފައިވާ ކޮންމެ ނަމެއް، މީހުންގެ ބައިގައި މެހުމާނުންގެ ގޮތުގައި އެއް މީހަކަށް ވާނެ، އަދި އެމީހުންގެ ހަރަކާތްތަކުގައި އެމީހުން ފެންނާނެ. މީހެއްގެ ނަމެއް ނޫން ނަމެއް، ނުވަތަ އެއް މީހެއްގެ ނަން ދެ ގޮތަކަށް ލިޔެވިފައިވާނަމަ، ޓިކް ނަގާލައްވާ (އެއް ނަމެއް ބަހައްޓަވާ).</string>
     <string name="activity_past_guests_done">މީހުންގެ ބައިގައި ބެހެއްޓީ. އެމީހުންގެ ހަރަކާތްތަކުގައި މިހާރު އެމީހުން ފެންނާނެ.</string>
@@ -5227,7 +5227,7 @@
     <string name="applications_approved">ބަލައިގަނެ މެންބަރުންނަށް އިތުރުކުރެވިއްޖެ.</string>
     <string name="applications_rejected">ރަދުކުރެވިއްޖެ.</string>
     <string name="applications_maybe_member">މިއީ މިހާރުވެސް މެންބަރެއް ކަމަށް ވެދާނެ: %1$s. ދެފަހަރު ނުލެވޭތޯ، ފާސްކުރުމުގެ ކުރިން ބައްލަވާ.</string>
-    <string name="applications_approve_check">ފާސްކުރުން: ބައްލަވައިގެން %1$s ލައްވާ</string>
+    <string name="applications_approve_check">ފާސްކުރުން: ބައްލަވައިގެން %1$s ލާ</string>
     <string name="applications_back">ބަލައިގަތުމަށް މަޑުކުރާ އާ މެންބަރުންނަށް އެނބުރި</string>
     <string name="applications_reject_title">%1$s ރަދްދު ކުރައްވާނަންތޯ؟</string>
     <string name="applications_reject_body">އެއްވެސް މީހަކު ނުލެވޭނެ. އެޕްލިކޭޝަނާއި ދެއްވި ސަބަބު ހިސްޓްރީގައި ބެހެއްޓޭނެ.</string>
@@ -5572,7 +5572,7 @@
     </plurals>
     <plurals name="import_maybe_in">
         <item quantity="one">%d ރޯގައިވާ ނަމަކީ ރަޖިސްޓަރީގައިވާ މެމްބަރެއްގެ ނަމާ ވައްތަރު ނަމެއް، އެ މީހާ އެހެން ގޮތަކަށް ލިޔެފައި ކަމަށް ވެދާނެ. އެހެންވެ، ތިޔަ ބޭފުޅާ ބުނެދެއްވައިފިނަމަ މެނުވީ އިމްޕޯޓެއް ނުކުރެވޭނެ:</item>
-        <item quantity="other">%d ރޯގައިވާ ނަންތަކަކީ ރަޖިސްޓަރީގައިވާ މެމްބަރުންގެ ނަންތަކާ ވައްތަރު ނަންތައް، އެ މީހުން އެހެން ގޮތަކަށް ލިޔެފައި ކަމަށް ވެދާނެ. އެހެންވެ، ތިޔަ ބޭފުޅާ ބުނެދެއްވައިފިނަމަ މެނުވީ އިމްޕޯޓެއް ނުކުރެވޭނެ:</item>
+        <item quantity="other">%d ރޯގައިވާ ނަންތަކަކީ ރަޖިސްޓަރީގައިވާ މެންބަރުންގެ ނަންތަކާ ވައްތަރު ނަންތައް، އެ މީހުން އެހެން ގޮތަކަށް ލިޔެފައި ކަމަށް ވެދާނެ. އެހެންވެ، ތިޔަ ބޭފުޅާ ބުނެދެއްވައިފިނަމަ މެނުވީ އިމްޕޯޓެއް ނުކުރެވޭނެ:</item>
     </plurals>
     <plurals name="posts_import_here">
         <item quantity="one">%d ޕޯސްޓެއް މިތާނގައި ހުރޭ، ނުވަތަ ހުރެދާނެ. އެހެންވެ ފާހަގަ ނުކުރައްވާނަމަ ނުގެނެވޭނެ.</item>
