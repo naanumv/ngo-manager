@@ -53,6 +53,10 @@ What the owner agreed after build 227, and everything build 227 left out.
  - A class joined into another (Hifzu Class 2 into Class 1) can still have its past days filled in by those who keep it
    (owner, 2026-12-06): its days opened and changed, a sheet brought in for days up to its last, participation for many
    days, and its tests recorded. No new day is added after it ended, no next class, link or lesson.
+ - A test counts only for those in the class on its day (owner, 2026-12-06: a class test of 27 June in Hifzu Class 1
+   was marked for batch 2's students, who joined in October, because "Next student" went through every student). Next
+   student follows those in the class that day; saving keeps marks only for them; their own views leave it out; results
+   count neither a mark nor a zero for anyone else. A test of a class joined in counts for those who came from it.
  - Corrected from build 227's review: the notice counter was not a gap (it counts each person's first answer once,
    checked by the rules), so nothing was changed. Importing by those who record money stays as the owner set it: only
    when the set-up turns importing on.

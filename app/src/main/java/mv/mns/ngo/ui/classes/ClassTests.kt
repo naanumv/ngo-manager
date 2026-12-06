@@ -308,10 +308,13 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         }
         return
     }
+    // Marked one after another in the order of those in the class on its day, never someone who was not there then.
+    val inClassThen = c.studentsOn(date.ifEmpty { Conditions.today() })
+    fun nextAfter(key: String) = inClassThen.getOrNull(inClassThen.indexOfFirst { it.key == key } + 1)
     val p = c.students.firstOrNull { it.key == student }
     // Answered in the app: their answers, what the app marked, and a mark for each written answer.
     if (p != null && keeps && inApp) {
-        val next = c.students.getOrNull(c.students.indexOfFirst { it.key == p.key } + 1)
+        val next = nextAfter(p.key)
         val done = { student = null; backFrom = "m-${p.key}" }
         BackHandler(enabled = !busy, onBack = done)
         val a = answersOf(p.key)
@@ -353,7 +356,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         return
     }
     if (p != null && keeps) {
-        val next = c.students.getOrNull(c.students.indexOfFirst { it.key == p.key } + 1)
+        val next = nextAfter(p.key)
         val problem = markProblem(marks[p.key].orEmpty())
         val done = { if (problem == null) { student = null; backFrom = "m-${p.key}" } }
         BackHandler(enabled = !busy, onBack = done)
@@ -444,11 +447,12 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                 nameProblem != null || outOfProblem != null -> details = true
                 !marked || inApp || recited || !anyMarkProblem -> {
                     val given0 = when {
-                        inApp -> c.students.mapNotNull { s -> appMark(s.key)?.let { s.key to it } }.toMap()
+                        // Only those in the class on its day (owner, 2026-12-06): a mark given to someone who came later is not kept.
+                        inApp -> inClassThen.mapNotNull { s -> appMark(s.key)?.let { s.key to it } }.toMap()
                         // Recited: the marks of the sheets the examiner finished.
-                        recited -> existing?.sheets.orEmpty().filter { (k, sh) -> sh.finished && c.students.any { it.key == k } }.mapValues { it.value.mark(rules) }
+                        recited -> existing?.sheets.orEmpty().filter { (k, sh) -> sh.finished && inClassThen.any { it.key == k } }.mapValues { it.value.mark(rules) }
                         marked -> marks.mapNotNull { (k, v) -> v.trim().replace(',', '.').toDoubleOrNull()?.let { k to it } }.toMap()
-                            .filterKeys { k -> c.students.any { it.key == k } }
+                            .filterKeys { k -> inClassThen.any { it.key == k } }
                         else -> emptyMap()
                     }
                     // Released as the part says: at once when any mark is given; by approval only by one who looks after the class.

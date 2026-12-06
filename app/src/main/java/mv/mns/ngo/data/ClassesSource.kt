@@ -401,7 +401,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             c.students.forEach { p ->
                 val email = p.email ?: return@forEach
                 val partName = c.plan.parts.firstOrNull { it.id == t.part }?.name.orEmpty()
-                set(mine(orgId, c.id, email), mapOf("marks" to mapOf(t.id to (if (t.released && t.marked) mineOfTest(t, p.key) else FieldValue.delete())),
+                // Someone not in the class on its day has nothing of it in their own view (owner, 2026-12-06).
+                val theirs = t.date.isEmpty() || p.inClassOn(t.date)
+                set(mine(orgId, c.id, email), mapOf("marks" to mapOf(t.id to (if (theirs && t.released && t.marked) mineOfTest(t, p.key) else FieldValue.delete())),
                     "work" to mapOf(t.id to (if (t.given) mineOfWork(t, partName, p.key) else FieldValue.delete()))) + stamp(actor), SetOptions.merge())
             }
             if (t.released) set(history(orgId), historyEntry(actor, "member", "class.released", c.name, listOf(t.name)))

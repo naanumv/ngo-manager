@@ -273,7 +273,9 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val term = if (termChoice == ALL_TERMS) null else c.terms.firstOrNull { it.id == termChoice } ?: nowTerm
     val ct = mv.mns.ngo.data.ClassTerms.view(c, term)
     val termSessions = sessions?.let { mv.mns.ngo.data.ClassTerms.sessions(c, term, it) }
-    val termTests = tests?.let { mv.mns.ngo.data.ClassTerms.tests(c, term, it) }
+    // Each test counts for those in the class on its day (owner, 2026-12-06).
+    val termTests = tests?.let { all -> mv.mns.ngo.data.ClassTerms.tests(c, term, all).map { t ->
+        t.date.takeIf { it.isNotEmpty() }?.let { d -> t.copy(sitters = c.studentsOn(d).map { it.key }.toSet()) } ?: t } }
     // A class joined into this one: its students' days and marks there before the join count here too (read only).
     val (joinedSessions, joinedTests) = rememberJoinedHistory(orgId, c, others, source)
     val withJoined = termSessions?.let { it + joinedSessions.filter { s -> mv.mns.ngo.data.ClassTerms.inTerm(c, term, s.date) } }

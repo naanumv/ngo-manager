@@ -565,4 +565,14 @@ class ClassesTest {
         assertEquals(1, intoOne.beforeJoined)
         assertEquals(emptySet<String>(), intoOne.ready.first().session.present); assertEquals(setOf("m:3"), intoOne.ready.last().session.present)
     }
+    @Test
+    fun aTestCountsOnlyForThoseInTheClassOnItsDay() {
+        // Owner, 2026-12-06: a class test of 27 June was marked for students who joined in October.
+        val june = mv.mns.ngo.data.ClassTest("t", "Class test", "tests", "2026-06-27", 100.0, marks = mapOf("a" to 80.0, "late" to 90.0), released = true,
+            sitters = setOf("a", "b"))
+        assertEquals(80.0, ClassResults.score(plan, tests, "a", emptyList(), listOf(june)))
+        // In the class then but not marked, once released: 0. Not in the class then: nothing, marked or not.
+        assertEquals(0.0, ClassResults.score(plan, tests, "b", emptyList(), listOf(june)))
+        assertEquals(null, ClassResults.score(plan, tests, "late", emptyList(), listOf(june)))
+    }
 }

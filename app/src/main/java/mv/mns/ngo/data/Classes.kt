@@ -376,7 +376,8 @@ object ClassJoins {
         val marks = tests.filter { (it.date.ifEmpty { it.dueOn }).let { d -> d.isEmpty() || d < join.on } }.mapNotNull { t ->
             val name = fromPlan.parts.firstOrNull { it.id == t.part }?.name ?: return@mapNotNull null
             val part = into.plan.parts.firstOrNull { it.name.trim().equals(name.trim(), ignoreCase = true) } ?: return@mapNotNull null
-            t.copy(id = "$FROM${join.classId}:${t.id}", part = part.id, marks = keyed(t.marks), allowed = keyed(t.allowed))
+            t.copy(id = "$FROM${join.classId}:${t.id}", part = part.id, marks = keyed(t.marks), allowed = keyed(t.allowed),
+                sitters = join.keys.values.toSet())
         }
         return days to marks
     }
@@ -466,7 +467,13 @@ data class ClassTest(val id: String, val name: String, val part: String, val dat
                      val written: Map<String, Map<String, Double>> = emptyMap(),
                      /** A recitation test ([HOW_RECITATION]): how it goes, and each student's sheet by key. */
                      val recitation: RecitationRules? = null,
-                     val sheets: Map<String, RecitationSheet> = emptyMap()) {
+                     val sheets: Map<String, RecitationSheet> = emptyMap(),
+                     /**
+                      * Who it is for, worked out where it is read (never kept): those in the class on its day, or those who came
+                      * from the class it was held in. Null: everyone (owner, 2026-12-06: a test of June counted for students
+                      * who joined in October). Others' marks and zeros are not counted.
+                      */
+                     val sitters: Set<String>? = null) {
     val marked: Boolean get() = how != HOW_NOTED
     val inApp: Boolean get() = how == HOW_IN_APP
     val recited: Boolean get() = how == HOW_RECITATION
@@ -653,6 +660,7 @@ object ClassResults {
             AssessmentPart.ATTENDANCE -> attendance(plan, key, sessions).let { (attended, held) -> if (held == 0) null else attended * 100.0 / held }
             AssessmentPart.PARTICIPATION -> participation(plan, key, sessions)
             else -> tests.filter { it.part == part.id && it.outOf > 0 }
+                .filter { t -> t.sitters == null || key in t.sitters }
                 .mapNotNull { t -> t.marks[key]?.let { it * 100.0 / t.outOf } ?: if (t.released) 0.0 else null }
                 .takeIf { it.isNotEmpty() }?.average()
         }
