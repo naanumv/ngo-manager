@@ -81,6 +81,13 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    with its date, shown in the calendar under that period. A term ending ends every class's timetable until the
    next term begins; starting the next term in the calendar asks each class who goes on. Any change to a class's
    timetable or test day shows in the calendar at once (it is read from the class, never kept twice).
+ - Adding people to a committee (owner, 2026-12-06; checked in GroupsScreens): "Someone from outside (name)" adds
+   the name as typed, never looking in People, so someone already in Volunteers (Mariyam ...) becomes a second
+   person. Fix: one search box for adding: members and everyone in People, each said with their groups; a name
+   like someone's asks "the same person, in Volunteers?"; nobody found: added as a new person kept in People.
+ - A team's work seen higher up (owner): today a group shares its work only with the group just above it, plus its
+   chosen watchers (by name or position) and those who run the organisation. Add "Share its work with every group
+   above it" (the awareness team under the event committee under the executive committee).
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
