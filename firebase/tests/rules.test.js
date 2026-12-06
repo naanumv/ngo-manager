@@ -1889,6 +1889,28 @@ describe("classes", () => {
     await assertSucceeds(deleteDoc(doc(as(owner), at)));
   });
 
+  it("the calendar's draft: only those who manage classes plan it and publish it in one step", async () => {
+    const entry = (person, extra = {}) => ({ title: "Final exams", from: "2026-12-10", to: "2026-12-13", kind: "exams", classes: [], note: "",
+      ...stamp(person), ...extra });
+    const draft = `organizations/${ORG}/calendarDraft`;
+    await assertSucceeds(setDoc(doc(as(owner), `${draft}/e1`), entry(owner)));
+    await assertSucceeds(setDoc(doc(as(owner), `${draft}/e2`), { removed: true, ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(owner), `${draft}/e3`), { removed: true, title: "x", ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(treasurer), `${draft}/e4`), entry(treasurer)));
+    // Nobody else reads the plan, not the teacher nor the student.
+    await assertSucceeds(getDocs(collection(as(owner), draft)));
+    await assertFails(getDocs(collection(as(treasurer), draft)));
+    await assertFails(getDocs(collection(as(member), draft)));
+    // Published: the calendar written and the draft emptied together.
+    const odb = as(owner);
+    const b = writeBatch(odb);
+    b.set(doc(odb, `organizations/${ORG}/calendar/e1`), entry(owner));
+    b.delete(doc(odb, `${draft}/e1`));
+    b.delete(doc(odb, `${draft}/e2`));
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/calendar/e1`)));
+  });
+
   it("a guest examiner marks the recitation tests' sheets and sees nothing else of the class", async () => {
     // The former member (an account of the organisation with no part in classes) is chosen as the guest examiner.
     await env.withSecurityRulesDisabled(async (c) => {

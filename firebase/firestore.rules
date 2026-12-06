@@ -1694,6 +1694,21 @@ service cloud.firestore {
         allow create, update: if can(org, 'classes.manage') && validEntry();
         allow delete: if can(org, 'classes.manage') || clearingTests(org);
       }
+      // Its draft (owner, 2026-12-06: planned, then published): only those who manage classes read and change it; each
+      // change is the entry as it will be, or "removed" for one to take off. Publishing writes the calendar above.
+      match /calendarDraft/{entry} {
+        allow read: if can(org, 'classes.manage');
+        allow create, update: if can(org, 'classes.manage') && (validDraftEntry()
+          || (request.resource.data.keys().hasOnly(['removed', 'updatedBy', 'updatedAt']) && request.resource.data.removed == true && stamped()));
+        allow delete: if can(org, 'classes.manage') || clearingTests(org);
+        function validDraftEntry() {
+          let e = request.resource.data;
+          return e.keys().hasOnly(['title', 'from', 'to', 'kind', 'classes', 'note', 'updatedBy', 'updatedAt'])
+            && e.title is string && e.title.size() > 0 && e.title.size() <= 200 && e.from is string && e.from.size() == 10
+            && e.to is string && e.kind in ['noClasses', 'exams', 'event'] && e.classes is list && e.classes.size() <= 100
+            && e.note is string && e.note.size() <= 2000 && stamped();
+        }
+      }
 
       match /auditLog/{entry} {
         allow read: if can(org, 'audit.view');

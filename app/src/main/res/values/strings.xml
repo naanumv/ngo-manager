@@ -4098,9 +4098,18 @@
     <string name="calendar_note">Note (optional)</string>
     <string name="calendar_error_title">Give it a name.</string>
     <string name="calendar_error_to">The last day is before the first.</string>
-    <string name="calendar_saved">Saved in the calendar.</string>
-    <string name="calendar_removed">Taken off the calendar.</string>
     <string name="calendar_failed">The calendar could not be read. Check the connection.</string>
+    <string name="calendar_saved_draft">Saved in the draft. Students and teachers see it once you publish the calendar.</string>
+    <string name="calendar_removed_draft">To be taken off when you publish the calendar.</string>
+    <string name="calendar_publish">Publish the calendar</string>
+    <string name="calendar_published">The calendar is published. Everyone in classes sees it now.</string>
+    <string name="calendar_discard">Throw away the changes</string>
+    <string name="calendar_discarded">The changes are thrown away. The calendar stays as published.</string>
+    <string name="calendar_keep">Keep %1$s on the calendar</string>
+    <string name="calendar_kept">Kept as published.</string>
+    <string name="calendar_state_new">Not published yet</string>
+    <string name="calendar_state_changed">Changed, not published yet</string>
+    <string name="calendar_test_in">%1$s: %2$s on %3$s</string>
     <string name="calendar_remove">Take off the calendar</string>
     <string name="calendar_remove_title">Take %1$s off the calendar?</string>
     <string name="calendar_remove_body">Everyone in classes stops seeing it.</string>
@@ -5351,5 +5360,9 @@
     <plurals name="policy_search_found">
         <item quantity="one">%1$d part found.</item>
         <item quantity="other">%1$d parts found.</item>
+    </plurals>
+    <plurals name="calendar_draft_waiting">
+        <item quantity="one">1 change is not published yet. Students and teachers see the calendar as last published.</item>
+        <item quantity="other">%1$d changes are not published yet. Students and teachers see the calendar as last published.</item>
     </plurals>
 </resources>

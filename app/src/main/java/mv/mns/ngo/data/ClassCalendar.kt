@@ -269,19 +269,85 @@ object ClassCalendar {
     }
 }
 
-/** The academic calendar, at organizations/{org}/calendar: read by everyone in classes, kept by those who manage them. */
+/**
+ * The academic calendar being planned (owner, 2026-12-06: "the academic calendar can be planned just like the
+ * policies: after finishing it, we publish it to the students"). Those who manage classes change a draft: each change
+ * waits, by the entry's id, as the entry it will be, or null to take it off. Everyone else reads the calendar as last
+ * published until it is published again.
+ */
+object CalendarDraft {
+    enum class State { NEW, CHANGED, REMOVED }
+
+    /** The calendar as it will be once published. */
+    fun merged(published: List<CalendarEntry>, draft: Map<String, CalendarEntry?>): List<CalendarEntry> =
+        (published.filter { it.id !in draft } + draft.values.filterNotNull()).sortedBy { it.from }
+
+    /** What publishing will do to entry [id]; null when it waits for nothing. */
+    fun stateOf(id: String, published: List<CalendarEntry>, draft: Map<String, CalendarEntry?>): State? = when {
+        id !in draft -> null
+        draft[id] == null -> State.REMOVED
+        published.none { it.id == id } -> State.NEW
+        published.first { it.id == id } == draft[id] -> null
+        else -> State.CHANGED
+    }
+
+    /** The entries taken off when published (as they are now). */
+    fun removed(published: List<CalendarEntry>, draft: Map<String, CalendarEntry?>): List<CalendarEntry> =
+        published.filter { it.id in draft && draft[it.id] == null }
+
+    /** How many changes wait. */
+    fun count(published: List<CalendarEntry>, draft: Map<String, CalendarEntry?>): Int = draft.keys.count { stateOf(it, published, draft) != null }
+}
+
+/**
+ * The academic calendar, at organizations/{org}/calendar as published: read by everyone in classes, kept by those who
+ * manage them; their changes wait in organizations/{org}/calendarDraft until published.
+ */
 class CalendarSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
     private fun entries(orgId: String) = db.collection("organizations/$orgId/calendar")
+    private fun draft(orgId: String) = db.collection("organizations/$orgId/calendarDraft")
+
+    /** The changes waiting, by entry id: the entry as it will be, or null to take it off. */
+    fun watchDraft(orgId: String): Flow<Result<Map<String, CalendarEntry?>>> = draft(orgId).watch { s ->
+        s.documents.associate { d -> d.id to (if (d.getBoolean("removed") == true) null else read(d.id, d.data.orEmpty())) }
+    }
+
+    /** [e] as it will be once published. */
+    suspend fun saveDraft(orgId: String, e: CalendarEntry, actor: Actor): ActionResult = attempt(orgId, actor) {
+        draft(orgId).document(e.id).set(write(e) + stamp(actor)).await()
+    }
+
+    /** [e] to be taken off when published; one never published is simply let go. */
+    suspend fun removeDraft(orgId: String, e: CalendarEntry, published: List<CalendarEntry>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        if (published.any { it.id == e.id }) draft(orgId).document(e.id).set(mapOf("removed" to true) + stamp(actor)).await()
+        else draft(orgId).document(e.id).delete().await()
+    }
+
+    /** The change waiting for entry [id] let go: the entry stays as published. */
+    suspend fun keep(orgId: String, id: String, actor: Actor): ActionResult = attempt(orgId, actor) { draft(orgId).document(id).delete().await() }
+
+    /** Every change put into the calendar in one step, so everyone reads it at once; the draft is then empty. */
+    suspend fun publish(orgId: String, changes: Map<String, CalendarEntry?>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        changes.entries.chunked(200).forEach { part ->
+            db.batch().apply {
+                part.forEach { (id, e) ->
+                    if (e == null) delete(entries(orgId).document(id)) else set(entries(orgId).document(id), write(e) + stamp(actor))
+                    delete(draft(orgId).document(id))
+                }
+            }.commit().await()
+        }
+    }
+
+    /** Every change waiting thrown away. */
+    suspend fun discard(orgId: String, changes: Map<String, CalendarEntry?>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        changes.keys.chunked(400).forEach { part -> db.batch().apply { part.forEach { delete(draft(orgId).document(it)) } }.commit().await() }
+    }
+
+    private fun stamp(actor: Actor) = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
 
     fun watch(orgId: String): Flow<Result<List<CalendarEntry>>> = entries(orgId).watch { s ->
         s.documents.map { read(it.id, it.data.orEmpty()) }.sortedBy { it.from }
     }
-
-    suspend fun save(orgId: String, e: CalendarEntry, actor: Actor): ActionResult = attempt(orgId, actor) {
-        entries(orgId).document(e.id).set(write(e) + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
-    }
-
-    suspend fun remove(orgId: String, e: CalendarEntry, actor: Actor): ActionResult = attempt(orgId, actor) { entries(orgId).document(e.id).delete().await() }
 
     private suspend fun attempt(orgId: String, actor: Actor, write: suspend () -> Unit): ActionResult = try {
         // Ask the server first, so that offline a change is refused now instead of queued silently (as classes do).

@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Actor
+import mv.mns.ngo.data.CalendarDraft
 import mv.mns.ngo.data.CalendarEntry
 import mv.mns.ngo.data.CalendarSource
 import mv.mns.ngo.data.ClassCalendar
@@ -73,6 +74,11 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
     var entries by remember(orgId) { mutableStateOf<List<CalendarEntry>?>(null) }
     var failed by remember(orgId) { mutableStateOf(false) }
     LaunchedEffect(orgId) { calendar.watch(orgId).collect { a -> a.onSuccess { entries = it; failed = false }.onFailure { failed = true } } }
+    // Those who manage classes plan in a draft and publish it (owner, 2026-12-06); everyone else reads it as published.
+    var draft by remember(orgId) { mutableStateOf<Map<String, CalendarEntry?>>(emptyMap()) }
+    if (manages) LaunchedEffect(orgId) { calendar.watchDraft(orgId).collect { a -> a.getOrNull()?.let { draft = it } } }
+    val published = entries.orEmpty()
+    val planned = if (manages) CalendarDraft.merged(published, draft) else published
     val changes = rememberChanges(orgId, classes, source)
     val (today, now) = rememberClock()
     // Each class's dated work: as given to the student, or every test for those who teach or look after it.
@@ -93,15 +99,15 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val editing = entries?.firstOrNull { it.id == open }
+    val editing = planned.firstOrNull { it.id == open }
     if (manages && (open == NEW_ENTRY || editing != null)) {
         val done = { id: String? -> backFrom = id ?: "add"; open = null }
         EntryPage(editing, classes, busy, notice,
             onSave = { e ->
                 busy = true; notice = null
                 scope.launch {
-                    when (val r = calendar.save(orgId, e, actor)) {
-                        ActionResult.Done -> { done("e-${e.id}"); notice = Notice(R.string.calendar_saved, isError = false) }
+                    when (val r = calendar.saveDraft(orgId, e, actor)) {
+                        ActionResult.Done -> { done("e-${e.id}"); notice = Notice(R.string.calendar_saved_draft, isError = false) }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }
                     busy = false
@@ -110,8 +116,8 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
             onRemove = editing?.let { e -> {
                 busy = true; notice = null
                 scope.launch {
-                    when (val r = calendar.remove(orgId, e, actor)) {
-                        ActionResult.Done -> { done(null); notice = Notice(R.string.calendar_removed, isError = false) }
+                    when (val r = calendar.removeDraft(orgId, e, published, actor)) {
+                        ActionResult.Done -> { done(null); notice = Notice(R.string.calendar_removed_draft, isError = false) }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }
                     busy = false
@@ -121,12 +127,53 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         return
     }
     BackHandler(onBack = onBack)
-    val all = entries.orEmpty()
+    val all = planned
     val openWord = stringResource(R.string.org_open)
+    fun run(action: suspend () -> ActionResult, done: Int) {
+        busy = true; notice = null
+        scope.launch {
+            notice = when (val r = action()) {
+                ActionResult.Done -> Notice(done, isError = false)
+                is ActionResult.Problem -> Notice(r.message, args = r.args)
+            }
+            busy = false
+        }
+    }
+    // What publishing will do to an entry, said after it for those who plan.
+    val stateWords = mapOf(CalendarDraft.State.NEW to stringResource(R.string.calendar_state_new),
+        CalendarDraft.State.CHANGED to stringResource(R.string.calendar_state_changed))
+    fun planNote(e: CalendarEntry): String? = if (!manages) null else CalendarDraft.stateOf(e.id, published, draft)?.let { stateWords[it] }
+    // In an exam period, each class's tests on its days (owner, 2026-12-06: the exam timetable inside the calendar).
+    val dated = work.values.flatten()
+    val testIn = stringResource(R.string.calendar_test_in)
+    fun testsIn(e: CalendarEntry): String? = if (e.kind != CalendarEntry.EXAMS) null else dated
+        .filter { t -> t.date.isNotEmpty() && e.covers(t.date) && e.isFor(t.classId) }.sortedBy { it.date }
+        .map { t -> testIn.format(classes.firstOrNull { it.id == t.classId }?.name.orEmpty(), t.name, Dates.shown(t.date)) }
+        .takeIf { it.isNotEmpty() }?.joinToString("; ")
     val rows = buildList {
-        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        when {
+            busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+            notice != null -> add(ClassicRow.Line("notice", notice!!.spoken(), notice!!.isError, live = true))
+        }
         if (failed) add(ClassicRow.Line("failed", stringResource(R.string.calendar_failed), error = true))
-        if (manages) add(ClassicRow.Action("add", stringResource(R.string.calendar_add), ClassicRow.FILLED) { open = NEW_ENTRY; notice = null })
+        if (manages) {
+            add(ClassicRow.Action("add", stringResource(R.string.calendar_add), ClassicRow.FILLED, enabled = !busy) { open = NEW_ENTRY; notice = null })
+            val waiting = CalendarDraft.count(published, draft)
+            if (waiting > 0) {
+                add(ClassicRow.Line("draft", pluralStringResource(R.plurals.calendar_draft_waiting, waiting, waiting), tone = ClassicRow.WARN))
+                add(ClassicRow.Action("publish", stringResource(R.string.calendar_publish), ClassicRow.FILLED, enabled = !busy) {
+                    run({ calendar.publish(orgId, draft, actor) }, R.string.calendar_published)
+                })
+                add(ClassicRow.Action("discard", stringResource(R.string.calendar_discard), enabled = !busy) {
+                    run({ calendar.discard(orgId, draft, actor) }, R.string.calendar_discarded)
+                })
+                CalendarDraft.removed(published, draft).forEach { e ->
+                    add(ClassicRow.Action("keep-${e.id}", stringResource(R.string.calendar_keep, e.title), enabled = !busy) {
+                        run({ calendar.keep(orgId, e.id, actor) }, R.string.calendar_kept)
+                    })
+                }
+            }
+        }
 
         // Each class's next meeting, with Join for one online (owner, 2026-12-03: a teacher of several classes, a
         // student in several, each knows when the next one is).
@@ -152,8 +199,9 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         soon.forEach { h ->
             val entry = all.firstOrNull { e -> e.from == h.date && e.title == h.title && e.kind == h.kind }
             val line = stringResource(R.string.calendar_day_said, whenWords(h.date, h.until, today), happeningWords(h, entry, classes))
-            if (manages && entry != null) add(ClassicRow.Item("e-${entry.id}", line, entry.note.ifBlank { null }, openWord) { open = entry.id; notice = null })
-            else add(ClassicRow.Line("h-${h.kind}-${h.date}-${h.title}-${h.cls?.id}", listOfNotNull(line, entry?.note?.ifBlank { null }).joinToString(". ")))
+            val more = entry?.let { e -> listOfNotNull(testsIn(e), e.note.ifBlank { null }, planNote(e)) }.orEmpty()
+            if (manages && entry != null) add(ClassicRow.Item("e-${entry.id}", line, more.joinToString(". ").ifBlank { null }, openWord) { open = entry.id; notice = null })
+            else add(ClassicRow.Line("h-${h.kind}-${h.date}-${h.title}-${h.cls?.id}", (listOf(line) + more).joinToString(". ")))
         }
 
         add(ClassicRow.Heading("h-timetable", stringResource(R.string.calendar_every_week)))
@@ -169,7 +217,7 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
             add(ClassicRow.Heading("h-past", stringResource(R.string.calendar_past)))
             past.sortedByDescending { it.from }.forEach { e ->
                 add(ClassicRow.Item("e-${e.id}", stringResource(R.string.calendar_day_said, whenWords(e.from, e.until, today), entryWords(e, classes)),
-                    e.note.ifBlank { null }, openWord) { open = e.id; notice = null })
+                    listOfNotNull(testsIn(e), e.note.ifBlank { null }, planNote(e)).joinToString(". ").ifBlank { null }, openWord) { open = e.id; notice = null })
             }
         }
         add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))

@@ -4097,9 +4097,18 @@
     <string name="calendar_note">ނޯޓް (އިޚްތިޔާރީ)</string>
     <string name="calendar_error_title">ނަމެއް ދެއްވާ.</string>
     <string name="calendar_error_to">ނިމޭ ދުވަހަކީ ފެށޭ ދުވަހުގެ ކުރީ ދުވަހެއް.</string>
-    <string name="calendar_saved">ކެލެންޑަރުގައި ރައްކާކުރެވިއްޖެ.</string>
-    <string name="calendar_removed">ކެލެންޑަރުން ނަގާލެވިއްޖެ.</string>
     <string name="calendar_failed">ކެލެންޑަރު ކިޔޭކަށް ނެތް. ކަނެކްޝަން ބައްލަވާ.</string>
+    <string name="calendar_saved_draft">ޑްރާފްޓުގައި ރައްކާކުރެވިއްޖެ. ކެލެންޑަރު ޝާއިޢުކުރުމުން ދަރިވަރުންނާއި ޓީޗަރުންނަށް ފެންނާނެ.</string>
+    <string name="calendar_removed_draft">ކެލެންޑަރު ޝާއިޢުކުރުމުން ނަގާލެވޭނެ.</string>
+    <string name="calendar_publish">ކެލެންޑަރު ޝާއިޢުކުރޭ</string>
+    <string name="calendar_published">ކެލެންޑަރު ޝާއިޢުކުރެވިއްޖެ. ކުލާސްތަކުގައި ތިބި އެންމެންނަށް މިހާރު ފެންނާނެ.</string>
+    <string name="calendar_discard">ބަދަލުތައް ދޫކޮށްލާ</string>
+    <string name="calendar_discarded">ބަދަލުތައް ދޫކޮށްލެވިއްޖެ. ކެލެންޑަރު ހުރީ ޝާއިޢުކުރި ގޮތަށް.</string>
+    <string name="calendar_keep">%1$s ކެލެންޑަރުގައި ބާއްވާ</string>
+    <string name="calendar_kept">ޝާއިޢުކުރި ގޮތަށް ބެހެއްޓިއްޖެ.</string>
+    <string name="calendar_state_new">އަދި ޝާއިޢުނުކުރޭ</string>
+    <string name="calendar_state_changed">ބަދަލުކުރެވިފައި، އަދި ޝާއިޢުނުކުރޭ</string>
+    <string name="calendar_test_in">%1$s: %2$s، %3$s</string>
     <string name="calendar_remove">ކެލެންޑަރުން ނަގާލާ</string>
     <string name="calendar_remove_title">%1$s ކެލެންޑަރުން ނަގާލަންތޯ؟</string>
     <string name="calendar_remove_body">ކުލާސްތަކުގައި ތިބި އެންމެންނަށް މިއީ ނުފެންނާނެ.</string>
@@ -5350,5 +5359,9 @@
     <plurals name="policy_search_found">
         <item quantity="one">%1$d ބައި ފެނުނު.</item>
         <item quantity="other">%1$d ބައި ފެނުނު.</item>
+    </plurals>
+    <plurals name="calendar_draft_waiting">
+        <item quantity="one">1 ބަދަލެއް އަދި ޝާއިޢުނުކުރޭ. ދަރިވަރުންނާއި ޓީޗަރުންނަށް ފެންނަނީ ފަހުން ޝާއިޢުކުރި ކެލެންޑަރު.</item>
+        <item quantity="other">%1$d ބަދަލު އަދި ޝާއިޢުނުކުރޭ. ދަރިވަރުންނާއި ޓީޗަރުންނަށް ފެންނަނީ ފަހުން ޝާއިޢުކުރި ކެލެންޑަރު.</item>
     </plurals>
 </resources>
