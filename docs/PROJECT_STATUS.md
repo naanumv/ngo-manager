@@ -48,6 +48,15 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    Male' City's Voluntary Local Review") came as new, and would have been recorded twice. Make it safe: a row on the
    same day and kind as a recorded activity with another title is shown as "maybe already recorded" (with both
    titles), left out unless ticked. Same care in the other imports (finance, members, notices brought in).
+ - Guests in an activities import (owner, 2026-12-06; checked in ActivityImport.check): members are found in the
+   register by name, but guests are kept only as names, never linked to People, so People then asks "same person?"
+   (Aminath Sofaa, Guests and Paid or paying). Fix: a guest's name is looked up in People as members are: one person
+   with that name is linked at once (shown on the check, to correct); several are asked about on the check; none:
+   kept in Guests as a new person.
+ - Choosing a guest on the activity form (checked in ActivitiesScreens): a plain drop-down of everyone in People's
+   groups (Paid or paying and students too) and names used before, with no search. Fix: a search box as Finance's
+   contacts have; the Guests group shown first; typing finds people in other groups too (a student, someone paid),
+   said with their groups, as maybe the same person; nobody found: "Add <name> as a new guest".
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
