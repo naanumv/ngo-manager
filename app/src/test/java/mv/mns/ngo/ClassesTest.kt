@@ -583,4 +583,12 @@ class ClassesTest {
         assertEquals(listOf("a"), c.studentsOn("2026-06-27").map { it.key })
         assertEquals(listOf("a", "z"), c.studentsOn("2026-10-04").map { it.key })
     }
+    @Test
+    fun aPartIsSaidAsThePointsOfItsWeight() {
+        // Owner, 2026-12-06: "Class tests (20 points): 80%" was unclear; 16 of its 20 points is clear.
+        assertEquals("16", ClassResults.points(80.0, 20))
+        assertEquals("15.5", ClassResults.points(77.3, 20))
+        assertEquals("10", ClassResults.points(100.0, 10))
+        assertEquals("83.5", ClassResults.totalPoints(83.46))
+    }
 }

@@ -337,7 +337,7 @@ fun SignedInArea(
         })
     } else if (current != null && tool == TOOL_PEOPLE && classFromPeople != null && current.has(mv.mns.ngo.data.Feature.Classes)) {
         val (personId, classId) = classFromPeople!!
-        mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { backToPerson = personId; classFromPeople = null }, startClass = classId)
+        androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.classes.LocalOrgName provides current.name.orEmpty(), mv.mns.ngo.ui.classes.LocalMyName provides (person.name?.ifBlank { null } ?: actor.email)) { mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { backToPerson = personId; classFromPeople = null }, startClass = classId) }
     } else if (current != null && tool == TOOL_PEOPLE && contactFromPeople != null && canSeeFinance(current)) {
         val (personId, contactId) = contactFromPeople!!
         mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email,
@@ -389,8 +389,11 @@ fun SignedInArea(
         mv.mns.ngo.ui.policies.PoliciesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
             canManage = current.can(Permission.ManagePolicies.id), onBack = leaveTool)
     } else if (current != null && tool == TOOL_CLASSES && current.has(mv.mns.ngo.data.Feature.Classes)) {
-        mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { excusesOf = null; sharedLink = null; classFromHome = null; leaveTool() }, startExcusesOf = excusesOf,
-            startClass = sharedLink?.first ?: classFromHome, startLink = sharedLink?.second)
+        androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.classes.LocalOrgName provides current.name.orEmpty(),
+            mv.mns.ngo.ui.classes.LocalMyName provides (person.name?.ifBlank { null } ?: actor.email)) {
+            mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { excusesOf = null; sharedLink = null; classFromHome = null; leaveTool() }, startExcusesOf = excusesOf,
+                startClass = sharedLink?.first ?: classFromHome, startLink = sharedLink?.second)
+        }
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
         val myName = person.name?.ifBlank { null } ?: actor.email
         // A group's notes open in its own place, its notices with its quiet posts, as from the group (owner, 2026-12-05).

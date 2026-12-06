@@ -1,7 +1,6 @@
 package mv.mns.ngo.ui.classes
 
 import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +70,18 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     if (one != null) {
         val back = { returnTo = "r-${one.first.key}"; open = null }
         BackHandler(onBack = back)
-        ClassicPage(top = { ClassHeading(one.first.name) }, rows = reportRows(c, one.first, one.second, sessions, tests) +
+        val (p, r) = one
+        val markOf = { t: ClassTest -> t.marks[p.key]?.let { context.getString(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
+            ?: context.getString(R.string.class_not_marked) }
+        val card = reportCard(c, p.name, r.parts, r.total, r.complete, r.grade, r.attendance, placeOf[p.key],
+            testsOf = { part -> tests.filter { it.part == part && it.marked && (it.sitters == null || p.key in it.sitters) }.map { it.name to markOf(it) } },
+            sit = c.plan.sitRules.mapNotNull { rule -> ClassResults.standing(c.plan, rule.part, p.key, sessions, tests) }
+                .map { st -> standingLines(c.plan, st, forStudent = false).joinToString(" ") },
+            on = Conditions.today())
+        val cardFile = stringResource(R.string.class_card_file, p.name, c.name).take(120)
+        ClassicPage(top = { ClassHeading(p.name) }, rows = listOfNotNull(notice?.let { ClassicRow.Line("notice", it.spoken(), it.isError, live = true) }) +
+            reportRows(c, p, r, sessions, tests) +
+            ClassicRow.Action("card", stringResource(R.string.class_card_share), ClassicRow.FILLED) { notice = shareCard(context, card, cardFile) } +
             ClassicRow.Action("back", stringResource(R.string.class_results_back), onClick = back))
         return
     }
@@ -119,7 +129,7 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             if (placed.places.isEmpty()) add(ClassicRow.Line("no-places", stringResource(R.string.class_places_nobody)))
             placed.places.forEach { pl ->
                 val who = pl.entries.joinToString("; ") { e -> listOfNotNull(e.name, e.className.takeIf { group.isNotEmpty() },
-                    ClassResults.percent(e.total)).joinToString(", ") }
+                    context.getString(R.string.class_points_of_100, ClassResults.totalPoints(e.total))).joinToString(", ") }
                 add(ClassicRow.Line("pl-${pl.place}-${pl.entries.first().id}", listOfNotNull("${placeWord(pl.place)}: $who",
                     pl.drawn?.let { d -> stringResource(R.string.class_places_drawn, Dates.shown(d.on), d.by) }).joinToString(". "),
                     tone = ClassicRow.GOOD))
@@ -152,10 +162,16 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     ClassicPage(top = { ClassHeading(stringResource(R.string.class_results_title, c.name)) }, rows = rows, focusId = returnTo)
 }
 
-/** "Total 78% so far, grade B. Attendance 85%." */
+/** A part as the points it gives of its weight: "Class tests: 16 of 20 points", or "not yet" (owner, 2026-12-06). */
+@Composable
+internal fun partWords(part: AssessmentPart, score: Double?): String =
+    if (score == null) stringResource(R.string.class_report_part_not_yet, part.name, part.weight)
+    else stringResource(R.string.class_report_part, part.name, ClassResults.points(score, part.weight), part.weight)
+
+/** "Total so far: 78 of 100. Grade B. Attendance 85%." */
 @Composable
 private fun resultWords(r: StudentResult): String = listOfNotNull(
-    stringResource(if (r.complete) R.string.class_total else R.string.class_total_so_far, ClassResults.percent(r.total)),
+    stringResource(if (r.complete) R.string.class_total else R.string.class_total_so_far, ClassResults.totalPoints(r.total)),
     r.grade.ifBlank { null }?.let { stringResource(R.string.class_grade, it) },
     r.attendance?.let { stringResource(R.string.class_attendance_short, it) }
 ).joinToString(" ")
@@ -168,8 +184,7 @@ private fun reportRows(c: SchoolClass, p: ClassPerson, r: StudentResult, session
         add(ClassicRow.Heading("h-parts", stringResource(R.string.class_report_parts)))
         c.plan.parts.forEach { part ->
             val score = r.parts[part.id]
-            add(ClassicRow.Line("part-${part.id}", stringResource(R.string.class_report_part, part.name, part.weight,
-                score?.let { ClassResults.percent(it) } ?: stringResource(R.string.class_not_yet))))
+            add(ClassicRow.Line("part-${part.id}", partWords(part, score)))
             if (part.kind == AssessmentPart.MARKS) tests.filter { it.part == part.id }.forEach { t ->
                 add(ClassicRow.Line("t-${t.id}", stringResource(R.string.class_report_test, t.name,
                     t.marks[p.key]?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
@@ -196,8 +211,9 @@ private fun resultsTable(c: SchoolClass, table: List<Pair<ClassPerson, StudentRe
         c.plan.parts.map { stringResource(R.string.class_part_weight, it.name, it.weight) } +
         listOf(stringResource(R.string.class_col_total), stringResource(R.string.class_col_grade), stringResource(R.string.class_col_attendance))
     return listOf(header) + table.mapIndexed { i, (p, r) ->
-        listOf("${i + 1}", p.name) + c.plan.parts.map { part -> r.parts[part.id]?.let { ClassResults.percent(it) }.orEmpty() } +
-            listOf(ClassResults.percent(r.total), r.grade, r.attendance?.let { "$it%" }.orEmpty())
+        // Each part as the points it gave of its weight (the column says the weight), the total out of 100.
+        listOf("${i + 1}", p.name) + c.plan.parts.map { part -> r.parts[part.id]?.let { ClassResults.points(it, part.weight) }.orEmpty() } +
+            listOf(ClassResults.totalPoints(r.total), r.grade, r.attendance?.let { "$it%" }.orEmpty())
     }
 }
 
@@ -390,16 +406,19 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
             val report = mine.report
             if (c.reportsReleased && report != null) {
                 add(ClassicRow.Heading("h-report", stringResource(R.string.class_my_report)))
-                add(ClassicRow.Line("report-total", listOfNotNull(stringResource(R.string.class_total, ClassResults.percent(report.total)),
+                add(ClassicRow.Line("report-total", listOfNotNull(stringResource(R.string.class_total, ClassResults.totalPoints(report.total)),
                     report.grade.ifBlank { null }?.let { stringResource(R.string.class_grade, it) }).joinToString(" "), tone = ClassicRow.GOOD))
                 report.place?.let { add(ClassicRow.Line("report-place", stringResource(R.string.class_my_place, placeWord(it)), tone = ClassicRow.GOOD)) }
                 plan.parts.forEach { part ->
-                    add(ClassicRow.Line("rp-${part.id}", stringResource(R.string.class_report_part, part.name, part.weight,
-                        report.parts[part.id]?.let { ClassResults.percent(it) } ?: stringResource(R.string.class_not_yet))))
+                    add(ClassicRow.Line("rp-${part.id}", partWords(part, report.parts[part.id])))
                 }
-                val words = reportText(c, report.total, report.grade, report.parts) +
-                    (report.place?.let { "\n" + stringResource(R.string.class_my_place, placeWord(it)) } ?: "")
-                add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareText(context, c.name, words) })
+                val card = reportCard(c, LocalMyName.current, report.parts, report.total, report.parts.values.all { it != null }, report.grade,
+                    report.attendance, report.place, testsOf = { part -> mine.tests.filter { it.part == part && it.marked }.map { t ->
+                        t.name to (t.marks[key]?.let { context.getString(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
+                            ?: context.getString(R.string.class_not_marked)) } },
+                    sit = emptyList(), on = report.on.ifEmpty { Conditions.today() })
+                val cardFile = stringResource(R.string.class_card_file, LocalMyName.current, c.name).take(120)
+                add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareCard(context, card, cardFile) })
             }
         }
         add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))
@@ -407,18 +426,43 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     ClassicPage(top = { ClassHeading(c.name) }, rows = rows)
 }
 
-/** A report card as text, to share: the class, each part, the total and the grade. */
-@Composable
-private fun reportText(c: SchoolClass, total: Double, grade: String, parts: Map<String, Double?>): String = (listOf(c.name) +
-    c.plan.parts.map { part -> stringResource(R.string.class_report_part, part.name, part.weight,
-        parts[part.id]?.let { ClassResults.percent(it) } ?: stringResource(R.string.class_not_yet)) } +
-    listOfNotNull(stringResource(R.string.class_total, ClassResults.percent(total)), grade.ifBlank { null }?.let { stringResource(R.string.class_grade, it) }))
-    .joinToString("\n")
+/** The organisation's name, and the person's own name, for report cards (given by Classes). */
+internal val LocalOrgName = androidx.compose.runtime.compositionLocalOf { "" }
+internal val LocalMyName = androidx.compose.runtime.compositionLocalOf { "" }
 
-private fun shareText(context: Context, subject: String, text: String) {
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text)
-    context.startActivity(Intent.createChooser(send, subject))
+/**
+ * A report card, in the app's language, as [ReportCardPdf] lays it out (owner, 2026-12-06): who and which class, each
+ * part with its weight and the points it gave, each marked test under its part, the total out of 100, the grade,
+ * attendance, place, and what they may sit; issued on [on].
+ */
+@Composable
+internal fun reportCard(c: SchoolClass, student: String, parts: Map<String, Double?>, total: Double, complete: Boolean, grade: String,
+                        attendance: Int?, place: Int?, testsOf: (String) -> List<Pair<String, String>>,
+                        sit: List<String>, on: String): ReportCardPdf.Card {
+    val notYet = stringResource(R.string.class_not_yet)
+    val rows = c.plan.parts.flatMap { part ->
+        listOf(ReportCardPdf.Row(part.name, part.weight.toString(), parts[part.id]?.let { ClassResults.points(it, part.weight) } ?: notYet)) +
+            testsOf(part.id).map { (name, mark) -> ReportCardPdf.Row(name, "", mark, indent = true) }
+    }
+    return ReportCardPdf.Card(
+        organisation = LocalOrgName.current,
+        title = stringResource(R.string.class_card_title),
+        about = listOfNotNull(stringResource(R.string.class_card_student, student), stringResource(R.string.class_card_class, c.name),
+            place?.let { stringResource(R.string.class_card_place, placeWord(it)) }),
+        head = ReportCardPdf.Row(stringResource(R.string.class_card_part), stringResource(R.string.class_card_weight), stringResource(R.string.class_card_points)),
+        rows = rows,
+        total = ReportCardPdf.Row(stringResource(if (complete) R.string.class_card_total else R.string.class_card_total_so_far), "100", ClassResults.totalPoints(total)),
+        after = listOfNotNull(grade.ifBlank { null }?.let { stringResource(R.string.class_card_grade, it) },
+            attendance?.let { stringResource(R.string.class_card_attendance, it) }) + sit,
+        footer = stringResource(R.string.class_card_issued, Dates.shown(on), LocalOrgName.current.ifBlank { c.name }),
+        rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    )
 }
+
+/** Shares [card] as a PDF named after the student and class. */
+private fun shareCard(context: Context, card: ReportCardPdf.Card, fileName: String): Notice? =
+    runCatching { ReportCardPdf.make(card) }.fold({ mv.mns.ngo.ui.ShareFile.share(context, it, fileName, "application/pdf") },
+        { Notice(R.string.export_failed) })
 
 /** "First", "Second", ... (places up to five; beyond, the number). */
 @Composable

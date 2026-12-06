@@ -4,23 +4,21 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
 
-## NOTED FOR THE NEXT BUILD (owner testing, 2026-12-06 afternoon)
- - Results in the class's own weights (owner): a student's page and the report say each part as points of its weight
-   from "How it is assessed", not a percentage of 100 beside it ("Class tests: 16 of 20 points", "Attendance: 15.5 of
-   20 points", then "Total: 84 of 100"), with each test's own mark under its part; nothing said twice.
- - The results report as universities make it: clear, professional, laid out like a transcript or report card (the
-   organisation and class, the student, the term, each part with its weight and points, total, grade, attendance and
-   who may sit the final), in the app's language: Dhivehi when the app is in Dhivehi, written naturally.
- - The keyboard stays open after leaving a page with a text field (for example: entering a student's test mark, Done,
-   back on the list of students). Close it whenever a page without a field is shown; check every such page.
- - People with access, online and last seen (owner's screenshot, 2026-12-06: nobody else showed "Online now"). Checked:
-   each person's phone says it only while the app is on its screen, and those who have not opened a build since 226
-   show nothing. Found and to fix: the list works out "Online now" only when something on it changes, so someone whose
-   phone lost the internet can stay "Online now" up to the next change; it should look again every minute. Confirm with
-   the owner, with another account kept open on its screen, that it shows "Online now"; if not, look further.
- - Batch 2's students had no joined day in Hifzu Class 1 (brought in by its sheet before combining), so a June test
-   listed them: such a student counts from the day the class was joined (written, a75cc46, pushed while stopped: test
-   with the next build; the owner then saves the 27 June test once).
+## RESULTS IN POINTS, REPORT CARDS AS PDF, KEYBOARD, ONLINE FIRST, CLASSES JOINED (build 229, 2026-12-06)
+ - Results in the class's own weights: each part said as the points it gave of its weight ("Class tests: 16 of 20
+   points"), the total out of 100 ("Total: 84 of 100."), on a student's results, the student's own report, the places
+   and the spreadsheet (ClassResults.points / totalPoints).
+ - Report cards as a PDF (Share the report card, and the student's Share your report card): laid out as universities
+   issue them, the organisation, "Report card", student, class and place, a table of each part with its weight and
+   points and each marked test under it, the total, grade, attendance and what they may sit, and when and by whom it
+   was issued; every word in the app's language, right to left in Dhivehi (ui/classes/ReportCardPdf.kt).
+ - The keyboard closes whenever a page is shown (Page and ClassicPage, CloseKeyboardOnShow); a field the page itself
+   focuses opens it again.
+ - People with access: "Online now" or "Last seen" said right after the name, before what they can do. (Checked: the
+   list already looks again every minute; what was noted about it was wrong.)
+ - Students who came from a joined class with no joined day of their own count in the class from the day it was
+   joined: a June test no longer lists batch 2 (SchoolClass.studentsOn). After updating, save the 27 June test in
+   Hifzu Class 1 once to take off the marks given to batch 2 there.
 
 ## AGREED AND BUILT: REQUESTS PAID ONCE, "/" WHILE WRITING, DELETING AFTER REAL USE, COMMITTEES BETWEEN TERMS (build 228, 2026-12-06)
 What the owner agreed after build 227, and everything build 227 left out.

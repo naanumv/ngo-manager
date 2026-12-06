@@ -108,16 +108,17 @@ fun AccessListScreen(
         val isMe = entry.email == myEmail
         val name = members[entry.email]
         val detail = buildList {
-            if (name != null) add(entry.email)
-            positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
-            groups.filter { it.includes(entry) }.takeIf { it.isNotEmpty() }
-                ?.let { add(stringResource(R.string.access_in_groups, it.joinToString(", ") { g -> g.name })) }
-            add(accessSummary(entry))
+            // Online or last seen first, right after the name (owner, 2026-12-06: heard only after the whole access list).
             presence[entry.email]?.let { p ->
                 if (p.onlineAt(now)) add(stringResource(R.string.access_online))
                 else if (p.at > 0) add(stringResource(R.string.access_last_seen, Dates.moment(p.at)))
             }
             if (isMe) add(stringResource(R.string.access_this_is_you))
+            if (name != null) add(entry.email)
+            positions.firstOrNull { it.id == entry.position }?.let { add(it.name) }
+            groups.filter { it.includes(entry) }.takeIf { it.isNotEmpty() }
+                ?.let { add(stringResource(R.string.access_in_groups, it.joinToString(", ") { g -> g.name })) }
+            add(accessSummary(entry))
         }.joinToString(". ")
         // Rows open only for people who may change access, and never one's own.
         val open = if (isMe || onAdd == null) null else ({ onOpen(entry) })

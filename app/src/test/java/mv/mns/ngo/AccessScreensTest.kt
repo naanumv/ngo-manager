@@ -59,11 +59,11 @@ class AccessScreensTest {
     /** Opens a group of permissions ("Members", "People with access", "Organisation"). */
     private fun open(group: String) = compose.onNode(hasText(group) and hasClickAction()).performScrollTo().performClick()
 
-    private fun showList() {
+    private fun showList(presence: Map<String, mv.mns.ngo.data.Presence> = emptyMap(), now: Long = System.currentTimeMillis()) {
         compose.setContent {
             NgoTheme {
                 AccessListScreen("BVISM", me.email, AccessList.Loaded(listOf(me, treasurer, former)), null, null,
-                    onAdd = { opened += "add" }, onOpen = { opened += it.email }, onReload = {}, onBack = {})
+                    onAdd = { opened += "add" }, onOpen = { opened += it.email }, onReload = {}, onBack = {}, presence = presence, now = now)
             }
         }
     }
@@ -88,8 +88,17 @@ class AccessScreensTest {
         assertEquals(listOf("treasurer@bvism.mv"), opened)
         // Read as one item, with no separate parts that Jieshuo would read again; one's own row does not open.
         val mine = compose.classicItem("owner@bvism.mv")
-        assertEquals("owner@bvism.mv. Owner. This is you; someone else must change your access", mine.contentDescription.toString())
+        assertEquals("owner@bvism.mv. This is you; someone else must change your access. Owner", mine.contentDescription.toString())
         assertEquals(false, mine.isClickable)
+    }
+
+    @Test
+    fun onlineOrLastSeenIsSaidRightAfterTheName() {
+        // Owner, 2026-12-06: it was said only after the whole list of what they can do.
+        val now = 1_800_000_000_000L
+        showList(mapOf(treasurer.email to mv.mns.ngo.data.Presence(true, now - 60_000)), now)
+        assertEquals("treasurer@bvism.mv. Online now. Can: See member details",
+            compose.classicItem("treasurer@bvism.mv").contentDescription.toString())
     }
 
     @Test

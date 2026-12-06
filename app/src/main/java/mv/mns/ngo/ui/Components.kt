@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +55,18 @@ import androidx.compose.ui.unit.dp
  * capped in width on tablets. Scrolling as one column means very large text or display size never
  * cuts anything off.
  */
+/**
+ * Closes the keyboard when a page is shown (owner, 2026-12-06: after entering a mark and Done, the list of students
+ * came back with the keyboard still open and no field to type in). A field the page itself focuses opens it again.
+ */
+@Composable
+internal fun CloseKeyboardOnShow() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(Unit) {
+        view.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
+    }
+}
+
 @Composable
 fun Page(
     /**
@@ -63,6 +76,7 @@ fun Page(
     top: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    CloseKeyboardOnShow()
     // A plain coloured background, not Material's Surface: Surface marks a reading group, and
     // screen readers other than TalkBack (Jieshuo) then read its parts out of order.
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

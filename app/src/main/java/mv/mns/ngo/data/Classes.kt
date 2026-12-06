@@ -720,6 +720,15 @@ object ClassResults {
     /** A mark as said: "17" or "17.5". */
     fun mark(value: Double): String = if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
 
+    /**
+     * A part's score as the points it gives of its [weight] (owner, 2026-12-06: "Class tests: 16 of 20 points", as set
+     * in how it is assessed, not a percentage beside the weight), to one decimal place.
+     */
+    fun points(score: Double, weight: Int): String = mark((score * weight / 10.0).roundToInt() / 10.0)
+
+    /** The total, out of 100, to one decimal place ("84" or "83.5"). */
+    fun totalPoints(total: Double): String = mark((total * 10).roundToInt() / 10.0)
+
     /** [key]'s last lesson note before [before] (a session's date; "" for the latest), with its date, so the teacher starts from there. */
     fun lastNote(key: String, sessions: List<ClassSession>, before: String = ""): Pair<String, String>? =
         sessions.filter { (before.isEmpty() || it.date < before) && !it.notes[key].isNullOrBlank() }.maxByOrNull { it.date }
