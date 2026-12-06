@@ -1624,7 +1624,8 @@ service cloud.firestore {
               && l.text is string && l.text.size() > 0 && l.text.size() <= 100000 && l.shared is bool
               && l.byName is string && l.byEmail is string && stamped();
           }
-          allow read: if teaches() || keeps() || watches() || (learns() && resource.data.shared == true);
+          // The student's own test first: it is the cheaper one, so a student's list stays within the rules' limits.
+          allow read: if (learns() && resource.data.shared == true) || teaches() || keeps() || watches();
           allow create, update: if (teaches() || keeps()) && validLesson();
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
