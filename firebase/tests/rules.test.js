@@ -464,6 +464,19 @@ describe("access management", () => {
       { position: "pos_president", ...stamp(treasurer) }));
   });
 
+  it("each says only their own online or last seen; those who see access read everyone's", async () => {
+    const mine = `organizations/${ORG}/presence/${member.email}`;
+    await assertSucceeds(setDoc(doc(as(member), mine), { online: true, at: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(as(member), mine), { online: false, at: serverTimestamp() }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/presence/${treasurer.email}`), { online: true, at: serverTimestamp() }));
+    await assertFails(setDoc(doc(as(member), mine), { online: true, at: serverTimestamp(), extra: 1 }));
+    await assertFails(setDoc(doc(as(stranger), `organizations/${ORG}/presence/${stranger.email}`), { online: true, at: serverTimestamp() }));
+    // The access manager (treasurer) reads everyone's; a member reads only their own.
+    await assertSucceeds(getDocs(collection(as(treasurer), `organizations/${ORG}/presence`)));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/presence`)));
+    await assertSucceeds(getDoc(doc(as(member), mine)));
+  });
+
   it("an access manager can give someone a position", async () => {
     await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`),
       { position: "pos_secretary", permissions: ["people.list"], ...stamp(treasurer) }));

@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.Dates
+import mv.mns.ngo.data.Presence
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.data.AccessEntry
@@ -80,7 +82,10 @@ fun AccessListScreen(
     /** Who is also a member (email -> member's name); empty for people who may not see members. */
     members: Map<String, String> = emptyMap(),
     /** The organisation's groups, to say who is in which. */
-    groups: List<Group> = emptyList()
+    groups: List<Group> = emptyList(),
+    /** Who has the app open now, and when each last had (by email); [now]: the time it is said against. */
+    presence: Map<String, Presence> = emptyMap(),
+    now: Long = System.currentTimeMillis()
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val changeLabel = stringResource(R.string.access_change)
@@ -108,6 +113,10 @@ fun AccessListScreen(
             groups.filter { it.includes(entry) }.takeIf { it.isNotEmpty() }
                 ?.let { add(stringResource(R.string.access_in_groups, it.joinToString(", ") { g -> g.name })) }
             add(accessSummary(entry))
+            presence[entry.email]?.let { p ->
+                if (p.onlineAt(now)) add(stringResource(R.string.access_online))
+                else if (p.at > 0) add(stringResource(R.string.access_last_seen, Dates.moment(p.at)))
+            }
             if (isMe) add(stringResource(R.string.access_this_is_you))
         }.joinToString(". ")
         // Rows open only for people who may change access, and never one's own.

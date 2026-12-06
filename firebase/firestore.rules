@@ -142,6 +142,16 @@ service cloud.firestore {
       allow delete: if false;
 
       // -- Who may use the app in this organisation --
+      // -- Whether someone has the app open now, and when they last had (owner, 2026-12-06): each writes only their own,
+      //    as the server's time; those who see People with access read everyone's. --
+      match /presence/{email} {
+        allow read: if can(org, 'access.manage') || can(org, 'access.view') || (confirmed() && email == myEmail());
+        allow create, update: if member(org) && email == myEmail()
+          && request.resource.data.keys().hasOnly(['online', 'at'])
+          && request.resource.data.online is bool && request.resource.data.at == request.time;
+        allow delete: if clearingTests(org);
+      }
+
       match /accounts/{email} {
         function ownerAccount(data) {
           return data.owner == true;

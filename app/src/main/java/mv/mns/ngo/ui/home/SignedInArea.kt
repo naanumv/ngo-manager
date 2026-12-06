@@ -9,6 +9,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -19,6 +20,8 @@ import mv.mns.ngo.data.Seen
 import mv.mns.ngo.data.WaitingItem
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.Membership
+import mv.mns.ngo.data.Presence
+import mv.mns.ngo.data.PresenceSource
 import mv.mns.ngo.data.MyOrganisations
 import mv.mns.ngo.data.MyOrganisationsSource
 import mv.mns.ngo.data.AccessSource
@@ -139,6 +142,8 @@ fun SignedInArea(
     val found = state as? MyOrganisations.Found
     val list = found?.list.orEmpty()
     val current: Membership? = list.firstOrNull { it.orgId == opened && it.status == Membership.Status.Open }
+    // "Online" while the app is on the screen, "last seen" from when it leaves it (owner, 2026-12-06).
+    current?.let { KeepSayingOnline(it.orgId, actor.email) }
     // Email in lower case, as the access lists and the history use it.
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
     val leaveTool = { backFromTool = tool; tool = null }
@@ -580,3 +585,25 @@ fun openOnStart(context: Context, orgId: String) {
 private const val PREFS = "home"
 // Only the organisation's id, so the app reopens it next time; nothing about its members.
 private const val LAST_OPENED = "last_opened_org"
+
+/**
+ * While the app is on the screen (started, not in the background), says this person is online in [orgId], again every
+ * [Presence.BEAT]; when it leaves the screen or is closed, says they have left, so "last seen" is that moment.
+ */
+@Composable
+private fun KeepSayingOnline(orgId: String, email: String, source: PresenceSource = remember { PresenceSource() }) {
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(orgId, email, owner) {
+        owner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            try {
+                while (true) {
+                    source.say(orgId, email, online = true)
+                    kotlinx.coroutines.delay(Presence.BEAT)
+                }
+            } finally {
+                // Left the screen: said even as this stops, so the moment is right.
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { source.say(orgId, email, online = false) }
+            }
+        }
+    }
+}

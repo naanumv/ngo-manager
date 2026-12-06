@@ -136,6 +136,8 @@
     <string name="access_add">މީހަކު އިތުރުކުރުން</string>
     <string name="access_change">ބަދަލުކުރޭ</string>
     <string name="access_this_is_you">މިއީ ތިބާ؛ ތިބާގެ އެކްސެސް ބަދަލުކުރާނީ އެހެން މީހެއް</string>
+    <string name="access_online">މިހާރު އޮންލައިން</string>
+    <string name="access_last_seen">އެންމެ ފަހުން ފެނުނީ %1$s</string>
     <string name="access_off">އެކްސެސް ހުއްޓާލެވިފައި</string>
     <string name="access_no_permissions">ސައިން އިން ވެވޭނެ، އިތުރު ހުއްދައެއް ނެތް</string>
     <string name="access_can">ކުރެވޭނެ: %1$s</string>

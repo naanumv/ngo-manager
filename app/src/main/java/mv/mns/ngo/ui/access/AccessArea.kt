@@ -121,6 +121,11 @@ fun AccessArea(
                 .onSuccess { prefs.edit().putBoolean(membership.orgId, true).apply() }
         }
     }
+    // Online now, or last seen (owner, 2026-12-06), with a clock so "online" ends when someone stops being heard from.
+    var presence by remember { mutableStateOf<Map<String, mv.mns.ngo.data.Presence>>(emptyMap()) }
+    LaunchedEffect(membership.orgId) { mv.mns.ngo.data.PresenceSource().watchAll(membership.orgId).collect { a -> a.getOrNull()?.let { presence = it } } }
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); now = System.currentTimeMillis() } }
     fun memberOf(email: String): Person? = links[email]?.let { id -> registered.firstOrNull { it.id == id } }
 
     val everyone = (state as? AccessList.Loaded)?.list.orEmpty()
@@ -163,7 +168,9 @@ fun AccessArea(
                 onPositions = if (canManagePositions && canManage) ({ returnToPosition = null; go(Place.Positions) }) else null,
                 onWhoCan = { returnToPermission = null; go(Place.WhoCan) },
                 members = everyone.mapNotNull { e -> memberOf(e.email)?.let { e.email to it.name } }.toMap(),
-                groups = groups
+                groups = groups,
+                presence = presence,
+                now = now
             )
         }
         Place.WhoCan -> {

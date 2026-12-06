@@ -137,6 +137,8 @@
     <string name="access_add">Add a person</string>
     <string name="access_change">Change</string>
     <string name="access_this_is_you">This is you; someone else must change your access</string>
+    <string name="access_online">Online now</string>
+    <string name="access_last_seen">Last seen %1$s</string>
     <string name="access_off">Access turned off</string>
     <string name="access_no_permissions">Can sign in, no extra permissions</string>
     <string name="access_can">Can: %1$s</string>
