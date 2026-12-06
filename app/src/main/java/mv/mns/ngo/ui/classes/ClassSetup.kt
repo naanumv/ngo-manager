@@ -155,6 +155,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var about by rememberSaveable { mutableStateOf(existing?.about.orEmpty()) }
     var startsOn by rememberSaveable { mutableStateOf(existing?.startsOn ?: Conditions.today()) }
     var endsOn by rememberSaveable { mutableStateOf(existing?.endsOn.orEmpty()) }
+    var ownDates by rememberSaveable { mutableStateOf(existing?.ownDates ?: false) }
     var schedule by rememberSaveable { mutableStateOf(existing?.schedule.orEmpty()) }
     var slots by remember { mutableStateOf(existing?.slots.orEmpty()) }
     var onlineLink by rememberSaveable { mutableStateOf(existing?.onlineLink.orEmpty()) }
@@ -186,7 +187,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     val newId = remember { SchoolClass.newId() }
     /** The class as set up on this page now; [plan] only for a new one (its start is chosen once). */
     fun current(withPlan: Boolean): SchoolClass = (existing ?: SchoolClass(newId, "", plan = if (withPlan) startPlanOf(start, others, usual) else AssessmentPlan())).copy(
-        name = name.trim(), about = about.trim(), startsOn = startsOn, endsOn = endsOn, schedule = schedule.trim(),
+        name = name.trim(), about = about.trim(), startsOn = startsOn, endsOn = endsOn, ownDates = ownDates, schedule = schedule.trim(),
         slots = ClassSlot.sorted(slots.filter { it.from.isNotEmpty() }), onlineLink = onlineLink.trim(),
         leastClasses = leastClasses, leastHours = leastHours,
         teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, attendanceImport = attendanceImport, manyDaysParticipation = manyDays, viewersSeeAll = viewersSeeAll,
@@ -247,6 +248,9 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                     DateChoice(stringResource(R.string.class_starts), startsOn.ifEmpty { null }, enabled = !busy) { startsOn = it.orEmpty() }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DateChoice(stringResource(R.string.class_ends), endsOn.ifEmpty { null }, enabled = !busy) { endsOn = it.orEmpty() }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    // The academic calendar's terms, the same for every class, unless a short course keeps its own dates.
+                    CheckRow(stringResource(R.string.class_own_dates), stringResource(R.string.class_own_dates_help), ownDates, !busy) { ownDates = it }
                 }
                 PART_TIMES -> {
                     Text(stringResource(R.string.class_slots_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))

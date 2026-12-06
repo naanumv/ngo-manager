@@ -38,6 +38,7 @@ import mv.mns.ngo.data.ClassesSource
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.SchoolClass
 import mv.mns.ngo.data.ReminderPlan
+import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.ConfirmDialog
@@ -177,7 +178,9 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
 
         // Each class's next meeting, with Join for one online (owner, 2026-12-03: a teacher of several classes, a
         // student in several, each knows when the next one is).
-        val next = ClassCalendar.next(today, now, classes, all, changes)
+        // What happens goes by the calendar as published, as everyone else sees it and every other page shows (owner,
+        // 2026-12-06: the draft here said one thing, the Classes list another); the draft's changes are listed below.
+        val next = ClassCalendar.next(today, now, classes, published, changes)
         if (next.isNotEmpty()) {
             add(ClassicRow.Heading("h-next", stringResource(R.string.calendar_next_classes)))
             addAll(nextRows(next.values.sortedWith(compareBy({ it.date }, { it.meeting.slot.from })), today, now, showClass = true,
@@ -185,7 +188,7 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         }
 
         add(ClassicRow.Heading("h-week", stringResource(R.string.calendar_next_days)))
-        val days = ClassCalendar.days(today, DAYS_AHEAD, classes, all, changes).filter { it.meetings.isNotEmpty() || it.entries.isNotEmpty() }
+        val days = ClassCalendar.days(today, DAYS_AHEAD, classes, published, changes).filter { it.meetings.isNotEmpty() || it.entries.isNotEmpty() }
         if (days.isEmpty()) add(ClassicRow.Line("no-days", stringResource(if (classes.none { it.slots.isNotEmpty() }) R.string.calendar_no_timetable
             else R.string.calendar_no_classes_soon)))
         days.forEach { d ->
@@ -226,6 +229,9 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
 }
 
 private const val NEW_ENTRY = "@new"
+private const val LASTS_DAY = "day"
+private const val LASTS_UNTIL = "until"
+private const val LASTS_OPEN = "open"
 private const val IN_PERSON = "inPerson"
 private const val ONLINE = "online"
 
@@ -237,6 +243,9 @@ private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy
     var kind by rememberSaveable { mutableStateOf(existing?.kind ?: CalendarEntry.NO_CLASSES) }
     var from by rememberSaveable { mutableStateOf(existing?.from ?: Conditions.today()) }
     var to by rememberSaveable { mutableStateOf(existing?.to.orEmpty()) }
+    // How long (owner, 2026-12-06): one day, until a day, or until further notice.
+    var lasts by rememberSaveable { mutableStateOf(when { existing?.open == true -> LASTS_OPEN; existing?.to.isNullOrEmpty() -> LASTS_DAY; else -> LASTS_UNTIL }) }
+    var noClasses by rememberSaveable { mutableStateOf(existing?.noClasses ?: true) }
     var forClasses by remember { mutableStateOf(existing?.classes.orEmpty().toSet()) }
     var note by rememberSaveable { mutableStateOf(existing?.note.orEmpty()) }
     var checked by rememberSaveable { mutableStateOf(false) }
@@ -245,7 +254,8 @@ private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy
     BackHandler(enabled = !busy, onBack = onBack)
     val problem = when {
         title.isBlank() -> R.string.calendar_error_title
-        to.isNotEmpty() && to < from -> R.string.calendar_error_to
+        lasts == LASTS_UNTIL && to.isEmpty() -> R.string.calendar_error_to_missing
+        lasts == LASTS_UNTIL && to < from -> R.string.calendar_error_to
         else -> null
     }
     val paragraph = Modifier.padding(horizontal = 4.dp)
@@ -263,8 +273,26 @@ private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             DateChoice(stringResource(R.string.calendar_from), from, enabled = !busy) { picked -> picked?.let { from = it } }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DateChoice(stringResource(R.string.calendar_to), to.ifEmpty { null }, enabled = !busy,
-                error = if (checked && problem == R.string.calendar_error_to) stringResource(problem) else null) { to = it.orEmpty() }
+            Column(Modifier.padding(16.dp)) {
+                DropDownChoice(stringResource(R.string.calendar_lasts), listOf(LASTS_DAY to stringResource(R.string.calendar_lasts_day),
+                    LASTS_UNTIL to stringResource(R.string.calendar_lasts_until)) +
+                    (if (kind == CalendarEntry.NO_CLASSES || kind == CalendarEntry.TERM) listOf(LASTS_OPEN to stringResource(R.string.calendar_lasts_open)) else emptyList()),
+                    lasts.takeIf { it != LASTS_OPEN || kind == CalendarEntry.NO_CLASSES || kind == CalendarEntry.TERM } ?: LASTS_UNTIL, !busy) { lasts = it }
+                if (lasts == LASTS_OPEN) Text(stringResource(R.string.calendar_lasts_open_help), style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (lasts == LASTS_UNTIL) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DateChoice(stringResource(R.string.calendar_to_day), to.ifEmpty { null }, enabled = !busy,
+                    error = if (checked && (problem == R.string.calendar_error_to || problem == R.string.calendar_error_to_missing)) stringResource(problem!!) else null) {
+                    to = it.orEmpty()
+                }
+            }
+            // An exam period stops the usual classes, each class's exam on its own day (owner, 2026-12-06).
+            if (kind == CalendarEntry.EXAMS) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CheckRow(stringResource(R.string.calendar_exams_no_classes), stringResource(R.string.calendar_exams_no_classes_help), noClasses, !busy) { noClasses = it }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // None chosen: every class (the usual for a holiday).
@@ -278,8 +306,10 @@ private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy
         if (checked && problem != null) StatusText(stringResource(problem), isError = true, paragraph)
         Button(onClick = {
             checked = true
-            if (problem == null) onSave(CalendarEntry(existing?.id ?: newId, title.trim(), from, to.takeIf { it > from }.orEmpty(), kind,
-                classes.map { it.id }.filter { it in forClasses }, note.trim()))
+            val open = lasts == LASTS_OPEN && (kind == CalendarEntry.NO_CLASSES || kind == CalendarEntry.TERM)
+            if (problem == null) onSave(CalendarEntry(existing?.id ?: newId, title.trim(), from,
+                if (lasts == LASTS_UNTIL) to.takeIf { it > from }.orEmpty() else "", kind,
+                classes.map { it.id }.filter { it in forClasses }, note.trim(), open = open, noClasses = kind == CalendarEntry.EXAMS && noClasses))
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.notice_save)) }
         if (onRemove != null) OutlinedButton(onClick = { removing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.calendar_remove))
@@ -507,6 +537,8 @@ private fun monthName(month: String): String = runCatching {
 /** "Today", or the day (to the last day, for several). */
 @Composable
 private fun whenWords(from: String, until: String, today: String): String = when {
+    until == CalendarEntry.OPEN_END && from <= today -> stringResource(R.string.calendar_now_open)
+    until == CalendarEntry.OPEN_END -> stringResource(R.string.calendar_from_open, dayName(from))
     from <= today && until >= today && until != from -> stringResource(R.string.calendar_until, Dates.shown(until))
     from == today -> stringResource(R.string.calendar_today)
     until != from -> stringResource(R.string.calendar_from_to, dayName(from), dayName(until))
@@ -537,6 +569,7 @@ private fun happeningWords(h: ClassCalendar.Happening, entry: CalendarEntry?, cl
 }
 
 private fun kindName(kind: String): Int = when (kind) {
+    CalendarEntry.TERM -> R.string.calendar_kind_term
     CalendarEntry.NO_CLASSES -> R.string.calendar_kind_no_classes
     CalendarEntry.EXAMS -> R.string.calendar_kind_exams
     else -> R.string.calendar_kind_event

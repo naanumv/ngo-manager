@@ -1704,9 +1704,9 @@ service cloud.firestore {
       match /calendar/{entry} {
         function validEntry() {
           let e = request.resource.data;
-          return e.keys().hasOnly(['title', 'from', 'to', 'kind', 'classes', 'note', 'updatedBy', 'updatedAt'])
+          return e.keys().hasOnly(['title', 'from', 'to', 'kind', 'classes', 'note', 'open', 'noClasses', 'updatedBy', 'updatedAt'])
             && e.title is string && e.title.size() > 0 && e.title.size() <= 200 && e.from is string && e.from.size() == 10
-            && e.to is string && e.kind in ['noClasses', 'exams', 'event'] && e.classes is list && e.classes.size() <= 100
+            && e.to is string && e.kind in ['term', 'noClasses', 'exams', 'event'] && e.get('open', false) is bool && e.get('noClasses', false) is bool && e.classes is list && e.classes.size() <= 100
             && e.note is string && e.note.size() <= 2000 && stamped();
         }
         allow read: if member(org) && featureOn(org, 'classes.view');
@@ -1722,9 +1722,9 @@ service cloud.firestore {
         allow delete: if can(org, 'classes.manage') || clearingTests(org);
         function validDraftEntry() {
           let e = request.resource.data;
-          return e.keys().hasOnly(['title', 'from', 'to', 'kind', 'classes', 'note', 'updatedBy', 'updatedAt'])
+          return e.keys().hasOnly(['title', 'from', 'to', 'kind', 'classes', 'note', 'open', 'noClasses', 'updatedBy', 'updatedAt'])
             && e.title is string && e.title.size() > 0 && e.title.size() <= 200 && e.from is string && e.from.size() == 10
-            && e.to is string && e.kind in ['noClasses', 'exams', 'event'] && e.classes is list && e.classes.size() <= 100
+            && e.to is string && e.kind in ['term', 'noClasses', 'exams', 'event'] && e.get('open', false) is bool && e.get('noClasses', false) is bool && e.classes is list && e.classes.size() <= 100
             && e.note is string && e.note.size() <= 2000 && stamped();
         }
       }

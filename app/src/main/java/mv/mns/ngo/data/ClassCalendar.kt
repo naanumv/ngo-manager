@@ -21,10 +21,17 @@ data class CalendarEntry(
     val to: String = "",
     val kind: String = EVENT,
     val classes: List<String> = emptyList(),
-    val note: String = ""
+    val note: String = "",
+    /**
+     * Until further notice (owner, 2026-12-06: the year-end break lasts until next year's classes, whose first day is
+     * not known yet): from [from] on, until a last day is added or, for a class, its next term begins.
+     */
+    val open: Boolean = false,
+    /** An exam period in which the usual classes do not meet (owner, 2026-12-06), each class's exam on its own day. */
+    val noClasses: Boolean = false
 ) {
-    /** The last day it covers. */
-    val until: String get() = to.ifEmpty { from }
+    /** The last day it covers (far ahead while open). */
+    val until: String get() = if (open) OPEN_END else to.ifEmpty { from }
 
     fun covers(day: String): Boolean = day >= from && day <= until
 
@@ -37,7 +44,14 @@ data class CalendarEntry(
         const val EXAMS = "exams"
         /** Anything else worth knowing: a prize-giving, a parents' meeting. */
         const val EVENT = "event"
-        val KINDS = listOf(NO_CLASSES, EXAMS, EVENT)
+        /**
+         * A term of the organisation's academic year, the same for every class (owner, 2026-12-06: as schools and
+         * universities do): a class following the calendar meets only inside its terms.
+         */
+        const val TERM = "term"
+        val KINDS = listOf(TERM, NO_CLASSES, EXAMS, EVENT)
+        /** The "last day" of an entry until further notice. */
+        const val OPEN_END = "9999-12-31"
 
         fun newId(): String = "cal" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -109,7 +123,10 @@ object ClassCalendar {
      */
     fun days(from: String, count: Int, classes: List<SchoolClass>, entries: List<CalendarEntry>,
              changes: Map<String, List<ClassChange>> = emptyMap()): List<Day> =
-        (0 until count).map { i -> plusDays(from, i) }.map { date -> Day(date, meetingsOn(date, classes, entries, changes), entriesOn(date, classes, entries)) }
+        (0 until count).map { i -> plusDays(from, i) }.map { date ->
+            // A term spans months: said where it begins and ends (Coming up), not on each of its days.
+            Day(date, meetingsOn(date, classes, entries, changes), entriesOn(date, classes, entries).filter { it.kind != CalendarEntry.TERM })
+        }
 
     private fun entriesOn(date: String, classes: List<SchoolClass>, entries: List<CalendarEntry>) =
         entries.filter { it.covers(date) && (it.classes.isEmpty() || classes.any { c -> c.id in it.classes }) }
@@ -120,13 +137,36 @@ object ClassCalendar {
      */
     fun afterLastTerm(c: SchoolClass, date: String): Boolean = c.terms.lastOrNull()?.to?.let { it.isNotEmpty() && date > it } == true
 
+    /**
+     * Whether a break begun on [since] until further notice is over for [c] by [date]: its next term (its own, or the
+     * academic calendar's it follows) began after the break did.
+     */
+    private fun termBegunSince(c: SchoolClass, since: String, date: String, entries: List<CalendarEntry>): Boolean =
+        c.terms.any { it.from.isNotEmpty() && it.from > since && it.from <= date } ||
+            (!c.ownDates && entries.any { it.kind == CalendarEntry.TERM && it.isFor(c.id) && it.from > since && it.from <= date })
+
+    /**
+     * Whether [date] is outside every term of the academic calendar for [c] (when the calendar has terms for it and it
+     * follows them; a short course keeps its own dates).
+     */
+    fun outsideCalendarTerms(c: SchoolClass, date: String, entries: List<CalendarEntry>): Boolean {
+        if (c.ownDates) return false
+        val terms = entries.filter { it.kind == CalendarEntry.TERM && it.isFor(c.id) }
+        return terms.isNotEmpty() && terms.none { it.covers(date) }
+    }
+
+    /** No usual classes for [c] by [e] that day: a holiday or break, or an exam period that stops them. */
+    private fun stops(e: CalendarEntry, c: SchoolClass, date: String, entries: List<CalendarEntry>): Boolean =
+        e.isFor(c.id) && (e.kind == CalendarEntry.NO_CLASSES || (e.kind == CalendarEntry.EXAMS && e.noClasses)) &&
+            !(e.open && termBegunSince(c, e.from, date, entries))
+
     /** The classes meeting on [date], earliest first. */
     fun meetingsOn(date: String, classes: List<SchoolClass>, entries: List<CalendarEntry>, changes: Map<String, List<ClassChange>>): List<Meeting> {
-        val off = entriesOn(date, classes, entries).filter { it.kind == CalendarEntry.NO_CLASSES }
+        val off = entriesOn(date, classes, entries)
         val usual = week(classes)[weekday(date)].orEmpty().filter { m ->
             (m.cls.startsOn.isEmpty() || date >= m.cls.startsOn) && (m.cls.endsOn.isEmpty() || date <= m.cls.endsOn) &&
-                !afterLastTerm(m.cls, date) &&
-                off.none { it.isFor(m.cls.id) } &&
+                !afterLastTerm(m.cls, date) && !outsideCalendarTerms(m.cls, date, entries) &&
+                off.none { stops(it, m.cls, date, entries) } &&
                 changes[m.cls.id].orEmpty().none { it.date == date && it.kind != ClassChange.EXTRA }
         }
         val changed = classes.filter { !it.finished }.flatMap { c ->
@@ -358,11 +398,13 @@ class CalendarSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     }
 
     companion object {
-        fun write(e: CalendarEntry): Map<String, Any> = mapOf("title" to e.title.trim(), "from" to e.from, "to" to e.to.takeIf { it > e.from }.orEmpty(),
-            "kind" to e.kind, "classes" to e.classes, "note" to e.note.trim())
+        fun write(e: CalendarEntry): Map<String, Any> = mapOf("title" to e.title.trim(), "from" to e.from,
+            "to" to (if (e.open) "" else e.to.takeIf { it > e.from }.orEmpty()), "kind" to e.kind, "classes" to e.classes, "note" to e.note.trim(),
+            "open" to e.open, "noClasses" to (e.kind == CalendarEntry.EXAMS && e.noClasses))
 
         fun read(id: String, d: Map<String, Any?>) = CalendarEntry(id, d["title"] as? String ?: "", d["from"] as? String ?: "", d["to"] as? String ?: "",
             (d["kind"] as? String)?.takeIf { it in CalendarEntry.KINDS } ?: CalendarEntry.EVENT,
-            (d["classes"] as? List<*>).orEmpty().filterIsInstance<String>(), d["note"] as? String ?: "")
+            (d["classes"] as? List<*>).orEmpty().filterIsInstance<String>(), d["note"] as? String ?: "",
+            open = d["open"] == true, noClasses = d["noClasses"] == true)
     }
 }

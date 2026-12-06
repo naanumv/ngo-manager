@@ -537,7 +537,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "name" to c.name.trim(), "about" to c.about.trim(), "startsOn" to c.startsOn, "endsOn" to c.endsOn, "schedule" to c.schedule.trim(),
             "slots" to ClassSlot.sorted(c.slots).map { mapOf("day" to it.day, "from" to it.from, "to" to it.to, "place" to it.place.trim(),
                 "subject" to it.subject.trim(), "online" to it.online) },
-            "onlineLink" to c.onlineLink.trim(), "leastClasses" to c.leastClasses, "leastHours" to c.leastHours,
+            "onlineLink" to c.onlineLink.trim(), "ownDates" to c.ownDates, "leastClasses" to c.leastClasses, "leastHours" to c.leastHours,
             "joinedFrom" to c.joinedFrom.map(::writeJoin), "joinedInto" to c.joinedInto?.let(::writeJoin),
             "teachers" to c.teachers.map(::person), "studentCount" to c.currentStudents(Conditions.today()).size,
             // Kept flat for the database rules and for finding one's own classes.
@@ -617,6 +617,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                         m["subject"] as? String ?: "", m["online"] == true)
                 } },
                 onlineLink = d["onlineLink"] as? String ?: "",
+                ownDates = d["ownDates"] == true,
                 joinedFrom = maps(d["joinedFrom"]).mapNotNull(::readJoin),
                 joinedInto = (d["joinedInto"] as? Map<*, *>)?.let(::readJoin),
                 leastClasses = (d["leastClasses"] as? Number)?.toInt() ?: 0,

@@ -40,6 +40,30 @@ class ClassPlanningTest {
     }
 
     @Test
+    fun theAcademicCalendarsTermsBreaksUntilFurtherNoticeAndExamPeriods() {
+        // Owner, 2026-12-06: the organisation's terms in the calendar, the same for every class; a break until further
+        // notice; an exam period without the usual classes.
+        val term = CalendarEntry("t", "Term 1", "2026-02-01", "2026-12-13", CalendarEntry.TERM)
+        assertEquals(1, ClassCalendar.meetingsOn("2026-12-12", listOf(c), listOf(term), emptyMap()).size)
+        assertEquals(0, ClassCalendar.meetingsOn("2026-12-15", listOf(c), listOf(term), emptyMap()).size)
+        // A short course keeps its own dates.
+        assertEquals(1, ClassCalendar.meetingsOn("2026-12-15", listOf(c.copy(ownDates = true)), listOf(term), emptyMap()).size)
+        // Until further notice: no classes from its first day, until the next term begins.
+        val yearEnd = CalendarEntry("y", "Year-end break", "2026-12-14", kind = CalendarEntry.NO_CLASSES, open = true)
+        assertEquals(0, ClassCalendar.meetingsOn("2027-01-05", listOf(c), listOf(yearEnd), emptyMap()).size)
+        val nextTerm = CalendarEntry("t2", "Term 1 2027", "2027-01-02", "2027-12-12", CalendarEntry.TERM)
+        assertEquals(1, ClassCalendar.meetingsOn("2027-01-05", listOf(c), listOf(yearEnd, term, nextTerm), emptyMap()).size)
+        assertEquals(CalendarEntry.OPEN_END, yearEnd.until)
+        // Exams: the usual classes stop only when the period says so.
+        val exams = CalendarEntry("e", "Final exams", "2026-12-10", "2026-12-13", CalendarEntry.EXAMS, noClasses = true)
+        assertEquals(0, ClassCalendar.meetingsOn("2026-12-12", listOf(c), listOf(exams), emptyMap()).size)
+        assertEquals(1, ClassCalendar.meetingsOn("2026-12-12", listOf(c), listOf(exams.copy(noClasses = false)), emptyMap()).size)
+        // Kept as written, read back the same.
+        assertEquals(yearEnd, mv.mns.ngo.data.CalendarSource.read("y", mv.mns.ngo.data.CalendarSource.write(yearEnd)))
+        assertEquals(exams, mv.mns.ngo.data.CalendarSource.read("e", mv.mns.ngo.data.CalendarSource.write(exams)))
+    }
+
+    @Test
     fun daysOnTheTimetableNotMarked_todayFirst() {
         // Saturday 5 December 2026; marked on Tuesday 1 December only.
         val sessions = listOf(ClassSession("s1", "2026-12-01"))

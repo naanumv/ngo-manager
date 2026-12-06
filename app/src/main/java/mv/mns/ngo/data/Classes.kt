@@ -230,6 +230,11 @@ data class SchoolClass(
     val joinedFrom: List<ClassJoin> = emptyList(),
     /** The class this one was joined into, from its day (its students go on there; what came before stays here). */
     val joinedInto: ClassJoin? = null,
+    /**
+     * Keeps its own dates (a short course), instead of the academic calendar's terms, which every class follows by
+     * default (owner, 2026-12-06: "the term start day and end day will be the same through the university").
+     */
+    val ownDates: Boolean = false,
     /** The link its online times are joined by (Google Meet, Zoom, Teams or any), changed once when it changes. */
     val onlineLink: String = "",
     /** The least number of classes, and of hours, to be held in a term (0: none); its progress is said on its page. */
