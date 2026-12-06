@@ -4730,7 +4730,6 @@
     <string name="class_card_file">Report card - %1$s - %2$s.pdf</string>
     <string name="class_card_share">Share the report card (PDF)</string>
     <string name="class_report_test">%1$s: %2$s</string>
-    <string name="class_not_yet">not yet</string>
     <string name="class_report_sit">What they may sit</string>
     <string name="class_reports_released_on">Report cards released to the students on %1$s.</string>
     <string name="class_reports_approved_by">Approved by %1$s.</string>

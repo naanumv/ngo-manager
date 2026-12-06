@@ -4729,7 +4729,6 @@
     <string name="class_card_file">ރިޕޯޓް ކާޑު - %1$s - %2$s.pdf</string>
     <string name="class_card_share">ރިޕޯޓް ކާޑު ހިއްސާކުރައްވާ (PDF)</string>
     <string name="class_report_test">%1$s: %2$s</string>
-    <string name="class_not_yet">އަދި ނޫން</string>
     <string name="class_report_sit">ބައިވެރިވެވޭނެ ޓެސްޓުތައް</string>
     <string name="class_reports_released_on">%1$s ގައި ދަރިވަރުންނަށް ރިޕޯޓު ކާޑު ރިލީޒް ކުރެވިއްޖެ.</string>
     <string name="class_reports_approved_by">ފާސްކުރީ %1$s.</string>
