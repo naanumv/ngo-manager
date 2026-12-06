@@ -114,11 +114,18 @@ object ClassCalendar {
     private fun entriesOn(date: String, classes: List<SchoolClass>, entries: List<CalendarEntry>) =
         entries.filter { it.covers(date) && (it.classes.isEmpty() || classes.any { c -> c.id in it.classes }) }
 
+    /**
+     * Whether [date] is after a class's last term ended, with no next term started yet (owner, 2026-12-06: after the
+     * year's last exams the timetable kept showing next week's classes): no classes then, until the next term begins.
+     */
+    fun afterLastTerm(c: SchoolClass, date: String): Boolean = c.terms.lastOrNull()?.to?.let { it.isNotEmpty() && date > it } == true
+
     /** The classes meeting on [date], earliest first. */
     fun meetingsOn(date: String, classes: List<SchoolClass>, entries: List<CalendarEntry>, changes: Map<String, List<ClassChange>>): List<Meeting> {
         val off = entriesOn(date, classes, entries).filter { it.kind == CalendarEntry.NO_CLASSES }
         val usual = week(classes)[weekday(date)].orEmpty().filter { m ->
             (m.cls.startsOn.isEmpty() || date >= m.cls.startsOn) && (m.cls.endsOn.isEmpty() || date <= m.cls.endsOn) &&
+                !afterLastTerm(m.cls, date) &&
                 off.none { it.isFor(m.cls.id) } &&
                 changes[m.cls.id].orEmpty().none { it.date == date && it.kind != ClassChange.EXTRA }
         }

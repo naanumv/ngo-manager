@@ -4085,7 +4085,7 @@
     <string name="calendar_term_starts">%1$s begins, %2$s</string>
     <string name="calendar_term_ends">%1$s ends, %2$s</string>
     <string name="calendar_kind">What it is</string>
-    <string name="calendar_kind_no_classes">No classes</string>
+    <string name="calendar_kind_no_classes">Holiday or break (no classes)</string>
     <string name="calendar_kind_exams">Exams</string>
     <string name="calendar_kind_event">Event</string>
     <string name="calendar_title">Name</string>
@@ -4142,6 +4142,8 @@
     <string name="class_term_now">now</string>
     <string name="class_term_shown">Term shown</string>
     <string name="class_term_all">All terms together</string>
+    <string name="class_term_ended">%1$s ended on %2$s. No classes show on the timetable until the next term starts: Class settings, then Terms, then Start the next term.</string>
+    <string name="class_term_ended_student">%1$s ended on %2$s. The next term has not started yet.</string>
     <string name="class_terms_set_up">Set up terms (for a class that goes on)</string>
     <string name="class_terms_heading">%1$s: terms</string>
     <string name="class_terms_none">This class counts everything together, as one course. If it goes on year after year, or in semesters, set up its terms: each term then counts on its own, and earlier ones stay as they were.</string>

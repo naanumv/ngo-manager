@@ -266,7 +266,6 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
         return
     }
     BackHandler(onBack = onBack)
-    val mine = record
     val key = myKey.orEmpty()
     // Their next class and any day changed, so they know when and how to join (owner, 2026-12-03).
     val changes = rememberChanges(orgId, listOf(c), source)[c.id].orEmpty()
@@ -274,12 +273,34 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     val (clockDay, clockNow) = rememberClock()
     // Left the class (owner, 2026-12-05): their history only, no next class nor asking to be excused.
     val gone = record?.leftOn?.let { it.isNotEmpty() && it < clockDay } == true
+    // Which term is shown, as on the class page (owner, 2026-12-06: "if the student wants to check their previous
+    // results"): the one now, an earlier one, or all together; its own assessment and only its days, tests and work.
+    var termChoice by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    val nowTerm = mv.mns.ngo.data.ClassTerms.current(c, clockDay)
+    val term = if (termChoice == MY_ALL_TERMS) null else c.terms.firstOrNull { it.id == termChoice } ?: nowTerm
+    val plan = mv.mns.ngo.data.ClassTerms.planOf(c, term)
+    fun inTerm(day: String) = day.isEmpty() || mv.mns.ngo.data.ClassTerms.inTerm(c, term, day)
+    val mine = record?.let { r ->
+        if (c.terms.isEmpty()) r else r.copy(sessions = r.sessions.filter { inTerm(it.date) }, tests = r.tests.filter { inTerm(it.date.ifEmpty { it.dueOn }) },
+            work = r.work.filter { inTerm(it.date.ifEmpty { it.dueOn }) }, lessons = r.lessons.filter { inTerm(it.first) },
+            // The report card released is the one of the term now.
+            report = r.report.takeIf { term?.id == nowTerm?.id })
+    }
     val rows = buildList {
         if (gone) add(ClassicRow.Line("left", stringResource(R.string.class_you_left, Dates.shown(record!!.leftOn))))
         add(ClassicRow.Line("about", listOfNotNull(c.about.ifBlank { null },
             c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
             timetableWords(c)?.let { "$it." }).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
         add(ClassicRow.Action("lesson-notes", stringResource(R.string.class_lessons_open)) { lessonsOpen = true })
+        c.terms.lastOrNull()?.takeIf { !gone && !c.finished && mv.mns.ngo.data.ClassCalendar.afterLastTerm(c, clockDay) }?.let { t ->
+            add(ClassicRow.Line("term-ended", stringResource(R.string.class_term_ended_student, t.name, Dates.shown(t.to)), tone = ClassicRow.WARN))
+        }
+        if (c.terms.isNotEmpty()) {
+            val nowWord = stringResource(R.string.class_term_now)
+            add(ClassicRow.Choice("term", stringResource(R.string.class_term_shown),
+                c.terms.reversed().map { t -> t.id to (if (t.id == nowTerm?.id) "${t.name}, $nowWord" else t.name) } +
+                    (MY_ALL_TERMS to stringResource(R.string.class_term_all)), termChoice ?: nowTerm?.id) { termChoice = it })
+        }
         if (!gone) mv.mns.ngo.data.ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes))[c.id]?.let { n ->
             addAll(nextRows(listOf(n), clockDay, clockNow, showClass = false,
                 onAskExcuse = if (c.finished || myKey == null) null else ({ nx -> askDate = nx.date; asking = NEW_EXCUSE; askNotice = null })))
@@ -296,21 +317,21 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
             // Attendance, when the class shows it, with what it means for each rule, said early.
             if (c.studentsSeeAttendance) {
                 add(ClassicRow.Heading("h-attendance", stringResource(R.string.class_my_attendance)))
-                val (attended, held) = ClassResults.attendance(c.plan, key, mine.sessions)
+                val (attended, held) = ClassResults.attendance(plan, key, mine.sessions)
                 add(ClassicRow.Line("attendance", if (held == 0) stringResource(R.string.class_no_sessions_yet)
                     else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held)))
             }
             // How well they take part, as the teachers mark it (owner, 2026-12-03: students see their participation too).
-            val partOn = c.plan.parts.any { it.kind == AssessmentPart.PARTICIPATION }
-            if (partOn) add(ClassicRow.Line("rate", ClassResults.participation(c.plan, key, mine.sessions)
+            val partOn = plan.parts.any { it.kind == AssessmentPart.PARTICIPATION }
+            if (partOn) add(ClassicRow.Line("rate", ClassResults.participation(plan, key, mine.sessions)
                 ?.let { stringResource(R.string.class_participation_rate, ClassResults.percent(it)) } ?: stringResource(R.string.class_participation_none)))
             // What they may sit and the path to it (owner, 2026-11-17: a smart feature): attendance when the class shows
             // it, and released marks.
-            c.plan.sitRules.forEach { rule ->
-                val st = ClassResults.standing(c.plan, rule.part, key, if (c.studentsSeeAttendance) mine.sessions else emptyList(), mine.tests)
+            plan.sitRules.forEach { rule ->
+                val st = ClassResults.standing(plan, rule.part, key, if (c.studentsSeeAttendance) mine.sessions else emptyList(), mine.tests)
                     ?.let { s -> if (c.studentsSeeAttendance) s else s.copy(conditions = s.conditions.filter { it.source != mv.mns.ngo.data.SitCondition.ATTENDANCE }) }
                     ?.takeIf { it.conditions.isNotEmpty() } ?: return@forEach
-                add(ClassicRow.Line("sit-${st.part}", standingLines(c.plan, st, forStudent = true).joinToString(" "),
+                add(ClassicRow.Line("sit-${st.part}", standingLines(plan, st, forStudent = true).joinToString(" "),
                     tone = if (ClassResults.warns(st)) ClassicRow.WARN else ClassicRow.GOOD))
             }
             // Asking to be excused from a coming class, and the answers (owner, 2026-12-03).
@@ -330,14 +351,14 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                 mine.work.forEach { w ->
                     // Under a part with conditions they do not meet yet (owner, 2026-12-03): seen, with what is missing,
                     // but not opened, unless the teacher let them sit it. Judged by what they can see of their own record.
-                    val blocked = if (w.allowed) null else ClassResults.standing(c.plan, w.partId, key,
+                    val blocked = if (w.allowed) null else ClassResults.standing(plan, w.partId, key,
                         if (c.studentsSeeAttendance) mine.sessions else emptyList(), mine.tests)
                         ?.let { s -> if (c.studentsSeeAttendance) s else s.copy(conditions = s.conditions.filter { it.source != mv.mns.ngo.data.SitCondition.ATTENDANCE }) }
                         ?.takeIf { it.conditions.isNotEmpty() && !it.meetsAll }
                     add(ClassicRow.Line("w-${w.id}", listOfNotNull(w.name, w.part.ifBlank { null },
                         w.dueOn.ifBlank { null }?.let { due -> stringResource(if (due < today) R.string.class_work_was_due else R.string.class_work_due, Dates.shown(due)) },
                         w.instructions.ifBlank { null }, w.link.ifBlank { null },
-                        blocked?.let { standingLines(c.plan, it, forStudent = true).joinToString(" ") }).joinToString(". "),
+                        blocked?.let { standingLines(plan, it, forStudent = true).joinToString(" ") }).joinToString(". "),
                         tone = if (blocked != null || (w.dueOn.isNotEmpty() && w.dueOn >= today)) ClassicRow.WARN else ClassicRow.PLAIN))
                     if (w.questions.isNotEmpty() && blocked == null) add(ClassicRow.Action("answer-${w.id}", stringResource(R.string.answers_open, w.name)) { answering = w.id })
                 }
@@ -363,7 +384,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                 days.forEach { s ->
                     val mark = mv.mns.ngo.data.ClassAttendanceImport.markOf(key, s.present, s.excused, s.away)
                     add(ClassicRow.Line("day-${s.id}", dayWords(Dates.shown(s.date), words[mark].orEmpty(),
-                        s.participation[key]?.takeIf { partOn }, c.plan.participationOutOf, s.reasons[key])))
+                        s.participation[key]?.takeIf { partOn }, plan.participationOutOf, s.reasons[key])))
                 }
             }
             val report = mine.report
@@ -372,7 +393,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                 add(ClassicRow.Line("report-total", listOfNotNull(stringResource(R.string.class_total, ClassResults.percent(report.total)),
                     report.grade.ifBlank { null }?.let { stringResource(R.string.class_grade, it) }).joinToString(" "), tone = ClassicRow.GOOD))
                 report.place?.let { add(ClassicRow.Line("report-place", stringResource(R.string.class_my_place, placeWord(it)), tone = ClassicRow.GOOD)) }
-                c.plan.parts.forEach { part ->
+                plan.parts.forEach { part ->
                     add(ClassicRow.Line("rp-${part.id}", stringResource(R.string.class_report_part, part.name, part.weight,
                         report.parts[part.id]?.let { ClassResults.percent(it) } ?: stringResource(R.string.class_not_yet))))
                 }
@@ -439,3 +460,6 @@ private fun placeEntriesOf(o: SchoolClass, roster: List<ClassPerson>?, sessions:
     return ClassResults.table(mv.mns.ngo.data.ClassTerms.view(oc, term), mv.mns.ngo.data.ClassTerms.sessions(oc, term, sessions),
         mv.mns.ngo.data.ClassTerms.tests(oc, term, tests)).map { (p, res) -> ClassPlaces.Entry("${o.id}/${p.key}", p.name, o.name, res.total, res.parts) }
 }
+
+/** On a student's page, all terms together. */
+private const val MY_ALL_TERMS = "@all"

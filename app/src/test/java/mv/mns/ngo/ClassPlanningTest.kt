@@ -29,6 +29,17 @@ class ClassPlanningTest {
     }
 
     @Test
+    fun afterTheLastTermEnds_noClassesUntilTheNextBegins() {
+        // Owner, 2026-12-06: after the year's last exams the timetable kept showing next week's classes.
+        val year = c.copy(terms = listOf(mv.mns.ngo.data.ClassTerm("t1", "2026", "2026-01-01", "2026-12-13")))
+        assertEquals(1, ClassCalendar.meetingsOn("2026-12-12", listOf(year), emptyList(), emptyMap()).size)
+        assertEquals(0, ClassCalendar.meetingsOn("2026-12-15", listOf(year), emptyList(), emptyMap()).size)
+        // The next term begun (open, no end): the classes go on.
+        val next = year.copy(terms = year.terms + mv.mns.ngo.data.ClassTerm("t2", "2027", "2027-01-02", ""))
+        assertEquals(1, ClassCalendar.meetingsOn("2027-01-05", listOf(next), emptyList(), emptyMap()).size)
+    }
+
+    @Test
     fun daysOnTheTimetableNotMarked_todayFirst() {
         // Saturday 5 December 2026; marked on Tuesday 1 December only.
         val sessions = listOf(ClassSession("s1", "2026-12-01"))

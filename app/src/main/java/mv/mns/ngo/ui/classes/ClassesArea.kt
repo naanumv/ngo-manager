@@ -480,6 +480,10 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             if (missed.isNotEmpty()) add(ClassicRow.Line("missed", pluralStringResource(R.plurals.class_not_marked_days, missed.size, missed.size,
                 missed.take(5).map { dayName(it) }.joinToString("; ")), tone = ClassicRow.WARN))
         }
+        // The last term over and no next one begun: no classes show until it is (owner, 2026-12-06).
+        val lastTerm = c.terms.lastOrNull()
+        if (lastTerm != null && !c.finished && !ended && ClassCalendar.afterLastTerm(c, clockDay))
+            add(ClassicRow.Line("term-ended", stringResource(R.string.class_term_ended, lastTerm.name, Dates.shown(lastTerm.to)), tone = ClassicRow.WARN))
         // Which term the counts below are of: the one now, an earlier one, or all of them (only for a class with terms).
         if (c.terms.isNotEmpty()) {
             val nowWord = stringResource(R.string.class_term_now)

@@ -4084,7 +4084,7 @@
     <string name="calendar_term_starts">%1$s ފެށޭ، %2$s</string>
     <string name="calendar_term_ends">%1$s ނިމޭ، %2$s</string>
     <string name="calendar_kind">ބާވަތް</string>
-    <string name="calendar_kind_no_classes">ކުލާސް ނުބޭއްވޭ</string>
+    <string name="calendar_kind_no_classes">ބަންދު ދުވަސް (ކުލާސް ނުބޭއްވޭ)</string>
     <string name="calendar_kind_exams">އިމްތިޙާން</string>
     <string name="calendar_kind_event">ހަރަކާތެއް</string>
     <string name="calendar_title">ނަން</string>
@@ -4141,6 +4141,8 @@
     <string name="class_term_now">މިހާރު</string>
     <string name="class_term_shown">ދައްކާ ޓަރމް</string>
     <string name="class_term_all">ހުރިހާ ޓަރމެއް އެކުގައި</string>
+    <string name="class_term_ended">%1$s ނިމުނީ %2$s ގައި. އަނެއް ޓާމު ފަށަންދެން ޓައިމްޓޭބަލްގައި ކުލާސް ނުދައްކާނެ: ކުލާހުގެ ސެޓިންގްސް، ދެން ޓާމްތައް، ދެން އަނެއް ޓާމު ފަށާ.</string>
+    <string name="class_term_ended_student">%1$s ނިމުނީ %2$s ގައި. އަނެއް ޓާމު އަދި ނުފެށޭ.</string>
     <string name="class_terms_set_up">ޓަރމްތައް ހަދާ (ކުރިއަށް ދާ ކުލާހަކަށް)</string>
     <string name="class_terms_heading">%1$s: ޓަރމްތައް</string>
     <string name="class_terms_none">މި ކުލާހު ހުރިހާ ކަމެއް ގުނަނީ އެކުގައި، އެއް ކޯހެއްގެ ގޮތުގައި. އަހަރުން އަހަރަށް، ނުވަތަ ސެމެސްޓަރުން ކުރިއަށް ދާނަމަ، ޓަރމްތައް ހައްދަވާ: ދެން ކޮންމެ ޓަރމެއް ވަކިން ގުނޭނެ، ކުރީގެ ޓަރމްތައް އެހުރި ގޮތަށް.</string>
