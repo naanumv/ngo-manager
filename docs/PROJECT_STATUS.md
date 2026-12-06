@@ -30,6 +30,13 @@ while others have it open) shows at once for everyone who may see it, without le
    opens on its own page: its calendar entries (opened to change or take off), the classes that meet, its tests and
    work due (opening their class), and "Add to the academic calendar on this day" with the day filled in. The next 7
    days' rows open their day too, and a test in Coming up opens its class (it opened nothing).
+ - Dhivehi checked by translators (owner, 2026-12-06), area by area, each change checked before it went in: one
+   spelling of member (މެންބަރު), treasurer (ޚަޒާންދާރު), reject (ރައްދު), approve (ފާސްކުރުން), "sent" said plainly,
+   tap as ފިތާލުން, buttons as commands (ކުރޭ), remove (އުނިކުރޭ) apart from delete (ފުހެލާ), plain endings on
+   screens (formal kept in letters, minutes and the annual report), a line as ފޮޅުވަތް. Texts that added or lost a
+   mark, or changed the meaning, were held back. TranslationsTest now fails the build when any Dhivehi text has other
+   marks (%1$s...) than its English, or a text is missing from either language. Still with the translators: files
+   08 to 10 (Finance set-up, Classes), finance_setup_asking_help, and whether Approve / Not approve become commands.
  - Published or draft: those who plan see the calendar as published, as everyone sees it, and switch to their draft
    (what is not published yet marked) while changes wait; saving a change shows the draft, publishing shows it
    published again. Before, Coming up mixed the draft in while the next days showed it as published.
