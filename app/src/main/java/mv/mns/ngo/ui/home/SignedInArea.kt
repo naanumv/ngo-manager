@@ -205,6 +205,7 @@ fun SignedInArea(
     // Whether real use has started (then test entries can no longer be cleared); read for the owner only.
     var liveSince by remember { mutableStateOf<String?>(null) }
     var clearingTests by remember { mutableStateOf(false) }
+    var deletingRecords by remember { mutableStateOf(false) }
     var testsBusy by remember { mutableStateOf(false) }
     LaunchedEffect(current?.orgId, current?.owner) {
         liveSince = null
@@ -271,6 +272,8 @@ fun SignedInArea(
     } else if (clearingTests && current != null && current.owner) {
         BackHandler(enabled = !testsBusy) { clearingTests = false }
         ClearTestsScreen(current, actor, onBusy = { testsBusy = it }, onBack = { clearingTests = false })
+    } else if (deletingRecords && current != null && current.owner && liveSince != null) {
+        DeleteRecordsScreen(current, actor, onBusy = { testsBusy = it }, onBack = { deletingRecords = false })
     } else if (settings) {
         BackHandler { settings = false }
         SettingsScreen(onBack = { settings = false },
@@ -291,7 +294,9 @@ fun SignedInArea(
             onSettings = { settings = true },
             onFeatures = if (current?.can(Permission.ManageOrganisation.id) == true) ({ featureNotice = null; features = true }) else null,
             // Only the owner, and only until real use has started.
-            onClearTests = if (current?.owner == true && liveSince == null) ({ clearingTests = true }) else null)
+            onClearTests = if (current?.owner == true && liveSince == null) ({ clearingTests = true }) else null,
+            // After real use, the owner may still delete records, optionally (owner, 2026-12-06).
+            onDeleteRecords = if (current?.owner == true && liveSince != null) ({ deletingRecords = true }) else null)
     } else if (current != null && tool == null && SharedContent.waiting != null) {
         // Text, a document or a link shared into the app: where it goes, among the places this person may write.
         SharePlacePage(current, actor, SharedContent.waiting!!, groupsOfMine,

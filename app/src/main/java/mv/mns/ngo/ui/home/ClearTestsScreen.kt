@@ -39,7 +39,9 @@ import mv.mns.ngo.ui.StatusText
 /** Reads the counts, then lets the owner clear what they tick (see [ClearTestsPage]). */
 @Composable
 internal fun ClearTestsScreen(membership: Membership, actor: Actor, onBusy: (Boolean) -> Unit, onBack: () -> Unit,
-                              source: TestEntriesSource = remember { TestEntriesSource() }) {
+                              source: TestEntriesSource = remember { TestEntriesSource() },
+                              /** After real use: deleting opened by the owner (see [DeleteRecordsScreen]); real use is not asked again. */
+                              afterRealUse: Boolean = false) {
     val scope = rememberCoroutineScope()
     var counts by remember { mutableStateOf<Result<TestCounts>?>(null) }
     var reading by remember { mutableIntStateOf(0) }
@@ -57,7 +59,75 @@ internal fun ClearTestsScreen(membership: Membership, actor: Actor, onBusy: (Boo
                 reading++
             }
         },
-        onBack = onBack)
+        onBack = onBack, afterRealUse = afterRealUse)
+}
+
+/**
+ * Deleting records after real use (owner, 2026-12-06: optional, never needed to start real use; chosen records or
+ * everything): first a copy of everything is saved as a file, then the organisation's name is typed, then deleting is
+ * open for 25 minutes on the same page as clearing test entries. Leaving closes it at once. The history stays.
+ */
+@Composable
+internal fun DeleteRecordsScreen(membership: Membership, actor: Actor, onBusy: (Boolean) -> Unit, onBack: () -> Unit,
+                                 source: TestEntriesSource = remember { TestEntriesSource() }) {
+    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var saved by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var typed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var open by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    val leave = { source.closeDeleting(membership.orgId); onBack() }
+    // Closed whenever this page goes, however it goes.
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { source.closeDeleting(membership.orgId) } }
+    androidx.activity.compose.BackHandler(enabled = !busy) { leave() }
+    if (open) {
+        ClearTestsScreen(membership, actor, onBusy, onBack = { leave() }, source = source, afterRealUse = true)
+        return
+    }
+    val saveFile = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true; onBusy(true); problem = null
+        scope.launch {
+            val ok = runCatching {
+                val text = source.copyOfEverything(membership.orgId)
+                context.contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray()) }
+            }.isSuccess
+            saved = ok; if (!ok) problem = R.string.delete_records_copy_failed
+            busy = false; onBusy(false)
+        }
+    }
+    val name = membership.name.orEmpty()
+    val nameRight = typed.trim().equals(name.trim(), ignoreCase = true) && name.isNotBlank()
+    val paragraph = Modifier.padding(horizontal = 4.dp)
+    Page(top = { PageHeading(stringResource(R.string.delete_records_heading)) }) {
+        when {
+            busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
+            problem != null -> StatusText(stringResource(problem!!), isError = true, paragraph)
+            saved -> StatusText(stringResource(R.string.delete_records_copy_saved), isError = false, paragraph)
+        }
+        Text(stringResource(R.string.delete_records_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        SectionTitle(stringResource(R.string.delete_records_step_copy))
+        Button(onClick = { saveFile.launch("${name.ifBlank { "organisation" }} - copy of everything ${Conditions.today()}.json") },
+            enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.delete_records_save_copy)) }
+        SectionTitle(stringResource(R.string.delete_records_step_name))
+        mv.mns.ngo.ui.TextInput(typed, { typed = it }, stringResource(R.string.delete_records_type_name, name), enabled = !busy && saved,
+            help = if (saved) null else stringResource(R.string.delete_records_copy_first))
+        Button(onClick = {
+            busy = true; onBusy(true); problem = null
+            scope.launch {
+                when (val r = source.openDeleting(membership.orgId, actor)) {
+                    mv.mns.ngo.data.ActionResult.Done -> open = true
+                    is mv.mns.ngo.data.ActionResult.Problem -> problem = r.message
+                }
+                busy = false; onBusy(false)
+            }
+        }, enabled = !busy && saved && nameRight,
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.delete_records_open)) }
+        OutlinedButton(onClick = { leave() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.tests_back)) }
+    }
 }
 
 /**
@@ -68,7 +138,7 @@ internal fun ClearTestsScreen(membership: Membership, actor: Actor, onBusy: (Boo
  */
 @Composable
 internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: mv.mns.ngo.data.Cleared?,
-                            onClear: (Set<TestPiece>, Boolean, TestChoices) -> Unit, onBack: () -> Unit) {
+                            onClear: (Set<TestPiece>, Boolean, TestChoices) -> Unit, onBack: () -> Unit, afterRealUse: Boolean = false) {
     var ticked by remember { mutableStateOf(emptySet<TestPiece>()) }
     // Inside "who served before": the people to take off in each group, by group id (owner, 2026-12-06: only those
     // added for testing); all of them unless some are unticked. Inside "groups made for testing": none until chosen.
@@ -77,7 +147,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
     var live by remember { mutableStateOf(false) }
     var sure by remember { mutableStateOf(false) }
     val paragraph = Modifier.padding(horizontal = 4.dp)
-    Page(top = { PageHeading(stringResource(R.string.tests_heading)) }) {
+    Page(top = { PageHeading(stringResource(if (afterRealUse) R.string.delete_records_heading else R.string.tests_heading)) }) {
         // What happened, said at once (a live line): what was cleared, and the part it stopped at with the reason.
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
@@ -89,7 +159,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
             result.reason != null -> StatusText(stringResource(result.reason), isError = true, paragraph)
             else -> StatusText(stringResource(if (live) R.string.tests_cleared_live else R.string.tests_cleared), isError = false, paragraph)
         }
-        Text(stringResource(R.string.tests_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
+        Text(stringResource(if (afterRealUse) R.string.delete_records_open_intro else R.string.tests_intro), style = MaterialTheme.typography.bodyLarge, modifier = paragraph)
         val c = counts?.getOrNull()
         when {
             counts == null -> StatusText(stringResource(R.string.working), isError = false, paragraph)
@@ -142,9 +212,12 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                         }
                     }
                 }
-                SectionTitle(stringResource(R.string.tests_real_use))
-                Section {
-                    CheckRow(stringResource(R.string.tests_live), stringResource(R.string.tests_live_help), live, !busy) { live = it; sure = false }
+                // Real use already started: not asked again.
+                if (!afterRealUse) {
+                    SectionTitle(stringResource(R.string.tests_real_use))
+                    Section {
+                        CheckRow(stringResource(R.string.tests_live), stringResource(R.string.tests_live_help), live, !busy) { live = it; sure = false }
+                    }
                 }
                 // What is chosen inside the finer parts counts, not all they hold.
                 val chosenPast = if (TestPiece.GROUP_PAST in ticked) c.groups.sumOf { g -> (pastOf[g.id] ?: g.past.indices.toSet()).size } else 0

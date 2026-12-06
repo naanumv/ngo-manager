@@ -2904,6 +2904,17 @@
     <string name="tests_clear_yes">Yes, go ahead</string>
     <string name="tests_clear_keep">No, keep everything</string>
     <string name="tests_back">Back to the menu</string>
+    <string name="delete_records_heading">Delete records</string>
+    <string name="delete_records_intro">Real use has started. Deleting is never needed and is up to you: some records you choose, or everything. The history of changes always stays. To keep everything safe, a copy of everything is saved first, then you type the organisation\'s name, then deleting is open for 25 minutes.</string>
+    <string name="delete_records_step_copy">1. Save a copy of everything</string>
+    <string name="delete_records_save_copy">Save a copy of everything as a file</string>
+    <string name="delete_records_copy_saved">The copy of everything is saved.</string>
+    <string name="delete_records_copy_failed">The copy could not be saved. Check the internet, then try again.</string>
+    <string name="delete_records_step_name">2. Type the organisation\'s name</string>
+    <string name="delete_records_type_name">Type %1$s to confirm</string>
+    <string name="delete_records_copy_first">Save the copy first.</string>
+    <string name="delete_records_open">Open deleting for 25 minutes</string>
+    <string name="delete_records_open_intro">Deleting is open for 25 minutes. Tick what goes, part by part, or everything. People with access, positions, set-ups and the history stay. Going back closes it.</string>
     <string name="tests_cleared">Cleared. The history has one line saying what was cleared.</string>
     <string name="tests_cleared_live">Done. Real use has started; test entries can no longer be cleared.</string>
     <string name="history_tests_cleared">%1$s cleared %2$s test entries: %3$s.</string>

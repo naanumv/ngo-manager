@@ -79,7 +79,14 @@ service cloud.firestore {
     // until the owner says real use has started (settings/live, written once, never changed or removed).
     // The history is never cleared; the app writes one line in it saying what was cleared.
     function clearingTests(org) {
-      return isOwner(org) && trying(org);
+      return isOwner(org) && (trying(org) || wiping(org));
+    }
+    // After real use, the owner may still delete records (owner, 2026-12-06: chosen ones, or everything), only in a
+    // short time they open themselves (settings/wipe, half an hour at most) after saving a copy of everything and
+    // typing the organisation's name. The history is never deleted.
+    function wiping(org) {
+      let path = /databases/$(database)/documents/organizations/$(org)/settings/wipe;
+      return exists(path) && get(path).data.until > request.time;
     }
     // Still trying the app: real use has not started (settings/live not written yet).
     function trying(org) {
@@ -1060,10 +1067,14 @@ service cloud.firestore {
                   && request.resource.data.next == (resource == null ? 1 : resource.data.next) + 1)
               // Real use started: said once by the owner; clearing test entries is then refused for good.
               || (name == 'live' && isOwner(org) && resource == null && request.resource.data.since is string)
-              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live'])
+              // Deleting after real use: opened by the owner for half an hour at most, after saving a copy of everything.
+              || (name == 'wipe' && isOwner(org) && !trying(org) && request.resource.data.keys().hasOnly(['until', 'saved', 'updatedBy', 'updatedAt'])
+                  && request.resource.data.saved == true && request.resource.data.until is timestamp
+                  && request.resource.data.until > request.time && request.resource.data.until <= request.time + duration.value(30, 'm'))
+              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe'])
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
-        allow delete: if name == 'letterCounter' && clearingTests(org);
+        allow delete: if (name == 'letterCounter' && clearingTests(org)) || (name == 'wipe' && isOwner(org));
       }
 
       // -- Activities: what the organisation did or took part in, day by day. Recorded with

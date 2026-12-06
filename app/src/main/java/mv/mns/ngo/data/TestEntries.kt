@@ -114,6 +114,48 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
     private fun financeDoc(orgId: String) = db.document("${org(orgId)}/settings/finance")
     private fun holdersDoc(orgId: String) = db.document("${org(orgId)}/settings/officeHolders")
 
+    private fun wipeDoc(orgId: String) = db.document("${org(orgId)}/settings/wipe")
+
+    /**
+     * A copy of every record that can be deleted, and the groups and settings, as one JSON text (owner, 2026-12-06:
+     * saved before anything is deleted after real use), each record with its path, so it can be read or brought back.
+     */
+    suspend fun copyOfEverything(orgId: String): String {
+        val all = org.json.JSONObject()
+        val refs = (TestPiece.entries.flatMap { piece -> runCatching { refs(orgId, piece) }.getOrDefault(emptyList()) } +
+            ids("${org(orgId)}/groups") + ids("${org(orgId)}/settings")).distinctBy { it.path }
+        refs.forEach { ref ->
+            val d = runCatching { ref.get(Source.SERVER).await() }.getOrNull()
+            if (d != null && d.exists()) all.put(ref.path, toJson(d.data.orEmpty()))
+        }
+        return org.json.JSONObject().put("organisation", orgId).put("savedAt", java.util.Date().toString()).put("records", all).toString(1)
+    }
+
+    private fun toJson(value: Any?): Any = when (value) {
+        null -> org.json.JSONObject.NULL
+        is Map<*, *> -> org.json.JSONObject().also { o -> value.forEach { (k, v) -> o.put(k.toString(), toJson(v)) } }
+        is List<*> -> org.json.JSONArray().also { a -> value.forEach { a.put(toJson(it)) } }
+        is com.google.firebase.Timestamp -> value.toDate().toInstant().toString()
+        is com.google.firebase.firestore.Blob -> android.util.Base64.encodeToString(value.toBytes(), android.util.Base64.NO_WRAP)
+        is DocumentReference -> value.path
+        is Number, is Boolean, is String -> value
+        else -> value.toString()
+    }
+
+    /**
+     * After real use, deleting is opened by the owner for 25 minutes (the database allows half an hour at most), once a
+     * copy of everything was saved and the organisation's name typed; [closeDeleting] ends it at once.
+     */
+    suspend fun openDeleting(orgId: String, actor: Actor): ActionResult = try {
+        wipeDoc(orgId).set(mapOf("until" to com.google.firebase.Timestamp(java.util.Date(System.currentTimeMillis() + 25 * 60_000L)), "saved" to true,
+            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+        ActionResult.Done
+    } catch (e: Exception) {
+        ActionResult.Problem(messageForDatabaseError(e))
+    }
+
+    fun closeDeleting(orgId: String) { wipeDoc(orgId).delete() }
+
     /** When real use started ("2026-11-03"), live; null while the organisation is still trying the app. */
     fun watchLive(orgId: String): Flow<Result<String?>> = liveDoc(orgId).watch { d -> if (d.exists()) d.getString("since").orEmpty() else null }
 

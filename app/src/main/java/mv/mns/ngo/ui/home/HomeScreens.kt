@@ -352,6 +352,8 @@ fun MenuScreen(
     onFeatures: (() -> Unit)? = null,
     /** Clearing what was entered while trying the app: for the owner, until real use has started. */
     onClearTests: (() -> Unit)? = null,
+    /** After real use: the owner's "Delete records" (optional, see DeleteRecordsScreen). */
+    onDeleteRecords: (() -> Unit)? = null,
     /** Emails a link to set a password (Google only) or change it (owner, 2026-11-10); null: not offered. */
     onPasswordLink: (suspend () -> AuthResult)? = null
 ) {
@@ -398,6 +400,11 @@ fun MenuScreen(
         if (onClearTests != null) {
             OutlinedButton(onClick = onClearTests, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.tests_heading))
+            }
+        }
+        if (onDeleteRecords != null) {
+            OutlinedButton(onClick = onDeleteRecords, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.delete_records_heading))
             }
         }
         SectionTitle(stringResource(R.string.menu_account_heading))

@@ -11,7 +11,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where,
-  writeBatch, Bytes, arrayUnion,
+  writeBatch, Bytes, arrayUnion, Timestamp,
 } from "firebase/firestore";
 
 let env;
@@ -193,6 +193,25 @@ describe("clearing test entries before real use", () => {
     await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/letters/l1`)));
     await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/annualReports/2026`)));
     await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/budgets/b1`)));
+  });
+
+  it("after real use the owner deletes records only in half an hour they open, after saving a copy; the history stays", async () => {
+    const wipe = (person, minutes, extra = {}) => ({ until: Timestamp.fromMillis(Date.now() + minutes * 60000), saved: true, ...stamp(person), ...extra });
+    const path = `organizations/${ORG}/settings/wipe`;
+    // Real use (the seed): closed until opened.
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/letters/l1`)));
+    await assertFails(setDoc(doc(as(treasurer), path), wipe(treasurer, 20)));
+    await assertFails(setDoc(doc(as(owner), path), wipe(owner, 20, { saved: false })));
+    await assertFails(setDoc(doc(as(owner), path), wipe(owner, 90)));
+    await assertSucceeds(setDoc(doc(as(owner), path), wipe(owner, 20)));
+    await assertSucceeds(deleteDoc(doc(as(owner), `organizations/${ORG}/letters/l1`)));
+    await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/annualReports/2026`)));
+    // Closed again by the owner: nothing more.
+    await assertSucceeds(deleteDoc(doc(as(owner), path)));
+    await assertFails(deleteDoc(doc(as(owner), `organizations/${ORG}/annualReports/2026`)));
+    // Before real use there is nothing to open.
+    await notLive();
+    await assertFails(setDoc(doc(as(owner), path), wipe(owner, 20)));
   });
 });
 
