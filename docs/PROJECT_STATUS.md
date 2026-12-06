@@ -35,6 +35,10 @@ What the owner agreed after build 227, and everything build 227 left out.
  - Fixed after build 228 (owner testing): an exam period saved before build 227 had no "No usual classes" answer and
    was read as classes going on, so the Hifz class showed on 13 December inside the final exams. Such an entry now
    stops the usual classes, as a new one does by default; unticking it on the entry keeps them.
+ - Participation for many days (owner, 2026-12-06): besides one mark for everyone, "Each student their own mark",
+   starting from their average so far, given only on days they were present (never absent or excused days); each
+   student's days can be opened and any one changed before saving; marks already given kept unless chosen otherwise
+   (data/Classes.kt ManyDaysParticipation, GiveParticipationPage).
  - Corrected from build 227's review: the notice counter was not a gap (it counts each person's first answer once,
    checked by the rules), so nothing was changed. Importing by those who record money stays as the owner set it: only
    when the set-up turns importing on.
