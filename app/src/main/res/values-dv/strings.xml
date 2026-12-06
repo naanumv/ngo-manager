@@ -3646,6 +3646,10 @@
     <string name="import_lines_range">%1$d އިން %2$d އަށް</string>
     <string name="activity_import_loading">ކުރިން ރެކޯޑުކުރެވިފައިވާ ހަރަކާތްތައް ހޯދަނީ، އެއްޗެއް ދެފަހަރު ނުވަދެވޭތޯ.</string>
     <string name="activity_import_new_row">އައު، ރޯ %1$d: %2$s</string>
+    <string name="activity_import_maybe_row">%1$d ވަނަ ރޯ، %2$s: %3$s ގެ ނަމުގައި ރެކޯޑްކުރެވިފައި ވެދާނެ. އެހެންނަމަވެސް ވައްދަން ޓިކް ޖައްސަވާ.</string>
+    <string name="activity_import_maybe_chosen">%1$d ވަނަ ރޯ: އާ ހަރަކާތެއްގެ ގޮތުގައި ވައްދާނެ.</string>
+    <string name="activity_import_guests_linked">ޕީޕަލްގައި ހުރި، ގުޅުވެވުނު ގެސްޓުން: %1$s.</string>
+    <string name="activity_import_row_said">%1$d ވަނަ ރޯ، %2$s</string>
     <plurals name="activity_import_already">
         <item quantity="one">%1$d ހަރަކާތެއް ކުރިން ރެކޯޑުކުރެވިފައިވާތީ ދޫކޮށްލެވުނު: ރޯ %2$s.</item>
         <item quantity="other">%1$d ހަރަކާތް ކުރިން ރެކޯޑުކުރެވިފައިވާތީ ދޫކޮށްލެވުނު: ރޯ %2$s.</item>
@@ -5468,5 +5472,9 @@
     <plurals name="tests_count_past_people">
         <item quantity="one">%2$d ގެ ތެރެއިން %1$d ނަގާލެވޭނެ</item>
         <item quantity="other">%2$d ގެ ތެރެއިން %1$d ނަގާލެވޭނެ</item>
+    </plurals>
+    <plurals name="activity_import_maybe">
+        <item quantity="one">1 ރޯ، އެހެން ނަމެއްގައި ކުރިން ރެކޯޑްކުރެވިފައިވާ ހަރަކާތެއް ކަމުގައި ވެދާނެ. ޓިކް ނުޖަހައިފިނަމަ ނުވައްދާނެ.</item>
+        <item quantity="other">%1$d ރޯ، އެހެން ނަމެއްގައި ކުރިން ރެކޯޑްކުރެވިފައިވާ ހަރަކާތްތަކަކަށް ވެދާނެ. ޓިކް ނުޖަހައިފިނަމަ ނުވައްދާނެ.</item>
     </plurals>
 </resources>

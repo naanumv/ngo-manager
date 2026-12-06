@@ -42,10 +42,37 @@ class ActivityImportAgainTest {
     }
 
     @Test
-    fun anotherDayKindTitleOrPlace_isNew() {
+    fun anotherDayOrKind_isNew_theSameDayAndKindUnderAnotherTitle_isAsked() {
         val c = check("Date,Kind,Title,Place\n2026-10-02,Meeting,Board meeting,\n2026-10-01,Workshop,Board meeting,\n2026-10-05,Workshop,,Feydhoo")
         assertTrue(c.already.isEmpty())
-        assertEquals(3, c.ready.size)
+        assertEquals(2, c.ready.size)
+        // Owner, 2026-12-06: the same day and kind, written otherwise, may be the one recorded: left out unless ticked.
+        assertEquals(listOf(4), c.maybe.map { it.line })
+        val chosen = ActivityImport.check(ActivitySettings(), Table.parse("Date,Kind,Title,Place\n2026-10-05,Workshop,,Feydhoo"),
+            emptyList<Person>(), columns, existing = recorded, includeMaybe = setOf(2))
+        assertEquals(listOf(2), chosen.ready.map { it.line })
+    }
+
+    @Test
+    fun aTitleCorrectedInTheApp_isNotImportedTwice() {
+        val corrected = listOf(Activity("v", "2026-01-13", "@workshop", Activity.TOOK_PART, title = "Launch of Male' City's Voluntary Local Review"))
+        val c = check("Date,Kind,Title\n2026-01-13,Workshop,VLR launching", existing = corrected)
+        assertTrue(c.ready.isEmpty())
+        assertEquals("Launch of Male' City's Voluntary Local Review", c.maybe.single().recorded)
+    }
+
+    @Test
+    fun guestsFoundInPeopleAreLinked_namesakesStayNames() {
+        val sofaa = mv.mns.ngo.data.ActivityMember("p1", "Aminath Sofaa") to "Guests, Paid or paying"
+        val ali1 = mv.mns.ngo.data.ActivityMember("p2", "Ali") to "Volunteers"
+        val ali2 = mv.mns.ngo.data.ActivityMember("p3", "Ali") to "Guests"
+        val c = ActivityImport.check(ActivitySettings(), Table.parse("Date,Kind,Title,Guests\n2026-11-12,Meeting,Talk,aminath sofaa; Ali; Hafsee"),
+            emptyList<Person>(), columns, existing = emptyList(), people = listOf(sofaa, ali1, ali2))
+        val a = c.ready.single()
+        assertEquals(listOf("p1"), a.activity.people.map { it.id })
+        assertEquals(listOf("Ali", "Hafsee"), a.activity.guests)
+        assertEquals(listOf("Ali"), a.sameNamed)
+        assertEquals(listOf(2 to "Aminath Sofaa (Guests, Paid or paying)"), c.linkedGuests)
     }
 
     @Test

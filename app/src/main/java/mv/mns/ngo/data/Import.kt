@@ -392,7 +392,11 @@ fun shownLines(lines: List<Int>, range: (Int, Int) -> String): String {
     return runs.joinToString(", ") { if (it.first == it.last) "${it.first}" else range(it.first, it.last) }
 }
 
-data class ActivityRow(val line: Int, val activity: Activity)
+/**
+ * A row ready to import; [sameNamed]: its guests whose name more than one person in People has, kept as written
+ * (not made a new person), to be chosen on the activity.
+ */
+data class ActivityRow(val line: Int, val activity: Activity, val sameNamed: List<String> = emptyList())
 
 /** [already]: rows of activities already recorded (see [ActivityImport.check]), left out so nothing is recorded twice. */
 data class ActivityImportCheck(
@@ -400,8 +404,15 @@ data class ActivityImportCheck(
     val problems: List<ImportProblem>,
     val unusedColumns: List<String>,
     val missingColumns: List<String>,
-    val already: List<Int> = emptyList()
+    val already: List<Int> = emptyList(),
+    /** Rows maybe already recorded under another title, left out unless ticked (see [ActivityImport.check]). */
+    val maybe: List<MaybeRecorded> = emptyList(),
+    /** Guests found in People and linked, by row: "Aminath Sofaa (Guests)". */
+    val linkedGuests: List<Pair<Int, String>> = emptyList()
 )
+
+/** A row on the same day and of the same kind as a recorded activity with another title ([recorded]). */
+data class MaybeRecorded(val line: Int, val title: String, val recorded: String)
 
 /**
  * Checks a table of activities before anything is saved, as member import does: dates, kinds and
@@ -508,7 +519,14 @@ object ActivityImport {
          */
         chosenMembers: Map<Int, Map<String, String>> = emptyMap(),
         /** The activities already recorded: a row of one of them is left out (see [sameActivity]). */
-        existing: List<Activity> = emptyList()
+        existing: List<Activity> = emptyList(),
+        /**
+         * Everyone in People's groups who is not a member, with their groups' names (owner, 2026-12-06: a guest's name
+         * is looked up as members' are): one person with a guest's name is linked; none or several stay a name.
+         */
+        people: List<Pair<ActivityMember, String>> = emptyList(),
+        /** Rows maybe already recorded that the person ticked to import anyway. */
+        includeMaybe: Set<Int> = emptySet()
     ): ActivityImportCheck {
         val header = table.firstOrNull().orEmpty().map { it.trim() }
         fun at(names: Set<String>) = header.indexOfFirst { it.lowercase() in names }
@@ -526,6 +544,8 @@ object ActivityImport {
         val ready = mutableListOf<ActivityRow>()
         val problems = mutableListOf<ImportProblem>()
         val already = mutableListOf<Int>()
+        val maybe = mutableListOf<MaybeRecorded>()
+        val linkedGuests = mutableListOf<Pair<Int, String>>()
         // Each recorded activity stands for one row only, so two alike rows in the file and one recorded: one is new.
         val unmatched = existing.toMutableList()
         table.drop(1).forEachIndexed { index, cells ->
@@ -544,12 +564,19 @@ object ActivityImport {
                     already += line
                     return@forEachIndexed
                 }
+                // The same day and kind under another title (corrected in the app since, owner 2026-12-06: "VLR
+                // launching" was recorded as "Launch of Male' City's Voluntary Local Review"): asked, not imported twice.
+                if (line !in includeMaybe) unmatched.firstOrNull { it.date == date && it.kind == kind }?.let { recorded ->
+                    unmatched.remove(recorded)
+                    maybe += MaybeRecorded(line, cell(titleAt), recorded.title)
+                    return@forEachIndexed
+                }
             }
             if (kind == null) rowProblems += ImportProblem(line, R.string.import_problem_choice, listOf(header[kindAt], kindText))
             val involvementText = cell(involvementAt)
             val involvement = if (involvementText.isEmpty()) Activity.HELD else columns.involvementWords[involvementText.lowercase()]
             if (involvement == null) rowProblems += ImportProblem(line, R.string.import_problem_choice, listOf(header[involvementAt], involvementText))
-            val people = split(cell(membersAt)).mapNotNull { name ->
+            val takingPart = split(cell(membersAt)).mapNotNull { name ->
                 chosenMembers[line]?.get(name.lowercase())?.let { id ->
                     return@mapNotNull members.firstOrNull { it.id == id }?.let { ActivityMember(it.id, it.name) }
                 }
@@ -574,14 +601,21 @@ object ActivityImport {
             val reached = reachedOf(cell(reachedAt), cell(reachedByAt))
             if (reached is ImportProblem) rowProblems += reached.copy(line = line)
             if (rowProblems.isNotEmpty()) { problems += rowProblems; return@forEachIndexed }
+            // Guests found in People by their name, as members are in the register: one person, linked.
+            val guestNames = split(cell(guestsAt))
+            val linked = guestNames.mapNotNull { name ->
+                people.filter { (m, _) -> m.name.trim().equals(name, ignoreCase = true) }.singleOrNull()?.let { name to it }
+            }
+            val sameNamed = guestNames.filter { name -> people.count { (m, _) -> m.name.trim().equals(name, ignoreCase = true) } > 1 }
+            linked.forEach { (_, p) -> linkedGuests += line to "${p.first.name} (${p.second})" }
             ready += ActivityRow(line, Activity(
                 id = "", date = date!!, kind = kind!!, involvement = involvement!!, title = cell(titleAt),
-                partners = partners(cell(partnersAt)), place = cell(placeAt), members = people.distinctBy { it.id },
-                guests = split(cell(guestsAt)), series = cell(seriesAt), notes = cell(notesAt), values = answers,
-                reached = reached as? Reached
-            ))
+                partners = partners(cell(partnersAt)), place = cell(placeAt), members = takingPart.distinctBy { it.id },
+                guests = guestNames.filter { n -> linked.none { it.first == n } }, series = cell(seriesAt), notes = cell(notesAt), values = answers,
+                reached = reached as? Reached, people = linked.map { it.second.first }.distinctBy { it.id }
+            ), sameNamed)
         }
-        return ActivityImportCheck(ready, problems, unused, emptyList(), already)
+        return ActivityImportCheck(ready, problems, unused, emptyList(), already, maybe, linkedGuests)
     }
 
     /**

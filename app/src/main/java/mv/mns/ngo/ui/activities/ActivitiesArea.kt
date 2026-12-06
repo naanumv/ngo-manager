@@ -236,7 +236,8 @@ fun ActivitiesArea(
                     }
                 },
                 onBack = { go(Place.List) }, memberForm = memberForm,
-                existing = (state as? ActivitiesList.Loaded)?.list)
+                existing = (state as? ActivitiesList.Loaded)?.list,
+                people = others.values.filter { it.current }.map { mv.mns.ngo.data.ActivityMember(it.id, it.name) to it.roles })
         }
         Place.Setup -> {
             BackHandler(enabled = !busy) { go(Place.List) }

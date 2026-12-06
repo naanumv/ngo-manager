@@ -66,7 +66,9 @@ fun ActivityImportScreen(
     /** The member form, so a member offered when fixing shows what the members list shows. */
     memberForm: mv.mns.ngo.data.MemberForm? = null,
     /** The activities already recorded (their rows are left out); null while they load, and checking waits. */
-    existing: List<Activity>? = emptyList()
+    existing: List<Activity>? = emptyList(),
+    /** Everyone in People who is not a member, with their groups: a guest with one of their names is linked. */
+    people: List<Pair<mv.mns.ngo.data.ActivityMember, String>> = emptyList()
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -78,6 +80,8 @@ fun ActivityImportScreen(
     // The table being checked, with the person's fixes (rows fixed, columns matched, members chosen).
     var table by remember { mutableStateOf<List<List<String>>?>(null) }
     var chosenMembers by remember { mutableStateOf(emptyMap<Int, Map<String, String>>()) }
+    // Rows maybe already recorded under another title that the person ticked to import anyway.
+    var includeMaybe by remember { mutableStateOf(emptySet<Int>()) }
     var fixing by remember { mutableStateOf<Int?>(null) }
     var focusLine by remember { mutableStateOf<Int?>(null) }
 
@@ -111,7 +115,8 @@ fun ActivityImportScreen(
     fun runCheck(t: List<List<String>>, fixed: Int? = null) {
         table = t
         status = null
-        val found = ActivityImport.check(settings, t, members, columns, chosenMembers = chosenMembers, existing = existing.orEmpty())
+        val found = ActivityImport.check(settings, t, members, columns, chosenMembers = chosenMembers, existing = existing.orEmpty(),
+            people = people, includeMaybe = includeMaybe)
         check = found
         if (fixed != null) {
             val lines = found.problems.map { it.line }.distinct().sorted()
@@ -258,6 +263,22 @@ fun ActivityImportScreen(
                         listOf(mv.mns.ngo.ui.Dates.shown(row.activity.date), kindName(row.activity.kind), row.activity.title).filter { it.isNotBlank() }.joinToString(", ")))
                 }
             }
+            // Maybe already recorded under another title (owner, 2026-12-06): left out unless ticked, both titles said.
+            if (found.maybe.isNotEmpty() || includeMaybe.isNotEmpty()) {
+                StatusText(pluralStringResource(R.plurals.activity_import_maybe, found.maybe.size, found.maybe.size), isError = false)
+                (found.maybe.map { it.line to it } + includeMaybe.filter { l -> found.maybe.none { it.line == l } }.map { it to null }).sortedBy { it.first }
+                    .forEach { (line, m) ->
+                        val words = m?.let { stringResource(R.string.activity_import_maybe_row, line, it.title.ifBlank { "…" }, it.recorded.ifBlank { "…" }) }
+                            ?: stringResource(R.string.activity_import_maybe_chosen, line)
+                        mv.mns.ngo.ui.CheckRow(words, null, line in includeMaybe, !busy) { on ->
+                            includeMaybe = if (on) includeMaybe + line else includeMaybe - line
+                            table?.let { runCheck(it) }
+                        }
+                    }
+            }
+            // Guests found in People by their names and linked, said so they can be corrected on the activity.
+            if (found.linkedGuests.isNotEmpty()) StatusText(stringResource(R.string.activity_import_guests_linked,
+                found.linkedGuests.joinToString("; ") { (line, who) -> stringResource(R.string.activity_import_row_said, line, who) }), isError = false)
             ColumnMatches(found.unusedColumns, missingColumns(table), !busy, ::matchColumn)
             ProblemRows(found.problems, onFix = { fixing = it }, focusLine = focusLine)
             if (found.ready.isNotEmpty()) {

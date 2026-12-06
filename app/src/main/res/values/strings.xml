@@ -3647,6 +3647,10 @@
     <string name="import_lines_range">%1$d to %2$d</string>
     <string name="activity_import_loading">Getting the activities already recorded, so they are not imported twice.</string>
     <string name="activity_import_new_row">New, row %1$d: %2$s</string>
+    <string name="activity_import_maybe_row">Row %1$d, %2$s: maybe already recorded as %3$s. Tick to import it anyway.</string>
+    <string name="activity_import_maybe_chosen">Row %1$d: will be imported as new.</string>
+    <string name="activity_import_guests_linked">Guests found in People and linked: %1$s.</string>
+    <string name="activity_import_row_said">row %1$d, %2$s</string>
     <plurals name="activity_import_already">
         <item quantity="one">%1$d activity is already recorded, so it is left out: row %2$s.</item>
         <item quantity="other">%1$d activities are already recorded, so they are left out: rows %2$s.</item>
@@ -5469,5 +5473,9 @@
     <plurals name="tests_count_past_people">
         <item quantity="one">%1$d of %2$d to take off</item>
         <item quantity="other">%1$d of %2$d to take off</item>
+    </plurals>
+    <plurals name="activity_import_maybe">
+        <item quantity="one">1 row may be an activity already recorded under another title. It is left out unless you tick it.</item>
+        <item quantity="other">%1$d rows may be activities already recorded under another title. They are left out unless you tick them.</item>
     </plurals>
 </resources>

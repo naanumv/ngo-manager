@@ -450,7 +450,8 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
             val batch = db.batch()
             chunk.forEach { row ->
                 val a = if (!keepGuests || row.activity.guests.isEmpty()) row.activity else {
-                    val people = row.activity.guests.map { name ->
+                    // A name several people in People have stays as written, to be chosen on the activity, never a new one.
+                    val people = row.activity.guests.filter { it !in row.sameNamed }.map { name ->
                         val key = name.trim().lowercase()
                         val id = guestIds.getOrPut(key) {
                             db.collection("organizations/$orgId/people").document().id.also { id ->
@@ -461,7 +462,7 @@ class ActivitiesSource(private val db: FirebaseFirestore = FirebaseFirestore.get
                         }
                         ActivityMember(id, name.trim())
                     }
-                    row.activity.copy(guests = emptyList(), people = (row.activity.people + people).distinctBy { it.id })
+                    row.activity.copy(guests = row.activity.guests.filter { it in row.sameNamed }, people = (row.activity.people + people).distinctBy { it.id })
                 }
                 names = names.remembering(a)
                 batch.set(activities(orgId).document(), mapOf(
