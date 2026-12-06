@@ -31,6 +31,7 @@ import mv.mns.ngo.data.ClassCalendar
 import mv.mns.ngo.data.ClassChange
 import mv.mns.ngo.data.AssessmentPlan
 import mv.mns.ngo.data.ClassSession
+import mv.mns.ngo.data.ManyDaysParticipation
 import mv.mns.ngo.data.ClassTest
 import mv.mns.ngo.data.SitCondition
 import mv.mns.ngo.data.SitStanding
@@ -787,14 +788,20 @@ internal fun GiveParticipationPage(c: SchoolClass, sessions: List<ClassSession>,
     val outOf = c.plan.participationOutOf
     var mark by rememberSaveable(c.id) { mutableStateOf(outOf) }
     var keepGiven by rememberSaveable(c.id) { mutableStateOf(true) }
+    // Each student their own mark (owner, 2026-12-06), starting from their average so far; any one day changed before saving.
+    var eachOwn by rememberSaveable(c.id) { mutableStateOf(false) }
+    var ownMarks by remember(c.id) { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var dayMarks by remember(c.id) { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var openStudent by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     BackHandler(enabled = !busy, onBack = onBack)
     val students = c.students.map { it.key }.toSet()
+    val stillIn = c.students.filter { it.leftOn.isEmpty() || it.leftOn >= from }
+    fun ownMark(key: String) = ownMarks[key] ?: ManyDaysParticipation.average(key, sessions) ?: outOf
     // What saving does, worked out as it is chosen and said before saving.
-    val giving = sessions.filter { it.date in from..to }.map { s ->
-        s to s.present.filter { k -> k in students && (!keepGiven || s.participation[k] == null) && s.participation[k] != mark }
-    }.filter { it.second.isNotEmpty() }
-    val changed = giving.map { (s, given) -> s.copy(participation = s.participation + given.associateWith { mark }) }
-    val marksGiven = giving.sumOf { it.second.size }
+    val changed = ManyDaysParticipation.give(sessions, students, from, to, keepGiven,
+        markOf = { k -> if (eachOwn) ownMark(k) else mark }, dayMarks = if (eachOwn) dayMarks else emptyMap())
+    val marksGiven = changed.sumOf { s -> s.participation.count { (k, m) -> sessions.first { it.id == s.id }.participation[k] != m } }
+    val marks = (0..outOf).map { it.toString() to stringResource(R.string.class_mark_out_of, it.toString(), outOf.toString()) }
     val paragraph = Modifier.padding(horizontal = 4.dp)
     Page(top = { ClassHeading(stringResource(R.string.class_give_open)) }) {
         when {
@@ -810,14 +817,42 @@ internal fun GiveParticipationPage(c: SchoolClass, sessions: List<ClassSession>,
                 DropDownChoice(stringResource(R.string.class_give_to), dates.filter { it >= from }.map { it to dayName(it) }, to, !busy) { to = it }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(Modifier.padding(16.dp)) {
-                DropDownChoice(stringResource(R.string.class_session_participation_mark),
-                    (0..outOf).map { it.toString() to stringResource(R.string.class_mark_out_of, it.toString(), outOf.toString()) }, mark.toString(), !busy) { v ->
-                    mark = v.toInt()
+            CheckRow(stringResource(R.string.class_give_each_own), stringResource(R.string.class_give_each_own_help), eachOwn, !busy) { eachOwn = it }
+            if (!eachOwn) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.padding(16.dp)) {
+                    DropDownChoice(stringResource(R.string.class_session_participation_mark), marks, mark.toString(), !busy) { v -> mark = v.toInt() }
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CheckRow(stringResource(R.string.class_give_keep), stringResource(R.string.class_give_keep_help), keepGiven, !busy) { keepGiven = it }
+        }
+        if (eachOwn) {
+            SectionTitle(stringResource(R.string.class_give_each_heading))
+            stillIn.forEach { p -> androidx.compose.runtime.key(p.key) {
+                // Their present days in the chosen days, each with their mark (their own, or the one set for that day).
+                val theirDays = sessions.filter { it.date in from..to && p.key in it.present }.sortedBy { it.date }
+                Section {
+                    Column(Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                        DropDownChoice(stringResource(R.string.class_give_student_mark, p.name, theirDays.size), marks, ownMark(p.key).toString(), !busy) { v ->
+                            ownMarks = ownMarks + (p.key to v.toInt())
+                            // Days set on their own follow the new mark again.
+                            dayMarks = dayMarks.filterKeys { !it.endsWith("|" + p.key) }
+                        }
+                        if (theirDays.isNotEmpty()) OutlinedButton(onClick = { openStudent = if (openStudent == p.key) null else p.key }, enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(stringResource(if (openStudent == p.key) R.string.class_give_days_hide else R.string.class_give_days_show, p.name))
+                        }
+                        if (openStudent == p.key) theirDays.forEach { s ->
+                            val dk = ManyDaysParticipation.dayKey(s.date, p.key)
+                            val already = s.participation[p.key]
+                            val shown = if (keepGiven && already != null) already else dayMarks[dk] ?: ownMark(p.key)
+                            DropDownChoice(listOfNotNull(dayName(s.date), stringResource(R.string.class_give_kept).takeIf { keepGiven && already != null }).joinToString(", "),
+                                marks, shown.toString(), !busy && !(keepGiven && already != null)) { v -> dayMarks = dayMarks + (dk to v.toInt()) }
+                        }
+                    }
+                }
+            } }
         }
         StatusText(pluralStringResource(R.plurals.class_give_will, marksGiven, marksGiven, changed.size), isError = false, paragraph)
         Button(onClick = { onSave(changed) }, enabled = !busy && changed.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

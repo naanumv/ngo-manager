@@ -499,6 +499,34 @@ data class ClassTerm(val id: String, val name: String, val from: String, val to:
  * work, each session counting only those in the class that day. Earlier terms stay as they were assessed; nothing is
  * cleared (owner, 2026-12-03: "not clear in their entries, but looking at their back history, we should see it").
  */
+/**
+ * Participation given for many days at once (owner, 2026-12-05 and 2026-12-06): one mark for everyone, or each student
+ * their own mark (their average so far to start from), given on each day they were present (never absent or excused
+ * days), with any single day changed before saving. Pure, so it is tested.
+ */
+object ManyDaysParticipation {
+    /** [key]'s average mark so far on the days they came and were marked, rounded; null when they have none. */
+    fun average(key: String, sessions: List<ClassSession>): Int? =
+        sessions.mapNotNull { s -> s.participation[key]?.takeIf { key in s.present } }.takeIf { it.isNotEmpty() }
+            ?.let { kotlin.math.round(it.average()).toInt() }
+
+    /** A day's own mark for one student, kept as "date|key". */
+    fun dayKey(date: String, key: String) = "$date|$key"
+
+    /**
+     * The days changed: on each session from [from] to [to], each of [students] present gets [markOf] their key, or the
+     * mark set for that day ([dayMarks]); with [keepGiven], those already marked that day keep theirs.
+     */
+    fun give(sessions: List<ClassSession>, students: Set<String>, from: String, to: String, keepGiven: Boolean,
+             markOf: (String) -> Int, dayMarks: Map<String, Int> = emptyMap()): List<ClassSession> =
+        sessions.filter { it.date in from..to }.mapNotNull { s ->
+            val given = s.present.filter { k -> k in students && (!keepGiven || s.participation[k] == null) }
+                .associateWith { k -> dayMarks[dayKey(s.date, k)] ?: markOf(k) }
+                .filter { (k, m) -> s.participation[k] != m }
+            if (given.isEmpty()) null else s.copy(participation = s.participation + given)
+        }
+}
+
 object ClassTerms {
     /**
      * The academic calendar's terms [c] can take (owner, 2026-12-06: the organisation's terms, the same for every class):
