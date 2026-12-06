@@ -19,6 +19,20 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    stays as it is until then. The exam timetable stays separate: each class's test is given in the class with its day
    when that is known, and the calendar shows it inside the exam period ("Final exams, 10 to 13 December: Hifz class
    test on the 10th, ..."), as tests with a day already show in Coming up.
+ - Calls, emails and links everywhere text is read (owner, 2026-12-06): notices on the board already offer
+   "Call ...", "Email ...", "Open ..." after each paragraph (NoticeText.taps); notes and groups' quiet posts (where
+   the old notices were brought in) do not. Add the same to notes, quiet posts, policies and minutes.
+ - A paragraph that is only a list of emails or phone numbers with commas (the old "emails" notice) is read one per
+   line and focus, each to tap; or offered to split into lines when bringing posts in.
+ - Writing help with examples, for everyone: a "How to write it" button on the writing pages of policies, notices
+   and notes. Policies: which line becomes a chapter, an article, a point and a sub point (numbers "1." "01."
+   "(1)", letters "A." "(a)" "ހ:", heading words "Chapter 1:" "Article 2." "Part I:", "-" for a list, a list
+   starting again at 1 under a point goes inside it, a line with no mark is the text of the part above, "4" without
+   its dot stays text), with a short example and how it will be read before saving. Notices and notes: each line its
+   own paragraph; phone numbers, emails and links found by themselves.
+ - Smart insert while writing (as minutes' "[" words and "Insert a word"): typing "/" offers what can go in (a
+   chapter, an article, a point, a sub point inside the one above, a link, a phone, an email), put in with the
+   right mark and number. Agree the list with the owner before building.
  - Academic calendar: the kind "No classes" reads "Holiday or break (no classes)"; works the same (owner agreed).
  - Committees' and teams' terms (owner, 2026-12-06): today a group keeps only the day its term began, which is empty
    until someone starts a new term, and "Start a new term" always starts it today. Make it right for an organisation
