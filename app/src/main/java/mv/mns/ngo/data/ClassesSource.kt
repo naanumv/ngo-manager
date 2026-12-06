@@ -217,6 +217,55 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         return save(orgId, c.copy(students = students + p), students, actor)
     }
 
+    /**
+     * Every class's teachers and students given the emails their records have now ([PersonEmails.classPeople]): the
+     * class saved as its own saves write it, and each student with a new email given their whole own view there (their
+     * days, marks, work and report card as released), so nothing of theirs is missing under the new email.
+     */
+    suspend fun keepReached(orgId: String, all: List<SchoolClass>, emailsOf: Map<String, List<String>>, withAccess: Set<String>, actor: Actor) {
+        for (c0 in all) {
+            val students = watchRoster(orgId, c0.id).first().getOrNull() ?: continue
+            val teachers = PersonEmails.classPeople(c0.teachers, emailsOf, withAccess)
+            val reached = PersonEmails.classPeople(students, emailsOf, withAccess)
+            if (teachers == null && reached == null) continue
+            val c = c0.copy(teachers = teachers ?: c0.teachers, students = reached ?: students)
+            val moved = c.students.filter { p -> p.email != null && students.firstOrNull { it.key == p.key }?.email != p.email }
+            // A report card released to an email before keeps its place among the class when it moves.
+            val released = moved.associate { p ->
+                val before = students.firstOrNull { it.key == p.key }?.email
+                p.key to before?.let { e -> runCatching { mine(orgId, c.id, e).get(Source.SERVER).await().get("report") }.getOrNull() }
+            }
+            if (save(orgId, c, students, actor) != ActionResult.Done || moved.isEmpty()) continue
+            runCatching { fillViews(orgId, c, moved, released, actor) }
+        }
+    }
+
+    /** The whole own view of each of [who] in [c], as the teachers' saves would have written it, day by day. */
+    private suspend fun fillViews(orgId: String, c: SchoolClass, who: List<ClassPerson>, released: Map<String, Any?>, actor: Actor) {
+        val sessions = watchSessions(orgId, c.id).first().getOrNull() ?: return
+        val tests = watchTests(orgId, c.id).first().getOrNull() ?: return
+        val results = if (c.reportsReleased) ClassResults.table(c, sessions, tests).map { it.second } else emptyList()
+        db.batch().apply {
+            who.forEach { p ->
+                val email = p.email ?: return@forEach
+                val view = mutableMapOf<String, MutableMap<String, Any?>>()
+                fun put(field: String, id: String, value: Any?) { if (value != null && value !is FieldValue) view.getOrPut(field) { mutableMapOf() }[id] = value }
+                sessions.forEach { s ->
+                    mineOfSession(c, s, p.key).forEach { (field, byId) -> (byId as? Map<*, *>)?.forEach { (id, v) -> put(field, id as String, v) } }
+                }
+                tests.forEach { t ->
+                    val theirs = t.date.isEmpty() || p.inClassOn(t.date)
+                    if (theirs && t.released && t.marked) put("marks", t.id, mineOfTest(t, p.key))
+                    if (t.given) put("work", t.id, mineOfWork(t, c.plan.parts.firstOrNull { it.id == t.part }?.name.orEmpty(), p.key))
+                }
+                val report: Any? = if (!c.reportsReleased) null else released[p.key] ?: results.firstOrNull { it.key == p.key }?.let { r ->
+                    mapOf("parts" to r.parts, "total" to r.total, "grade" to r.grade, "attendance" to r.attendance, "on" to c.reportsReleasedOn)
+                }
+                set(mine(orgId, c.id, email), view + listOfNotNull(report?.let { "report" to it }).toMap() + stamp(actor), SetOptions.merge())
+            }
+        }.commit().await()
+    }
+
     private fun newStudent(name: String, actor: Actor) = mapOf("name" to name.trim(), "status" to "current", "member" to false,
         "since" to Conditions.today(), "until" to "", "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
 

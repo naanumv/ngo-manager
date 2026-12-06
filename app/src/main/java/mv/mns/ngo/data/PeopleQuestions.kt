@@ -76,6 +76,15 @@ class PeopleQuestionsSource(private val db: FirebaseFirestore = FirebaseFirestor
             (doc.get("values") as? Map<String, Any>).orEmpty()
         }
 
+    /**
+     * Everyone's everyday answers, live, by person id: for the owner, who sees every record (anyone else is refused a
+     * list of all of them, and gets a failure).
+     */
+    fun watchAll(orgId: String): Flow<Result<Map<String, Map<String, Any>>>> = details(orgId).watch { s ->
+        @Suppress("UNCHECKED_CAST")
+        s.documents.associate { it.id to (it.get("values") as? Map<String, Any>).orEmpty() }
+    }
+
     /** Everyday answers of everyone in [group] this person may see, live, by person id (for lists, filters and "Missing answers"). */
     fun watchGroup(orgId: String, group: String, readerPermission: String): Flow<Result<Map<String, Map<String, Any>>>> =
         details(orgId).whereArrayContains("readers", readerPermission).watch { s ->

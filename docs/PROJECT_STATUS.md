@@ -11,6 +11,17 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
    "Not marked").
  - The report card is official: no "May sit Final exam" (that is for the class during the term), "Not yet" written
    properly, and a grade only once every part has its points, there and on the results (a total so far gave "F").
+ - One person, reached everywhere (owner, 2026-12-06: Ali Amjad was added to a committee before he had access and got
+   none of its permissions). Committees and classes reach people only by the email they sign in with, and each kept
+   the email a person had when added: none for someone added before their record had one, an old one after it
+   changed. Now every committee and class follows each person's one record (PersonEmails, PeopleReachedKeeper): a
+   member's emails linked to their record and the answers to People's email questions. Added later or changed, the
+   email reaches every committee (with what it gives, written to their access) and every class (as teacher or student;
+   a student's whole own view, days, marks, work and report card, moves to the new email). Followed while the app is
+   open for whoever may change those places (committees: who manages the organisation; classes: who manages classes);
+   People's own answers are read by the owner only. Places with someone chosen by email alone stay as chosen.
+   Positions and permissions given one by one were already on the access itself; activity guests get nothing in the
+   app by email.
 
 ## RESULTS IN POINTS, REPORT CARDS AS PDF, KEYBOARD, ONLINE FIRST, CLASSES JOINED (build 229, 2026-12-06)
  - Results in the class's own weights: each part said as the points it gave of its weight ("Class tests: 16 of 20

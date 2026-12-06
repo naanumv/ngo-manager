@@ -148,6 +148,8 @@ fun SignedInArea(
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
     // "Online" while the app is on the screen, "last seen" from when it leaves it (owner, 2026-12-06).
     current?.let { KeepSayingOnline(it.orgId, actor.email) }
+    // Committees and classes follow each person's one record: an email added or access given reaches them there.
+    current?.let { mv.mns.ngo.ui.access.PeopleReachedKeeper(it, actor) }
     val leaveTool = { backFromTool = tool; tool = null }
     LaunchedEffect(current?.orgId) {
         myMember = null

@@ -409,6 +409,22 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         ActionResult.Problem(messageForDatabaseError(error))
     }
 
+    /**
+     * Every group's people given the emails their records have now ([PersonEmails.group]), each group saved with what
+     * it now gives them in the app. [canChangeAccess]: without it a group whose people's permissions change is left.
+     */
+    suspend fun keepReached(orgId: String, groups: List<Group>, emailsOf: Map<String, List<String>>, everyone: List<AccessEntry>,
+                            positions: List<Position>, actor: Actor, canChangeAccess: Boolean) {
+        val withAccess = everyone.filter { it.active }.map { it.email }.toSet()
+        var now = groups
+        for (g in groups) {
+            val reached = PersonEmails.group(g, emailsOf, withAccess) ?: continue
+            if (save(orgId, reached, now, everyone, positions, actor, canChangeAccess) == ActionResult.Done) {
+                now = now.map { if (it.id == g.id) reached else it }
+            }
+        }
+    }
+
     private fun outsider(name: String, actor: Actor) = mapOf("name" to name.trim(), "status" to "current", "member" to false,
         "since" to Conditions.today(), "until" to "", "values" to emptyMap<String, Any>(), "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
 
