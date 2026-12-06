@@ -14,6 +14,7 @@ import mv.mns.ngo.data.GroupPosition
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.OfficeHolder
 import mv.mns.ngo.data.PastPerson
+import mv.mns.ngo.data.GroupTerm
 import mv.mns.ngo.data.Position
 import mv.mns.ngo.data.Roles
 import mv.mns.ngo.ui.access.GroupCandidate
@@ -73,11 +74,30 @@ class GroupsTest {
         val left = g.without(g.people.first(), "2026-06-30")
         assertEquals(listOf("A teacher"), left.people.map { it.name })
         assertEquals(PastPerson("Sara", "2", "sara@bvism.mv", "Chair", "2026-01-01", "2026-06-30"), left.past.single())
-        val kept = g.newTerm("2027-01-01", keep = true)
+        val kept = g.copy(termName = "6th term").newTerm("2027-01-01", "7th term", keep = true)
         assertEquals(2, kept.people.size)
         assertEquals(listOf("2027-01-01", "2027-01-01"), kept.people.map { it.since })
         assertEquals(2, kept.past.size)
-        assertTrue(g.newTerm("2027-01-01", keep = false).people.isEmpty())
+        // Those who served until the day before the new term (owner, 2026-12-06: the election day, not only today).
+        assertEquals(listOf("2026-12-31", "2026-12-31"), kept.past.map { it.to })
+        assertTrue(g.newTerm("2027-01-01", "", keep = false).people.isEmpty())
+        // The term before is kept with its name, days and who served; the new one has its own name.
+        assertEquals("7th term", kept.termName)
+        val before = kept.terms.single()
+        assertEquals(listOf("6th term", "2026-01-01", "2026-12-31"), listOf(before.name, before.from, before.to))
+        assertEquals(2, before.served.size)
+    }
+
+    @Test
+    fun theRunningTermsRealDayAndEarlierTerms_withoutMovingAnyone() {
+        // Said as it really was: everyone stays in the group.
+        val g = report.copy(termStartedOn = "2025-03-01", termName = "7th term",
+            terms = listOf(GroupTerm("t6", "6th term", "2022-03-01", "2025-02-28", listOf("Ahmed, Chair"))))
+        assertEquals(report.people, g.people)
+        assertTrue(g.past.isEmpty())
+        val back = mv.mns.ngo.data.GroupsSource.read(g.id, mv.mns.ngo.data.GroupsSource.write(g, emptyList()))
+        assertEquals(listOf("7th term", "2025-03-01"), listOf(back.termName, back.termStartedOn))
+        assertEquals(g.terms, back.terms)
     }
 
     @Test

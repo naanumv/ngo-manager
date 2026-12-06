@@ -35,6 +35,7 @@ import mv.mns.ngo.data.OfficeHolder
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.data.PastPerson
+import mv.mns.ngo.data.GroupTerm
 import mv.mns.ngo.data.Places
 import mv.mns.ngo.data.Conditions
 import mv.mns.ngo.data.Permission
@@ -172,6 +173,8 @@ fun GroupPage(
     var editingPosition by remember { mutableStateOf<GroupPosition?>(null) }
     var confirmingClose by rememberSaveable { mutableStateOf(false) }
     var confirmingTerm by rememberSaveable { mutableStateOf(false) }
+    var newTermName by rememberSaveable { mutableStateOf("") }
+    var newTermFrom by rememberSaveable { mutableStateOf("") }
     val nameFocus = remember { InputFocus() }
     val reach = limit(draft.parent)
     val limitReason = stringResource(R.string.group_limit_reason)
@@ -561,29 +564,39 @@ fun GroupPage(
                     }
                 }
                 PART_TERM -> {
-                    // Terms: who served when stays on record (the annual report asks for changes to committees).
+                    // Terms: who served when stays on record (the annual report asks for changes to committees). The
+                    // running term said as it really was, by name and first day, moving nobody (owner, 2026-12-06).
                     Section {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (draft.termStartedOn.isEmpty()) stringResource(R.string.group_term_none)
-                                else stringResource(R.string.group_term_since, Dates.shown(draft.termStartedOn)), style = MaterialTheme.typography.bodyLarge)
-                            if (existing != null) {
-                                if (!confirmingTerm) {
-                                    OutlinedButton(onClick = { confirmingTerm = true }, enabled = edit, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                                        Text(stringResource(R.string.group_term_new))
-                                    }
-                                } else {
-                                    Text(stringResource(R.string.group_term_new_help), style = MaterialTheme.typography.bodyLarge)
-                                    Button(onClick = { confirmingTerm = false; draft = draft.newTerm(today, keep = true) }, enabled = edit,
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_keep)) }
-                                    OutlinedButton(onClick = { confirmingTerm = false; draft = draft.newTerm(today, keep = false) }, enabled = edit,
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_empty)) }
-                                    OutlinedButton(onClick = { confirmingTerm = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                                        Text(stringResource(R.string.cancel))
-                                    }
+                            Text(termWords(draft), style = MaterialTheme.typography.bodyLarge)
+                            TextInput(draft.termName, { draft = draft.copy(termName = it) }, stringResource(R.string.group_term_name), kind = InputKind.Words,
+                                enabled = edit, help = stringResource(R.string.group_term_name_help))
+                        }
+                        DateChoice(stringResource(R.string.group_term_started), draft.termStartedOn.ifEmpty { null }, enabled = edit) {
+                            draft = draft.copy(termStartedOn = it.orEmpty())
+                        }
+                        Text(stringResource(R.string.group_term_started_help), style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                        if (existing != null) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!confirmingTerm) {
+                                OutlinedButton(onClick = { confirmingTerm = true; newTermName = ""; newTermFrom = today }, enabled = edit,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_new)) }
+                            } else {
+                                TextInput(newTermName, { newTermName = it }, stringResource(R.string.group_term_new_name), kind = InputKind.Words,
+                                    enabled = edit, help = stringResource(R.string.group_term_name_help))
+                                DateChoice(stringResource(R.string.group_term_new_from), newTermFrom, enabled = edit) { it?.let { d -> newTermFrom = d } }
+                                Text(stringResource(R.string.group_term_new_help), style = MaterialTheme.typography.bodyLarge)
+                                Button(onClick = { confirmingTerm = false; draft = draft.newTerm(newTermFrom, newTermName, keep = true) }, enabled = edit,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_keep)) }
+                                OutlinedButton(onClick = { confirmingTerm = false; draft = draft.newTerm(newTermFrom, newTermName, keep = false) }, enabled = edit,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_empty)) }
+                                OutlinedButton(onClick = { confirmingTerm = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                    Text(stringResource(R.string.cancel))
                                 }
                             }
                         }
                     }
+                    EarlierTerms(draft.terms, edit, onChange = { draft = draft.copy(terms = it.sortedWith(GroupTerm.ORDER)) })
                     PastPeople(draft.past + positionPast)
                 }
             }
@@ -648,9 +661,7 @@ fun GroupPage(
                 draft.monitorPositions.mapNotNull { id -> allPositions.firstOrNull { it.id == id }?.name }.joinToString(", ").ifEmpty { null }
                     ?.let { stringResource(R.string.group_monitor_positions_summary, it) }).joinToString(". "), openLabel) { part = PART_PRIVACY })
         if (existing != null) {
-            add(ClassicRow.Item(PART_TERM, stringResource(R.string.group_part_term),
-                if (draft.termStartedOn.isEmpty()) stringResource(R.string.group_term_none) else stringResource(R.string.group_term_since, Dates.shown(draft.termStartedOn)),
-                openLabel) { part = PART_TERM })
+            add(ClassicRow.Item(PART_TERM, stringResource(R.string.group_part_term), termWords(draft), openLabel) { part = PART_TERM })
         }
         if (existing != null && !existing.closed) {
             if (!confirmingClose) {
@@ -702,6 +713,62 @@ internal fun audienceChoices(): List<Pair<String, String>> = listOf(
     Meeting.EVERYONE to stringResource(R.string.meeting_audience_everyone)
 )
 
+/** The running term said: its name and first day, or that none is said yet. */
+@Composable
+private fun termWords(g: Group): String = when {
+    g.termStartedOn.isEmpty() && g.termName.isBlank() -> stringResource(R.string.group_term_none)
+    g.termStartedOn.isEmpty() -> g.termName
+    else -> stringResource(R.string.group_term_since_named, g.termName.ifBlank { stringResource(R.string.group_term_this) }, Dates.shown(g.termStartedOn))
+}
+
+/**
+ * The group's earlier terms, newest first, each with its days and who served, removable; and one added from the
+ * records (owner, 2026-12-06: the history does not begin with the first term kept in the app).
+ */
+@Composable
+private fun EarlierTerms(terms: List<GroupTerm>, edit: Boolean, onChange: (List<GroupTerm>) -> Unit) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var from by rememberSaveable { mutableStateOf("") }
+    var to by rememberSaveable { mutableStateOf("") }
+    var served by rememberSaveable { mutableStateOf("") }
+    SectionTitle(stringResource(R.string.group_terms_earlier))
+    Section {
+        if (terms.isEmpty()) Text(stringResource(R.string.group_terms_earlier_none), style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.fillMaxWidth().padding(16.dp))
+        terms.forEachIndexed { index, t ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(listOfNotNull(stringResource(R.string.group_term_earlier_line, t.name.ifBlank { stringResource(R.string.group_term_unnamed) },
+                    t.from.ifEmpty { null }?.let { Dates.shown(it) } ?: "…", t.to.ifEmpty { null }?.let { Dates.shown(it) } ?: "…"),
+                    t.served.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.group_term_served, it.joinToString("; ")) }).joinToString(" "),
+                    style = MaterialTheme.typography.bodyLarge)
+                if (edit) OutlinedButton(onClick = { onChange(terms.filter { it.id != t.id }) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.group_term_earlier_remove, t.name.ifBlank { stringResource(R.string.group_term_unnamed) }))
+                }
+            }
+        }
+        if (edit) Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!adding) OutlinedButton(onClick = { adding = true; name = ""; from = ""; to = ""; served = "" },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_add_earlier)) }
+            else {
+                TextInput(name, { name = it }, stringResource(R.string.group_term_earlier_name), kind = InputKind.Words,
+                    help = stringResource(R.string.group_term_name_help))
+                DateChoice(stringResource(R.string.group_term_earlier_from), from.ifEmpty { null }) { from = it.orEmpty() }
+                DateChoice(stringResource(R.string.group_term_earlier_to), to.ifEmpty { null }) { to = it.orEmpty() }
+                TextInput(served, { served = it }, stringResource(R.string.group_term_earlier_served), kind = InputKind.Lines)
+                Button(onClick = {
+                    adding = false
+                    onChange(terms + GroupTerm(GroupTerm.newId(), name.trim(), from, to, served.lines().map { it.trim() }.filter { it.isNotEmpty() }))
+                }, enabled = name.isNotBlank() || from.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.group_term_earlier_add))
+                }
+                OutlinedButton(onClick = { adding = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+            }
+        }
+    }
+}
+
 /** Everyone who served in the group before, newest first, with their position and dates. */
 @Composable
 private fun PastPeople(past: List<PastPerson>) {
@@ -745,7 +812,7 @@ internal fun GroupView(
         stringResource(R.string.group_you_serve).takeIf { mine && !group.allMembers },
         group.parent?.let { p -> all.firstOrNull { it.id == p } }?.let { stringResource(R.string.group_set_up_by, it.name) },
         stringResource(R.string.group_is_closed).takeIf { group.closed },
-        group.termStartedOn.ifEmpty { null }?.let { stringResource(R.string.group_term_since, Dates.shown(it)) },
+        termWords(group).takeIf { group.termStartedOn.isNotEmpty() || group.termName.isNotBlank() }?.let { if (it.endsWith(".")) it else "$it." },
         stringResource(R.string.group_all_members_title).takeIf { group.allMembers },
         quorumWords(group.quorum),
         // Where its meetings go, so everyone knows what they can see and why.

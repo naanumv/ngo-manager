@@ -42,6 +42,20 @@ data class GroupPerson(
 data class PastPerson(val name: String, val memberId: String?, val email: String?, val position: String, val from: String, val to: String)
 
 /**
+ * An earlier term of a group (owner, 2026-12-06: "the system shouldn't make the first term kept in the app the first
+ * term of the NGO; this is the 6th or 7th term"): its [name] or number, its days, and who served ([served], as
+ * written: names, maybe with their places), kept from the records or when a new term began.
+ */
+data class GroupTerm(val id: String, val name: String, val from: String, val to: String, val served: List<String> = emptyList()) {
+    companion object {
+        fun newId(): String = "term" + UUID.randomUUID().toString().replace("-", "").take(8)
+
+        /** Newest first. */
+        val ORDER: Comparator<GroupTerm> = compareByDescending<GroupTerm> { it.from }.thenByDescending { it.to }
+    }
+}
+
+/**
  * A group the organisation makes for itself: a committee, a sub-committee, a team; nothing about
  * groups is named in the code. Groups form a ladder: each may be set up by another ([parent]),
  * like rules made under higher rules, and can never reach more in the app than the group above it
@@ -78,8 +92,12 @@ data class Group(
      * one by one. Each organisation position belongs to at most one group.
      */
     val orgPositions: List<String> = emptyList(),
-    /** When the current term began, "2026-01-01", or "". */
+    /** When the current term began, "2026-01-01", or "". Said as it really was; saying it moves nobody. */
     val termStartedOn: String = "",
+    /** The current term's name or number ("7th term", "2025 to 2028"), or "". */
+    val termName: String = "",
+    /** Its earlier terms, newest first (see [GroupTerm]). */
+    val terms: List<GroupTerm> = emptyList(),
     /** Who was in it before, newest first. */
     val past: List<PastPerson> = emptyList(),
     /**
@@ -208,12 +226,24 @@ data class Group(
         past = listOf(pastOf(person, today)) + past
     )
 
-    /** A new term from [today]: everyone now in it becomes past; [keep] carries them into the new term. */
-    fun newTerm(today: String, keep: Boolean): Group = copy(
-        termStartedOn = today,
-        past = people.map { pastOf(it, today) } + past,
-        people = if (keep) people.map { it.copy(since = today) } else emptyList()
-    )
+    /**
+     * A new term [name] beginning on [from] (the election or general meeting day, not only today): the term before is
+     * kept among the earlier terms, ending the day before, with who served in it; everyone now in it becomes past;
+     * [keep] carries them into the new term. Its work (notices, notes, meetings) stays as it was, for the new term too.
+     */
+    fun newTerm(from: String, name: String, keep: Boolean): Group {
+        val ended = ClassCalendar.plusDays(from, -1)
+        val before = if (termStartedOn.isEmpty() && termName.isEmpty()) null
+            else GroupTerm(GroupTerm.newId(), termName, termStartedOn, ended, people.map { p ->
+                listOfNotNull(p.name, positions.firstOrNull { it.id == p.position }?.name).joinToString(", ") })
+        return copy(
+            termStartedOn = from,
+            termName = name.trim(),
+            terms = (listOfNotNull(before) + terms).sortedWith(GroupTerm.ORDER),
+            past = people.map { pastOf(it, ended) } + past,
+            people = if (keep) people.map { it.copy(since = from) } else emptyList()
+        )
+    }
 
     private fun pastOf(person: GroupPerson, today: String) = PastPerson(person.name, person.memberId, person.email,
         positions.firstOrNull { it.id == person.position }?.name.orEmpty(), person.since.ifEmpty { termStartedOn }, today)
@@ -386,7 +416,8 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 mapOf("key" to it.key, "name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "since" to it.since,
                     "personId" to it.personId)
             },
-            "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn,
+            "orgPositions" to g.orgPositions, "termStartedOn" to g.termStartedOn, "termName" to g.termName,
+            "terms" to g.terms.map { mapOf("id" to it.id, "name" to it.name, "from" to it.from, "to" to it.to, "served" to it.served) },
             "allMembers" to g.allMembers, "quorum" to g.quorum.value, "quorumPercent" to g.quorum.percent,
             "meetingsAudience" to g.meetingsAudience,
             "chairs" to g.chairs, "minuteTakers" to g.minuteTakers, "planners" to g.planners, "noticeApproval" to g.noticeApproval,
@@ -458,6 +489,11 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 allMembers = d["allMembers"] == true,
                 quorum = Quorum((d["quorum"] as? Number)?.toInt() ?: 0, d["quorumPercent"] as? Boolean ?: true),
                 termStartedOn = d["termStartedOn"] as? String ?: "",
+                termName = d["termName"] as? String ?: "",
+                terms = maps(d["terms"]).map { t ->
+                    GroupTerm(t["id"] as? String ?: GroupTerm.newId(), t["name"] as? String ?: "", t["from"] as? String ?: "", t["to"] as? String ?: "",
+                        (t["served"] as? List<*>).orEmpty().filterIsInstance<String>())
+                }.sortedWith(GroupTerm.ORDER),
                 meetingsAudience = d["meetingsAudience"] as? String ?: Meeting.ONLY_GROUP,
                 chairs = strings(d["chairs"]),
                 minuteTakers = strings(d["minuteTakers"]),
