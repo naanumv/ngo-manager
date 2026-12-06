@@ -2,7 +2,45 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 227).
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
+
+## AGREED AND BUILT: REQUESTS PAID ONCE, "/" WHILE WRITING, DELETING AFTER REAL USE, COMMITTEES BETWEEN TERMS (build 228, 2026-12-06)
+What the owner agreed after build 227, and everything build 227 left out.
+ - An approved money request is never paid twice: a payment that counts at once because of it adds its amount to what
+   the request covers ("covered"), in the same step; the database refuses anything past the approved amount and never
+   lowers it. Paying in parts still works; a payment changed afterwards adds only what it grows by. Requests paid before
+   this build start from nothing covered.
+ - Typing "/" on its own (at the start of a line or after a space) offers what to put in at the cursor: in a policy's
+   whole text, a point after this one, a point inside it, a new chapter; everywhere (notices, notes, a policy's part) a
+   link, a phone number or an email, typed in a small box ("Phone: 7771234"). "http://" and "1/2" are written as typed;
+   closing the list keeps the "/" (ui/SlashMenu.kt).
+ - Deleting after real use (optional; real use never needs it): Menu, Delete records, for the owner only. A copy of
+   everything (each record with its path, JSON) is saved as a file first, then the organisation's name is typed, then
+   deleting is open for 25 minutes on the clearing page (any part, chosen people, whole test groups, or everything). The
+   database opens it only for the owner, after real use, half an hour at most (settings/wipe); leaving closes it. The
+   history is never deleted.
+ - Committees between terms: a group can follow the terms of the group above ("Its terms follow those of ..."). From
+   the day the group above begins a new term, it says "Between terms" until its own new term is started (after the new
+   people are chosen at a meeting), with who goes on ticked one by one. Worked out from both groups, never kept twice;
+   its people of the term before keep their access until then.
+ - Finance and People's questions: a question asked of Paid or paying can be shown for a person or for a shop, company
+   or office (Set up People's questions, "Paid or paying: a person, or a shop or company"). Adding someone new while
+   recording money asks those questions: a person's answers go on their new record in People (the database allows
+   whoever records money to write that record once, in the same step, Paid or paying's alone); a shop's stay with the
+   contact and are changed on its page. In People everyone is a person, so the person's questions show there.
+ - Classes take their terms from the academic calendar: a class not keeping its own dates offers "Take Term 1 from the
+   academic calendar", and later "Start Term 1 2027 from the academic calendar", which asks who goes on.
+ - One person everywhere: a person's page in People shows their committees and teams, now and before, with the
+   meetings they were at ("at 12 of 15 meetings"), read with the viewer's own permissions.
+ - Corrected from build 227's review: the notice counter was not a gap (it counts each person's first answer once,
+   checked by the rules), so nothing was changed. Importing by those who record money stays as the owner set it: only
+   when the set-up turns importing on.
+
+## STILL TO AGREE OR SET UP
+ - App Check (Play Integrity): when the app is published on Google Play. The database rules stay the protection.
+ - Push notifications through Cloud Functions (needs Firebase's Blaze plan, after the owner's bank check) and
+   Connections (needs a server): to set up when the owner is ready.
+ - Meetings' guests, and people named inside notices and notes, stay as written names.
 
 ## ONE RECORD EVERYWHERE, SAFER IMPORTS, CALENDAR TERMS, FINER CLEARING, SECURITY REVIEW (build 227, 2026-12-06)
 Everything the owner noted while testing build 226, as far as built and tested; what is not built is listed after.
@@ -45,22 +83,10 @@ Everything the owner noted while testing build 226, as far as built and tested; 
       could be paid twice before it is closed. Fix proposed: keep what was paid on the request, checked by the rules.
    2. With "importing by those who record money" on, an entry marked imported counts as approved without approval.
       Fix proposed: imports only by those who set up finance, or imported entries waiting for one approval.
-   3. Notice read counters (count/total) can be changed by any member: only a number shown, nothing else.
+   3. (Checked again in build 228: not a gap; the counter counts each person's first answer once, in the rules.)
    4. Whether an email was added somewhere can be asked before signing in (signIn/{fingerprint}), by design.
    5. App Check (Play Integrity) would refuse other apps and changed copies calling the database; it needs the app
       on Google Play. To agree when publishing there. The rules stay the real protection either way.
-
-## STILL NOT BUILT (to build or agree next)
- - Finance's new-contact form asking the questions set up for Paid or paying in People, with "a person, or a shop or
-   company?" usable as their condition; and every group's questions asked when someone is added from any tool. Not
-   built in build 227 (the contact page now reads the record, but the form does not ask the group's questions yet).
- - One person everywhere, the rest: meetings, notices and notes naming people still keep names, not linked records.
- - A class's Terms page taking its terms from the academic calendar, and starting the next term from the calendar
-   asking each class who goes on (classes already follow the calendar's terms for their days).
- - Typing "/" while writing to offer Insert, links, phones and emails: the list to agree with the owner.
- - Deleting every record after real use: to agree how (a full export first, typing the organisation's name).
- - Committees following the board's terms together: to agree with the owner.
- - Push notifications through Cloud Functions (after the owner's bank check) and Connections (needs a server).
 
 ## SEEN BY, ONLINE, LESSONS, TERMS, CALENDAR DRAFTS, WRITING HELP AND INSERT (build 226, 2026-12-06)
 Everything noted while the owner tested build 225, and his new requests the same day.
