@@ -48,12 +48,22 @@ import mv.mns.ngo.ui.spoken
  */
 @Composable
 internal fun TermsArea(c: SchoolClass, now: ClassTerm?, busy: Boolean, notice: Notice?,
-                       onSave: (List<ClassTerm>, List<ClassPerson>?) -> Unit, onBack: () -> Unit) {
+                       onSave: (List<ClassTerm>, List<ClassPerson>?) -> Unit, onBack: () -> Unit,
+                       /** The academic calendar's terms this class can take ([ClassTerms.fromCalendar]). */
+                       fromCalendar: List<ClassTerm> = emptyList()) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     val done = { b: String? -> backFrom = b; open = null }
+    // The next term taken from the calendar: its name and days filled in; who goes on is still asked.
+    val calendarNext = fromCalendar.firstOrNull { "cal:" + it.id == open }
+    when {
+        open == NEXT || calendarNext != null -> {
+            val key = open
+            NextTermPage(c, busy, notice, start = calendarNext, onSave = { terms, students -> onSave(terms, students); done(key) }, onBack = { done(key) })
+            return
+        }
+    }
     when (open) {
-        NEXT -> { NextTermPage(c, busy, notice, onSave = { terms, students -> onSave(terms, students); done(NEXT) }, onBack = { done(NEXT) }); return }
         null -> Unit
         else -> {
             val term = c.terms.firstOrNull { it.id == open }
@@ -74,6 +84,14 @@ internal fun TermsArea(c: SchoolClass, now: ClassTerm?, busy: Boolean, notice: N
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
         add(ClassicRow.Line("intro", stringResource(if (c.terms.isEmpty()) R.string.class_terms_none else R.string.class_terms_intro)))
+        // The academic calendar's terms (owner, 2026-12-06): the first taken as it is; a later one begun as the next term.
+        fromCalendar.forEach { t ->
+            val dates = datesWords(t).orEmpty()
+            if (c.terms.isEmpty()) add(ClassicRow.Action("cal:" + t.id, stringResource(R.string.class_terms_take_calendar, t.name, dates), ClassicRow.FILLED,
+                enabled = !busy) { onSave(listOf(t.copy(id = ClassTerm.newId())), null) })
+            else add(ClassicRow.Action("cal:" + t.id, stringResource(R.string.class_terms_start_calendar, t.name, dates), ClassicRow.FILLED,
+                enabled = !busy) { open = "cal:" + t.id })
+        }
         if (c.terms.isEmpty()) add(ClassicRow.Action(FIRST, stringResource(R.string.class_terms_first), ClassicRow.FILLED, enabled = !busy) { open = FIRST })
         c.terms.reversed().forEach { t ->
             add(ClassicRow.Item(t.id, t.name, listOfNotNull(datesWords(t), if (t.id == now?.id) stringResource(R.string.class_term_counted_now) else null)
@@ -130,11 +148,13 @@ private fun TermPage(c: SchoolClass, term: ClassTerm?, busy: Boolean, notice: No
  * shown); each student ticked as going on. Those not ticked leave the day before it begins, kept in the class's history.
  */
 @Composable
-private fun NextTermPage(c: SchoolClass, busy: Boolean, notice: Notice?, onSave: (List<ClassTerm>, List<ClassPerson>) -> Unit, onBack: () -> Unit) {
+private fun NextTermPage(c: SchoolClass, busy: Boolean, notice: Notice?, onSave: (List<ClassTerm>, List<ClassPerson>) -> Unit, onBack: () -> Unit,
+                         /** Taken from the academic calendar: its name and days filled in. */
+                         start: ClassTerm? = null) {
     val last = c.terms.lastOrNull()
-    var name by rememberSaveable { mutableStateOf("") }
-    var from by rememberSaveable { mutableStateOf(Conditions.today()) }
-    var to by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf(start?.name.orEmpty()) }
+    var from by rememberSaveable { mutableStateOf(start?.from ?: Conditions.today()) }
+    var to by rememberSaveable { mutableStateOf(start?.to.orEmpty()) }
     val stillIn = c.students.filter { it.leftOn.isEmpty() }
     var goingOn by remember { mutableStateOf(stillIn.map { it.key }.toSet()) }
     var checked by rememberSaveable { mutableStateOf(false) }

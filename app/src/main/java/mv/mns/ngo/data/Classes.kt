@@ -500,6 +500,19 @@ data class ClassTerm(val id: String, val name: String, val from: String, val to:
  * cleared (owner, 2026-12-03: "not clear in their entries, but looking at their back history, we should see it").
  */
 object ClassTerms {
+    /**
+     * The academic calendar's terms [c] can take (owner, 2026-12-06: the organisation's terms, the same for every class):
+     * not for a class keeping its own dates, none already among its terms (by first day), and only those beginning after
+     * its last term began. Each as a class term (an open calendar term has no last day yet).
+     */
+    fun fromCalendar(c: SchoolClass, entries: List<CalendarEntry>): List<ClassTerm> {
+        if (c.ownDates || c.finished) return emptyList()
+        val lastFrom = c.terms.maxOfOrNull { it.from }.orEmpty()
+        return entries.filter { it.kind == CalendarEntry.TERM && it.from.isNotEmpty() && c.terms.none { t -> t.from == it.from } && it.from > lastFrom }
+            .sortedBy { it.from }
+            .map { e -> ClassTerm("cal-" + e.id, e.title, e.from, if (e.open) "" else e.to) }
+    }
+
     /** The term counted now: the one [today] falls in, else the last one begun, else the first; null without terms. */
     fun current(c: SchoolClass, today: String): ClassTerm? =
         c.terms.firstOrNull { it.holds(today) } ?: c.terms.lastOrNull { it.from.isEmpty() || it.from <= today } ?: c.terms.firstOrNull()

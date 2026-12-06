@@ -4269,6 +4269,8 @@
     <string name="class_terms_none">This class counts everything together, as one course. If it goes on year after year, or in semesters, set up its terms: each term then counts on its own, and earlier ones stay as they were.</string>
     <string name="class_terms_intro">Attendance, results and report cards count the term shown on the class\'s page: the one now, unless you choose an earlier one. Each term keeps the assessment it was given; changing this term\'s does not change an earlier one.</string>
     <string name="class_terms_first">Set up the first term</string>
+    <string name="class_terms_take_calendar">Take %1$s from the academic calendar (%2$s)</string>
+    <string name="class_terms_start_calendar">Start %1$s from the academic calendar (%2$s), asking who goes on</string>
     <string name="class_terms_first_help">The term this class is in now, such as this year. Sessions and work before it count in it too.</string>
     <string name="class_term_counted_now">Counted now</string>
     <string name="class_term_dates">%1$s to %2$s</string>
@@ -4861,6 +4863,9 @@
     <string name="roles_questions_heading">Questions</string>
     <string name="roles_questions_none">No questions yet: only the name is asked. Choose the questions this group needs, such as a phone number.</string>
     <string name="roles_back">Back to People</string>
+    <string name="people_group_now">In %1$s</string>
+    <string name="people_group_before">Was in %1$s, until %2$s</string>
+    <string name="people_group_before_undated">Was in %1$s</string>
     <string name="roles_back_to_setup">Back to Set up groups</string>
     <string name="roles_back_to">Back to %1$s</string>
     <string name="roles_add_person_to">Add a person to %1$s</string>
@@ -5539,5 +5544,13 @@
     <plurals name="posts_import_here">
         <item quantity="one">%d post is already here, or maybe is, so it is left out unless ticked.</item>
         <item quantity="other">%d posts are already here, or maybe are, so they are left out unless ticked.</item>
+    </plurals>
+    <plurals name="people_groups_in">
+        <item quantity="one">Committees and teams: %d</item>
+        <item quantity="other">Committees and teams: %d</item>
+    </plurals>
+    <plurals name="people_group_meetings">
+        <item quantity="one">at %1$d of %2$d meeting</item>
+        <item quantity="other">at %1$d of %2$d meetings</item>
     </plurals>
 </resources>

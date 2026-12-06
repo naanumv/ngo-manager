@@ -369,7 +369,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_TERMS -> {
-            TermsArea(c, nowTerm, busy, notice, onSave = { terms, students ->
+            TermsArea(c, nowTerm, busy, notice, fromCalendar = mv.mns.ngo.data.ClassTerms.fromCalendar(c, entries), onSave = { terms, students ->
                 busy = true; onNotice(null)
                 scope.launch {
                     when (val r = source.saveTerms(orgId, c, terms, students, actor)) {

@@ -40,6 +40,19 @@ class ClassPlanningTest {
     }
 
     @Test
+    fun aClassTakesItsTermsFromTheAcademicCalendar() {
+        val t1 = CalendarEntry("t1", "Term 1 2026", "2026-02-01", "2026-12-13", CalendarEntry.TERM)
+        val t2 = CalendarEntry("t2", "Term 1 2027", "2027-01-02", kind = CalendarEntry.TERM, open = true)
+        val other = CalendarEntry("b", "Break", "2026-06-01", "2026-06-10", CalendarEntry.NO_CLASSES)
+        assertEquals(listOf("Term 1 2026" to "2026-12-13", "Term 1 2027" to ""),
+            mv.mns.ngo.data.ClassTerms.fromCalendar(c, listOf(t2, other, t1)).map { it.name to it.to })
+        // Already taken, or beginning before its last term: not offered; a short course keeps its own dates.
+        val taken = c.copy(terms = listOf(mv.mns.ngo.data.ClassTerm("x", "Term 1 2026", "2026-02-01", "2026-12-13")))
+        assertEquals(listOf("Term 1 2027"), mv.mns.ngo.data.ClassTerms.fromCalendar(taken, listOf(t1, t2)).map { it.name })
+        assertEquals(emptyList<String>(), mv.mns.ngo.data.ClassTerms.fromCalendar(c.copy(ownDates = true), listOf(t1, t2)).map { it.name })
+    }
+
+    @Test
     fun homeRemindsThoseWhoRunAClassToStartItsNextTerm_neverOneWhoLearnsInIt() {
         val ended = c.copy(terms = listOf(mv.mns.ngo.data.ClassTerm("t1", "2026", "2026-01-01", "2026-12-13")), keepers = listOf("keeper@x.mv"),
             students = listOf(mv.mns.ngo.data.ClassPerson("e:s@x.mv", "Sara", email = "s@x.mv")))

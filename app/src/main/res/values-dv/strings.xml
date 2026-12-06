@@ -4268,6 +4268,8 @@
     <string name="class_terms_none">މި ކުލާހު ހުރިހާ ކަމެއް ގުނަނީ އެކުގައި، އެއް ކޯހެއްގެ ގޮތުގައި. އަހަރުން އަހަރަށް، ނުވަތަ ސެމެސްޓަރުން ކުރިއަށް ދާނަމަ، ޓަރމްތައް ހައްދަވާ: ދެން ކޮންމެ ޓަރމެއް ވަކިން ގުނޭނެ، ކުރީގެ ޓަރމްތައް އެހުރި ގޮތަށް.</string>
     <string name="class_terms_intro">ހާޟިރީއާއި ނަތީޖާއާއި ރިޕޯޓް ކާޑު ގުނަނީ ކުލާހުގެ ޞަފްޙާގައި ދައްކާ ޓަރމް: މިހާރުގެ ޓަރމް، ކުރީގެ ޓަރމެއް ނުހޮއްވައިފިނަމަ. ކޮންމެ ޓަރމެއް ބެހެއްޓެނީ އޭގެ އެސެސްމަންޓާއެކު؛ މި ޓަރމުގެ އެސެސްމަންޓު ބަދަލުކުރުމުން ކުރީގެ ޓަރމެއް ނުބަދަލުވާނެ.</string>
     <string name="class_terms_first">ފުރަތަމަ ޓަރމް ހަދާ</string>
+    <string name="class_terms_take_calendar">ތަޢުލީމީ ކަލަންޑަރުން %1$s ނަގާ (%2$s)</string>
+    <string name="class_terms_start_calendar">ތަޢުލީމީ ކަލަންޑަރުން %1$s ފައްޓަވާ (%2$s)، ކުރިއަށް ދާނީ ކާކުކަން ސުވާލުކޮށް</string>
     <string name="class_terms_first_help">މި ކުލާސް މިހާރު އޮތް ޓަރމް، މިސާލަކަށް މި އަހަރު. އޭގެ ކުރިން ހުރި ސެޝަންތަކާއި މަސައްކަތްވެސް ގުނޭނީ އޭގައި.</string>
     <string name="class_term_counted_now">މިހާރު ގުނެނީ</string>
     <string name="class_term_dates">%1$s އިން %2$s އަށް</string>
@@ -4860,6 +4862,9 @@
     <string name="roles_questions_heading">ސުވާލުތައް</string>
     <string name="roles_questions_none">އަދި ސުވާލެއް ނެތް: ސުވާލުކުރެވޭނީ ނަން އެކަނި. މި ގްރޫޕަށް ބޭނުންވާ ސުވާލުތައް ހޮވައިދެއްވާ، މިސާލަކަށް ފޯނު ނަންބަރު.</string>
     <string name="roles_back">މީހުންނަށް އެނބުރި</string>
+    <string name="people_group_now">%1$s ގައި</string>
+    <string name="people_group_before">%2$s އާ ހަމައަށް %1$s ގައި</string>
+    <string name="people_group_before_undated">ކުރިން %1$s ގައި</string>
     <string name="roles_back_to_setup">ގްރޫޕުތައް ސެޓަޕްކުރުމަށް އެނބުރި</string>
     <string name="roles_back_to">%1$s އަށް އެނބުރި</string>
     <string name="roles_add_person_to">%1$s އަށް މީހަކު އިތުރުކުރުން</string>
@@ -5538,5 +5543,13 @@
     <plurals name="posts_import_here">
         <item quantity="one">%d ޕޯސްޓެއް މިތާނގައި ހުރޭ، ނުވަތަ ހުރެދާނެ. އެހެންވެ ފާހަގަ ނުކުރައްވާނަމަ ނުގެނެވޭނެ.</item>
         <item quantity="other">%d ޕޯސްޓް މިތާނގައި ހުރޭ، ނުވަތަ ހުރެދާނެ. އެހެންވެ ފާހަގަ ނުކުރައްވާނަމަ ނުގެނެވޭނެ.</item>
+    </plurals>
+    <plurals name="people_groups_in">
+        <item quantity="one">ކޮމިޓީތަކާއި ޓީމުތައް: %d</item>
+        <item quantity="other">ކޮމިޓީތަކާއި ޓީމުތައް: %d</item>
+    </plurals>
+    <plurals name="people_group_meetings">
+        <item quantity="one">%2$d ބައްދަލުވުމުގެ ތެރެއިން %1$d ގައި</item>
+        <item quantity="other">%2$d ބައްދަލުވުމުގެ ތެރެއިން %1$d ގައި</item>
     </plurals>
 </resources>

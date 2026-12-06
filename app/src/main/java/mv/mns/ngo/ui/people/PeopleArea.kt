@@ -669,6 +669,7 @@ fun PeopleArea(
                 PersonScreen(entry, notice, returnTo,
                     money = personMoney(orgId, entry, canSeeFinance),
                     classes = personClasses(orgId, entry, membership.can(Permission.ViewClasses.id) || membership.can(Permission.ManageClasses.id)),
+                    groups = personGroups(orgId, entry),
                     activities = personActivities(orgId, entry, canSeeActivities),
                     details = PersonDetails(wholeForm, memberFields(entry) + peopleFields(entry, groups, seesSensitiveAny(groups)),
                         allAnswers(legacy), sensitive?.second.orEmpty(),
@@ -1308,6 +1309,8 @@ internal fun PersonScreen(
     activities: PersonActivities? = null,
     /** The classes they teach (true) or learn in, for those who see classes; null: not shown. */
     classes: kotlin.collections.List<Pair<mv.mns.ngo.data.SchoolClass, Boolean>>? = null,
+    /** The committees and teams they are or were in, with the meetings they were at. */
+    groups: kotlin.collections.List<PersonGroup> = emptyList(),
     /** Their answers to the questions asked of their groups; null when none are asked. */
     details: PersonDetails? = null,
     /** Fills in or changes their details, for those who change one of their groups; null: not offered. */
@@ -1375,6 +1378,18 @@ internal fun PersonScreen(
                 // Each opens its class (owner, 2026-12-05), when this person can open classes.
                 if (onOpenClass != null) add(ClassicRow.Item("class-" + c.id, said, clickLabel = stringResource(R.string.class_open_class)) { onOpenClass(c.id) })
                 else add(ClassicRow.Line("class-" + c.id, said))
+            }
+        }
+        if (groups.isNotEmpty()) {
+            add(ClassicRow.Heading("h-groups", pluralStringResource(R.plurals.people_groups_in, groups.size, groups.size)))
+            groups.forEach { g ->
+                add(ClassicRow.Line("group-" + g.groupId, listOfNotNull(
+                    when {
+                        g.key != null -> stringResource(R.string.people_group_now, g.name)
+                        g.to.isEmpty() -> stringResource(R.string.people_group_before_undated, g.name)
+                        else -> stringResource(R.string.people_group_before, g.name, mv.mns.ngo.ui.Dates.shown(g.to))
+                    },
+                    g.attended?.takeIf { it.second > 0 }?.let { (at, of) -> pluralStringResource(R.plurals.people_group_meetings, of, at, of) }).joinToString(", ")))
             }
         }
         if (activities != null) addAll(mv.mns.ngo.ui.activities.memberActivityRows(activities.list, activities.settings, showActivities) { showActivities = it })
@@ -1940,6 +1955,48 @@ private fun personActivities(orgId: String, entry: EveryoneEntry, canSee: Boolea
     }
     LaunchedEffect(orgId) { source.watchSettings(orgId).collect { a -> a.getOrNull()?.let { settings = it } } }
     return list?.let { PersonActivities(it, settings) }
+}
+
+/**
+ * The committees and teams [entry] is in or was in, with the meetings they were at (owner, 2026-12-06: one person, one
+ * record, everywhere): found by their record (a member, or someone in People added to the group). Groups are read by
+ * everyone in the organisation; a group's meetings only by those who see its work, so a count missing is not shown.
+ */
+@Composable
+private fun personGroups(orgId: String, entry: EveryoneEntry): kotlin.collections.List<PersonGroup> {
+    var groups by remember(orgId) { mutableStateOf<kotlin.collections.List<mv.mns.ngo.data.Group>>(emptyList()) }
+    LaunchedEffect(orgId) { mv.mns.ngo.data.GroupsSource().watchList(orgId).collect { a -> a.getOrNull()?.let { groups = it } } }
+    val found = remember(groups, entry.ids) { PersonGroup.of(groups, entry.ids.toSet()) }
+    var attended by remember(entry.id) { mutableStateOf<Map<String, Pair<Int, Int>>>(emptyMap()) }
+    found.filter { it.key != null }.forEach { g ->
+        key(g.groupId) {
+            LaunchedEffect(g.groupId, g.key) {
+                mv.mns.ngo.data.MeetingsSource().watchList(orgId, g.groupId).collect { a ->
+                    a.getOrNull()?.let { list ->
+                        val held = list.filter { it.held && !it.notHeld }
+                        attended = attended + (g.groupId to (held.count { g.key in it.present } to held.size))
+                    }
+                }
+            }
+        }
+    }
+    return found.map { it.copy(attended = attended[it.groupId]) }
+}
+
+/** A group [PersonScreen] lists for a person: in it now ([key] their place in it) or before (until [to]). */
+internal data class PersonGroup(val groupId: String, val name: String, val key: String?, val to: String = "", val attended: Pair<Int, Int>? = null) {
+    companion object {
+        /** The groups the person with [ids] is in now, then those they were in before (by member number), A to Z. */
+        fun of(groups: kotlin.collections.List<mv.mns.ngo.data.Group>, ids: Set<String>): kotlin.collections.List<PersonGroup> {
+            val now = groups.mapNotNull { g ->
+                g.people.firstOrNull { p -> p.memberId in ids || p.personId in ids }?.let { p -> PersonGroup(g.id, g.name, p.key) }
+            }
+            val before = groups.filter { g -> now.none { it.groupId == g.id } }.mapNotNull { g ->
+                g.past.filter { it.memberId in ids }.maxByOrNull { it.to }?.let { p -> PersonGroup(g.id, g.name, null, p.to) }
+            }
+            return now.sortedBy { it.name.lowercase() } + before.sortedBy { it.name.lowercase() }
+        }
+    }
 }
 
 /** The classes [entry] teaches or learns in, live, for those who see classes. */
