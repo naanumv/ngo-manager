@@ -708,7 +708,8 @@ class PeopleRolesTest {
             }
         }
         compose.chooseFromDropDown("Kind of activity", "Workshop")
-        compose.chooseFromDropDown("Add a guest", "Ali Hassan")
+        tap("Add a guest")
+        compose.tapRow("Ali Hassan")
         compose.chooseFromDropDown("Keep Ali Hassan in People as", "Volunteers")
         tap("Add")
         compose.waitForIdle()
@@ -745,9 +746,9 @@ class PeopleRolesTest {
             }
         }
         compose.chooseFromDropDown("Kind of activity", "Workshop")
-        compose.chooseFromDropDown("Add a guest", "Someone new…")
-        compose.type("Guest's name", "Ali Hassan")
-        tap("Add this guest")
+        tap("Add a guest")
+        compose.type("Name", "Ali Hassan")
+        compose.tapRow("Add Ali Hassan as a new guest")
         tap("Add")
         compose.waitForIdle()
         assertEquals(listOf("guests"), keptInto)
@@ -767,10 +768,12 @@ class PeopleRolesTest {
             }
         }
         compose.chooseFromDropDown("Kind of activity", "Workshop")
-        compose.chooseFromDropDown("Add a guest", "Someone new…")
-        compose.type("Guest's name", "hassan")
-        tap("Add this guest")
-        tap("Yes, the same as Hassan (Volunteers)")
+        tap("Add a guest")
+        compose.type("Name", "hassan")
+        // Found as they are typed, said as maybe the same person; adding someone new asks first all the same.
+        assert("Maybe the same person, in other groups" in compose.classicRows()) { compose.classicRows() }
+        compose.tapRow("Add hassan as a new guest")
+        compose.tapRow("Yes, the same as Hassan, Volunteers")
         tap("Add")
         compose.waitForIdle()
         assertEquals(listOf(mv.mns.ngo.data.ActivityMember("v1", "Hassan")), saved?.people)

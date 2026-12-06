@@ -162,7 +162,8 @@ class GroupsTest {
         compose.setContent {
             NgoTheme {
                 GroupPage(existing = null, all = listOf(exec), aboveOptions = listOf(exec), topAllowed = true, limit = { null },
-                    people = listOf(GroupCandidate("m:1", "Ali Hassan", "1", "ali@bvism.mv")), watchers = emptyList(),
+                    people = listOf(GroupCandidate("m:1", "Ali Hassan", "1", "ali@bvism.mv"),
+                        GroupCandidate("p:v1", "Aishath Rasheed", null, null, "Volunteers", personId = "v1")), watchers = emptyList(),
                     busy = false, notice = null, onSave = { saved = it }, onCancel = {})
             }
         }
@@ -177,14 +178,25 @@ class GroupsTest {
         compose.chooseFromDropDown("Set up by", "Executive committee")
         done()
         compose.tapRow("People and positions")
-        compose.tickInDropDown("Add people", "Ali Hassan, ali@bvism.mv")
-        compose.type("Someone from outside (name)", "Mariyam, teacher")
-        compose.onNode(hasText("Add this person") and hasClickAction()).performScrollTo().performClick()
+        // One search box: members first, then those with access and in People (owner, 2026-12-06).
+        compose.onNode(hasText("Add people") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(listOf("Members", "Ali Hassan", "Others with access and in People", "Aishath Rasheed", "Done"), compose.classicRows())
+        compose.type("Name", "ali")
+        compose.tapRow("Ali Hassan")
+        // Someone new: added by name, a person in People once saved.
+        compose.type("Name", "Mariyam, teacher")
+        compose.tapRow("Add Mariyam, teacher as someone new")
+        // A name like someone's in People asks first, and the same person is linked, never typed again.
+        compose.type("Name", "aishath rasheed")
+        compose.tapRow("Add aishath rasheed as someone new")
+        compose.tapRow("Yes, the same as Aishath Rasheed, Volunteers")
+        compose.tapRow("Done")
         done()
         compose.onNode(hasText("Add") and hasClickAction()).performClick()
         assertEquals("Class committee", saved?.name)
         assertEquals("exec", saved?.parent)
-        assertEquals(listOf("Ali Hassan", "Mariyam, teacher"), saved?.people?.map { it.name })
+        assertEquals(listOf("Ali Hassan", "Mariyam, teacher", "Aishath Rasheed"), saved?.people?.map { it.name })
+        assertEquals("v1", saved?.people?.last()?.personId)
         assertEquals(listOf("ali@bvism.mv"), saved?.emails)
     }
 

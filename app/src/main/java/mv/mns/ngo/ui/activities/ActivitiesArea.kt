@@ -177,6 +177,7 @@ fun ActivitiesArea(
                 keepIn = keepIn.map { it.id to it.name },
                 // Someone new typed as a guest goes straight into Guests, linked (one step, the recorder's own permission).
                 newGuestsInto = keepIn.firstOrNull { it.id == mv.mns.ngo.data.BuiltInGroups.GUESTS }?.id,
+                inGuests = others.values.filter { mv.mns.ngo.data.BuiltInGroups.GUESTS in it.roleIds }.map { it.id }.toSet(),
                 onKeepGuest = { name, group, kept ->
                     keepIn.firstOrNull { it.id == group }?.let { role ->
                         val id = rolesSource.newId(orgId)

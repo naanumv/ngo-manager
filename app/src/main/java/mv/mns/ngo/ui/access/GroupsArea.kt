@@ -109,6 +109,9 @@ fun GroupsArea(
     var memberForm by remember { mutableStateOf<mv.mns.ngo.data.MemberForm?>(null) }
     LaunchedEffect(orgId) { if (canListMembers) people.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { memberForm = it } } }
     val apart = mv.mns.ngo.ui.people.rememberMembersApart(orgId, register.filter { it.current }, memberForm)
+    // Everyone in People this person may see who is not a member (volunteers, teachers...), offered when people are added
+    // to a group, so the same person is linked, never typed again (owner, 2026-12-06).
+    val inPeople = mv.mns.ngo.ui.people.rememberOthersInPeople(membership, register.map { it.id }.toSet())
     LaunchedEffect(orgId) { if (canSeeAccess) people.watchLinks(orgId).collect { answer -> answer.getOrNull()?.let { links = it } } }
     LaunchedEffect(orgId) { positionsSource.watchList(orgId).collect { answer -> answer.getOrNull()?.let { positions = it } } }
     LaunchedEffect(orgId) { holdersSource.watchAll(orgId).collect { answer -> answer.getOrNull()?.let { holders = it } } }
@@ -204,7 +207,8 @@ fun GroupsArea(
         val fromRegister = register.filter { it.current }.map { p -> GroupCandidate(GroupPerson.keyFor(p.id, null, p.name), p.name, p.id, emailOf[p.id], apart[p.id]) }
         val fromAccess = everyone.filter { it.active && it.email !in emailOf.values }
             .map { e -> GroupCandidate(GroupPerson.keyFor(null, e.email, e.email), e.email, null, e.email) }
-        val candidates = (fromRegister + fromAccess).sortedBy { it.name.lowercase() }
+        val fromPeople = inPeople.values.filter { it.current }.map { o -> GroupCandidate("p:" + o.id, o.name, null, null, o.roles, personId = o.id) }
+        val candidates = (fromRegister + fromAccess + fromPeople).sortedBy { it.name.lowercase() }
         val names = register.associate { it.id to it.name }
         val topAllowed = membership.can(Permission.ManageOrganisation.id)
         val below = group?.let { Group.withBelow(it.id, all) }.orEmpty()

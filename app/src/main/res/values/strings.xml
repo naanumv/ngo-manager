@@ -671,9 +671,10 @@
     <string name="group_no_position">In the group, no position</string>
     <string name="group_take_out">Take out of the group</string>
     <string name="group_add_people">Add people</string>
-    <string name="group_add_outside">Someone from outside (name)</string>
-    <string name="group_add_outside_help">For someone not in the members register, for example a teacher or a partner\'s representative.</string>
-    <string name="group_add_outside_button">Add this person</string>
+    <string name="group_find_members">Members</string>
+    <string name="group_find_others">Others with access and in People</string>
+    <string name="group_find_add_new">Add %1$s as someone new</string>
+    <string name="group_find_added">%1$s added. Find the next one, or choose Done.</string>
     <string name="group_positions_heading">Positions in the group</string>
     <string name="group_positions_none">No positions yet, for example Chair or Secretary.</string>
     <string name="group_position_empty">Nobody in it</string>
@@ -1701,8 +1702,9 @@
     <string name="activity_place_suggested">Place filled in as %1$s, as last time with this partner. Change it if not.</string>
     <string name="activity_title_suggested">Title filled in from the earlier session. Change it if needed.</string>
     <string name="activity_add_guest">Add a guest</string>
-    <string name="activity_guest_name">Guest\'s name</string>
-    <string name="activity_add_this_guest">Add this guest</string>
+    <string name="activity_guest_named_before">Named before, kept nowhere yet</string>
+    <string name="activity_guest_others">Others, in People or named before</string>
+    <string name="activity_guest_add_new">Add %1$s as a new guest</string>
     <string name="member_activities_none">No activities recorded for this member yet.</string>
     <string name="report_heading">Make a report</string>
     <string name="report_from_date">From: %1$s</string>
@@ -4924,6 +4926,10 @@
     <string name="people_answer_taken">%1$s: %2$s already has this answer, and two people can\'t share it.</string>
     <string name="people_same_yes">Yes, the same as %1$s</string>
     <string name="people_same_no">No, someone else</string>
+    <string name="find_search">Name</string>
+    <string name="find_search_help">Type part of the name to find them, or the full name to add someone new.</string>
+    <string name="find_maybe_elsewhere">Maybe the same person, in other groups</string>
+    <string name="find_back_to_search">Back to the search</string>
     <string name="perm_people_sensitive_title">See members\' sensitive details</string>
     <string name="perm_people_sensitive_description">Answers to questions marked sensitive, for members. Includes seeing members\' details.</string>
     <string name="perm_role_sensitive_title">See sensitive details of %1$s</string>
@@ -5477,5 +5483,9 @@
     <plurals name="activity_import_maybe">
         <item quantity="one">1 row may be an activity already recorded under another title. It is left out unless you tick it.</item>
         <item quantity="other">%1$d rows may be activities already recorded under another title. They are left out unless you tick them.</item>
+    </plurals>
+    <plurals name="find_found">
+        <item quantity="one">%d found</item>
+        <item quantity="other">%d found</item>
     </plurals>
 </resources>

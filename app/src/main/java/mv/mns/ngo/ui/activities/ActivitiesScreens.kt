@@ -38,6 +38,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.people.Findable
+import mv.mns.ngo.ui.people.PersonFindPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.members.shownValue
@@ -377,7 +379,9 @@ fun ActivityEditScreen(
      * The group someone new typed as a guest goes into at once (Guests, for whoever records activities); null: they stay
      * a name, as before. Someone with the same name among those offered is asked about first ("Same person?").
      */
-    newGuestsInto: String? = null
+    newGuestsInto: String? = null,
+    /** Those of [others] in the Guests group: offered first when a guest is chosen. */
+    inGuests: Set<String> = emptySet()
 ) {
     val isNew = start == null || start.id.isEmpty()
     var date by rememberSaveable { mutableStateOf(start?.date ?: today()) }
@@ -393,10 +397,11 @@ fun ActivityEditScreen(
     var guestIds by rememberSaveable { mutableStateOf(start?.people?.map { it.id }.orEmpty()) }
     // Guests kept in People from this page, known before the list of People shows them.
     var keptHere by remember { mutableStateOf<List<ActivityMember>>(emptyList()) }
-    // People offered with the name just typed for a new guest, asked about before adding someone new.
-    var sameGuests by remember { mutableStateOf<List<Pair<ActivityMember, String>>>(emptyList()) }
     val knownGuests = (others.map { it.first } + start?.people.orEmpty() + keptHere).distinctBy { it.id }
-    var newGuest by rememberSaveable { mutableStateOf<String?>(null) }
+    // Choosing a guest on a page with a search box (owner, 2026-12-06), focus back on "Add a guest" after.
+    var pickingGuest by rememberSaveable { mutableStateOf(false) }
+    var backFromGuest by remember { mutableStateOf(false) }
+    val guestFocus = remember { FocusRequester() }
     // What the app filled in from earlier activities, said once so nothing changes unnoticed.
     var placeSuggested by remember { mutableStateOf<String?>(null) }
     var titleSuggested by remember { mutableStateOf<String?>(null) }
@@ -497,6 +502,35 @@ fun ActivityEditScreen(
         MemberPickPage(members, chosenIds, memberForm, officeHolders,
             suggested = ActivityRules.oftenTakePart(all.filter { it.id != start?.id }, kind, partners, offered),
             onDone = { chosenIds = it; picking = false; backFromPicking = true })
+        return
+    }
+
+    if (pickingGuest) {
+        val done = { pickingGuest = false; backFromGuest = true }
+        val guestsWord = stringResource(R.string.group_guests)
+        val usedBefore = stringResource(R.string.activity_guest_named_before)
+        PersonFindPage(
+            heading = stringResource(R.string.activity_add_guest),
+            // People in People (Guests first), then names used before that are kept nowhere yet.
+            all = others.filter { it.first.id !in guestIds }.map { (m, roles) -> Findable(PERSON + m.id, m.name, roles, m.id in inGuests) } +
+                settings.guests.filter { g -> guests.none { it.equals(g, ignoreCase = true) } }.map { Findable(it, it, usedBefore) },
+            firstHeading = guestsWord,
+            restHeading = stringResource(R.string.activity_guest_others),
+            elsewhereHeading = stringResource(R.string.find_maybe_elsewhere),
+            addNew = R.string.activity_guest_add_new,
+            onPick = { f ->
+                if (f.key.startsWith(PERSON)) guestIds = guestIds + f.key.removePrefix(PERSON) else guests = guests + f.key
+                done()
+            },
+            onNew = { name ->
+                // Someone new goes straight into Guests, linked (one person), when this person records into it.
+                val group = newGuestsInto
+                if (group == null) guests = guests + name
+                else onKeepGuest(name, group) { person -> keptHere = keptHere + person; guestIds = guestIds + person.id }
+                done()
+            },
+            onCancel = done
+        )
         return
     }
 
@@ -661,52 +695,9 @@ fun ActivityEditScreen(
                 }
             }
             if (guests.isNotEmpty() || guestIds.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            DropDownChoice(
-                stringResource(R.string.activity_add_guest),
-                // People in People first (one person, linked), then names used before, then someone new.
-                others.filter { it.first.id !in guestIds }.map { (m, roles) -> PERSON + m.id to "${m.name}, $roles" } +
-                    settings.guests.filter { g -> guests.none { it.equals(g, ignoreCase = true) } }.map { it to it } +
-                    (NEW to stringResource(R.string.activity_someone_new)),
-                null, !busy
-            ) {
-                when {
-                    it == NEW -> newGuest = ""
-                    it.startsWith(PERSON) -> guestIds = guestIds + it.removePrefix(PERSON)
-                    else -> guests = guests + it
-                }
-            }
-            if (newGuest != null) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextInput(newGuest.orEmpty(), { newGuest = it; sameGuests = emptyList() }, stringResource(R.string.activity_guest_name), kind = InputKind.Words, enabled = !busy)
-                    // Same person? Someone already in People with that name is offered first, never joined by itself.
-                    if (sameGuests.isNotEmpty()) {
-                        StatusText(stringResource(R.string.people_same_question, newGuest.orEmpty().trim()), isError = false)
-                        sameGuests.forEach { (m, roles) ->
-                            Button(onClick = { guestIds = guestIds + m.id; newGuest = null; sameGuests = emptyList() }, enabled = !busy,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                                Text(stringResource(R.string.people_same_yes, "${m.name} ($roles)"))
-                            }
-                        }
-                    }
-                    Button(
-                        onClick = {
-                            val name = newGuest?.trim().orEmpty()
-                            val group = newGuestsInto
-                            val same = mv.mns.ngo.ui.people.SamePeople.simple(name)
-                            val found = others.filter { (m, _) -> m.id !in guestIds && mv.mns.ngo.ui.people.SamePeople.simple(m.name) == same }
-                            when {
-                                name.isEmpty() -> newGuest = null
-                                group == null -> { guests = guests + name; newGuest = null }
-                                found.isNotEmpty() && sameGuests.isEmpty() -> sameGuests = found
-                                else -> {
-                                    onKeepGuest(name, group) { person -> keptHere = keptHere + person; guestIds = guestIds + person.id }
-                                    newGuest = null; sameGuests = emptyList()
-                                }
-                            }
-                        },
-                        enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                    ) { Text(stringResource(if (sameGuests.isNotEmpty()) R.string.people_same_no else R.string.activity_add_this_guest)) }
-                }
+            TextButton(onClick = { pickingGuest = true }, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp).focusRequester(guestFocus)) {
+                Text(stringResource(R.string.activity_add_guest))
             }
         }
 
@@ -826,6 +817,7 @@ fun ActivityEditScreen(
         }
     }
     LaunchedEffect(backFromPicking) { if (backFromPicking) runCatching { pickFocus.requestFocus() } }
+    LaunchedEffect(backFromGuest) { if (backFromGuest) { runCatching { guestFocus.requestFocus() }; backFromGuest = false } }
     LaunchedEffect(pickedField) { if (pickedField != null) runCatching { fieldPickFocus.requestFocus() } }
     LaunchedEffect(backFromCounting) { if (backFromCounting) runCatching { countFocus.requestFocus() } }
 }

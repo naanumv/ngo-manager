@@ -14,6 +14,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.people.Findable
+import mv.mns.ngo.ui.people.PersonFindPage
 import mv.mns.ngo.data.Group
 import mv.mns.ngo.data.GroupPerson
 import mv.mns.ngo.data.GroupPosition
@@ -122,8 +126,10 @@ fun GroupsScreen(
 
 /** Someone who can be put in a group: from the register and/or with app access. */
 data class GroupCandidate(val key: String, val name: String, val memberId: String?, val email: String?,
-                          /** What tells them from another of the same name (their member number), if anything. */
-                          val about: String? = null) {
+                          /** What tells them from another of the same name (their member number, or their groups), if anything. */
+                          val about: String? = null,
+                          /** Someone in People who is not a member (a volunteer, a teacher): the person they are, never a bare name. */
+                          val personId: String? = null) {
     val words: String get() = listOfNotNull(name, about, email?.takeIf { it != name }).joinToString(", ")
 }
 
@@ -169,7 +175,11 @@ fun GroupPage(
     val startDraft = remember { draft }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var nameError by remember { mutableStateOf<Int?>(null) }
-    var outsideName by rememberSaveable { mutableStateOf("") }
+    // Adding people on a page with one search box: members, those with access and everyone in People (owner, 2026-12-06).
+    var findingPeople by rememberSaveable { mutableStateOf(false) }
+    var backFromFinding by remember { mutableStateOf(false) }
+    var lastAdded by remember { mutableStateOf<String?>(null) }
+    val addPeopleFocus = remember { FocusRequester() }
     var editingPosition by remember { mutableStateOf<GroupPosition?>(null) }
     var confirmingClose by rememberSaveable { mutableStateOf(false) }
     var confirmingTerm by rememberSaveable { mutableStateOf(false) }
@@ -237,6 +247,38 @@ fun GroupPage(
             onCancel = { editingPosition = null })
         return
     }
+
+    if (findingPeople) {
+        val done = { findingPeople = false; lastAdded = null; backFromFinding = true }
+        // Not in the group yet: by key, or (someone in People) as the person they are.
+        val notIn = people.filter { c -> draft.people.none { it.key == c.key || (c.personId != null && it.personId == c.personId) } }
+        PersonFindPage(
+            heading = stringResource(R.string.group_add_people),
+            all = notIn.map { Findable(it.key, it.name, listOfNotNull(it.about, it.email?.takeIf { e -> e != it.name }).joinToString(", ").ifEmpty { null },
+                first = it.memberId != null) },
+            firstHeading = stringResource(R.string.group_find_members),
+            restHeading = stringResource(R.string.group_find_others),
+            elsewhereHeading = stringResource(R.string.find_maybe_elsewhere),
+            addNew = R.string.group_find_add_new,
+            onPick = { f ->
+                notIn.firstOrNull { it.key == f.key }?.let { c ->
+                    draft = draft.copy(people = draft.people + GroupPerson(c.key, c.name, c.memberId, c.email, since = today, personId = c.personId))
+                    lastAdded = c.name
+                }
+            },
+            // Someone new: a person in People ("In our committees") once the group is saved, never only a name.
+            onNew = { name ->
+                val key = GroupPerson.keyFor(null, null, name)
+                if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name, since = today))
+                lastAdded = name
+            },
+            onCancel = done,
+            keepsOpen = true,
+            said = lastAdded?.let { stringResource(R.string.group_find_added, it) }
+        )
+        return
+    }
+    LaunchedEffect(backFromFinding) { if (backFromFinding) { runCatching { addPeopleFocus.requestFocus() }; backFromFinding = false } }
 
     fun save() {
         nameError = when {
@@ -334,31 +376,10 @@ fun GroupPage(
                                 }
                             } }
                         }
-                        val notIn = people.filter { c -> draft.people.none { it.key == c.key } }
-                        if (notIn.isNotEmpty()) {
-                            Section {
-                                MultiDropDownChoice(stringResource(R.string.group_add_people), notIn.map { it.key to it.words }, emptySet(), enabled = edit) { picked ->
-                                    draft = draft.copy(people = draft.people + notIn.filter { it.key in picked }
-                                        .map { GroupPerson(it.key, it.name, it.memberId, it.email, since = today) })
-                                }
-                            }
-                        }
                         Section {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextInput(outsideName, { outsideName = it }, stringResource(R.string.group_add_outside),
-                                    kind = InputKind.Words, help = stringResource(R.string.group_add_outside_help), enabled = edit)
-                                OutlinedButton(
-                                    onClick = {
-                                        val name = outsideName.trim()
-                                        if (name.isNotEmpty()) {
-                                            val key = GroupPerson.keyFor(null, null, name)
-                                            if (draft.people.none { it.key == key }) draft = draft.copy(people = draft.people + GroupPerson(key, name, since = today))
-                                            outsideName = ""
-                                        }
-                                    },
-                                    enabled = edit,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                ) { Text(stringResource(R.string.group_add_outside_button)) }
+                            OutlinedButton(onClick = { findingPeople = true }, enabled = edit,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(8.dp).focusRequester(addPeopleFocus)) {
+                                Text(stringResource(R.string.group_add_people))
                             }
                         }
                     }

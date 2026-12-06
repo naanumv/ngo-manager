@@ -670,9 +670,10 @@
     <string name="group_no_position">ގްރޫޕުގައި، މަޤާމެއް ނެތް</string>
     <string name="group_take_out">ގްރޫޕުން ވަކިކުރައްވާ</string>
     <string name="group_add_people">ބޭފުޅުން އިތުރުކުރައްވާ</string>
-    <string name="group_add_outside">ބޭރުގެ ބޭފުޅެއް (ނަން)</string>
-    <string name="group_add_outside_help">މެމްބަރުންގެ ރަޖިސްޓަރީގައި ނެތް ބޭފުޅަކަށް، މިސާލަކަށް ޓީޗަރެއް ނުވަތަ ބައިވެރި ފަރާތެއްގެ މަންދޫބެއް.</string>
-    <string name="group_add_outside_button">މި ބޭފުޅާ އިތުރުކުރައްވާ</string>
+    <string name="group_find_members">މެމްބަރުން</string>
+    <string name="group_find_others">އެޕް ބޭނުންކުރާ އަދި މީހުންގެ ތެރޭގައި ތިބި އެހެން ބޭފުޅުން</string>
+    <string name="group_find_add_new">%1$s، އާ މީހަކަށް އިތުރުކުރައްވާ</string>
+    <string name="group_find_added">%1$s އިތުރުކުރެވިއްޖެ. ދެން އިތުރުކުރައްވާނެ ބޭފުޅަކު ހޯއްދަވާ، ނުވަތަ ނިމުނީއަށް ފިތާލައްވާ.</string>
     <string name="group_positions_heading">ގްރޫޕުގެ މަޤާމުތައް</string>
     <string name="group_positions_none">އަދި އެއްވެސް މަޤާމެއް ނެތް، މިސާލަކަށް ޗެއަރ ނުވަތަ ސެކްރެޓަރީ.</string>
     <string name="group_position_empty">އެ މަޤާމުގައި އެއްވެސް ބޭފުޅަކު ނެތް</string>
@@ -1700,8 +1701,9 @@
     <string name="activity_place_suggested">ފަހުން މި ފަރާތާއެކު ބޭއްވި ގޮތަށް، ތަނަކީ %1$s ކަމަށް ފުރިހަމަ ކުރެވިއްޖެ. ނޫންނަމަ ބަދަލު ކުރައްވާ.</string>
     <string name="activity_title_suggested">ކުރީގެ ސެޝަނުން ސުރުހީ ފުރިހަމަ ކުރެވިއްޖެ. ބޭނުންނަމަ ބަދަލު ކުރައްވާ.</string>
     <string name="activity_add_guest">ބޭރުގެ ބޭފުޅަކު އިތުރު ކުރައްވާ</string>
-    <string name="activity_guest_name">ބޭފުޅާގެ ނަން</string>
-    <string name="activity_add_this_guest">މި ބޭފުޅާ އިތުރު ކުރައްވާ</string>
+    <string name="activity_guest_named_before">ކުރިން ނަން ލިޔެފައި، އަދި އެއްވެސް ތަނެއްގައި ރައްކާކޮށްފައި ނެތް</string>
+    <string name="activity_guest_others">މީހުންގެ ތެރޭގައި ތިބި، ނުވަތަ ކުރިން ނަން ލިޔެފައިވާ އެހެން ބޭފުޅުން</string>
+    <string name="activity_guest_add_new">%1$s، އާ މެހެމާނަކަށް އިތުރުކުރައްވާ</string>
     <string name="member_activities_none">މި މެންބަރަށް އަދި އެއްވެސް ހަރަކާތެއް ރެކޯޑު ނުކުރެވޭ.</string>
     <string name="report_heading">ރިޕޯޓެއް ހައްދަވާ</string>
     <string name="report_from_date">މި ތާރީޚުން: %1$s</string>
@@ -4923,6 +4925,10 @@
     <string name="people_answer_taken">%1$s: މި ޖަވާބު %2$s ދީފައިވޭ، އަދި ދެ މީހަކަށް އެއް ޖަވާބެއް ނުދެވޭނެ.</string>
     <string name="people_same_yes">އާދެ، %1$s އާ އެއް މީހާ</string>
     <string name="people_same_no">ނޫން، އެހެން މީހެއް</string>
+    <string name="find_search">ނަން</string>
+    <string name="find_search_help">ހޯދުމަށް ނަމުގެ ބައެއް ލިޔުއްވާ، ނުވަތަ އާ މީހަކު އިތުރުކުރުމަށް ފުރިހަމަ ނަން ލިޔުއްވާ.</string>
+    <string name="find_maybe_elsewhere">އެހެން ގްރޫޕުތަކުގައި ތިބި، އެ މީހާ ކަމަށް ވެދާނެ ބޭފުޅުން</string>
+    <string name="find_back_to_search">ހޯދުމަށް އަނބުރާ</string>
     <string name="perm_people_sensitive_title">މެމްބަރުންގެ ހަސާސް މަޢުލޫމާތު ބެލުން</string>
     <string name="perm_people_sensitive_description">ހަސާސްކަމަށް ފާހަގަކޮށްފައިވާ ސުވާލުތަކުގެ ޖަވާބު، މެމްބަރުންގެ. މެމްބަރުންގެ މަޢުލޫމާތު ބެލުންވެސް ހިމެނޭ.</string>
     <string name="perm_role_sensitive_title">%1$s ގެ ހަސާސް މަޢުލޫމާތު ބެލުން</string>
@@ -5476,5 +5482,9 @@
     <plurals name="activity_import_maybe">
         <item quantity="one">1 ރޯ، އެހެން ނަމެއްގައި ކުރިން ރެކޯޑްކުރެވިފައިވާ ހަރަކާތެއް ކަމުގައި ވެދާނެ. ޓިކް ނުޖަހައިފިނަމަ ނުވައްދާނެ.</item>
         <item quantity="other">%1$d ރޯ، އެހެން ނަމެއްގައި ކުރިން ރެކޯޑްކުރެވިފައިވާ ހަރަކާތްތަކަކަށް ވެދާނެ. ޓިކް ނުޖަހައިފިނަމަ ނުވައްދާނެ.</item>
+    </plurals>
+    <plurals name="find_found">
+        <item quantity="one">%d ފެނުނު</item>
+        <item quantity="other">%d ފެނުނު</item>
     </plurals>
 </resources>

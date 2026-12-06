@@ -16,8 +16,11 @@ import mv.mns.ngo.data.RolesSource
 import mv.mns.ngo.data.seesRole
 import mv.mns.ngo.ui.shown
 
-/** Someone in People who is not a member, as other parts of the app offer them: their name, their roles' names, still in one. */
-data class OtherPerson(val id: String, val name: String, val roles: String, val current: Boolean)
+/**
+ * Someone in People who is not a member, as other parts of the app offer them: their name, their roles' names, still in
+ * one; [roleIds]: their groups, so a picker shows those of its own group first (Guests for an activity's guests).
+ */
+data class OtherPerson(val id: String, val name: String, val roles: String, val current: Boolean, val roleIds: Set<String> = emptySet())
 
 /**
  * The organisation's groups, live, with the built-in ones each area records into (Guests, "Paid or paying") named in
@@ -61,7 +64,8 @@ object OthersInPeople {
             .filter { (p, _) -> p.id !in memberIds }
             .groupBy { it.first.id }
             .mapValues { (id, list) ->
-                OtherPerson(id, list.first().first.name, list.joinToString(", ") { it.second.name }, list.any { it.first.current })
+                OtherPerson(id, list.first().first.name, list.joinToString(", ") { it.second.name }, list.any { it.first.current },
+                    list.map { it.second.id }.toSet())
             }
 }
 
