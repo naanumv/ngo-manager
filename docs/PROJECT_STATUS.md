@@ -57,6 +57,11 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    groups (Paid or paying and students too) and names used before, with no search. Fix: a search box as Finance's
    contacts have; the Guests group shown first; typing finds people in other groups too (a student, someone paid),
    said with their groups, as maybe the same person; nobody found: "Add <name> as a new guest".
+ - Finance's payee search and "Add someone new" work well (owner, 2026-12-06): keep them exactly. Build on them: the
+   new-contact form also asks the questions set up for Paid or paying in People, and its "a person, or a shop or
+   company?" answer can be used as the condition of those questions like any answer (a person: ID card; a company:
+   registration number). The same for every group, built-in or the organisation's: its questions asked when someone
+   is added from any tool, answered once on the person's one record, and shown from every group they are in.
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
