@@ -4,52 +4,47 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
 
-## CALLS, EMAILS AND LINKS IN NOTES, POSTS AND POLICIES (build 226, 2026-12-06)
- - After each line of a note, a group's quiet post or a policy's part, a button for each phone number ("Call"),
-   email ("Write to") and link ("Open") in it, as notices on the board already had (ui/TextTaps.kt tapRows, shared
-   by all three). The old notices brought in now open their numbers and emails.
- - A list of emails or numbers with commas stays one line to read, with one button for each (owner agreed; splitting
-   at commas would break ordinary sentences).
-
-## NOTED FOR THE NEXT BUILD (owner testing build 225, 2026-12-06)
- - Earlier terms for students: teachers and managers choose "Term shown" on the class page (earlier terms keep their
-   attendance, results and assessment), but a student's own class page shows only the term now. Give it the same
-   choice, so a student reads an earlier year's attendance, results and report card in two taps; same for a parent or
-   anyone allowed to see a student's record.
- - The year's end: the timetable goes by each class's start and end and the academic calendar's "No classes" days,
-   not by its terms. When the term now has an end day and no next term is started, stop showing next classes after
-   it (say "The next term has not started yet"), and remind those who look after the class to start the next term
-   (who goes on), so a class that goes on year after year needs no break added by hand.
- - The academic calendar planned like a policy (owner): those who manage classes draft the year (terms, exam
-   periods, holidays, events), change it while it is a draft, and publish it when it is ready; only then do students
-   and teachers see it (and are told). Later changes are drafted and published the same way, and the published one
-   stays as it is until then. The exam timetable stays separate: each class's test is given in the class with its day
-   when that is known, and the calendar shows it inside the exam period ("Final exams, 10 to 13 December: Hifz class
-   test on the 10th, ..."), as tests with a day already show in Coming up.
- - Writing help with examples, for everyone: a "How to write it" button on the writing pages of policies, notices
-   and notes. Policies: which line becomes a chapter, an article, a point and a sub point (numbers "1." "01."
-   "(1)", letters "A." "(a)" "ހ:", heading words "Chapter 1:" "Article 2." "Part I:", "-" for a list, a list
-   starting again at 1 under a point goes inside it, a line with no mark is the text of the part above, "4" without
-   its dot stays text), with a short example and how it will be read before saving. Notices and notes: each line its
-   own paragraph; phone numbers, emails and links found by themselves.
- - Smart insert while writing (as minutes' "[" words and "Insert a word"): typing "/" offers what can go in (a
-   chapter, an article, a point, a sub point inside the one above, a link, a phone, an email), put in with the
-   right mark and number, at the cursor; a point written without its mark (a letter missing its bracket) is put
-   right by inserting it there. Two ways for everyone: follow the rules, or use Insert (owner agreed, 2026-12-06).
-   Agree the list with the owner before building.
- - Academic calendar: the kind "No classes" reads "Holiday or break (no classes)"; works the same (owner agreed).
- - Committees' and teams' terms (owner, 2026-12-06): today a group keeps only the day its term began, which is empty
-   until someone starts a new term, and "Start a new term" always starts it today. Make it right for an organisation
-   that has run for years:
-   - Say the running term's real first day (it began last year) and its name or number ("7th term", "2025 to 2028"),
-     without anyone being moved to "served before".
-   - Earlier terms can be added from the records (their days, and who served if known), so the history does not begin
-     with the first term kept in the app.
-   - Starting a new term asks its first day (the election or general meeting day, not only today) and its name; the
-     term before ends the day before. Then keep the same people, choose who goes on, or start with nobody.
-   - A group's work is not cleared by a new term (unlike a class): notices, notes, meetings and decisions stay for
-     everyone in it now; "served before" shows who served in which term. Optionally a group follows the governing
-     body's terms (a new board term starts its committees' new terms together). Agree with the owner before building.
+## SEEN BY, ONLINE, LESSONS, TERMS, CALENDAR DRAFTS, WRITING HELP AND INSERT (build 226, 2026-12-06)
+Everything noted while the owner tested build 225, and his new requests the same day.
+ - Calls, emails and links: after each line of a note, a group's quiet post, a policy's part or a lesson, a button for
+   each phone number ("Call"), email ("Write to") and link ("Open"), as on notices (ui/TextTaps.kt tapRows). The old
+   notices brought in now open theirs. A list with commas stays one line, with one button for each (owner agreed).
+ - Seen by, with the time: opening a notice already marked it seen; now everyone in the committee that posted it sees
+   "Seen by N" and, opened, who and when (date and time), not only those who post. Quiet posts too: opening one marks
+   it seen (its writer not counted), and everyone in the group sees who and when (notes/{note}/reads/{email}).
+   The organisation's own board stays as it was: only those who post see who has read.
+ - Online and last seen on People with access (owner: like WhatsApp and Telegram): "Online now" only while the app is
+   on the screen; leaving it or closing it says "Last seen <date, time>". Said again every 2 minutes while open, so a
+   phone switched off counts as last seen after 5 (data/Presence.kt, organizations/{org}/presence/{email}: each
+   writes only their own; those who see People with access read everyone's). No new service.
+ - Lesson notes in classes: teachers and those who look after a class write them (title, day, the lesson, ready
+   now or prepared before the day); students read those shared, from their class page; tapping as above
+   (data/ClassLessons.kt, ui/classes/ClassLessons.kt, classes/{class}/lessons).
+ - Classes: a student chooses an earlier term (or all terms) on their own page: its attendance, tests, work and
+   assessment; the report card is the term now's. After a class's last term ends with no next term begun, the
+   timetable shows no classes (ClassCalendar.afterLastTerm) and the class page says so, with where to start the next
+   term; students read "The next term has not started yet". "No classes" reads "Holiday or break (no classes)".
+ - Academic calendar planned and published, like policies: those who manage classes add, change and take off entries
+   in a draft (calendarDraft); "N changes are not published yet", Publish the calendar (one step), Throw away the
+   changes, Keep one being taken off; each entry says "Not published yet" or "Changed". Everyone else reads it as
+   last published. An exam period lists each class's tests on its days ("Hifz class: Final test on 10 Dec").
+ - Committee terms: the running term's name or number and its real first day (moving nobody); earlier terms added
+   from the records (name, days, who served), removable; starting a new term asks its name and first day, keeps the
+   term before among the earlier terms with who served, ending the day before. A group's work stays.
+ - How to write it, with examples: a button on the writing pages of policies (whole text and a part), notices and
+   notes (ui/WritingHelp.kt).
+ - Insert at the cursor for policies (whole text): a point after this one, a point inside this one, or a new chapter,
+   written with the right mark in the document's own style ("4.", "(d)", "ށ:", "Chapter 3:", "02.") and the points
+   after it numbered on; made in the field itself so a screen reader stays in place (PolicyText.insert).
+ Still planned, not in this build:
+ - Typing "/" while writing to offer Insert (and links, phones, emails); agree the list with the owner.
+ - A new committee term: choosing who goes on one by one (now: keep everyone, or start with nobody). Committees
+   following the board's terms together: to agree with the owner.
+ - A reminder on Home to start the next term of a class whose last term has ended (now said on the class page).
+ - Being told when the calendar is published, and every other notification: Firebase Cloud Functions, after the
+   owner checks his bank can pay Firebase.
+ - Connections (agreed direction; needs a server part). Parents seeing a student's record.
+ - Sharing into a policy draft or the annual report; spreadsheets, photos, PDFs and contact cards shared in.
 
 ## HOME AS A LIST, SHARING IN, POSTS BROUGHT IN, CLASSES' FORMER STUDENTS, POLICY SEARCH (build 225, 2026-12-06)
 Everything noted while the owner tested build 224, except Connections and Cloud Functions notifications (below).
