@@ -122,6 +122,16 @@
     <string name="pause_confirm_body">އަލުން ފަށާހާ ހިނދަކު މެމްބަރުންނަށް އެ ޖަމްޢިއްޔާ ނުހުޅުވޭނެ. އެއްވެސް އެއްޗެއް ފުހެވިގެން ނުދާނެ.</string>
     <string name="cancel">ކެންސަލް</string>
     <string name="writing_help_open">ލިޔާނެ ގޮތް</string>
+    <string name="slash_title">ލައްވާ</string>
+    <string name="slash_keep">/ ބަހައްޓާ</string>
+    <string name="slash_link">ލިންކެއް</string>
+    <string name="slash_phone">ފޯނު ނަންބަރެއް</string>
+    <string name="slash_email">އީމެއިލެއް</string>
+    <string name="slash_put_in">ލައްވާ</string>
+    <string name="slash_written_phone">ފޯނު: %1$s</string>
+    <string name="slash_written_email">އީމެއިލް: %1$s</string>
+    <string name="slash_help">ޕޮއިންޓެއް، ބާބެއް، ލިންކެއް، ފޯނު ނަންބަރެއް ނުވަތަ އީމެއިލެއް ލެއްވުމަށް / އެކަނި ލިޔުއްވާ.</string>
+    <string name="slash_help_short">ލިންކެއް، ފޯނު ނަންބަރެއް ނުވަތަ އީމެއިލެއް ލެއްވުމަށް / އެކަނި ލިޔުއްވާ.</string>
     <string name="writing_help_heading">ލިޔާނެ ގޮތް</string>
     <string name="writing_help_back">ލިޔުމަށް އެނބުރި</string>
     <string name="writing_help_policy_1">ފެށުމުގައި ނިޝާނެއް ހުންނަ ކޮންމެ ލައިނަކީ ބައެއް. އޭގެ ފަހަތުން ނިޝާނެއް ނެތް ލައިންތަކަކީ އެ ބައިގެ ލިޔުން.</string>

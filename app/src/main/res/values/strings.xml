@@ -123,6 +123,16 @@
     <string name="pause_confirm_body">Its members can\'t open it until you resume it. Nothing is deleted.</string>
     <string name="cancel">Cancel</string>
     <string name="writing_help_open">How to write it</string>
+    <string name="slash_title">Put in</string>
+    <string name="slash_keep">Keep the /</string>
+    <string name="slash_link">A link</string>
+    <string name="slash_phone">A phone number</string>
+    <string name="slash_email">An email</string>
+    <string name="slash_put_in">Put it in</string>
+    <string name="slash_written_phone">Phone: %1$s</string>
+    <string name="slash_written_email">Email: %1$s</string>
+    <string name="slash_help">Type / on its own to put in a point, a chapter, a link, a phone number or an email.</string>
+    <string name="slash_help_short">Type / on its own to put in a link, a phone number or an email.</string>
     <string name="writing_help_heading">How to write it</string>
     <string name="writing_help_back">Back to writing</string>
     <string name="writing_help_policy_1">Each line that starts with a mark becomes a part. The lines after it with no mark are its text.</string>

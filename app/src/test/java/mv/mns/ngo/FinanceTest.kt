@@ -581,6 +581,13 @@ class FinanceTest {
         assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, pay, approved))
         assertEquals(FinanceEntry.APPROVED, FinanceMath.statusFor(s, pay.copy(lines = listOf(EntryLine(13200, "@supplies"))), approved))
         assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, pay.copy(lines = listOf(EntryLine(13200, "@supplies"))), asked))
+        // Never paid twice (owner, 2026-12-06): what payments already counted is taken off what is left.
+        val small = pay.copy(lines = listOf(EntryLine(13200, "@supplies")), status = FinanceEntry.APPROVED)
+        assertEquals(13200L, FinanceMath.addsToRequest(s, small))
+        assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, small, approved.copy(covered = 40000)))
+        // Changed after it counted: only what it grows by is counted again.
+        assertEquals(FinanceEntry.APPROVED, FinanceMath.statusFor(s, small.copy(lines = listOf(EntryLine(20000, "@supplies"))), approved.copy(covered = 43200), 13200))
+        assertEquals(6800L, FinanceMath.addsToRequest(s, small.copy(lines = listOf(EntryLine(20000, "@supplies"))), 13200))
         assertEquals(asked.copy(status = FinanceEntry.APPROVED, approvals = listOf("p"), approvedBy = listOf("P")),
             FinanceSource.readRequest("r1", FinanceSource.writeRequest(asked.copy(status = FinanceEntry.APPROVED, approvals = listOf("p"), approvedBy = listOf("P")))))
     }

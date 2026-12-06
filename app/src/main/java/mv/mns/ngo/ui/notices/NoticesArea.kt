@@ -527,8 +527,11 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(title, { title = it }, stringResource(R.string.notice_title), kind = InputKind.Words, enabled = !busy,
                     error = if (checked) titleProblem?.let { stringResource(it) } else null, focus = titleFocus)
-                TextInput(text, { text = it }, stringResource(R.string.notice_text), kind = InputKind.Lines, enabled = !busy,
-                    help = stringResource(R.string.notice_text_help), error = if (checked) textProblem?.let { stringResource(it) } else null,
+                // Typing "/" on its own puts in a link, phone number or email (owner, 2026-12-06).
+                val slashContext = LocalContext.current
+                TextInput(text, { new -> mv.mns.ngo.ui.SlashMenu.watch(slashContext, textFocus, text, new, mv.mns.ngo.ui.SlashMenu.WRITING); text = new },
+                    stringResource(R.string.notice_text), kind = InputKind.Lines, enabled = !busy,
+                    help = stringResource(R.string.notice_text_help) + " " + stringResource(R.string.slash_help_short), error = if (checked) textProblem?.let { stringResource(it) } else null,
                     focus = textFocus)
                 OutlinedButton(onClick = { helping = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.writing_help_open))

@@ -1270,8 +1270,25 @@ describe("finance", () => {
     // Paying it: counts at once within the approved amount; more than that must wait.
     const pay = (amount, status) => ({ type: "out", date: "2026-10-27", account: "main", lines: [{ amount, kind: "@supplies" }], amount, status,
       approvals: [], approvedBy: [], recordedBy: treasurer.email, request: "r1", ...stamp(treasurer) });
-    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/p1`), pay(20000, "approved")));
+    // Each payment counted at once adds its amount to what the request covers, in the same step (owner, 2026-12-06:
+    // one approved request is never paid twice).
+    const counted = async (id, amount, covered) => {
+      const db = as(treasurer);
+      const b = writeBatch(db);
+      b.set(doc(db, `organizations/${ORG}/finance/${id}`), pay(amount, "approved"));
+      if (covered !== null) b.update(doc(db, path), { covered, ...stamp(treasurer) });
+      return b.commit();
+    };
+    await assertFails(counted("p0", 20000, null));
+    await assertSucceeds(counted("p1", 20000, 20000));
     await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/p2`), pay(60000, "approved")));
+    // The rest of it counts at once; paying it again does not, it waits for approval.
+    await assertFails(counted("p2", 30000, 40000));
+    await assertSucceeds(counted("p2", 30000, 50000));
+    await assertFails(counted("p3", 20000, 70000));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/finance/p3`), pay(20000, "waiting")));
+    // Nobody lowers what it covers to pay it again.
+    await assertFails(updateDoc(doc(as(treasurer), path), { covered: 0, ...stamp(treasurer) }));
     await assertSucceeds(updateDoc(doc(as(treasurer), path), { status: "closed", ...stamp(treasurer) }));
   });
 

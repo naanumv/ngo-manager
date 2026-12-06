@@ -543,11 +543,14 @@ fun FinanceArea(
                     // Saved waiting for approval when the organisation's rule says so; a change starts its approvals afresh.
                     // Paying an approved request counts at once: it was approved before the spending.
                     // Over its budget's whole plan, it waits for approval whatever the usual rule (owner, 2026-11-01).
-                    val saved = entry.copy(status = if (entry.overBudget > 0) FinanceEntry.WAITING else FinanceMath.statusFor(s, entry, requestOf(entry.request)), approvals = emptyList(),
+                    // What this payment already counted on the same request (changed after counting at once), so it is not counted twice.
+                    val counted = all.firstOrNull { it.id == entry.id && it.status == FinanceEntry.APPROVED && it.request == entry.request && entry.request.isNotEmpty() }?.amount ?: 0
+                    val saved = entry.copy(status = if (entry.overBudget > 0) FinanceEntry.WAITING else FinanceMath.statusFor(s, entry, requestOf(entry.request), counted), approvals = emptyList(),
                         approvedBy = emptyList(), notApprovedReason = "")
+                    val adds = FinanceMath.addsToRequest(s, saved, counted)
                     val summary = summaryText(context, saved, sv, newContact?.name ?: saved.contactName)
                     run(if (saved.status == FinanceEntry.WAITING) R.string.finance_saved_waiting else R.string.finance_saved,
-                        { source.save(orgId, saved, newContact, actor, summary, (receipt as? ReceiptChange.New)?.bytes) }) {
+                        { source.save(orgId, saved, newContact, actor, summary, (receipt as? ReceiptChange.New)?.bytes, addsToRequest = adds) }) {
                         if (shown.shared) SharedReceipt.done()
                         returnTo = existing
                         place = when {

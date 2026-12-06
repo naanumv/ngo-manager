@@ -443,7 +443,12 @@ data class MoneyRequest(
     val status: String = FinanceEntry.WAITING,
     val approvals: List<String> = emptyList(),
     val approvedBy: List<String> = emptyList(),
-    val notApprovedReason: String = ""
+    val notApprovedReason: String = "",
+    /**
+     * How much of it payments have counted at once, as approved by this request (owner, 2026-12-06: one approved request
+     * must never be paid twice). Kept by the database rules: a payment counted at once adds its amount, never past [amount].
+     */
+    val covered: Long = 0
 ) {
     val amount: Long get() = lines.sumOf { it.amount }
 
@@ -544,8 +549,16 @@ object FinanceMath {
      * How [entry] is saved: waiting for approval when the rule says so, otherwise it counts at
      * once; paying an approved request counts at once (it was approved before the spending).
      */
-    fun statusFor(settings: FinanceSettings, entry: FinanceEntry, request: MoneyRequest? = null): String =
-        if (settings.ruleFor(entry.type).needs(entry.amount) && !coveredBy(request, entry)) FinanceEntry.WAITING else FinanceEntry.APPROVED
+    fun statusFor(settings: FinanceSettings, entry: FinanceEntry, request: MoneyRequest? = null, counted: Long = 0): String =
+        if (settings.ruleFor(entry.type).needs(entry.amount) && !coveredBy(request, entry, counted)) FinanceEntry.WAITING else FinanceEntry.APPROVED
+
+    /**
+     * What a payment adds to its request's [MoneyRequest.covered] when the request is what lets it count at once:
+     * its amount beyond what this payment already counted ([counted], when changed); 0 when it waits or needs no approval.
+     */
+    fun addsToRequest(settings: FinanceSettings, entry: FinanceEntry, counted: Long = 0): Long =
+        if (entry.request.isNotEmpty() && entry.status == FinanceEntry.APPROVED && settings.ruleFor(entry.type).needs(entry.amount))
+            (entry.amount - counted).coerceAtLeast(0) else 0
 
     /**
      * [contactId]'s entries not written with [name] (a spelling corrected on the contact), to correct with it; not those
@@ -742,8 +755,8 @@ object FinanceMath {
         entries.filter { it.status == FinanceEntry.APPROVED }.sumOf { it.effectOn(request.advanceAccount) }
 
     /** A request's status for a payment linked to it: an approved request covers it, so it counts at once. */
-    fun coveredBy(request: MoneyRequest?, entry: FinanceEntry): Boolean =
-        request != null && request.status == FinanceEntry.APPROVED && entry.amount <= request.amount
+    fun coveredBy(request: MoneyRequest?, entry: FinanceEntry, counted: Long = 0): Boolean =
+        request != null && request.status == FinanceEntry.APPROVED && request.covered + (entry.amount - counted).coerceAtLeast(0) <= request.amount
 
     /** How a request is saved: waiting for approval, unless the rule needs none for its amount. */
     fun statusFor(settings: FinanceSettings, request: MoneyRequest): String =
@@ -996,10 +1009,13 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      */
     suspend fun save(orgId: String, entry: FinanceEntry, newContact: Contact?, actor: Actor, about: String,
                      /** A new receipt photo (JPEG), or null to keep or take off what [entry] says. */
-                     receipt: ByteArray? = null): ActionResult = attempt(orgId, actor) {
+                     receipt: ByteArray? = null,
+                     /** What it adds to its request's counted amount ([FinanceMath.addsToRequest]), in the same step. */
+                     addsToRequest: Long = 0): ActionResult = attempt(orgId, actor) {
         val isNew = entry.id.isEmpty()
         val ref = if (isNew) entries(orgId).document() else entries(orgId).document(entry.id)
         db.batch().apply {
+            if (addsToRequest > 0) update(requests(orgId).document(entry.request), mapOf("covered" to FieldValue.increment(addsToRequest)) + stamp(actor))
             // The photo apart from the entry, so lists of entries stay light.
             if (receipt != null) set(receipts(orgId).document(ref.id), mapOf("data" to Blob.fromBytes(receipt), "type" to "image/jpeg",
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
@@ -1421,7 +1437,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 },
                 by = text("by"), byName = text("byName"), contact = text("contact"), contactName = text("contactName"), note = text("note"),
                 status = text("status").ifEmpty { FinanceEntry.WAITING }, approvals = strings("approvals"), approvedBy = strings("approvedBy"),
-                notApprovedReason = text("notApprovedReason"))
+                notApprovedReason = text("notApprovedReason"), covered = (d["covered"] as? Number)?.toLong() ?: 0)
         }
 
         fun writeBudget(b: Budget): Map<String, Any?> = mapOf(

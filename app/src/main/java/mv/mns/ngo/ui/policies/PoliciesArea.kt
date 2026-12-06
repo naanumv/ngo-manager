@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.SlashMenu
 import mv.mns.ngo.ui.ChoiceButton
 import mv.mns.ngo.ui.InputFocus
 import mv.mns.ngo.ui.WritingHelpPage
@@ -570,6 +571,13 @@ private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onS
     val focus = remember { InputFocus() }
     val context = LocalContext.current
     BackHandler(enabled = !busy, onBack = onCancel)
+    /** A point or chapter put in at [cursor], made in the field itself, as typing does, so a screen reader stays there. */
+    fun insertPart(what: PolicyText.Insert, cursor: Int) {
+        val now = focus.text() ?: text
+        val edits = PolicyText.insert(now, cursor.coerceIn(0, now.length), what)
+        if (!edits.all { e -> focus.insert(e.from, e.to, e.text) }) text = PolicyText.apply(now, edits)
+        focus.request(showKeyboard = true)
+    }
     val read = PolicyText.read(text)
     val problem = PolicyInput.textProblem(text)
     val levels = read.levels()
@@ -577,8 +585,17 @@ private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onS
         Text(stringResource(R.string.policy_paste_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         Section {
             Column(Modifier.padding(16.dp)) {
-                TextInput(text, { text = it }, stringResource(R.string.policy_text), kind = InputKind.Lines, enabled = !busy,
-                    error = if (checked) problem?.let { stringResource(it) } else null, focus = focus)
+                // Typing "/" on its own offers the same as Insert, and a link, phone number or email (owner, 2026-12-06).
+                TextInput(text, { new ->
+                    val at = SlashMenu.typedAt(text, new)
+                    text = new
+                    if (at != null) SlashMenu.open(context, focus, at, SlashMenu.POLICY) { item, pos ->
+                        insertPart(when (item) { SlashMenu.Item.POLICY_INSIDE -> PolicyText.Insert.INSIDE; SlashMenu.Item.POLICY_TOP -> PolicyText.Insert.TOP
+                            else -> PolicyText.Insert.NEXT }, pos)
+                    }
+                }, stringResource(R.string.policy_text), kind = InputKind.Lines, enabled = !busy,
+                    error = if (checked) problem?.let { stringResource(it) } else null, focus = focus,
+                    help = stringResource(R.string.slash_help))
             }
             // Insert at the cursor (owner, 2026-12-06): the right mark and number, for those who do not know the rules.
             val insertWhat = listOf(PolicyText.Insert.NEXT to stringResource(R.string.policy_insert_next),
@@ -589,10 +606,7 @@ private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onS
                 android.app.AlertDialog.Builder(context)
                     .setTitle(insertTitle)
                     .setItems(insertWhat.map { it.second }.toTypedArray()) { _, which ->
-                        val edits = PolicyText.insert(text, focus.cursor() ?: text.length, insertWhat[which].first)
-                        // Made in the field itself, as typing does, so a screen reader stays where it was.
-                        if (!edits.all { e -> focus.insert(e.from, e.to, e.text) }) text = PolicyText.apply(text, edits)
-                        focus.request(showKeyboard = true)
+                        insertPart(insertWhat[which].first, focus.cursor() ?: text.length)
                     }
                     .setNegativeButton(cancelWord, null)
                     .show()
@@ -625,8 +639,12 @@ private fun PartEditPage(start: String, adding: Boolean, busy: Boolean, notice: 
         Text(stringResource(R.string.policy_part_help), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
         Section {
             Column(Modifier.padding(16.dp)) {
-                TextInput(text, { text = it }, stringResource(R.string.policy_part_text), kind = InputKind.Lines, enabled = !busy,
-                    error = if (checked && empty) stringResource(R.string.policy_error_text) else null)
+                val slashContext = LocalContext.current
+                val partFocus = remember { InputFocus() }
+                TextInput(text, { new -> SlashMenu.watch(slashContext, partFocus, text, new, SlashMenu.WRITING); text = new },
+                    stringResource(R.string.policy_part_text), kind = InputKind.Lines, enabled = !busy,
+                    error = if (checked && empty) stringResource(R.string.policy_error_text) else null, focus = partFocus,
+                    help = stringResource(R.string.slash_help_short))
             }
         }
         OutlinedButton(onClick = { helping = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {

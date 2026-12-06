@@ -473,8 +473,12 @@ private fun NoteFormPage(orgId: String, existing: Note?, where: String, groups: 
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(title, { title = it }, stringResource(R.string.note_title), kind = InputKind.Words, enabled = !busy)
-                TextInput(text, { text = it }, stringResource(R.string.note_text), kind = InputKind.Lines, enabled = !busy,
-                    error = if (checked) problem?.let { stringResource(it) } else null)
+                // Typing "/" on its own puts in a link, phone number or email (owner, 2026-12-06).
+                val slashContext = LocalContext.current
+                val textFocus = remember { mv.mns.ngo.ui.InputFocus() }
+                TextInput(text, { new -> mv.mns.ngo.ui.SlashMenu.watch(slashContext, textFocus, text, new, mv.mns.ngo.ui.SlashMenu.WRITING); text = new },
+                    stringResource(R.string.note_text), kind = InputKind.Lines, enabled = !busy,
+                    error = if (checked) problem?.let { stringResource(it) } else null, focus = textFocus, help = stringResource(R.string.slash_help_short))
                 OutlinedButton(onClick = { helping = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.writing_help_open))
                 }

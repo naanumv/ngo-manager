@@ -1117,13 +1117,21 @@ service cloud.firestore {
           return d.get('imported', false) == true
             && (can(org, 'finance.setup') || (finance().get('importOn', false) == true && can(org, 'finance.record')));
         }
-        // Paying an approved request (approved before the spending): within the amount approved.
+        // Paying an approved request (approved before the spending): within the amount approved, counted on the request
+        // in the same step, so one approved request is never paid twice (security review, owner agreed 2026-12-06).
+        // A payment changed after it counted adds only what it grows by.
         function coveredByRequest(d) {
-          return d.get('request', '') is string && d.get('request', '') != '' && approvedRequest(d.request, d.amount);
+          return d.get('request', '') is string && d.get('request', '') != '' && approvedRequest(d.request, d.amount - countedBefore(d));
         }
-        function approvedRequest(id, amount) {
+        function countedBefore(d) {
+          return resource != null && resource.data.status == 'approved' && resource.data.get('request', '') == d.request ? resource.data.amount : 0;
+        }
+        function approvedRequest(id, grows) {
           let path = /databases/$(database)/documents/organizations/$(org)/requests/$(id);
-          return exists(path) && get(path).data.status == 'approved' && amount <= get(path).data.amount;
+          let before = get(path).data.get('covered', 0);
+          let after = getAfter(path).data.get('covered', 0);
+          return exists(path) && get(path).data.status == 'approved'
+            && after == before + (grows > 0 ? grows : 0) && after <= get(path).data.amount;
         }
         // Adding an approval in one's own name; approved only once enough have approved.
         function approving() {
@@ -1247,6 +1255,11 @@ service cloud.firestore {
             // Done: paid, or the advance settled.
             || (resource.data.status == 'approved' && request.resource.data.status == 'closed'
                   && keys.hasOnly(['status', 'updatedBy', 'updatedAt']) && can(org, 'finance.record'))
+            // A payment counted at once adds its amount to what the request covers, never past what was approved
+            // (the payment's own rule checks it adds exactly its amount, in the same step).
+            || (resource.data.status == 'approved' && keys.hasOnly(['covered', 'updatedBy', 'updatedAt'])
+                  && request.resource.data.covered is int && request.resource.data.covered > resource.data.get('covered', 0)
+                  && request.resource.data.covered <= resource.data.amount && can(org, 'finance.record'))
             // The one who asked changes it while it is not approved; it then waits again.
             || (resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved'] && asks() && validRequest(f));
         }

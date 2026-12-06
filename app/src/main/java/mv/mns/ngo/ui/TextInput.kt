@@ -42,6 +42,9 @@ class InputFocus {
     /** Where the cursor is in the field, or null when there is no field yet. */
     fun cursor(): Int? = view?.selectionStart?.takeIf { it >= 0 }
 
+    /** The field's text as it is now (it may be ahead of the screen's copy while a change is being made). */
+    fun text(): String? = view?.text?.toString()
+
     /**
      * Puts [text] in place of [from]..[to] in the field itself, as typing does, and the cursor right
      * after it. Replacing the whole text instead made screen readers start reading from the
