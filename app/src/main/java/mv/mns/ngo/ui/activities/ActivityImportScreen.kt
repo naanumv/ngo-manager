@@ -277,8 +277,11 @@ fun ActivityImportScreen(
                     }
             }
             // Guests found in People by their names and linked, said so they can be corrected on the activity.
-            if (found.linkedGuests.isNotEmpty()) StatusText(stringResource(R.string.activity_import_guests_linked,
-                found.linkedGuests.joinToString("; ") { (line, who) -> stringResource(R.string.activity_import_row_said, line, who) }), isError = false)
+            if (found.linkedGuests.isNotEmpty()) {
+                val res = androidx.compose.ui.platform.LocalContext.current.resources
+                StatusText(stringResource(R.string.activity_import_guests_linked,
+                    found.linkedGuests.joinToString("; ") { (line, who) -> res.getString(R.string.activity_import_row_said, line, who) }), isError = false)
+            }
             ColumnMatches(found.unusedColumns, missingColumns(table), !busy, ::matchColumn)
             ProblemRows(found.problems, onFix = { fixing = it }, focusLine = focusLine)
             if (found.ready.isNotEmpty()) {
