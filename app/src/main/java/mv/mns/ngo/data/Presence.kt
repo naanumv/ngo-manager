@@ -32,7 +32,23 @@ class PresenceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
 
     /** [email] has the app open ([online]) or has just left it; never fails loudly (it is only a courtesy). */
     suspend fun say(orgId: String, email: String, online: Boolean) {
+        lastSaid = if (online) orgId to email else null
         runCatching { all(orgId).document(email).set(mapOf("online" to online, "at" to FieldValue.serverTimestamp())).await() }
+    }
+
+    companion object {
+        /** Where this phone last said someone is online (organisation, email), until they leave. */
+        @Volatile private var lastSaid: Pair<String, String>? = null
+
+        /**
+         * Says they have left, waiting for it (a few seconds at most), before signing out ends the sign-in: said after
+         * it, the database refused it and "online" stayed (owner, 2026-12-06).
+         */
+        suspend fun leaveBeforeSigningOut() {
+            val (orgId, email) = lastSaid ?: return
+            kotlinx.coroutines.withTimeoutOrNull(4_000) { PresenceSource().say(orgId, email, online = false) }
+            lastSaid = null
+        }
     }
 
     /** Everyone's, by email, live. */

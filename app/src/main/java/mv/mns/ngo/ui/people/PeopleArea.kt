@@ -707,10 +707,11 @@ fun PeopleArea(
                 // The group's name as its list is named: the group it fills, or its own.
                 val listName = if (g.into.isEmpty()) g.name else roles.firstOrNull { it.id == g.into }?.name ?: g.name
                 val values = allAnswers(legacy)
-                // Their details as that group shows them (owner, 2026-12-05): what is asked of the group it is taken from.
+                // Their whole record, as their own page shows it (owner, 2026-12-06: one person, the same from any group).
+                // Only the questions of the group it is taken from left "blind peoples" (taken from everyone) empty.
                 val base = g.into.ifEmpty { g.base }
-                val asked = (if (base == Everyone.MEMBERS || g.base == Everyone.MEMBERS) memberFields(entry) else emptyList()) +
-                    peopleFields(entry, listOf(base, g.base).distinct(), seesSensitiveAny(listOf(base)))
+                val theirGroups = groupsOf(entry)
+                val asked = memberFields(entry) + peopleFields(entry, theirGroups, seesSensitiveAny(theirGroups))
                 val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                 // Why they are in it, only for those who set the group up or change its people (not for everyone who looks).
                 val why = if (canSetUp || PeopleGroups.edits(membership, base)) g.filter.conditions.mapNotNull { c -> wholeForm.field(c.field) }.distinctBy { it.id }

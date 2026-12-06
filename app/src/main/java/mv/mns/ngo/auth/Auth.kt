@@ -151,6 +151,8 @@ class Auth(
     suspend fun signOut(activity: Activity, clearPhone: Boolean = true) {
         // This phone stops getting the person's notifications (done while still signed in).
         mv.mns.ngo.data.Push.forget()
+        // "Last seen" now, said while the sign-in still lets it be written.
+        mv.mns.ngo.data.PresenceSource.leaveBeforeSigningOut()
         auth.signOut()
         // Also forgets the Google account choice, so the next sign-in asks which account to use.
         runCatching { CredentialManager.create(activity).clearCredentialState(ClearCredentialStateRequest()) }

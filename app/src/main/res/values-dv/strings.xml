@@ -4751,6 +4751,7 @@
     <string name="notice_asks_response">ޖަވާބަކަށް އެދޭ.</string>
     <string name="notice_asks_response_until">%1$s އާ ހަމައަށް ޖަވާބަކަށް އެދޭ.</string>
     <string name="notice_tap_no_app">މި ފޯނުގައި މިއީ ހުޅުވޭނެ އެޕެއް ނެތް.</string>
+    <string name="notice_emails_copied">އީމެއިލްތައް ކޮޕީކުރެވިއްޖެ: Bcc ގައި ޕޭސްޓް ކުރައްވާ.</string>
     <plurals name="notice_read_not_responded">
         <item quantity="one">ކިޔާފައި، އަދި ޖަވާބު ނުދީ: %1$d، %2$s.</item>
         <item quantity="other">ކިޔާފައި، އަދި ޖަވާބު ނުދީ: %1$d، %2$s.</item>
@@ -5406,5 +5407,13 @@
     <plurals name="calendar_draft_waiting">
         <item quantity="one">1 ބަދަލެއް އަދި ޝާއިޢުނުކުރޭ. ދަރިވަރުންނާއި ޓީޗަރުންނަށް ފެންނަނީ ފަހުން ޝާއިޢުކުރި ކެލެންޑަރު.</item>
         <item quantity="other">%1$d ބަދަލު އަދި ޝާއިޢުނުކުރޭ. ދަރިވަރުންނާއި ޓީޗަރުންނަށް ފެންނަނީ ފަހުން ޝާއިޢުކުރި ކެލެންޑަރު.</item>
+    </plurals>
+    <plurals name="notice_emails_write_all">
+        <item quantity="one">%1$d އީމެއިލަށް އެކުގައި ލިޔުއްވާ (Bcc)</item>
+        <item quantity="other">%1$d އީމެއިލަށް އެކުގައި ލިޔުއްވާ (Bcc)</item>
+    </plurals>
+    <plurals name="notice_emails_copy_all">
+        <item quantity="one">%1$d އީމެއިލް ކޮޕީކުރޭ</item>
+        <item quantity="other">%1$d އީމެއިލް ކޮޕީކުރޭ</item>
     </plurals>
 </resources>

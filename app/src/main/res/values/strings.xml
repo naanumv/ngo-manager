@@ -4752,6 +4752,7 @@
     <string name="notice_asks_response">Asks for a response.</string>
     <string name="notice_asks_response_until">Asks for a response by %1$s.</string>
     <string name="notice_tap_no_app">No app on this phone can open this.</string>
+    <string name="notice_emails_copied">The emails are copied: paste them in Bcc.</string>
     <plurals name="notice_read_not_responded">
         <item quantity="one">Read it but not responded yet: %1$d, %2$s.</item>
         <item quantity="other">Read it but not responded yet: %1$d, %2$s.</item>
@@ -5407,5 +5408,13 @@
     <plurals name="calendar_draft_waiting">
         <item quantity="one">1 change is not published yet. Students and teachers see the calendar as last published.</item>
         <item quantity="other">%1$d changes are not published yet. Students and teachers see the calendar as last published.</item>
+    </plurals>
+    <plurals name="notice_emails_write_all">
+        <item quantity="one">Write to all %1$d emails (as Bcc)</item>
+        <item quantity="other">Write to all %1$d emails (as Bcc)</item>
+    </plurals>
+    <plurals name="notice_emails_copy_all">
+        <item quantity="one">Copy all %1$d emails</item>
+        <item quantity="other">Copy all %1$d emails</item>
     </plurals>
 </resources>
