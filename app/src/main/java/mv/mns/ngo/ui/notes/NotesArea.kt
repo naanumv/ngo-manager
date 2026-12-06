@@ -45,6 +45,7 @@ import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.DropDownChoice
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.tapRows
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.StatusText
@@ -296,6 +297,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         paragraphs.forEachIndexed { i, line ->
             if (canChange) add(ClassicRow.Item("p-$i", line, null, change) { opened = line; page = "p-$i"; notice = null })
             else add(ClassicRow.Line("p-$i", line))
+            addAll(tapRows("t-$i", line) { notice = Notice(R.string.notice_tap_no_app) })
         }
         if (canChange) {
             add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { opened = ""; page = ADD_START; notice = null })

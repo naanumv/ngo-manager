@@ -25,6 +25,17 @@ class NoticesTest {
     }
 
     @Test
+    fun theOldSystemsListsOfEmailsAndNumbers_eachToTap() {
+        // As in the notices brought in from the old system (owner, 2026-12-06): one line, one button for each.
+        assertEquals(listOf("mailto:sales@sunsiyam.com", "mailto:book@sunsiyam.com", "mailto:hello@villaresorts.com"),
+            NoticeText.taps("sales@sunsiyam.com, book@sunsiyam.com, hello@villaresorts.com").map { it.target })
+        assertEquals(listOf("tel:+9603300001", "tel:+9606500002", "tel:+9607300003"),
+            NoticeText.taps("Phone: +9603300001, +9606500002, +9607300003").map { it.target })
+        assertEquals(listOf("mailto:hello@nova-maldives.com", "tel:+9606600004", "tel:+9607200005"),
+            NoticeText.taps("14. hello@nova-maldives.com — +960 66 00 004 / WhatsApp/Viber: +960 720 0005").map { it.target })
+    }
+
+    @Test
     fun datesAmountsAndShortNumbersAreNotPhoneNumbers() {
         assertEquals(emptyList<NoticeText.Tap>(), NoticeText.taps("On 2026-12-20, the fee is 1,500.00 MVR, room 204, year 2026."))
         // An email's digits are not a phone number either.

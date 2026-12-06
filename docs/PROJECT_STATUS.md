@@ -4,6 +4,13 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
 
+## CALLS, EMAILS AND LINKS IN NOTES, POSTS AND POLICIES (build 226, 2026-12-06)
+ - After each line of a note, a group's quiet post or a policy's part, a button for each phone number ("Call"),
+   email ("Write to") and link ("Open") in it, as notices on the board already had (ui/TextTaps.kt tapRows, shared
+   by all three). The old notices brought in now open their numbers and emails.
+ - A list of emails or numbers with commas stays one line to read, with one button for each (owner agreed; splitting
+   at commas would break ordinary sentences).
+
 ## NOTED FOR THE NEXT BUILD (owner testing build 225, 2026-12-06)
  - Earlier terms for students: teachers and managers choose "Term shown" on the class page (earlier terms keep their
    attendance, results and assessment), but a student's own class page shows only the term now. Give it the same
@@ -19,11 +26,6 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    stays as it is until then. The exam timetable stays separate: each class's test is given in the class with its day
    when that is known, and the calendar shows it inside the exam period ("Final exams, 10 to 13 December: Hifz class
    test on the 10th, ..."), as tests with a day already show in Coming up.
- - Calls, emails and links everywhere text is read (owner, 2026-12-06): notices on the board already offer
-   "Call ...", "Email ...", "Open ..." after each paragraph (NoticeText.taps); notes and groups' quiet posts (where
-   the old notices were brought in) do not. Add the same to notes, quiet posts, policies and minutes.
- - A paragraph that is only a list of emails or phone numbers with commas (the old "emails" notice) is read one per
-   line and focus, each to tap; or offered to split into lines when bringing posts in.
  - Writing help with examples, for everyone: a "How to write it" button on the writing pages of policies, notices
    and notes. Policies: which line becomes a chapter, an article, a point and a sub point (numbers "1." "01."
    "(1)", letters "A." "(a)" "ހ:", heading words "Chapter 1:" "Article 2." "Part I:", "-" for a list, a list
@@ -32,7 +34,9 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    own paragraph; phone numbers, emails and links found by themselves.
  - Smart insert while writing (as minutes' "[" words and "Insert a word"): typing "/" offers what can go in (a
    chapter, an article, a point, a sub point inside the one above, a link, a phone, an email), put in with the
-   right mark and number. Agree the list with the owner before building.
+   right mark and number, at the cursor; a point written without its mark (a letter missing its bracket) is put
+   right by inserting it there. Two ways for everyone: follow the rules, or use Insert (owner agreed, 2026-12-06).
+   Agree the list with the owner before building.
  - Academic calendar: the kind "No classes" reads "Holiday or break (no classes)"; works the same (owner agreed).
  - Committees' and teams' terms (owner, 2026-12-06): today a group keeps only the day its term began, which is empty
    until someone starts a new term, and "Start a new term" always starts it today. Make it right for an organisation

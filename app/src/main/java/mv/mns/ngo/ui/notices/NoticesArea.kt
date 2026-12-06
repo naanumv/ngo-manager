@@ -1,9 +1,7 @@
 package mv.mns.ngo.ui.notices
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,6 +55,7 @@ import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.tapRows
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.StatusText
@@ -410,14 +409,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         ).joinToString(" ")))
         NoticeText.paragraphs(n.text).forEachIndexed { i, p ->
             add(ClassicRow.Line("p-$i", p))
-            NoticeText.taps(p).forEachIndexed { j, tap ->
-                val words = when (tap.kind) {
-                    NoticeText.Kind.PHONE -> stringResource(R.string.notice_tap_call, tap.text)
-                    NoticeText.Kind.EMAIL -> stringResource(R.string.notice_tap_email, tap.text)
-                    NoticeText.Kind.LINK -> stringResource(R.string.notice_tap_link, tap.text)
-                }
-                add(ClassicRow.Action("t-$i-$j", words) { if (!openTap(context, tap)) tapNotice = Notice(R.string.notice_tap_no_app) })
-            }
+            addAll(tapRows("t-$i", p) { tapNotice = Notice(R.string.notice_tap_no_app) })
         }
         add(ClassicRow.Action("share", stringResource(R.string.notice_share)) { share(context, n) })
         val table = if (asking != null) everyone?.let { responsesTable(it, asking, memberForm) } else null
@@ -465,16 +457,6 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
 }
 
 /** Opens a number, an email or a link in the phone's own app; false when no app on this phone can (said to the person). */
-private fun openTap(context: Context, tap: NoticeText.Tap): Boolean {
-    val action = if (tap.kind == NoticeText.Kind.PHONE) Intent.ACTION_DIAL else if (tap.kind == NoticeText.Kind.EMAIL) Intent.ACTION_SENDTO else Intent.ACTION_VIEW
-    return try {
-        context.startActivity(Intent(action, Uri.parse(tap.target)))
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    }
-}
-
 private fun share(context: Context, n: BoardNotice) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, n.title)
         .putExtra(Intent.EXTRA_TEXT, n.title + "\n\n" + n.text)

@@ -51,6 +51,7 @@ import mv.mns.ngo.ui.DateChoice
 import mv.mns.ngo.ui.Dates
 import mv.mns.ngo.ui.InputKind
 import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.tapRows
 import mv.mns.ngo.ui.Page
 import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.StatusText
@@ -404,6 +405,7 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
             // Each line, and what it refers to opening there ("see article 21", "21 ވަނަ މާއްދާ").
             (listOf(part.title) + part.body).forEachIndexed { i, line ->
                 if (i > 0) add(ClassicRow.Line("body-${i - 1}", line))
+                addAll(tapRows("tap-$i", line) { notice = Notice(R.string.notice_tap_no_app) })
                 PolicyText.references(read, line, part.path).forEach { ref ->
                     add(ClassicRow.Item("ref-$i-${ref.path}", stringResource(R.string.policy_open_ref, listOf(ref.mark, ref.title).filter { it.isNotBlank() }.joinToString(" ")),
                         clickLabel = openWord) { path = ref.path; notice = null })
