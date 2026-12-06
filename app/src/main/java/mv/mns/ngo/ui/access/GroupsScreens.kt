@@ -185,6 +185,8 @@ fun GroupPage(
     var confirmingTerm by rememberSaveable { mutableStateOf(false) }
     var newTermName by rememberSaveable { mutableStateOf("") }
     var newTermFrom by rememberSaveable { mutableStateOf("") }
+    // Who goes on into the new term, ticked one by one (everyone at first).
+    var goOn by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val nameFocus = remember { InputFocus() }
     val reach = limit(draft.parent)
     val limitReason = stringResource(R.string.group_limit_reason)
@@ -606,17 +608,23 @@ fun GroupPage(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                         if (existing != null) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (!confirmingTerm) {
-                                OutlinedButton(onClick = { confirmingTerm = true; newTermName = ""; newTermFrom = today }, enabled = edit,
+                                OutlinedButton(onClick = { confirmingTerm = true; newTermName = ""; newTermFrom = today; goOn = draft.people.map { it.key } }, enabled = edit,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_new)) }
                             } else {
                                 TextInput(newTermName, { newTermName = it }, stringResource(R.string.group_term_new_name), kind = InputKind.Words,
                                     enabled = edit, help = stringResource(R.string.group_term_name_help))
                                 DateChoice(stringResource(R.string.group_term_new_from), newTermFrom, enabled = edit) { it?.let { d -> newTermFrom = d } }
                                 Text(stringResource(R.string.group_term_new_help), style = MaterialTheme.typography.bodyLarge)
-                                Button(onClick = { confirmingTerm = false; draft = draft.newTerm(newTermFrom, newTermName, keep = true) }, enabled = edit,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_keep)) }
-                                OutlinedButton(onClick = { confirmingTerm = false; draft = draft.newTerm(newTermFrom, newTermName, keep = false) }, enabled = edit,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.group_term_empty)) }
+                                // Who goes on, one by one (owner, 2026-12-06), each said with their position.
+                                draft.people.sortedBy { it.name.lowercase() }.forEach { p -> key(p.key) {
+                                    mv.mns.ngo.ui.CheckRow(p.name, draft.positions.firstOrNull { it.id == p.position }?.name, p.key in goOn, edit) { on ->
+                                        goOn = if (on) goOn + p.key else goOn - p.key
+                                    }
+                                } }
+                                Button(onClick = { confirmingTerm = false; draft = draft.newTerm(newTermFrom, newTermName, goOn.toSet()) }, enabled = edit,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                    Text(pluralStringResource(R.plurals.group_term_start_with, goOn.size, goOn.size))
+                                }
                                 OutlinedButton(onClick = { confirmingTerm = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                                     Text(stringResource(R.string.cancel))
                                 }

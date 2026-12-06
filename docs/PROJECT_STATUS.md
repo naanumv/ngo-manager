@@ -2,105 +2,65 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 227).
 
-## NOTED FOR THE NEXT BUILD (owner testing build 226, 2026-12-06)
- - One person, one record, everywhere (owner, strictly): a person opened from a group by answers ("blind peoples")
-   shows nothing but why they are in it. Real cause: that page shows only the questions asked of the group the
-   answers group is taken from; "blind peoples" is taken from everyone, where nothing is asked, so no details. Fix:
-   from any group, show the person's whole record as their own page does (member details and every answer they
-   have, within what the viewer may see), then why they are in it.
- - Finance contacts linked to People (built: "This is a member" / "same person?", and linking every contact the
-   owner did) still show only their own fields: a linked contact's page shows the contact's own "Account or phone
-   number" and "Where", empty for Mohamed Rasheed, not his phone and island from his record in People. Real cause:
-   the link is kept, but Finance never reads the person's details through it; it shows its own copy. Fix: a linked
-   contact's page shows the person's details from their record (phone, island, and the rest they may see), with
-   Open their record; its own fields stay only for what is Finance's alone (a bank account number) and for shops and
-   companies. Check every other place showing a linked person (activities, classes, groups) shows the record too.
-   Also check why contacts the owner already sorted were asked about again before (fixed once; confirm it holds).
- - Finance names and their questions (owner): a person added while recording an entry is kept in People in "Paid or
-   paying" (BuiltInGroups.PAYEES). From Finance, from People or from the entry, their details are the questions set
-   up for the groups they are in, so an organisation that wants account numbers adds an "Account number" question to
-   Paid or paying (or any group) and fills it there; Finance shows and uses that answer instead of its own box. Check
-   that Paid or paying can carry questions like any group, and that its form opens from the contact and the entry.
- - Sending to many emails (owner): where a notice, note or post holds several emails (the old "emails" notice), offer
-   "Copy all emails" (comma-separated, to paste as Bcc in Gmail) and "Write to all" (opens the email app with them
-   all as Bcc), besides each email's own button.
- - One person in the whole app (owner, 2026-12-06: "the full system should act as one person"): not only Finance and
-   guests; everywhere a person is named (activities, classes, groups, meetings, notices, notes, finance) it is their
-   one record, and each group's questions are answered once on that record and shown from any place.
- - Clear test entries misses what was added since (checked in data/TestEntries.kt): it clears people, activities,
-   meetings and their planned notices, finance, annual reports, classes (roster, sessions, tests, own views) and
-   past office holders. Not cleared: the notice board and groups' notices (board), groups' quiet posts and my notes
-   (with their changes and seen lists), policies (versions, drafts, confirmations), the academic calendar and its
-   draft, classes' days changed, excuses, lesson notes and recitation records, groups' terms and "served before"
-   (test people show as former members), and online/last seen. Add each, part by part, as the others.
- - Finer clearing (owner, 2026-12-06): inside a part, choose what goes. For committees and teams: remove a whole
-   group made for testing, or keep the group and its work and clear only its "served before" list (all of it, or
-   chosen people: those added only for testing), so removed test people leave no history there. The same choice of
-   single records where it helps (a test class, a test notice, a test policy).
- - Real use can already start without clearing anything (untick every part, tick "Real use starts now", press the
-   button), but the button still says "Clear the ticked entries": say "Start real use" when nothing is ticked.
- - After real use (owner): a way for the owner to delete every record of the organisation if ever needed. Agree with
-   the owner first how (offer a full export first, type the organisation's name to confirm, one line kept in history).
- - Imports and activities already recorded (owner, 2026-12-06): a row counts as recorded only with the same day, kind
-   and short title; the same activity with its title corrected in the app since ("VLR launching" now "Launch of
-   Male' City's Voluntary Local Review") came as new, and would have been recorded twice. Make it safe: a row on the
-   same day and kind as a recorded activity with another title is shown as "maybe already recorded" (with both
-   titles), left out unless ticked. Same care in the other imports (finance, members, notices brought in).
- - Guests in an activities import (owner, 2026-12-06; checked in ActivityImport.check): members are found in the
-   register by name, but guests are kept only as names, never linked to People, so People then asks "same person?"
-   (Aminath Sofaa, Guests and Paid or paying). Fix: a guest's name is looked up in People as members are: one person
-   with that name is linked at once (shown on the check, to correct); several are asked about on the check; none:
-   kept in Guests as a new person.
- - Choosing a guest on the activity form (checked in ActivitiesScreens): a plain drop-down of everyone in People's
-   groups (Paid or paying and students too) and names used before, with no search. Fix: a search box as Finance's
-   contacts have; the Guests group shown first; typing finds people in other groups too (a student, someone paid),
-   said with their groups, as maybe the same person; nobody found: "Add <name> as a new guest".
- - Finance's payee search and "Add someone new" work well (owner, 2026-12-06): keep them exactly. Build on them: the
-   new-contact form also asks the questions set up for Paid or paying in People, and its "a person, or a shop or
-   company?" answer can be used as the condition of those questions like any answer (a person: ID card; a company:
-   registration number). The same for every group, built-in or the organisation's: its questions asked when someone
-   is added from any tool, answered once on the person's one record, and shown from every group they are in.
- - Calendar draft and the next classes disagree (owner, 2026-12-06; checked in code): the Timetable and calendar
-   page shows those who plan it the calendar as it will be (the draft: the study break changed to 6 to 9 December),
-   while the Classes list, Home and each class go by the calendar as published, so Hifzu Class 1 showed "Next:
-   Today" there. Fix: every next class and day everywhere goes by the published calendar (what everyone else sees);
-   the calendar page lists the draft's changes with "not published yet" and says plainly that next classes follow
-   the published calendar until it is published.
- - A holiday or break with no end yet (owner, 2026-12-06: the year-end break lasts until the classes start next year,
-   not known yet): today an entry without its last day covers one day only. Fix: for "Holiday or break", the form
-   asks "Until when?" with three choices: one day, until a day (pick it), or until further notice (no classes from
-   its first day until a last day is added, or the next term begins). Shown as "From 14 Dec 2026, until further
-   notice".
- - The academic calendar as schools and universities make it (owner, 2026-12-06): the organisation's terms are in
-   the academic calendar, the same for every class: "Term 1: 4 Feb to 13 Dec", study breaks, national holidays,
-   Ramadan or Eid breaks, exam periods, reporting days. Each class follows those terms by default (its own terms
-   then come from the calendar; a short course can still keep its own dates). Inside an exam period the usual
-   classes stop, and each class's exam is on its own day, from the exam timetable: the class's final or unit test
-   with its date, shown in the calendar under that period. A term ending ends every class's timetable until the
-   next term begins; starting the next term in the calendar asks each class who goes on. Any change to a class's
-   timetable or test day shows in the calendar at once (it is read from the class, never kept twice).
- - Adding people to a committee (owner, 2026-12-06; checked in GroupsScreens): "Someone from outside (name)" adds
-   the name as typed, never looking in People, so someone already in Volunteers (Mariyam ...) becomes a second
-   person. Fix: one search box for adding: members and everyone in People, each said with their groups; a name
-   like someone's asks "the same person, in Volunteers?"; nobody found: added as a new person kept in People.
- - A team's work seen higher up (owner): today a group shares its work only with the group just above it, plus its
-   chosen watchers (by name or position) and those who run the organisation. Add "Share its work with every group
-   above it" (the awareness team under the event committee under the executive committee).
- - Wording (owner asked what it means): "Who sees its notices at first" is the audience already chosen when someone
-   posts a new notice in the group, changeable on each notice. Say it plainly: "Who sees a new notice (each notice
-   can change it)". Look for other "at first" wording ("How it is assessed at first") and say it as plainly.
- - A student never manages their own class's records (owner, 2026-12-06: as one who asks for money never approves
-   it): someone who is a student in a class, even with "Manage classes", in the committee that runs it, or chosen to
-   look after it, cannot mark its attendance or participation, give or change marks, excuse, approve or release
-   results and report cards, or answer excuse requests, for anyone in it; they see the class as a student (their own
-   page). They may still change its other settings (details, timetable, assessment parts and weights, terms), as the
-   owner said. Enforced in the database rules too, not only hidden in the app; say why on the class page ("You
-   learn in this class, so its marks and attendance are kept by others").
- - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
-   last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
- - Working (owner): calls and emails from notes open the phone and the email app.
+## ONE RECORD EVERYWHERE, SAFER IMPORTS, CALENDAR TERMS, FINER CLEARING, SECURITY REVIEW (build 227, 2026-12-06)
+Everything the owner noted while testing build 226, as far as built and tested; what is not built is listed after.
+ - A person opened from any group (a group by answers too) shows their whole record, as their own page does (member
+   details and every answer the viewer may see), then why they are in it (Place.InAnswers).
+ - Finance: a contact linked to a member or someone in People shows "From their record in People" (each question and
+   answer, read live with the viewer's own permissions, sensitive answers never) and "Open their record" (to People,
+   Back returns to the contact). Its own "Account or phone number" stays for what is Finance's alone (a bank account);
+   "Where" is hidden when linked and empty (ui/people/RecordDetails.kt, ContactEditPage, SignedInArea).
+ - One search box where people are added (ui/people/PersonSearch.kt PersonFindPage): an activity's guests (the Guests
+   group first; typing finds people in other groups too, said with their groups as maybe the same person; names used
+   before; "Add <name> as a new guest", kept in Guests) and a committee's people (members first, then those with access
+   and everyone in People this person may see; added one after another, Done at the end; someone in People is linked
+   by their record, never typed again). A new name like someone's asks "the same person?" first.
+ - Emails: a line with several emails offers "Write to all N emails (as Bcc)" and "Copy all N emails".
+ - Online after signing out: "left" is said, and waited for (4 seconds at most), before signing out.
+ - Clear test entries: the notice board, committees' notices and quiet posts, policies (drafts, versions,
+   confirmations), the calendar and its draft, all of a class (days changed, excuses, lessons, recitation), online and
+   last seen. Finer: a whole test group (one with no groups under it), or only chosen people from a group's "served
+   before". "Start real use" when nothing is ticked. Personal notes stay each person's to remove.
+ - Imports never bring something in twice unnoticed (each "maybe" left out unless ticked):
+   activities (the same day and kind under another title; guests found in People are linked, namesakes kept as names),
+   finance (an entry of the same account, day and amount with another remark; each entry in the books offered for one
+   row only), members (a name spelt like a member's: "Mohammed Rasheed" and "Mohamed Rasheed"), notices brought in
+   (the same title and day, or the same text, is already here; the same day under another title, maybe).
+ - Academic calendar: the organisation's terms in the calendar, followed by every class unless a short course keeps
+   its own dates; "Holiday or break" lasts one day, until a day, or until further notice; an exam period stops the usual
+   classes (each class's own test day shown under it); next classes everywhere follow the published calendar, never
+   the draft.
+ - Classes: Home says "Next term to start" for a class whose last term has ended, to those who run it (never one who
+   learns in it); opening it opens the class. A student never keeps their own class's records (app and database).
+ - Committees: "Share its work with every group above it" (up to four); a new term asks who goes on, one by one
+   (everyone ticked at first); plain wording: "Who sees a new notice (each notice can change it)", "How it is assessed
+   (it can be changed later)".
+ - Security review of the database rules (2026-12-06), each rule read with how the app writes. Fixed and tested: a
+   record of answers (personDetails) could be started for anyone by someone with any group's edit permission, making
+   themselves its reader; now only for someone really in a group the writer changes (also in one step with adding
+   them). Found, not changed (each changes how the organisation works, so to agree with the owner first):
+   1. Paying an approved request: each entry within the request's amount counts at once, so one approved request
+      could be paid twice before it is closed. Fix proposed: keep what was paid on the request, checked by the rules.
+   2. With "importing by those who record money" on, an entry marked imported counts as approved without approval.
+      Fix proposed: imports only by those who set up finance, or imported entries waiting for one approval.
+   3. Notice read counters (count/total) can be changed by any member: only a number shown, nothing else.
+   4. Whether an email was added somewhere can be asked before signing in (signIn/{fingerprint}), by design.
+   5. App Check (Play Integrity) would refuse other apps and changed copies calling the database; it needs the app
+      on Google Play. To agree when publishing there. The rules stay the real protection either way.
+
+## STILL NOT BUILT (to build or agree next)
+ - Finance's new-contact form asking the questions set up for Paid or paying in People, with "a person, or a shop or
+   company?" usable as their condition; and every group's questions asked when someone is added from any tool. Not
+   built in build 227 (the contact page now reads the record, but the form does not ask the group's questions yet).
+ - One person everywhere, the rest: meetings, notices and notes naming people still keep names, not linked records.
+ - A class's Terms page taking its terms from the academic calendar, and starting the next term from the calendar
+   asking each class who goes on (classes already follow the calendar's terms for their days).
+ - Typing "/" while writing to offer Insert, links, phones and emails: the list to agree with the owner.
+ - Deleting every record after real use: to agree how (a full export first, typing the organisation's name).
+ - Committees following the board's terms together: to agree with the owner.
+ - Push notifications through Cloud Functions (after the owner's bank check) and Connections (needs a server).
 
 ## SEEN BY, ONLINE, LESSONS, TERMS, CALENDAR DRAFTS, WRITING HELP AND INSERT (build 226, 2026-12-06)
 Everything noted while the owner tested build 225, and his new requests the same day.

@@ -138,6 +138,16 @@ object ClassCalendar {
     fun afterLastTerm(c: SchoolClass, date: String): Boolean = c.terms.lastOrNull()?.to?.let { it.isNotEmpty() && date > it } == true
 
     /**
+     * The classes whose next term [email] should start: not finished, their last term ended before [date], and run by
+     * them ([manages] all, else as teacher or keeper), never one they learn in (owner, 2026-12-06).
+     */
+    fun termsToStart(classes: List<SchoolClass>, email: String, manages: Boolean, date: String): List<SchoolClass> =
+        classes.filter { c ->
+            !c.finished && afterLastTerm(c, date) && c.students.none { it.email == email && it.leftOn.isEmpty() }
+                && (manages || email in c.teacherEmails || email in c.keepers)
+        }.sortedBy { it.name.lowercase() }
+
+    /**
      * Whether a break begun on [since] until further notice is over for [c] by [date]: its next term (its own, or the
      * academic calendar's it follows) began after the break did.
      */

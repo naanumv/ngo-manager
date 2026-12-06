@@ -767,9 +767,7 @@
     <string name="group_term_earlier_served">ޚިދުމަތްކުރި ބޭފުޅުން (ކޮންމެ ބޭފުޅަކު އެއް ލައިނުގައި، ނުލިޔުއްވިޔަސް ރަނގަޅު)</string>
     <string name="group_term_earlier_add">އިތުރުކުރޭ</string>
     <string name="group_term_new">އައު ދައުރެއް ފައްޓަވާ</string>
-    <string name="group_term_new_help">މިހާރު ގްރޫޕުގައި ތިބި ކޮންމެ ބޭފުޅަކު އާ ދައުރު ފެށޭ ދުވަހުގެ ކުރީ ދުވަހާ ހަމައަށް ޚިދުމަތްކުރި ކަމަށް ރައްކާވާނެ، އަދި މި ދައުރު ކުރީގެ ދައުރުތަކުގެ ތެރޭގައި ރައްކާވާނެ. ގްރޫޕުގެ ނޯޓިސްތަކާއި ނޯޓްސްތަކާއި ބައްދަލުވުންތައް އެގޮތަށް ހުންނާނެ. ދެން:</string>
-    <string name="group_term_keep">އައު ދައުރަށްވެސް އެ ބޭފުޅުން ބަހައްޓާ</string>
-    <string name="group_term_empty">އައު ދައުރު އެއްވެސް ބޭފުޅަކު ނެތި ފައްޓަވާ</string>
+    <string name="group_term_new_help">މިހާރު ގްރޫޕުގައި ތިބި ކޮންމެ ބޭފުޅަކު އާ ދައުރު ފެށޭ ދުވަހުގެ ކުރީ ދުވަހާ ހަމައަށް ޚިދުމަތްކުރި ކަމަށް ރައްކާވާނެ، އަދި މި ދައުރު ކުރީގެ ދައުރުތަކުގެ ތެރޭގައި ރައްކާވާނެ. ގްރޫޕުގެ ނޯޓިސްތަކާއި ނޯޓްސްތަކާއި ބައްދަލުވުންތައް އެގޮތަށް ހުންނާނެ. އައު ދައުރަށް ކުރިއަށް ދާނެ ބޭފުޅުން ފާހަގަކުރައްވާ:</string>
     <plurals name="group_past_count">
         <item quantity="one">ކުރިން ޚިދުމަތްކުރި (%d)</item>
         <item quantity="other">ކުރިން ޚިދުމަތްކުރި (%d)</item>
@@ -2218,6 +2216,7 @@
     <string name="settings_notifications_help">މި އެޕްގެ ނޮޓިފިކޭޝަންތަކުގެ ފޯނުގެ ސެޓިންގްސް ހުޅުވޭނެ: މުހިންމު އަދި އަޕްޑޭޓްތައް، ކޮންމެ އެއްޗަކަށް ވަކި އަޑެއް، ނުވަތަ ބަންދުކުރެވޭނެ.</string>
     <string name="finance_contact_is_member">މެމްބަރު</string>
     <string name="finance_import_duplicates">ކުރިން ފޮތުގައި ހުރުމުން ދޫކޮށްލެވުނު (އެއް އެކައުންޓް، ތާރީޚު، އަދަދާއި ރިމާކް): ލައިން %1$s.</string>
+    <string name="finance_import_maybe_row">ރޯ %1$d (ފޮތުގައި ހުރީ: %2$s)</string>
     <string name="finance_import_unclear">އަދި ނުހޮވޭ، އެހެންކަމުން ލިޔެފައިވާ ގޮތަށް އިމްޕޯޓްވެ، އެއްވެސް މީހަކާ ނުގުޅޭނެ: %1$s.</string>
     <plurals name="finance_import_skipped">
         <item quantity="one">%d ސުރުޚީ، ޖުމްލަ ނުވަތަ ތަކުރާރުވި ކޮލަމްގެ ނަމުގެ ލައިނެއް ދޫކޮށްލެވުނު.</item>
@@ -3352,6 +3351,8 @@
     <string name="posts_import_intro">ސުރުޚީ ނުވަތަ ލިޔުމުގެ ކޮލަމެއް ހުރި އެކްސެލް ނުވަތަ ސީއެސްވީ ފައިލެއް އިޚްތިޔާރުކުރޭ. ކޮންމެ ލިޔުމެއް ނޯޓިފިކޭޝަނެއް ނުލައި، އޭގެ ތާރީޚާއެކު ގެނެވޭނެ. %1$s އަށް ނުވާ ލިޔުންތައް ދޫކޮށްލާ.</string>
     <string name="posts_import_unreadable">އެއްވެސް ލިޔުމެއް ނުފެނުނު: ފައިލުގައި ސުރުޚީ ނުވަތަ ލިޔުމުގެ ކޮލަމެއް ހުންނަން ޖެހޭ.</string>
     <string name="posts_import_each">ކޮންމެ ލިޔުމެއް، ގެނައުމަށް ފާހަގަކޮށްފައި</string>
+    <string name="posts_import_already">މިތާނގައި ހުރޭ</string>
+    <string name="posts_import_maybe">މިތާނގައި ހުރެދާނެ: އެ ދުވަހުގެ ޕޯސްޓެއް އެހެން ސުރުޚީއަކާއެކު ހުރި</string>
     <string name="posts_import_done_heading">ކުރިން ގެނެވުނު</string>
     <string name="posts_import_saved">%1$s ލިޔުން ގެނެވިއްޖެ.</string>
     <string name="posts_import_undone">އެ ގެނައުން ބާތިލުކުރެވިއްޖެ.</string>
@@ -3879,6 +3880,7 @@
         <item quantity="other">ގާތްގަނޑަކަށް %d މީހުންނަށް ވާޞިލުވެވުނެވެ.</item>
     </plurals>
     <string name="import_already_someone_else">%1$d ވަނަ ރޯ، %2$s، އަކީ އެހެން މީހެއް: އެވެސް އިމްޕޯޓްކުރޭ</string>
+    <string name="import_maybe_someone_else">%1$d ވަނަ ރޯ، %2$s، އަކީ %3$s ނޫން: އެހެން މީހެއްގެ ގޮތުގައި އިމްޕޯޓްކުރޭ</string>
     <plurals name="import_already_in">
         <item quantity="one">%1$d ރޯ އަކީ ރަޖިސްޓަރީގައި މިހާރުވެސް ހުރި މެންބަރެއް، އެހެންކަމުން އެ ރޯ ދޫކޮށްލެވޭނެ: %2$s ވަނަ ރޯ.</item>
         <item quantity="other">%1$d ރޯ އަކީ ރަޖިސްޓަރީގައި މިހާރުވެސް ހުރި މެންބަރުން، އެހެންކަމުން އެ ރޯތައް ދޫކޮށްލެވޭނެ: %2$s ވަނަ ރޯތައް.</item>
@@ -4351,6 +4353,8 @@
     <string name="class_you_learn_here">ތިބޭފުޅާ މި ކުލާހުގައި ކިޔަވާތީ، މި ކުލާހުގެ މާކްސް، ހާޒިރީ އަދި ޢުޛުރުތައް ބަލަހައްޓާނީ އެހެން ބޭފުޅުން. ކުލާހުގެ ސެޓިންގްސް ބަދަލުކުރެވޭނެ.</string>
     <string name="class_next_ask_excuse">ބައިވެރިނުވެވޭނަމަ؟ ނުކުމެވޭނެ ކަމަށް އެދޭ.</string>
     <string name="class_excuses_home">ނުކުމެވޭނެ ކަމަށް އެދުން</string>
+    <string name="class_terms_home">ފަށަންޖެހޭ ދެން އަންނަ ޓާމް</string>
+    <string name="class_terms_home_line">%1$s: އެންމެ ފަހު ޓާމް ނިމުނީ %2$s ގައި، އެހެންވެ އެއްވެސް ކްލާހެއް ނުދައްކާ. ދެން އަންނަ ޓާމް ފެށުމަށް އެ ކްލާސް ހުޅުއްވާ.</string>
     <string name="notify_class_excuse_asked">%1$s އިން ނުކުމެވޭނެ ކަމަށް އެދިއްޖެ</string>
     <string name="notify_class_excuse_asked_text">%1$s، %2$s: %3$s</string>
     <string name="notify_class_excuse_accepted">%1$s އިން ނުކުމެވުމުގެ ހުއްދަ ލިބިއްޖެ</string>
@@ -5490,5 +5494,21 @@
     <plurals name="find_found">
         <item quantity="one">%d ފެނުނު</item>
         <item quantity="other">%d ފެނުނު</item>
+    </plurals>
+    <plurals name="group_term_start_with">
+        <item quantity="one">އައު ދައުރު %d ބޭފުޅަކާއެކު ފައްޓަވާ</item>
+        <item quantity="other">އައު ދައުރު %d ބޭފުޅުންނާއެކު ފައްޓަވާ</item>
+    </plurals>
+    <plurals name="finance_import_maybe">
+        <item quantity="one">%d ރޯ ކުރިން ފޮތުގައި ހުރެދާނެ: އެ އެކައުންޓް، އެ ދުވަހާއި އެ އަދަދުގެ އެންޓްރީއެއް އެހެން ރިމާކަކާއެކު ހުރި. ފާހަގަ ނުކުރައްވާނަމަ އިމްޕޯޓެއް ނުކުރެވޭނެ.</item>
+        <item quantity="other">%d ރޯ ކުރިން ފޮތުގައި ހުރެދާނެ: އެ އެކައުންޓް، އެ ދުވަހާއި އެ އަދަދުގެ އެންޓްރީ އެހެން ރިމާކަކާއެކު ހުރި. ފާހަގަ ނުކުރައްވާނަމަ އިމްޕޯޓެއް ނުކުރެވޭނެ.</item>
+    </plurals>
+    <plurals name="import_maybe_in">
+        <item quantity="one">%d ރޯގައިވާ ނަމަކީ ރަޖިސްޓަރީގައިވާ މެމްބަރެއްގެ ނަމާ ވައްތަރު ނަމެއް، އެ މީހާ އެހެން ގޮތަކަށް ލިޔެފައި ކަމަށް ވެދާނެ. އެހެންވެ، ތިޔަ ބޭފުޅާ ބުނެދެއްވައިފިނަމަ މެނުވީ އިމްޕޯޓެއް ނުކުރެވޭނެ:</item>
+        <item quantity="other">%d ރޯގައިވާ ނަންތަކަކީ ރަޖިސްޓަރީގައިވާ މެމްބަރުންގެ ނަންތަކާ ވައްތަރު ނަންތައް، އެ މީހުން އެހެން ގޮތަކަށް ލިޔެފައި ކަމަށް ވެދާނެ. އެހެންވެ، ތިޔަ ބޭފުޅާ ބުނެދެއްވައިފިނަމަ މެނުވީ އިމްޕޯޓެއް ނުކުރެވޭނެ:</item>
+    </plurals>
+    <plurals name="posts_import_here">
+        <item quantity="one">%d ޕޯސްޓެއް މިތާނގައި ހުރޭ، ނުވަތަ ހުރެދާނެ. އެހެންވެ ފާހަގަ ނުކުރައްވާނަމަ ނުގެނެވޭނެ.</item>
+        <item quantity="other">%d ޕޯސްޓް މިތާނގައި ހުރޭ، ނުވަތަ ހުރެދާނެ. އެހެންވެ ފާހަގަ ނުކުރައްވާނަމަ ނުގެނެވޭނެ.</item>
     </plurals>
 </resources>

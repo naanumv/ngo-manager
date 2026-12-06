@@ -21,4 +21,16 @@ class PostsImportTest {
         // No title nor text column: nothing to bring in.
         assertEquals(emptyList<PostsImport.Post>(), PostsImport.read(listOf(listOf("Name", "Phone"), listOf("Ali", "7771234"))))
     }
+
+    @Test
+    fun postsAlreadyInTheGroup_orMaybe_areToldApart() {
+        // Owner, 2026-12-06: the same care as the activities import, so nothing is brought in twice.
+        val posts = listOf(
+            PostsImport.Post(2, "Meeting moved", "The meeting is on Sunday.", "Ali", "2026-05-11"),
+            PostsImport.Post(3, "Meeting moved to Sunday", "Different words.", "Ali", "2026-05-12"),
+            PostsImport.Post(4, "Picnic", "We go on Friday.", "Ali", "2026-05-20"),
+            PostsImport.Post(5, "", "Same text as kept.", "Ali", ""))
+        val here = listOf(Triple("meeting  moved", "x", "2026-05-11"), Triple("Meeting moved (corrected)", "y", "2026-05-12"), Triple("Other", "Same text as kept.", ""))
+        assertEquals(mapOf(2 to PostsImport.ALREADY, 3 to PostsImport.MAYBE, 5 to PostsImport.ALREADY), PostsImport.alreadyHere(posts, here))
+    }
 }

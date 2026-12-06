@@ -74,13 +74,17 @@ class GroupsTest {
         val left = g.without(g.people.first(), "2026-06-30")
         assertEquals(listOf("A teacher"), left.people.map { it.name })
         assertEquals(PastPerson("Sara", "2", "sara@bvism.mv", "Chair", "2026-01-01", "2026-06-30"), left.past.single())
-        val kept = g.copy(termName = "6th term").newTerm("2027-01-01", "7th term", keep = true)
+        val kept = g.copy(termName = "6th term").newTerm("2027-01-01", "7th term", g.people.map { it.key }.toSet())
         assertEquals(2, kept.people.size)
         assertEquals(listOf("2027-01-01", "2027-01-01"), kept.people.map { it.since })
         assertEquals(2, kept.past.size)
         // Those who served until the day before the new term (owner, 2026-12-06: the election day, not only today).
         assertEquals(listOf("2026-12-31", "2026-12-31"), kept.past.map { it.to })
-        assertTrue(g.newTerm("2027-01-01", "", keep = false).people.isEmpty())
+        assertTrue(g.newTerm("2027-01-01", "", emptySet()).people.isEmpty())
+        // Chosen one by one: only those ticked go on, all kept as having served.
+        val one = g.newTerm("2027-01-01", "", setOf(g.people.last().key))
+        assertEquals(listOf(g.people.last().name), one.people.map { it.name })
+        assertEquals(2, one.past.size)
         // The term before is kept with its name, days and who served; the new one has its own name.
         assertEquals("7th term", kept.termName)
         val before = kept.terms.single()

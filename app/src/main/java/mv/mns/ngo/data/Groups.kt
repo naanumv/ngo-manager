@@ -237,7 +237,11 @@ data class Group(
      * kept among the earlier terms, ending the day before, with who served in it; everyone now in it becomes past;
      * [keep] carries them into the new term. Its work (notices, notes, meetings) stays as it was, for the new term too.
      */
-    fun newTerm(from: String, name: String, keep: Boolean): Group {
+    /**
+     * A new term from [from], named [name]: everyone now is kept as having served until the day before, and only those
+     * whose keys are in [goOn] stay for the new term (owner, 2026-12-06: chosen one by one), with their positions.
+     */
+    fun newTerm(from: String, name: String, goOn: Set<String>): Group {
         val ended = ClassCalendar.plusDays(from, -1)
         val before = if (termStartedOn.isEmpty() && termName.isEmpty()) null
             else GroupTerm(GroupTerm.newId(), termName, termStartedOn, ended, people.map { p ->
@@ -247,7 +251,7 @@ data class Group(
             termName = name.trim(),
             terms = (listOfNotNull(before) + terms).sortedWith(GroupTerm.ORDER),
             past = people.map { pastOf(it, ended) } + past,
-            people = if (keep) people.map { it.copy(since = from) } else emptyList()
+            people = people.filter { it.key in goOn }.map { it.copy(since = from) }
         )
     }
 

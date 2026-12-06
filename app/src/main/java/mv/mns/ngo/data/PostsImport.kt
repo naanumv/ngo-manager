@@ -35,6 +35,28 @@ object PostsImport {
         }
     }
 
+    /** Whether a post read is already in the group ([ALREADY]), maybe is ([MAYBE]), or is new (null). */
+    const val ALREADY = "already"
+    const val MAYBE = "maybe"
+
+    /**
+     * Each post's place among what the group already holds (owner, 2026-12-06: the same care in every import): the
+     * same title and day, or the same text, is [ALREADY] there; the same day under another title, [MAYBE] (its title
+     * corrected since). [here]: the group's posts (title, text, day). By row.
+     */
+    fun alreadyHere(posts: List<Post>, here: List<Triple<String, String, String>>): Map<Int, String> {
+        val titled = here.map { (t, _, d) -> simple(t) to d }.toSet()
+        val texts = here.map { simple(it.second) }.filter { it.isNotEmpty() }.toSet()
+        val days = here.map { it.third }.filter { it.isNotEmpty() }.toSet()
+        return posts.mapNotNull { p ->
+            when {
+                (p.title.isNotBlank() && (simple(p.title) to p.date) in titled) || (simple(p.text).isNotEmpty() && simple(p.text) in texts) -> p.row to ALREADY
+                p.date.isNotEmpty() && p.date in days -> p.row to MAYBE
+                else -> null
+            }
+        }.toMap()
+    }
+
     /** The text as paragraphs, one a line: " | " between paragraphs read as new lines; the stray line left out. */
     fun paragraphs(text: String): String = text.split(" | ", "\n").map { it.trim() }.filter { it.isNotEmpty() && !STRAY.matches(it) }.joinToString("\n")
 

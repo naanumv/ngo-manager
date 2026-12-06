@@ -584,12 +584,14 @@ internal fun FinanceImportPage(
     // New contacts ticked or unticked as people on their own page (name in lower case -> a person), over the first guess.
     var personIs by remember { mutableStateOf(mapOf<String, Boolean>()) }
     var choosingPeople by remember { mutableStateOf(false) }
+    // Rows maybe already in the books (another remark) ticked to import all the same.
+    var includeMaybe by remember { mutableStateOf(setOf<Int>()) }
     var backFromPeople by remember { mutableStateOf(0) }
     fun checked(with: Map<String, String>, cols: Map<String, String>) = table?.let {
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
             members = members, accounts = s.accounts, columns = cols, whoIs = who, lineIs = lineIs, budgetRequired = s.budgetRequired, budgetFrom = s.budgetFrom, budgetIs = budgetIs,
-            keptAsNames = keptAsNames.map { it.lowercase() }.toSet())
+            keptAsNames = keptAsNames.map { it.lowercase() }.toSet(), includeMaybe = includeMaybe)
     }
     val check = checked(matched, columnsMatched)
     making?.let { prefill ->
@@ -769,6 +771,17 @@ internal fun FinanceImportPage(
                 if (c.beforeStart.isNotEmpty()) StatusText(stringResource(R.string.finance_import_before_start, c.beforeStart.joinToString(", ")),
                     isError = true, paragraph)
                 if (c.duplicates.isNotEmpty()) StatusText(stringResource(R.string.finance_import_duplicates, c.duplicates.joinToString(", ")), isError = false, paragraph)
+                // Maybe already in the books with another remark: each left out unless ticked (owner, 2026-12-06).
+                if (c.maybe.isNotEmpty()) {
+                    StatusText(pluralStringResource(R.plurals.finance_import_maybe, c.maybe.size, c.maybe.size), isError = false, paragraph)
+                    Section {
+                        c.maybe.entries.sortedBy { it.key }.forEach { (line, there) ->
+                            mv.mns.ngo.ui.CheckRow(stringResource(R.string.finance_import_maybe_row, line, there.ifBlank { "…" }), null, line in includeMaybe) { on ->
+                                includeMaybe = if (on) includeMaybe + line else includeMaybe - line
+                            }
+                        }
+                    }
+                }
                 if (c.joined.isNotEmpty()) StatusText(pluralStringResource(R.plurals.finance_import_joined, c.joined.size, c.joined.size,
                     c.joined.joinToString("; ") { rows -> rows.joinToString(", ") }), isError = false, paragraph)
                 // Names several people share: who each one is, chosen here before importing (as the activities import asks).

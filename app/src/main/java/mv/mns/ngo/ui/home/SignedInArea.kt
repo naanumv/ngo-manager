@@ -105,6 +105,8 @@ fun SignedInArea(
     var waiting by remember { mutableStateOf<List<WaitingItem>?>(null) }
     // A class whose requests to be excused were opened from Home.
     var excusesOf by rememberSaveable { mutableStateOf<String?>(null) }
+    // A class opened from Home's "Next term to start".
+    var classFromHome by rememberSaveable { mutableStateOf<String?>(null) }
     // What was shared into the app, once its place is chosen: a note (where, title and text), a notice, a class's link.
     var sharedNote by remember { mutableStateOf<Pair<String, mv.mns.ngo.data.Note>?>(null) }
     var sharedNotice by remember { mutableStateOf<mv.mns.ngo.data.BoardNotice?>(null) }
@@ -382,8 +384,8 @@ fun SignedInArea(
         mv.mns.ngo.ui.policies.PoliciesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
             canManage = current.can(Permission.ManagePolicies.id), onBack = leaveTool)
     } else if (current != null && tool == TOOL_CLASSES && current.has(mv.mns.ngo.data.Feature.Classes)) {
-        mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { excusesOf = null; sharedLink = null; leaveTool() }, startExcusesOf = excusesOf,
-            startClass = sharedLink?.first, startLink = sharedLink?.second)
+        mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { excusesOf = null; sharedLink = null; classFromHome = null; leaveTool() }, startExcusesOf = excusesOf,
+            startClass = sharedLink?.first ?: classFromHome, startLink = sharedLink?.second)
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
         val myName = person.name?.ifBlank { null } ?: actor.email
         // A group's notes open in its own place, its notices with its quiet posts, as from the group (owner, 2026-12-05).
@@ -427,7 +429,10 @@ fun SignedInArea(
                     mv.mns.ngo.ui.classes.classesOnNowRows(current.orgId, current.name.orEmpty(), actor) +
                         // Students waiting to hear whether they are excused, for those who answer (owner, 2026-12-05).
                         mv.mns.ngo.ui.classes.excusesWaitingRows(current.orgId, actor, current.can(Permission.ManageClasses.id),
-                            onOpen = { id -> excusesOf = id; tool = TOOL_CLASSES })
+                            onOpen = { id -> excusesOf = id; tool = TOOL_CLASSES }) +
+                        // A class whose last term has ended, for those who run it (owner, 2026-12-06).
+                        mv.mns.ngo.ui.classes.termsToStartRows(current.orgId, actor, current.can(Permission.ManageClasses.id),
+                            onOpen = { id -> classFromHome = id; tool = TOOL_CLASSES })
                 } else emptyList()
             },
             // In this person's order, without the ones they hid (Settings, Arrange Home).

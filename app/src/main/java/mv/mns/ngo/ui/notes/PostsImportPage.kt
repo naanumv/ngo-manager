@@ -42,7 +42,9 @@ internal fun PostsImportPage(groupName: String, existing: List<Note>, busy: Bool
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
             PostsImport.read(if (Xlsx.isXlsx(bytes)) Xlsx.read(bytes) else Table.parse(bytes.toString(Charsets.UTF_8)))
         }.getOrNull()
-        posts = read; unreadable = read.isNullOrEmpty(); leftOut = emptyList()
+        posts = read; unreadable = read.isNullOrEmpty()
+        // Already here, or maybe (the same day, another title): left out unless ticked, so nothing comes in twice.
+        leftOut = PostsImport.alreadyHere(read.orEmpty(), existing.map { Triple(it.title, it.text, it.writtenOn) }).keys.toList()
     }
     BackHandler(enabled = !busy, onBack = onBack)
     // Bringing-ins already done here, newest first, each to undo.
@@ -63,9 +65,14 @@ internal fun PostsImportPage(groupName: String, existing: List<Note>, busy: Bool
             add(ClassicRow.Action("bring", pluralStringResource(R.plurals.posts_import_button, chosen.size, chosen.size), ClassicRow.FILLED,
                 enabled = !busy && chosen.isNotEmpty()) { onBringIn(chosen) })
             add(ClassicRow.Heading("h-posts", stringResource(R.string.posts_import_each)))
+            val here = PostsImport.alreadyHere(found, existing.map { Triple(it.title, it.text, it.writtenOn) })
+            val alreadyWord = stringResource(R.string.posts_import_already)
+            val maybeWord = stringResource(R.string.posts_import_maybe)
+            if (here.isNotEmpty()) add(ClassicRow.Line("here", pluralStringResource(R.plurals.posts_import_here, here.size, here.size)))
             found.forEach { p ->
                 add(ClassicRow.Toggle("p-${p.row}", p.title.ifBlank { p.text.lineSequence().first() },
-                    listOfNotNull(p.date.ifBlank { null }?.let { Dates.shown(it) }, p.writer.ifBlank { null }).joinToString(", ").ifBlank { null },
+                    listOfNotNull(when (here[p.row]) { PostsImport.ALREADY -> alreadyWord; PostsImport.MAYBE -> maybeWord; else -> null },
+                        p.date.ifBlank { null }?.let { Dates.shown(it) }, p.writer.ifBlank { null }).joinToString(", ").ifBlank { null },
                     checked = p.row !in leftOut, enabled = !busy) { on -> leftOut = if (on) leftOut - p.row else leftOut + p.row })
             }
         }

@@ -73,7 +73,13 @@ data class ImportCheck(
      * Rows of members already in the register (row, name), left out (owner, 2026-11-16: the same file with a few new
      * members imports only the new ones). Only where names are checked; each can still be imported as someone else.
      */
-    val alreadyIn: List<Pair<Int, String>> = emptyList()
+    val alreadyIn: List<Pair<Int, String>> = emptyList(),
+    /**
+     * Rows whose name is written like a member's in the register, not the same (row, name in the file, the member's
+     * name): maybe already in, with their name spelt another way (owner, 2026-12-06: the same care in every import).
+     * Left out like [alreadyIn]; each can still come in as someone else.
+     */
+    val maybeIn: List<Triple<Int, String, String>> = emptyList()
 ) {
     val rowsWithProblems: Int get() = problems.map { it.line }.distinct().size
 }
@@ -138,6 +144,7 @@ object MemberImport {
         val ready = mutableListOf<ImportRow>()
         val problems = mutableListOf<ImportProblem>()
         val alreadyIn = mutableListOf<Pair<Int, String>>()
+        val maybeIn = mutableListOf<Triple<Int, String, String>>()
 
         table.drop(1).forEachIndexed { index, cells ->
             val line = index + 2 // the header is row 1
@@ -148,6 +155,9 @@ object MemberImport {
                 name.isEmpty() -> rowProblems += ImportProblem(line, R.string.import_problem_no_name)
                 !form.nameCheck || line in allowSameName -> Unit
                 name.lowercase() in registerNames -> { alreadyIn += line to name; return@forEachIndexed }
+                existing.firstOrNull { LikelySame.alike(it.name, name) } != null -> {
+                    maybeIn += Triple(line, name, existing.first { LikelySame.alike(it.name, name) }.name); return@forEachIndexed
+                }
                 name.lowercase() in fileNames ->
                     rowProblems += ImportProblem(line, R.string.import_problem_same_name_in_file, listOf(name, fileNames.getValue(name.lowercase()).toString()))
             }
@@ -186,7 +196,7 @@ object MemberImport {
                 form.inUse.filter { it.unique }.forEach { f -> f.uniqueValue(answers[f.id])?.let { takenUnique[f.id + "\u0000" + it] = line } }
             } else problems += rowProblems
         }
-        return ImportCheck(ready, problems, unused, noNameColumn = false, alreadyIn = alreadyIn)
+        return ImportCheck(ready, problems, unused, noNameColumn = false, alreadyIn = alreadyIn, maybeIn = maybeIn)
     }
 
     /**

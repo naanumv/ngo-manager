@@ -607,6 +607,26 @@ fun excusesWaitingRows(orgId: String, actor: Actor, manages: Boolean, onOpen: (S
 }
 
 /**
+ * On Home (owner, 2026-12-06: a reminder to start the next term): each class this person runs (Manage classes, or as
+ * its teacher or one who looks after it, never one they learn in) whose last term has ended with no next term begun,
+ * so its timetable shows no classes. Opening one opens the class, where the next term is started.
+ */
+@Composable
+fun termsToStartRows(orgId: String, actor: Actor, manages: Boolean, onOpen: (String) -> Unit, source: ClassesSource = ClassesSource()): List<ClassicRow> {
+    var classes by remember(orgId) { mutableStateOf<List<SchoolClass>>(emptyList()) }
+    LaunchedEffect(orgId, actor.email, manages) {
+        (if (manages) source.watchAll(orgId) else source.watchTeachOrLearn(orgId, actor.email)).collect { a -> a.getOrNull()?.let { classes = it } }
+    }
+    val (today, _) = rememberClock()
+    val due = ClassCalendar.termsToStart(classes, actor.email, manages, today)
+    if (due.isEmpty()) return emptyList()
+    val open = stringResource(R.string.org_open)
+    return listOf<ClassicRow>(ClassicRow.Heading("h-terms", stringResource(R.string.class_terms_home))) +
+        due.map { c -> ClassicRow.Item("term-${c.id}", stringResource(R.string.class_terms_home_line, c.name,
+            mv.mns.ngo.ui.Dates.shown(c.terms.last().to)), clickLabel = open) { onOpen(c.id) } }
+}
+
+/**
  * On Home, at the top (owner, 2026-12-03): each class of one's own (taught or learnt in) on now, by its timetable or the
  * day as changed: until when, and "Join the class" when it is online with a link, else where it is held. It comes and
  * goes by itself with the time. Also keeps the phone's class reminders up to date, so it is always drawn on Home.

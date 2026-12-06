@@ -111,6 +111,16 @@ class FinanceTest {
         val again = check(existing = listOf(prize.copy(id = "e1")))
         assertEquals(listOf(2, 3), again.duplicates)
         assertEquals(emptyList<List<Int>>(), again.joined)
+        // A single entry whose remark was corrected in the app since: maybe already in the books, asked, never imported
+        // twice by itself (owner, 2026-12-06: the same care as the activities import).
+        val other = c.ready.first { it.entry.note == "Taxi" }
+        val corrected = check(existing = listOf(other.entry.copy(id = "e2", note = "Corrected in the app")))
+        // "Taxi back" (also 100 that day) is another entry: the one in the books is offered for one row only.
+        assertEquals(mapOf(other.line to "Corrected in the app"), corrected.maybe)
+        assertEquals(4, corrected.ready.size)
+        val ticked = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            existing = listOf(other.entry.copy(id = "e2", note = "Corrected in the app")), includeMaybe = setOf(other.line))
+        assertEquals(5, ticked.ready.size)
     }
 
     @Test

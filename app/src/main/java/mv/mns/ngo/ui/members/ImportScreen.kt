@@ -278,6 +278,16 @@ fun ImportScreen(
                     }
                 }
             }
+            // Names written like a member's (another spelling): maybe already in; left out unless said to be someone else.
+            if (found.maybeIn.isNotEmpty()) {
+                Paragraph(pluralStringResource(R.plurals.import_maybe_in, found.maybeIn.size, found.maybeIn.size))
+                found.maybeIn.forEach { (line, name, member) ->
+                    TextButton(onClick = { allowSameName = allowSameName + line; runCheck(table ?: return@TextButton, fixed = line) },
+                        enabled = !busy && !checking, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.import_maybe_someone_else, line, name, member))
+                    }
+                }
+            }
             ProblemRows(found.problems, onFix = { fixing = it }, focusLine = focusLine)
             if (found.ready.isNotEmpty()) {
                 Button(onClick = { onImport(found.ready) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

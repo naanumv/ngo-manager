@@ -40,6 +40,18 @@ class ClassPlanningTest {
     }
 
     @Test
+    fun homeRemindsThoseWhoRunAClassToStartItsNextTerm_neverOneWhoLearnsInIt() {
+        val ended = c.copy(terms = listOf(mv.mns.ngo.data.ClassTerm("t1", "2026", "2026-01-01", "2026-12-13")), keepers = listOf("keeper@x.mv"),
+            students = listOf(mv.mns.ngo.data.ClassPerson("e:s@x.mv", "Sara", email = "s@x.mv")))
+        assertEquals(listOf("c1"), ClassCalendar.termsToStart(listOf(ended), "keeper@x.mv", false, "2026-12-15").map { it.id })
+        assertEquals(emptyList<String>(), ClassCalendar.termsToStart(listOf(ended), "keeper@x.mv", false, "2026-12-13").map { it.id })
+        assertEquals(emptyList<String>(), ClassCalendar.termsToStart(listOf(ended), "other@x.mv", false, "2026-12-15").map { it.id })
+        assertEquals(listOf("c1"), ClassCalendar.termsToStart(listOf(ended), "other@x.mv", true, "2026-12-15").map { it.id })
+        assertEquals(emptyList<String>(), ClassCalendar.termsToStart(listOf(ended), "s@x.mv", true, "2026-12-15").map { it.id })
+        assertEquals(emptyList<String>(), ClassCalendar.termsToStart(listOf(ended.copy(finished = true)), "other@x.mv", true, "2026-12-15").map { it.id })
+    }
+
+    @Test
     fun theAcademicCalendarsTermsBreaksUntilFurtherNoticeAndExamPeriods() {
         // Owner, 2026-12-06: the organisation's terms in the calendar, the same for every class; a break until further
         // notice; an exam period without the usual classes.

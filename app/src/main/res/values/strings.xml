@@ -768,9 +768,7 @@
     <string name="group_term_earlier_served">Who served (one a line, optional)</string>
     <string name="group_term_earlier_add">Add it</string>
     <string name="group_term_new">Start a new term</string>
-    <string name="group_term_new_help">Everyone in the group now is kept as having served until the day before the new term begins, and this term is kept among the earlier terms. The group\'s notices, notes and meetings all stay. Then:</string>
-    <string name="group_term_keep">Keep the same people for the new term</string>
-    <string name="group_term_empty">Start the new term with nobody</string>
+    <string name="group_term_new_help">Everyone in the group now is kept as having served until the day before the new term begins, and this term is kept among the earlier terms. The group\'s notices, notes and meetings all stay. Tick who goes on into the new term:</string>
     <plurals name="group_past_count">
         <item quantity="one">Served before (%d)</item>
         <item quantity="other">Served before (%d)</item>
@@ -2219,6 +2217,7 @@
     <string name="settings_notifications_help">Opens the phone\'s settings for this app\'s notifications: Important and Updates, each with its own sound or turned off.</string>
     <string name="finance_contact_is_member">member</string>
     <string name="finance_import_duplicates">Already in the books, so left out (same account, date, amount and remark): lines %1$s.</string>
+    <string name="finance_import_maybe_row">Row %1$d (in the books as: %2$s)</string>
     <string name="finance_import_unclear">Not answered yet, so imported as written and linked to nobody: %1$s.</string>
     <plurals name="finance_import_skipped">
         <item quantity="one">%d title, total or repeated header line was skipped.</item>
@@ -3353,6 +3352,8 @@
     <string name="posts_import_intro">Choose an Excel or CSV file with a title or text column, and the writer and date if it has them. Each post comes in quietly, with its own date. Leave out those not for %1$s.</string>
     <string name="posts_import_unreadable">No posts found: the file needs a Title or a Body (text) column.</string>
     <string name="posts_import_each">Each post, ticked to bring in</string>
+    <string name="posts_import_already">Already here</string>
+    <string name="posts_import_maybe">Maybe already here: a post of that day has another title</string>
     <string name="posts_import_done_heading">Brought in before</string>
     <string name="posts_import_saved">Brought in %1$s posts.</string>
     <string name="posts_import_undone">That bringing-in is undone.</string>
@@ -3880,6 +3881,7 @@
         <item quantity="other">About %d people were reached.</item>
     </plurals>
     <string name="import_already_someone_else">Row %1$d, %2$s, is a different person: import it too</string>
+    <string name="import_maybe_someone_else">Row %1$d, %2$s, is not %3$s: import it as someone else</string>
     <plurals name="import_already_in">
         <item quantity="one">%1$d row is a member already in the register, so it is left out: row %2$s.</item>
         <item quantity="other">%1$d rows are members already in the register, so they are left out: rows %2$s.</item>
@@ -4352,6 +4354,8 @@
     <string name="class_you_learn_here">You learn in this class, so its marks, attendance and excuses are kept by others. You can still change its settings.</string>
     <string name="class_next_ask_excuse">Cannot come? Ask to be excused.</string>
     <string name="class_excuses_home">Asking to be excused</string>
+    <string name="class_terms_home">Next term to start</string>
+    <string name="class_terms_home_line">%1$s: its last term ended on %2$s, so no classes are shown. Open it to start the next term.</string>
     <string name="notify_class_excuse_asked">Asked to be excused from %1$s</string>
     <string name="notify_class_excuse_asked_text">%1$s, %2$s: %3$s</string>
     <string name="notify_class_excuse_accepted">Excused from %1$s</string>
@@ -5491,5 +5495,21 @@
     <plurals name="find_found">
         <item quantity="one">%d found</item>
         <item quantity="other">%d found</item>
+    </plurals>
+    <plurals name="group_term_start_with">
+        <item quantity="one">Start the new term with %d person</item>
+        <item quantity="other">Start the new term with %d people</item>
+    </plurals>
+    <plurals name="finance_import_maybe">
+        <item quantity="one">%d row may already be in the books: an entry of the same account, day and amount is there with another remark. Left out unless ticked.</item>
+        <item quantity="other">%d rows may already be in the books: an entry of the same account, day and amount is there with another remark. Left out unless ticked.</item>
+    </plurals>
+    <plurals name="import_maybe_in">
+        <item quantity="one">%d row has a name written like a member\'s in the register, maybe the same person spelt another way, so it is left out unless you say otherwise:</item>
+        <item quantity="other">%d rows have names written like members\' in the register, maybe the same people spelt another way, so they are left out unless you say otherwise:</item>
+    </plurals>
+    <plurals name="posts_import_here">
+        <item quantity="one">%d post is already here, or maybe is, so it is left out unless ticked.</item>
+        <item quantity="other">%d posts are already here, or maybe are, so they are left out unless ticked.</item>
     </plurals>
 </resources>

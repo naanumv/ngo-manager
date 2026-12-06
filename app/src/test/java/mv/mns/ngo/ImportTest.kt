@@ -59,6 +59,19 @@ class ImportTest {
     }
 
     @Test
+    fun aNameSpeltLikeAMembers_isAsked_notImportedAsSomeoneNewBySelf() {
+        // Owner, 2026-12-06: the same care as the activities import (Mohamed / Mohammed is one person).
+        val existing = listOf(Person("p", "Mohamed Rasheed"))
+        val c = check("Full name,Atoll,Island\nMohammed Rasheed,Laamu,Gan\nHawwa Ali,Laamu,Gan", existing)
+        assertEquals(listOf(Triple(2, "Mohammed Rasheed", "Mohamed Rasheed")), c.maybeIn)
+        assertEquals(listOf(3), c.ready.map { it.line })
+        // Said to be someone else: imported.
+        val again = MemberImport.check(form, Table.parse("Full name,Atoll,Island\nMohammed Rasheed,Laamu,Gan"), existing, setOf("full name"),
+            setOf("active member"), allowSameName = setOf(2))
+        assertEquals(listOf(2), again.ready.map { it.line })
+    }
+
+    @Test
     fun eachProblemIsGivenWithItsRow() {
         val result = check(
             "Full name,Atoll,Island,ID card,Date of birth\n" +

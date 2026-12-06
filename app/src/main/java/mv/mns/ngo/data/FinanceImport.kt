@@ -110,7 +110,13 @@ object FinanceImport {
          * Each row of a joined payment as it was on its own, so a question about one part ("Which line?") can say
          * which part it is (owner, 2026-11-10: the second part's question showed no date or amount).
          */
-        val parts: Map<Int, FinanceEntry> = emptyMap()
+        val parts: Map<Int, FinanceEntry> = emptyMap(),
+        /**
+         * Rows maybe already in the books (owner, 2026-12-06: "the same care in the other imports"): an entry of the
+         * same account, day and amount is there with another remark (corrected in the app since). Line -> its remark
+         * there. Left out unless ticked ([check]'s includeMaybe), so nothing is counted twice unnoticed.
+         */
+        val maybe: Map<Int, String> = emptyMap()
     ) {
         /**
          * Row [line]'s own part, for a question about a part ("Which line?"; owner, 2026-11-11: it showed the whole
@@ -347,7 +353,9 @@ object FinanceImport {
          */
         budgetIs: Map<String, String> = emptyMap(),
         /** Names the person chose to keep as event names (lower case): with a budget required, such a payment needs one. */
-        keptAsNames: Set<String> = emptySet()
+        keptAsNames: Set<String> = emptySet(),
+        /** Rows maybe already in the books that the person ticked to import all the same. */
+        includeMaybe: Set<Int> = emptySet()
     ): Check {
         // A matched column is read under the name it was matched to.
         fun lower(row: List<String>) = row.map { cell -> cell.trim().lowercase(Locale.ROOT).let { columns[it]?.lowercase(Locale.ROOT) ?: it } }
@@ -405,6 +413,8 @@ object FinanceImport {
             accounts.firstOrNull { it.name.trim().lowercase(Locale.ROOT) == w } ?: accounts.firstOrNull { it.number.isNotBlank() && w.contains(it.number.trim()) }
         }
         val inBooks = existing.map { same(it) }.toSet()
+        // Rows found in the books as they are: those entries are not offered again as "maybe" for another row.
+        val matchedInBooks = mutableListOf<FinanceEntry>()
         // Rows that are parts of one payment (same day, person and reference, see [joinParts]): known by their cells.
         fun partKey(line: Int): String? = table.getOrNull(line - 1)?.let { cells ->
             fun c(i: Int) = if (i >= 0) cells.getOrNull(i)?.trim()?.lowercase(Locale.ROOT).orEmpty() else ""
@@ -592,7 +602,7 @@ object FinanceImport {
             val startOf = accounts.firstOrNull { it.id == paidIn }?.openingDate.orEmpty()
             when {
                 startOf.isNotEmpty() && day < startOf -> beforeStart += line
-                same(entry) in inBooks -> duplicates += line
+                same(entry) in inBooks -> { duplicates += line; matchedInBooks += entry }
                 else -> ready += Row(line, withAnswers, member, newContact, cell(entryAt), person = cell(personAt).trim().lowercase().let { if (it in YES) true else if (it in NO) false else null })
             }
         }
@@ -608,10 +618,19 @@ object FinanceImport {
         // The person of a joined payment is asked once, on its first row: the others are the same person.
         val laterParts = joined.flatMap { it.drop(1) }.toSet()
         // A payment imported before in parts is in the books as one entry: left out like any other.
-        val (again, fresh) = payments.partition { r -> r.line in joined.flatten() && same(r.entry) in inBooks }
+        val (again, notAgain) = payments.partition { r -> r.line in joined.flatten() && same(r.entry) in inBooks }
         again.forEach { r -> duplicates += joined.first { r.line in it } }
+        // A single row (not one of several parts) with the same account, day and amount as an entry in the books but
+        // another remark: maybe the same entry with its remark corrected since. Asked, never imported by itself.
+        // Each entry in the books is offered for one row at most (two taxis of 100 on one day are two entries).
+        fun loose(e: FinanceEntry) = "${e.account}|${e.date}|${e.amount}"
+        val left = existing.filter { it.type != FinanceEntry.TRANSFER }.groupBy { loose(it) }.mapValues { it.value.toMutableList() }
+        matchedInBooks.forEach { e -> left[loose(e)]?.let { l -> l.firstOrNull { same(it) == same(e) }?.let { l.remove(it) } } }
+        val maybe = notAgain.filter { r -> r.entry.type != FinanceEntry.TRANSFER && r.line !in joined.flatten() }.sortedBy { it.line }
+            .mapNotNull { r -> left[loose(r.entry)]?.takeIf { it.isNotEmpty() }?.removeAt(0)?.let { r.line to it.note } }.toMap()
+        val fresh = notAgain.filter { it.line !in maybe || it.line in includeMaybe }
         return Check(fresh, problems, opening, emptyList(), duplicates.sorted(), unclear.toList(), namesakes.filterKeys { it !in laterParts }, skipped,
             newCategories.distinctBy { it.lowercase(Locale.ROOT) }, unknownColumns, beforeStart, start, whichLine, notBudgets, waiting,
-            joined = joined - again.map { r -> joined.first { r.line in it } }.toSet(), parts = parts)
+            joined = joined - again.map { r -> joined.first { r.line in it } }.toSet(), parts = parts, maybe = maybe)
     }
 }
