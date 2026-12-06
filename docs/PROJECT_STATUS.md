@@ -35,6 +35,10 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    (with their changes and seen lists), policies (versions, drafts, confirmations), the academic calendar and its
    draft, classes' days changed, excuses, lesson notes and recitation records, groups' terms and "served before"
    (test people show as former members), and online/last seen. Add each, part by part, as the others.
+ - Finer clearing (owner, 2026-12-06): inside a part, choose what goes. For committees and teams: remove a whole
+   group made for testing, or keep the group and its work and clear only its "served before" list (all of it, or
+   chosen people: those added only for testing), so removed test people leave no history there. The same choice of
+   single records where it helps (a test class, a test notice, a test policy).
  - Real use can already start without clearing anything (untick every part, tick "Real use starts now", press the
    button), but the button still says "Clear the ticked entries": say "Start real use" when nothing is ticked.
  - After real use (owner): a way for the owner to delete every record of the organisation if ever needed. Agree with
