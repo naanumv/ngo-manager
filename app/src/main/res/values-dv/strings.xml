@@ -1857,11 +1857,11 @@
     <string name="activity_add_question">ސުވާލެއް އިތުރު ކުރައްވާ</string>
     <string name="activity_import_title">ހަރަކާތްތައް އިމްޕޯޓް ކުރުމުގެ ހުއްދަ</string>
     <string name="activity_import_description">ހަރަކާތްތައް ރެކޯޑު ކުރެވޭ ބޭފުޅުންނަށް، ހަރަކާތްތަކުގެ ލިސްޓުގައި ހަރަކާތްތައް އިމްޕޯޓް ކުރައްވާ ފެންނާނެ. ނިމުމުން ނިއްވާލައްވާ.</string>
-    <string name="activity_import_heading">ހަރަކާތްތައް އެތެރެކުރުން</string>
+    <string name="activity_import_heading">ހަރަކާތްތައް އިމްޕޯޓްކުރުން</string>
     <string name="activity_import_intro">އެކްސެލް ނުވަތަ CSV ފައިލެއް ބޭނުން ކުރައްވާ، ނުވަތަ ސްޕްރެޑްޝީޓަކުން ކޮޕީ ކުރި ރޯތައް ޕޭސްޓް ކުރައްވާ. ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް. ތާރީޚާއި ބާވަތް ބޭނުންވޭ؛ ގިނަ ބައިވެރި ފަރާތްތައް، މެންބަރުން ނުވަތަ ބޭރުގެ ބޭފުޅުން އެއް ސެލެއްގައި ; ޖަހާ ވަކިކޮށް ލިޔުއްވާ. މެންބަރުން ހޯދަނީ ރަޖިސްޓަރީގައިވާ ފުރިހަމަ ނަމުން.</string>
     <string name="activity_import_missing">ޓޭބަލުގައި މި ކޮލަމްތައް ބޭނުންވޭ: %1$s. ފުރަތަމަ ރޯ ޗެކް ކުރޭ.</string>
-    <string name="import_problem_unknown_member">%1$s ކިޔާ މެންބަރެއް ނެތް. އިމްލާ ރަނގަޅުކުރެއްވުމަށް ނުވަތަ މެންބަރު ހޮވުމަށް \"ރަނގަޅުކުރައްވާ\" ބޭނުންކުރޭ.</string>
-    <string name="import_problem_many_named">%1$s ކިޔާ ގިނަ މެންބަރުން ތިބި. ކޮންބޭފުޅެއްކަން ހޮވުމަށް \"ރަނގަޅުކުރައްވާ\" ބޭނުންކުރޭ.</string>
+    <string name="import_problem_unknown_member">%1$s ގެ ނަމުގައި އެއްވެސް މެންބަރަކު ނެތް. ސްޕެލިންގ ރަނގަޅުކުރުމަށް ނުވަތަ މެންބަރު އިޚްތިޔާރުކުރުމަށް \"ރަނގަޅުކުރޭ\" ބޭނުންކުރޭ.</string>
+    <string name="import_problem_many_named">%1$s ގެ ނަމުގައި އެތައް މެންބަރުންނެއް އެބަތިބި. ކޮން މެންބަރެއްކަން އިޚްތިޔާރުކުރުމަށް \"ރަނގަޅުކުރޭ\" ބޭނުންކުރޭ.</string>
     <string name="history_activity_setup_what">%1$s ހަރަކާތްތަކުގެ ސެޓަޕް ބަދަލު ކުރެއްވި: %2$s.</string>
     <string name="history_detail_kinds">ހަރަކާތުގެ ބާވަތްތައް ބަދަލު ކުރެއްވި</string>
     <string name="history_activities_imported">%1$s، %2$s ހަރަކާތް އިމްޕޯޓް ކުރެއްވި.</string>
@@ -1903,7 +1903,7 @@
     <string name="pick_often">ގިނައިން ބައިވެރިވާ ބޭފުޅުން</string>
     <string name="pick_everyone_else">އެހެން ހުރިހާ މެންބަރުން</string>
     <string name="pick_all">ހުރިހާ މެންބަރުން</string>
-    <string name="import_fix_row">ރޯ %1$d ރަނގަޅުކުރައްވާ</string>
+    <string name="import_fix_row">ރޯ %1$d ރަނގަޅުކުރޭ</string>
     <string name="import_fix_heading">ރޯ %1$d ރަނގަޅުކުރުން</string>
     <string name="import_fix_cells">މި ރޯ</string>
     <string name="import_fix_empty">ހުސްކޮށް ބާއްވާ</string>
