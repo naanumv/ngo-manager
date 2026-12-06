@@ -134,7 +134,7 @@
     <string name="slash_help_short">ލިންކެއް، ފޯނު ނަންބަރެއް ނުވަތަ އީމެއިލެއް ހިމެނުމަށް / އެކަނި ޖަހާލާ.</string>
     <string name="writing_help_heading">ލިޔާނެ ގޮތް</string>
     <string name="writing_help_back">ލިޔުމަށް އެނބުރި</string>
-    <string name="writing_help_policy_1">ފެށުމުގައި ނިޝާނެއް ހުންނަ ކޮންމެ ފޮޅުވަތަކީ ބައެކެވެ. އޭގެ ފަހަތުން ނިޝާނެއް ނެތް ފޮޅުވަތްތަކަކީ އެ ބައިގެ ލިޔުމެވެ.</string>
+    <string name="writing_help_policy_1">ފެށުމުގައި ފާހަގައެއް ޖަހާފައިވާ ކޮންމެ ފޮޅުވަތެއް ވާނީ ބަޔަކަށް. އޭގެ ފަހުން، އެއްވެސް ފާހަގައެއް ނެތް ފޮޅުވަތްތަކަކީ އޭގެ ލިޔުން.</string>
     <string name="writing_help_policy_2">ބާބުތަކާއި މާއްދާތައް: ނަމާއި ނަންބަރު، މިސާލަކަށް 1 ވަނަ ބާބު: މެންބަރުން، ނުވަތަ 2 ވަނަ މާއްދާ، ނުވަތަ Chapter 1.</string>
     <string name="writing_help_policy_3">ނުކުތާ: ތިކިއެއް ނުވަތަ ބްރެކެޓެއް ހުންނަ ނަންބަރު، މިސާލަކަށް 1. ނުވަތަ (1) ނުވަތަ 01.</string>
     <string name="writing_help_policy_4">ކުދި ނުކުތާ: އަކުރެއް، މިސާލަކަށް ހ: ނުވަތަ (ހ) ނުވަތަ A. ނުވަތަ (a). ނުކުތާއެއްގެ ދަށުގައި 1 އިން ފަށާ ލިސްޓެއް ވަނީ އެ ނުކުތާގެ ތެރޭގައި.</string>
@@ -557,7 +557,7 @@
     <string name="history_member_left_what">%1$s، %2$s ކުރީގެ މެންބަރެއްގެ ގޮތުގައި ފާހަގަ ކުރެއްވި: %3$s.</string>
     <string name="history_member_deleted">%1$s، ގޯހުން އިތުރުކުރެވުނު %2$s ގެ ރެކޯޑު ފުހެލެއްވި.</string>
     <string name="positions_heading">މަޤާމުތައް</string>
-    <string name="positions_intro">ޚަޒާންދާރު ނުވަތަ ސެކްރެޓަރީ ފަދަ މަޤާމުތައް. މިއިން ކޮންމެ މަޤާމަކަށް، އެ މަޤާމެއްގެ މީހުންނަށް އާންމުކޮށް ބޭނުންވާ ހުއްދަތައް ދެވޭނެއެވެ. މީހަކަށް މަޤާމެއް ހަމަޖެއްސުމުން އެ ހުއްދަތައް އޮޓޯއިން ފާހަގަވާނެއެވެ. އަދި ބޭނުންނަމަ އެ މީހަކަށް އެ ހުއްދަތައް ވަކިން ބަދަލުވެސް ކުރެވޭނެއެވެ.</string>
+    <string name="positions_intro">ޚަޒާންދާރު ނުވަތަ ސެކްރެޓަރީ ފަދަ މަޤާމުތައް. މިއިން ކޮންމެ މަޤާމަކަށް، އެ މަޤާމެއްގެ މީހުންނަށް އާންމުކޮށް ބޭނުންވާ ހުއްދަތައް ދެވޭނެ. މީހަކަށް މަޤާމެއް ހަމަޖެއްސުމުން އެ ހުއްދަތައް އޮޓޯއިން ފާހަގަވާނެ، އަދި ބޭނުންނަމަ އެ މީހަކަށް އެ ހުއްދަތައް ވަކިން ބަދަލުވެސް ކުރެވޭނެ.</string>
     <string name="positions_add">މަޤާމެއް އިތުރުކުރޭ</string>
     <string name="positions_none">އަދި އެއްވެސް މަޤާމެއް ނެތް.</string>
     <string name="positions_list_heading">މަޤާމުތައް (%1$d)</string>
@@ -567,7 +567,7 @@
     <string name="position_chairs">އާންމުކޮށް ބައްދަލުވުންތަކުގެ ރިޔާސަތު ބަލަހައްޓާ</string>
     <string name="position_plans">އާންމުކޮށް ބައްދަލުވުންތައް ރާވާ</string>
     <string name="position_meetings_help">މި މަޤާމު ކޮމިޓީއަކަށް ނުވަތަ ޓީމަކަށް އިތުރުކުރުމުން، އެ ގްރޫޕުގެ ސެޓަޕްގައި މި މަޤާމު ކުރިން ޚިޔާރުކުރެވިފައި ހުންނާނެ. ނަމަވެސް ކޮންމެ ގްރޫޕަކަށްވެސް ބަދަލުކުރެވޭނެ؛ ނިންމަނީ ގްރޫޕުގެ ސެޓަޕުން.</string>
-    <string name="position_remove">މި މަޤާމު އުނިކުރޭ</string>
+    <string name="position_remove">މި މަޤާމު ފުހެލާ</string>
     <string name="position_remove_confirm">%1$s މަޤާމު ނައްތާލަންތަ؟ އެ މަޤާމުގައި ތިބި ބޭފުޅުންގެ ހުއްދަތައް ބަދަލެއް ނުވާނެ؛ ނަގާލެވޭނީ މަޤާމު ހަމައެކަނި.</string>
     <string name="position_remove_yes">މަޤާމު އުނިކުރޭ</string>
     <string name="position_remove_no">މަޤާމު ބަހައްޓަވާ</string>
@@ -667,7 +667,7 @@
         <item quantity="other">މި ގްރޫޕުގައި %d ބޭފުޅުން</item>
     </plurals>
     <string name="group_people_empty">އަދި އެއްވެސް މީހަކު ނެތް. މެންބަރުން، އެކްސެސް އޮތް މީހުން، ނުވަތަ ބޭރު މީހަކު އިތުރުކުރޭ.</string>
-    <string name="group_people_by_position_only">ވަކިން އިތުރުކުރި އެއްވެސް މީހަކު ނެތް. މި ގްރޫޕުގައި ހިމެނެނީ ތިރީގައިވާ މަޤާމުތަކުގައި ތިބި މީހުންނެވެ.</string>
+    <string name="group_people_by_position_only">ވަކިން އިތުރުކުރި އެއްވެސް މީހަކު ނެތް. މި ގްރޫޕުގައި ހިމެނެނީ ތިރީގައިވާ މަޤާމުތަކުގައި ތިބި މީހުން.</string>
     <string name="group_people_none_view">އަދި އެއްވެސް މީހެއްގެ ނަން ނެތް.</string>
     <string name="group_people_heading">%1$s ގައި ތިއްބެވީ ކާކު</string>
     <plurals name="group_who_is_in">
@@ -2039,8 +2039,8 @@
         <item quantity="other">%d މެންބަރުންނަށް ހުއްދަ ދެއްވާ</item>
     </plurals>
     <string name="categories_heading">މެންބަރުންގެ ބާވަތްތައް</string>
-    <string name="categories_intro">މެންބަރުން ތިބެނީ ތަފާތު ބާވަތްތަކަށްނަމަ، މިސާލަކަށް ޢާންމު މެންބަރު އަދި ވޮލަންޓިއަރ މެންބަރު، އެ ބާވަތްތައް މިތަނުގައި ކޮންމެ ސަތުރެއްގައި އެއްޗެއް ލިޔުއްވާ. ދެން ކޮންމެ މެންބަރަކަށް ބާވަތެއް ލިބޭނެ، އެއީ މެންބަރަކު އިތުރުކުރާއިރު ހޮވޭނެ އެއްޗެއް. މިހާރު ތިބި ގިނަ މެންބަރުންނަށް އެއްފަހަރާ މެންބަރުންގެ ލިސްޓުން ބާވަތް ކަނޑައަޅުއްވާ.</string>
-    <string name="categories_names">ބާވަތްތައް، ކޮންމެ ސަތުރެއްގައި އެއްޗެއް</string>
+    <string name="categories_intro">މެންބަރުން ތިބެނީ ތަފާތު ބާވަތްތަކަށްނަމަ، މިސާލަކަށް ޢާންމު މެންބަރު އަދި ވޮލަންޓިއަރ މެންބަރު، އެ ބާވަތްތައް މިތަނުގައި ކޮންމެ ފޮޅުވަތެއްގައި އެއްޗެއް ލިޔޭ. ދެން ކޮންމެ މެންބަރަކަށް ބާވަތެއް ލިބޭނެ، އެއީ މެންބަރަކު އިތުރުކުރާއިރު ހޮވޭނެ އެއްޗެއް. މިހާރު ތިބި ގިނަ މެންބަރުންނަށް އެއްފަހަރާ މެންބަރުންގެ ލިސްޓުން ބާވަތް ކަނޑައަޅާ.</string>
+    <string name="categories_names">ބާވަތްތައް، ކޮންމެ ފޮޅުވަތެއްގައި އެއްޗެއް</string>
     <string name="categories_names_help">މަދުވެގެން ދޭއް، މިސާލު: ޢާންމު މެންބަރު، ވޮލަންޓިއަރ މެންބަރު.</string>
     <string name="categories_create">މި ބާވަތްތައް ބޭނުންކުރައްވާ</string>
     <string name="categories_now">މެންބަރުންގެ ބާވަތް ސުވާލުކުރެވެނީ %1$s ގެ ގޮތުގައި: %2$s.</string>
@@ -2094,7 +2094,7 @@
     <string name="finance_approval_item_transfer">އަމިއްލަ އެކައުންޓުތަކުގެ ދެމެދު ބަދަލުކުރާ ފައިސާ (އޭޓީއެމުން ނަގާ ނަގުދު ފައިސާވެސް)</string>
     <string name="finance_approval_about_out">އެޕުގައި ލިޔާ ފައިސާ ދެއްކުންތައް، މިސާލަކަށް ފިހާރައަކަށް ނުވަތަ މީހަކަށް ދައްކާ ފައިސާ. މިއީ ބޭންކުގެ ތަސްދީޤެއް ނޫން، އެޕުގެ ތެރޭގައި ޖަމްޢިއްޔާއިން ދޭ ތަސްދީޤެވެ.</string>
     <string name="finance_approval_about_in">ލިބިގެން އެޕުގައި ލިޔާ ފައިސާ، މިސާލަކަށް ހިލޭ އެހީއެއް ނުވަތަ ފީއެއް. މިއީ ބޭންކުގެ ތަސްދީޤެއް ނޫން، އެޕުގެ ތެރޭގައި ޖަމްޢިއްޔާއިން ދޭ ތަސްދީޤެވެ.</string>
-    <string name="finance_approval_about_transfer">އަމިއްލަ އެކައުންޓުތަކާއި ނަގުދު ފައިސާގެ ދެމެދު ބަދަލުކުރާ ފައިސާ، މިސާލަކަށް އޭޓީއެމުން ފައިސާ ނެގުން. މިއީ އާމްދަނީއެއް ވެސް ޚަރަދެއް ވެސް ނޫން. މިއީ ބޭންކުގެ ތަސްދީޤެއް ނޫން، އެޕުގެ ތެރޭގައި ޖަމްޢިއްޔާއިން ދޭ ތަސްދީޤެވެ.</string>
+    <string name="finance_approval_about_transfer">އަމިއްލަ އެކައުންޓުތަކާއި ނަގުދު ފައިސާގެ ދެމެދު ބަދަލުކުރާ ފައިސާ، މިސާލަކަށް އޭޓީއެމުން ފައިސާ ނެގުން. މިއީ އާމްދަނީއެއް ވެސް ޚަރަދެއް ވެސް ނޫން. މިއީ ބޭންކުގެ ތަސްދީޤެއް ނޫން، އެޕުގެ ތެރޭގައި ޖަމްޢިއްޔާއިން ދޭ ތަސްދީޤު.</string>
     <string name="finance_approval_about_requests">އެއްޗަކަށް ފައިސާ ދެއްކުމަށް، އެޑްވާންސަކަށް، ނުވަތަ ހޭދަކުރި ފައިސާ އަނބުރާ ލިބުމަށް އެދުން. އެދުމެއް ތަސްދީޤުކުރުމުން، ތަސްދީޤުކުރި އަދަދާ ހަމައަށް ފައިސާ ދެއްކުމަށް އިތުރު ތަސްދީޤެއް ނުބޭނުންވާނެ.</string>
     <string name="finance_record_out">ހޭދަކުރި ފައިސާ ލިޔުން</string>
     <string name="finance_record_in">ލިބުނު ފައިސާ ލިޔުން</string>
@@ -2156,7 +2156,7 @@
     <string name="finance_import_opening_setup">ފައިލު ފެށެނީ %2$s ގެ %1$s ގެ ފެށުމުގެ ބެލެންސަކުން. އެއީ އެކައުންޓުގެ ފެށުމަށް ހެދޭނީ ފައިނޭންސް ސެޓަޕްކުރެއްވޭ ބޭފުޅަކަށް އެކަނި.</string>
     <string name="finance_questions">ލިބުނު ފައިސާއާއި ހޭދަކުރި ފައިސާއަށް ތިޔަ ޖަމްޢިއްޔާގެ އަމިއްލަ ސުވާލުތައް</string>
     <string name="finance_questions_none">އަދި އެއްވެސް ސުވާލެއް ނެތް</string>
-    <string name="finance_questions_intro">ލިބުނު ފައިސާއާއި ހޭދަކުރި ފައިސާ ލިޔުމުގައި، އާދައިގެ ބައިތަކަށްފަހު، މެންބަރުންގެ ފޯމު ފަދައިން ކޮންމެ ބާވަތެއްގެ ޖަވާބަކާއެކު ސުވާލުކުރެވޭނެ. ތާރީޚު، އެކައުންޓު، އަދަދު، ބާވަތް އަދި މީހާ އަބަދުވެސް ސުވާލުކުރެވޭނީ ބެލެންސާއި ރިޕޯޓުތައް ބިނާވަނީ އެ މައުލޫމާތަށް ވާތީއެވެ.</string>
+    <string name="finance_questions_intro">ލިބުނު ފައިސާއާއި ހޭދަކުރި ފައިސާ ލިޔުމުގައި، އާދައިގެ ބައިތަކަށްފަހު، މެންބަރުންގެ ފޯމު ފަދައިން ކޮންމެ ބާވަތެއްގެ ޖަވާބަކާއެކު ސުވާލުކުރެވޭނެ. ތާރީޚު، އެކައުންޓު، އަދަދު، ބާވަތް އަދި މީހާ އަބަދުވެސް ސުވާލުކުރެވޭނީ ބެލެންސާއި ރިޕޯޓުތައް ބިނާވަނީ އެ މައުލޫމާތަށް ވާތީ.</string>
     <string name="finance_setup_budgets">ބަޖެޓުތައް</string>
     <string name="finance_budget_required">ކޮންމެ ފައިސާ ދެއްކުމެއް ބަޖެޓަކާ ގުޅިފައި</string>
     <string name="finance_budget_required_help">ކޮންމެ ފައިސާ ދެއްކުމަކީ ކޮން ބަޖެޓަކަށް ކަން ބުނެދޭނެ، މިސާލަކަށް ހަރަކާތަކަށް ނުވަތަ އާންމު ޚަރަދަށް. މިއީ ހުރިހާ ރިޕޯޓެއް ރަނގަޅަށް ޖަމާވުމަށް. ލިބުނު ފައިސާއަށް ބަޖެޓެއް ނުބޭނުންވޭ.</string>
@@ -3014,9 +3014,9 @@
     <string name="history_finance_cancelled">%1$s ކެންސަލްކޮށްފި: %2$s.</string>
     <string name="finance_import_budget_is">ނުވަތަ %1$s އަކީ ކުރިން ހަދާފައިވާ ބަޖެޓެއް، އެހެން ގޮތަކަށް ލިޔެވިފައި؟</string>
     <string name="finance_import_budget_is_none">އޭގެ ތެރެއިން އެއްވެސް އެއް ނޫން</string>
-    <string name="finance_account_close_move_first">ފުރަތަމަ މި އެކައުންޓުގައިވާ ފައިސާ ބަދަލުކުރައްވާ: މިހާރުވެސް %1$s އެބަހުރި. ބޭންކުން ކުރާ ގޮތަށް، އެކައުންޓެއް ބަންދުކުރެވޭނީ އޭގައި އެއްވެސް ފައިސާއެއް ނެތިއްޖެ ހިނދުއެވެ.</string>
+    <string name="finance_account_close_move_first">ފުރަތަމަ މި އެކައުންޓުގައިވާ ފައިސާ ބަދަލުކުރޭ: މިހާރުވެސް %1$s އެބަހުރި. ބޭންކުން ކުރާ ގޮތަށް، އެކައުންޓެއް ބަންދުކުރެވޭނީ އޭގައި އެއްވެސް ފައިސާއެއް ނެތުމުން.</string>
     <string name="finance_account_remove_heading">މި އެކައުންޓު ނައްތާލުން</string>
-    <string name="finance_account_remove_empty">މި އެކައުންޓުގައި އެއްވެސް ލިޔުމެއް ނެތުމުން، މިއީ ނައްތާލެވޭނެ އެކައުންޓެކެވެ.</string>
+    <string name="finance_account_remove_empty">މި އެކައުންޓުގައި އެއްވެސް ލިޔުމެއް ނެތުމުން، މިއީ ނައްތާލެވޭނެ އެކައުންޓެއް.</string>
     <string name="finance_account_remove">%1$s ނައްތާލާ</string>
     <string name="finance_account_remove_sure">%1$s ދާއިމީކޮށް ނައްތާލަންތޯ؟ މިކަން އަނބުރާ ނުކުރެވޭނެ.</string>
     <string name="finance_account_remove_yes">އާން، ނައްތާލާ</string>
@@ -3210,7 +3210,7 @@
         <item quantity="one">އެއް ދުވަހު، އެއް މީހަކަށް، އެއް ރެފަރެންސްގައި ގިނަ ރޯތަކުގައި ލިޔެވިފައިވާ %1$d ފައިސާ ދެއްކުން، ބައިތަކަކަށް ބެހިގެން އެއް އެންޓްރީއެއްގެ ގޮތުގައި ރައްކާކުރެވޭނެ: ރޯ %2$s.</item>
         <item quantity="other">އެއް ދުވަހު، އެއް މީހަކަށް، އެއް ރެފަރެންސްގައި ގިނަ ރޯތަކުގައި ލިޔެވިފައިވާ %1$d ފައިސާ ދެއްކުން، ކޮންމެ އެއްޗެއް ބައިތަކަކަށް ބެހިގެން އެއް އެންޓްރީއެއްގެ ގޮތުގައި ރައްކާކުރެވޭނެ: ރޯ %2$s.</item>
     </plurals>
-    <string name="finance_import_problem_part">ރޯ %1$s ގެ ފައިސާ ދެއްކުމުގެ ބައެއް (އެއް ދުވަސް، އެއް މީހާ، އެއް ރެފަރެންސް). ރޯ %1$s ރަނގަޅުކުރައްވާ، މި ރޯ ވެސް އެއާއެކު ވަންނާނެ.</string>
+    <string name="finance_import_problem_part">ރޯ %1$s ގެ ފައިސާ ދެއްކުމުގެ ބައެއް (އެއް ދުވަސް، އެއް މީހަކު އަދި ރެފަރެންސް). ރޯ %1$s ރަނގަޅުކުރޭ، އޭރުން މި ރޯ އޭގެ ތެރެއަށް ވަންނާނެ.</string>
     <string name="finance_read_button">ރަސީދުން ފޯމު ފުރާ</string>
     <string name="finance_read_working">ރަސީދު ކިޔަނީ…</string>
     <string name="finance_read_heading">ރަސީދުގައި ލިޔެވިފައިވާ ގޮތް</string>
@@ -3256,14 +3256,14 @@
     <string name="attendance_none">މި މުއްދަތުގައި އެއްވެސް ބައްދަލުވުމެއް ބޭއްވިފައެއް ނުވޭ.</string>
     <string name="attendance_none_any">ގުނާނެ ބައްދަލުވުމެއް އަދި ނެތް.</string>
     <string name="attendance_yours">ތިބާގެ ހާޒިރީ</string>
-    <string name="attendance_not_in">މި މުއްދަތުގައި ބޭއްވި ބައްދަލުވުންތަކުގެ ވަގުތު ތިބާ މި ގްރޫޕުގައި ނުހުރެއެވެ.</string>
+    <string name="attendance_not_in">މި މުއްދަތުގައި ބޭއްވި ބައްދަލުވުންތަކުގެ ވަގުތު ތިބާ މި ގްރޫޕުގައި ނެތް.</string>
     <string name="attendance_stands_out">ފާހަގަކުރެވޭ ކަންތައް</string>
     <string name="attendance_most">އެންމެ ގިނައިން ހާޒިރުވީ: %1$s.</string>
     <string name="attendance_name_of">%1$s، %3$d ގެ ތެރެއިން %2$d ގައި</string>
     <string name="attendance_best">އެންމެ ގިނަ ބަޔަކު ހާޒިރުވި: %1$s، %3$d ގެ ތެރެއިން %2$d ހާޒިރު (%4$d%%).</string>
     <string name="attendance_lowest">އެންމެ މަދު ބަޔަކު ހާޒިރުވި: %1$s، %3$d ގެ ތެރެއިން %2$d ހާޒިރު (%4$d%%).</string>
     <string name="attendance_missing">%1$s ވަނީ ފަހުގެ %2$d ބައްދަލުވުމުގައި ހާޒިރުނުވެ.</string>
-    <string name="attendance_fair">ކޮންމެ މީހަކަށް ގުނެނީ، އެމީހަކު ގްރޫޕުގައި ހުރިއިރު ބޭއްވި ބައްދަލުވުންތައް އެކަންޏެވެ.</string>
+    <string name="attendance_fair">ކޮންމެ މީހަކަށް ގުނެނީ، އެމީހަކު ގްރޫޕުގައި ހުރިއިރު ބޭއްވި ބައްދަލުވުންތައް އެކަނި.</string>
     <string name="attendance_show_meetings">ކޮންމެ ބައްދަލުވުމެއް ދައްކާ</string>
     <string name="attendance_hide_meetings">ބައްދަލުވުންތައް ފޮރުވާ</string>
     <string name="attendance_mark_present">ހާޒިރު</string>
@@ -3305,7 +3305,7 @@
     <string name="settings_sections_open_description">މެންބަރެއްގެ ފައިސާ، ހަރަކާތްތަކާއި ހާޒިރީ ފެށޭނީ ހުޅުވިފައި، ޚުލާޞާ އެކަނި ނުދައްކައި.</string>
     <string name="settings_home">ހޯމް</string>
     <string name="home_arrange">ހޯމް ތަރުތީބުކުރުން</string>
-    <string name="home_arrange_about">ހޯމްގައި ދައްކާނެ ޓޫލްތަކާއި އެތަކެތީގެ ތަރުތީބު ހޮވާ. ފޮރުވާ ޓޫލެއް ނަގާލެވެނީ ހޯމުން އެކަންޏެވެ: ތިބާއަށް ކުރެވޭ ކަންތައްތަކަށް ބަދަލެއް ނާދެއެވެ.</string>
+    <string name="home_arrange_about">ހޯމްގައި ދައްކާނެ ޓޫލްތަކާއި އެތަކެތީގެ ތަރުތީބު ހޮވާ. ފޮރުވާ ޓޫލެއް ނަގާލެވެނީ ހޯމުން އެކަންޏެވެ: ތިބާއަށް ކުރެވޭ ކަންތައްތަކަށް ބަދަލެއް ނާންނާނެ.</string>
     <string name="home_arrange_show">%1$s ހޯމްގައި ދައްކާ</string>
     <string name="home_arrange_up">%1$s މައްޗަށް</string>
     <string name="settings_back">ސެޓިންގްސްއަށް އެނބުރި</string>
@@ -3344,7 +3344,7 @@
     <string name="notify_class_approval">%1$s ގައި ފާސްކުރަންޖެހޭ މާކްސް</string>
     <string name="notify_quiet_heading">ހިމޭން ގަޑިތައް</string>
     <string name="notify_quiet">ހިމޭން ގަޑިތައް ބޭނުންކުރުން</string>
-    <string name="notify_quiet_about">މި ގަޑިތަކުގެ ދެމެދު ނޮޓިފިކޭޝަންތައް ލިބޭނީ އަޑެއް ނުވަތަ ތުރުތުރެއް ނެތިއެވެ. މިހާރު ފަށާ ބައްދަލުވުމެއް، ނުވަތަ މިއަދަށް އިޢުލާނުކުރި ބައްދަލުވުމެއްގެ އަޑު އިވޭނެއެވެ.</string>
+    <string name="notify_quiet_about">މި ގަޑިތަކުގެ ދެމެދު ނޮޓިފިކޭޝަންތައް ލިބޭނީ އަޑެއް ނުވަތަ ތުރުތުރެއް ނެތި. މިހާރު ފަށާ ބައްދަލުވުމެއް، ނުވަތަ މިއަދަށް އިޢުލާނުކުރި ބައްދަލުވުމެއްގެ އަޑު އިވޭނެ.</string>
     <string name="notify_quiet_from">ފެށޭ ގަޑި</string>
     <string name="notify_quiet_to">ނިމޭ ގަޑި</string>
     <string name="plan_suggestions_heading">%1$s ގެ ރޭވުން</string>
@@ -3486,7 +3486,7 @@
     <string name="policy_empty">އަދި އެއްވެސް އެއްޗެއް ނުލިޔޭ.</string>
     <string name="policy_manage">ބަދަލުގެނައުމަށް ޑްރާފްޓަށް</string>
     <string name="policy_paste">މުޅި ލިޔުން ބަދަލުކުރޭ</string>
-    <string name="policy_paste_help">ސިޔާސަތު އޮތް ގޮތަށް، ބާބުތަކާއި ނަންބަރުތަކާއެކު ލިޔޭ ނުވަތަ ޕޭސްޓްކުރޭ. ނަންބަރަކުން، އަކުރަކުން ނުވަތަ ސުރުޚީގެ ބަހަކުން ފަށާ ކޮންމެ ސަތަރެއް ވާނީ ބަޔަކަށެވެ. މިއީ މުޅި ޑްރާފްޓެވެ.</string>
+    <string name="policy_paste_help">ސިޔާސަތު އޮތް ގޮތަށް، ބާބުތަކާއި ނަންބަރުތަކާއެކު ލިޔޭ ނުވަތަ ޕޭސްޓްކުރޭ. ނަންބަރަކުން، އަކުރަކުން ނުވަތަ ސުރުޚީގެ ބަހަކުން ފަށާ ކޮންމެ ފޮޅުވަތެއް ވާނީ ބަޔަކަށް. މިއީ މުޅި ޑްރާފްޓް.</string>
     <string name="policy_text">ލިޔުން</string>
     <string name="policy_read_none">އަދި އެއްވެސް ބައެއް ނުފެނޭ.</string>
     <string name="policy_read_as">ކިޔުނު ގޮތް: %1$s.</string>
@@ -3515,8 +3515,8 @@
     <string name="policy_part_share_word">ހިއްސާކުރުމަށް</string>
     <string name="policy_part_change">މި ބައި ބަދަލުކުރޭ</string>
     <string name="policy_part_add_after">މީގެ ފަހަތުން ބައެއް އިތުރުކުރޭ</string>
-    <string name="policy_part_help">ބަދަލުވާނީ މި ސަތަރުތައް އެކަނި. މީގެ ތެރޭގައިވާ ބައިތަކާއި އެހެން ހުރިހާ ބައިތަކެއް ހުންނާނީ ހުރި ގޮތަށް.</string>
-    <string name="policy_part_text">މި ބައިގެ ސަތަރުތައް</string>
+    <string name="policy_part_help">ބަދަލުވާނީ މި ފޮޅުވަތްތައް އެކަނި. މީގެ ތެރޭގައިވާ ބައިތަކާއި އެހެން ހުރިހާ ބައިތަކެއް ހުންނާނީ ހުރި ގޮތަށް.</string>
+    <string name="policy_part_text">މި ބައިގެ ފޮޅުވަތްތައް</string>
     <string name="policy_part_remove">މި ބައި ފުހެލާ</string>
     <string name="policy_part_remove_ask">މި ބަޔާއި މީގެ ތެރޭގައިވާ ހުރިހާ އެއްޗެއް ޑްރާފްޓުން ފުހެލަންވީތޯ؟</string>
     <string name="policy_part_back">ފަހަތަށް</string>
