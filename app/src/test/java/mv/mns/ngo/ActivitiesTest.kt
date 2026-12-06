@@ -332,8 +332,10 @@ class ActivitiesTest {
             }
         }
         compose.chooseFromDropDown("Kind of activity", "Workshop")
-        // People in People come first among the guests offered, said with their roles.
-        assertEquals("Hassan, Volunteers", compose.chooseFromDropDown("Add a guest", "Hassan, Volunteers").first())
+        // Chosen on a page with a search box, said with their groups (owner, 2026-12-06).
+        tap("Add a guest")
+        assertEquals(listOf("Others, in People or named before", "Hassan. Volunteers", "Cancel"), compose.classicRows())
+        compose.tapRow("Hassan")
         compose.onNodeWithText("Hassan, Volunteers").assertExists()
         tap("Add")
         compose.waitForIdle()

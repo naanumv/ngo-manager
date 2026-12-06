@@ -1428,6 +1428,10 @@
     <string name="finance_contact_namesake">މި ނަމުގައި މީހަކު ކުރިންވެސް އެބަހުރި. މި މީހާ ވަކިކޮށް އެނގޭނެ ކަމެއް ލިޔުއްވާ.</string>
     <string name="finance_contact_detail">އެކައުންޓް ނުވަތަ ފޯނު ނަންބަރު</string>
     <string name="finance_contact_detail_help">އެއް ނަމުގެ މީހުން ވަކިކޮށް އެނގޭނެ.</string>
+    <string name="finance_contact_detail_linked_help">ފައިނޭންސަށް އެކަނި ބޭނުންވާ އެއްޗެއް، މިސާލަކަށް ބޭންކް އެކައުންޓް ނަންބަރު. ފޯނު ނަންބަރާއި ރަށާއި އެހެން މަޢުލޫމާތު ހުންނަނީ މީހުންގެ ތެރޭގައިވާ އެ ބޭފުޅާގެ ރެކޯޑުގައި.</string>
+    <string name="finance_contact_from_record">މީހުންގެ ތެރޭގައިވާ އެ ބޭފުޅާގެ ރެކޯޑުން</string>
+    <string name="finance_contact_record_line">%1$s: %2$s</string>
+    <string name="finance_contact_open_record">އެ ބޭފުޅާގެ ރެކޯޑު ހުޅުއްވާ</string>
     <string name="finance_contact_place">ކޮންތާކު (ތަން)</string>
     <string name="finance_contact_add">އިތުރުކުރުމަށް</string>
     <string name="finance_contact_none">ބުނެފައެއް ނެތް</string>

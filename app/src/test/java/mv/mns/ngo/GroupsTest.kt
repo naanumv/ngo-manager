@@ -180,7 +180,7 @@ class GroupsTest {
         compose.tapRow("People and positions")
         // One search box: members first, then those with access and in People (owner, 2026-12-06).
         compose.onNode(hasText("Add people") and hasClickAction()).performScrollTo().performClick()
-        assertEquals(listOf("Members", "Ali Hassan", "Others with access and in People", "Aishath Rasheed", "Done"), compose.classicRows())
+        assertEquals(listOf("Members", "Ali Hassan. ali@bvism.mv", "Others with access and in People", "Aishath Rasheed. Volunteers", "Done"), compose.classicRows())
         compose.type("Name", "ali")
         compose.tapRow("Ali Hassan")
         // Someone new: added by name, a person in People once saved.

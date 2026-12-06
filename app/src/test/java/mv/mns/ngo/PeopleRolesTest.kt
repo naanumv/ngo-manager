@@ -516,6 +516,26 @@ class PeopleRolesTest {
     }
 
     @Test
+    fun aLinkedFinanceContact_showsTheirDetailsFromTheirRecord_andOpensIt() {
+        // Owner, 2026-12-06: Mohamed Rasheed's contact showed its own empty boxes, not his phone and island from People.
+        var opened = false
+        compose.setContent {
+            NgoTheme {
+                mv.mns.ngo.ui.finance.ContactEditPage(mv.mns.ngo.data.Contact("c1", "Mohamed Rasheed", person = "v1"), 2, busy = false, notice = null,
+                    onSave = { _, _ -> }, onRemove = {}, onCancel = {}, otherOf = { if (it == "v1") "Mohamed Rasheed" to "Volunteers" else null },
+                    recordDetails = listOf("Phone" to "7771234", "Island" to "Hithadhoo"), onOpenRecord = { opened = true })
+            }
+        }
+        compose.onNodeWithText("Phone: 7771234").assertExists()
+        compose.onNodeWithText("Island: Hithadhoo").assertExists()
+        // Only what is Finance's alone is kept on the contact: "Where" is their record's.
+        assert(runCatching { compose.field("Where (place)") }.isFailure)
+        assert(compose.field("Account or phone number").hint.toString().contains("bank account number"))
+        tap("Open their record")
+        assert(opened)
+    }
+
+    @Test
     fun othersInPeople_areThePeopleInRolesWhoAreNotMembers_eachOnceWithAllTheirRoles() {
         val others = mv.mns.ngo.ui.people.OthersInPeople.of(listOf(volunteers, served), people, memberIds = setOf("p1"))
         assertEquals(setOf("v1", "v2"), others.keys)

@@ -2404,9 +2404,20 @@ describe("a person's answers, kept once and seen through any of their groups", (
     await give([VOLE]);
     await assertSucceeds(setDoc(doc(as(member), path("v1")), after()));
     await assertFails(setDoc(doc(as(member), path("v1")), after({ editors: ["people.edit"], readers: ["people.edit"] })));
+    // Someone not in the writer's group yet (a member, say): no record of answers is started for them.
+    await assertFails(setDoc(doc(as(member), path("v2")), after()));
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/roleMembers/rvol/people/v2`), { name: "Ali", status: "current", member: false, values: {}, updatedBy: "seed", updatedAt: new Date() });
+    });
     // Editors are always readers too.
     await assertFails(setDoc(doc(as(member), path("v2")), after({ readers: [VOLV] })));
     await assertSucceeds(setDoc(doc(as(member), path("v2")), after()));
+    // Added to the group and answered in one step, as the app does: allowed.
+    const db = as(member);
+    const batch = writeBatch(db);
+    batch.set(doc(db, `organizations/${ORG}/roleMembers/rvol/people/v3`), { name: "Hawwa", status: "current", member: false, values: {}, ...stamp(member) });
+    batch.set(doc(db, path("v3")), after());
+    await assertSucceeds(batch.commit());
   });
 
   it("sensitive answers need the sensitive permission of one of the person's own groups", async () => {

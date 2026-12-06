@@ -353,8 +353,21 @@ service cloud.firestore {
         }
         allow read: if member(org) && featureOn(org, 'people.view')
           && (isOwner(org) || resource.data.readers.hasAny(mine()));
+        // Security review (2026-12-06): the person must really be in a group the writer changes (one of the first
+        // three editors), so nobody starts a record of answers for someone outside their own groups (a member's,
+        // say) and makes themselves its reader.
+        function inGroupOf(perm) {
+          return perm in mine() && (perm == 'people.edit'
+            ? existsAfter(/databases/$(database)/documents/organizations/$(org)/people/$(person))
+            : perm.matches('people[.]role[.][^.]+[.]edit')
+              && existsAfter(/databases/$(database)/documents/organizations/$(org)/roleMembers/$(perm.split('[.]')[2])/people/$(person)));
+        }
+        function startsForOwnGroup() {
+          let e = request.resource.data.editors;
+          return (e.size() > 0 && inGroupOf(e[0])) || (e.size() > 1 && inGroupOf(e[1])) || (e.size() > 2 && inGroupOf(e[2]));
+        }
         allow create: if member(org) && featureOn(org, 'people.edit') && validDetails() && stamped()
-          && (isOwner(org) || request.resource.data.editors.hasAny(mine()));
+          && (isOwner(org) || startsForOwnGroup());
         allow update: if member(org) && featureOn(org, 'people.edit') && validDetails() && stamped()
           && (isOwner(org) || (resource.data.editors.hasAny(mine()) && request.resource.data.editors.hasAny(mine())));
         // Someone already kept in other groups joins one more: whoever adds them to it adds only that group's own

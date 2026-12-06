@@ -1429,6 +1429,10 @@
     <string name="finance_contact_namesake">Someone with this name is already there. Say what tells this one apart.</string>
     <string name="finance_contact_detail">Account or phone number</string>
     <string name="finance_contact_detail_help">Tells apart people with the same name.</string>
+    <string name="finance_contact_detail_linked_help">Only what is for Finance alone, such as a bank account number. Their phone, island and other details are kept on their record in People.</string>
+    <string name="finance_contact_from_record">From their record in People</string>
+    <string name="finance_contact_record_line">%1$s: %2$s</string>
+    <string name="finance_contact_open_record">Open their record</string>
     <string name="finance_contact_place">Where (place)</string>
     <string name="finance_contact_add">Add them</string>
     <string name="finance_contact_none">Not said</string>

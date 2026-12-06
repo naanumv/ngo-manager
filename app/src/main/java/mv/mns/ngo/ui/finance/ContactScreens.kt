@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -232,7 +233,11 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                              otherOf: (String) -> Pair<String, String>? = { null },
                              /** The groups this person may add people to (id to name), offered for a contact linked to no one. */
                              addTo: List<Pair<String, String>> = emptyList(),
-                             onAddTo: (String) -> Unit = {}) {
+                             onAddTo: (String) -> Unit = {},
+                             /** Their details from their one record in People (question to answer), when linked and readable. */
+                             recordDetails: List<Pair<String, String>> = emptyList(),
+                             /** Opens their record in People (null: not linked, or this person may not see People). */
+                             onOpenRecord: (() -> Unit)? = null) {
     var name by rememberSaveable(c.id) { mutableStateOf(c.name) }
     var detail by rememberSaveable(c.id) { mutableStateOf(c.detail) }
     var place by rememberSaveable(c.id) { mutableStateOf(c.place) }
@@ -275,6 +280,22 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
                     else -> stringResource(R.string.finance_contact_former_member, member.name)
                 }, modifier = Modifier.padding(horizontal = 4.dp))
                 if (memberId != c.member || personId != c.person) StatusText(stringResource(R.string.finance_contact_linked_save), isError = false, Modifier.padding(horizontal = 4.dp))
+                else {
+                    // One person, one record (owner, 2026-12-06): their phone, island and the rest as People keeps them.
+                    if (recordDetails.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.finance_contact_from_record))
+                        Section {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                recordDetails.forEach { (q, a) -> Text(stringResource(R.string.finance_contact_record_line, q, a), style = MaterialTheme.typography.bodyLarge) }
+                            }
+                        }
+                    }
+                    onOpenRecord?.let { open ->
+                        Button(onClick = open, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.finance_contact_open_record))
+                        }
+                    }
+                }
                 OutlinedButton(onClick = { memberId = ""; personId = "" }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.finance_contact_unlink))
                 }
@@ -319,8 +340,11 @@ internal fun ContactEditPage(c: Contact, uses: Int, busy: Boolean, notice: Notic
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(name, { name = it }, stringResource(R.string.finance_contact_name), kind = InputKind.Words, enabled = !busy)
-                TextInput(detail, { detail = it }, stringResource(R.string.finance_contact_detail), help = stringResource(R.string.finance_contact_detail_help), enabled = !busy)
-                TextInput(place, { place = it }, stringResource(R.string.finance_contact_place), kind = InputKind.Words, enabled = !busy)
+                // Linked to someone, their details live on their record; here only what is Finance's alone (a bank account).
+                val linked = memberId.isNotEmpty() || personId.isNotEmpty()
+                TextInput(detail, { detail = it }, stringResource(R.string.finance_contact_detail),
+                    help = stringResource(if (linked) R.string.finance_contact_detail_linked_help else R.string.finance_contact_detail_help), enabled = !busy)
+                if (!linked || place.isNotBlank()) TextInput(place, { place = it }, stringResource(R.string.finance_contact_place), kind = InputKind.Words, enabled = !busy)
             }
         }
         Section {

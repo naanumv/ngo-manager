@@ -224,6 +224,10 @@ fun SignedInArea(
     var classFromPeople by remember { mutableStateOf<Pair<String, String>?>(null) }
     // A finance contact opened from a person's page in People: Back returns to that person.
     var contactFromPeople by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // A linked contact's record opened from Finance (person, contact), and the contact Finance starts at again after.
+    var personFromFinance by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var financeBackAt by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(tool) { if (tool != TOOL_FINANCE) { personFromFinance = null; financeBackAt = null } }
     // A member just added and someone of another group who may be them, opened side by side in People; back from there
     // returns to where the member was added.
     var pairFromMembers by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -330,7 +334,9 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_PEOPLE && contactFromPeople != null && canSeeFinance(current)) {
         val (personId, contactId) = contactFromPeople!!
         mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email,
-            onBack = { backToPerson = personId; contactFromPeople = null }, startContact = contactId)
+            onBack = { backToPerson = personId; contactFromPeople = null }, startContact = contactId,
+            // Opened from their page in People: their record is where Back goes.
+            onOpenPerson = { _, _ -> backToPerson = personId; contactFromPeople = null })
     } else if (current != null && tool == TOOL_PEOPLE && canSeePeople(current, peopleRoles)) {
         key(backToPerson, peopleFocus) {
             mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = { backToPerson = null; peopleFocus = null; peopleGroup = null; leaveTool() },
@@ -342,15 +348,23 @@ fun SignedInArea(
         }
     } else if (current != null && tool == TOOL_ACTIVITIES && canSeeActivities(current)) {
         ActivitiesArea(activities, people, current, actor, onBack = leaveTool)
+    } else if (current != null && tool == TOOL_FINANCE && personFromFinance != null && canSeePeople(current, peopleRoles)) {
+        // A linked contact's record in People: Back returns to that contact in Finance.
+        val (personId, contactId) = personFromFinance!!
+        mv.mns.ngo.ui.people.PeopleArea(current, actor, peopleRoles, onBack = { financeBackAt = contactId; personFromFinance = null }, startAt = personId)
     } else if (current != null && tool == TOOL_FINANCE && canSeeFinance(current)) {
         // From Home's "Waiting for approval", Finance opens at the waiting entries, and Back returns to Home.
-        mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = {
-            when {
-                financeAtWaiting -> { financeAtWaiting = false; backFromTool = WAITING_FINANCE; tool = null }
-                financeAtMine -> { financeAtMine = false; backFromTool = WAITING_MY_MONEY; tool = null }
-                else -> leaveTool()
-            }
-        }, startAtWaiting = financeAtWaiting, startAtMine = if (financeAtMine) moneySeenBefore else null)
+        key(financeBackAt) {
+            mv.mns.ngo.ui.finance.FinanceArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = {
+                when {
+                    financeAtWaiting -> { financeAtWaiting = false; backFromTool = WAITING_FINANCE; tool = null }
+                    financeAtMine -> { financeAtMine = false; backFromTool = WAITING_MY_MONEY; tool = null }
+                    else -> leaveTool()
+                }
+            }, startAtWaiting = financeAtWaiting, startAtMine = if (financeAtMine) moneySeenBefore else null,
+                onOpenPerson = if (canSeePeople(current, peopleRoles)) ({ p, c -> personFromFinance = p to c }) else null,
+                backAtContact = financeBackAt)
+        }
     } else if (current != null && tool == TOOL_GROUPS) {
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
         key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart, myName = person.name?.ifBlank { null }) }

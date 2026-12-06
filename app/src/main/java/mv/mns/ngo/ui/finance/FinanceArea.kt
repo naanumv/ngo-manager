@@ -141,6 +141,10 @@ fun FinanceArea(
     startAtMine: Long? = null,
     /** Opened at one contact from a person's page in People: Back from it returns there. */
     startContact: String? = null,
+    /** Opens a linked contact's record in People ([personId], and the contact to come back to); null: not offered. */
+    onOpenPerson: ((personId: String, contactId: String) -> Unit)? = null,
+    /** Back from a person's record opened from a contact: Finance starts at that contact again, Back from it to the contacts. */
+    backAtContact: String? = null,
     source: FinanceSource = FinanceSource(),
     peopleSource: mv.mns.ngo.data.PeopleSource = mv.mns.ngo.data.PeopleSource()
 ) {
@@ -171,6 +175,7 @@ fun FinanceArea(
         startAtWaiting -> Place.Entries(EntryFilter(period = EntryFilter.PERIOD_ALL, status = FinanceEntry.WAITING))
         startAtMine != null && canRecord -> Place.Mine
         startContact != null && canRecord -> Place.OneContact(startContact)
+        backAtContact != null && canRecord -> Place.OneContact(backAtContact)
         else -> Place.Home
     }) }
     // A receipt shared into the app ([SharedReceipt]): Finance asks what it is for, wherever it was.
@@ -759,7 +764,14 @@ fun FinanceArea(
             BackHandler(enabled = !busy, onBack = leave)
             // Removed (by this person or someone else): back to the list.
             if (c == null) LaunchedEffect(shown.id, contacts) { if (contacts.isNotEmpty()) leave() }
-            else ContactEditPage(c, usesOf(c, all, requests), busy, notice,
+            else {
+                // One person, one record: a linked contact shows their details from People, and opens their record.
+                val linkedId = c.member.ifEmpty { c.person }
+                val details = if (linkedId.isEmpty()) emptyList() else mv.mns.ngo.ui.people.rememberRecordDetails(membership, linkedId,
+                    c.member.ifEmpty { null }, others[c.person]?.roleIds.orEmpty())
+                ContactEditPage(c, usesOf(c, all, requests), busy, notice,
+                recordDetails = details,
+                onOpenRecord = onOpenPerson?.takeIf { linkedId.isNotEmpty() }?.let { open -> { open(linkedId, c.id) } },
                 personOf = { peopleById[it] }, sameNamed = sameNamed[c.id].orEmpty(), memberChoices = choices, otherOf = { id -> others[id]?.let { it.name to it.roles } },
                 onNotThem = { p -> run(R.string.finance_contact_saved, { source.saveContact(orgId, c.copy(notMembers = (c.notMembers + p.id).distinct()), actor) }) {} },
                 onSave = { after, alsoPayments ->
@@ -792,6 +804,7 @@ fun FinanceArea(
                         }
                     }) {}
                 })
+            }
         }
         Place.Import -> {
             // What to import, on the page itself (owner, 2026-11-10): entries unless this person may only make budgets.
