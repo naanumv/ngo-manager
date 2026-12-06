@@ -1614,6 +1614,20 @@ service cloud.firestore {
           allow create, update: if (teaches() || keeps()) && validChange();
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
+        // Lesson notes (owner, 2026-12-06): written by its teachers and those who look after it; read by them, those
+        // who watch it, and its students once shared (a teacher may prepare one before the day).
+        match /lessons/{lesson} {
+          function validLesson() {
+            let l = request.resource.data;
+            return l.keys().hasOnly(['title', 'date', 'text', 'shared', 'byName', 'byEmail', 'updatedBy', 'updatedAt'])
+              && l.title is string && l.title.size() > 0 && l.title.size() <= 300 && l.date is string
+              && l.text is string && l.text.size() > 0 && l.text.size() <= 100000 && l.shared is bool
+              && l.byName is string && l.byEmail is string && stamped();
+          }
+          allow read: if teaches() || keeps() || watches() || (learns() && resource.data.shared == true);
+          allow create, update: if (teaches() || keeps()) && validLesson();
+          allow delete: if teaches() || keeps() || clearingTests(org);
+        }
         match /tests/{test} {
           allow read: if teaches() || (examines() && resource.data.how == 'recitation') || keeps()
             || (watches() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true));

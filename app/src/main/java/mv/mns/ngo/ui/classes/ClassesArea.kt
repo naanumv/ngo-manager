@@ -398,6 +398,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             }, onBack = if (startPage == PAGE_LINK) onBack else leave)
             return
         }
+        PAGE_LESSONS -> { LessonsArea(orgId, c, canWrite = keepsNow, sharedOnly = false, actor = actor, onBack = leave); return }
         // Their own record as a student, for one who also looks after or teaches the class (owner, 2026-12-05).
         PAGE_MINE -> { MyClassPage(orgId, c, actor, source, leave); return }
         PAGE_TESTS -> { TestsArea(orgId, ct, termSessions.orEmpty(), termTests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER,
@@ -499,6 +500,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         if (keepsNow && !c.finished && c.manyDaysParticipation && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
             add(ClassicRow.Action(PAGE_GIVE, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
         add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
+        // Lesson notes, written by its teachers for its students to read (owner, 2026-12-06).
+        add(ClassicRow.Action(PAGE_LESSONS, stringResource(R.string.class_lessons_open)) { page = PAGE_LESSONS; onNotice(null) })
         val stillIn = ct.currentStudents(clockDay).size
         add(ClassicRow.Action(PAGE_STUDENTS, pluralStringResource(R.plurals.class_students_open, stillIn, stillIn)) {
             page = PAGE_STUDENTS; onNotice(null)
@@ -540,6 +543,7 @@ private const val PAGE_PLAN = "plan"
 private const val PAGE_SESSIONS = "sessions"
 private const val PAGE_TESTS = "tests"
 private const val PAGE_RESULTS = "results"
+private const val PAGE_LESSONS = "lessons"
 private const val PAGE_STUDENTS = "students"
 private const val PAGE_MEMORISED = "memorised"
 private const val PAGE_CHANGES = "changes"

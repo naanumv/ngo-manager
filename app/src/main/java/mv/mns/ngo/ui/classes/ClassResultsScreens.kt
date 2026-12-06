@@ -259,6 +259,12 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
         AnswerWorkPage(orgId, c, answeringWork, actor, source, onBack = { answering = null })
         return
     }
+    // The lesson notes their teachers have shared (owner, 2026-12-06).
+    var lessonsOpen by rememberSaveable(c.id) { mutableStateOf(false) }
+    if (lessonsOpen) {
+        LessonsArea(orgId, c, canWrite = false, sharedOnly = true, actor = actor, onBack = { lessonsOpen = false })
+        return
+    }
     BackHandler(onBack = onBack)
     val mine = record
     val key = myKey.orEmpty()
@@ -273,6 +279,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
         add(ClassicRow.Line("about", listOfNotNull(c.about.ifBlank { null },
             c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
             timetableWords(c)?.let { "$it." }).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
+        add(ClassicRow.Action("lesson-notes", stringResource(R.string.class_lessons_open)) { lessonsOpen = true })
         if (!gone) mv.mns.ngo.data.ClassCalendar.next(clockDay, clockNow, listOf(c), entries, mapOf(c.id to changes))[c.id]?.let { n ->
             addAll(nextRows(listOf(n), clockDay, clockNow, showClass = false,
                 onAskExcuse = if (c.finished || myKey == null) null else ({ nx -> askDate = nx.date; asking = NEW_EXCUSE; askNotice = null })))

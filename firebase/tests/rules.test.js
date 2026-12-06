@@ -1800,6 +1800,26 @@ describe("classes", () => {
   const session = (person, extra = {}) => ({ date: "2026-11-17", topic: "", present: [], participation: {}, notes: {}, teachersPresent: [],
     ...stamp(person), ...extra });
 
+  it("teachers write lesson notes; students read those shared, not those being prepared", async () => {
+    const lesson = (person, extra = {}) => ({ title: "Lesson 1: Greetings", date: "2026-12-06", text: "Assalaamu alaikum.\nSee www.bvism.mv",
+      shared: true, byName: "Teacher", byEmail: person.email, ...stamp(person), ...extra });
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/lessons/l1`), lesson(treasurer)));
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/lessons/l2`), lesson(treasurer, { shared: false })));
+    await assertFails(setDoc(doc(as(member), `${path}/lessons/l3`), lesson(member)));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/lessons/l4`), lesson(treasurer, { text: "" })));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/lessons/l5`), lesson(treasurer, { extra: 1 })));
+    // The student reads the shared ones (asking for just those), not one being prepared, nor all of them.
+    await assertSucceeds(getDocs(query(collection(as(member), `${path}/lessons`), where("shared", "==", true))));
+    await assertSucceeds(getDoc(doc(as(member), `${path}/lessons/l1`)));
+    await assertFails(getDoc(doc(as(member), `${path}/lessons/l2`)));
+    await assertFails(getDocs(collection(as(member), `${path}/lessons`)));
+    await assertFails(getDoc(doc(as(stranger), `${path}/lessons/l1`)));
+    // Those who manage classes look after it: they write and remove too; a student does not remove.
+    await assertSucceeds(updateDoc(doc(as(owner), `${path}/lessons/l2`), { shared: true, ...stamp(owner) }));
+    await assertFails(deleteDoc(doc(as(member), `${path}/lessons/l1`)));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), `${path}/lessons/l1`)));
+  });
+
   it("those who manage classes set them up; teachers find theirs; a student finds theirs through their own view", async () => {
     await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/classes/c2`), { ...cls, ...stamp(owner) }));
     await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/classes/c3`), { ...cls, ...stamp(treasurer) }));
