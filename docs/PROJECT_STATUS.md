@@ -13,7 +13,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
    who may sit the final), in the app's language: Dhivehi when the app is in Dhivehi, written naturally.
  - The keyboard stays open after leaving a page with a text field (for example: entering a student's test mark, Done,
    back on the list of students). Close it whenever a page without a field is shown; check every such page.
- - Waiting: the owner's screenshot of a People with access issue.
+ - People with access, online and last seen (owner's screenshot, 2026-12-06: nobody else showed "Online now"). Checked:
+   each person's phone says it only while the app is on its screen, and those who have not opened a build since 226
+   show nothing. Found and to fix: the list works out "Online now" only when something on it changes, so someone whose
+   phone lost the internet can stay "Online now" up to the next change; it should look again every minute. Confirm with
+   the owner, with another account kept open on its screen, that it shows "Online now"; if not, look further.
+ - Batch 2's students had no joined day in Hifzu Class 1 (brought in by its sheet before combining), so a June test
+   listed them: such a student counts from the day the class was joined (written, a75cc46, pushed while stopped: test
+   with the next build; the owner then saves the 27 June test once).
 
 ## AGREED AND BUILT: REQUESTS PAID ONCE, "/" WHILE WRITING, DELETING AFTER REAL USE, COMMITTEES BETWEEN TERMS (build 228, 2026-12-06)
 What the owner agreed after build 227, and everything build 227 left out.
