@@ -4,6 +4,16 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
 
+## NOTED FOR THE NEXT BUILD (owner testing build 225, 2026-12-06)
+ - Earlier terms for students: teachers and managers choose "Term shown" on the class page (earlier terms keep their
+   attendance, results and assessment), but a student's own class page shows only the term now. Give it the same
+   choice, so a student reads an earlier year's attendance, results and report card in two taps; same for a parent or
+   anyone allowed to see a student's record.
+ - The year's end: the timetable goes by each class's start and end and the academic calendar's "No classes" days,
+   not by its terms. When the term now has an end day and no next term is started, stop showing next classes after
+   it (say "The next term has not started yet"), and remind those who look after the class to start the next term
+   (who goes on), so a class that goes on year after year needs no break added by hand.
+
 ## HOME AS A LIST, SHARING IN, POSTS BROUGHT IN, CLASSES' FORMER STUDENTS, POLICY SEARCH (build 225, 2026-12-06)
 Everything noted while the owner tested build 224, except Connections and Cloud Functions notifications (below).
  - Scrolling with TalkBack, the real cause: Android's list reuses a row that scrolls out of sight to draw the one
