@@ -62,6 +62,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    company?" answer can be used as the condition of those questions like any answer (a person: ID card; a company:
    registration number). The same for every group, built-in or the organisation's: its questions asked when someone
    is added from any tool, answered once on the person's one record, and shown from every group they are in.
+ - Calendar draft and the next classes disagree (owner, 2026-12-06; checked in code): the Timetable and calendar
+   page shows those who plan it the calendar as it will be (the draft: the study break changed to 6 to 9 December),
+   while the Classes list, Home and each class go by the calendar as published, so Hifzu Class 1 showed "Next:
+   Today" there. Fix: every next class and day everywhere goes by the published calendar (what everyone else sees);
+   the calendar page lists the draft's changes with "not published yet" and says plainly that next classes follow
+   the published calendar until it is published.
+ - A "No classes" entry without its last day covers one day only ("year end holiday" on 14 December, so 15
+   December's class still showed). When the kind is a holiday or break, ask "Until when?" plainly on the form.
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
