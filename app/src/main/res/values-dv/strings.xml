@@ -4696,6 +4696,9 @@
     <string name="class_test_error_out_of">އެންމެ ގިނަ މާކްސް، ޢަދަދަކުން ދެއްވާ.</string>
     <string name="class_test_error_mark">މާކްސް އަކީ ޢަދަދެއް.</string>
     <string name="class_test_error_mark_more">އެންމެ ގިނަ މާކްސްއަށް ވުރެ ގިނަ.</string>
+    <string name="class_mark_leave_said">%1$s އަށް ލިޔުނު މާކު ރައްކާ ނުކުރެވޭނެ: އެއީ ޓެސްޓުގެ ޖުމްލައަށްވުރެ ގިނަ އަދަދެއް، ނުވަތަ ނަންބަރެއް ނޫން.</string>
+    <string name="class_mark_fix">މާކު ރަނގަޅުކުރޭ</string>
+    <string name="class_mark_leave">މި މާކު ނުލައި ދޫކޮށްލާ</string>
     <string name="class_test_error_marks">ބައެއް މާކްސް ޗެކްކުރަންޖެހޭ.</string>
     <string name="class_test_saved">ރައްކާކުރެވިއްޖެ. އަދި ދަރިވަރުންނަށް ނުފެނޭ.</string>
     <string name="class_test_saved_released">ރައްކާކުރެވިއްޖެ. ކޮންމެ ދަރިވަރަކަށް އަމިއްލަ މާކްސް ފެންނާނެ.</string>

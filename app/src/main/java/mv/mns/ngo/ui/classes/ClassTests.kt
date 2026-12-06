@@ -47,6 +47,7 @@ import mv.mns.ngo.ui.Section
 import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.UnsavedChangesPage
 import mv.mns.ngo.ui.spoken
 
 /**
@@ -265,22 +266,22 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
     val anyMarkProblem = marks.values.any { markProblem(it) != null }
     // Where each student stands under the part's conditions, judged without this test itself.
     fun standingOf(key: String) = ClassResults.standing(c.plan, part, key, sessions, others, allowed[key])
+    // Anything typed and not saved yet: leaving then asks first (owner, 2026-12-07: never thrown away by one Back).
+    val changed = keeps && (if (existing == null)
+        name.isNotBlank() || instructions.isNotBlank() || link.isNotBlank() || outOf.isNotBlank() || questions.isNotEmpty() || markEdits.isNotEmpty()
+    else name != existing.name || part != existing.part || how != existing.how || instructions != existing.instructions ||
+        link != existing.link || dueOn != existing.dueOn || given != existing.given || date != existing.date ||
+        outOf != ClassResults.mark(existing.outOf) || questions != existing.questions || written != existing.written ||
+        rules != (existing.recitation ?: mv.mns.ngo.data.RecitationRules()) || released != existing.released ||
+        releaseAsked != existing.releaseAsked || markEdits.isNotEmpty() || allowEdits.isNotEmpty())
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val leave: () -> Unit = { if (changed) leaving = true else onBack() }
 
-    if (details && keeps) {
+    if (details && keeps && !leaving) {
         val done = { checked = true; if (nameProblem == null && outOfProblem == null) { details = false; backFrom = "details" } }
-        // Leaving without finishing (owner, 2026-12-07: Back on a new piece of work with no name did nothing, and the
-        // app had to be closed): new work is not added; changes to the details of saved work are put back as they were.
-        val cancel = {
-            if (existing == null) onBack() else {
-                name = existing.name; part = existing.part; how = existing.how; instructions = existing.instructions
-                link = existing.link; dueOn = existing.dueOn; given = existing.given; date = existing.date
-                outOf = ClassResults.mark(existing.outOf); questions = existing.questions
-                rules = existing.recitation ?: mv.mns.ngo.data.RecitationRules()
-                checked = false; details = false; backFrom = "details"
-            }
-            Unit
-        }
-        BackHandler(enabled = !busy) { if (nameProblem == null && outOfProblem == null) done() else cancel() }
+        // Back leaves the details for the work's page once they are right; otherwise it asks whether to leave without
+        // saving (owner, 2026-12-07: Back on new work with no name did nothing, and the app had to be closed).
+        BackHandler(enabled = !busy && !leaving) { if (nameProblem == null && outOfProblem == null) done() else leave() }
         Page(top = { ClassHeading(stringResource(R.string.class_test_details)) }) {
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -317,7 +318,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                 CheckRow(stringResource(R.string.class_work_give), stringResource(R.string.class_work_give_help), given, edit) { given = it }
             }
             Button(onClick = done, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
-            OutlinedButton(onClick = cancel, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
+            OutlinedButton(onClick = leave, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
         }
         return
     }
@@ -372,11 +373,19 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         val next = nextAfter(p.key)
         val problem = markProblem(marks[p.key].orEmpty())
         val done = { if (problem == null) { student = null; backFrom = "m-${p.key}" } }
-        // Back always leaves: a mark that is not right (more than the most) is not kept, so nobody is stuck here.
-        BackHandler(enabled = !busy) {
-            if (problem != null) markEdits = markEdits - p.key
-            student = null; backFrom = "m-${p.key}"
+        // Back with a mark that is not right (more than the most) asks: correct it, or leave without it (owner,
+        // 2026-12-07: never stuck here, and nothing thrown away without asking).
+        var wrongLeaving by rememberSaveable(p.key) { mutableStateOf(false) }
+        val leaveMark = { markEdits = markEdits - p.key; wrongLeaving = false; student = null; backFrom = "m-${p.key}" }
+        if (wrongLeaving && problem != null) {
+            BackHandler { wrongLeaving = false }
+            ClassicPage(top = { ClassHeading(p.name) }, rows = listOf(
+                ClassicRow.Line("said", stringResource(R.string.class_mark_leave_said, p.name), live = true),
+                ClassicRow.Action("fix", stringResource(R.string.class_mark_fix), ClassicRow.FILLED) { wrongLeaving = false },
+                ClassicRow.Action("leave", stringResource(R.string.class_mark_leave), ClassicRow.DANGER, onClick = leaveMark)))
+            return
         }
+        BackHandler(enabled = !busy) { if (problem != null) wrongLeaving = true else { student = null; backFrom = "m-${p.key}" } }
         val standing = standingOf(p.key)
         Page(top = { ClassHeading(p.name) }) {
             if (standing != null && !standing.meetsAll) {
@@ -407,7 +416,42 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         }
         return
     }
-    BackHandler(enabled = !busy, onBack = onBack)
+    val save: () -> Unit = {
+        checked = true
+        when {
+            nameProblem != null || outOfProblem != null -> { leaving = false; details = true }
+            !marked || inApp || recited || !anyMarkProblem -> {
+                val given0 = when {
+                    // Only those in the class on its day (owner, 2026-12-06): a mark given to someone who came later is not kept.
+                    inApp -> inClassThen.mapNotNull { s -> appMark(s.key)?.let { s.key to it } }.toMap()
+                    // Recited: the marks of the sheets the examiner finished.
+                    recited -> existing?.sheets.orEmpty().filter { (k, sh) -> sh.finished && inClassThen.any { it.key == k } }.mapValues { it.value.mark(rules) }
+                    marked -> marks.mapNotNull { (k, v) -> v.trim().replace(',', '.').toDoubleOrNull()?.let { k to it } }.toMap()
+                        .filterKeys { k -> inClassThen.any { it.key == k } }
+                    else -> emptyMap()
+                }
+                // Released as the part says: at once when any mark is given; by approval only by one who looks after the class.
+                val releasedNow = marked && when {
+                    part.isNotEmpty() && release == AssessmentPart.RELEASE_AT_ONCE -> given0.isNotEmpty()
+                    part.isNotEmpty() && release == AssessmentPart.RELEASE_APPROVAL && !approves -> existing?.released == true
+                    else -> released
+                }
+                leaving = false
+                onSave(ClassTest(existing?.id ?: ClassTest.newId(), name.trim(), if (marked) part else "", date, if (marked) most!! else 0.0,
+                    given0, allowed.filterKeys { k -> c.students.any { it.key == k } }, releasedNow, existing?.releasedOn.orEmpty(),
+                    how, instructions.trim(), link.trim(), dueOn, given, releaseAsked && !releasedNow,
+                    if (inApp) questions else emptyList(), if (inApp) written.filterKeys { k -> c.students.any { it.key == k } } else emptyMap(),
+                    if (recited) rules else null, if (recited) existing?.sheets.orEmpty() else emptyMap()))
+            }
+            else -> leaving = false
+        }
+    }
+    if (leaving) {
+        UnsavedChangesPage(name.ifBlank { stringResource(R.string.class_test_add) }, busy, notice, heading = { ClassHeading(it) },
+            onSave = save, onLeave = { leaving = false; onBack() }, onStay = { leaving = false })
+        return
+    }
+    BackHandler(enabled = !busy, onBack = leave)
     val openWord = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
@@ -458,34 +502,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
         if (checked && (anyMarkProblem || nameProblem != null || outOfProblem != null)) {
             add(ClassicRow.Line("problem", stringResource(R.string.class_test_error_marks), error = true, live = true))
         }
-        if (keeps) add(ClassicRow.Action("save", stringResource(R.string.notice_save), ClassicRow.FILLED, enabled = !busy) {
-            checked = true
-            when {
-                nameProblem != null || outOfProblem != null -> details = true
-                !marked || inApp || recited || !anyMarkProblem -> {
-                    val given0 = when {
-                        // Only those in the class on its day (owner, 2026-12-06): a mark given to someone who came later is not kept.
-                        inApp -> inClassThen.mapNotNull { s -> appMark(s.key)?.let { s.key to it } }.toMap()
-                        // Recited: the marks of the sheets the examiner finished.
-                        recited -> existing?.sheets.orEmpty().filter { (k, sh) -> sh.finished && inClassThen.any { it.key == k } }.mapValues { it.value.mark(rules) }
-                        marked -> marks.mapNotNull { (k, v) -> v.trim().replace(',', '.').toDoubleOrNull()?.let { k to it } }.toMap()
-                            .filterKeys { k -> inClassThen.any { it.key == k } }
-                        else -> emptyMap()
-                    }
-                    // Released as the part says: at once when any mark is given; by approval only by one who looks after the class.
-                    val releasedNow = marked && when {
-                        part.isNotEmpty() && release == AssessmentPart.RELEASE_AT_ONCE -> given0.isNotEmpty()
-                        part.isNotEmpty() && release == AssessmentPart.RELEASE_APPROVAL && !approves -> existing?.released == true
-                        else -> released
-                    }
-                    onSave(ClassTest(existing?.id ?: ClassTest.newId(), name.trim(), if (marked) part else "", date, if (marked) most!! else 0.0,
-                        given0, allowed.filterKeys { k -> c.students.any { it.key == k } }, releasedNow, existing?.releasedOn.orEmpty(),
-                        how, instructions.trim(), link.trim(), dueOn, given, releaseAsked && !releasedNow,
-                        if (inApp) questions else emptyList(), if (inApp) written.filterKeys { k -> c.students.any { it.key == k } } else emptyMap(),
-                        if (recited) rules else null, if (recited) existing?.sheets.orEmpty() else emptyMap()))
-                }
-            }
-        })
+        if (keeps) add(ClassicRow.Action("save", stringResource(R.string.notice_save), ClassicRow.FILLED, enabled = !busy, onClick = save))
         if (onRemove != null) {
             if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.class_test_remove), enabled = !busy) { confirming = true })
             else {
@@ -494,7 +511,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                 add(ClassicRow.Action("remove-no", stringResource(R.string.notice_remove_no)) { confirming = false })
             }
         }
-        add(ClassicRow.Action("back", stringResource(if (keeps) R.string.notice_cancel else R.string.class_back), enabled = !busy, onClick = onBack))
+        add(ClassicRow.Action("back", stringResource(if (keeps) R.string.notice_cancel else R.string.class_back), enabled = !busy, onClick = leave))
     }
     ClassicPage(top = { ClassHeading(existing?.name?.ifBlank { null } ?: stringResource(R.string.class_test_add)) }, rows = rows, focusId = backFrom)
 }

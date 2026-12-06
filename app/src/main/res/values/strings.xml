@@ -4697,6 +4697,9 @@
     <string name="class_test_error_out_of">Give the most marks, a number.</string>
     <string name="class_test_error_mark">A mark is a number.</string>
     <string name="class_test_error_mark_more">More than the most marks.</string>
+    <string name="class_mark_leave_said">The mark typed for %1$s can\'t be kept: it is more than the test is out of, or not a number.</string>
+    <string name="class_mark_fix">Correct the mark</string>
+    <string name="class_mark_leave">Leave without this mark</string>
     <string name="class_test_error_marks">Some marks need checking.</string>
     <string name="class_test_saved">Saved. Students do not see it yet.</string>
     <string name="class_test_saved_released">Saved. Each student sees their own mark.</string>
