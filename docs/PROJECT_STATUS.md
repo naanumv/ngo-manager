@@ -7,6 +7,15 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
 Project rule (owner, 2026-12-06): every list and page is live. A change anyone makes (the calendar's draft included,
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
+## NOTED FOR THE NEXT BUILD (owner, 2026-12-07, after build 235)
+ - A notice's responses join only one class (a drop-down: one class or none). Owner: open it for several or every
+   class; to agree: does each person pick one class, or may they pick several?
+ - A response carries the name the person signed in with (their Google or account name), not the name in their
+   record, and "Details filled in from their record" offers only the member form's questions, never the name. The
+   name should come from their one record, and the record's name be offered with the other details.
+ - Details from a record are filled only for members ("No member record is linked..."): a student or anyone else
+   kept in People who has access should get theirs filled from their one record in People too.
+
 ## NEXT BUILD (owner testing build 229, ready to build)
  - Participation on a student's page and the student's own page said as the points of its weight ("Class
    participation: 10 of 10 points"), not "Participation 100%".
