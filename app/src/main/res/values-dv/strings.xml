@@ -1854,7 +1854,7 @@
     <string name="activity_kinds_save">ބާވަތްތައް ރައްކާ ކުރޭ</string>
     <string name="activity_questions_heading">އަމިއްލަ ސުވާލުތައް</string>
     <string name="activity_questions_intro">އާންމު ބައިތަކަށް ފަހު ކުރެވޭ ސުވާލުތައް، މެންބަރުންގެ ފޯމު ފަދައިން ހުރިހާ ބާވަތެއްގެ ޖަވާބާއެކު. ތާރީޚު، ބާވަތް، ބައިވެރި ފަރާތްތައް، ތަން، ބައިވެރިން އަދި ސިލްސިލާ އަބަދުވެސް ސުވާލުކުރެވޭނެ، ރިޕޯޓުތައް ބިނާވަނީ އެއަށް ކަމުން.</string>
-    <string name="activity_add_question">ސުވާލެއް އިތުރު ކުރައްވާ</string>
+    <string name="activity_add_question">ސުވާލެއް އިތުރުކުރޭ</string>
     <string name="activity_import_title">ހަރަކާތްތައް އިމްޕޯޓް ކުރުމުގެ ހުއްދަ</string>
     <string name="activity_import_description">ހަރަކާތްތައް ރެކޯޑު ކުރެވޭ ބޭފުޅުންނަށް، ހަރަކާތްތަކުގެ ލިސްޓުގައި ހަރަކާތްތައް އިމްޕޯޓް ކުރައްވާ ފެންނާނެ. ނިމުމުން ނިއްވާލައްވާ.</string>
     <string name="activity_import_heading">ހަރަކާތްތައް އިމްޕޯޓްކުރުން</string>
@@ -2265,13 +2265,13 @@
     <string name="finance_send_back_help">ލިޔުއްވި ފަރާތަށް ރަނގަޅުކުރަން ޖެހޭ ކަމެއް އެނގި، ބަދަލުކުރުމުން، އަނެއްކާވެސް ހުއްދައަށް މަޑުކުރާނެ.</string>
     <string name="finance_send_back_reason">ރަނގަޅުކުރަން ޖެހޭ ކަމެއް</string>
     <string name="finance_send_back_send">ފޮނުވާ</string>
-    <string name="finance_reject">ރިޖެކްޓްކުރޭ</string>
-    <string name="finance_reject_help">ފޮތުގައި ނުހުންނަންޖެހޭ ލިޔުމަކަށް. އެއީ ދުވަހަކުވެސް ނުގުނޭ، މަޑުކުރާ ލިސްޓުން ނެރެވޭ، އަދި ރިޖެކްޓްކުރި ގޮތަށް ރެކޯޑުގައި ބާކީ ހުންނާނެ.</string>
-    <string name="finance_reject_reason">ރިޖެކްޓްކުރާ ސަބަބު</string>
-    <string name="finance_reject_send">ރިޖެކްޓްކުރޭ</string>
+    <string name="finance_reject">ރައްދުކުރޭ</string>
+    <string name="finance_reject_help">ފޮތުގައި ނުހުންނަންޖެހޭ ލިޔުމަކަށް. އެއީ ދުވަހަކުވެސް ނުގުނޭ، މަޑުކުރާ ލިސްޓުން ނެރެވޭ، އަދި ރައްދުކުރި ގޮތަށް ރެކޯޑުގައި ބާކީ ހުންނާނެ.</string>
+    <string name="finance_reject_reason">ރައްދުކުރާ ސަބަބު</string>
+    <string name="finance_reject_send">ރައްދުކުރޭ</string>
     <string name="finance_status_sent_back">ރަނގަޅުކުރުމަށް ފޮނުވިފައި</string>
-    <string name="finance_status_rejected">ރިޖެކްޓްކުރެވިފައި</string>
-    <string name="finance_rejected_done">ރިޖެކްޓްކުރެވިއްޖެ. އެއީ ނުގުނޭނެ.</string>
+    <string name="finance_status_rejected">ރައްދުކުރެވިފައި</string>
+    <string name="finance_rejected_done">ރައްދުކުރެވިއްޖެ. އެއީ ނުގުނޭނެ.</string>
     <string name="history_finance_rejected">%1$s ރައްދުކޮށްފި: %2$s.</string>
     <string name="finance_request_not_approved_done">ހުއްދަ ނުދެވުނު. އެދުނު ފަރާތަށް އެ އެނގޭނެ.</string>
     <string name="notify_entry_sent_back">ތިބާ ލިޔުއްވި ލިޔުން ރަނގަޅުކުރުމަށް ފޮނުވިއްޖެ</string>
@@ -2800,7 +2800,7 @@
     <string name="finance_import_line_none">މިހާރަށް ލައިނެއް ނޫން</string>
     <string name="finance_import_over_heading">މި އިމްޕޯޓުން ރޭވި އަދަދަށްވުރެ ފައިބާ ލައިންތައް</string>
     <string name="finance_import_over_intro">މި ދެއްކުންތަކާއެކު، މި ލައިންތަކުގައި ރޭވި އަދަދަށްވުރެ ގިނައިން ހޭދަވެއެވެ. ކޮންމެ ލައިނެއް އެ ބަޖެޓުގެ އެހެން ލައިނަކުން ފުއްދަވާ، ނުވަތަ ފައިބާ ގޮތަށް ބާއްވާ. ބަދަލުކުރުމެއް ލިޔެވޭނީ ކާކު އަދި ކީއްވެކަމާއެކުގައެވެ.</string>
-    <string name="finance_import_over_intro_view">މި ދެއްކުންތަކާއެކު، މި ލައިންތަކުގައި ރޭވި އަދަދަށްވުރެ ގިނައިން ހޭދަވެއެވެ. ބަޖެޓު ބަލަހައްޓާ މީހަކަށް ފަހުން ލައިންތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރެވޭނެއެވެ.</string>
+    <string name="finance_import_over_intro_view">މި ދެއްކުންތަކާއެކު، މި ލައިންތަކުގައި ރޭވި އަދަދަށްވުރެ ގިނައިން ހޭދަވާނެ. ބަޖެޓު ބަލަހައްޓާ މީހަކަށް ފަހުން ލައިންތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރެވޭނެ.</string>
     <string name="finance_import_over_line">%1$s، %2$s: %3$s ފައިބާ</string>
     <string name="finance_import_cover_from">ފުއްދާނީ</string>
     <string name="finance_import_cover_leave">ފައިބާ ގޮތަށް ބާއްވާ</string>
@@ -3210,7 +3210,7 @@
         <item quantity="one">އެއް ދުވަހު، އެއް މީހަކަށް، އެއް ރެފަރެންސްގައި ގިނަ ރޯތަކުގައި ލިޔެވިފައިވާ %1$d ފައިސާ ދެއްކުން، ބައިތަކަކަށް ބެހިގެން އެއް އެންޓްރީއެއްގެ ގޮތުގައި ރައްކާކުރެވޭނެ: ރޯ %2$s.</item>
         <item quantity="other">އެއް ދުވަހު، އެއް މީހަކަށް، އެއް ރެފަރެންސްގައި ގިނަ ރޯތަކުގައި ލިޔެވިފައިވާ %1$d ފައިސާ ދެއްކުން، ކޮންމެ އެއްޗެއް ބައިތަކަކަށް ބެހިގެން އެއް އެންޓްރީއެއްގެ ގޮތުގައި ރައްކާކުރެވޭނެ: ރޯ %2$s.</item>
     </plurals>
-    <string name="finance_import_problem_part">ރޯ %1$s ގެ ފައިސާ ދެއްކުމުގެ ބައެއް (އެއް ދުވަސް، އެއް މީހާ، އެއް ރެފަރެންސް). ރޯ %1$s ރަނގަޅުކުރައްވާ، މި ރޯ ވެސް އެއާއެކު ވަދެއްޖޭނެ.</string>
+    <string name="finance_import_problem_part">ރޯ %1$s ގެ ފައިސާ ދެއްކުމުގެ ބައެއް (އެއް ދުވަސް، އެއް މީހާ، އެއް ރެފަރެންސް). ރޯ %1$s ރަނގަޅުކުރައްވާ، މި ރޯ ވެސް އެއާއެކު ވަންނާނެ.</string>
     <string name="finance_read_button">ރަސީދުން ފޯމު ފުރާ</string>
     <string name="finance_read_working">ރަސީދު ކިޔަނީ…</string>
     <string name="finance_read_heading">ރަސީދުގައި ލިޔެވިފައިވާ ގޮތް</string>
@@ -3716,8 +3716,8 @@
     <string name="finance_contact_which_member">%1$s އަކީ ކޮން މެންބަރެއް؟</string>
     <string name="finance_member_search">މެންބަރެއް ހޯދާ</string>
     <plurals name="finance_contacts_maybe_members">
-        <item quantity="one">%d ކޮންޓެކްޓެއްގެ ނަމަކީ މެންބަރެއްގެ ނަން: ބައްލަވާ</item>
-        <item quantity="other">%d ކޮންޓެކްޓްގެ ނަމަކީ މެންބަރުންގެ ނަން: ބައްލަވާ</item>
+        <item quantity="one">%d ކޮންޓެކްޓެއްގެ ނަމަކީ މެންބަރެއްގެ ނަން: ބަލާ</item>
+        <item quantity="other">%d ކޮންޓެކްޓްގެ ނަމަކީ މެންބަރުންގެ ނަން: ބަލާ</item>
     </plurals>
     <plurals name="finance_members_found">
         <item quantity="one">%d މެންބަރެއް ފެނުނު</item>
