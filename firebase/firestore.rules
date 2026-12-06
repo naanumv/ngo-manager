@@ -1540,6 +1540,12 @@ service cloud.firestore {
           return c.name is string && c.name.size() > 0 && c.teacherEmails is list && c.teacherEmails.size() <= 50
             && !('studentEmails' in c) && !('students' in c) && c.plan is map && c.finished is bool && stamped();
         }
+        // One who learns in this class now (their own view, not left): never keeps its students' records, whatever else
+        // they may do (owner, 2026-12-06: as one who asks for money never approves it). Settings stay theirs to change.
+        function learnsNow() {
+          let me = /databases/$(database)/documents/organizations/$(org)/classes/$(cls)/mine/$(myEmail());
+          return exists(me) && get(me).data.get('leftOn', '') == '';
+        }
         // A student reads the class (not its list of students) through their own view of it.
         function learns() {
           return classOn() && exists(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)/mine/$(myEmail()));
@@ -1552,8 +1558,9 @@ service cloud.firestore {
         allow create: if manages() && validClass();
         // Those who look after it change anything; a teacher only releases (or takes back) the report cards, and only
         // when the class does not need them approved.
-        allow update: if (keeps() && validClass())
-          || (teaches() && validClass() && resource.data.get('reportsNeedApproval', false) != true
+        allow update: if (keeps() && validClass()
+              && !(request.resource.data.diff(resource.data).affectedKeys().hasAny(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy']) && learnsNow()))
+          || (teaches() && validClass() && !learnsNow() && resource.data.get('reportsNeedApproval', false) != true
               && request.resource.data.diff(resource.data).affectedKeys()
                    .hasOnly(['reportsReleased', 'reportsReleasedOn', 'reportsApprovedBy', 'updatedBy', 'updatedAt']))
           // Its teachers change its online link at any time (owner, 2026-12-05), nothing else of it this way.
@@ -1567,7 +1574,7 @@ service cloud.firestore {
           allow read: if teaches() || examines() || keeps() || watches();
           allow create, update: if (part != 'memorised' && keeps() && request.resource.data.students is list
                                     && request.resource.data.students.size() <= 500 && stamped())
-            || (part == 'memorised' && (teaches() || keeps()) && request.resource.data.ranges is map
+            || (part == 'memorised' && (teaches() || keeps()) && !learnsNow() && request.resource.data.ranges is map
                 && request.resource.data.keys().hasOnly(['ranges', 'updatedBy', 'updatedAt']) && stamped());
           allow delete: if clearingTests(org);
         }
@@ -1577,13 +1584,13 @@ service cloud.firestore {
             return s.date is string && s.present is list && s.participation is map && stamped();
           }
           allow read: if teaches() || keeps() || watches() || marksTeachers();
-          allow create: if validSession() && ((teaches() || keeps())
+          allow create: if validSession() && ((teaches() || keeps()) && !learnsNow()
             // One who marks teachers' attendance may add a session holding only that.
             || (marksTeachers() && request.resource.data.present.size() == 0 && request.resource.data.participation.size() == 0
                 && request.resource.data.get('notes', {}).size() == 0));
-          allow update: if validSession() && ((teaches() || keeps())
+          allow update: if validSession() && ((teaches() || keeps()) && !learnsNow()
             || (marksTeachers() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teachersPresent', 'updatedBy', 'updatedAt'])));
-          allow delete: if teaches() || keeps() || clearingTests(org);
+          allow delete: if ((teaches() || keeps()) && !learnsNow()) || clearingTests(org);
         }
         // A student asks to be excused from a coming class (owner, 2026-12-03); its teachers or those who look after it
         // answer. The student sees and changes only their own, and only while it is not answered.
@@ -1597,7 +1604,7 @@ service cloud.firestore {
           allow read: if (resource.data.email == myEmail() && learns()) || teaches() || keeps() || watches();
           allow create: if learns() && validAsk();
           allow update: if (resource.data.email == myEmail() && resource.data.status == 'asked' && learns() && validAsk())
-            || ((teaches() || keeps()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answer', 'answeredBy', 'updatedBy', 'updatedAt'])
+            || ((teaches() || keeps()) && !learnsNow() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answer', 'answeredBy', 'updatedBy', 'updatedAt'])
                 && request.resource.data.status in ['accepted', 'declined'] && stamped());
           allow delete: if (resource.data.email == myEmail() && resource.data.status == 'asked') || keeps() || clearingTests(org);
         }
@@ -1626,13 +1633,13 @@ service cloud.firestore {
           }
           // The student's own test first: it is the cheaper one, so a student's list stays within the rules' limits.
           allow read: if (learns() && resource.data.shared == true) || teaches() || keeps() || watches();
-          allow create, update: if (teaches() || keeps()) && validLesson();
+          allow create, update: if (teaches() || keeps()) && !learnsNow() && validLesson();
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
         match /tests/{test} {
           allow read: if teaches() || (examines() && resource.data.how == 'recitation') || keeps()
             || (watches() && (classData().get('viewersSeeAll', true) == true || resource.data.released == true));
-          allow create, update: if (teaches() || keeps()) && request.resource.data.name is string && request.resource.data.part is string
+          allow create, update: if (teaches() || keeps()) && !learnsNow() && request.resource.data.name is string && request.resource.data.part is string
             && request.resource.data.outOf is number && request.resource.data.marks is map && request.resource.data.released is bool
             && stamped()
             // A part whose marks need approval: only one who looks after the class releases them (owner, 2026-12-02).
@@ -1640,9 +1647,9 @@ service cloud.firestore {
                 || (resource != null && resource.data.released == true)
                 || !(request.resource.data.part in classData().plan.get('approvalParts', [])));
           // A guest examiner saves the sheets and marks of a recitation test, nothing else of it.
-          allow update: if examines() && resource.data.how == 'recitation' && stamped()
+          allow update: if examines() && !learnsNow() && resource.data.how == 'recitation' && stamped()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sheets', 'marks', 'updatedBy', 'updatedAt']);
-          allow delete: if teaches() || keeps() || clearingTests(org);
+          allow delete: if ((teaches() || keeps()) && !learnsNow()) || clearingTests(org);
         }
         // A student's answers to work done in the app (owner, 2026-12-02): kept by them until handed in, then fixed;
         // read by them, their teachers and those who look after the class. One per student and work: work__email.
@@ -1663,8 +1670,14 @@ service cloud.firestore {
         match /mine/{email} {
           allow read: if (classOn() && email == myEmail()) || teaches() || keeps() || watches();
           // Made (and taken off) by those who look after the class, with its students; then kept up by its teachers.
-          allow create: if keeps() && request.resource.data.email == email && request.resource.data.org == org && stamped();
-          allow update: if (teaches() || keeps()) && request.resource.data.email == email && request.resource.data.org == org && stamped();
+          // One who learns here keeps its students' views only as the class's settings change them (who is in it, their
+          // names and leaving days), never their attendance, marks, work or report.
+          function settingsOnly() {
+            return !learnsNow() || request.resource.data.keys().hasOnly(['email', 'org', 'key', 'name', 'leftOn', 'updatedBy', 'updatedAt'])
+              || (resource != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'org', 'key', 'name', 'leftOn', 'updatedBy', 'updatedAt']));
+          }
+          allow create: if keeps() && settingsOnly() && request.resource.data.email == email && request.resource.data.org == org && stamped();
+          allow update: if (teaches() || keeps()) && settingsOnly() && request.resource.data.email == email && request.resource.data.org == org && stamped();
           allow delete: if teaches() || keeps() || clearingTests(org);
         }
       }

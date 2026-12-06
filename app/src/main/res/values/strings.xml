@@ -4311,6 +4311,7 @@
     <string name="class_excuse_accepted_now">Excused. That day\'s marking starts them as excused.</string>
     <string name="class_excuse_declined_now">Not excused. The student is told.</string>
     <string name="class_my_record_open">Your own record as a student</string>
+    <string name="class_you_learn_here">You learn in this class, so its marks, attendance and excuses are kept by others. You can still change its settings.</string>
     <string name="class_next_ask_excuse">Cannot come? Ask to be excused.</string>
     <string name="class_excuses_home">Asking to be excused</string>
     <string name="notify_class_excuse_asked">Asked to be excused from %1$s</string>

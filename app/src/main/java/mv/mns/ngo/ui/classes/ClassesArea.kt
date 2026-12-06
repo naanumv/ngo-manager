@@ -246,7 +246,10 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         return
     }
     val c = c0.copy(students = students)
-    val keeps = role == ClassRole.MANAGER || role == ClassRole.TEACHER
+    // One who learns in this class now never keeps its students' records (owner, 2026-12-06: as one who asks for money
+    // never approves it): no marking, marks, excuses or releasing, whatever else they may do; the rules hold it too.
+    val learnsHere = c.students.any { it.email == actor.email && it.leftOn.isEmpty() }
+    val keeps = (role == ClassRole.MANAGER || role == ClassRole.TEACHER) && !learnsHere
     var sessions by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.ClassSession>?>(null) }
     var tests by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.ClassTest>?>(null) }
     LaunchedEffect(c.id) { source.watchSessions(orgId, c.id).collect { a -> a.getOrNull()?.let { sessions = it } } }
@@ -401,7 +404,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         PAGE_LESSONS -> { LessonsArea(orgId, c, canWrite = keepsNow, sharedOnly = false, actor = actor, onBack = leave); return }
         // Their own record as a student, for one who also looks after or teaches the class (owner, 2026-12-05).
         PAGE_MINE -> { MyClassPage(orgId, c, actor, source, leave); return }
-        PAGE_TESTS -> { TestsArea(orgId, ct, termSessions.orEmpty(), termTests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER,
+        PAGE_TESTS -> { TestsArea(orgId, ct, termSessions.orEmpty(), termTests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER && !learnsHere,
             recitationOn = recitationOn, memorised = memorised); return }
         PAGE_MEMORISED -> {
             MemorisedPage(c, tests.orEmpty().lastOrNull { it.recited }?.recitation, memorised, busy, notice, onSave = { ranges ->
@@ -417,7 +420,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_RESULTS -> {
-            ResultsArea(orgId, ct, role, withJoined.orEmpty(), testsWithJoined.orEmpty(), actor, source, onBack = leave,
+            ResultsArea(orgId, ct, if (learnsHere && role != ClassRole.VIEWER) ClassRole.VIEWER else role, withJoined.orEmpty(),
+                testsWithJoined.orEmpty(), actor, source, onBack = leave,
                 others = others, manages = membership.can(Permission.ManageClasses.id))
             return
         }
@@ -518,7 +522,9 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         // Read by everyone in the class; changed in the class's settings by those who manage it.
         if (role != ClassRole.MANAGER) add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
         // One who looks after the class and learns in it too sees what a student sees, as a student (owner, 2026-12-05).
-        if (c.students.any { it.email == actor.email && it.leftOn.isEmpty() })
+        if (learnsHere && (role == ClassRole.MANAGER || role == ClassRole.TEACHER))
+            add(ClassicRow.Line("learns-here", stringResource(R.string.class_you_learn_here), tone = ClassicRow.WARN))
+        if (learnsHere)
             add(ClassicRow.Action(PAGE_MINE, stringResource(R.string.class_my_record_open)) { page = PAGE_MINE; onNotice(null) })
         // Students asking to be excused, those waiting said (owner, 2026-12-03).
         if (keepsNow) {

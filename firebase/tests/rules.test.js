@@ -1800,6 +1800,23 @@ describe("classes", () => {
   const session = (person, extra = {}) => ({ date: "2026-11-17", topic: "", present: [], participation: {}, notes: {}, teachersPresent: [],
     ...stamp(person), ...extra });
 
+  it("one who learns in a class never keeps its records, even managing classes; its settings stay theirs", async () => {
+    // The owner manages classes and is made a student of this class too.
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `${path}/mine/${owner.email}`),
+      { email: owner.email, org: ORG, key: "m:9", name: "Owner", leftOn: "", updatedBy: "seed", updatedAt: new Date() }));
+    await assertFails(setDoc(doc(as(owner), `${path}/sessions/s9`), session(owner)));
+    await assertFails(setDoc(doc(as(owner), `${path}/tests/t9`), test(owner)));
+    await assertFails(setDoc(doc(as(owner), `${path}/mine/${member.email}`), { email: member.email, org: ORG, marks: { t1: { mark: 20 } }, ...stamp(owner) }, { merge: true }));
+    await assertFails(updateDoc(doc(as(owner), path), { reportsReleased: true, ...stamp(owner) }));
+    // The class's settings: still theirs (its name, who is in it).
+    await assertSucceeds(updateDoc(doc(as(owner), path), { name: "Arabic class 1", ...stamp(owner) }));
+    await assertSucceeds(setDoc(doc(as(owner), `${path}/mine/${member.email}`), { email: member.email, org: ORG, name: "Member A", ...stamp(owner) }, { merge: true }));
+    // The teacher, who does not learn in it, marks as before; once the owner has left the class, they may too.
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/sessions/s8`), session(treasurer)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `${path}/mine/${owner.email}`), { leftOn: "2026-11-30" }));
+    await assertSucceeds(setDoc(doc(as(owner), `${path}/sessions/s9`), session(owner)));
+  });
+
   it("teachers write lesson notes; students read those shared, not those being prepared", async () => {
     const lesson = (person, extra = {}) => ({ title: "Lesson 1: Greetings", date: "2026-12-06", text: "Assalaamu alaikum.\nSee www.bvism.mv",
       shared: true, byName: "Teacher", byEmail: person.email, ...stamp(person), ...extra });

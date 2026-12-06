@@ -4310,6 +4310,7 @@
     <string name="class_excuse_accepted_now">ހުއްދަ ދެވިއްޖެ. އެދުވަހުގެ ހާޒިރީގައި ސަބަބާއެކު ޣައިރު ހާޟިރުކަމަށް ފެށޭނެ.</string>
     <string name="class_excuse_declined_now">ހުއްދަ ނުދެވުނު. ދަރިވަރަށް އެންގޭނެ.</string>
     <string name="class_my_record_open">ދަރިވަރެއްގެ ގޮތުގައި ތިޔަބޭފުޅާގެ ރެކޯޑު</string>
+    <string name="class_you_learn_here">ތިބޭފުޅާ މި ކުލާހުގައި ކިޔަވާތީ، މި ކުލާހުގެ މާކްސް، ހާޒިރީ އަދި ޢުޛުރުތައް ބަލަހައްޓާނީ އެހެން ބޭފުޅުން. ކުލާހުގެ ސެޓިންގްސް ބަދަލުކުރެވޭނެ.</string>
     <string name="class_next_ask_excuse">ބައިވެރިނުވެވޭނަމަ؟ ނުކުމެވޭނެ ކަމަށް އެދޭ.</string>
     <string name="class_excuses_home">ނުކުމެވޭނެ ކަމަށް އެދުން</string>
     <string name="notify_class_excuse_asked">%1$s އިން ނުކުމެވޭނެ ކަމަށް އެދިއްޖެ</string>
