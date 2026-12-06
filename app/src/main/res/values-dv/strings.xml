@@ -164,7 +164,7 @@
 
     <!-- Admin: people with access -->
     <string name="admin_heading">ހިންގުން</string>
-    <string name="access_heading">އެކްސެސް އޮތް މީހުން</string>
+    <string name="access_heading">އެކްސެސް ލިބިފައިވާ މީހުން</string>
     <string name="access_entry_detail">މީހުން އިތުރުކޮށް، އެމީހުންނަށް ކުރެވޭނެ ކަންކަން ކަނޑައަޅާ</string>
     <string name="access_intro">%1$s ގައި ބޭނުންކުރެވޭނެ ގޮތަށް، ސައިން އިން ވާނެ އީމެއިލް އިތުރުކޮށް، އެ މީހާއަށް ކުރެވޭނެ ކަންކަން ކަނޑައަޅާ. އެމީހުން ސައިން އިން ވާނީ ގޫގުލުން، ނުވަތަ އެ އީމެއިލުން ޕާސްވޯޑެއް ހަދައިގެން.</string>
     <string name="access_add">މީހަކު އިތުރުކުރުން</string>
@@ -1293,7 +1293,7 @@
     <string name="activity_optional">ބޭނުންނަމަ.</string>
     <string name="activity_change">މި ހަރަކާތް ބަދަލު ކުރޭ</string>
     <string name="activity_repeat">މިއަދަށް އަލުން ރެކޯޑު ކުރޭ</string>
-    <string name="activity_delete">މި ހަރަކާތް ނައްތާލާ</string>
+    <string name="activity_delete">މި ހަރަކާތް ފުހެލާ</string>
     <string name="activity_delete_confirm">މި ހަރަކާތް ނައްތާލަންތަ؟ ގޯހުން ރެކޯޑު ކުރެވުނު ހަރަކާތަކަށް ހަމައެކަނި ބޭނުން ކުރޭ.</string>
     <string name="activity_delete_yes">ހަރަކާތް ނައްތާލައްވާ</string>
     <string name="activity_delete_no">ހަރަކާތް ބަހައްޓަވާ</string>
@@ -1301,7 +1301,7 @@
     <string name="activity_added">ހަރަކާތް ރެކޯޑު ކުރެވިއްޖެ.</string>
     <string name="back_to_activities">ހަރަކާތްތަކަށް އެނބުރި</string>
     <string name="activity_kind_missing">ހަރަކާތުގެ ބާވަތް އިޚްތިޔާރު ކުރޭ.</string>
-    <string name="activity_remove_named">%1$s ނައްތާލާ</string>
+    <string name="activity_remove_named">%1$s އުނިކުރޭ</string>
     <string name="activity_add_partner">ބައިވެރި ފަރާތެއް އިތުރު ކުރައްވާ</string>
     <string name="activity_someone_new">އާ ފަރާތެއް…</string>
     <string name="activity_partner_name">ބައިވެރި ފަރާތުގެ ނަން</string>
@@ -1850,14 +1850,14 @@
     <string name="activities_year">އަހަރު</string>
     <string name="activities_all_years">ހުރިހާ އަހަރެއް</string>
     <string name="activity_more_heading">އިތުރު ތަފްސީލު</string>
-    <string name="activity_setup_heading">ހަރަކާތްތައް ސެޓަޕް ކުރޭ</string>
+    <string name="activity_setup_heading">ހަރަކާތްތަކުގެ ސެޓަޕް</string>
     <string name="activity_kinds_save">ބާވަތްތައް ރައްކާ ކުރޭ</string>
     <string name="activity_questions_heading">އަމިއްލަ ސުވާލުތައް</string>
     <string name="activity_questions_intro">އާންމު ބައިތަކަށް ފަހު ކުރެވޭ ސުވާލުތައް، މެންބަރުންގެ ފޯމު ފަދައިން ހުރިހާ ބާވަތެއްގެ ޖަވާބާއެކު. ތާރީޚު، ބާވަތް، ބައިވެރި ފަރާތްތައް، ތަން، ބައިވެރިން އަދި ސިލްސިލާ އަބަދުވެސް ސުވާލުކުރެވޭނެ، ރިޕޯޓުތައް ބިނާވަނީ އެއަށް ކަމުން.</string>
     <string name="activity_add_question">ސުވާލެއް އިތުރު ކުރައްވާ</string>
     <string name="activity_import_title">ހަރަކާތްތައް އިމްޕޯޓް ކުރުމުގެ ހުއްދަ</string>
     <string name="activity_import_description">ހަރަކާތްތައް ރެކޯޑު ކުރެވޭ ބޭފުޅުންނަށް، ހަރަކާތްތަކުގެ ލިސްޓުގައި ހަރަކާތްތައް އިމްޕޯޓް ކުރައްވާ ފެންނާނެ. ނިމުމުން ނިއްވާލައްވާ.</string>
-    <string name="activity_import_heading">ހަރަކާތްތައް އިމްޕޯޓް ކުރޭ</string>
+    <string name="activity_import_heading">ހަރަކާތްތައް އެތެރެކުރުން</string>
     <string name="activity_import_intro">އެކްސެލް ނުވަތަ CSV ފައިލެއް ބޭނުން ކުރައްވާ، ނުވަތަ ސްޕްރެޑްޝީޓަކުން ކޮޕީ ކުރި ރޯތައް ޕޭސްޓް ކުރައްވާ. ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް. ތާރީޚާއި ބާވަތް ބޭނުންވޭ؛ ގިނަ ބައިވެރި ފަރާތްތައް، މެންބަރުން ނުވަތަ ބޭރުގެ ބޭފުޅުން އެއް ސެލެއްގައި ; ޖަހާ ވަކިކޮށް ލިޔުއްވާ. މެންބަރުން ހޯދަނީ ރަޖިސްޓަރީގައިވާ ފުރިހަމަ ނަމުން.</string>
     <string name="activity_import_missing">ޓޭބަލުގައި މި ކޮލަމްތައް ބޭނުންވޭ: %1$s. ފުރަތަމަ ރޯ ޗެކް ކުރޭ.</string>
     <string name="import_problem_unknown_member">%1$s ކިޔާ މެންބަރެއް ނެތް. އިމްލާ ރަނގަޅުކުރެއްވުމަށް ނުވަތަ މެންބަރު ހޮވުމަށް \"ރަނގަޅުކުރައްވާ\" ބޭނުންކުރޭ.</string>
