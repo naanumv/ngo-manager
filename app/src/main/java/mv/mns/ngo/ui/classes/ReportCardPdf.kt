@@ -12,7 +12,7 @@ import java.io.ByteArrayOutputStream
 /**
  * A report card as a PDF page, laid out as universities issue them (owner, 2026-12-06: "clear and professional, like
  * the university reports generated"): the organisation and title, who and which class, a table of each part with its
- * weight and the points given, the total, grade and attendance, then what the student may sit, and when it was issued.
+ * weight and the points given, the total, grade and attendance, and when it was issued.
  * Every word is given already in the app's language; right to left (Dhivehi) the columns run from the right.
  */
 object ReportCardPdf {
@@ -27,7 +27,7 @@ object ReportCardPdf {
         val head: Row,
         val rows: List<Row>,
         val total: Row,
-        /** Grade, attendance and what they may sit, one a line, after the table. */
+        /** Grade and attendance, one a line, after the table. */
         val after: List<String>,
         val footer: String,
         val rtl: Boolean

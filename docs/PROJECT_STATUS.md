@@ -4,6 +4,14 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
 
+## NEXT BUILD (owner testing build 229, ready to build)
+ - Participation on a student's page and the student's own page said as the points of its weight ("Class
+   participation: 10 of 10 points"), not "Participation 100%".
+ - A student's results list only the tests they were in the class for (Zuruath's showed Hifzu Class 1's June test as
+   "Not marked").
+ - The report card is official: no "May sit Final exam" (that is for the class during the term), "Not yet" written
+   properly, and a grade only once every part has its points, there and on the results (a total so far gave "F").
+
 ## RESULTS IN POINTS, REPORT CARDS AS PDF, KEYBOARD, ONLINE FIRST, CLASSES JOINED (build 229, 2026-12-06)
  - Results in the class's own weights: each part said as the points it gave of its weight ("Class tests: 16 of 20
    points"), the total out of 100 ("Total: 84 of 100."), on a student's results, the student's own report, the places

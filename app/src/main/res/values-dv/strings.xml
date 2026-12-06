@@ -4709,6 +4709,7 @@
     <string name="class_card_part">ބައި</string>
     <string name="class_card_weight">ބަރުދަން</string>
     <string name="class_card_points">ޕޮއިންޓް</string>
+    <string name="class_card_not_yet">އަދި ނުލިބޭ</string>
     <string name="class_card_total">ޖުމްލަ</string>
     <string name="class_card_total_so_far">މިހާތަނަށް ޖުމްލަ</string>
     <string name="class_card_grade">ގްރޭޑް: %1$s</string>

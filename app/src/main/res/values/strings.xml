@@ -4710,6 +4710,7 @@
     <string name="class_card_part">Part</string>
     <string name="class_card_weight">Weight</string>
     <string name="class_card_points">Points</string>
+    <string name="class_card_not_yet">Not yet</string>
     <string name="class_card_total">Total</string>
     <string name="class_card_total_so_far">Total so far</string>
     <string name="class_card_grade">Grade: %1$s</string>

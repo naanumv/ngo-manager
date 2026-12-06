@@ -426,8 +426,11 @@ private fun StudentAttendancePage(c: SchoolClass, p: mv.mns.ngo.data.ClassPerson
         val leftWords = p.leftOn.ifBlank { null }?.let { Dates.shown(it) } ?: stringResource(R.string.class_still_in)
         if (onLeft != null) add(ClassicRow.Action("left", stringResource(R.string.class_left_on) + ": " + leftWords, enabled = !busy) { choosingLeft = true })
         else if (p.leftOn.isNotBlank()) add(ClassicRow.Line("left", stringResource(R.string.class_left_on_said, leftWords)))
+        // As the points of its weight, as on the results (owner, 2026-12-06: "Participation 100%" was unclear).
+        val partPart = c.plan.parts.firstOrNull { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION }
         if (participation) add(ClassicRow.Line("rate", ClassResults.participation(c.plan, p.key, sessions)
-            ?.let { stringResource(R.string.class_participation_rate, ClassResults.percent(it)) } ?: stringResource(R.string.class_participation_none)))
+            ?.let { rate -> partPart?.let { partWords(it, rate) } ?: stringResource(R.string.class_participation_rate, ClassResults.percent(rate)) }
+            ?: stringResource(R.string.class_participation_none)))
         if (p.email == null) add(ClassicRow.Line("no-app", stringResource(R.string.class_student_no_app)))
         // Only the days they were in the class (owner, 2026-12-05: nothing after they left, nor before they came),
         // with their days in a class joined into this one.

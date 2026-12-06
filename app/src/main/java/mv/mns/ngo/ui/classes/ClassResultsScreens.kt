@@ -75,8 +75,6 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             ?: context.getString(R.string.class_not_marked) }
         val card = reportCard(c, p.name, r.parts, r.total, r.complete, r.grade, r.attendance, placeOf[p.key],
             testsOf = { part -> tests.filter { it.part == part && it.marked && (it.sitters == null || p.key in it.sitters) }.map { it.name to markOf(it) } },
-            sit = c.plan.sitRules.mapNotNull { rule -> ClassResults.standing(c.plan, rule.part, p.key, sessions, tests) }
-                .map { st -> standingLines(c.plan, st, forStudent = false).joinToString(" ") },
             on = Conditions.today())
         val cardFile = stringResource(R.string.class_card_file, p.name, c.name).take(120)
         ClassicPage(top = { ClassHeading(p.name) }, rows = listOfNotNull(notice?.let { ClassicRow.Line("notice", it.spoken(), it.isError, live = true) }) +
@@ -172,7 +170,8 @@ internal fun partWords(part: AssessmentPart, score: Double?): String =
 @Composable
 private fun resultWords(r: StudentResult): String = listOfNotNull(
     stringResource(if (r.complete) R.string.class_total else R.string.class_total_so_far, ClassResults.totalPoints(r.total)),
-    r.grade.ifBlank { null }?.let { stringResource(R.string.class_grade, it) },
+    // A grade only once every part has its points: on a total so far, F says nothing yet (owner, 2026-12-06).
+    r.grade.ifBlank { null }?.takeIf { r.complete }?.let { stringResource(R.string.class_grade, it) },
     r.attendance?.let { stringResource(R.string.class_attendance_short, it) }
 ).joinToString(" ")
 
@@ -185,7 +184,7 @@ private fun reportRows(c: SchoolClass, p: ClassPerson, r: StudentResult, session
         c.plan.parts.forEach { part ->
             val score = r.parts[part.id]
             add(ClassicRow.Line("part-${part.id}", partWords(part, score)))
-            if (part.kind == AssessmentPart.MARKS) tests.filter { it.part == part.id }.forEach { t ->
+            if (part.kind == AssessmentPart.MARKS) tests.filter { it.part == part.id && (it.sitters == null || p.key in it.sitters) }.forEach { t ->
                 add(ClassicRow.Line("t-${t.id}", stringResource(R.string.class_report_test, t.name,
                     t.marks[p.key]?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
                         ?: stringResource(R.string.class_not_marked))))
@@ -339,8 +338,9 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
             }
             // How well they take part, as the teachers mark it (owner, 2026-12-03: students see their participation too).
             val partOn = plan.parts.any { it.kind == AssessmentPart.PARTICIPATION }
-            if (partOn) add(ClassicRow.Line("rate", ClassResults.participation(plan, key, mine.sessions)
-                ?.let { stringResource(R.string.class_participation_rate, ClassResults.percent(it)) } ?: stringResource(R.string.class_participation_none)))
+            val partPart = plan.parts.firstOrNull { it.kind == AssessmentPart.PARTICIPATION }
+            if (partPart != null) add(ClassicRow.Line("rate", ClassResults.participation(plan, key, mine.sessions)
+                ?.let { partWords(partPart, it) } ?: stringResource(R.string.class_participation_none)))
             // What they may sit and the path to it (owner, 2026-11-17: a smart feature): attendance when the class shows
             // it, and released marks.
             plan.sitRules.forEach { rule ->
@@ -416,7 +416,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                     report.attendance, report.place, testsOf = { part -> mine.tests.filter { it.part == part && it.marked }.map { t ->
                         t.name to (t.marks[key]?.let { context.getString(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
                             ?: context.getString(R.string.class_not_marked)) } },
-                    sit = emptyList(), on = report.on.ifEmpty { Conditions.today() })
+                    on = report.on.ifEmpty { Conditions.today() })
                 val cardFile = stringResource(R.string.class_card_file, LocalMyName.current, c.name).take(120)
                 add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareCard(context, card, cardFile) })
             }
@@ -432,14 +432,14 @@ internal val LocalMyName = androidx.compose.runtime.compositionLocalOf { "" }
 
 /**
  * A report card, in the app's language, as [ReportCardPdf] lays it out (owner, 2026-12-06): who and which class, each
- * part with its weight and the points it gave, each marked test under its part, the total out of 100, the grade,
- * attendance, place, and what they may sit; issued on [on].
+ * part with its weight and the points it gave, each marked test under its part, the total out of 100, the grade once
+ * every part has its points, attendance and place; issued on [on].
  */
 @Composable
 internal fun reportCard(c: SchoolClass, student: String, parts: Map<String, Double?>, total: Double, complete: Boolean, grade: String,
                         attendance: Int?, place: Int?, testsOf: (String) -> List<Pair<String, String>>,
-                        sit: List<String>, on: String): ReportCardPdf.Card {
-    val notYet = stringResource(R.string.class_not_yet)
+                        on: String): ReportCardPdf.Card {
+    val notYet = stringResource(R.string.class_card_not_yet)
     val rows = c.plan.parts.flatMap { part ->
         listOf(ReportCardPdf.Row(part.name, part.weight.toString(), parts[part.id]?.let { ClassResults.points(it, part.weight) } ?: notYet)) +
             testsOf(part.id).map { (name, mark) -> ReportCardPdf.Row(name, "", mark, indent = true) }
@@ -452,8 +452,10 @@ internal fun reportCard(c: SchoolClass, student: String, parts: Map<String, Doub
         head = ReportCardPdf.Row(stringResource(R.string.class_card_part), stringResource(R.string.class_card_weight), stringResource(R.string.class_card_points)),
         rows = rows,
         total = ReportCardPdf.Row(stringResource(if (complete) R.string.class_card_total else R.string.class_card_total_so_far), "100", ClassResults.totalPoints(total)),
-        after = listOfNotNull(grade.ifBlank { null }?.let { stringResource(R.string.class_card_grade, it) },
-            attendance?.let { stringResource(R.string.class_card_attendance, it) }) + sit,
+        // A grade only once every part has its points (a grade on a total so far is not the student's grade); what they
+        // may sit is for the class during the term, not for the report card (owner, 2026-12-06).
+        after = listOfNotNull(grade.ifBlank { null }?.takeIf { complete }?.let { stringResource(R.string.class_card_grade, it) },
+            attendance?.let { stringResource(R.string.class_card_attendance, it) }),
         footer = stringResource(R.string.class_card_issued, Dates.shown(on), LocalOrgName.current.ifBlank { c.name }),
         rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     )
