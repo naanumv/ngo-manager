@@ -32,6 +32,9 @@ What the owner agreed after build 227, and everything build 227 left out.
    academic calendar", and later "Start Term 1 2027 from the academic calendar", which asks who goes on.
  - One person everywhere: a person's page in People shows their committees and teams, now and before, with the
    meetings they were at ("at 12 of 15 meetings"), read with the viewer's own permissions.
+ - Fixed after build 228 (owner testing): an exam period saved before build 227 had no "No usual classes" answer and
+   was read as classes going on, so the Hifz class showed on 13 December inside the final exams. Such an entry now
+   stops the usual classes, as a new one does by default; unticking it on the entry keeps them.
  - Corrected from build 227's review: the notice counter was not a gap (it counts each person's first answer once,
    checked by the rules), so nothing was changed. Importing by those who record money stays as the owner set it: only
    when the set-up turns importing on.
