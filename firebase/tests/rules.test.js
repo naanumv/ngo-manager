@@ -755,6 +755,18 @@ describe("groups", () => {
     await env.withSecurityRulesDisabled(async (c) =>
       updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { position: "treasurer" }));
     await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/meetings/m1`)));
+    // A team two levels down (owner, 2026-12-06): shared with the group just above, the executive does not see it; shared
+    // with every group above, it does.
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/team`), group("Awareness team",
+        { parent: "edu", ancestors: ["edu", "exec"], emails: [], monitors: [], shareWithParent: true }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/team/meetings/m2`), { date: "2026-12-06", present: [], decisions: [] });
+    });
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/groups/team/meetings/m2`)));
+    await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/team/meetings/m2`)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/team`), { shareWithAbove: true }));
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/groups/team/meetings/m2`)));
     // Someone given "manage the organisation" sees it too, without being a monitor.
     await env.withSecurityRulesDisabled(async (c) =>
       updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${treasurer.email}`), { permissions: ["org.manage"] }));

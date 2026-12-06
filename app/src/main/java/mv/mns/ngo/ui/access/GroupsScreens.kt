@@ -555,7 +555,13 @@ fun GroupPage(
                         if (draft.parent != null) {
                             if (watchers.isNotEmpty() || allPositions.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             CheckRow(stringResource(R.string.group_share_title), stringResource(R.string.group_share_help), draft.shareWithParent, edit) {
-                                draft = draft.copy(shareWithParent = it)
+                                draft = draft.copy(shareWithParent = it, shareWithAbove = draft.shareWithAbove && it)
+                            }
+                            // And with every group above (owner, 2026-12-06), for a group with more than one above it.
+                            if (draft.shareWithParent && draft.ancestors.size > 1) {
+                                CheckRow(stringResource(R.string.group_share_above_title), stringResource(R.string.group_share_above_help), draft.shareWithAbove, edit) {
+                                    draft = draft.copy(shareWithAbove = it)
+                                }
                             }
                         }
                         if (watchers.isEmpty() && allPositions.isEmpty() && draft.parent == null) {

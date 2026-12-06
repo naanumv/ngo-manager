@@ -574,7 +574,13 @@ service cloud.firestore {
           return member(org)
             && (can(org, 'org.manage') || inGroup(group) || myEmail() in g.monitors
                 || get(accountPath(org)).data.get('position', '') in g.get('monitorPositions', [])
-                || (g.get('shareWithParent', false) == true && g.parent != null && inGroup(g.parent)));
+                || (g.get('shareWithParent', false) == true && g.parent != null && inGroup(g.parent))
+                || (g.get('shareWithParent', false) == true && g.get('shareWithAbove', false) == true && inAbove(g)));
+        }
+        // In one of the groups above [g], up to four (shared with every group above, owner, 2026-12-06).
+        function inAbove(g) {
+          let a = g.get('ancestors', []);
+          return (a.size() > 1 && inGroup(a[1])) || (a.size() > 2 && inGroup(a[2])) || (a.size() > 3 && inGroup(a[3]));
         }
 
         // What this person does with the group's meetings, worked out once (the rules may only

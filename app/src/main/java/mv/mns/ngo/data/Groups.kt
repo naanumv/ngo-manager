@@ -87,6 +87,11 @@ data class Group(
     val monitorPositions: List<String> = emptyList(),
     val shareWithParent: Boolean = false,
     /**
+     * Shared not only with the group just above but with every group above it (owner, 2026-12-06: the awareness team
+     * under the event committee under the executive committee); the database rules look up to four groups above.
+     */
+    val shareWithAbove: Boolean = false,
+    /**
      * Organisation positions ([Position.id]) whose holders are in this group by holding them (a
      * governing body whose seats are its membership). Optional: most groups choose their people
      * one by one. Each organisation position belongs to at most one group.
@@ -218,7 +223,8 @@ data class Group(
     fun seesWork(me: AccessEntry, all: List<Group>): Boolean =
         me.owner || Permission.ManageOrganisation.id in me.permissions ||
         includes(me) || me.email in monitors || (me.position != null && me.position in monitorPositions) ||
-            (shareWithParent && all.firstOrNull { it.id == parent }?.includes(me) == true)
+            (shareWithParent && all.firstOrNull { it.id == parent }?.includes(me) == true) ||
+            (shareWithParent && shareWithAbove && ancestors.take(MOST_ABOVE).any { a -> all.firstOrNull { it.id == a }?.includes(me) == true })
 
     /** [person] taken out of the group today ([today] "2026-10-26"), kept among the past people. */
     fun without(person: GroupPerson, today: String): Group = copy(
@@ -250,6 +256,8 @@ data class Group(
 
     companion object {
         fun newId(): String = "grp" + UUID.randomUUID().toString().replace("-", "").take(10)
+        /** How many groups above a group's work reaches when shared with all of them (as the database rules look). */
+        const val MOST_ABOVE = 4
         const val MOST = "@most"
         const val NO_APPROVAL = "@none"
 
@@ -456,7 +464,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 mapOf("name" to it.name, "memberId" to it.memberId, "email" to it.email, "position" to it.position, "from" to it.from, "to" to it.to)
             },
             // Kept flat for the database rules: who is in it, who may see its work, and its reach.
-            "emails" to g.emails, "monitors" to g.monitors, "monitorPositions" to g.monitorPositions, "shareWithParent" to g.shareWithParent,
+            "emails" to g.emails, "monitors" to g.monitors, "monitorPositions" to g.monitorPositions, "shareWithParent" to g.shareWithParent, "shareWithAbove" to g.shareWithAbove,
             "reach" to g.reach(orgPositions)
         )
 
@@ -485,6 +493,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 monitors = strings(d["monitors"]),
                 monitorPositions = strings(d["monitorPositions"]),
                 shareWithParent = d["shareWithParent"] == true,
+                shareWithAbove = d["shareWithAbove"] == true,
                 orgPositions = strings(d["orgPositions"]),
                 allMembers = d["allMembers"] == true,
                 quorum = Quorum((d["quorum"] as? Number)?.toInt() ?: 0, d["quorumPercent"] as? Boolean ?: true),

@@ -735,6 +735,8 @@
     <string name="group_monitors">އިތުރަށް ފެންނާނީ (މޮނިޓަރުން)</string>
     <string name="group_share_title">މަތީ ގްރޫޕާ މަސައްކަތް ހިއްސާކުރުން</string>
     <string name="group_share_help">ގްރޫޕުގެ ބައްދަލުވުންތަކާއި ނިންމުންތަކާއި ލިޔުންތަކަކީ އެ ގްރޫޕުގެ އަމިއްލަ ކަންތައް؛ ޓިކް ޖަހައިފިނަމަ، މި ގްރޫޕު ހެދި ގްރޫޕަށްވެސް ފެންނާނެ.</string>
+    <string name="group_share_above_title">އަދި މީގެ މަތީގައިވާ ހުރިހާ ގްރޫޕަކާ</string>
+    <string name="group_share_above_help">ޓިކް ޖެހުމުން، މި ގްރޫޕު ހެދި ގްރޫޕަށް ނޫނީ، މީގެ މަތީގައިވާ ހުރިހާ ގްރޫޕަކަށް (ހަތަރު ގްރޫޕާ ހަމައަށް) މީގެ މަސައްކަތް ފެންނާނެ.</string>
     <string name="group_close">މި ގްރޫޕް ބަންދުކުރައްވާ</string>
     <string name="group_close_confirm">%1$s ބަންދުކުރައްވަންތޯ؟ އޭގެ ރެކޯޑު ބާކީ ހުންނާނެ، ނަމަވެސް ގްރޫޕުން އެޕުގައި ދިން ހުއްދަތައް ގްރޫޕުގެ ބޭފުޅުންނަށް ނުލިބޭނެ.</string>
     <string name="group_close_yes">އާދެ، ބަންދުކުރޭ</string>
@@ -3958,7 +3960,7 @@
     <string name="group_notice_posters_places">ހޮވާ މަގާމުތައް</string>
     <string name="group_notice_poster_places">ނޯޓިސް ޖަހާ މަގާމުތައް</string>
     <string name="group_notice_posters_help">ނޯޓިސް ޖެހި މީހާއަށް އެ ނޯޓިސް ބަދަލުކުރެވޭނެ ނުވަތަ ނަގާލެވޭނެ. ރިޔާސަތަށް ގްރޫޕުގެ ކޮންމެ ނޯޓިހެއް ބަދަލުކުރެވޭނެ ނުވަތަ ނަގާލެވޭނެ.</string>
-    <string name="group_notices_seen_by">އޭގެ ނޯޓިސްތައް ފުރަތަމަ ފެންނާނީ ކާކަށް</string>
+    <string name="group_notices_seen_by">އާ ނޯޓިހެއް ފެންނާނީ ކާކަށް (ކޮންމެ ނޯޓިހަކުން ބަދަލުކުރެވޭނެ)</string>
     <string name="group_notices_seen_by_help">ނޯޓިސް ޖަހާ މީހާއަށް ކޮންމެ ނޯޓިހަކަށް އެހެން ގޮތެއް ހޮވިދާނެ. ޖަމްޢިއްޔާގެ ހުރިހާ މީހުންނަށް ނޯޓިހެއް ޖަހާނީ ނޯޓިސް ބޯޑުގައި، އެތަނުގައި ޖެހުމުގެ ހުއްދަ ލިބިފައިވާ މީހުން.</string>
     <string name="group_imports_posts">ފައިލަކުން ލިޔުންތައް ގެނެވިދާނެ</string>
     <string name="group_imports_posts_help">ނޯޓިސް ޖަހާ މީހުންނަށް، އެހެން ތަނެއްގައި ހުރި ލިޔުންތައް، އެ ތާރީޚުތަކާއެކު ނޯޓިފިކޭޝަން ނުލައި ގެނެވޭނެ.</string>
@@ -4670,7 +4672,7 @@
     <string name="class_part_settings">ސެޓިންގްސް</string>
     <string name="class_part_done">ނިމުނީ</string>
     <string name="class_care_none">ކްލާސްތައް ހިންގާ މީހުން.</string>
-    <string name="class_start_plan">ފުރަތަމަ ވަޒަން ކުރާނެ ގޮތް</string>
+    <string name="class_start_plan">ވަޒަންކުރާނެ ގޮތް (ފަހުން ބަދަލުކުރެވޭނެ)</string>
     <string name="class_start_usual">އާންމު ބައިތައް (ފަހުން ބަދަލުކުރެވޭނެ)</string>
     <string name="class_start_empty">އަދި އެއްވެސް އެއްޗެއް ނޫން (އަމިއްލަ ބައިތައް އިތުރުކުރައްވާ)</string>
     <string name="class_start_copy">%1$s ގެ ގޮތަށް</string>

@@ -736,6 +736,8 @@
     <string name="group_monitors">Also seen by (monitors)</string>
     <string name="group_share_title">Share our work with the group above</string>
     <string name="group_share_help">The group\'s meetings, decisions and documents are its own; ticked, the group that set it up sees them too.</string>
+    <string name="group_share_above_title">And with every group above it</string>
+    <string name="group_share_above_help">Ticked, every group above this one sees its work too (up to four groups above), not only the one that set it up.</string>
     <string name="group_close">Close this group</string>
     <string name="group_close_confirm">Close %1$s? Its record stays, but its people lose what the group gave them in the app.</string>
     <string name="group_close_yes">Yes, close it</string>
@@ -3959,7 +3961,7 @@
     <string name="group_notice_posters_places">Chosen positions</string>
     <string name="group_notice_poster_places">Positions that post</string>
     <string name="group_notice_posters_help">Whoever posts a notice can change it or take it down. The chairs can change or take down any of the group\'s notices.</string>
-    <string name="group_notices_seen_by">Who sees its notices at first</string>
+    <string name="group_notices_seen_by">Who sees a new notice (each notice can change it)</string>
     <string name="group_notices_seen_by_help">Whoever posts can choose otherwise for each notice. A notice for everyone in the organisation goes on the notice board, by those who may post there.</string>
     <string name="group_imports_posts">Posts can be brought in from a file</string>
     <string name="group_imports_posts_help">Those who post its notices bring in posts kept elsewhere, as quiet posts with their own dates.</string>
@@ -4671,7 +4673,7 @@
     <string name="class_part_settings">Settings</string>
     <string name="class_part_done">Done</string>
     <string name="class_care_none">Those who manage classes.</string>
-    <string name="class_start_plan">How it is assessed at first</string>
+    <string name="class_start_plan">How it is assessed (it can be changed later)</string>
     <string name="class_start_usual">The usual parts (change them later)</string>
     <string name="class_start_empty">Nothing yet (add your own parts)</string>
     <string name="class_start_copy">The same as %1$s</string>
