@@ -22,6 +22,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
    People's own answers are read by the owner only. Places with someone chosen by email alone stay as chosen.
    Positions and permissions given one by one were already on the access itself; activity guests get nothing in the
    app by email.
+ - The calendar month by month (owner, 2026-12-06: "by clicking a day, add to it or open what is on it"): "See the
+   calendar month by month" lists each day of a month with what happens on it, with the month before and after; a day
+   opens on its own page: its calendar entries (opened to change or take off), the classes that meet, its tests and
+   work due (opening their class), and "Add to the academic calendar on this day" with the day filled in. The next 7
+   days' rows open their day too, and a test in Coming up opens its class (it opened nothing).
+ - Published or draft: those who plan see the calendar as published, as everyone sees it, and switch to their draft
+   (what is not published yet marked) while changes wait; saving a change shows the draft, publishing shows it
+   published again. Before, Coming up mixed the draft in while the next days showed it as published.
 
 ## RESULTS IN POINTS, REPORT CARDS AS PDF, KEYBOARD, ONLINE FIRST, CLASSES JOINED (build 229, 2026-12-06)
  - Results in the class's own weights: each part said as the points it gave of its weight ("Class tests: 16 of 20

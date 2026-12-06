@@ -4176,6 +4176,17 @@
     <string name="calendar_nothing_soon">Nothing coming up.</string>
     <string name="calendar_every_week">Every week</string>
     <string name="calendar_past">Past entries</string>
+    <string name="calendar_month_open">See the calendar month by month</string>
+    <string name="calendar_month_previous">Previous month</string>
+    <string name="calendar_month_next">Next month</string>
+    <string name="calendar_day_nothing">Nothing on this day.</string>
+    <string name="calendar_day_today">%1$s, today</string>
+    <string name="calendar_add_on">Add to the academic calendar on this day</string>
+    <string name="calendar_back">Back to the calendar</string>
+    <string name="calendar_viewing_published">You are seeing the calendar as published, as everyone sees it.</string>
+    <string name="calendar_viewing_draft">You are seeing your draft. What is not published yet is marked.</string>
+    <string name="calendar_see_draft">See the draft</string>
+    <string name="calendar_see_published">See the calendar as published</string>
     <string name="calendar_test">%1$s, %2$s</string>
     <string name="calendar_due">Due: %1$s, %2$s</string>
     <string name="calendar_class_starts">%1$s begins</string>

@@ -97,18 +97,27 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
     }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var backFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    // Month by month, and one day's page (owner, 2026-12-06: "by clicking a day, add to it, or open what is on it").
+    var month by rememberSaveable { mutableStateOf<String?>(null) }
+    var day by rememberSaveable { mutableStateOf<String?>(null) }
+    // A new entry from a day's page starts on that day.
+    var newOn by rememberSaveable { mutableStateOf<String?>(null) }
+    // Those who plan see the calendar as published, or their draft with what is not published yet (owner, 2026-12-06).
+    var showDraft by rememberSaveable { mutableStateOf(false) }
+    val shown = if (manages && showDraft) planned else published
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val editing = planned.firstOrNull { it.id == open }
+    // One to be taken off in the draft still opens from the calendar as published, to be kept or changed.
+    val editing = planned.firstOrNull { it.id == open } ?: published.firstOrNull { it.id == open }
     if (manages && (open == NEW_ENTRY || editing != null)) {
         val done = { id: String? -> backFrom = id ?: "add"; open = null }
-        EntryPage(editing, classes, busy, notice,
+        EntryPage(editing, classes, busy, notice, startOn = newOn,
             onSave = { e ->
                 busy = true; notice = null
                 scope.launch {
                     when (val r = calendar.saveDraft(orgId, e, actor)) {
-                        ActionResult.Done -> { done("e-${e.id}"); notice = Notice(R.string.calendar_saved_draft, isError = false) }
+                        ActionResult.Done -> { done("e-${e.id}"); showDraft = true; notice = Notice(R.string.calendar_saved_draft, isError = false) }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }
                     busy = false
@@ -118,7 +127,7 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
                 busy = true; notice = null
                 scope.launch {
                     when (val r = calendar.removeDraft(orgId, e, published, actor)) {
-                        ActionResult.Done -> { done(null); notice = Notice(R.string.calendar_removed_draft, isError = false) }
+                        ActionResult.Done -> { done(null); showDraft = true; notice = Notice(R.string.calendar_removed_draft, isError = false) }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }
                     busy = false
@@ -127,9 +136,41 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
             onBack = { done(editing?.let { "e-${it.id}" }); notice = null })
         return
     }
-    BackHandler(onBack = onBack)
-    val all = planned
     val openWord = stringResource(R.string.org_open)
+    val dated = work.values.flatten()
+    val testIn = stringResource(R.string.calendar_test_in)
+    /** In an exam period, each class's tests on its days (owner, 2026-12-06: the exam timetable inside the calendar). */
+    fun testsIn(e: CalendarEntry): String? = if (e.kind != CalendarEntry.EXAMS) null else dated
+        .filter { t -> t.date.isNotEmpty() && e.covers(t.date) && e.isFor(t.classId) }.sortedBy { it.date }
+        .map { t -> testIn.format(classes.firstOrNull { it.id == t.classId }?.name.orEmpty(), t.name, Dates.shown(t.date)) }
+        .takeIf { it.isNotEmpty() }?.joinToString("; ")
+    val stateWords = mapOf(CalendarDraft.State.NEW to stringResource(R.string.calendar_state_new),
+        CalendarDraft.State.CHANGED to stringResource(R.string.calendar_state_changed))
+    /** What publishing will do to an entry, said after it in the draft. */
+    fun planNote(e: CalendarEntry): String? = if (!manages || !showDraft) null else CalendarDraft.stateOf(e.id, published, draft)?.let { stateWords[it] }
+
+    val shownDay = day
+    if (shownDay != null) {
+        DayPage(shownDay, today, ClassCalendar.days(shownDay, 1, classes, shown, changes).first(), classes, dated, manages, notice,
+            entryMore = { e -> listOfNotNull(testsIn(e), e.note.ifBlank { null }, planNote(e)).joinToString(". ").ifBlank { null } },
+            onOpenEntry = { e -> open = e.id; newOn = null; notice = null },
+            onOpenClass = onOpenClass,
+            onAdd = { newOn = shownDay; open = NEW_ENTRY; notice = null },
+            onBack = { backFrom = if (month != null) "m-$shownDay" else "d-$shownDay"; day = null; notice = null },
+            focusId = backFrom)
+        return
+    }
+    val shownMonth = month
+    if (shownMonth != null) {
+        MonthPage(shownMonth, today, classes, shown, changes, dated,
+            onDay = { d -> day = d; notice = null },
+            onMonth = { m -> month = m; backFrom = null },
+            onBack = { month = null; backFrom = "month" },
+            focusId = backFrom)
+        return
+    }
+    BackHandler(onBack = onBack)
+    val all = shown
     fun run(action: suspend () -> ActionResult, done: Int) {
         busy = true; notice = null
         scope.launch {
@@ -140,17 +181,6 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
             busy = false
         }
     }
-    // What publishing will do to an entry, said after it for those who plan.
-    val stateWords = mapOf(CalendarDraft.State.NEW to stringResource(R.string.calendar_state_new),
-        CalendarDraft.State.CHANGED to stringResource(R.string.calendar_state_changed))
-    fun planNote(e: CalendarEntry): String? = if (!manages) null else CalendarDraft.stateOf(e.id, published, draft)?.let { stateWords[it] }
-    // In an exam period, each class's tests on its days (owner, 2026-12-06: the exam timetable inside the calendar).
-    val dated = work.values.flatten()
-    val testIn = stringResource(R.string.calendar_test_in)
-    fun testsIn(e: CalendarEntry): String? = if (e.kind != CalendarEntry.EXAMS) null else dated
-        .filter { t -> t.date.isNotEmpty() && e.covers(t.date) && e.isFor(t.classId) }.sortedBy { it.date }
-        .map { t -> testIn.format(classes.firstOrNull { it.id == t.classId }?.name.orEmpty(), t.name, Dates.shown(t.date)) }
-        .takeIf { it.isNotEmpty() }?.joinToString("; ")
     val rows = buildList {
         when {
             busy -> add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
@@ -158,15 +188,21 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         }
         if (failed) add(ClassicRow.Line("failed", stringResource(R.string.calendar_failed), error = true))
         if (manages) {
-            add(ClassicRow.Action("add", stringResource(R.string.calendar_add), ClassicRow.FILLED, enabled = !busy) { open = NEW_ENTRY; notice = null })
+            add(ClassicRow.Action("add", stringResource(R.string.calendar_add), ClassicRow.FILLED, enabled = !busy) { newOn = null; open = NEW_ENTRY; notice = null })
             val waiting = CalendarDraft.count(published, draft)
             if (waiting > 0) {
                 add(ClassicRow.Line("draft", pluralStringResource(R.plurals.calendar_draft_waiting, waiting, waiting), tone = ClassicRow.WARN))
                 add(ClassicRow.Action("publish", stringResource(R.string.calendar_publish), ClassicRow.FILLED, enabled = !busy) {
+                    showDraft = false
                     run({ calendar.publish(orgId, draft, actor) }, R.string.calendar_published)
                 })
                 add(ClassicRow.Action("discard", stringResource(R.string.calendar_discard), enabled = !busy) {
+                    showDraft = false
                     run({ calendar.discard(orgId, draft, actor) }, R.string.calendar_discarded)
+                })
+                add(ClassicRow.Line("viewing", stringResource(if (showDraft) R.string.calendar_viewing_draft else R.string.calendar_viewing_published)))
+                add(ClassicRow.Action("view", stringResource(if (showDraft) R.string.calendar_see_published else R.string.calendar_see_draft), enabled = !busy) {
+                    showDraft = !showDraft
                 })
                 CalendarDraft.removed(published, draft).forEach { e ->
                     add(ClassicRow.Action("keep-${e.id}", stringResource(R.string.calendar_keep, e.title), enabled = !busy) {
@@ -180,7 +216,7 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         // student in several, each knows when the next one is).
         // What happens goes by the calendar as published, as everyone else sees it and every other page shows (owner,
         // 2026-12-06: the draft here said one thing, the Classes list another); the draft's changes are listed below.
-        val next = ClassCalendar.next(today, now, classes, published, changes)
+        val next = ClassCalendar.next(today, now, classes, shown, changes)
         if (next.isNotEmpty()) {
             add(ClassicRow.Heading("h-next", stringResource(R.string.calendar_next_classes)))
             addAll(nextRows(next.values.sortedWith(compareBy({ it.date }, { it.meeting.slot.from })), today, now, showClass = true,
@@ -188,13 +224,16 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
         }
 
         add(ClassicRow.Heading("h-week", stringResource(R.string.calendar_next_days)))
-        val days = ClassCalendar.days(today, DAYS_AHEAD, classes, published, changes).filter { it.meetings.isNotEmpty() || it.entries.isNotEmpty() }
+        val days = ClassCalendar.days(today, DAYS_AHEAD, classes, shown, changes).filter { it.meetings.isNotEmpty() || it.entries.isNotEmpty() }
         if (days.isEmpty()) add(ClassicRow.Line("no-days", stringResource(if (classes.none { it.slots.isNotEmpty() }) R.string.calendar_no_timetable
             else R.string.calendar_no_classes_soon)))
         days.forEach { d ->
             val said = d.meetings.map { m -> meetingWords(m, showClass = true) } + d.entries.map { e -> entryWords(e, classes) }
-            add(ClassicRow.Line("d-${d.date}", stringResource(R.string.calendar_day_said, dayName(d.date), said.joinToString("; "))))
+            add(ClassicRow.Item("d-${d.date}", stringResource(R.string.calendar_day_said, dayName(d.date), said.joinToString("; ")), null, openWord) {
+                backFrom = null; day = d.date; notice = null
+            })
         }
+        add(ClassicRow.Action("month", stringResource(R.string.calendar_month_open)) { month = today.take(7); backFrom = null; notice = null })
 
         add(ClassicRow.Heading("h-soon", stringResource(R.string.calendar_coming_up)))
         val soon = ClassCalendar.upcoming(today, classes, all, work.values.flatten(), changes)
@@ -204,6 +243,9 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
             val line = stringResource(R.string.calendar_day_said, whenWords(h.date, h.until, today), happeningWords(h, entry, classes))
             val more = entry?.let { e -> listOfNotNull(testsIn(e), e.note.ifBlank { null }, planNote(e)) }.orEmpty()
             if (manages && entry != null) add(ClassicRow.Item("e-${entry.id}", line, more.joinToString(". ").ifBlank { null }, openWord) { open = entry.id; notice = null })
+            // A test or work due opens its class (owner, 2026-12-06: a test on the calendar opened nothing).
+            else if (h.cls != null && onOpenClass != null && (h.kind == ClassCalendar.TEST || h.kind == ClassCalendar.DUE))
+                add(ClassicRow.Item("h-${h.kind}-${h.date}-${h.title}-${h.cls.id}", line, null, openWord) { onOpenClass(h.cls.id) })
             else add(ClassicRow.Line("h-${h.kind}-${h.date}-${h.title}-${h.cls?.id}", (listOf(line) + more).joinToString(". ")))
         }
 
@@ -228,6 +270,75 @@ internal fun CalendarArea(orgId: String, actor: Actor, classes: List<SchoolClass
     ClassicPage(top = { ClassHeading(stringResource(R.string.calendar_heading)) }, rows = rows, focusId = backFrom)
 }
 
+/** What happens on one day, in words: the calendar's entries, the classes that meet, tests and work due. */
+@Composable
+private fun dayWords(d: ClassCalendar.Day, classes: List<SchoolClass>, dated: List<ClassCalendar.Dated>): List<String> {
+    val nameOf = { id: String -> classes.firstOrNull { it.id == id }?.name.orEmpty() }
+    return d.entries.map { entryWords(it, classes) } + d.meetings.map { meetingWords(it, showClass = true) } +
+        dated.filter { it.date == d.date }.map { stringResource(R.string.calendar_test, it.name, nameOf(it.classId)) } +
+        dated.filter { it.dueOn == d.date && it.dueOn != it.date }.map { stringResource(R.string.calendar_due, it.name, nameOf(it.classId)) }
+}
+
+/**
+ * A month, day by day (owner, 2026-12-06: "navigate through the calendar's dates and click one"): each day with what
+ * happens on it, opening that day; the month before and after.
+ */
+@Composable
+private fun MonthPage(month: String, today: String, classes: List<SchoolClass>, entries: List<CalendarEntry>, changes: Map<String, List<ClassChange>>,
+                      dated: List<ClassCalendar.Dated>, onDay: (String) -> Unit, onMonth: (String) -> Unit, onBack: () -> Unit, focusId: String?) {
+    BackHandler(onBack = onBack)
+    val first = "$month-01"
+    val next = ClassCalendar.plusDays(first, 32).take(7)
+    val before = ClassCalendar.plusDays(first, -1).take(7)
+    val count = (0 until 31).count { ClassCalendar.plusDays(first, it).startsWith(month) }
+    val openWord = stringResource(R.string.org_open)
+    val nothing = stringResource(R.string.calendar_day_nothing)
+    val rows = buildList {
+        add(ClassicRow.Action("previous", stringResource(R.string.calendar_month_previous)) { onMonth(before) })
+        add(ClassicRow.Action("next", stringResource(R.string.calendar_month_next)) { onMonth(next) })
+        ClassCalendar.days(first, count, classes, entries, changes).forEach { d ->
+            val name = if (d.date == today) stringResource(R.string.calendar_day_today, dayName(d.date)) else dayName(d.date)
+            add(ClassicRow.Item("m-${d.date}", name, dayWords(d, classes, dated).joinToString("; ").ifBlank { nothing }, openWord) { onDay(d.date) })
+        }
+        add(ClassicRow.Action("back", stringResource(R.string.calendar_back), onClick = onBack))
+    }
+    ClassicPage(top = { ClassHeading(monthName(month)) }, rows = rows, focusId = focusId)
+}
+
+/**
+ * One day: each calendar entry on it (opened to change or take off, by those who plan), the classes that meet, each
+ * test or work due (opening its class), and adding to the calendar from this day (owner, 2026-12-06: "the date will
+ * already be filled"). Several things can happen on one day.
+ */
+@Composable
+private fun DayPage(date: String, today: String, d: ClassCalendar.Day, classes: List<SchoolClass>, dated: List<ClassCalendar.Dated>, manages: Boolean,
+                    notice: Notice?, entryMore: (CalendarEntry) -> String?, onOpenEntry: (CalendarEntry) -> Unit, onOpenClass: ((String) -> Unit)?,
+                    onAdd: () -> Unit, onBack: () -> Unit, focusId: String?) {
+    BackHandler(onBack = onBack)
+    val openWord = stringResource(R.string.org_open)
+    val nameOf = { id: String -> classes.firstOrNull { it.id == id }?.name.orEmpty() }
+    val tests = dated.filter { it.date == date }
+    val due = dated.filter { it.dueOn == date && it.dueOn != it.date }
+    val rows = buildList {
+        notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        d.entries.forEach { e ->
+            if (manages) add(ClassicRow.Item("e-${e.id}", entryWords(e, classes), entryMore(e), openWord) { onOpenEntry(e) })
+            else add(ClassicRow.Line("e-${e.id}", listOfNotNull(entryWords(e, classes), entryMore(e)).joinToString(". ")))
+        }
+        d.meetings.forEachIndexed { i, m -> add(ClassicRow.Line("c-$i-${m.cls.id}", meetingWords(m, showClass = true))) }
+        (tests.map { it to stringResource(R.string.calendar_test, it.name, nameOf(it.classId)) } +
+            due.map { it to stringResource(R.string.calendar_due, it.name, nameOf(it.classId)) }).forEachIndexed { i, (t, words) ->
+            if (onOpenClass != null) add(ClassicRow.Item("t-$i-${t.classId}", words, null, openWord) { onOpenClass(t.classId) })
+            else add(ClassicRow.Line("t-$i-${t.classId}", words))
+        }
+        if (d.entries.isEmpty() && d.meetings.isEmpty() && tests.isEmpty() && due.isEmpty()) add(ClassicRow.Line("nothing", stringResource(R.string.calendar_day_nothing)))
+        if (manages) add(ClassicRow.Action("add", stringResource(R.string.calendar_add_on), ClassicRow.FILLED, onClick = onAdd))
+        add(ClassicRow.Action("back", stringResource(R.string.calendar_back), onClick = onBack))
+    }
+    val heading = if (date == today) stringResource(R.string.calendar_day_today, dayName(date)) else dayName(date)
+    ClassicPage(top = { ClassHeading(heading) }, rows = rows, focusId = focusId)
+}
+
 private const val NEW_ENTRY = "@new"
 private const val LASTS_DAY = "day"
 private const val LASTS_UNTIL = "until"
@@ -237,11 +348,11 @@ private const val ONLINE = "online"
 
 /** One entry of the academic calendar: what, when (one day or several), what kind, for which classes, and a note. */
 @Composable
-private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy: Boolean, notice: Notice?, onSave: (CalendarEntry) -> Unit,
+private fun EntryPage(existing: CalendarEntry?, classes: List<SchoolClass>, busy: Boolean, notice: Notice?, startOn: String?, onSave: (CalendarEntry) -> Unit,
                       onRemove: (() -> Unit)?, onBack: () -> Unit) {
     var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
     var kind by rememberSaveable { mutableStateOf(existing?.kind ?: CalendarEntry.NO_CLASSES) }
-    var from by rememberSaveable { mutableStateOf(existing?.from ?: Conditions.today()) }
+    var from by rememberSaveable { mutableStateOf(existing?.from ?: startOn ?: Conditions.today()) }
     var to by rememberSaveable { mutableStateOf(existing?.to.orEmpty()) }
     // How long (owner, 2026-12-06): one day, until a day, or until further notice.
     var lasts by rememberSaveable { mutableStateOf(when { existing?.open == true -> LASTS_OPEN; existing?.to.isNullOrEmpty() -> LASTS_DAY; else -> LASTS_UNTIL }) }
