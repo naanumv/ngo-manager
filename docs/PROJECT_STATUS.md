@@ -68,8 +68,11 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    Today" there. Fix: every next class and day everywhere goes by the published calendar (what everyone else sees);
    the calendar page lists the draft's changes with "not published yet" and says plainly that next classes follow
    the published calendar until it is published.
- - A "No classes" entry without its last day covers one day only ("year end holiday" on 14 December, so 15
-   December's class still showed). When the kind is a holiday or break, ask "Until when?" plainly on the form.
+ - A holiday or break with no end yet (owner, 2026-12-06: the year-end break lasts until the classes start next year,
+   not known yet): today an entry without its last day covers one day only. Fix: for "Holiday or break", the form
+   asks "Until when?" with three choices: one day, until a day (pick it), or until further notice (no classes from
+   its first day until a last day is added, or the next term begins). Shown as "From 14 Dec 2026, until further
+   notice".
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
