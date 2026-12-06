@@ -26,6 +26,19 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
  - Sending to many emails (owner): where a notice, note or post holds several emails (the old "emails" notice), offer
    "Copy all emails" (comma-separated, to paste as Bcc in Gmail) and "Write to all" (opens the email app with them
    all as Bcc), besides each email's own button.
+ - One person in the whole app (owner, 2026-12-06: "the full system should act as one person"): not only Finance and
+   guests; everywhere a person is named (activities, classes, groups, meetings, notices, notes, finance) it is their
+   one record, and each group's questions are answered once on that record and shown from any place.
+ - Clear test entries misses what was added since (checked in data/TestEntries.kt): it clears people, activities,
+   meetings and their planned notices, finance, annual reports, classes (roster, sessions, tests, own views) and
+   past office holders. Not cleared: the notice board and groups' notices (board), groups' quiet posts and my notes
+   (with their changes and seen lists), policies (versions, drafts, confirmations), the academic calendar and its
+   draft, classes' days changed, excuses, lesson notes and recitation records, groups' terms and "served before"
+   (test people show as former members), and online/last seen. Add each, part by part, as the others.
+ - Real use can already start without clearing anything (untick every part, tick "Real use starts now", press the
+   button), but the button still says "Clear the ticked entries": say "Start real use" when nothing is ticked.
+ - After real use (owner): a way for the owner to delete every record of the organisation if ever needed. Agree with
+   the owner first how (offer a full export first, type the organisation's name to confirm, one line kept in history).
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
