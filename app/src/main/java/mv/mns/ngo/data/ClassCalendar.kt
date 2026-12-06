@@ -415,6 +415,8 @@ class CalendarSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         fun read(id: String, d: Map<String, Any?>) = CalendarEntry(id, d["title"] as? String ?: "", d["from"] as? String ?: "", d["to"] as? String ?: "",
             (d["kind"] as? String)?.takeIf { it in CalendarEntry.KINDS } ?: CalendarEntry.EVENT,
             (d["classes"] as? List<*>).orEmpty().filterIsInstance<String>(), d["note"] as? String ?: "",
-            open = d["open"] == true, noClasses = d["noClasses"] == true)
+            // An exam period saved before "No usual classes" was asked (build 227) stops them, as a new one does by
+            // default (owner, 2026-12-06: the Hifz class still showed on 13 December, inside the final exams).
+            open = d["open"] == true, noClasses = d["kind"] == CalendarEntry.EXAMS && (d["noClasses"] as? Boolean ?: true))
     }
 }

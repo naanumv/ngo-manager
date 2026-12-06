@@ -40,6 +40,17 @@ class ClassPlanningTest {
     }
 
     @Test
+    fun anExamPeriodSavedBeforeTheQuestion_stopsTheUsualClasses() {
+        // Owner, 2026-12-06: final exams 10 to 13 December saved before build 227; the Hifz class still showed on the 13th.
+        val old = mv.mns.ngo.data.CalendarSource.read("x", mapOf("title" to "Final exams", "from" to "2026-12-10", "to" to "2026-12-13", "kind" to "exams"))
+        assertEquals(true, old.noClasses)
+        assertEquals(0, ClassCalendar.meetingsOn("2026-12-12", listOf(c), listOf(old), emptyMap()).size)
+        // Said otherwise on the entry: the classes go on (a test week inside the usual timetable).
+        val kept = mv.mns.ngo.data.CalendarSource.read("y", mapOf("title" to "Tests", "from" to "2026-12-10", "to" to "2026-12-13", "kind" to "exams", "noClasses" to false))
+        assertEquals(1, ClassCalendar.meetingsOn("2026-12-12", listOf(c), listOf(kept), emptyMap()).size)
+    }
+
+    @Test
     fun aClassTakesItsTermsFromTheAcademicCalendar() {
         val t1 = CalendarEntry("t1", "Term 1 2026", "2026-02-01", "2026-12-13", CalendarEntry.TERM)
         val t2 = CalendarEntry("t2", "Term 1 2027", "2027-01-02", kind = CalendarEntry.TERM, open = true)
