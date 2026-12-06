@@ -73,10 +73,14 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    asks "Until when?" with three choices: one day, until a day (pick it), or until further notice (no classes from
    its first day until a last day is added, or the next term begins). Shown as "From 14 Dec 2026, until further
    notice".
- - Exam period and the classes' last days (owner, 2026-12-06): an "Exams" entry leaves the usual classes on (Hifzu
-   Class 1 still showed Sunday 13 December after its final exam on the 11th). Fix: an exam period can say "No usual
-   classes these days"; and a class's final test (or the last day of an exam period for it) offers "End this term
-   on that day", which sets the term's last day, so the timetable stops until the next term begins.
+ - The academic calendar as schools and universities make it (owner, 2026-12-06): the organisation's terms are in
+   the academic calendar, the same for every class: "Term 1: 4 Feb to 13 Dec", study breaks, national holidays,
+   Ramadan or Eid breaks, exam periods, reporting days. Each class follows those terms by default (its own terms
+   then come from the calendar; a short course can still keep its own dates). Inside an exam period the usual
+   classes stop, and each class's exam is on its own day, from the exam timetable: the class's final or unit test
+   with its date, shown in the calendar under that period. A term ending ends every class's timetable until the
+   next term begins; starting the next term in the calendar asks each class who goes on. Any change to a class's
+   timetable or test day shows in the calendar at once (it is read from the class, never kept twice).
  - Online after signing out: signing out ended the sign-in first, so the "left" said after it was refused and the
    last "online" stayed (up to 5 minutes). Fix: say "left" and wait for it before signing out.
  - Working (owner): calls and emails from notes open the phone and the email app.
