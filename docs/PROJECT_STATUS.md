@@ -19,6 +19,19 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06.
    stays as it is until then. The exam timetable stays separate: each class's test is given in the class with its day
    when that is known, and the calendar shows it inside the exam period ("Final exams, 10 to 13 December: Hifz class
    test on the 10th, ..."), as tests with a day already show in Coming up.
+ - Academic calendar: the kind "No classes" reads "Holiday or break (no classes)"; works the same (owner agreed).
+ - Committees' and teams' terms (owner, 2026-12-06): today a group keeps only the day its term began, which is empty
+   until someone starts a new term, and "Start a new term" always starts it today. Make it right for an organisation
+   that has run for years:
+   - Say the running term's real first day (it began last year) and its name or number ("7th term", "2025 to 2028"),
+     without anyone being moved to "served before".
+   - Earlier terms can be added from the records (their days, and who served if known), so the history does not begin
+     with the first term kept in the app.
+   - Starting a new term asks its first day (the election or general meeting day, not only today) and its name; the
+     term before ends the day before. Then keep the same people, choose who goes on, or start with nobody.
+   - A group's work is not cleared by a new term (unlike a class): notices, notes, meetings and decisions stay for
+     everyone in it now; "served before" shows who served in which term. Optionally a group follows the governing
+     body's terms (a new board term starts its committees' new terms together). Agree with the owner before building.
 
 ## HOME AS A LIST, SHARING IN, POSTS BROUGHT IN, CLASSES' FORMER STUDENTS, POLICY SEARCH (build 225, 2026-12-06)
 Everything noted while the owner tested build 224, except Connections and Cloud Functions notifications (below).
