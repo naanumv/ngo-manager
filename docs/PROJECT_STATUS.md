@@ -7,6 +7,11 @@ Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 Project rule (owner, 2026-12-06): every list and page is live. A change anyone makes (the calendar's draft included,
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
+## THE FOUNDATION (owner, 2026-12-07): one centre, many doors - see docs/FOUNDATION.md
+ Every platform (Android, iOS, Windows, Telegram bots and Mini Apps, email, AI) on one database and one copy of the
+ app's logic (proposed: a shared Kotlin Multiplatform core, used by the apps and a central server), with each
+ organisation's own connections (its Telegram bot, email sender, AI and speech keys). Choices to agree are marked there.
+
 ## NEXT BUILD (owner, 2026-12-07, after build 238)
  - Classes accountable (owner, 2026-12-07):
    - Attendance (students' and teachers') is added only on a day the class meets: its timetable, less the calendar's
