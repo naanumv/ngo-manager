@@ -36,7 +36,7 @@ private fun batchWords(b: ImportBatch, s: FinanceSettings): Pair<String, String>
     val currency = account?.currency.orEmpty()
     fun money(v: Long) = "${Money.shown(v)} $currency".trim()
     val title = pluralStringResource(R.plurals.finance_import_batch, b.ids.size, b.ids.size, account?.name.orEmpty())
-    val day = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(b.at))
+    val day = mv.mns.ngo.ui.Dates.day(b.at)
     return title to stringResource(R.string.finance_import_batch_detail, day, b.by, money(b.moneyIn), money(b.moneyOut))
 }
 

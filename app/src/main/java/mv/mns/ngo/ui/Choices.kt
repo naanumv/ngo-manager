@@ -87,41 +87,94 @@ fun RadioChoices(
     }
 }
 
-/** Dates are stored as "2026-10-20": sortable, and the same in every time zone. */
+/**
+ * Dates are stored as "2026-10-20": sortable, and the same in every time zone.
+ *
+ * Android has no Dhivehi month or day names: in Dhivehi its own formats write "2026 M12 7" (owner, 2026-12-07: "M1,
+ * M12, we don't understand"). So in Dhivehi the app writes dates itself, with the names below; in English, Android's.
+ */
 object Dates {
     private fun stored() = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { isLenient = false }
 
+    /** The months and the days of the week (Monday first, as weekday_1 to weekday_7), as written in Dhivehi. */
+    internal val DV_MONTHS = listOf("ޖެނުއަރީ", "ފެބުރުއަރީ", "މާރިޗު", "އޭޕްރީލް", "މެއި", "ޖޫން", "ޖުލައި", "އޯގަސްޓު",
+        "ސެޕްޓެމްބަރު", "އޮކްޓޫބަރު", "ނޮވެމްބަރު", "ޑިސެމްބަރު")
+    internal val DV_WEEKDAYS = listOf("ހޯމަ", "އަންގާރަ", "ބުދަ", "ބުރާސްފަތި", "ހުކުރު", "ހޮނިހިރު", "އާދިއްތަ")
+
+    private fun dhivehi() = mv.mns.ngo.Languages.current() == "dv"
+
     fun toStored(year: Int, month: Int, day: Int): String = "%04d-%02d-%02d".format(Locale.ROOT, year, month + 1, day)
 
-    /** A stored date as people read it in their language, for example "20 Oct 2026". */
-    fun shown(value: String): String = runCatching {
-        DateFormat.getDateInstance(DateFormat.MEDIUM).format(stored().parse(value)!!)
+    /** A stored date as people read it in their language, for example "20 Oct 2026" or "20 އޮކްޓޫބަރު 2026". */
+    fun shown(value: String): String = shown(value, dhivehi())
+
+    internal fun shown(value: String, dhivehi: Boolean): String = runCatching {
+        val date = stored().parse(value)!!
+        if (dhivehi) dv(date, withDay = false) else DateFormat.getDateInstance(DateFormat.MEDIUM).format(date)
     }.getOrDefault(value)
 
     /** A moment ([millis]) as people read it, to the minute: "6 Dec 2026, 07:31". */
-    fun moment(millis: Long): String =
-        DateFormat.getDateInstance(DateFormat.MEDIUM).format(java.util.Date(millis)) + ", " +
-            DateFormat.getTimeInstance(DateFormat.SHORT).format(java.util.Date(millis))
+    fun moment(millis: Long): String = moment(millis, dhivehi())
+
+    internal fun moment(millis: Long, dhivehi: Boolean): String {
+        val date = java.util.Date(millis)
+        return if (dhivehi) dv(date, withDay = false) + "، " + SimpleDateFormat("HH:mm", Locale.ROOT).format(date)
+            else DateFormat.getDateInstance(DateFormat.MEDIUM).format(date) + ", " + DateFormat.getTimeInstance(DateFormat.SHORT).format(date)
+    }
+
+    /** A moment's day alone ([millis]): "6 Dec 2026". */
+    fun day(millis: Long): String =
+        if (dhivehi()) dv(java.util.Date(millis), withDay = false) else DateFormat.getDateInstance(DateFormat.MEDIUM).format(java.util.Date(millis))
 
     /** A stored month ("2026-02") as people read it: "February 2026". */
-    fun month(value: String): String = runCatching {
-        SimpleDateFormat("LLLL yyyy", Locale.getDefault()).format(SimpleDateFormat("yyyy-MM", Locale.ROOT).apply { isLenient = false }.parse(value)!!)
+    fun month(value: String): String = month(value, dhivehi())
+
+    internal fun month(value: String, dhivehi: Boolean): String = runCatching {
+        val date = SimpleDateFormat("yyyy-MM", Locale.ROOT).apply { isLenient = false }.parse(value)!!
+        if (dhivehi) Calendar.getInstance().apply { time = date }.let { "${DV_MONTHS[it.get(Calendar.MONTH)]} ${it.get(Calendar.YEAR)}" }
+        else SimpleDateFormat("LLLL yyyy", Locale.getDefault()).format(date)
     }.getOrDefault(value)
 
     /** A stored date in full, for documents such as minutes: "Monday, 19 January 2026". */
-    fun full(value: String): String = runCatching {
-        DateFormat.getDateInstance(DateFormat.FULL).format(stored().parse(value)!!)
+    fun full(value: String): String = full(value, dhivehi())
+
+    internal fun full(value: String, dhivehi: Boolean): String = runCatching {
+        val date = stored().parse(value)!!
+        if (dhivehi) dv(date, withDay = true) else DateFormat.getDateInstance(DateFormat.FULL).format(date)
     }.getOrDefault(value)
+
+    /** "7 ޑިސެމްބަރު 2026", or with the day of the week first: "ހޯމަ، 7 ޑިސެމްބަރު 2026". */
+    private fun dv(date: java.util.Date, withDay: Boolean): String {
+        val c = Calendar.getInstance().apply { time = date }
+        val day = "${c.get(Calendar.DAY_OF_MONTH)} ${DV_MONTHS[c.get(Calendar.MONTH)]} ${c.get(Calendar.YEAR)}"
+        // Calendar counts Sunday as 1; the list starts on Monday.
+        return if (withDay) DV_WEEKDAYS[(c.get(Calendar.DAY_OF_WEEK) + 5) % 7] + "، " + day else day
+    }
 
     fun calendarOf(value: String?): Calendar = Calendar.getInstance().apply {
         value?.let { runCatching { time = stored().parse(it)!! } }
     }
 
-    /** Opens Android's own date picker at [value] (today when null); [onPicked] gets "2026-10-20". */
+    /**
+     * Opens Android's own date picker at [value] (today when null); [onPicked] gets "2026-10-20". In Dhivehi it opens in
+     * English, the one way its months and days have names (owner, 2026-12-07: in English "it's correct"); the app goes
+     * back to Dhivehi when it closes.
+     */
     fun pick(context: android.content.Context, value: String?, onPicked: (String) -> Unit) {
         val start = calendarOf(value)
-        DatePickerDialog(context, { _, y, m, d -> onPicked(toStored(y, m, d)) },
-            start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH)).show()
+        val before = Locale.getDefault()
+        val inDhivehi = dhivehi()
+        val shownIn = if (!inDhivehi) context else android.view.ContextThemeWrapper(context, context.theme).apply {
+            applyOverrideConfiguration(android.content.res.Configuration(context.resources.configuration).apply {
+                setLocale(Locale.ENGLISH); setLayoutDirection(Locale.ENGLISH)
+            })
+        }
+        // The picker takes some of its words from the app's language as it is made.
+        if (inDhivehi) Locale.setDefault(Locale.ENGLISH)
+        DatePickerDialog(shownIn, { _, y, m, d -> onPicked(toStored(y, m, d)) },
+            start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH)).apply {
+            if (inDhivehi) setOnDismissListener { Locale.setDefault(before) }
+        }.show()
     }
 }
 

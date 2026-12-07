@@ -68,7 +68,6 @@ import mv.mns.ngo.ui.SectionTitle
 import mv.mns.ngo.ui.StatusText
 import mv.mns.ngo.ui.TextInput
 import mv.mns.ngo.ui.readAsOne
-import java.text.DateFormat
 
 /** The members register, as loaded from the server. */
 sealed interface MembersList {
@@ -422,9 +421,8 @@ private fun DetailRows(form: MemberForm, candidates: List<FormField>, values: Ma
 @Composable
 private fun historyRows(history: List<MembershipEvent>): List<ClassicRow> {
     if (history.isEmpty()) return listOf(ClassicRow.Line("history-none", stringResource(R.string.member_history_none)))
-    val format = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     return history.mapIndexed { index, event ->
-        val date = event.at?.let { format.format(it) }.orEmpty()
+        val date = event.at?.let { mv.mns.ngo.ui.Dates.day(it.time) }.orEmpty()
         val sentence = when (event.change) {
             "joined" -> stringResource(R.string.member_event_joined, date, event.byEmail)
             "rejoined" -> stringResource(R.string.member_event_rejoined, date, event.byEmail)

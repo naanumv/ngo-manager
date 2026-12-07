@@ -37,7 +37,6 @@ import mv.mns.ngo.data.HistoryEntry
 import mv.mns.ngo.data.HistorySource
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.StatusText
-import java.text.DateFormat
 
 /** The activity history, as loaded from the server. */
 sealed interface HistoryList {
@@ -75,7 +74,6 @@ fun HistoryScreen(
     /** The platform's own history (what platform admins did, across organisations) instead of an organisation's. */
     platform: Boolean = false
 ) {
-    val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     // The entries are Android's own list (ClassicList), which scrolls quickly with screen readers;
     // the heading, introduction and Back stay above it, so they are reached at once.
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -115,7 +113,7 @@ fun HistoryScreen(
             val sentences = entries.associateWith { if (platform) platformSentence(it) else historySentence(it) }
             ClassicList(
                 entries.mapIndexed { index, entry ->
-                    ClassicRow.Item(entry.id.ifEmpty { "row$index" }, sentences.getValue(entry), entry.at?.let { format.format(it) })
+                    ClassicRow.Item(entry.id.ifEmpty { "row$index" }, sentences.getValue(entry), entry.at?.let { mv.mns.ngo.ui.Dates.moment(it.time) })
                 },
                 modifier = Modifier.fillMaxWidth().weight(1f)
             )

@@ -4141,7 +4141,7 @@
     <string name="class_on_now_until">މިހާރު ހިނގަމުން، %1$s އާ ހަމައަށް</string>
     <string name="class_next_on">ދެން: %1$s</string>
     <string name="class_join">%1$s ގައި ކުލާހަށް ވަދެވަޑައިގަންނަވާ</string>
-    <string name="class_join_named">%2$s ގައި %1$s އަށް ވަދެވަޑައިގަންނަވާ</string>
+    <string name="class_join_named">%2$s ގައި %1$s އަށް ވަދޭ</string>
     <string name="calendar_next_classes">ތިޔަބޭފުޅާގެ ދެން އޮތް ކުލާސްތައް</string>
     <string name="class_change_moved_here">%1$s އިން ބަދަލުކޮށްފައި</string>
     <string name="class_change_extra_said">އިތުރު ކުލާހެއް</string>
