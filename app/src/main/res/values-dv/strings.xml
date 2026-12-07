@@ -7,7 +7,7 @@
     <string name="welcome_highlights">ކުރެވޭނެ ކަންތައްތައް</string>
     <string name="highlight_people">މެންބަރުން، މަޤާމުތަކާއި ކޮމިޓީތައް</string>
     <string name="highlight_work">ބައްދަލުވުންތަކާއި ހަރަކާތްތައް، ކްލާސްތަކާއި މަސައްކަތްތައް</string>
-    <string name="highlight_finance">ފައިސާގެ ކަންތައްތަކާއި ބަޖެޓް، އަދި ރިޕޯޓުތައް</string>
+    <string name="highlight_finance">ފައިސާގެ ހިސާބާއި ބަޖެޓް، އަދި ރިޕޯޓުތައް</string>
     <string name="highlight_safe">ޖަމްޢިއްޔާގެ މަޢުލޫމާތު ފެންނާނީ ތިބާ ހުއްދަ ދޭ މީހުންނަށް އެކަނި</string>
     <string name="highlight_access">ޓޯކްބެކާއި ބޮޑު އަކުރާއި، ސްކްރީން ބޮޑުކޮށްގެން ބޭނުންކުރެވޭގޮތަށް ހަދާފައި</string>
 
@@ -1458,7 +1458,7 @@
     <string name="finance_contact_namesake">މި ނަމުގައި މީހަކު ކުރިންވެސް އެބަހުރި. މި މީހާ ވަކިކޮށް އެނގޭނެ ކަމެއް ލިޔުއްވާ.</string>
     <string name="finance_contact_detail">އެކައުންޓް ނުވަތަ ފޯނު ނަންބަރު</string>
     <string name="finance_contact_detail_help">އެއް ނަމުގެ މީހުން ވަކިކޮށް އެނގޭނެ.</string>
-    <string name="finance_contact_detail_linked_help">ފައިނޭންސަށް އެކަނި ބޭނުންވާ އެއްޗެއް، މިސާލަކަށް ބޭންކް އެކައުންޓް ނަންބަރު. ފޯނު ނަންބަރާއި ރަށާއި އެހެން މަޢުލޫމާތު ހުންނަނީ މީހުންގެ ތެރޭގައިވާ އެ ބޭފުޅާގެ ރެކޯޑުގައި.</string>
+    <string name="finance_contact_detail_linked_help">ފައިސާގެ ހިސާބަށް އެކަނި ބޭނުންވާ އެއްޗެއް، މިސާލަކަށް ބޭންކް އެކައުންޓް ނަންބަރު. ފޯނު ނަންބަރާއި ރަށާއި އެހެން މަޢުލޫމާތު ހުންނަނީ މީހުންގެ ތެރޭގައިވާ އެ ބޭފުޅާގެ ރެކޯޑުގައި.</string>
     <string name="finance_contact_from_record">މީހުންގެ ތެރޭގައިވާ އެ ބޭފުޅާގެ ރެކޯޑުން</string>
     <string name="finance_contact_record_line">%1$s: %2$s</string>
     <string name="finance_contact_questions">އެ ފަރާތުގެ މަޢުލޫމާތު (ފައިސާ ދެއްކި ނުވަތަ ދައްކާ ފަރާތްތަކުގެ ސުވާލުތައް)</string>
@@ -2122,7 +2122,7 @@
     <string name="finance_record_in">ލިބުނު ފައިސާ ލިޔުން</string>
     <string name="finance_record_transfer">ޓްރާންސްފަރއެއް ލިޔުން</string>
     <string name="finance_import_on">އިމްޕޯޓުކުރުމުގެ ފުރުޞަތު ދިނުން</string>
-    <string name="finance_import_on_help">ފައިނޭންސްގައި \"އިމްޕޯޓުކުރުން\" އިތުރުކުރޭ. މިއީ އެޕުގެ ކުރިން ބެލެހެއްޓި އެއްޗެހި ވައްދާލުމަށް: ފައިސާ ލިޔުއްވާ ބޭފުޅުންނަށް ލިޔުންތައް، މިސާލަކަށް ކުރީގެ ކޭޝް ބުކެއް، އަދި ބަޖެޓު ބަލަހައްޓަވާ ބޭފުޅުންނަށް ބަޖެޓުތައް.</string>
+    <string name="finance_import_on_help">ފައިސާގެ ހިސާބުގައި \"އިމްޕޯޓުކުރުން\" އިތުރުކުރޭ. މިއީ އެޕުގެ ކުރިން ބެލެހެއްޓި އެއްޗެހި ވައްދާލުމަށް: ފައިސާ ލިޔުއްވާ ބޭފުޅުންނަށް ލިޔުންތައް، މިސާލަކަށް ކުރީގެ ކޭޝް ބުކެއް، އަދި ބަޖެޓު ބަލަހައްޓަވާ ބޭފުޅުންނަށް ބަޖެޓުތައް.</string>
     <string name="finance_import_intro">އެޕުގެ ކުރިން ލިޔެފައިވާ ލިޔުންތައް އިތުރުކުރައްވާ، މިސާލަކަށް ކުރީގެ ކޭޝް ބުކެއް. ޓޭބަލް ޗެކްކޮށް \"އިމްޕޯޓް\" އަށް ފިތާލާހާ ހިނދަކު އެއްވެސް އެއްޗެއް ސޭވެއް ނުކުރެވޭނެ.</string>
     <string name="finance_import_columns">ފުރަތަމަ ރޯގައި ކޮލަމްތަކުގެ ނަންތައް: Date، އޭގެ ފަހުން Cash in ނުވަތަ Cash out، ނުވަތަ ދެކޮޅުވެސް. ބޭނުންފުޅުނަމަ، Remark، Contact، Category، Mode (Cash ލިޔުއްވައިފިނަމަ ރޯ ވަންނާނީ ނަގުދު ފައިސާގެ އެކައުންޓަށް)، Budget (ބަޖެޓެއްގެ ނަން ލިޔުއްވައިފިނަމަ ލިޔުން އެ ބަޖެޓާ ގުޅޭނެ) އަދި Reference. ކޮލަމްގެ ނަންތަކުގެ މަތީގައި ސުރުޚީގެ ލައިންތައް ހުރުމަކީ މައްސަލައެއް ނޫން. އަމިއްލަ އެކައުންޓުތަކުގެ މެދުގައި ފައިސާ ބަދަލުކުރުން (ނުވަތަ ބޭންކުން ނަގުދު ނެގުން): Category ގައި Transfer (ނުވަތަ ATM)، އަދި Other account ގައި އަނެއް އެކައުންޓުގެ ނަން.</string>
     <string name="finance_import_rows">ކޮންމެ ލިޔުމަކަށް އެއް ރޯ. ތާރީޚު ލިޔުއްވާނީ 20/10/2026 ފަދައިން. އިމްޕޯޓްކުރާ ލިޔުންތައް ކުރީގެ ރެކޯޑުތަކަށްވާތީ، ފާސްކުރެވިފައިވާ ގޮތަށް ގުނޭނެ.</string>
@@ -2175,7 +2175,7 @@
     <string name="finance_setup_pay_on">ޖަމްޢިއްޔާއިން އެއްޗަކަށް ފައިސާ ދެއްކުމަށް އެދުން</string>
     <string name="finance_setup_advance_on">އެޑްވާންސަކަށް އެދުން</string>
     <string name="finance_setup_claim_on">ހޭދަކުރި ފައިސާ އަނބުރާ ލިބުމަށް އެދުން</string>
-    <string name="finance_import_opening_setup">ފައިލު ފެށެނީ %2$s ގެ %1$s ގެ ފެށުމުގެ ބެލެންސަކުން. އެއީ އެކައުންޓުގެ ފެށުމަށް ހެދޭނީ ފައިނޭންސް ސެޓަޕްކުރެއްވޭ ބޭފުޅަކަށް އެކަނި.</string>
+    <string name="finance_import_opening_setup">ފައިލު ފެށެނީ %2$s ގެ %1$s ގެ ފެށުމުގެ ބެލެންސަކުން. އެއީ އެކައުންޓުގެ ފެށުމަށް ހެދޭނީ ފައިސާގެ ހިސާބު ސެޓަޕްކުރެއްވޭ ބޭފުޅަކަށް އެކަނި.</string>
     <string name="finance_questions">ލިބުނު ފައިސާއާއި ހޭދަކުރި ފައިސާއަށް ތިޔަ ޖަމްޢިއްޔާގެ އަމިއްލަ ސުވާލުތައް</string>
     <string name="finance_questions_none">އަދި އެއްވެސް ސުވާލެއް ނެތް</string>
     <string name="finance_questions_intro">ލިބުނު ފައިސާއާއި ހޭދަކުރި ފައިސާ ލިޔުމުގައި، އާދައިގެ ބައިތަކަށްފަހު، މެންބަރުންގެ ފޯމު ފަދައިން ކޮންމެ ބާވަތެއްގެ ޖަވާބަކާއެކު ސުވާލުކުރެވޭނެ. ތާރީޚު، އެކައުންޓު، އަދަދު، ބާވަތް އަދި މީހާ އަބަދުވެސް ސުވާލުކުރެވޭނީ ބެލެންސާއި ރިޕޯޓުތައް ބިނާވަނީ އެ މައުލޫމާތަށް ވާތީ.</string>
@@ -2538,7 +2538,7 @@
     <string name="reports_fill_q4">އޮކްޓޫބަރުން ޑިސެމްބަރަށް</string>
     <string name="reports_fill_other_plans">އެހެނިހެން ރޭވުންތައް</string>
     <string name="finance_imports">ކުރެވިފައިވާ އިމްޕޯޓްތައް</string>
-    <string name="finance_imports_intro">ގޯހުން، ނުވަތަ ނުބައި އެކައުންޓަކަށް އިމްޕޯޓުކުރި ފައިލެއް މިތަނުން ބާތިލުކުރެވޭނެ: އުނިކުރެވޭނީ އެ އިމްޕޯޓުގެ އެންޓްރީތައް އެކަނި، އަތުން ލިޔެފައިވާ އެއްވެސް އެއްޗެއް ނޫން. އިމްޕޯޓެއް ބާތިލުކުރެވޭނެ މުއްދަތު ހޮވަނީ ފައިނޭންސް ސެޓަޕުން؛ އެޕް ތަޖުރިބާކުރަމުންދާ ހިނދު ކޮންމެ އިމްޕޯޓެއްވެސް ބާތިލުކުރެވޭނެ.</string>
+    <string name="finance_imports_intro">ގޯހުން، ނުވަތަ ނުބައި އެކައުންޓަކަށް އިމްޕޯޓުކުރި ފައިލެއް މިތަނުން ބާތިލުކުރެވޭނެ: އުނިކުރެވޭނީ އެ އިމްޕޯޓުގެ އެންޓްރީތައް އެކަނި، އަތުން ލިޔެފައިވާ އެއްވެސް އެއްޗެއް ނޫން. އިމްޕޯޓެއް ބާތިލުކުރެވޭނެ މުއްދަތު ހޮވަނީ ފައިސާގެ ހިސާބު ސެޓަޕުން؛ އެޕް ތަޖުރިބާކުރަމުންދާ ހިނދު ކޮންމެ އިމްޕޯޓެއްވެސް ބާތިލުކުރެވޭނެ.</string>
     <string name="finance_imports_none">އަދި އެއްވެސް އިމްޕޯޓެއް ނުކުރެވޭ.</string>
     <string name="finance_import_batch_detail">%1$s، %2$s. ލިބުނީ %3$s، ޚަރަދުވީ %4$s.</string>
     <string name="finance_import_undo">ބާތިލުކުރޭ</string>
@@ -2908,7 +2908,7 @@
     <string name="tests_members">މީހުން (މެންބަރުން، ކޮންމެ ގްރޫޕެއްގައިވާ ހުރިހާ މީހުން، އެމީހުންގެ ޖަވާބުތައް، ހުށަހެޅި ބަދަލުތަކާއި ސިޓީތައް)</string>
     <string name="tests_activities">ހަރަކާތްތައް</string>
     <string name="tests_meetings">ބައްދަލުވުންތަކާއި ނޯޓިސްތައް</string>
-    <string name="tests_finance">ފައިނޭންސް (އެންޓްރީ، ފައިސާ އެދުން، ބަޖެޓާއި ފަރާތްތައް)</string>
+    <string name="tests_finance">ފައިސާގެ ހިސާބު (އެންޓްރީ، ފައިސާ އެދުން، ބަޖެޓާއި ފަރާތްތައް)</string>
     <string name="tests_reports">އަހަރީ ރިޕޯޓުތައް</string>
     <string name="tests_past_holders">ކުރިން މަގާމު ފުރުއްވި ފަރާތްތައް</string>
     <string name="tests_notices">ނޯޓިސްތައް (ނޯޓިސް ބޯޑާއި ކޮމިޓީތަކުގެ ނޯޓިސްތައް)</string>
@@ -3345,7 +3345,7 @@
     <string name="notify_part_features_about">ޖަމްޢިއްޔާއެއް ފީޗަރަކަށް އެދުން (ޕްލެޓްފޯމްގެ އެޑްމިނުންނަށް).</string>
     <string name="notify_part_classes">މަސައްކަތާއި މާކްސް އަދި އެދުންތައް</string>
     <string name="notify_part_classes_about">ދޫކުރާ މަސައްކަތް، ތިޔަބޭފުޅާގެ މާކްސް، މާދަމާ ހަވާލުކުރަންޖެހޭ މަސައްކަތް، އެޕްރޫވްކުރަންޖެހޭ މާކްސް، އަދި ނުކުމެވޭނެ ކަމަށް އެދުންތަކާއި ޖަވާބުތައް.</string>
-    <string name="notify_group_finance">ފައިނޭންސް</string>
+    <string name="notify_group_finance">ފައިސާގެ ހިސާބު</string>
     <string name="notify_group_meetings">ބައްދަލުވުންތައް</string>
     <string name="notify_group_members">މެންބަރުން</string>
     <string name="notify_group_classes">ކުލާސްތައް</string>
@@ -3375,7 +3375,7 @@
     <string name="plan_suggestion_detail">ބޭއްވި އަހަރުތައް: %1$s. ފަހުން، %2$s: ހަރަދުވީ %3$s (ރާވާފައިވީ %4$s).</string>
     <string name="plan_suggestion_use">ރާވާ</string>
     <string name="plan_suggestion_note">%1$s (%2$s) ގެ މައްޗަށް، އޭރު ހަރަދުވީ %3$s.</string>
-    <string name="reports_plans_missing">ކޮންމެ އަހަރަކު ބާއްވާ، އެކަމަކު %1$s އަށް އަދި ރާވާފައި ނުވާ: %2$s. ފައިނޭންސް، ބަޖެޓްތައް، %1$s ގެ ރޭވުމުން އެތަކެތީގެ ބަޖެޓް ހެދޭނެ.</string>
+    <string name="reports_plans_missing">ކޮންމެ އަހަރަކު ބާއްވާ، އެކަމަކު %1$s އަށް އަދި ރާވާފައި ނުވާ: %2$s. ފައިސާގެ ހިސާބު، ބަޖެޓްތައް، %1$s ގެ ރޭވުމުން އެތަކެތީގެ ބަޖެޓް ހެދޭނެ.</string>
     <plurals name="plan_suggestions_open">
         <item quantity="one">%1$s ގެ ރޭވުމަށް ޚިޔާލު: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
         <item quantity="other">%1$s ގެ ރޭވުމަށް ޚިޔާލު: ކޮންމެ އަހަރަކު ބާއްވާ %2$d ހަރަކާތް</item>
@@ -5033,7 +5033,7 @@
     <string name="people_member_since">%1$s އިން ފެށިގެން މެންބަރެއް</string>
     <string name="people_member_left">ކުރީގެ މެންބަރެއް، %1$s ގައި ދޫކޮށްލި</string>
     <string name="people_open_members">މެންބަރުންގެ ބައިގައި ހުޅުވުން</string>
-    <string name="people_contact_line">ފައިސާގެ ކޮންޓެކްޓެއް: %1$s</string>
+    <string name="people_contact_line">ފައިސާގެ ހިސާބުގެ ކޮންޓެކްޓެއް: %1$s</string>
     <string name="finance_contact_in_people">މީހުންގެ ބައިގައި</string>
     <string name="finance_contact_person_is">މިއީ މީހުންގެ ބައިގައިވާ %1$s (%2$s). އެތާނގައިވާ ރެކޯޑު ބަދަލެއް ނުވާނެ.</string>
     <string name="finance_contact_person_help">މީހުންގެ ބައިގައިވާ މީހެއް. އެތާނގައިވާ ރެކޯޑު ބަދަލެއް ނުވާނެ.</string>

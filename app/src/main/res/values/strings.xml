@@ -3376,7 +3376,7 @@
     <string name="plan_suggestion_detail">Held in %1$s. Last time, %2$s: spent %3$s (planned %4$s).</string>
     <string name="plan_suggestion_use">Plan it</string>
     <string name="plan_suggestion_note">Based on %1$s (%2$s), which spent %3$s.</string>
-    <string name="reports_plans_missing">Held every year but not planned for %1$s yet: %2$s. Finance, Budgets, Plan %1$s makes their budgets.</string>
+    <string name="reports_plans_missing">Held every year but not planned for %1$s yet: %2$s. Finance, Budgets and event reports, Ideas for %1$s\'s plan makes their budgets.</string>
     <plurals name="plan_suggestions_open">
         <item quantity="one">Ideas for %1$s\'s plan: %2$d activity held every year</item>
         <item quantity="other">Ideas for %1$s\'s plan: %2$d activities held every year</item>
