@@ -34,8 +34,19 @@ copies multiply and platforms drift apart. The foundation must have ONE copy of 
      services (DhivehiGPT has a developer API for Dhivehi speech-to-text).
 4. iOS and Windows apps from the same core.
 
-## AI without an API
-Driving a website in a hidden browser is possible but not chosen as a foundation: it breaks when the site changes,
-is usually against the site's terms, needs a signed-in account that NGO data passes through, and gets blocked on
-servers. First ask the Dhivehi AI services for API access or a partnership; any AI service plugs into the same
-"AI connection", so one with an API later works with nothing else changed.
+## AI without an API (owner, 2026-12-07)
+DhivehiGPT's founder told the owner their API covers speech only, not writing. So the "AI connection" will also have a
+website kind: the server drives the service's own website in a hidden browser, signed in with the organisation's own
+account, sends the prompt and returns the reply to the app. Done with the service's agreement (the owner knows its
+founder), kept apart in one place so a change to the website is fixed there alone, and needing a server that can run
+a browser (not Render's free plan). Services with an API plug into the same connection.
+
+## Order (owner, 2026-12-07: in the coming builds, step by step, each keeping the app working)
+1. The shared core: the app's logic in one module; the bot's Python copy of the class days removed.
+2. The central server and each organisation's connections (where it runs: options compared and agreed first).
+3. Each organisation's own Telegram bot, feature by feature.
+4. Email from the organisation's own domain.
+5. Write with AI, and speech.
+6. iOS and Windows apps from the same core.
+Before each step: how established platforms do it (Telegram, Slack, WhatsApp Business, school and HR systems), so
+ours is at least as safe and smart.
