@@ -175,7 +175,7 @@ object Notifications {
     }
 
     /** Texts in the language chosen in the app (a service does not get it by itself on Android 12 and older). */
-    private fun inAppLanguage(context: Context): Context {
+    fun inAppLanguage(context: Context): Context {
         val chosen = AppCompatDelegate.getApplicationLocales()
         if (chosen.isEmpty) return context
         val config = Configuration(context.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(chosen.toLanguageTags())) }

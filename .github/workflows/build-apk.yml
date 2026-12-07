@@ -12,6 +12,9 @@ on:
       # The schedules only call the bot; changing them changes nothing in the app.
       - '.github/workflows/daily-reminders.yml'
       - '.github/workflows/website-forms.yml'
+      # Publishing sends a build already made; changing how it does so changes nothing in the app.
+      - '.github/workflows/publish.yml'
+      - '.github/scripts/**'
 
 # A newer publish replaces one still waiting to start; one already building finishes.
 concurrency:

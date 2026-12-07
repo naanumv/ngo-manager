@@ -12,6 +12,30 @@
     <string name="highlight_access">ޓޯކްބެކާއި ބޮޑު އަކުރާއި، ސްކްރީން ބޮޑުކޮށްގެން ބޭނުންކުރެވޭގޮތަށް ހަދާފައި</string>
 
     <string name="language_heading">ބަސް</string>
+    <string name="update_heading">އެޕް އަޕްޑޭޓްތައް</string>
+    <string name="update_open">އެޕް އަޕްޑޭޓްތައް (ތިޔަ ބޭނުންކުރަނީ %1$s ވަނަ ވަރޝަން)</string>
+    <string name="update_you_have">ތިޔަ ބޭނުންކުރަނީ %1$s ވަނަ ވަރޝަން.</string>
+    <string name="update_title">އައު ވަރޝަނެއް</string>
+    <string name="update_title_important">މުހިންމު އައު ވަރޝަނެއް</string>
+    <string name="update_ready">%1$s ވަނަ ވަރޝަން ތައްޔާރު.</string>
+    <string name="update_size">ޑައުންލޯޑުގެ ބޮޑުމިން: %1$d އެމްބީ.</string>
+    <string name="update_whats_new">އައު ކަންކަން: %1$s</string>
+    <string name="update_now">މިހާރު އަޕްޑޭޓްކުރޭ</string>
+    <string name="update_check">އަޕްޑޭޓް ބަލާ</string>
+    <string name="update_telegram">ޓެލެގްރާމުން ހޯދާ</string>
+    <string name="update_kept">އެޕުގައި ރައްކާކުރާ ހުރިހާ އެއްޗެއް އޮންލައިންގައި ރައްކާވާތީ، އަޕްޑޭޓްކުރުމުން އެއްވެސް އެއްޗެއް ގެއްލިގެން ނުދާނެ.</string>
+    <string name="update_newest">ތިޔަ ބޭނުންކުރަނީ އެންމެ ފަހުގެ ވަރޝަން.</string>
+    <string name="update_found">އައު ވަރޝަނެއް ތައްޔާރު.</string>
+    <string name="update_no_connection">ބަލައެއް ނުލެވުނު. ކަނެކްޝަން ބައްލަވައިފައި އަލުން މަސައްކަތްކުރައްވާ.</string>
+    <string name="update_allow_first">މި އެޕަށް އަމިއްލައަށް އަޕްޑޭޓް އިންސްޓޯލްކުރެވޭނީ އެންޑްރޮއިޑުން އެއްފަހަރު އަހާފައި. \"Allow from this source\" އޮން ކުރައްވައި، އަނބުރާ އައިސް، އަލުން \"މިހާރު އަޕްޑޭޓްކުރޭ\" ހޮއްވަވާ.</string>
+    <string name="update_downloading">ޑައުންލޯޑުކުރަނީ: %1$d އިންސައްތަ</string>
+    <string name="update_confirm">ޑައުންލޯޑުކުރެވިއްޖެ. އެންޑްރޮއިޑުގެ ސްކްރީނުގައި އަޕްޑޭޓް ކަށަވަރުކުރައްވާ.</string>
+    <string name="update_damaged">ޑައުންލޯޑުކުރެވުނު ފައިލް ހަލާކުވެފައި. އަލުން މަސައްކަތްކުރައްވާ.</string>
+    <string name="update_not_genuine">މި ފައިލަކީ އެންޖީއޯ މެނޭޖަރުގެ ރަސްމީ އަޕްޑޭޓެއް ނޫންކަމަށް ވާތީ، އިންސްޓޯލެއް ނުކުރެވުނު.</string>
+    <string name="update_failed">ޑައުންލޯޑު ނުނިމުނު. ކަނެކްޝަން ބައްލަވައިފައި އަލުން މަސައްކަތްކުރައްވާ.</string>
+    <string name="update_installer">އެންޑްރޮއިޑުގެ އިންސްޓޯލަރު ނުހުޅުވުނު. އަލުން މަސައްކަތްކުރައްވާ.</string>
+    <string name="update_channel">އެޕުގެ އައު ވަރޝަންތައް</string>
+    <string name="update_channel_about">އެޕުގެ އައު ވަރޝަނެއް ތައްޔާރުވުމުން ބުނެދޭ.</string>
 
     <string name="version_label">ވަރޝަން %1$s</string>
 

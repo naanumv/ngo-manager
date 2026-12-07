@@ -204,6 +204,8 @@ fun OrganisationHomeScreen(
         addAll(classesNow())
         add(ClassicRow.Line("signed-in", stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email)))
         addAll(notificationsOfferRows())
+        // A newer version waiting (AppUpdates): said on Home, with Update now, until it is installed.
+        addAll(appUpdateRows(full = false))
         if (!waiting.isNullOrEmpty()) {
             add(ClassicRow.Heading("h-waiting", stringResource(R.string.inbox_heading)))
             waiting.forEach { add(ClassicRow.Item(it.id, it.title, it.detail, open, onClick = it.onOpen)) }
@@ -466,9 +468,12 @@ internal fun PageHeading(text: String) {
 @Composable
 fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var inside by rememberSaveable { mutableStateOf<String?>(null) }
+    // Opened from the update notification: App updates at once.
+    var inside by rememberSaveable { mutableStateOf(if (mv.mns.ngo.AppUpdates.openRequested.value) INSIDE_UPDATES else null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { mv.mns.ngo.AppUpdates.openRequested.value = false }
     when (inside) {
         INSIDE_NOTIFICATIONS -> { NotificationChoicesPage(onBack = { inside = null }); return }
+        INSIDE_UPDATES -> { AppUpdatesPage(onBack = { inside = null }); return }
         INSIDE_HOME -> if (homeTools != null) { HomeArrangePage(homeTools, onBack = { inside = null }); return }
     }
     Page {
@@ -506,6 +511,10 @@ fun SettingsScreen(onBack: () -> Unit, homeTools: List<HomeTool>? = null) {
         }
         SectionTitle(stringResource(R.string.language_heading))
         LanguageChoice(Languages.current(), Languages::select)
+        SectionTitle(stringResource(R.string.update_heading))
+        OutlinedButton(onClick = { inside = INSIDE_UPDATES }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.update_open, mv.mns.ngo.AppUpdates.installedName(context)))
+        }
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.settings_close))
         }
@@ -564,3 +573,4 @@ fun FeaturesScreen(membership: Membership, asked: List<String>, busy: Boolean, n
 
 private const val INSIDE_NOTIFICATIONS = "notifications"
 private const val INSIDE_HOME = "home"
+private const val INSIDE_UPDATES = "updates"

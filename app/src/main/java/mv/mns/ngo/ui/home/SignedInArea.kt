@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -95,6 +96,9 @@ fun SignedInArea(
     // A notice opened from Home's "Notices" (then Back returns to Home).
     var noticeStart by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    // The update notification tapped: Settings opens on App updates.
+    val openUpdates by mv.mns.ngo.AppUpdates.openRequested.collectAsState()
+    LaunchedEffect(openUpdates) { if (openUpdates) settings = true }
     // The scrolling test (Settings -> Accessibility), while the cause of heavy scrolling is found.
     var features by rememberSaveable { mutableStateOf(false) }
     var featureNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }

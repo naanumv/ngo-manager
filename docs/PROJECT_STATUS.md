@@ -21,6 +21,18 @@ while others have it open) shows at once for everyone who may see it, without le
    "Details filled in from their record" offers People's everyday questions too and fills them for anyone in People,
    not only members. personLinks/{email} (person, name), kept by the owner's app (PeopleReachedKeeper) from People's
    email answers as selfLinks links members; one reads their own link and their own everyday answers (rules).
+ - Updates without Google Play, as MNS TTS (owner, 2026-12-07): .github/workflows/publish.yml + scripts/publish_update.py
+   publish an already-tested signed build (never a debug one) to naanumv/mns-public as release ngo-0.1.N and write
+   ngo/update.json (secret MNS_PUBLIC_TOKEN, Contents read and write on mns-public only), then call the bot's
+   /build?app=ngo&run=... The app (AppUpdates) reads it each time it comes to the screen (at most every half hour) and
+   twice a day in the background (WorkManager), says so on Home and in one notification (daily again if important),
+   and Settings, App updates has the version, What's new, Update now, Check for updates and Get it in Telegram.
+   Updating downloads, checks size, SHA-256 and that it is signed like the installed app, then Android confirms
+   (REQUEST_INSTALL_PACKAGES; Google Play forbids self-updating, so the Play build must leave this out).
+ - The MNS bot: NGO Manager in everyone's menu and the /ngo command (Get NGO Manager: the published version as a file,
+   uploaded once per version), the start link ngoapp (the app's Get it in Telegram); for the admin: the newest build
+   for testing, Publish the newest build (What's new, normal or important; NGO_GITHUB_TOKEN needs Actions read and
+   write on ngo-manager) and a message when publishing ended.
  - Leaving work with changes not saved asks first (Save them, Leave without saving, Stay); Back on its details page
    and Cancel there too; a wrong mark asks "Correct the mark" or "Leave without this mark".
  - DONE (not built): Back on a new piece of work, a test or an exam with no name did nothing, so the app had to be

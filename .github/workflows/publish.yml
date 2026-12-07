@@ -1,0 +1,51 @@
+name: Publish update
+
+# Publishes an already-built, tested APK to everyone (owner, 2026-12-07: updates as MNS TTS has them). Nothing is
+# rebuilt, so people get exactly the file that was tested, with the same version number. Started by the MNS bot's
+# "Publish the newest build" (NGO Manager), by Claude, or by hand (Actions > Publish update > Run workflow).
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Build number to publish (empty = newest successful build)'
+        type: string
+        default: ''
+      notes:
+        description: "What's new (shown in the app)"
+        type: string
+        default: ''
+      important:
+        description: 'Important update (reminds people every day)'
+        type: boolean
+        default: false
+      by:
+        description: 'Who is publishing (shown in the bot)'
+        type: string
+        default: 'GitHub (manually)'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Publish the tested build
+        env:
+          APP_TOKEN: ${{ github.token }}
+          PUBLIC_TOKEN: ${{ secrets.MNS_PUBLIC_TOKEN }}
+          PUBLIC_REPO: naanumv/mns-public
+          BUILD: ${{ inputs.build }}
+          NOTES: ${{ inputs.notes }}
+          IMPORTANT: ${{ inputs.important }}
+          PUBLISHED_BY: ${{ inputs.by }}
+        run: python3 .github/scripts/publish_update.py
+
+      - name: Tell the admin how publishing ended
+        if: always()
+        # The bot checks the result with GitHub itself and messages the admin (published or failed).
+        run: curl -s --max-time 120 "https://mns-tts-bot.onrender.com/build?app=ngo&run=${GITHUB_RUN_ID}" || true

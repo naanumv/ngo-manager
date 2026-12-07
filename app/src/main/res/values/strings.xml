@@ -13,6 +13,30 @@
     <string name="highlight_access">Made for TalkBack, large text and magnification</string>
 
     <string name="language_heading">Language</string>
+    <string name="update_heading">App updates</string>
+    <string name="update_open">App updates (you have version %1$s)</string>
+    <string name="update_you_have">You have version %1$s.</string>
+    <string name="update_title">New version</string>
+    <string name="update_title_important">Important new version</string>
+    <string name="update_ready">Version %1$s is ready.</string>
+    <string name="update_size">Download size: %1$d MB.</string>
+    <string name="update_whats_new">What\'s new: %1$s</string>
+    <string name="update_now">Update now</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_telegram">Get it in Telegram</string>
+    <string name="update_kept">Everything you keep in the app is kept online, so nothing is lost by updating.</string>
+    <string name="update_newest">You have the newest version.</string>
+    <string name="update_found">A new version is ready.</string>
+    <string name="update_no_connection">The check could not be made. Please check the connection and try again.</string>
+    <string name="update_allow_first">Android asks once before this app can install its own updates. Turn on \"Allow from this source\", come back, and choose Update now again.</string>
+    <string name="update_downloading">Downloading: %1$d percent</string>
+    <string name="update_confirm">Downloaded. Please confirm the update on Android\'s screen.</string>
+    <string name="update_damaged">The download was damaged. Please try again.</string>
+    <string name="update_not_genuine">This file is not an official NGO Manager update, so it was not installed.</string>
+    <string name="update_failed">The download did not finish. Please check the connection and try again.</string>
+    <string name="update_installer">Android\'s installer could not be opened. Please try again.</string>
+    <string name="update_channel">New app versions</string>
+    <string name="update_channel_about">Says when a new version of the app is ready.</string>
 
     <string name="version_label">Version %1$s</string>
 

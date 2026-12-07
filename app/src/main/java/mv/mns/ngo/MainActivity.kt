@@ -2,6 +2,7 @@ package mv.mns.ngo
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ class MainActivity : AppCompatActivity() {
         mv.mns.ngo.data.Push.init(this)
         mv.mns.ngo.ui.home.HomeLayout.load(this)
         openTappedOrganisation(intent)
+        if (intent?.getBooleanExtra(AppUpdates.EXTRA_OPEN_UPDATES, false) == true) AppUpdates.openRequested.value = true
         mv.mns.ngo.ui.finance.SharedReceipt.take(this, intent) || mv.mns.ngo.ui.home.SharedContent.take(this, intent)
         setContent { NgoTheme { App() } }
     }
@@ -52,6 +54,8 @@ class MainActivity : AppCompatActivity() {
     /** A tapped notification opens its organisation (when the app is already open, too). */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        // The update notification tapped while the app is open: App updates opens.
+        if (intent.getBooleanExtra(AppUpdates.EXTRA_OPEN_UPDATES, false)) { AppUpdates.openRequested.value = true; return }
         // A receipt shared while the app is open: Home opens Finance for it.
         if (mv.mns.ngo.ui.finance.SharedReceipt.take(this, intent)) return
         // Text, a document or a link shared while the app is open: Home asks where it goes.
@@ -81,6 +85,12 @@ class MainActivity : AppCompatActivity() {
         DisposableEffect(Unit) {
             val stop = auth.watch { person = it }
             onDispose { stop() }
+        }
+        // Each time the app comes to the screen: a newer published version is looked for (AppUpdates).
+        val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+        androidx.compose.runtime.LaunchedEffect(owner) {
+            owner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { AppUpdates.onAppOpen(appContext) }
         }
 
         fun perform(onDone: Notice? = null, action: suspend () -> AuthResult) {
