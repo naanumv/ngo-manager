@@ -9,6 +9,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**.md'
+      # The database rules and their tests are installed by their own workflow; they change nothing in the app.
+      - 'firebase/**'
+      - '.github/workflows/rules-tests.yml'
       # The schedules only call the bot; changing them changes nothing in the app.
       - '.github/workflows/bot-tick.yml'
       # Publishing sends a build already made; changing how it does so changes nothing in the app.
