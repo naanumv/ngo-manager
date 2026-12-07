@@ -878,7 +878,10 @@ service cloud.firestore {
             return from != group && validRule() && request.resource.data.version > 0 && groupRuleWrittenNow(org, from, rule)
               && group in groupRuleAfter(org, from, rule).targets && groupRuleAfter(org, from, rule).version > 0;
           }
-          allow read: if featureOn(org, 'policies.read') && ((seesWork() && resource.data.version > 0) || keepsRulesOf(org, group));
+          // The owner lists them only to clear test entries, before real use, as a committee's quiet posts (owner,
+          // 2026-12-07: Test entries could not be counted while a committee had none of the owner in it).
+          allow read: if (featureOn(org, 'policies.read') && ((seesWork() && resource.data.version > 0) || keepsRulesOf(org, group)))
+            || clearingTests(org);
           allow create: if (request.resource.data.from == group && validRule() && keepsRulesOf(org, group)) || writesRuleCopy();
           allow update: if (resource.data.from == group && request.resource.data.from == group && validRule() && keepsRulesOf(org, group))
             || (resource.data.from != group && writesRuleCopy());
@@ -891,16 +894,16 @@ service cloud.firestore {
           }
           match /draft/{part} {
             allow read, write: if keepsRulesOf(org, group);
-            allow delete: if clearingTests(org);
+            allow read, delete: if clearingTests(org);
           }
           match /versions/{number} {
-            allow read: if featureOn(org, 'policies.read') && (keepsRulesOf(org, group) || seesWork());
+            allow read: if (featureOn(org, 'policies.read') && (keepsRulesOf(org, group) || seesWork())) || clearingTests(org);
             allow create: if keepsRulesOf(org, group) && request.resource.data.text is string && stamped();
             allow update: if false;
             allow delete: if keepsRulesOf(org, group) || clearingTests(org);
           }
           match /acks/{reader} {
-            allow read: if keepsRulesOf(org, group) || (member(org) && reader == myEmail());
+            allow read: if keepsRulesOf(org, group) || (member(org) && reader == myEmail()) || clearingTests(org);
             // Through a group of theirs the rule reaches.
             allow create, update: if member(org) && featureOn(org, 'policies.read') && reader == myEmail()
               && request.resource.data.email == myEmail() && request.resource.data.version is int

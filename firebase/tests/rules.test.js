@@ -130,7 +130,14 @@ describe("clearing test entries before real use", () => {
     for (const d of ["settings/finance", "settings/officeHolders", "settings/roles"]) {
       try { await getDoc(doc(as(owner), `organizations/${ORG}/${d}`)); } catch (e) { refused.push(d); }
     }
+    // And what clearing a committee's policies lists under each.
+    for (const p of ["groups/g1/rules/r1/draft", "groups/g1/rules/r1/versions", "groups/g1/rules/r1/acks"]) {
+      try { await getDocs(collection(as(owner), `organizations/${ORG}/${p}`)); } catch (e) { refused.push(p); }
+    }
     if (refused.length) throw new Error("The owner could not read: " + refused.join(", "));
+    // In real use, not: the committee's own.
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `organizations/${ORG}/settings/live`), { since: "2026-12-07", updatedBy: "seed", updatedAt: new Date() }));
+    await assertFails(getDocs(collection(as(owner), `organizations/${ORG}/groups/g1/rules`)));
   });
 
   it("while trying the app, those who manage budgets remove one made by mistake; nobody else does", async () => {
