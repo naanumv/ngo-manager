@@ -110,6 +110,29 @@ describe("clearing test entries before real use", () => {
     await assertFails(getDocs(collection(as(treasurer), `organizations/${ORG}/groups/test/notes`)));
   });
 
+  it("while trying the app, the owner counts every kind of test entry (Settings, Test entries)", async () => {
+    await notLive();
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "activities", "meetings", "finance", "reports", "notices", "policies", "notes", "classes", "recitation"] });
+      await setDoc(doc(db, `organizations/${ORG}/groups/g1`), { name: "Committee", parent: null, ancestors: [], emails: [member.email],
+        monitors: [], permissions: [], reach: [], people: [], positions: [], closed: false, updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/settings/roles`), { roles: [{ id: "guests", name: "Guests" }], updatedBy: "seed", updatedAt: new Date() });
+    });
+    // Each place TestEntries.counts reads, one by one, so a refusal names its place.
+    const paths = ["presence", "notices", "groups", "groups/g1/board", "groups/g1/notes", "policies", "groups/g1/rules", "calendar", "calendarDraft",
+      "people", "roleMembers/guests/people", "roleMembers/payees/people", "changeRequests", "letters", "activities", "groups/g1/meetings",
+      "groups/g1/notices", "finance", "requests", "budgets", "contacts", "annualReports", "classes"];
+    const refused = [];
+    for (const p of paths) {
+      try { await getDocs(collection(as(owner), `organizations/${ORG}/${p}`)); } catch (e) { refused.push(p); }
+    }
+    for (const d of ["settings/finance", "settings/officeHolders", "settings/roles"]) {
+      try { await getDoc(doc(as(owner), `organizations/${ORG}/${d}`)); } catch (e) { refused.push(d); }
+    }
+    if (refused.length) throw new Error("The owner could not read: " + refused.join(", "));
+  });
+
   it("while trying the app, those who manage budgets remove one made by mistake; nobody else does", async () => {
     await notLive();
     await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/budgets/b1`)));
