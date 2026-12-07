@@ -76,7 +76,6 @@ class TeacherAttendanceTest {
         assertTrue(fresh.teachersOnly)
         assertEquals(setOf(abdhuh.key), fresh.teachersPresent)
         assertEquals(setOf(sibghath.key), fresh.teachersExcused)
-        assertEquals(1, check.added)
         val updated = check.kept.single()
         assertEquals(setOf(sibghath.key), updated.teachersPresent)
         assertEquals(setOf(abdhuh.key), updated.teachersAbsent)

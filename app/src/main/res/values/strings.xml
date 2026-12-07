@@ -4865,7 +4865,7 @@
     <string name="teacher_import_who_intro">Each name in the file and the teacher it is. The same name, or a very close spelling, is chosen already: check it. Choose the others; the closest names come first.</string>
     <string name="teacher_import_leave_out">Leave out: not a teacher of this class</string>
     <string name="teacher_import_after_sent">The date %1$s is later than the day it was sent, %2$s. Check that it is right.</string>
-    <string name="teacher_import_kept">Days already here: %1$d. Teachers\' marks the file adds on them: %2$d.</string>
+    <string name="teacher_import_kept">Of these, %1$d are days the class has already: the teachers\' marks are added to them. %2$d are new days, holding the teachers\' attendance only.</string>
     <string name="teacher_import_done">Teachers\' attendance brought in: %1$s new days, %2$s days updated.</string>
     <string name="class_last_lesson">Last lesson (%1$s): %2$s.</string>
     <string name="class_my_lessons">Your lessons</string>
@@ -5422,8 +5422,8 @@
         <item quantity="other">%d students\' ranges found.</item>
     </plurals>
     <plurals name="class_import_read">
-        <item quantity="one">%1$d day in the file, %2$s to %3$s, with %4$d names.</item>
-        <item quantity="other">%1$d days in the file, %2$s to %3$s, with %4$d names.</item>
+        <item quantity="one">%1$d day in the file, %2$s to %3$s. Names in it: %4$d.</item>
+        <item quantity="other">%1$d days in the file, %2$s to %3$s. Names in it: %4$d.</item>
     </plurals>
     <plurals name="class_import_mark_empty">
         <item quantity="one">Empty cells, used once</item>

@@ -147,9 +147,6 @@ object TeacherAttendance {
         val fresh: List<ClassSession>,
         /** Days kept already, with the teachers' marks the file adds (or changes, when chosen). */
         val kept: List<ClassSession>,
-        val existingDays: Int,
-        /** Marks the file adds on days kept, where the teacher was not marked. */
-        val added: Int,
         /** Where the file says otherwise than a day kept (changed only when chosen). */
         val differences: List<ClassAttendanceImport.Difference>
     )
@@ -165,7 +162,6 @@ object TeacherAttendance {
         val onDay = existing.groupBy { it.date }.mapValues { (_, same) -> same.firstOrNull { !it.teachersOnly } ?: same.first() }
         val fresh = mutableListOf<ClassSession>(); val kept = mutableListOf<ClassSession>()
         val differences = mutableListOf<ClassAttendanceImport.Difference>()
-        var added = 0; var existingDays = 0
         for (d in sheet.days) {
             val marks = d.marks.mapNotNull { (name, word) ->
                 val key = who[name]?.takeIf { it in keys } ?: return@mapNotNull null
@@ -178,12 +174,11 @@ object TeacherAttendance {
                 fresh.add(marks.fold(ClassSession(newId(), d.date, teachersOnly = true)) { s, (k, m) -> marked(s, k, m) })
                 continue
             }
-            existingDays++
             var s: ClassSession = old
             for ((k, m) in marks) {
                 val here = markOf(k, old)
                 when {
-                    here == null -> { s = marked(s, k, m); added++ }
+                    here == null -> s = marked(s, k, m)
                     here != m -> {
                         differences += ClassAttendanceImport.Difference(d.date, k, here, m)
                         if (change) s = marked(s, k, m)
@@ -192,6 +187,6 @@ object TeacherAttendance {
             }
             if (s != old) kept.add(s)
         }
-        return Check(fresh, kept, existingDays, added, differences)
+        return Check(fresh, kept, differences)
     }
 }

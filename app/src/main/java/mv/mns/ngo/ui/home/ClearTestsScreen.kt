@@ -183,9 +183,10 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                                     sure = false
                                     ticked = if (on) ticked + piece else ticked - piece
                                 }
-                                // Finer still (owner, 2026-12-06): each group's former people, and whole test groups.
+                                // Finer still (owner, 2026-12-06): each group's former people, and whole test groups. None of the
+                                // former people is chosen to begin with (owner, 2026-12-07: clear one person, not everyone's history).
                                 if (piece == TestPiece.GROUP_PAST && piece in ticked) c.groups.filter { it.past.isNotEmpty() }.forEach { g ->
-                                    val drop = pastOf[g.id] ?: g.past.indices.toSet()
+                                    val drop = pastOf[g.id].orEmpty()
                                     CheckRow(g.name, pluralStringResource(R.plurals.tests_count_past_people, drop.size, drop.size, g.past.size), drop.isNotEmpty(),
                                         enabled = !busy, modifier = Modifier.padding(start = 48.dp)) { on ->
                                         sure = false
@@ -220,7 +221,7 @@ internal fun ClearTestsPage(counts: Result<TestCounts>?, busy: Boolean, result: 
                     }
                 }
                 // What is chosen inside the finer parts counts, not all they hold.
-                val chosenPast = if (TestPiece.GROUP_PAST in ticked) c.groups.sumOf { g -> (pastOf[g.id] ?: g.past.indices.toSet()).size } else 0
+                val chosenPast = if (TestPiece.GROUP_PAST in ticked) c.groups.sumOf { g -> pastOf[g.id].orEmpty().size } else 0
                 val chosenGroups = if (TestPiece.TEST_GROUPS in ticked) wholeGroups.size else 0
                 val total = c.total(ticked - setOf(TestPiece.GROUP_PAST, TestPiece.TEST_GROUPS)) + chosenPast + chosenGroups
                 if (!sure) {

@@ -95,7 +95,7 @@ data class TestGroup(val id: String, val name: String, val past: List<String>, v
 
 /**
  * What to clear inside a part (owner, 2026-12-06: finer clearing): for [TestPiece.GROUP_PAST], by group id the
- * served-before people to take off (their places in the list; a group not named: all of them); for
+ * served-before people to take off (their places in the list; a group not named: none of them); for
  * [TestPiece.TEST_GROUPS], the groups to remove.
  */
 data class TestChoices(val pastOf: Map<String, Set<Int>> = emptyMap(), val wholeGroups: Set<String> = emptySet())
@@ -321,7 +321,8 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
                     TestPiece.GROUP_PAST -> counts.groups.filter { it.past.isNotEmpty() && it.id !in choices.wholeGroups }.forEach { g ->
                         val ref = db.document("${org(orgId)}/groups/${g.id}")
                         val past = (ref.get(Source.SERVER).await().get("past") as? List<*>).orEmpty()
-                        val drop = choices.pastOf[g.id] ?: past.indices.toSet()
+                        // Only the people chosen (none unless chosen).
+                        val drop = choices.pastOf[g.id].orEmpty()
                         if (drop.isNotEmpty()) ref.update(mapOf("past" to past.filterIndexed { i, _ -> i !in drop }) + stamp).await()
                     }
                     TestPiece.MEMBER_LETTERS -> db.document("${org(orgId)}/settings/letterCounter").delete().await()

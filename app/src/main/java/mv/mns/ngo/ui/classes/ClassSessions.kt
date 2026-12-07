@@ -707,7 +707,7 @@ private fun TeacherImportPage(c: SchoolClass, sessions: List<ClassSession>, busy
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
             fileTable = if (mv.mns.ngo.data.Xlsx.isXlsx(bytes)) mv.mns.ngo.data.Xlsx.read(bytes) else mv.mns.ngo.data.Table.parse(bytes.toString(Charsets.UTF_8))
-            fileName = uri.lastPathSegment?.substringAfterLast('/') ?: ""
+            fileName = mv.mns.ngo.ui.chosenFileName(context, uri)
             form = null; register = null; unreadable = false
         }.onFailure { fileTable = null; fileName = null; unreadable = true }
     }
@@ -811,7 +811,10 @@ private fun TeacherImportPage(c: SchoolClass, sessions: List<ClassSession>, busy
                 val ready = TeacherAttendance.build(sh, c.teachers, whoNow, meaningNow, sessions, change) {
                     if (n >= ids.size) ids += ClassSession.newId(); ids[n++]
                 }
-                if (ready.existingDays > 0) said(stringResource(R.string.teacher_import_kept, ready.existingDays, ready.added))
+                // Every day the file brings in is counted (owner, 2026-12-07: "24 days" in the file and "7 days" to bring in
+                // read as 17 lost): days the class has already get the teachers' marks; the others are new days.
+                val bringing = ready.fresh.size + ready.kept.size
+                if (ready.kept.isNotEmpty()) said(stringResource(R.string.teacher_import_kept, ready.kept.size, ready.fresh.size))
                 if (ready.differences.isNotEmpty()) {
                     val w4 = teacherWords().toMap()
                     SectionTitle(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_differences, ready.differences.size, ready.differences.size))
@@ -823,11 +826,10 @@ private fun TeacherImportPage(c: SchoolClass, sessions: List<ClassSession>, busy
                         CheckRow(stringResource(R.string.class_import_change), stringResource(R.string.class_import_change_help), change, !busy) { change = it }
                     }
                 }
-                StatusText(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_ready, ready.fresh.size, ready.fresh.size), isError = false, paragraph)
-                if (ready.fresh.isNotEmpty() || ready.kept.isNotEmpty()) Button(onClick = { onImport(ready.fresh, ready.kept) }, enabled = !busy,
+                StatusText(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_ready, bringing, bringing), isError = false, paragraph)
+                if (bringing > 0) Button(onClick = { onImport(ready.fresh, ready.kept) }, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(if (ready.fresh.isEmpty()) androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_update_button, ready.kept.size, ready.kept.size)
-                        else androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_button, ready.fresh.size, ready.fresh.size))
+                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.class_import_button, bringing, bringing))
                 }
             }
         }
@@ -866,7 +868,7 @@ internal fun AttendanceImportPage(c: SchoolClass, sessions: List<ClassSession>, 
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
             fileTable = if (mv.mns.ngo.data.Xlsx.isXlsx(bytes)) mv.mns.ngo.data.Xlsx.read(bytes) else mv.mns.ngo.data.Table.parse(bytes.toString(Charsets.UTF_8))
-            fileName = uri.lastPathSegment?.substringAfterLast('/') ?: ""
+            fileName = mv.mns.ngo.ui.chosenFileName(context, uri)
             sheet = null; unreadable = false
         }.onFailure { fileTable = null; fileName = null; unreadable = true }
     }

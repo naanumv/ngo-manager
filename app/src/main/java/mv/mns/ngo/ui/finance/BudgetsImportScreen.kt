@@ -77,7 +77,7 @@ internal fun BudgetsImportPage(existing: List<Budget>, kindNames: Map<String, St
         runCatching {
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
             fileTable = if (Xlsx.isXlsx(bytes)) Xlsx.read(bytes) else Table.parse(bytes.toString(Charsets.UTF_8))
-            fileName = uri.lastPathSegment?.substringAfterLast('/') ?: ""
+            fileName = mv.mns.ngo.ui.chosenFileName(context, uri)
             table = null
             status = R.string.import_file_chosen
         }.onFailure { fileTable = null; fileName = null; status = R.string.import_file_unreadable }

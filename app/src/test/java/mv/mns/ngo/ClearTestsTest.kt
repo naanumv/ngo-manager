@@ -55,9 +55,9 @@ class ClearTestsTest {
             onClear = { p, l, c -> cleared = p; live = l; choices = c }, onBack = {}) } }
         val app = compose.activity
         compose.onNodeWithText(app.getString(R.string.tests_groups)).performScrollTo().performClick()
-        // Each person under the group, ticked; keep the real one.
-        compose.onNodeWithText("Real Person, Chair").performScrollTo().assertIsOn().performClick().assertIsOff()
-        compose.onNodeWithText("Test Person").performScrollTo().assertIsOn()
+        // Each person under the group, none ticked to begin with (owner, 2026-12-07); only the test person is chosen.
+        compose.onNodeWithText("Real Person, Chair").performScrollTo().assertIsOff()
+        compose.onNodeWithText("Test Person").performScrollTo().assertIsOff().performClick().assertIsOn()
         compose.onNodeWithText(app.getString(R.string.tests_clear)).performScrollTo().performClick()
         compose.onNodeWithText(app.getString(R.string.tests_clear_yes)).performScrollTo().performClick()
         assertEquals(setOf(TestPiece.GROUP_PAST), cleared)

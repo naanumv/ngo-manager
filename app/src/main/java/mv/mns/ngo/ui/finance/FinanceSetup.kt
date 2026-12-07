@@ -552,7 +552,7 @@ internal fun FinanceImportPage(
             pack = mv.mns.ngo.data.AuditPack.read(bytes)
             fileTable = if (pack != null) null
                 else if (mv.mns.ngo.data.Xlsx.isXlsx(bytes)) mv.mns.ngo.data.Xlsx.read(bytes) else mv.mns.ngo.data.Table.parse(bytes.toString(Charsets.UTF_8))
-            fileName = uri.lastPathSegment?.substringAfterLast('/') ?: ""
+            fileName = mv.mns.ngo.ui.chosenFileName(context, uri)
             table = null
             status = if (pack != null) null else R.string.import_file_chosen
         }.onFailure { fileTable = null; pack = null; fileName = null; status = R.string.import_file_unreadable }
