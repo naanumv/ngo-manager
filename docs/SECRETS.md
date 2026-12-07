@@ -16,13 +16,13 @@ Settings → Secrets and variables → Actions → Repository secrets.
 | `NGO_KEYSTORE_PASSWORD` | Unlocks the app's signing key (`signing/ngo-release.jks`), so GitHub builds a signed release APK. | Signs the app. Whoever has the key file AND this password can make updates phones accept. | Only debug builds; updates stop installing over the signed app. | 2026-10-19. **Never replace or lose it**: a new key means every phone must uninstall and reinstall. Owner keeps a backup of the file and the password. |
 | `FIREBASE_SERVICE_ACCOUNT` | Key of the robot account `github-rules-deploy-861@ngo-manager-9af98.iam.gserviceaccount.com`, used by "Test and install database rules" to install the tested rules. | Firebase Rules Admin, Cloud Datastore Index Admin, Service Usage Consumer. Cannot read or change any organisation's data. | Rules are still tested but not installed on the real database. | 2026-10-19. Replace yearly (Google Cloud → Service accounts → that account → Keys: add a new key, put it here, delete the old key). |
 | `MNS_PUBLIC_TOKEN` | Lets "Publish update" (`.github/workflows/publish.yml`) put a tested APK in `naanumv/mns-public` as a release and write `ngo/update.json`, which phones read. | The same value as the bot's `GITHUB_PUBLIC_TOKEN` in Render (owner, 2026-12-07: one token for MNS Technologies' public files): only `mns-public`, Contents read and write, no expiry. | Publishing stops; builds and the app work as before. | 2026-12-07. If that token is ever replaced, put the new value in Render AND here AND in YouTubeProof's secret of the same name. |
-| `NGO_DAILY_SECRET` | Lets the daily schedule (`.github/workflows/daily-reminders.yml`) ask the MNS bot to send the daily reminders (meetings not recorded). | Only starts the daily reminders. Reads nothing, changes nothing. | No daily reminders (the workflow warns). | 2026-11-02. Must be **the same value** as the Render setting of the same name. To replace: generate a new value in Render, then paste it here. |
+| `NGO_DAILY_SECRET` | Lets the one schedule (`.github/workflows/bot-tick.yml`, hourly) wake the MNS bot (POST /ngo/tick) for NGO Manager's timed work: website forms, after-class and morning reminders. Moves to mns-public (every 30 minutes, free there), then this schedule is removed. | Only wakes the bot for that work. Reads nothing, changes nothing. | No reminders and no website forms checked (the workflow warns). | 2026-11-02. Must be **the same value** as the Render setting of the same name (and mns-public's). To replace: generate a new value in Render, then paste it in each place. |
 
 ## GitHub: repository naanumv/mns-public (public files)
 
 | Name | What it is for | What it can do | Without it | Created / replace |
 | --- | --- | --- | --- | --- |
-| `NGO_DAILY_SECRET` | Lets the schedule `.github/workflows/class-reminders.yml` (every 30 minutes, free in this public repository) ask the MNS bot for NGO Manager's after-class reminders (attendance not marked). | Only starts those reminders. Reads nothing, changes nothing. | No after-class reminders (the schedule warns). | 2026-12-07. **The same value** as the Render setting and the ngo-manager secret of that name: replace all three together. |
+| `NGO_DAILY_SECRET` | Lets the schedule `.github/workflows/bot-tick.yml` (every 30 minutes, free in this public repository) wake the MNS bot (POST /ngo/tick) for NGO Manager's timed work. The one schedule once it is here. | Only wakes the bot for that work. Reads nothing, changes nothing. | No reminders and no website forms checked (the schedule warns). | 2026-12-07. **The same value** as the Render setting and the ngo-manager secret of that name: replace all three together. |
 
 ## Render: service MNS-TTS-Bot (the MNS bot)
 
@@ -67,4 +67,4 @@ the project's address, not a secret). Platform admins are listed in the database
   make a new one. Every key here has the smallest permission that still does its job.
 - Moving the bot off Render: only the settings and the Secret File above move; nothing in Google
   Cloud or GitHub changes except `NGO_DAILY_SECRET` (same value in the new place) and the bot's
-  address in `data/Push.kt` and `daily-reminders.yml`.
+  address in `data/Push.kt` and the schedule `bot-tick.yml`.

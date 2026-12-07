@@ -20,7 +20,11 @@ while others have it open) shows at once for everyone who may see it, without le
      if the students' attendance is not marked (class_unmarked), and who marks the teachers if theirs is not
      (teachers_unmarked); every morning, those who look after a class with days 2 or more days old not marked, for the
      last 14 days (class_behind). The bot works out class days with the app's own rules (bot: ngo_classes.py), and
-     remembers what it sent. A free schedule in the public mns-public repository calls it every 30 minutes.
+     remembers what it sent.
+   - One central point for all timed work (owner, 2026-12-07): one schedule (bot-tick.yml) wakes the bot at one address
+     (POST /ngo/tick), which decides what is due: website forms, after-class reminders, and once a day from 08:00 the
+     morning's reminders. It replaced daily-reminders.yml and website-forms.yml. Hourly in ngo-manager for now; every 30
+     minutes once the same file is in the public mns-public repository (free there), then removed here.
  - Dates in Dhivehi with month names; the date picker in English while the app is in Dhivehi.
 
 ## BUILT 238 (owner, 2026-12-07)

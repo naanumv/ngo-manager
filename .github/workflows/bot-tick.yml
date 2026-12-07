@@ -1,0 +1,35 @@
+name: Wake the bot (reminders and website forms)
+
+# The one schedule for NGO Manager's timed work (owner, 2026-12-07: one central point). It only wakes the MNS bot
+# (POST /ngo/tick); the bot decides what is due and does each thing once: website forms' new answers, classes ended
+# 30 minutes ago with attendance not marked, and once a day from 08:00 the morning's reminders (meetings not recorded,
+# work due tomorrow, classes behind). The bot checks the shared secret NGO_DAILY_SECRET (here a GitHub secret, on
+# Render a setting with the same value).
+#
+# Hourly here, in this private repository, to keep its free build minutes; the same file every 30 minutes goes to the
+# public repository naanumv/mns-public (where schedules are free), and then this one is removed.
+on:
+  schedule:
+    # Minute 41 of every hour (off the hour, when GitHub's schedules are busy).
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake the bot
+        env:
+          SECRET: ${{ secrets.NGO_DAILY_SECRET }}
+        run: |
+          if [ -z "$SECRET" ]; then echo "::warning::NGO_DAILY_SECRET is not set."; exit 0; fi
+          # The bot may be asleep: the first call wakes it (up to about a minute).
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 90 -X POST -H "X-Daily-Secret: $SECRET" https://mns-tts-bot.onrender.com/ngo/tick) || code=000
+            echo "Attempt $attempt: $code"
+            if [ "$code" = "202" ]; then exit 0; fi
+            if [ "$code" = "403" ]; then echo "::error::The bot refused: NGO_DAILY_SECRET differs from Render's."; exit 1; fi
+            sleep 20
+          done
+          echo "::error::The bot did not answer."; exit 1
