@@ -156,21 +156,21 @@ object TeacherAttendance {
         val fresh = mutableListOf<ClassSession>(); val kept = mutableListOf<ClassSession>()
         val differences = mutableListOf<ClassAttendanceImport.Difference>()
         var added = 0; var existingDays = 0
-        sheet.days.forEach { d ->
+        for (d in sheet.days) {
             val marks = d.marks.mapNotNull { (name, word) ->
                 val key = who[name]?.takeIf { it in keys } ?: return@mapNotNull null
                 val mark = (meaning[word] ?: known(word))?.takeIf { it != ClassAttendanceImport.AWAY } ?: return@mapNotNull null
                 key to mark
             }
-            if (marks.isEmpty()) return@forEach
+            if (marks.isEmpty()) continue
             val old = onDay[d.date]
             if (old == null) {
-                fresh += marks.fold(ClassSession(newId(), d.date, teachersOnly = true)) { s, (k, m) -> marked(s, k, m) }
-                return@forEach
+                fresh.add(marks.fold(ClassSession(newId(), d.date, teachersOnly = true)) { s, (k, m) -> marked(s, k, m) })
+                continue
             }
             existingDays++
-            var s = old
-            marks.forEach { (k, m) ->
+            var s: ClassSession = old
+            for ((k, m) in marks) {
                 val here = markOf(k, old)
                 when {
                     here == null -> { s = marked(s, k, m); added++ }
@@ -180,7 +180,7 @@ object TeacherAttendance {
                     }
                 }
             }
-            if (s != old) kept += s
+            if (s != old) kept.add(s)
         }
         return Check(fresh, kept, existingDays, added, differences)
     }
