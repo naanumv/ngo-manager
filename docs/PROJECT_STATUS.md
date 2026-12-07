@@ -2,12 +2,34 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-06 (build 228).
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 236).
 
 Project rule (owner, 2026-12-06): every list and page is live. A change anyone makes (the calendar's draft included,
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
-## NEXT BUILD (owner, 2026-12-07, after build 235)
+## NEXT BUILD (owner, 2026-12-07, after build 236)
+ - Updates never install from the app (owner: Play Protect and Google Play): no "install apps" permission and no
+   installer in the app. The app still checks (on opening, twice a day, Check for updates) and tells (Home,
+   notification, Settings, App updates); "Get the update in Telegram" opens the MNS Technologies bot (start=ngoapp),
+   which sends the published APK, and Android's own installer updates it. ngo/update.json keeps its url for the bot.
+ - Teachers' attendance, as the students' (owner): each day a teacher is present, absent, on leave ("Salaam") or not
+   marked (ClassSession.teachersPresent / teachersExcused / teachersAbsent); only marked days count.
+   - A class page "Teachers' attendance" (classes keeping it): totals for each teacher (present N of M days, %,
+     absent, on leave) and each day; those who look after or view the class see all; a teacher sees only their own.
+   - Marked by those chosen to mark it, else by those who look after the class and do not teach it; the rules now
+     stop a teacher changing teachers' marks, their own included, unless chosen.
+   - Brought in from a file by those who look after the class (when its import is on): the class managers' Google
+     Form works as it is (date, class, one column per teacher; "Name 2" columns are the same teacher), the classes in
+     it that are this class chosen (a name written alike chosen already), names matched to teachers, marks given their
+     meaning; a date later than the day it was sent is said. A register ("Names of Teachers", dates across) works too.
+   - A day with no students' day is kept as a teachers-only day (ClassSession.teachersOnly): never a students' day
+     (watchSessions leaves them out unless asked); a students' day later marked on that date becomes it, keeping the
+     teachers' marks. On days kept, only missing teachers' marks are added; differences change only when chosen.
+ - Teachers' attendance checked against the students' (owner, 2026-12-07, BVISM 2026 sheets): see the four class
+   messages sent; Hifz batch 2's teachers recorded separately until 7 September, its students on batch 1's days
+   from 4 October.
+
+## BUILT 236 (owner, 2026-12-07, after build 235)
  - Notices open several classes (Responding.joinsClasses; one class, as kept before, still reads): each person picks
    one or more ("Which classes would you like to join?"; one opened is asked by itself), the response keeps them
    (NoticeResponse.classes), shows them ("Asks to join: ..."), exports them (a Classes column when several), and each

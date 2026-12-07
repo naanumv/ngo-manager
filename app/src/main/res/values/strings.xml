@@ -21,20 +21,15 @@
     <string name="update_ready">Version %1$s is ready.</string>
     <string name="update_size">Download size: %1$d MB.</string>
     <string name="update_whats_new">What\'s new: %1$s</string>
-    <string name="update_now">Update now</string>
+    <string name="update_now">Get the update in Telegram</string>
+    <string name="update_how">The MNS Technologies bot sends the new version as a file. Open the file there and confirm on Android\'s screen to update.</string>
     <string name="update_check">Check for updates</string>
     <string name="update_telegram">Get it in Telegram</string>
+    <string name="update_no_telegram">Telegram could not be opened. Please install Telegram, or open the MNS Technologies bot there, and try again.</string>
     <string name="update_kept">Everything you keep in the app is kept online, so nothing is lost by updating.</string>
     <string name="update_newest">You have the newest version.</string>
     <string name="update_found">A new version is ready.</string>
     <string name="update_no_connection">The check could not be made. Please check the connection and try again.</string>
-    <string name="update_allow_first">Android asks once before this app can install its own updates. Turn on \"Allow from this source\", come back, and choose Update now again.</string>
-    <string name="update_downloading">Downloading: %1$d percent</string>
-    <string name="update_confirm">Downloaded. Please confirm the update on Android\'s screen.</string>
-    <string name="update_damaged">The download was damaged. Please try again.</string>
-    <string name="update_not_genuine">This file is not an official NGO Manager update, so it was not installed.</string>
-    <string name="update_failed">The download did not finish. Please check the connection and try again.</string>
-    <string name="update_installer">Android\'s installer could not be opened. Please try again.</string>
     <string name="update_channel">New app versions</string>
     <string name="update_channel_about">Says when a new version of the app is ready.</string>
 
@@ -4531,7 +4526,6 @@
     <string name="class_participation_mark_said">participation %1$s</string>
     <string name="class_session_who">Who came</string>
     <string name="class_session_present">%1$d of %2$d present.</string>
-    <string name="class_session_present_word">Present</string>
     <string name="class_session_all_present">Everyone present</string>
     <string name="class_not_marked">Not marked</string>
     <string name="class_mark_out_of">%1$s out of %2$s</string>
@@ -4840,9 +4834,27 @@
     <string name="class_session_same_mark">Same participation mark for everyone present</string>
     <string name="class_session_note_help">For example: memorized Al-Mulk 1 to 10.</string>
     <string name="class_session_note_last">Last time (%1$s): %2$s</string>
-    <string name="class_teachers_who">Teachers present</string>
     <string name="class_teachers_attendance_heading">%1$s: teachers\' attendance</string>
     <string name="class_no_teacher_marked">No teacher marked</string>
+    <string name="class_teachers_attendance">Teachers\' attendance</string>
+    <string name="teacher_on_leave">On leave</string>
+    <string name="teacher_not_marked">Not marked</string>
+    <string name="teacher_totals">Totals</string>
+    <string name="teacher_your_attendance">Your attendance</string>
+    <string name="teacher_total">%1$s: present %2$d of %3$d days, %4$s. Absent %5$d, on leave %6$d.</string>
+    <string name="teacher_total_none">%1$s: no days marked yet.</string>
+    <string name="teacher_days">Days</string>
+    <string name="teacher_mark_day">Mark the teachers for a day</string>
+    <string name="teacher_import_open">Bring in teachers\' attendance from a file</string>
+    <string name="teacher_import_heading">Bring in teachers\' attendance: %1$s</string>
+    <string name="teacher_import_intro">Use an Excel or CSV file, or paste rows from a spreadsheet. A form\'s responses work as they are: one row for each day, with its date, its class, and each teacher\'s mark. A register works too: a Name column, then one column for each day with the date at the top. Names and marks do not need to match the app: you match them here.</string>
+    <string name="teacher_import_which">Which classes in the file are this class</string>
+    <string name="teacher_import_which_help">The file has several classes. Choose the ones that are this class; a name written alike is chosen already.</string>
+    <string name="teacher_import_who_intro">Each name in the file and the teacher it is. The same name, or a very close spelling, is chosen already: check it. Choose the others; the closest names come first.</string>
+    <string name="teacher_import_leave_out">Leave out: not a teacher of this class</string>
+    <string name="teacher_import_after_sent">The date %1$s is later than the day it was sent, %2$s. Check that it is right.</string>
+    <string name="teacher_import_kept">Days already here: %1$d. Teachers\' marks the file adds on them: %2$d.</string>
+    <string name="teacher_import_done">Teachers\' attendance brought in: %1$s new days, %2$s days updated.</string>
     <string name="class_last_lesson">Last lesson (%1$s): %2$s.</string>
     <string name="class_my_lessons">Your lessons</string>
     <string name="class_lesson_line">%1$s: %2$s</string>
@@ -5624,5 +5636,9 @@
     <plurals name="people_group_meetings">
         <item quantity="one">at %1$d of %2$d meeting</item>
         <item quantity="other">at %1$d of %2$d meetings</item>
+    </plurals>
+    <plurals name="teacher_import_label">
+        <item quantity="one">%1$s, %2$d day</item>
+        <item quantity="other">%1$s, %2$d days</item>
     </plurals>
 </resources>

@@ -1679,13 +1679,24 @@ service cloud.firestore {
             let s = request.resource.data;
             return s.date is string && s.present is list && s.participation is map && stamped();
           }
+          // A teacher never marks the teachers' attendance, their own included, unless chosen to mark it (owner, 2026-12-07).
+          function noTeacherMarks() {
+            let s = request.resource.data;
+            return s.get('teachersPresent', []).size() == 0 && s.get('teachersExcused', []).size() == 0 && s.get('teachersAbsent', []).size() == 0;
+          }
+          function teacherMarksKept() {
+            return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['teachersPresent', 'teachersExcused', 'teachersAbsent']);
+          }
           allow read: if teaches() || keeps() || watches() || marksTeachers();
-          allow create: if validSession() && ((teaches() || keeps()) && !learnsNow()
+          allow create: if validSession() && ((keeps() && !learnsNow())
+            || (teaches() && !learnsNow() && (noTeacherMarks() || marksTeachers()))
             // One who marks teachers' attendance may add a session holding only that.
             || (marksTeachers() && request.resource.data.present.size() == 0 && request.resource.data.participation.size() == 0
                 && request.resource.data.get('notes', {}).size() == 0));
-          allow update: if validSession() && ((teaches() || keeps()) && !learnsNow()
-            || (marksTeachers() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teachersPresent', 'updatedBy', 'updatedAt'])));
+          allow update: if validSession() && ((keeps() && !learnsNow())
+            || (teaches() && !learnsNow() && (teacherMarksKept() || marksTeachers()))
+            || (marksTeachers() && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['teachersPresent', 'teachersExcused', 'teachersAbsent', 'updatedBy', 'updatedAt'])));
           allow delete: if ((teaches() || keeps()) && !learnsNow()) || clearingTests(org);
         }
         // A student asks to be excused from a coming class (owner, 2026-12-03); its teachers or those who look after it

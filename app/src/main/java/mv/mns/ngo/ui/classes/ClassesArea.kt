@@ -219,7 +219,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     if (role == ClassRole.MARKER) {
         // Only the teachers' attendance: the sessions' days and who taught (never the students' attendance).
         var sessions by remember(c0.id) { mutableStateOf<List<mv.mns.ngo.data.ClassSession>?>(null) }
-        LaunchedEffect(c0.id) { source.watchSessions(orgId, c0.id).collect { a -> a.getOrNull()?.let { sessions = it } } }
+        LaunchedEffect(c0.id) { source.watchSessions(orgId, c0.id, withTeachersOnly = true).collect { a -> a.getOrNull()?.let { sessions = it } } }
         // A student of the class chosen to mark its teachers keeps their own record as a student too (review,
         // 2026-12-05: being chosen hid it): known by their own view of the class.
         var learns by remember(c0.id) { mutableStateOf(false) }
@@ -250,9 +250,11 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     // never approves it): no marking, marks, excuses or releasing, whatever else they may do; the rules hold it too.
     val learnsHere = c.students.any { it.email == actor.email && it.leftOn.isEmpty() }
     val keeps = (role == ClassRole.MANAGER || role == ClassRole.TEACHER) && !learnsHere
-    var sessions by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.ClassSession>?>(null) }
+    // Every day kept, with those holding only the teachers' attendance (for its page); the students' days are the others.
+    var allDays by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.ClassSession>?>(null) }
     var tests by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.ClassTest>?>(null) }
-    LaunchedEffect(c.id) { source.watchSessions(orgId, c.id).collect { a -> a.getOrNull()?.let { sessions = it } } }
+    LaunchedEffect(c.id) { source.watchSessions(orgId, c.id, withTeachersOnly = true).collect { a -> a.getOrNull()?.let { allDays = it } } }
+    val sessions = allDays?.filter { !it.teachersOnly }
     // Those who only view classes see released tests, unless the class lets them see all.
     val releasedOnly = role == ClassRole.VIEWER && !c.viewersSeeAll
     LaunchedEffect(c.id, releasedOnly) {
@@ -388,10 +390,20 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             // A class joined into another: its past days can still be filled in (owner, 2026-12-06: the sheet brought in,
             // participation agreed later), never a day after it ended.
             SessionsArea(orgId, ct, termSessions, keeps, actor, source, onBack = leave, allSessions = sessions, pastOnly = ended,
+                teacherDays = allDays.orEmpty().filter { it.teachersOnly },
                 accepted = excuses.orEmpty().filter { it.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED })
             return
         }
         // From Home's "asked to be excused", Back returns to Home (owner, 2026-12-05), not to the class.
+        PAGE_TEACHERS -> {
+            // Owner, 2026-12-07: those who look after or view the class see every teacher; a teacher sees their own.
+            // Marked by those chosen to, else by those who look after it and do not teach it; brought in by those who look after it.
+            val mine = c.teachers.firstOrNull { it.email == actor.email }?.key
+            val marks = if (c.teacherMarkers.isNotEmpty()) actor.email in c.teacherMarkers else role == ClassRole.MANAGER && mine == null && !learnsHere
+            TeacherAttendanceArea(orgId, c, allDays, actor, source, onBack = leave, marks = marks && !ended,
+                onlyOf = mine.takeIf { role == ClassRole.TEACHER }, imports = role == ClassRole.MANAGER && !learnsHere && c.attendanceImport && !ended)
+            return
+        }
         PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = if (startPage == PAGE_EXCUSES) onBack else leave); return }
         PAGE_LINK -> {
             LinkPage(c, busy, notice, start = startLink, onSave = { link ->
@@ -513,6 +525,9 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         if (keeps && !c.finished && c.manyDaysParticipation && c.plan.parts.any { it.kind == mv.mns.ngo.data.AssessmentPart.PARTICIPATION })
             add(ClassicRow.Action(PAGE_GIVE, stringResource(R.string.class_give_open)) { page = PAGE_GIVE; onNotice(null) })
         add(ClassicRow.Action(PAGE_RESULTS, stringResource(R.string.class_results_open)) { page = PAGE_RESULTS; onNotice(null) })
+        // The teachers' attendance, for classes that keep it (owner, 2026-12-07).
+        if (c.teacherAttendance && c.teachers.isNotEmpty())
+            add(ClassicRow.Action(PAGE_TEACHERS, stringResource(R.string.class_teachers_attendance)) { page = PAGE_TEACHERS; onNotice(null) })
         // Lesson notes, written by its teachers for its students to read (owner, 2026-12-06).
         add(ClassicRow.Action(PAGE_LESSONS, stringResource(R.string.class_lessons_open)) { page = PAGE_LESSONS; onNotice(null) })
         val stillIn = ct.currentStudents(clockDay).size
@@ -556,6 +571,7 @@ private const val PAGE_TERMS = "terms"
 private const val ALL_TERMS = "@all"
 private const val PAGE_PLAN = "plan"
 private const val PAGE_SESSIONS = "sessions"
+private const val PAGE_TEACHERS = "teachers"
 private const val PAGE_TESTS = "tests"
 private const val PAGE_RESULTS = "results"
 private const val PAGE_LESSONS = "lessons"

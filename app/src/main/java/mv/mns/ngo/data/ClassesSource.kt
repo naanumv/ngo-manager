@@ -136,8 +136,13 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             else Result.success((taught.getOrNull().orEmpty() + learnt.getOrNull().orEmpty()).distinctBy { it.id }.filter { !it.finished })
         }
 
-    fun watchSessions(orgId: String, c: String): Flow<Result<List<ClassSession>>> = sessions(orgId, c).watch { s ->
-        s.documents.map { readSession(it.id, it.data.orEmpty()) }.sortedWith(compareBy<ClassSession> { it.date }.thenBy { it.id })
+    /**
+     * The class's days, oldest first: the students' days, or ([withTeachersOnly]) with the days that hold only the
+     * teachers' attendance too (for its pages alone: they never count for a student).
+     */
+    fun watchSessions(orgId: String, c: String, withTeachersOnly: Boolean = false): Flow<Result<List<ClassSession>>> = sessions(orgId, c).watch { s ->
+        s.documents.map { readSession(it.id, it.data.orEmpty()) }.filter { withTeachersOnly || !it.teachersOnly }
+            .sortedWith(compareBy<ClassSession> { it.date }.thenBy { it.id })
     }
 
     /** The tests: all of them, or ([releasedOnly]) those released (for those who may only view a class that shows no more). */
@@ -362,14 +367,31 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /**
-     * The teachers' attendance of [s] saved by one who marks it (and may do nothing else with the class): a session they
-     * add holds only its day and the teachers present.
+     * The teachers' attendance of [s] saved by one who marks it (and may do nothing else with the class): a day they add
+     * holds only its date and the teachers' attendance, never a day of the students.
      */
     suspend fun saveTeacherAttendance(orgId: String, c: SchoolClass, s: ClassSession, isNew: Boolean, actor: Actor): ActionResult = attempt(orgId, actor) {
         val doc = sessions(orgId, c.id).document(s.id)
-        val fields = mapOf("teachersPresent" to s.teachersPresent.toList().sorted()) + stamp(actor)
-        if (isNew) doc.set(writeSession(ClassSession(s.id, s.date, teachersPresent = s.teachersPresent)) + stamp(actor)).await()
-        else doc.update(fields).await()
+        if (isNew) doc.set(writeSession(ClassSession(s.id, s.date, teachersPresent = s.teachersPresent, teachersExcused = s.teachersExcused,
+            teachersAbsent = s.teachersAbsent, teachersOnly = true)) + stamp(actor)).await()
+        else doc.update(teacherFields(s) + stamp(actor)).await()
+        ActionResult.Done
+    }
+
+    /**
+     * Teachers' attendance brought in from a file (owner, 2026-12-07): [fresh] days holding only it, and on [kept] days
+     * only the teachers' attendance changed (their students' marks and views stay as they are). In parts, as the database
+     * takes at most 500 changes at once.
+     */
+    suspend fun saveTeacherDays(orgId: String, c: SchoolClass, fresh: List<ClassSession>, kept: List<ClassSession>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        (fresh.map { it to true } + kept.map { it to false }).chunked(400).forEach { part ->
+            db.batch().apply {
+                part.forEach { (s, isNew) ->
+                    val doc = sessions(orgId, c.id).document(s.id)
+                    if (isNew) set(doc, writeSession(s.copy(teachersOnly = true)) + stamp(actor)) else update(doc, teacherFields(s) + stamp(actor))
+                }
+            }.commit().await()
+        }
         ActionResult.Done
     }
 
@@ -701,9 +723,15 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
         fun writeSession(s: ClassSession): Map<String, Any?> = mapOf("date" to s.date, "topic" to s.topic.trim(),
             "present" to s.present.toList().sorted(), "participation" to s.participation,
-            "notes" to s.notes.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }, "teachersPresent" to s.teachersPresent.toList().sorted(),
+            "notes" to s.notes.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() },
             "excused" to (s.excused - s.present).toList().sorted(), "away" to (s.away - s.present).toList().sorted(),
-            "reasons" to s.reasons.filterKeys { it in s.excused && it !in s.present }.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() })
+            "reasons" to s.reasons.filterKeys { it in s.excused && it !in s.present }.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }) +
+            teacherFields(s) + ("teachersOnly" to s.teachersOnly)
+
+        /** A day's teachers' attendance as kept: each teacher in one of the three at most, present first. */
+        fun teacherFields(s: ClassSession): Map<String, Any> = mapOf("teachersPresent" to s.teachersPresent.toList().sorted(),
+            "teachersExcused" to (s.teachersExcused - s.teachersPresent).toList().sorted(),
+            "teachersAbsent" to (s.teachersAbsent - s.teachersPresent - s.teachersExcused).toList().sorted())
 
         fun readSession(id: String, d: Map<String, Any?>) = ClassSession(id, d["date"] as? String ?: "", d["topic"] as? String ?: "",
             (d["present"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
@@ -712,7 +740,10 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             (d["teachersPresent"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             (d["excused"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             (d["away"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
-            (d["reasons"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap())
+            (d["reasons"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
+            (d["teachersExcused"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+            (d["teachersAbsent"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+            d["teachersOnly"] == true)
 
         fun writeExcuse(e: ExcuseRequest): Map<String, Any> = mapOf("date" to e.date, "reason" to e.reason.trim(), "key" to e.key, "name" to e.name,
             "email" to e.email, "status" to e.status, "answer" to e.answer.trim(), "answeredBy" to e.answeredBy, "askedOn" to e.askedOn)

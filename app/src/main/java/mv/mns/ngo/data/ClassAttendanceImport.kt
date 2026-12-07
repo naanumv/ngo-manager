@@ -36,7 +36,9 @@ object ClassAttendanceImport {
     /** An empty cell, as a mark word. */
     const val EMPTY = ""
 
-    private val NAME_HEADS = setOf("name", "student", "students", "student name", "full name", "names of students", "names")
+    // Teachers' registers too (owner, 2026-12-07: "Names of Teachers").
+    private val NAME_HEADS = setOf("name", "student", "students", "student name", "full name", "names of students", "names",
+        "teacher", "teachers", "teacher name", "names of teachers")
     private val DATE_HEADS = setOf("date", "day", "session date", "class date")
     private val TOPIC_HEADS = setOf("topic", "lesson", "subject", "what was taught")
     private val PRESENT_HEADS = setOf("present", "attended", "attendance", "students present", "who came")
@@ -166,7 +168,7 @@ object ClassAttendanceImport {
     }
 
     /** The days read, a day written twice kept once (the later: a correction), with each mark word counted. */
-    private fun sheetOf(days: List<Day>, names: Map<String, String>, listed: Boolean, problems: List<ImportProblem>): Sheet {
+    fun sheetOf(days: List<Day>, names: Map<String, String>, listed: Boolean, problems: List<ImportProblem>): Sheet {
         val kept = days.groupBy { it.date }.map { (_, same) -> same.last() }.sortedBy { it.date }
         val marks = if (listed) emptyList() else kept.flatMap { it.marks.values }.groupingBy { it }.eachCount().entries
             .sortedByDescending { it.value }.map { it.key to it.value }

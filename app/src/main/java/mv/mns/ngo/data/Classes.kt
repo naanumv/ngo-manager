@@ -374,10 +374,10 @@ object ClassJoins {
     fun history(into: SchoolClass, join: ClassJoin, sessions: List<ClassSession>, tests: List<ClassTest>, fromPlan: AssessmentPlan): Pair<List<ClassSession>, List<ClassTest>> {
         fun keys(set: Set<String>) = set.mapNotNull { join.keys[it] }.toSet()
         fun <V> keyed(m: Map<String, V>) = m.mapNotNull { (k, v) -> join.keys[k]?.let { it to v } }.toMap()
-        val days = sessions.filter { it.date < join.on }.map { s ->
+        val days = sessions.filter { it.date < join.on && !it.teachersOnly }.map { s ->
             s.copy(id = "$FROM${join.classId}:${s.id}", present = keys(s.present), participation = keyed(s.participation), notes = keyed(s.notes),
                 // Those here who did not come from that class were not in it then: not counted that day.
-                teachersPresent = emptySet(), excused = keys(s.excused),
+                teachersPresent = emptySet(), teachersExcused = emptySet(), teachersAbsent = emptySet(), excused = keys(s.excused),
                 away = keys(s.away) + into.students.map { it.key }.filter { it !in join.keys.values },
                 reasons = keyed(s.reasons))
         }
@@ -447,7 +447,18 @@ data class ClassSession(val id: String, val date: String, val topic: String = ""
                         /** Not counted that day at all: not in the class yet, or no longer (left unmarked in a sheet brought in). */
                         val away: Set<String> = emptySet(),
                         /** Why an excused student was away, by key, as the teacher wrote it (owner, 2026-12-03: "balive naadhevunee"). */
-                        val reasons: Map<String, String> = emptyMap()) {
+                        val reasons: Map<String, String> = emptyMap(),
+                        /**
+                         * The teachers on leave and the teachers absent (owner, 2026-12-07: "Salaam" and "Naadhey" in the
+                         * teachers' sheet). A teacher in none of [teachersPresent], these two is not marked that day.
+                         */
+                        val teachersExcused: Set<String> = emptySet(),
+                        val teachersAbsent: Set<String> = emptySet(),
+                        /**
+                         * A day holding only the teachers' attendance (marked or brought in where no students' day was
+                         * kept): never a day of the students, so it counts for none of them.
+                         */
+                        val teachersOnly: Boolean = false) {
     companion object {
         fun newId(): String = "ses" + UUID.randomUUID().toString().replace("-", "").take(10)
     }

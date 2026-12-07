@@ -1,14 +1,10 @@
 package mv.mns.ngo
 
-import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInstaller
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.Constraints
@@ -23,10 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -35,9 +29,10 @@ import java.util.concurrent.TimeUnit
  * A published version is described by a small public file (ngo/update.json in naanumv/mns-public), written only by
  * this repository's "Publish update" run. The app reads it when it opens (at most every half hour), and twice a day
  * in the background, then says so on Home, in Settings (App updates), and in one notification (each day again for
- * an important update). Updating downloads the APK, checks its size and fingerprint against the published file and
- * that it is signed with the same key as the app already installed, then hands it to Android, which asks to confirm.
- * Everything the person keeps in the app is in the cloud, so nothing is lost by updating.
+ * an important update). Updating opens the MNS Technologies bot, which sends the published APK; the person opens it there
+ * and Android's own installer updates the app (owner, 2026-12-07: never installed by the app itself, so the app asks
+ * for no permission to install apps, as Google Play and Play Protect expect). Everything the person keeps in the app is
+ * in the cloud, so nothing is lost by updating.
  */
 object AppUpdates {
     private const val UPDATE_URL = "https://raw.githubusercontent.com/naanumv/mns-public/main/ngo/update.json"
@@ -55,19 +50,17 @@ object AppUpdates {
     private const val WORK = "app-update-check"
 
     /** A published version. */
-    data class Info(val versionCode: Long, val versionName: String, val url: String, val sha256: String, val size: Long,
-                    val important: Boolean, val notes: String)
+    data class Info(val versionCode: Long, val versionName: String, val size: Long, val important: Boolean, val notes: String)
 
     /** The newer version waiting, or null when this phone has the newest (or none is known yet). */
     private val waiting = MutableStateFlow<Info?>(null)
     val available: StateFlow<Info?> = waiting
 
-    /** Reads a published version; null when it is not one (an address that is not https is never used). */
+    /** Reads a published version; null when it is not one. */
     fun parse(body: String): Info? = runCatching {
         val json = JSONObject(body)
-        val url = json.getString("url").takeIf { it.startsWith("https://") } ?: return null
-        Info(json.getLong("versionCode"), json.getString("versionName"), url, json.optString("sha256").uppercase(),
-            json.optLong("size"), json.optBoolean("important"), json.optString("notes").trim())
+        Info(json.getLong("versionCode"), json.getString("versionName"), json.optLong("size"), json.optBoolean("important"),
+            json.optString("notes").trim())
     }.getOrNull()
 
     /** Whether [info] is newer than the version installed ([installed]). */
@@ -154,91 +147,6 @@ object AppUpdates {
     const val EXTRA_OPEN_UPDATES = "open_updates"
     /** Set when the app was opened from the update notification; Settings opens App updates, then clears it. */
     val openRequested = MutableStateFlow(false)
-
-    // ---- Download and install ---------------------------------------------------------------------------------------
-
-    /** Android 8 and newer ask the person once to let this app install its own updates. */
-    fun canInstall(context: Context): Boolean = Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
-
-    enum class Problem { NETWORK, DAMAGED, NOT_GENUINE }
-
-    /** Downloads [info]'s APK; [progress] gets 0..100. The file, or why it cannot be used. */
-    suspend fun download(context: Context, info: Info, progress: (Int) -> Unit): Pair<File?, Problem?> = withContext(Dispatchers.IO) {
-        val folder = File(context.cacheDir, "update").apply { mkdirs() }
-        folder.listFiles()?.forEach { it.delete() }
-        val file = File(folder, "NGO-Manager-${info.versionName}.apk")
-        val hash = runCatching {
-            val c = (URL(info.url).openConnection() as HttpURLConnection).apply { connectTimeout = 60_000; readTimeout = 60_000; instanceFollowRedirects = true }
-            try {
-                if (c.responseCode != 200) return@runCatching null
-                val total = c.contentLengthLong.takeIf { it > 0 } ?: info.size
-                val digest = MessageDigest.getInstance("SHA-256")
-                var received = 0L
-                var shown = -1
-                c.inputStream.use { input ->
-                    file.outputStream().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            output.write(buffer, 0, read); digest.update(buffer, 0, read); received += read
-                            if (total > 0) ((received * 100 / total).toInt().coerceIn(0, 100) / 10).let { tenth ->
-                                if (tenth != shown) { shown = tenth; progress(tenth * 10) }
-                            }
-                        }
-                    }
-                }
-                digest.digest().joinToString("") { "%02X".format(it) }
-            } finally { c.disconnect() }
-        }.getOrNull()
-        when {
-            hash == null -> { file.delete(); null to Problem.NETWORK }
-            info.sha256.isNotBlank() && hash != info.sha256 -> { file.delete(); null to Problem.DAMAGED }
-            !signedLikeThisApp(context, file) -> { file.delete(); null to Problem.NOT_GENUINE }
-            else -> file to null
-        }
-    }
-
-    /** Only an APK of this app, signed with the same key as the one installed, is ever installed. */
-    @Suppress("DEPRECATION")
-    @SuppressLint("PackageManagerGetSignatures")
-    private fun signedLikeThisApp(context: Context, file: File): Boolean = runCatching {
-        val pm = context.packageManager
-        fun certs(info: android.content.pm.PackageInfo?): Set<String>? =
-            (if (Build.VERSION.SDK_INT >= 28) info?.signingInfo?.apkContentsSigners else info?.signatures)
-                ?.map { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02X".format(b) } }?.toSet()
-        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
-        val archive = pm.getPackageArchiveInfo(file.path, flags) ?: return false
-        val mine = certs(pm.getPackageInfo(context.packageName, flags)) ?: return false
-        archive.packageName == context.packageName && certs(archive)?.let { it.isNotEmpty() && it == mine } == true
-    }.getOrDefault(false)
-
-    /** Hands the APK to Android's installer, which asks the person to confirm. */
-    fun install(context: Context, file: File): Boolean = runCatching {
-        val installer = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(context.packageName)
-            setSize(file.length())
-        }
-        val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
-            session.openWrite("ngo-manager.apk", 0, file.length()).use { out -> file.inputStream().use { it.copyTo(out) }; session.fsync(out) }
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            session.commit(PendingIntent.getBroadcast(context, id, Intent(context, InstallReceiver::class.java), flags).intentSender)
-        }
-        true
-    }.getOrDefault(false)
-
-    /** Android's answer while installing: its own confirmation is shown when it asks for one. */
-    class InstallReceiver : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999) != PackageInstaller.STATUS_PENDING_USER_ACTION) return
-            @Suppress("DEPRECATION")
-            val confirm = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-                else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
-            runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        }
-    }
 
     /** The twice-daily look, in the background, only with a connection. */
     class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

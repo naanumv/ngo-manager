@@ -2141,6 +2141,24 @@ describe("classes", () => {
     await assertFails(updateDoc(doc(as(member), `${path}/sessions/s1`), { present: [], ...stamp(member) }));
     await assertSucceeds(setDoc(doc(as(member), `${path}/sessions/s2`), session(member, { teachersPresent: ["e:t"] })));
     await assertFails(setDoc(doc(as(member), `${path}/sessions/s3`), session(member, { present: ["m:1"] })));
+    // On leave and absent too (owner, 2026-12-07).
+    await assertSucceeds(updateDoc(doc(as(member), `${path}/sessions/s1`), { teachersPresent: [], teachersExcused: ["e:t"], teachersAbsent: ["e:u"],
+      ...stamp(member) }));
+  });
+
+  it("a teacher never marks the teachers' attendance, their own included, unless chosen to", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), path), { teacherAttendance: true, markerEmails: [member.email] });
+      await setDoc(doc(c.firestore(), `${path}/sessions/s1`), session(treasurer, { teachersAbsent: ["e:t"] }));
+    });
+    // Their students' marks, yes; the teachers' marks, no.
+    await assertSucceeds(updateDoc(doc(as(treasurer), `${path}/sessions/s1`), { present: ["m:1"], ...stamp(treasurer) }));
+    await assertFails(updateDoc(doc(as(treasurer), `${path}/sessions/s1`), { teachersAbsent: [], teachersPresent: ["e:t"], ...stamp(treasurer) }));
+    await assertSucceeds(setDoc(doc(as(treasurer), `${path}/sessions/s2`), session(treasurer, { present: ["m:1"] })));
+    await assertFails(setDoc(doc(as(treasurer), `${path}/sessions/s3`), session(treasurer, { teachersPresent: ["e:t"] })));
+    // Chosen to mark it, they may.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { markerEmails: [treasurer.email] }));
+    await assertSucceeds(updateDoc(doc(as(treasurer), `${path}/sessions/s1`), { teachersAbsent: [], teachersPresent: ["e:t"], ...stamp(treasurer) }));
   });
 });
 

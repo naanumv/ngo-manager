@@ -19,8 +19,7 @@ class AppUpdatesTest {
     @Test
     fun aPublishedVersionIsRead() {
         val info = AppUpdates.parse(published)!!
-        assertEquals(AppUpdates.Info(240, "0.1.240", "https://github.com/naanumv/mns-public/releases/download/ngo-0.1.240/NGO-Manager-0.1.240.apk",
-            "AB12", 31457280, true, "Notices open several classes."), info)
+        assertEquals(AppUpdates.Info(240, "0.1.240", 31457280, true, "Notices open several classes."), info)
     }
 
     @Test
@@ -32,8 +31,7 @@ class AppUpdatesTest {
     }
 
     @Test
-    fun anAddressThatIsNotHttpsOrAFileThatIsNotOneIsNeverUsed() {
-        assertNull(AppUpdates.parse(published.replace("https://github.com", "http://github.com")))
+    fun aFileThatIsNotAPublishedVersionIsNeverUsed() {
         assertNull(AppUpdates.parse("<html>Not found</html>"))
         assertNull(AppUpdates.parse("""{"versionName": "0.1.240"}"""))
     }

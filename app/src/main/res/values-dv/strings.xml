@@ -20,20 +20,15 @@
     <string name="update_ready">%1$s ވަނަ ވަރޝަން ތައްޔާރު.</string>
     <string name="update_size">ޑައުންލޯޑުގެ ބޮޑުމިން: %1$d އެމްބީ.</string>
     <string name="update_whats_new">އައު ކަންކަން: %1$s</string>
-    <string name="update_now">މިހާރު އަޕްޑޭޓްކުރޭ</string>
+    <string name="update_now">އަޕްޑޭޓް ޓެލެގްރާމުން ހޯދާ</string>
+    <string name="update_how">އެމްއެންއެސް ޓެކްނޮލޮޖީސްގެ ބޮޓުން އައު ވަރޝަން ފައިލެއްގެ ގޮތުގައި ފޮނުވާނެ. އަޕްޑޭޓްކުރުމަށް، އެ ފައިލު އެތަނުން ހުޅުވާ، އެންޑްރޮއިޑުގެ ސްކްރީނުން ޔަގީންކޮށްދީ.</string>
     <string name="update_check">އަޕްޑޭޓް ބަލާ</string>
     <string name="update_telegram">ޓެލެގްރާމުން ހޯދާ</string>
+    <string name="update_no_telegram">ޓެލެގްރާމް ހުޅުވޭކަށް ނެތް. ޓެލެގްރާމް އިންސްޓޯލްކޮށް، ނުވަތަ އެތަނުން އެމްއެންއެސް ޓެކްނޮލޮޖީސްގެ ބޮޓު ހުޅުވާފައި، އަލުން މަސައްކަތްކޮށްލައްވާ.</string>
     <string name="update_kept">އެޕުގައި ރައްކާކުރާ ހުރިހާ އެއްޗެއް އޮންލައިންގައި ރައްކާވާތީ، އަޕްޑޭޓްކުރުމުން އެއްވެސް އެއްޗެއް ގެއްލިގެން ނުދާނެ.</string>
     <string name="update_newest">ތިޔަ ބޭނުންކުރަނީ އެންމެ ފަހުގެ ވަރޝަން.</string>
     <string name="update_found">އައު ވަރޝަނެއް ތައްޔާރު.</string>
     <string name="update_no_connection">ބަލައެއް ނުލެވުނު. ކަނެކްޝަން ބައްލަވައިފައި އަލުން މަސައްކަތްކުރައްވާ.</string>
-    <string name="update_allow_first">މި އެޕަށް އަމިއްލައަށް އަޕްޑޭޓް އިންސްޓޯލްކުރެވޭނީ އެންޑްރޮއިޑުން އެއްފަހަރު އަހާފައި. \"Allow from this source\" އޮން ކުރައްވައި، އަނބުރާ އައިސް، އަލުން \"މިހާރު އަޕްޑޭޓްކުރޭ\" ހޮއްވަވާ.</string>
-    <string name="update_downloading">ޑައުންލޯޑުކުރަނީ: %1$d އިންސައްތަ</string>
-    <string name="update_confirm">ޑައުންލޯޑުކުރެވިއްޖެ. އެންޑްރޮއިޑުގެ ސްކްރީނުގައި އަޕްޑޭޓް ކަށަވަރުކުރައްވާ.</string>
-    <string name="update_damaged">ޑައުންލޯޑުކުރެވުނު ފައިލް ހަލާކުވެފައި. އަލުން މަސައްކަތްކުރައްވާ.</string>
-    <string name="update_not_genuine">މި ފައިލަކީ އެންޖީއޯ މެނޭޖަރުގެ ރަސްމީ އަޕްޑޭޓެއް ނޫންކަމަށް ވާތީ، އިންސްޓޯލެއް ނުކުރެވުނު.</string>
-    <string name="update_failed">ޑައުންލޯޑު ނުނިމުނު. ކަނެކްޝަން ބައްލަވައިފައި އަލުން މަސައްކަތްކުރައްވާ.</string>
-    <string name="update_installer">އެންޑްރޮއިޑުގެ އިންސްޓޯލަރު ނުހުޅުވުނު. އަލުން މަސައްކަތްކުރައްވާ.</string>
     <string name="update_channel">އެޕުގެ އައު ވަރޝަންތައް</string>
     <string name="update_channel_about">އެޕުގެ އައު ވަރޝަނެއް ތައްޔާރުވުމުން ބުނެދޭ.</string>
 
@@ -4530,7 +4525,6 @@
     <string name="class_participation_mark_said">ބައިވެރިވުން %1$s</string>
     <string name="class_session_who">އައި މީހުން</string>
     <string name="class_session_present">%2$d ން %1$d ހާޒިރު.</string>
-    <string name="class_session_present_word">ހާޒިރު</string>
     <string name="class_session_all_present">ހުރިހާ މީހުން ހާޒިރު</string>
     <string name="class_not_marked">މާކްސް ނުދީ</string>
     <string name="class_mark_out_of">%2$s ން %1$s</string>
@@ -4839,9 +4833,27 @@
     <string name="class_session_same_mark">ހާޒިރުވި ހުރިހާ މީހުންނަށް އެއް ބައިވެރިވުމުގެ މާކްސް</string>
     <string name="class_session_note_help">މިސާލަކަށް: މުލްކު ސޫރަތުގެ 1 އިން 10 އަށް ހިފްޒުކުރި.</string>
     <string name="class_session_note_last">ފާއިތުވި ފަހަރު (%1$s): %2$s</string>
-    <string name="class_teachers_who">ހާޒިރުވި ޓީޗަރުން</string>
     <string name="class_teachers_attendance_heading">%1$s: ޓީޗަރުންގެ ހާޒިރީ</string>
     <string name="class_no_teacher_marked">އެއްވެސް ޓީޗަރެއްގެ ހާޒިރީ ނުލާ</string>
+    <string name="class_teachers_attendance">ޓީޗަރުންގެ ހާޒިރީ</string>
+    <string name="teacher_on_leave">ޗުއްޓީގައި</string>
+    <string name="teacher_not_marked">ހާޒިރީ ނުލާ</string>
+    <string name="teacher_totals">ޖުމްލަ</string>
+    <string name="teacher_your_attendance">ތިޔަބޭފުޅާގެ ހާޒިރީ</string>
+    <string name="teacher_total">%1$s: %3$d ދުވަހުން %2$d ދުވަހު ހާޒިރު، %4$s. ނާދޭ %5$d، ޗުއްޓީގައި %6$d.</string>
+    <string name="teacher_total_none">%1$s: އަދި އެއްވެސް ދުވަހެއްގެ ހާޒިރީ ލާފައެއް ނެތް.</string>
+    <string name="teacher_days">ދުވަސްތައް</string>
+    <string name="teacher_mark_day">ދުވަހެއްގެ ޓީޗަރުންގެ ހާޒިރީ ލާ</string>
+    <string name="teacher_import_open">ފައިލަކުން ޓީޗަރުންގެ ހާޒިރީ ގެންނަވާ</string>
+    <string name="teacher_import_heading">ޓީޗަރުންގެ ހާޒިރީ ގެނައުން: %1$s</string>
+    <string name="teacher_import_intro">އެކްސެލް ނުވަތަ ސީއެސްވީ ފައިލެއް ބޭނުންކުރައްވާ، ނުވަތަ ސްޕްރެޑްޝީޓެއްގެ ރޯތައް ޕޭސްޓްކުރައްވާ. ފޯމެއްގެ ޖަވާބުތައް އޮތް ގޮތަށް ބޭނުންކުރެވޭނެ: ކޮންމެ ދުވަހަކަށް އެއް ރޯ، އޭގެ ތާރީޚާއި ކުލާހާއި ކޮންމެ ޓީޗަރެއްގެ ހާޒިރީއާއެކު. ރަޖިސްޓަރެއް ވެސް ބޭނުންކުރެވޭނެ: ނަމުގެ ކޮލަމެއް، އޭގެފަހުން ކޮންމެ ދުވަހަކަށް ކޮލަމެއް، މަތީގައި ތާރީޚާއެކު. ނަންތަކާއި ހާޒިރީގެ ބަސްތައް އެޕާ އެއްގޮތް ވާކަށް ނުޖެހޭ: އެ ގުޅުވައިދެއްވާނީ މިތަނުން.</string>
+    <string name="teacher_import_which">ފައިލުގައިވާ ކޮން ކުލާހެއްތޯ މި ކުލާހަކީ</string>
+    <string name="teacher_import_which_help">ފައިލުގައި ކުލާސް ގިނަ. މި ކުލާހަކީ އޭގެތެރެއިން ކޮބައިތޯ ހޮއްވަވާ؛ އެއްގޮތަށް ލިޔެފައިވާ ނަމެއް ހޮވިފައި ހުންނާނެ.</string>
+    <string name="teacher_import_who_intro">ފައިލުގައިވާ ކޮންމެ ނަމަކާއި އެއީ ކޮން ޓީޗަރެއްކަން. އެއް ނަން، ނުވަތަ ވަރަށް ގާތް ލިޔުމެއް، ހޮވިފައި ހުންނާނެ: ބައްލަވާ. އެހެންނަމަ ހޮއްވަވާ؛ އެންމެ ގާތް ނަންތައް ފުރަތަމަ.</string>
+    <string name="teacher_import_leave_out">ދޫކޮށްލާ: މި ކުލާހުގެ ޓީޗަރެއް ނޫން</string>
+    <string name="teacher_import_after_sent">%1$s ގެ ތާރީޚަކީ ފޮނުވި ދުވަސް، %2$s އަށްވުރެ ފަހުގެ ތާރީޚެއް. ރަނގަޅުތޯ ބައްލަވާ.</string>
+    <string name="teacher_import_kept">މިހާރުވެސް މިތާނގައި އޮތް ދުވަސް: %1$d. އެ ދުވަސްތަކަށް ފައިލުން އިތުރުކުރާ ޓީޗަރުންގެ ހާޒިރީ: %2$d.</string>
+    <string name="teacher_import_done">ޓީޗަރުންގެ ހާޒިރީ ގެނެވިއްޖެ: އައު ދުވަސް %1$s، އަޕްޑޭޓްކުރެވުނު ދުވަސް %2$s.</string>
     <string name="class_last_lesson">އެންމެ ފަހުގެ ފިލާވަޅު (%1$s): %2$s.</string>
     <string name="class_my_lessons">ތިޔަބޭފުޅާގެ ފިލާވަޅުތައް</string>
     <string name="class_lesson_line">%1$s: %2$s</string>
@@ -5623,5 +5635,9 @@
     <plurals name="people_group_meetings">
         <item quantity="one">%2$d ބައްދަލުވުމުގެ ތެރެއިން %1$d ގައި</item>
         <item quantity="other">%2$d ބައްދަލުވުމުގެ ތެރެއިން %1$d ގައި</item>
+    </plurals>
+    <plurals name="teacher_import_label">
+        <item quantity="one">%1$s، %2$d ދުވަސް</item>
+        <item quantity="other">%1$s، %2$d ދުވަސް</item>
     </plurals>
 </resources>
