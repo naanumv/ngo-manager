@@ -4168,6 +4168,8 @@
     <string name="teacher_day_not_a_class">%1$s އަކީ މި ކުލާސް ބާއްވާ ދުވަހެއް ނޫން. އެދުވަހު ކުލާސް ބޭއްވިނަމަ، ފުރަތަމަ ކުލާސް ބަލަހައްޓާ ފަރާތަކަށް \"%2$s\" ގައި އެ ދުވަސް އިތުރުކުރުމަށް އެދިލައްވާ، ދެން ހާޒިރީ ލައްވާ.</string>
     <string name="teacher_marked_by">ހާޒިރީ ލީ: %1$s، %2$s</string>
     <string name="teacher_marked_by_you">ތިޔަބޭފުޅާ</string>
+    <string name="teacher_day_move_help">މި ދުވަހުގައި ހިމެނެނީ ޓީޗަރުންގެ ހާޒިރީ އެކަނި. ތާރީޚު ގޯހަށް ލިޔެވިފައިވާނަމަ، ރަނގަޅު ތާރީޚު ހޮއްވަވާ: ހާޒިރީ އެ ދުވަހަށް ބަދަލުވާނެ، އަދި އެ ތާރީޚުގައި ކުލާހުގެ ދުވަހެއް އޮތްނަމަ، އެ ދުވަހަށް އިތުރުކުރެވޭނެ.</string>
+    <string name="teacher_day_moved">ބަދަލުކުރެވިއްޖެ: %1$s ގެ ޓީޗަރުންގެ ހާޒިރީ މިހާރު އޮތީ %2$s ގައި.</string>
     <string name="class_changes_coming">ކުރިއަށް</string>
     <string name="class_changes_past">ކުރިން</string>
     <string name="class_change_by">%1$s</string>

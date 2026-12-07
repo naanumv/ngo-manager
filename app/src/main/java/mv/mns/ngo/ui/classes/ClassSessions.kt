@@ -559,6 +559,8 @@ internal fun standingLines(plan: AssessmentPlan, st: SitStanding, forStudent: Bo
 @Composable
 internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List<ClassSession>?, actor: Actor, source: ClassesSource, onBack: () -> Unit,
                                    marks: Boolean = true, onlyOf: String? = null, imports: Boolean = false,
+                                   /** Days holding only the teachers' attendance may be moved to another date (those who look after the class). */
+                                   moves: Boolean = false,
                                    /** Opens this person's own record as a student of the class; null when they are not one. */
                                    onMine: (() -> Unit)? = null) {
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
@@ -597,14 +599,21 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
     if (open != null && session != null && marks) {
         val isNew = sessions?.none { it.id == session.id } ?: true
         var day by remember(session.id) { mutableStateOf(session) }
+        // A day holding only the teachers' attendance, written on the wrong date, is moved to its own by those who look
+        // after the class (owner, 2026-12-07: "2 November" was 22 November): to a day the class meets; when the class has
+        // a day there already, its teachers' marks join that day and this one goes.
+        val movable = !isNew && moves && session.teachersOnly
+        var moveTo by remember(session.id) { mutableStateOf(session.date) }
         val back = { returnTo = if (open == NEW) "add" else "s-${session.id}"; open = null }
         BackHandler(enabled = !busy, onBack = back)
         val words = teacherWords()
         Page(top = { ClassHeading(stringResource(R.string.class_teachers_attendance)) }) {
             Section {
-                DateChoice(stringResource(R.string.class_session_date), if (open == NEW) date else session.date, enabled = open == NEW && !busy) { picked ->
-                    picked?.let { date = it }
+                DateChoice(stringResource(R.string.class_session_date), if (open == NEW) date else moveTo, enabled = (open == NEW || movable) && !busy) { picked ->
+                    picked?.let { if (open == NEW) date = it else moveTo = it }
                 }
+                if (movable) Text(stringResource(R.string.teacher_day_move_help), style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
             Section {
                 c.teachers.forEachIndexed { i, t ->
@@ -618,18 +627,34 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
             }
             if (notice != null) StatusText(notice!!.spoken(), isError = notice!!.isError)
             Button(onClick = {
+                val now = System.currentTimeMillis()
+                val moving = movable && moveTo != session.date
                 val saved = TeacherAttendance.signed(day.copy(date = if (open == NEW) date else session.date),
-                    sessions?.firstOrNull { it.id == session.id }, actor.email, System.currentTimeMillis())
-                // A new day only on a day the class meets (owner, 2026-12-07), as for the students' attendance.
-                val wrongDay = if (isNew) ClassCalendar.markingProblem(c, saved.date, Conditions.today(), entries, changes) else null
+                    sessions?.firstOrNull { it.id == session.id }, actor.email, now)
+                // A new day, or a day moved, only on a day the class meets (owner, 2026-12-07), as for the students' attendance.
+                val checkDay = if (moving) moveTo else saved.date
+                val wrongDay = if (isNew || moving) ClassCalendar.markingProblem(c, checkDay, Conditions.today(), entries, changes) else null
                 if (wrongDay != null) {
                     notice = Notice(if (wrongDay == R.string.class_day_not_yet) wrongDay else R.string.teacher_day_not_a_class,
-                        args = listOf(Dates.shown(saved.date), daysChanged)); return@Button
+                        args = listOf(Dates.shown(checkDay), daysChanged)); return@Button
                 }
                 busy = true; notice = null
                 scope.launch {
-                    when (val r = source.saveTeacherAttendance(orgId, c, saved, isNew, actor)) {
-                        ActionResult.Done -> { returnTo = "s-${saved.id}"; open = null; notice = Notice(R.string.class_session_saved, isError = false) }
+                    val there = if (moving) sessions?.firstOrNull { it.date == moveTo && it.id != session.id } else null
+                    val r = if (!moving) source.saveTeacherAttendance(orgId, c, saved, isNew, actor) else {
+                        // The day's marks, on the day the class has there (each teacher marked here taking this mark), or this day moved.
+                        val onto = there?.let { t -> c.teachers.fold(t) { d, teacher ->
+                            TeacherAttendance.markOf(teacher.key, day)?.let { m -> TeacherAttendance.marked(d, teacher.key, m) } ?: d
+                        } } ?: day.copy(date = moveTo)
+                        // Moving is a change of who marked what, so it is signed by who moved it.
+                        source.moveTeacherDay(orgId, c, session, onto.copy(teachersMarkedBy = actor.email, teachersMarkedAt = now), there != null, actor)
+                    }
+                    when (r) {
+                        ActionResult.Done -> {
+                            returnTo = "s-${if (moving) there?.id ?: session.id else saved.id}"; open = null
+                            notice = if (moving) Notice(R.string.teacher_day_moved, args = listOf(Dates.shown(session.date), Dates.shown(moveTo)), isError = false)
+                                else Notice(R.string.class_session_saved, isError = false)
+                        }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }
                     busy = false

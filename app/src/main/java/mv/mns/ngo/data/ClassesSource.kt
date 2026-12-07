@@ -379,6 +379,22 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /**
+     * A day holding only the teachers' attendance moved to its right date (owner, 2026-12-07). [onto]: the class's day on
+     * that date with the marks joined, and [from] goes in the same step, so the marks are never on two days or on none;
+     * with no day there ([intoAnother] false), [from] itself takes the new date.
+     */
+    suspend fun moveTeacherDay(orgId: String, c: SchoolClass, from: ClassSession, onto: ClassSession, intoAnother: Boolean, actor: Actor): ActionResult =
+        attempt(orgId, actor) {
+            db.batch().apply {
+                if (intoAnother) {
+                    update(sessions(orgId, c.id).document(onto.id), teacherFields(onto) + stamp(actor))
+                    delete(sessions(orgId, c.id).document(from.id))
+                } else update(sessions(orgId, c.id).document(from.id), teacherFields(onto) + mapOf("date" to onto.date) + stamp(actor))
+            }.commit().await()
+            ActionResult.Done
+        }
+
+    /**
      * Teachers' attendance brought in from a file (owner, 2026-12-07): [fresh] days holding only it, and on [kept] days
      * only the teachers' attendance changed (their students' marks and views stay as they are). In parts, as the database
      * takes at most 500 changes at once.

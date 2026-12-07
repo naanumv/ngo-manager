@@ -4169,6 +4169,8 @@
     <string name="teacher_day_not_a_class">%1$s is not a day this class meets. If it met that day, ask whoever looks after the class to add it in \"%2$s\" first, then mark it.</string>
     <string name="teacher_marked_by">Marked by %1$s, %2$s</string>
     <string name="teacher_marked_by_you">you</string>
+    <string name="teacher_day_move_help">This day holds only the teachers\' attendance. If its date was written wrong, choose the right one: the marks move there, and if the class has a day on that date already, they are added to it.</string>
+    <string name="teacher_day_moved">Moved: the teachers\' attendance of %1$s is now on %2$s.</string>
     <string name="class_changes_coming">Coming</string>
     <string name="class_changes_past">Earlier</string>
     <string name="class_change_by">By %1$s</string>

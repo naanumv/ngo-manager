@@ -401,7 +401,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             val mine = c.teachers.firstOrNull { it.email == actor.email }?.key
             val marks = if (c.teacherMarkers.isNotEmpty()) actor.email in c.teacherMarkers else role == ClassRole.MANAGER && mine == null && !learnsHere
             TeacherAttendanceArea(orgId, c, allDays, actor, source, onBack = leave, marks = marks && !ended,
-                onlyOf = mine.takeIf { role == ClassRole.TEACHER }, imports = role == ClassRole.MANAGER && !learnsHere && c.attendanceImport && !ended)
+                onlyOf = mine.takeIf { role == ClassRole.TEACHER }, imports = role == ClassRole.MANAGER && !learnsHere && c.attendanceImport && !ended,
+                moves = role == ClassRole.MANAGER && !learnsHere && !ended)
             return
         }
         PAGE_EXCUSES -> { ExcusesArea(orgId, c, excuses, actor, source, onBack = if (startPage == PAGE_EXCUSES) onBack else leave); return }
