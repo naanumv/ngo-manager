@@ -28,7 +28,6 @@ import mv.mns.ngo.data.ClassAttendanceImport
 import mv.mns.ngo.data.Actor
 import mv.mns.ngo.data.ClassResults
 import mv.mns.ngo.data.ClassCalendar
-import mv.mns.ngo.data.ClassChange
 import mv.mns.ngo.data.AssessmentPlan
 import mv.mns.ngo.data.ClassSession
 import mv.mns.ngo.data.ManyDaysParticipation
@@ -77,10 +76,13 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
     val scope = rememberCoroutineScope()
     val session = if (open == NEW || open == IMPORT) null else sessions?.firstOrNull { it.id == open }
     // The timetable (owner, 2026-12-05: marking connected to it): the days it met and nobody marked yet, each started
-    // from there; a day marked that is not on it is kept as an extra class, so the counts stay right.
+    // from there. Only those days are marked (owner, 2026-12-07): a class held another day is first moved or added.
     val entries = rememberEntries(orgId)
     val changes = rememberChanges(orgId, listOf(c), source)[c.id].orEmpty()
     var newDay by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    // The buttons a day not on the timetable is first moved or added with, named in the message that says so.
+    val dayButtons = listOf(stringResource(R.string.class_change_move), stringResource(R.string.class_change_extra),
+        stringResource(R.string.class_days_changed))
     val unmarked = if (keeps && !pastOnly && !c.finished && allSessions != null) ClassCalendar.unmarked(c, Conditions.today(), allSessions, entries, changes) else emptyList()
     if (open == IMPORT) {
         AttendanceImportPage(c, (allSessions ?: sessions).orEmpty(), busy, notice,
@@ -114,16 +116,13 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
                 // A new day on a date whose teachers were marked already becomes that day, keeping their marks (but for
                 // those marked here).
                 val held = if (session == null) teacherDays.firstOrNull { it.date == marked.date } else null
-                val s = held?.let { h -> c.teachers.fold(marked.copy(id = h.id, teachersOnly = false)) { d, t ->
+                val s = (held?.let { h -> c.teachers.fold(marked.copy(id = h.id, teachersOnly = false)) { d, t ->
                     if (TeacherAttendance.markOf(t.key, d) != null) d else TeacherAttendance.marked(d, t.key, TeacherAttendance.markOf(t.key, h))
-                } } ?: marked
+                } } ?: marked).let { d -> TeacherAttendance.signed(d, session ?: held, actor.email, System.currentTimeMillis()) }
+                val wrongDay = if (session == null) ClassCalendar.markingProblem(c, s.date, Conditions.today(), entries, changes) else null
+                if (wrongDay != null) { notice = Notice(wrongDay, args = listOf(Dates.shown(s.date)) + dayButtons); busy = false; return@SessionPage }
                 scope.launch {
-                    val extra = session == null && c.slots.isNotEmpty() &&
-                        ClassCalendar.meetingsOn(s.date, listOf(c), entries, mapOf(c.id to changes)).isEmpty()
-                    val by = c.teachers.firstOrNull { it.email == actor.email }?.name ?: actor.email
-                    val first = if (!extra) ActionResult.Done
-                        else source.saveChange(orgId, c, ClassChange(ClassChange.newId(), ClassChange.EXTRA, s.date, by = by, byEmail = actor.email), actor)
-                    when (val r = if (first is ActionResult.Problem) first else source.saveSession(orgId, c, s, actor)) {
+                    when (val r = source.saveSession(orgId, c, s, actor)) {
                         ActionResult.Done -> { returnTo = "s-${s.id}"; open = null; notice = Notice(R.string.class_session_saved, isError = false) }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }
@@ -572,8 +571,11 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
         TeacherImportPage(c, sessions.orEmpty(), busy, notice,
             onImport = { fresh, kept ->
                 busy = true; notice = null
+                val now = System.currentTimeMillis()
+                val signedFresh = fresh.map { TeacherAttendance.signed(it, null, actor.email, now) }
+                val signedKept = kept.map { k -> TeacherAttendance.signed(k, sessions?.firstOrNull { it.id == k.id }, actor.email, now) }
                 scope.launch {
-                    when (val r = source.saveTeacherDays(orgId, c, fresh, kept, actor)) {
+                    when (val r = source.saveTeacherDays(orgId, c, signedFresh, signedKept, actor)) {
                         ActionResult.Done -> { returnTo = IMPORT; open = null
                             notice = Notice(R.string.teacher_import_done, args = listOf(fresh.size.toString(), kept.size.toString()), isError = false) }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
@@ -584,6 +586,10 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
             onBack = { returnTo = IMPORT; open = null; notice = null })
         return
     }
+    // The days the class meets: a new day is only one of them.
+    val entries = rememberEntries(orgId)
+    val changes = rememberChanges(orgId, listOf(c), source)[c.id].orEmpty()
+    val daysChanged = stringResource(R.string.class_days_changed)
     // A new day keeps one id while it is being marked; a date that already has a day marks that day.
     val newId = rememberSaveable(open) { ClassSession.newId() }
     val session = if (open == NEW) sessions?.firstOrNull { it.date == date } ?: ClassSession(newId, date, teachersOnly = true)
@@ -612,8 +618,15 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
             }
             if (notice != null) StatusText(notice!!.spoken(), isError = notice!!.isError)
             Button(onClick = {
+                val saved = TeacherAttendance.signed(day.copy(date = if (open == NEW) date else session.date),
+                    sessions?.firstOrNull { it.id == session.id }, actor.email, System.currentTimeMillis())
+                // A new day only on a day the class meets (owner, 2026-12-07), as for the students' attendance.
+                val wrongDay = if (isNew) ClassCalendar.markingProblem(c, saved.date, Conditions.today(), entries, changes) else null
+                if (wrongDay != null) {
+                    notice = Notice(if (wrongDay == R.string.class_day_not_yet) wrongDay else R.string.teacher_day_not_a_class,
+                        args = listOf(Dates.shown(saved.date), daysChanged)); return@Button
+                }
                 busy = true; notice = null
-                val saved = day.copy(date = if (open == NEW) date else session.date)
                 scope.launch {
                     when (val r = source.saveTeacherAttendance(orgId, c, saved, isNew, actor)) {
                         ActionResult.Done -> { returnTo = "s-${saved.id}"; open = null; notice = Notice(R.string.class_session_saved, isError = false) }
@@ -654,7 +667,10 @@ internal fun TeacherAttendanceArea(orgId: String, c: SchoolClass, sessions: List
         days.forEach { s ->
             val said = shown.mapNotNull { t -> TeacherAttendance.markOf(t.key, s)?.let { m -> if (onlyOf != null) words[m] else "${t.name}: ${words[m]}" } }
                 .joinToString(", ").ifBlank { stringResource(R.string.class_no_teacher_marked) }
-            add(ClassicRow.Item("s-${s.id}", Dates.shown(s.date), said, if (marks) openWord else null,
+            val by = s.teachersMarkedBy.takeIf { it.isNotEmpty() && onlyOf == null }?.let { who ->
+                stringResource(R.string.teacher_marked_by, if (who == actor.email) stringResource(R.string.teacher_marked_by_you) else who,
+                    Dates.moment(s.teachersMarkedAt)) }
+            add(ClassicRow.Item("s-${s.id}", Dates.shown(s.date), listOfNotNull(said, by).joinToString(". "), if (marks) openWord else null,
                 onClick = if (marks) ({ open = s.id; notice = null }) else null))
         }
         if (onMine != null) add(ClassicRow.Action("mine", stringResource(R.string.class_my_record_open), onClick = onMine))

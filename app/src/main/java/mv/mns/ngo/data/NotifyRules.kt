@@ -16,7 +16,8 @@ object NotifyRules {
         MEETINGS_TO_RECORD(setOf("meeting_unrecorded")),
         MEMBER_CHANGES(setOf("change_waiting", "change_answered", "application_waiting")),
         FEATURES(setOf("feature_asked")),
-        CLASSES(setOf("class_work", "class_marks", "class_due", "class_approval", "class_excuse_asked", "class_excuse_answered"))
+        CLASSES(setOf("class_work", "class_marks", "class_due", "class_approval", "class_excuse_asked", "class_excuse_answered",
+            "class_unmarked", "teachers_unmarked", "class_behind"))
     }
 
     /** A reminder of one's class, set on the phone (its own choices are under Classes in Settings). */

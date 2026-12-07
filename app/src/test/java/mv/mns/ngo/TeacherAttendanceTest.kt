@@ -102,4 +102,19 @@ class TeacherAttendanceTest {
         assertNull(totals[2].percent)
         assertEquals(null, TeacherAttendance.markOf("t:s", days[1]))
     }
+
+    @Test
+    fun theTeachersMarksAreSignedOnlyWhenTheyChange() {
+        val before = ClassSession("a", "2026-12-07", teachersPresent = setOf("t:a"), teachersMarkedBy = "old@x.mv", teachersMarkedAt = 1)
+        // A teacher saving their students' marks: who marked the teachers stays.
+        val students = TeacherAttendance.signed(before.copy(present = setOf("m:1")), before, "teacher@x.mv", 5)
+        assertEquals("old@x.mv", students.teachersMarkedBy)
+        assertEquals(1L, students.teachersMarkedAt)
+        // The marks changed: signed by who changed them.
+        val changed = TeacherAttendance.signed(TeacherAttendance.marked(before, "t:a", ClassAttendanceImport.ABSENT), before, "marker@x.mv", 9)
+        assertEquals("marker@x.mv", changed.teachersMarkedBy)
+        assertEquals(9L, changed.teachersMarkedAt)
+        // A new day with no teachers marked is signed by nobody.
+        assertEquals("", TeacherAttendance.signed(ClassSession("b", "2026-12-08"), null, "marker@x.mv", 9).teachersMarkedBy)
+    }
 }

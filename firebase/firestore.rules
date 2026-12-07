@@ -1687,16 +1687,24 @@ service cloud.firestore {
           function teacherMarksKept() {
             return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['teachersPresent', 'teachersExcused', 'teachersAbsent']);
           }
+          // Who marked the teachers is only ever oneself (owner, 2026-12-07: accountable): set to one's own email, or
+          // left as it was. (Left out by app versions before 0.1.239, which do not keep it.)
+          function signedByMe() {
+            return request.resource.data.get('teachersMarkedBy', myEmail()) == myEmail();
+          }
+          function signatureKept() {
+            return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['teachersMarkedBy', 'teachersMarkedAt']) || signedByMe();
+          }
           allow read: if teaches() || keeps() || watches() || marksTeachers();
-          allow create: if validSession() && ((keeps() && !learnsNow())
+          allow create: if validSession() && signedByMe() && ((keeps() && !learnsNow())
             || (teaches() && !learnsNow() && (noTeacherMarks() || marksTeachers()))
             // One who marks teachers' attendance may add a session holding only that.
             || (marksTeachers() && request.resource.data.present.size() == 0 && request.resource.data.participation.size() == 0
                 && request.resource.data.get('notes', {}).size() == 0));
-          allow update: if validSession() && ((keeps() && !learnsNow())
+          allow update: if validSession() && signatureKept() && ((keeps() && !learnsNow())
             || (teaches() && !learnsNow() && (teacherMarksKept() || marksTeachers()))
             || (marksTeachers() && request.resource.data.diff(resource.data).affectedKeys()
-                  .hasOnly(['teachersPresent', 'teachersExcused', 'teachersAbsent', 'updatedBy', 'updatedAt'])));
+                  .hasOnly(['teachersPresent', 'teachersExcused', 'teachersAbsent', 'teachersMarkedBy', 'teachersMarkedAt', 'updatedBy', 'updatedAt'])));
           allow delete: if ((teaches() || keeps()) && !learnsNow()) || clearingTests(org);
         }
         // A student asks to be excused from a coming class (owner, 2026-12-03); its teachers or those who look after it

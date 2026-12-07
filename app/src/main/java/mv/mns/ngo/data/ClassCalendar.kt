@@ -247,6 +247,19 @@ object ClassCalendar {
     data class Planned(val count: Int, val minutes: Int)
 
     /**
+     * Why attendance cannot be marked for [c] on [day], or null when it can (owner, 2026-12-07: "they should only be able
+     * to mark the correct days", class managers too): never a day still to come, and only a day the class meets (its
+     * timetable, less the calendar's breaks and days moved away, plus days moved to or added). A class held another day
+     * is first moved or added, so everyone sees it. A class with no timetable yet has no days to hold to.
+     */
+    fun markingProblem(c: SchoolClass, day: String, today: String, entries: List<CalendarEntry>, changes: List<ClassChange>): Int? = when {
+        day > today -> mv.mns.ngo.R.string.class_day_not_yet
+        c.slots.isEmpty() && changes.none { it.heldOn == day } -> null
+        meetingsOn(day, listOf(c.copy(finished = false)), entries, mapOf(c.id to changes)).isEmpty() -> mv.mns.ngo.R.string.class_day_not_a_class
+        else -> null
+    }
+
+    /**
      * The days [c] met on the timetable, from [today] back [back] days (not before it began), that have no session kept:
      * today's first, then the latest (owner, 2026-12-05: marking starts from the timetable, and a day forgotten shows).
      */

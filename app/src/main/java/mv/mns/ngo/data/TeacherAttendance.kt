@@ -22,6 +22,16 @@ object TeacherAttendance {
         teachersExcused = if (mark == ClassAttendanceImport.EXCUSED) s.teachersExcused + key else s.teachersExcused - key,
         teachersAbsent = if (mark == ClassAttendanceImport.ABSENT) s.teachersAbsent + key else s.teachersAbsent - key)
 
+    /**
+     * [s] as saved by [email] at [now]: when its teachers' marks differ from [before] (the day as it was; null for a new
+     * one), it is signed by them; otherwise it keeps who marked it before.
+     */
+    fun signed(s: ClassSession, before: ClassSession?, email: String, now: Long): ClassSession {
+        fun marks(d: ClassSession?) = Triple(d?.teachersPresent.orEmpty(), d?.teachersExcused.orEmpty(), d?.teachersAbsent.orEmpty())
+        return if (marks(s) != marks(before)) s.copy(teachersMarkedBy = email, teachersMarkedAt = now)
+            else s.copy(teachersMarkedBy = before?.teachersMarkedBy.orEmpty(), teachersMarkedAt = before?.teachersMarkedAt ?: 0L)
+    }
+
     /** One teacher's days: those marked, and how. */
     data class Total(val key: String, val present: Int, val absent: Int, val onLeave: Int) {
         val days: Int get() = present + absent + onLeave

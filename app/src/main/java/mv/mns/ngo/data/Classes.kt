@@ -458,7 +458,13 @@ data class ClassSession(val id: String, val date: String, val topic: String = ""
                          * A day holding only the teachers' attendance (marked or brought in where no students' day was
                          * kept): never a day of the students, so it counts for none of them.
                          */
-                        val teachersOnly: Boolean = false) {
+                        val teachersOnly: Boolean = false,
+                        /**
+                         * Who last marked or changed the teachers' attendance, and when (owner, 2026-12-07: those who mark
+                         * it see what they did, and its history). The database allows only one's own email here.
+                         */
+                        val teachersMarkedBy: String = "",
+                        val teachersMarkedAt: Long = 0) {
     companion object {
         fun newId(): String = "ses" + UUID.randomUUID().toString().replace("-", "").take(10)
     }

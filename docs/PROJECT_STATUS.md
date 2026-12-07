@@ -2,12 +2,31 @@
 
 Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
-Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 236).
+Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
 Project rule (owner, 2026-12-06): every list and page is live. A change anyone makes (the calendar's draft included,
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
-## NEXT BUILD (owner, 2026-12-07, after build 236)
+## NEXT BUILD (owner, 2026-12-07, after build 238)
+ - Classes accountable (owner, 2026-12-07):
+   - Attendance (students' and teachers') is added only on a day the class meets: its timetable, less the calendar's
+     breaks and days moved away, plus days moved to or added (ClassCalendar.markingProblem); never a day still to
+     come; class managers too. A class held another day is first moved or added in "Days changed". Days already
+     marked can still be corrected; files brought in keep their own days. (Before, a day off the timetable became an
+     extra class by itself; that is gone.)
+   - Who marked the teachers' attendance, and when, is kept on each day (teachersMarkedBy / teachersMarkedAt) and shown
+     on the Teachers' attendance page; the database lets only one's own email be written there.
+   - Reminders, from the bot (central, so Telegram and email can follow): 30 minutes after a class ends, its teachers
+     if the students' attendance is not marked (class_unmarked), and who marks the teachers if theirs is not
+     (teachers_unmarked); every morning, those who look after a class with days 2 or more days old not marked, for the
+     last 14 days (class_behind). The bot works out class days with the app's own rules (bot: ngo_classes.py), and
+     remembers what it sent. A free schedule in the public mns-public repository calls it every 30 minutes.
+ - Dates in Dhivehi with month names; the date picker in English while the app is in Dhivehi.
+
+## BUILT 238 (owner, 2026-12-07)
+ (238 also has everything below, from after build 236.)
+
+## BUILT 237-238, NOTES FROM AFTER BUILD 236
  - Updates never install from the app (owner: Play Protect and Google Play): no "install apps" permission and no
    installer in the app. The app still checks (on opening, twice a day, Check for updates) and tells (Home,
    notification, Settings, App updates); "Get the update in Telegram" opens the MNS Technologies bot (start=ngoapp),

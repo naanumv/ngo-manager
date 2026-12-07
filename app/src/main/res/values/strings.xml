@@ -3363,6 +3363,12 @@
     <string name="notify_class_now">%1$s begins now</string>
     <string name="notify_class_work">New work in %1$s</string>
     <string name="notify_class_marks">Your mark is ready in %1$s</string>
+    <string name="notify_class_unmarked">Attendance not marked: %1$s</string>
+    <string name="notify_class_unmarked_text">The class of %1$s has ended. Please mark its students\' attendance.</string>
+    <string name="notify_teachers_unmarked">Teachers\' attendance not marked: %1$s</string>
+    <string name="notify_teachers_unmarked_text">The class of %1$s has ended. Please mark the teachers\' attendance.</string>
+    <string name="notify_class_behind">Attendance waiting: %1$s</string>
+    <string name="notify_class_behind_text">Days not marked yet: students\' attendance %1$d, teachers\' attendance %2$d, the earliest on %3$s. Please check with whoever marks it.</string>
     <string name="notify_class_due">Due tomorrow in %1$s</string>
     <string name="notify_class_approval">Marks to approve in %1$s</string>
     <string name="notify_quiet_heading">Quiet hours</string>
@@ -4157,6 +4163,12 @@
     <string name="class_change_cancel">Cancel a day</string>
     <string name="class_change_move">Move a day</string>
     <string name="class_change_extra">Add an extra class</string>
+    <string name="class_day_not_a_class">%1$s is not a day this class meets. If it met that day, first open \"%4$s\" on the class\'s page and use \"%2$s\" or \"%3$s\", then mark it.</string>
+    <string name="class_day_not_yet">%1$s has not come yet: attendance is marked on the class day or after it.</string>
+    <string name="class_days_changed">Days changed</string>
+    <string name="teacher_day_not_a_class">%1$s is not a day this class meets. If it met that day, ask whoever looks after the class to add it in \"%2$s\" first, then mark it.</string>
+    <string name="teacher_marked_by">Marked by %1$s, %2$s</string>
+    <string name="teacher_marked_by_you">you</string>
     <string name="class_changes_coming">Coming</string>
     <string name="class_changes_past">Earlier</string>
     <string name="class_change_by">By %1$s</string>

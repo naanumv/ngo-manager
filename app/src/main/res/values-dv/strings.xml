@@ -3362,6 +3362,12 @@
     <string name="notify_class_now">%1$s މިހާރު ފެށޭ</string>
     <string name="notify_class_work">%1$s ގައި އާ މަސައްކަތެއް</string>
     <string name="notify_class_marks">%1$s ގައި ތިބާގެ މާކްސް ތައްޔާރު</string>
+    <string name="notify_class_unmarked">ހާޒިރީ ނުލާ: %1$s</string>
+    <string name="notify_class_unmarked_text">%1$s ގެ ކުލާސް ނިމިއްޖެ. ދަރިވަރުންގެ ހާޒިރީ ލައްވާ.</string>
+    <string name="notify_teachers_unmarked">ޓީޗަރުންގެ ހާޒިރީ ނުލާ: %1$s</string>
+    <string name="notify_teachers_unmarked_text">%1$s ގެ ކުލާސް ނިމިއްޖެ. ޓީޗަރުންގެ ހާޒިރީ ލައްވާ.</string>
+    <string name="notify_class_behind">ހާޒިރީ ލާން ބާކީ: %1$s</string>
+    <string name="notify_class_behind_text">އަދި ހާޒިރީ ނުލާ ދުވަސް: ދަރިވަރުންގެ ހާޒިރީ %1$d، ޓީޗަރުންގެ ހާޒިރީ %2$d. އެންމެ ކުރީގެ ދުވަހަކީ %3$s. ހާޒިރީ ލާ ފަރާތާ ސުވާލުކުރައްވާ.</string>
     <string name="notify_class_due">%1$s ގައި މާދަމާ ހަމަވާ މަސައްކަތެއް</string>
     <string name="notify_class_approval">%1$s ގައި ފާސްކުރަންޖެހޭ މާކްސް</string>
     <string name="notify_quiet_heading">ހިމޭން ގަޑިތައް</string>
@@ -4156,6 +4162,12 @@
     <string name="class_change_cancel">ދުވަހެއް ކެންސަލްކުރޭ</string>
     <string name="class_change_move">ދުވަހެއް ބަދަލުކުރޭ</string>
     <string name="class_change_extra">އިތުރު ކުލާހެއް އިތުރުކުރޭ</string>
+    <string name="class_day_not_a_class">%1$s އަކީ މި ކުލާސް ބާއްވާ ދުވަހެއް ނޫން. އެދުވަހު ކުލާސް ބޭއްވިނަމަ، ފުރަތަމަ ކުލާހުގެ ޞަފްޙާގައިވާ \"%4$s\" ހުޅުއްވައި \"%2$s\" ނުވަތަ \"%3$s\" ބޭނުންކޮށްލައްވާ، ދެން ހާޒިރީ ލައްވާ.</string>
+    <string name="class_day_not_yet">%1$s އަދި ނާދޭ: ހާޒިރީ ލެވޭނީ ކުލާސް ބާއްވާ ދުވަހު، ނުވަތަ އޭގެ ފަހުން.</string>
+    <string name="class_days_changed">ބަދަލުކުރި ދުވަސްތައް</string>
+    <string name="teacher_day_not_a_class">%1$s އަކީ މި ކުލާސް ބާއްވާ ދުވަހެއް ނޫން. އެދުވަހު ކުލާސް ބޭއްވިނަމަ، ފުރަތަމަ ކުލާސް ބަލަހައްޓާ ފަރާތަކަށް \"%2$s\" ގައި އެ ދުވަސް އިތުރުކުރުމަށް އެދިލައްވާ، ދެން ހާޒިރީ ލައްވާ.</string>
+    <string name="teacher_marked_by">ހާޒިރީ ލީ: %1$s، %2$s</string>
+    <string name="teacher_marked_by_you">ތިޔަބޭފުޅާ</string>
     <string name="class_changes_coming">ކުރިއަށް</string>
     <string name="class_changes_past">ކުރިން</string>
     <string name="class_change_by">%1$s</string>

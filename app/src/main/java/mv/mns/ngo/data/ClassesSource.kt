@@ -728,10 +728,11 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "reasons" to s.reasons.filterKeys { it in s.excused && it !in s.present }.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }) +
             teacherFields(s) + ("teachersOnly" to s.teachersOnly)
 
-        /** A day's teachers' attendance as kept: each teacher in one of the three at most, present first. */
+        /** A day's teachers' attendance as kept: each teacher in one of the three at most, present first, and who marked it. */
         fun teacherFields(s: ClassSession): Map<String, Any> = mapOf("teachersPresent" to s.teachersPresent.toList().sorted(),
             "teachersExcused" to (s.teachersExcused - s.teachersPresent).toList().sorted(),
-            "teachersAbsent" to (s.teachersAbsent - s.teachersPresent - s.teachersExcused).toList().sorted())
+            "teachersAbsent" to (s.teachersAbsent - s.teachersPresent - s.teachersExcused).toList().sorted()) +
+            (if (s.teachersMarkedBy.isNotEmpty()) mapOf("teachersMarkedBy" to s.teachersMarkedBy, "teachersMarkedAt" to s.teachersMarkedAt) else emptyMap())
 
         fun readSession(id: String, d: Map<String, Any?>) = ClassSession(id, d["date"] as? String ?: "", d["topic"] as? String ?: "",
             (d["present"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
@@ -743,7 +744,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             (d["reasons"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> if (k is String && v is String) k to v else null }.toMap(),
             (d["teachersExcused"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             (d["teachersAbsent"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
-            d["teachersOnly"] == true)
+            d["teachersOnly"] == true,
+            d["teachersMarkedBy"] as? String ?: "",
+            (d["teachersMarkedAt"] as? Number)?.toLong() ?: 0L)
 
         fun writeExcuse(e: ExcuseRequest): Map<String, Any> = mapOf("date" to e.date, "reason" to e.reason.trim(), "key" to e.key, "name" to e.name,
             "email" to e.email, "status" to e.status, "answer" to e.answer.trim(), "answeredBy" to e.answeredBy, "askedOn" to e.askedOn)

@@ -109,4 +109,22 @@ class ClassPlanningTest {
         assertEquals(listOf("2026-11-03"),
             ClassCalendar.unmarked(c.copy(startsOn = "2026-11-02"), "2026-11-03", emptyList(), emptyList(), emptyList(), back = 5))
     }
+
+    @Test
+    fun attendanceIsMarkedOnlyOnDaysTheClassMeets() {
+        // Tuesday 1 Dec 2026 is a class day; Wednesday 2 Dec is not; the 8th has not come yet on the 2nd.
+        assertEquals(null, ClassCalendar.markingProblem(c, "2026-12-01", "2026-12-02", emptyList(), emptyList()))
+        assertEquals(R.string.class_day_not_a_class, ClassCalendar.markingProblem(c, "2026-12-02", "2026-12-02", emptyList(), emptyList()))
+        assertEquals(R.string.class_day_not_yet, ClassCalendar.markingProblem(c, "2026-12-08", "2026-12-02", emptyList(), emptyList()))
+        // Added as an extra class first, the Wednesday can be marked; a Tuesday moved away cannot.
+        val extra = listOf(ClassChange("x", ClassChange.EXTRA, "2026-12-02", from = "17:00"))
+        assertEquals(null, ClassCalendar.markingProblem(c, "2026-12-02", "2026-12-02", emptyList(), extra))
+        val moved = listOf(ClassChange("m", ClassChange.MOVED, "2026-12-01", toDate = "2026-12-02", from = "17:00"))
+        assertEquals(R.string.class_day_not_a_class, ClassCalendar.markingProblem(c, "2026-12-01", "2026-12-02", emptyList(), moved))
+        assertEquals(null, ClassCalendar.markingProblem(c, "2026-12-02", "2026-12-02", emptyList(), moved))
+        // A class with no timetable yet has no days to hold to (but never a day still to come).
+        val plain = SchoolClass("p", "Plain")
+        assertEquals(null, ClassCalendar.markingProblem(plain, "2026-12-02", "2026-12-02", emptyList(), emptyList()))
+        assertEquals(R.string.class_day_not_yet, ClassCalendar.markingProblem(plain, "2026-12-03", "2026-12-02", emptyList(), emptyList()))
+    }
 }

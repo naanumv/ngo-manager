@@ -2160,6 +2160,23 @@ describe("classes", () => {
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { markerEmails: [treasurer.email] }));
     await assertSucceeds(updateDoc(doc(as(treasurer), `${path}/sessions/s1`), { teachersAbsent: [], teachersPresent: ["e:t"], ...stamp(treasurer) }));
   });
+
+  it("who marked the teachers is only ever oneself", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), path), { teacherAttendance: true, markerEmails: [member.email] });
+      await setDoc(doc(c.firestore(), `${path}/sessions/s1`), session(treasurer, { teachersPresent: ["e:t"], teachersMarkedBy: "someone@x.mv", teachersMarkedAt: 1 }));
+    });
+    // Signed with their own email, yes; with another's, no; changing only who marked it, no.
+    await assertSucceeds(updateDoc(doc(as(member), `${path}/sessions/s1`), { teachersPresent: [], teachersAbsent: ["e:t"],
+      teachersMarkedBy: member.email, teachersMarkedAt: 2, ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), `${path}/sessions/s1`), { teachersAbsent: [], teachersPresent: ["e:t"],
+      teachersMarkedBy: "someone@x.mv", teachersMarkedAt: 3, ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(treasurer), `${path}/sessions/s1`), { teachersMarkedBy: "someone@x.mv", ...stamp(treasurer) }));
+    // The teacher saving their students' day keeps who marked the teachers as it was.
+    await assertSucceeds(updateDoc(doc(as(treasurer), `${path}/sessions/s1`), { present: ["m:1"], ...stamp(treasurer) }));
+    await assertFails(setDoc(doc(as(member), `${path}/sessions/s9`), session(member, { teachersOnly: true, teachersPresent: ["e:t"],
+      teachersMarkedBy: "someone@x.mv" })));
+  });
 });
 
 describe("policies", () => {

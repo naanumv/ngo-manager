@@ -99,6 +99,15 @@ object Notifications {
                 data["due"]?.let { c.getString(R.string.class_work_due, Dates.shown(it)) }.orEmpty()).filter { it.isNotBlank() }.joinToString(". "),
                 data["class"].orEmpty())
             "class_marks" -> shown(IMPORTANT, R.string.notify_class_marks, data["title"].orEmpty(), data["class"].orEmpty())
+            // Attendance not marked (owner, 2026-12-07: classes accountable): 30 minutes after a class ended, its teachers
+            // or who marks the teachers; once a day, who looks after a class with days 2 or more days old not marked.
+            "class_unmarked" -> shown(IMPORTANT, R.string.notify_class_unmarked, c.getString(R.string.notify_class_unmarked_text,
+                data["date"]?.let { Dates.shown(it) }.orEmpty()), data["class"].orEmpty())
+            "teachers_unmarked" -> shown(IMPORTANT, R.string.notify_teachers_unmarked, c.getString(R.string.notify_teachers_unmarked_text,
+                data["date"]?.let { Dates.shown(it) }.orEmpty()), data["class"].orEmpty())
+            "class_behind" -> shown(QUIET, R.string.notify_class_behind, c.getString(R.string.notify_class_behind_text,
+                data["students"]?.toIntOrNull() ?: 0, data["teachers"]?.toIntOrNull() ?: 0, data["oldest"]?.let { Dates.shown(it) }.orEmpty()),
+                data["class"].orEmpty())
             "class_due" -> shown(IMPORTANT, R.string.notify_class_due, data["title"].orEmpty(), data["class"].orEmpty())
             "class_approval" -> shown(QUIET, R.string.notify_class_approval, data["title"].orEmpty(), data["class"].orEmpty())
             // Asking to be excused, and its answer; a class's day changed (owner, 2026-12-03).
