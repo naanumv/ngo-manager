@@ -13,6 +13,41 @@ while others have it open) shows at once for everyone who may see it, without le
  organisation's own connections (its Telegram bot, email sender, AI and speech keys). Choices to agree are marked there.
 
 ## NEXT BUILD (owner, 2026-12-07, after build 238)
+ - Owner's list of 2026-12-12 (all on next-build, tested on GitHub):
+   - A page's part kept at the top (heading, main action) takes at most 40% of the screen and scrolls on its own only
+     when longer (PageFrame, for every page): a notice with a long Dhivehi title had hidden its text and buttons.
+   - Notifications leave the phone once what they are about is seen in the app, as in Telegram (Notifications.topicOf:
+     a class, a committee's meetings, an entry, a request, applications; SeenHere on those pages). A class's
+     notification opens that class.
+   - Class page: the teachers' days not marked are listed, as the reminders count them
+     (ClassCalendar.teachersUnmarked); Teachers' attendance sits next to Sessions and attendance.
+   - Who marked and when (Signature): each day's students' marks (ClassSession.marked), a test's marks (marksBy) and
+     who gave the work (posted), kept on save against what is stored and shown to students (name and time, never the
+     email). Older records have none until changed.
+   - A student's page in sections, each on its own page: days (attendance, marks, lesson, who marked), one per marked
+     part (class tests, final exam...: its work and marks), tutorials and other work, lesson notes, asking to be
+     excused, the report card. One who learns in a class opens it as a student first, then "Teachers' and managers'
+     page"; Back from there returns to the student page.
+   - Memorising (Hifz) is a class's own setting (SchoolClass.recitation, in its settings where the organisation has
+     recitation); a class saved before it is on when it has guest examiners. The surah and verses are chosen
+     (data/Quran.kt, 114 surahs, 6236 verses) and written into the day's note; the next day starts after the last
+     verse. The note's hint is for any class.
+   - Results: a part's points in the total are said apart from a test's own marks, with the part's percentage.
+   - People with Members chosen is the real Members list (all its tools), with People's choice of group on it.
+   - Policies: "See policy drafts" (policies.drafts, included in Manage policies): reads unpublished policies and
+     drafts, changes nothing; the database rules allow it (tested). Comments on a draft are not built yet.
+   - Design pass, shared parts first (every screen uses them): a complete calm palette (no Material purple), quiet
+     buttons a soft slate in dark, highlights (good, to look at, problems) on soft cards with their sign, headings
+     with a bar, the usual actions with their sign (by their id: back, add, change, remove, share, save, retry,
+     export, import, set up), a calm danger button, a proper drop-down sign, errors on Compose screens as soft red
+     cards, every Android dialog in the app's look (ui/Dialogs.kt). DesignTest checks contrast in the four looks and
+     keeps pictures of the shared parts (the check's "screens" files). Date and time pickers keep Android's look.
+   - New Dhivehi texts written by the developer, for the translator: teacher_not_marked_days, class_marked_by,
+     class_given_by, class_other_work, class_my_sections, class_keep_open, class_work_to_do, class_part_marked,
+     class_work_count, class_my_excuses_waiting, class_my_record_back, class_session_note_help (changed),
+     class_recitation, class_recitation_help, class_recited_surah, class_recited_from, class_recited_to,
+     class_recited_note, class_report_part_points, class_report_part_none, class_test_own_marks,
+     perm_policies_drafts_title, perm_policies_drafts_description.
  - Classes accountable (owner, 2026-12-07):
    - Attendance (students' and teachers') is added only on a day the class meets: its timetable, less the calendar's
      breaks and days moved away, plus days moved to or added (ClassCalendar.markingProblem); never a day still to

@@ -291,10 +291,11 @@ private class RowsAdapter : BaseAdapter() {
                 background = null
                 // A short bar of the page's colour before each heading, so sections are seen at a glance (2026-12-12
                 // design pass); as tall as the words, at any text size. A picture only.
+                val round = dp(this, 2).toFloat(); val wide = dp(this, 4); val tall = (textSize * 1.1f).toInt()
                 val bar = GradientDrawable().apply {
-                    cornerRadius = dp(this@apply, 2).toFloat()
+                    cornerRadius = round
                     setColor(look.primary)
-                    setBounds(0, 0, dp(this@apply, 4), (textSize * 1.1f).toInt())
+                    setBounds(0, 0, wide, tall)
                 }
                 setCompoundDrawablesRelative(bar, null, null, null)
                 compoundDrawablePadding = dp(this, 10)
