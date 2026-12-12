@@ -18,20 +18,9 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.TextView
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -150,23 +139,10 @@ fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>,
     val status = rows.takeWhile { it is ClassicRow.Line && it.live }.filterIsInstance<ClassicRow.Line>()
     val listRows = if (status.isEmpty()) rows else rows.drop(status.size)
     CloseKeyboardOnShow()
-    // The page's words in the theme's text colour (owner's screenshot, 2026-12-03: a heading drawn black on the dark
-    // theme's dark top, unreadable), as on every other page.
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                top()
-                status.forEach { StatusText(it.text, it.error) }
-            }
-        }
-        ClassicList(listRows, focusId, Modifier.fillMaxWidth().weight(1f), focusTurn)
-    }
-    }
+    PageFrame(top = {
+        top()
+        status.forEach { StatusText(it.text, it.error) }
+    }) { modifier -> ClassicList(listRows, focusId, modifier, focusTurn) }
 }
 
 /** The colours and sizes a list's rows are drawn with, taken from the app's theme and settings. */

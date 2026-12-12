@@ -4,6 +4,7 @@ import mv.mns.ngo.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -77,42 +78,64 @@ fun Page(
     content: @Composable ColumnScope.() -> Unit
 ) {
     CloseKeyboardOnShow()
+    PageFrame(top) { modifier ->
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = if (top != null) 16.dp else 24.dp)
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                content = content
+            )
+        }
+    }
+}
+
+/**
+ * Every page's frame: the page's colours, clear of the status bar, navigation bar and keyboard, the part kept in place
+ * at the top ([top]: the heading and the main action), and the page's [body] under it, given the modifier that fills
+ * the rest of the screen.
+ *
+ * The top part never takes more than [TOP_SHARE] of the screen; longer, it scrolls on its own (owner, 2026-12-12: a
+ * notice with a long Dhivehi title filled the whole screen, leaving no room for its text and its buttons, which could
+ * not be reached).
+ */
+@Composable
+internal fun PageFrame(top: (@Composable ColumnScope.() -> Unit)?, body: @Composable ColumnScope.(Modifier) -> Unit) {
     // A plain coloured background, not Material's Surface: Surface marks a reading group, and
     // screen readers other than TalkBack (Jieshuo) then read its parts out of order.
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                if (top != null) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                val topMost = maxHeight * TOP_SHARE
+                Column(Modifier.fillMaxSize()) {
+                    if (top != null) {
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                            content = top
-                        )
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = topMost)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                                content = top
+                            )
+                        }
                     }
-                }
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = if (top != null) 16.dp else 24.dp)
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                        content = content
-                    )
+                    body(Modifier.fillMaxWidth().weight(1f))
                 }
             }
         }
     }
 }
+
+/** The most of the screen the part kept at the top may take. */
+private const val TOP_SHARE = 0.4f
 
 /** A short status for the person: an error (shown in the error colour) or plain news. */
 data class Notice(val text: Int, val isError: Boolean = true, val args: List<String> = emptyList(), val field: String? = null)
