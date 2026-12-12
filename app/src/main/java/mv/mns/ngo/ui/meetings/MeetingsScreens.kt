@@ -158,6 +158,7 @@ fun MeetingsArea(
     seesAllAttendance: Boolean = false,
     source: MeetingsSource = MeetingsSource()
 ) {
+    mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.groupTopic(orgId, group.id))
     var state by remember { mutableStateOf<MeetingsList>(MeetingsList.Loading) }
     // The meeting being held live, when this person is in it.
     var liveOf by remember { mutableStateOf<String?>(null) }

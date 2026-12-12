@@ -643,6 +643,7 @@ fun MembersArea(
         Place.Applications -> {
             val back = { if (startWith == START_APPLICATIONS) onBack() else go(Place.List) }
             BackHandler(enabled = !busy, onBack = back)
+            mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.applicationsTopic(orgId))
             ApplicationsScreen(applications.map { it to applicationView(it) }, notice, returnTo = lastApplication,
                 onOpen = { a -> lastApplication = a.id; go(Place.Application(a.id)) }, onBack = back)
         }

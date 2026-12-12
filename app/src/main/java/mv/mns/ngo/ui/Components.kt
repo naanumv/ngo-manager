@@ -137,6 +137,16 @@ internal fun PageFrame(top: (@Composable ColumnScope.() -> Unit)?, body: @Compos
 /** The most of the screen the part kept at the top may take. */
 private const val TOP_SHARE = 0.4f
 
+/**
+ * Takes the phone's notifications about [topic] (see [mv.mns.ngo.Notifications.topicOf]) away when this is shown: what
+ * they are about is seen now, so they and the app's badge do not stay behind (owner, 2026-12-12).
+ */
+@Composable
+fun SeenHere(topic: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(topic) { mv.mns.ngo.Notifications.seen(context, topic) }
+}
+
 /** A short status for the person: an error (shown in the error colour) or plain news. */
 data class Notice(val text: Int, val isError: Boolean = true, val args: List<String> = emptyList(), val field: String? = null)
 

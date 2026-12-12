@@ -41,7 +41,38 @@ object Notifications {
 
     data class Shown(val channel: String, val title: String, val text: String, val org: String, val orgName: String, val key: String,
                      /** A link to open from the notification itself ("Join on Zoom"), with its words. */
-                     val link: String = "", val linkLabel: String = "")
+                     val link: String = "", val linkLabel: String = "",
+                     /** What it is about ([classTopic] and the others); cleared from the phone once seen in the app. "": none. */
+                     val topic: String = "")
+
+    // What a notification is about (owner, 2026-12-12: as in Telegram or WhatsApp, a notification goes from the phone
+    // once what it is about is seen in the app, so none stays behind and the app's badge counts only what is new).
+    fun classTopic(org: String, classId: String) = "class|$org|$classId"
+    fun groupTopic(org: String, groupId: String) = "group|$org|$groupId"
+    fun entryTopic(org: String, id: String) = "entry|$org|$id"
+    fun requestTopic(org: String, id: String) = "request|$org|$id"
+    fun applicationsTopic(org: String) = "applications|$org"
+
+    /** The topic of a message from the bot, by its kind; "" for one cleared only when tapped. */
+    fun topicOf(data: Map<String, String>): String {
+        val org = data["org"].orEmpty()
+        val kind = data["kind"].orEmpty()
+        return when {
+            kind.startsWith("class_") -> data["classId"]?.let { classTopic(org, it) }
+            kind.startsWith("meeting_") -> data["groupId"]?.let { groupTopic(org, it) }
+            kind.startsWith("entry_") -> data["id"]?.let { entryTopic(org, it) }
+            kind.startsWith("request_") -> data["id"]?.let { requestTopic(org, it) }
+            kind == "application_waiting" -> applicationsTopic(org)
+            else -> null
+        }?.takeIf { org.isNotEmpty() }.orEmpty()
+    }
+
+    /** Takes the notifications about [topic] off the phone: what they are about has been seen in the app. */
+    fun seen(context: Context, topic: String) {
+        if (topic.isEmpty()) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        runCatching { manager.activeNotifications.filter { it.tag == topic }.forEach { manager.cancel(it.tag, it.id) } }
+    }
 
     /** A reminder of a class (set on the phone, [ClassReminders]): it begins now or in some minutes; where; Join when online. */
     fun reminder(context: Context, d: mv.mns.ngo.data.ReminderPlan.Due): Shown {
@@ -52,7 +83,7 @@ object Notifications {
         val text = listOfNotNull(if (m.to.isNotEmpty()) c.getString(R.string.class_time_span, m.from, m.to) else m.from,
             if (m.online) c.getString(R.string.class_slot_online) else m.place.ifBlank { null }).joinToString(", ")
         return Shown(IMPORTANT, title, text, m.org, m.orgName, "${NotifyRules.CLASS_REMINDER}:${m.classId}:${m.date}:${d.before}", m.link,
-            if (m.link.isNotEmpty()) c.getString(R.string.class_join, mv.mns.ngo.data.Minutes.serviceOf(m.link)) else "")
+            if (m.link.isNotEmpty()) c.getString(R.string.class_join, mv.mns.ngo.data.Minutes.serviceOf(m.link)) else "", classTopic(m.org, m.classId))
     }
 
     /** The words for a message from the bot, or null for a kind this version does not know. */
@@ -64,7 +95,7 @@ object Notifications {
         val who = data["who"].orEmpty()
         val approved = data["approved"] == "yes"
         fun shown(channel: String, title: Int, text: String, vararg titleArgs: String) =
-            Shown(channel, c.getString(title, *titleArgs), text, org, orgName, "${data["kind"]}:${data["id"].orEmpty()}")
+            Shown(channel, c.getString(title, *titleArgs), text, org, orgName, "${data["kind"]}:${data["id"].orEmpty()}", topic = topicOf(data))
         val typeName = when (data["type"]) {
             FinanceEntry.IN -> c.getString(R.string.finance_money_in)
             FinanceEntry.TRANSFER -> c.getString(R.string.notify_type_transfer)
@@ -165,7 +196,7 @@ object Notifications {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             }
             .build()
-        runCatching { context.getSystemService(NotificationManager::class.java)?.notify(shown.key.hashCode(), notification) }
+        runCatching { context.getSystemService(NotificationManager::class.java)?.notify(shown.topic.ifEmpty { null }, shown.key.hashCode(), notification) }
     }
 
     /** Whether notifications may be shown (Android 13 and newer ask the person once). */

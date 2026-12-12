@@ -145,6 +145,7 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
     val shown = classes?.firstOrNull { it.id == open }
     if (open != null && shown != null) {
         val role = roleIn(shown, membership, me, groups.orEmpty())
+        mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.classTopic(orgId, shown.id))
         // Opened at it from elsewhere (People, or Home's requests to be excused): Back goes straight back there.
         val back: () -> Unit = if (shown.id == startClass || shown.id == startExcusesOf) onBack else ({ returnTo = "c-${shown.id}"; open = null; notice = null })
         androidx.compose.runtime.key(shown.id) {

@@ -439,6 +439,7 @@ fun FinanceArea(
             val entry = all.firstOrNull { it.id == shown.id }
             if (entry == null) { LaunchedEffect(Unit) { back() }; return }
             val about = entrySummary(entry, sv)
+            mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.entryTopic(orgId, entry.id))
             EntryPage(entry, sv, all, busy, notice,
                 canApprove = canApprove && FinanceMath.mayApprove(s, entry, actor.email),
                 whyNotMe = when {
@@ -927,6 +928,7 @@ fun FinanceArea(
                     else -> ""
                 }, recordedBy = actor.email, recordedByName = myName, request = r.id)
             val paid = FinanceMath.paid(r, all)
+            mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.requestTopic(orgId, r.id))
             RequestPage(r, sv, all, currency, busy, notice,
                 canApprove = canApprove && FinanceMath.mayApprove(s, r, actor.email),
                 whyNotMe = when {
