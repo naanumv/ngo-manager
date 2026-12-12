@@ -5685,4 +5685,6 @@
     <string name="class_report_part_points">%1$s: %2$s of the %3$d points it counts for in the total (%4$s).</string>
     <string name="class_report_part_none">%1$s: counts for %2$d points in the total; not marked yet.</string>
     <string name="class_test_own_marks">%1$s: %2$s out of %3$s (the test\'s own marks).</string>
+    <string name="perm_policies_drafts_title">See policy drafts</string>
+    <string name="perm_policies_drafts_description">Read policies not published yet and the drafts of new versions, without changing them. Give it to a committee, or to everyone, to read a policy before it is final.</string>
 </resources>

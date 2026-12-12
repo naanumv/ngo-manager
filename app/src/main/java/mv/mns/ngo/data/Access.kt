@@ -50,6 +50,11 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     SeeNoticeResponses("notices.responses", PermissionArea.Notices, R.string.perm_notices_responses_title, R.string.perm_notices_responses_description),
     ManagePolicies("policies.manage", PermissionArea.Policies, R.string.perm_policies_manage_title, R.string.perm_policies_manage_description),
     /**
+     * Read the policies not published yet and the drafts of new versions, without changing them (owner, 2026-12-12: an
+     * executive committee, a designer, or every member before a policy is final). Included in managing policies.
+     */
+    SeePolicyDrafts("policies.drafts", PermissionArea.Policies, R.string.perm_policies_drafts_title, R.string.perm_policies_drafts_description),
+    /**
      * Classes (owner, 2026-11-17): set up classes, their teachers, students and assessment plans, and see everything in
      * them; or only see every class (an education committee), released marks only unless a class lets them see all.
      * Teachers and students need neither: being in a class is enough for it.
@@ -81,6 +86,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         ManageAccess -> listOf(ViewAccess)
         ManageClasses -> listOf(ViewClasses)
         PostNotices -> listOf(SeeNoticeResponses)
+        ManagePolicies -> listOf(SeePolicyDrafts)
         else -> emptyList()
     }
 

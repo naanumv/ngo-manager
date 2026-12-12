@@ -1540,7 +1540,8 @@ service cloud.firestore {
           return p.title is string && p.title.size() > 0 && p.about is string && p.ackRequired is bool
             && p.version is int && p.text is string && stamped();
         }
-        // Members read only what is published; a policy not published yet is seen only by those who manage policies.
+        // Members read only what is published; a policy not published yet is seen only by those who manage policies, and
+        // by those given its drafts to read (owner, 2026-12-12: a committee, or every member, before it is final).
         // A group's rule for everyone is copied here when published, in the same step, and only so: those who manage
         // the organisation's policies do not change it (its group keeps it).
         function writesGroupCopy() {
@@ -1548,7 +1549,8 @@ service cloud.firestore {
           return from is string && validPolicy() && request.resource.data.version > 0 && groupRuleWrittenNow(org, from, policy)
             && groupRuleAfter(org, from, policy).everyone == true && groupRuleAfter(org, from, policy).version > 0;
         }
-        allow read: if can(org, 'policies.manage') || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0);
+        allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts')
+          || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0);
         allow create: if (can(org, 'policies.manage') && validPolicy() && !('from' in request.resource.data)) || writesGroupCopy();
         allow update: if (can(org, 'policies.manage') && validPolicy() && !('from' in resource.data) && !('from' in request.resource.data))
           || ('from' in resource.data && writesGroupCopy());
@@ -1556,7 +1558,8 @@ service cloud.firestore {
           || ('from' in resource.data && (groupRuleRemovedNow(org, resource.data.from, policy)
               || (groupRuleWrittenNow(org, resource.data.from, policy) && groupRuleAfter(org, resource.data.from, policy).everyone != true)));
         match /draft/{part} {
-          allow read, write: if can(org, 'policies.manage');
+          allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts');
+          allow write: if can(org, 'policies.manage');
           allow delete: if clearingTests(org);
         }
         match /versions/{number} {

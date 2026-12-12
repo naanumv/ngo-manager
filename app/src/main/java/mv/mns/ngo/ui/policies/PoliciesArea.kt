@@ -86,12 +86,16 @@ private fun versionKey(n: Int) = "v$n"
  */
 @Composable
 fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean, onBack: () -> Unit,
-                 group: Group? = null, me: AccessEntry? = null, groups: List<Group> = emptyList()) {
+                 group: Group? = null, me: AccessEntry? = null, groups: List<Group> = emptyList(),
+                 /** Reads the organisation's drafts without changing them ([mv.mns.ngo.data.Permission.SeePolicyDrafts]). */
+                 readsDrafts: Boolean = canManage) {
     val source = remember(group?.id) { PoliciesSource(group = group?.id) }
     val keeps = group != null && me != null && group.keepsRules(me)
     // What may be changed here: the organisation's own policies, or this group's own rules (never a copy from elsewhere).
     fun manages(p: Policy) = if (group == null) canManage && p.from == null else keeps && p.from == group.id
-    val seesDrafts = if (group == null) canManage else keeps
+    val seesDrafts = if (group == null) canManage || readsDrafts else keeps
+    // A draft this person may read: the organisation's own (not a group's copy) for those given drafts, or one they change.
+    fun readsDraftOf(p: Policy) = manages(p) || (group == null && readsDrafts && p.from == null)
     var policies by remember(orgId, group?.id) { mutableStateOf<List<Policy>?>(null) }
     var failed by remember(orgId, group?.id) { mutableStateOf(false) }
     LaunchedEffect(orgId, group?.id, seesDrafts) {
@@ -124,6 +128,7 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     if (open != null && policy != null) {
         key(policy.id) {
             PolicyArea(orgId, policy, actor, myName, manages(policy), source.of(policy), startWriting = justAdded == policy.id,
+                readsDraft = readsDraftOf(policy),
                 via = policy.from?.let { home -> policy.targets.ifEmpty { listOf(home) }
                     .firstOrNull { t -> me != null && groups.any { it.id == t && it.includes(me) } } },
                 group = group, groups = groups,
@@ -135,8 +140,9 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     }
     BackHandler(onBack = onBack)
     val openWord = stringResource(R.string.org_open)
-    // Members see only what is published (also kept so by the rules); drafts are for those who manage policies.
-    val shown = policies.orEmpty().filter { manages(it) || it.version > 0 }
+    // Members see only what is published (also kept so by the rules); drafts are for those who manage policies, and
+    // those given the drafts to read.
+    val shown = policies.orEmpty().filter { readsDraftOf(it) || it.version > 0 }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (if (group == null) canManage else keeps) add(ClassicRow.Action("add",
@@ -168,7 +174,9 @@ private fun statusWords(p: Policy, today: String): String = if (p.version == 0) 
 private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, canManage: Boolean, source: PoliciesSource,
                        startWriting: Boolean, onWriting: () -> Unit, onRemoved: () -> Unit, onBack: () -> Unit,
                        /** A group's rule: the group of theirs it is confirmed through, and the groups (to change who reads it). */
-                       via: String? = null, group: Group? = null, groups: List<Group> = emptyList()) {
+                       via: String? = null, group: Group? = null, groups: List<Group> = emptyList(),
+                       /** Reads its draft, without changing it unless [canManage]. */
+                       readsDraft: Boolean = canManage) {
     val context = LocalContext.current
     val today = Conditions.today()
     val scope = rememberCoroutineScope()
@@ -176,14 +184,12 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
     var versions by remember { mutableStateOf<List<PolicyVersion>>(emptyList()) }
     var acks by remember { mutableStateOf<List<PolicyAck>>(emptyList()) }
     var mine by remember { mutableStateOf<PolicyAck?>(null) }
-    if (canManage) {
-        LaunchedEffect(p.id) { source.watchDraft(orgId, p.id).collect { a -> a.onSuccess { draft = it } } }
-        LaunchedEffect(p.id) { source.watchAcks(orgId, p.id).collect { a -> a.getOrNull()?.let { acks = it } } }
-    }
+    if (readsDraft) LaunchedEffect(p.id) { source.watchDraft(orgId, p.id).collect { a -> a.onSuccess { draft = it } } }
+    if (canManage) LaunchedEffect(p.id) { source.watchAcks(orgId, p.id).collect { a -> a.getOrNull()?.let { acks = it } } }
     LaunchedEffect(p.id) { source.watchVersions(orgId, p.id).collect { a -> a.getOrNull()?.let { versions = it } } }
     LaunchedEffect(p.id) { source.watchMyAck(orgId, p.id, actor.email).collect { a -> mine = a.getOrNull() } }
     // Those who manage start on the draft while there is no version yet.
-    var viewing by rememberSaveable { mutableStateOf(if (canManage && p.version == 0) DRAFT else IN_FORCE) }
+    var viewing by rememberSaveable { mutableStateOf(if (readsDraft && p.version == 0) DRAFT else IN_FORCE) }
     var path by rememberSaveable { mutableStateOf<String?>(null) }
     var readingAll by rememberSaveable { mutableStateOf<String?>(null) }
     // Searching this policy (owner, 2026-12-05): what is written, and the results opening each part.
@@ -342,10 +348,10 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
             add(ClassicRow.Line("status", listOfNotNull(p.about.ifBlank { null }, statusWords(p, today),
                 p.approvedBy.ifBlank { null }?.let { stringResource(R.string.policy_approved_by, it) },
                 p.reviewOn.ifBlank { null }?.takeIf { p.version > 0 }?.let { stringResource(R.string.policy_review_on, Dates.shown(it)) }).joinToString(" ")))
-            if (canManage || versions.size > 1 || viewing != IN_FORCE) {
+            if (readsDraft || versions.size > 1 || viewing != IN_FORCE) {
                 val choices = buildList {
                     if (p.version > 0) add(IN_FORCE to stringResource(R.string.policy_view_in_force, p.version))
-                    if (canManage) add(DRAFT to stringResource(R.string.policy_view_draft))
+                    if (readsDraft) add(DRAFT to stringResource(R.string.policy_view_draft))
                     versions.filter { it.version != p.version }.forEach { add(versionKey(it.version) to stringResource(R.string.policy_view_version, it.version)) }
                 }
                 if (choices.size > 1) add(ClassicRow.Choice("viewing", stringResource(R.string.policy_viewing), choices, viewing) { viewing = it; path = null })

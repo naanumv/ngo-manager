@@ -5684,4 +5684,6 @@
     <string name="class_report_part_points">%1$s: ޖުމްލަ ނަތީޖާގައި މި ބަޔަށް ލިބޭ %3$d ޕޮއިންޓުން %2$s ޕޮއިންޓް (%4$s).</string>
     <string name="class_report_part_none">%1$s: ޖުމްލަ ނަތީޖާގައި %2$d ޕޮއިންޓް. އަދި މާކް ނުކުރޭ.</string>
     <string name="class_test_own_marks">%1$s: %3$s އިން %2$s (ޓެސްޓުގެ އަސްލު މާކްސް).</string>
+    <string name="perm_policies_drafts_title">ސިޔާސަތުތަކުގެ ޑްރާފްޓު ބެލުން</string>
+    <string name="perm_policies_drafts_description">އަދި ޝާއިޢު ނުކުރާ ސިޔާސަތުތަކާއި އާ ނުސްޚާތަކުގެ ޑްރާފްޓު ބަދަލު ނުކޮށް ކިޔުން. ސިޔާސަތެއް ނިންމުމުގެ ކުރިން ކިޔުމަށް، ކޮމިޓީއަކަށް ނުވަތަ އެންމެންނަށް މި ހުއްދަ ދެވިދާނެ.</string>
 </resources>

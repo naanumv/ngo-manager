@@ -2247,6 +2247,21 @@ describe("policies", () => {
     await assertFails(setDoc(doc(as(member), `${path}/versions/2`), { ...version, version: 2, ...stamp(member) }));
   });
 
+  it("those given the drafts read a policy not published yet and its draft, and change neither (owner, 2026-12-12)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/policies/p5`), { ...policy, version: 0, text: "" });
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/policies/p5/draft/current`), { text: "1. New", changedOn: "2026-12-12" });
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["policies.drafts"] });
+    });
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/policies/p5`)));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/policies`)));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/policies/p5/draft/current`)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/policies/p5/draft/current`), { text: "changed", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/policies/p5`), { title: "Changed", ...stamp(member) }));
+    // Others still do not.
+    await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/policies/p5/draft/current`)));
+  });
+
   it("each member confirms only for themselves, and only the version in force; only those who manage see everyone's", async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), policy));
     await assertSucceeds(setDoc(doc(as(member), `${path}/acks/${member.email}`), ack(member, 1)));
