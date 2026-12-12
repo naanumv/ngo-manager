@@ -2,6 +2,7 @@ package mv.mns.ngo.ui
 
 import mv.mns.ngo.R
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -156,17 +157,31 @@ data class Notice(val text: Int, val isError: Boolean = true, val args: List<Str
 @Composable
 fun Notice.spoken(): String = stringResource(text, *args.toTypedArray())
 
-/** A status line TalkBack reads automatically when it appears or changes. */
+/**
+ * A status line TalkBack reads automatically when it appears or changes. An error sits on a soft red card with its sign
+ * (2026-12-12 design pass), as the lists show problems; its words say what it is.
+ */
 @Composable
 fun StatusText(text: String, isError: Boolean, modifier: Modifier = Modifier,
                /** False for words that change while someone types, which would talk over their typing (2026-11-17 review). */
                live: Boolean = true) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyLarge,
-        color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = if (live) modifier.semantics { liveRegion = LiveRegionMode.Polite } else modifier
-    )
+    val spoken = if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
+    if (!isError) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.then(spoken))
+        return
+    }
+    val c = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.errorContainer)
+            .border(if (mv.mns.ngo.ui.Display.highContrast) 2.dp else 1.dp, c.onErrorContainer, RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_tone_error), contentDescription = null, tint = c.onErrorContainer,
+            modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = c.onErrorContainer, modifier = Modifier.weight(1f).then(spoken))
+    }
 }
 
 /** A section title. A real heading, so TalkBack's heading navigation jumps between sections. */
@@ -278,7 +293,7 @@ fun ConfirmDialog(title: String, body: String, yes: String, no: String, onYes: (
     val yesNow = androidx.compose.runtime.rememberUpdatedState(onYes)
     val dismissNow = androidx.compose.runtime.rememberUpdatedState(onDismiss)
     androidx.compose.runtime.DisposableEffect(title, body) {
-        val dialog = android.app.AlertDialog.Builder(context)
+        val dialog = Dialogs.builder(context)
             .setTitle(title)
             .setMessage(body)
             .setPositiveButton(yes) { _, _ -> yesNow.value() }

@@ -74,3 +74,13 @@ jobs:
                       note(f"{case.get('classname')}.{case.get('name')}", failure.text or failure.get("message") or "")
           PY
 
+
+      # Pictures of the shared parts of the screens (DesignTest), kept a week to be looked at.
+      - name: Keep the screen pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: app/build/screens
+          retention-days: 7
+          if-no-files-found: ignore

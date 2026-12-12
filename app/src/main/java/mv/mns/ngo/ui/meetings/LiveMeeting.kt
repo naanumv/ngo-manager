@@ -420,7 +420,7 @@ private fun ChairRequestDialog(m: Meeting, myEmail: String, runs: Boolean, busy:
     val no = stringResource(R.string.live_decline)
     val requestKey = if (offer) "offer-${m.runner}" else if (asked) "ask-${m.chairAskedBy}" else null
     DisposableEffect(requestKey) {
-        val dialog = if (title != null && !busy) android.app.AlertDialog.Builder(context)
+        val dialog = if (title != null && !busy) mv.mns.ngo.ui.Dialogs.builder(context)
             .setMessage(title)
             .setPositiveButton(yes) { _, _ -> onAccept(offer) }
             .setNegativeButton(no) { _, _ -> onDecline(offer) }

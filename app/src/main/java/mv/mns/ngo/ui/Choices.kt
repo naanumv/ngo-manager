@@ -380,7 +380,7 @@ fun DropDownChoice(
     val cancel = stringResource(R.string.cancel)
     val shown = options.firstOrNull { it.first == selected }?.second?.toString() ?: stringResource(R.string.field_not_chosen)
     ChoiceButton(label, shown, enabled, error = error, modifier = modifier, dropDown = true) {
-        android.app.AlertDialog.Builder(context)
+        Dialogs.builder(context)
             .setTitle(label)
             .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == selected }) { dialog, which ->
                 dialog.dismiss()
@@ -426,7 +426,7 @@ fun MultiDropDownChoice(
     ChoiceButton(label, shown, enabled, error = null, modifier = modifier, dropDown = true) {
         if (options.size > SEARCH_FROM) { searching = true; return@ChoiceButton }
         val ticked = BooleanArray(options.size) { options[it].first in selected }
-        android.app.AlertDialog.Builder(context)
+        Dialogs.builder(context)
             .setTitle(label)
             .setMultiChoiceItems(options.map { it.second }.toTypedArray(), ticked) { _, which, on -> ticked[which] = on }
             .setPositiveButton(done) { _, _ ->

@@ -53,7 +53,7 @@ object SlashMenu {
      */
     fun open(context: Context, focus: InputFocus, at: Int, items: List<Item>, policy: ((Item, Int) -> Unit)? = null) {
         val names = items.map { context.getString(nameOf(it)) }
-        android.app.AlertDialog.Builder(context)
+        Dialogs.builder(context)
             .setTitle(R.string.slash_title)
             .setItems(names.toTypedArray()) { _, which ->
                 val item = items[which]
@@ -87,7 +87,7 @@ object SlashMenu {
             }
             hint = context.getString(nameOf(item))
         }
-        android.app.AlertDialog.Builder(context)
+        Dialogs.builder(context)
             .setTitle(nameOf(item))
             .setView(box)
             .setPositiveButton(R.string.slash_put_in) { _, _ -> onDone(box.text.toString()) }

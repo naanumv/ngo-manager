@@ -33,7 +33,16 @@ private val Light = lightColorScheme(
     // Quiet buttons (all but a page's main action) and their words.
     secondaryContainer = Color(0xFFDCE1FF),
     onSecondaryContainer = Color(0xFF0B1A4F),
-    outlineVariant = Color(0xFFD5D8E5)
+    // Material's own defaults are purple; every colour is the app's (2026-12-12 design pass: one calm palette).
+    surfaceVariant = Color(0xFFE2E5F0),
+    outline = Color(0xFF6E7285),
+    outlineVariant = Color(0xFFD5D8E5),
+    error = Color(0xFFB3261E),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFCE8E6),
+    onErrorContainer = Color(0xFF5C1410),
+    tertiary = Color(0xFF1B6B35),
+    onTertiary = Color(0xFFFFFFFF)
 )
 
 private val Dark = darkColorScheme(
@@ -51,9 +60,19 @@ private val Dark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF1E2230),
     // Cards a step lighter than the page.
     surfaceContainerHigh = Color(0xFF1C202B),
-    secondaryContainer = Color(0xFF2A3F8F),
+    // Quiet buttons: a soft slate, so a page of them rests the eyes and the one main action (primary) stands out
+    // (2026-12-12 design pass: a wall of bright blue buttons tired the eyes).
+    secondaryContainer = Color(0xFF2C3450),
     onSecondaryContainer = Color(0xFFDCE1FF),
-    outlineVariant = Color(0xFF353A4A)
+    surfaceVariant = Color(0xFF2A2E3B),
+    outline = Color(0xFF9094A6),
+    outlineVariant = Color(0xFF353A4A),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF5C1410),
+    errorContainer = Color(0xFF4A1C18),
+    onErrorContainer = Color(0xFFFFDAD5),
+    tertiary = Color(0xFF7DDC98),
+    onTertiary = Color(0xFF00391A)
 )
 
 // High contrast (Settings -> Accessibility), for low vision: the page and boxes in pure white or
@@ -70,7 +89,9 @@ private val LightHighContrast = Light.copy(
     outlineVariant = Color(0xFF3A3D48),
     secondaryContainer = Color(0xFFE2E5F0),
     onSecondaryContainer = Color(0xFF000000),
-    error = Color(0xFF8C0009)
+    error = Color(0xFF8C0009),
+    errorContainer = Color(0xFFFFFFFF),
+    onErrorContainer = Color(0xFF8C0009)
 )
 
 private val DarkHighContrast = Dark.copy(
@@ -86,7 +107,9 @@ private val DarkHighContrast = Dark.copy(
     surfaceContainerHigh = Color(0xFF000000),
     secondaryContainer = Color(0xFF262A38),
     onSecondaryContainer = Color(0xFFFFFFFF),
-    error = Color(0xFFFFB4AB)
+    error = Color(0xFFFFB4AB),
+    errorContainer = Color(0xFF000000),
+    onErrorContainer = Color(0xFFFFB4AB)
 )
 
 // Headings a little stronger, and gently rounded shapes (2026-11-17: a neater, more modern look).
@@ -127,27 +150,38 @@ fun NgoTheme(dark: Boolean = when (Display.theme) {
 }
 
 /**
- * Colours that carry meaning (owner, 2026-11-08), always next to words saying the same, never alone: [good] for
- * money that can be used or a plan with money left, [warn] for money held or something to look at. Each keeps at
- * least 4.5:1 contrast with the page, in light, dark and high contrast.
+ * Colours that carry meaning (owner, 2026-11-08), always next to words saying the same, never alone: [Tones.good] for
+ * money that can be used or a plan with money left, [Tones.warn] for money held or something to look at. Highlights
+ * (2026-12-12 design pass) sit on a soft background of their own colour with a thin edge, calm rather than loud; in high
+ * contrast on the page itself, with a stronger edge. Each text keeps at least 4.5:1 contrast with what it sits on
+ * (checked in DesignTest).
  */
+internal data class TonePalette(val good: Color, val goodBack: Color, val warn: Color, val warnBack: Color)
+
+internal object Palettes {
+    val light = TonePalette(Color(0xFF1B6B35), Color(0xFFE3F3E7), Color(0xFF7A4700), Color(0xFFFFF1DB))
+    val dark = TonePalette(Color(0xFF7DDC98), Color(0xFF16301F), Color(0xFFFFB95C), Color(0xFF352712))
+    val lightHigh = TonePalette(Color(0xFF0B4F22), Color(0xFFFFFFFF), Color(0xFF6B3A00), Color(0xFFFFFFFF))
+    val darkHigh = TonePalette(Color(0xFF9CF0B2), Color(0xFF000000), Color(0xFFFFD08A), Color(0xFF000000))
+
+    /** The colour schemes, for checking their contrast. */
+    val schemes get() = listOf(Light, Dark, LightHighContrast, DarkHighContrast)
+}
+
 object Tones {
     @Composable
-    private fun dark() = MaterialTheme.colorScheme.background.luminance() < 0.5f
-
-    @Composable
-    fun good(): Color = when {
-        Display.highContrast && dark() -> Color(0xFF9CF0B2)
-        Display.highContrast -> Color(0xFF0B4F22)
-        dark() -> Color(0xFF7DDC98)
-        else -> Color(0xFF1B6B35)
+    private fun palette(): TonePalette {
+        val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        return when {
+            Display.highContrast && dark -> Palettes.darkHigh
+            Display.highContrast -> Palettes.lightHigh
+            dark -> Palettes.dark
+            else -> Palettes.light
+        }
     }
 
-    @Composable
-    fun warn(): Color = when {
-        Display.highContrast && dark() -> Color(0xFFFFD08A)
-        Display.highContrast -> Color(0xFF6B3A00)
-        dark() -> Color(0xFFFFB95C)
-        else -> Color(0xFF8A5100)
-    }
+    @Composable fun good(): Color = palette().good
+    @Composable fun goodBack(): Color = palette().goodBack
+    @Composable fun warn(): Color = palette().warn
+    @Composable fun warnBack(): Color = palette().warnBack
 }

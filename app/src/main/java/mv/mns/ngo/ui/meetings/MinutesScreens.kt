@@ -308,7 +308,7 @@ private fun WordsInput(value: String, onChange: (String) -> Unit, label: String,
         }
     }
     ChoiceButton(pick, stringResource(R.string.minutes_insert_word_where), enabled = true, error = null, dropDown = true) {
-        android.app.AlertDialog.Builder(context)
+        mv.mns.ngo.ui.Dialogs.builder(context)
             .setTitle(pick)
             .setItems(words.map { "${it.first}: ${it.second}" }.toTypedArray()) { _, which ->
                 val at = (focus.cursor() ?: value.length).coerceIn(0, value.length)

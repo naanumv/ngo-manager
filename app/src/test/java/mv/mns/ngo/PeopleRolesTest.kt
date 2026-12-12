@@ -33,6 +33,7 @@ import mv.mns.ngo.ui.people.RolePersonScreen
 import mv.mns.ngo.ui.people.RolesSetupScreen
 import mv.mns.ngo.ui.theme.NgoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test

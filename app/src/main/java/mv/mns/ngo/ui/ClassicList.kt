@@ -151,7 +151,11 @@ private data class Look(
     val danger: Int, val onDanger: Int, val scale: Float, val change: String, val notChosen: String, val cancel: String,
     val good: Int = text, val warn: Int = text,
     /** Rows of text sit on cards of this colour, grouped between headings (2026-11-17: a neater look). */
-    val card: Int = 0, val tonal: Int = 0, val onTonal: Int = primary, val line: Int = outline
+    val card: Int = 0, val tonal: Int = 0, val onTonal: Int = primary, val line: Int = outline,
+    /** The soft backgrounds of highlights (good, to look at, a problem) and of a quiet danger button. */
+    val goodBack: Int = card, val warnBack: Int = card, val errorBack: Int = card, val onErrorBack: Int = error,
+    /** High contrast: highlights keep the page's colour, with a stronger edge. */
+    val strong: Boolean = false
 )
 
 @Composable
@@ -164,7 +168,9 @@ fun ClassicList(rows: List<ClassicRow>, focusId: String? = null, modifier: Modif
         mv.mns.ngo.ui.theme.Tones.good().toArgb(), mv.mns.ngo.ui.theme.Tones.warn().toArgb(),
         // Cards lighter than the page in both themes.
         (if (c.background.luminance() < 0.5f) c.surfaceContainerHigh else c.surfaceContainerLowest).toArgb(),
-        c.secondaryContainer.toArgb(), c.onSecondaryContainer.toArgb(), c.outlineVariant.toArgb()
+        c.secondaryContainer.toArgb(), c.onSecondaryContainer.toArgb(), c.outlineVariant.toArgb(),
+        mv.mns.ngo.ui.theme.Tones.goodBack().toArgb(), mv.mns.ngo.ui.theme.Tones.warnBack().toArgb(),
+        c.errorContainer.toArgb(), c.onErrorContainer.toArgb(), Display.highContrast
     )
     val background = c.background.toArgb()
     val divider = c.outlineVariant.toArgb()
@@ -221,8 +227,9 @@ private class RowsAdapter : BaseAdapter() {
      */
     fun show(new: List<ClassicRow>, look: Look, list: ListView) {
         val old = rows
+        // A row becoming a highlight, or no longer one, changes its neighbours' cards too: all are drawn again.
         val sameRows = look == this.look && old.size == new.size &&
-            old.indices.all { old[it].id == new[it].id && viewType(old[it]) == viewType(new[it]) }
+            old.indices.all { old[it].id == new[it].id && viewType(old[it]) == viewType(new[it]) && isHighlight(old[it]) == isHighlight(new[it]) }
         rows = new
         byId = new.associateBy { it.id }
         if (!sameRows) {
@@ -282,19 +289,33 @@ private class RowsAdapter : BaseAdapter() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f * look.scale)
                 pad(this, top = 22, bottom = 8)
                 background = null
+                // A short bar of the page's colour before each heading, so sections are seen at a glance (2026-12-12
+                // design pass); as tall as the words, at any text size. A picture only.
+                val bar = GradientDrawable().apply {
+                    cornerRadius = dp(this@apply, 2).toFloat()
+                    setColor(look.primary)
+                    setBounds(0, 0, dp(this@apply, 4), (textSize * 1.1f).toInt())
+                }
+                setCompoundDrawablesRelative(bar, null, null, null)
+                compoundDrawablePadding = dp(this, 10)
             }
             is ClassicRow.Line -> (convertView as? TextView ?: textView(context)).apply {
                 same(this, row.text, look)
-                setTextColor(when {
-                    row.error -> look.error
-                    row.tone == ClassicRow.GOOD -> look.good
-                    row.tone == ClassicRow.WARN -> look.warn
+                // What a highlight means is in its words; its colour and sign only help those who see it.
+                val (color, sign) = when {
+                    row.error -> look.onErrorBack to R.drawable.ic_tone_error
+                    row.tone == ClassicRow.GOOD -> look.good to R.drawable.ic_tone_good
+                    row.tone == ClassicRow.WARN -> look.warn to R.drawable.ic_tone_warn
                     // Body text in full colour (2026-11-17 review: grey made notices and policies look unimportant).
-                    else -> look.text
-                })
+                    else -> look.text to 0
+                }
+                setTextColor(color)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * look.scale)
                 ViewCompat.setAccessibilityLiveRegion(this,
                     if (row.live) ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE else ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE)
+                setCompoundDrawablesRelative(if (sign != 0) picture(this, sign, color, 22) else null, null, null, null)
+                compoundDrawablePadding = dp(this, 12)
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 card(this, position, look, clickable = false, top = 12, bottom = 12)
             }
             is ClassicRow.Item -> (convertView as? TextView ?: textView(context)).apply {
@@ -347,6 +368,10 @@ private class RowsAdapter : BaseAdapter() {
                 val id = row.id
                 setOnClickListener { current<ClassicRow.Action>(id)?.onClick?.invoke() }
                 style(this, row.style, look)
+                // The usual actions carry their sign (back, add, change...), the same on every screen; a picture only.
+                val sign = actionSign(row.id)
+                setCompoundDrawablesRelative(if (sign != 0) picture(this, sign, currentTextColor, 20) else null, null, null, null)
+                compoundDrawablePadding = dp(this, 8)
             } }
             is ClassicRow.Toggle -> (convertView as? android.widget.CheckBox ?: android.widget.CheckBox(context).apply {
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -383,7 +408,7 @@ private class RowsAdapter : BaseAdapter() {
                 setOnClickListener {
                     val row = current<ClassicRow.Choice>(id) ?: return@setOnClickListener
                     val names = row.options.map { it.second }.toTypedArray()
-                    android.app.AlertDialog.Builder(context)
+                    Dialogs.builder(context)
                         .setTitle(row.label)
                         .setSingleChoiceItems(names, row.options.indexOfFirst { it.first == row.selected }) { dialog, which ->
                             dialog.dismiss()
@@ -399,7 +424,7 @@ private class RowsAdapter : BaseAdapter() {
                 setOnClickListener {
                     val row = current<ClassicRow.MultiChoice>(id) ?: return@setOnClickListener
                     val ticked = BooleanArray(row.options.size) { row.options[it].first in row.selected }
-                    android.app.AlertDialog.Builder(context)
+                    Dialogs.builder(context)
                         .setTitle(row.label)
                         .setMultiChoiceItems(row.options.map { it.second }.toTypedArray(), ticked) { _, which, on -> ticked[which] = on }
                         .setPositiveButton(context.getString(R.string.choice_done)) { _, _ ->
@@ -436,8 +461,9 @@ private class RowsAdapter : BaseAdapter() {
             text = words
             isEnabled = true
             style(this, ClassicRow.OUTLINED, look)
-            setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, android.R.drawable.arrow_down_float, 0)
-            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(look.primary)
+            // The usual sign of a list that opens, in the words' colour (2026-12-12: Android's old triangle looked out of place).
+            setCompoundDrawablesRelative(null, null, picture(this, R.drawable.ic_expand, look.onTonal, 24), null)
+            compoundDrawablePadding = dp(this, 8)
             ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
                 override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
@@ -475,7 +501,8 @@ private class RowsAdapter : BaseAdapter() {
         val d = button.resources.displayMetrics.density
         val (fill, stroke, text) = when (style) {
             ClassicRow.FILLED -> Triple(look.primary, look.primary, look.onPrimary)
-            ClassicRow.DANGER -> Triple(look.danger, look.danger, look.onDanger)
+            // Calm, not alarming: the soft red of problems, with a red edge and dark red words (2026-12-12 design pass).
+            ClassicRow.DANGER -> Triple(look.errorBack, look.danger, look.onErrorBack)
             // Other actions are quiet (tonal), so the one main action of a page stands out (2026-11-17 review).
             else -> Triple(look.tonal, look.tonal, look.onTonal)
         }
@@ -509,6 +536,12 @@ private class RowsAdapter : BaseAdapter() {
     /** Rows of text, grouped on a card between headings and buttons. */
     private fun isCard(row: ClassicRow) = row is ClassicRow.Line || row is ClassicRow.Item || row is ClassicRow.Toggle
 
+    /** A highlight (good, to look at, a problem): on a card of its own, never grouped with the rows around it. */
+    private fun isHighlight(row: ClassicRow) = row is ClassicRow.Line && (row.error || row.tone != ClassicRow.PLAIN)
+
+    /** Whether [a] and [b], one after the other, share a card. */
+    private fun together(a: ClassicRow, b: ClassicRow) = isCard(a) && isCard(b) && !isHighlight(a) && !isHighlight(b)
+
     /**
      * Draws [view] as part of a rounded card (2026-11-17 review: the screens looked like a long settings list): rounded
      * at the top of a group and at its bottom, a thin line between rows of one card, and a ripple when [clickable].
@@ -516,8 +549,15 @@ private class RowsAdapter : BaseAdapter() {
      */
     private fun card(view: View, position: Int, look: Look, clickable: Boolean, top: Int, bottom: Int, start: Int = 28) {
         val d = view.resources.displayMetrics.density
-        val first = position == 0 || !isCard(rows[position - 1])
-        val last = position == rows.lastIndex || !isCard(rows[position + 1])
+        val row = rows[position]
+        val first = position == 0 || !together(rows[position - 1], row)
+        val last = position == rows.lastIndex || !together(row, rows[position + 1])
+        // A highlight's own soft colour and edge (in high contrast, the page's colour and a stronger edge).
+        val (fill, edge) = (row as? ClassicRow.Line)?.takeIf { isHighlight(it) }?.let { l -> when {
+            l.error -> look.errorBack to look.onErrorBack
+            l.tone == ClassicRow.GOOD -> look.goodBack to look.good
+            else -> look.warnBack to look.warn
+        } } ?: (look.card to null)
         val side = (12 * d).toInt()
         val gapTop = if (first) (6 * d).toInt() else 0
         val gapBottom = if (last) (6 * d).toInt() else 0
@@ -527,7 +567,9 @@ private class RowsAdapter : BaseAdapter() {
                 if (last) r else 0f, if (last) r else 0f, if (last) r else 0f, if (last) r else 0f)
             setColor(color)
         }
-        val layers = mutableListOf<android.graphics.drawable.Drawable>(shape(look.card))
+        val layers = mutableListOf<android.graphics.drawable.Drawable>(shape(fill).apply {
+            if (edge != null) setStroke(dp(view, if (look.strong) 2 else 1), edge)
+        })
         val drawn = android.graphics.drawable.LayerDrawable(layers.toTypedArray().let { base ->
             if (last) base else base + GradientDrawable().apply { setColor(look.line) }
         })
@@ -545,6 +587,33 @@ private class RowsAdapter : BaseAdapter() {
     }
 
     private fun dp(view: View, value: Int) = (value * view.resources.displayMetrics.density).toInt()
+
+    /** [icon] in [color], [size] dp, growing with the app's text size up to half again: a picture beside words. */
+    private fun picture(view: TextView, icon: Int, color: Int, size: Int): android.graphics.drawable.Drawable {
+        val px = (dp(view, size) * (look?.scale ?: 1f).coerceIn(1f, 1.5f)).toInt()
+        return androidx.core.content.ContextCompat.getDrawable(view.context, icon)!!.mutate().apply {
+            setTint(color)
+            setBounds(0, 0, px, px)
+        }
+    }
+
+    /**
+     * The sign of the usual actions, by the id every screen gives them ("back", "add", "change"...), so the same action
+     * looks the same everywhere (2026-12-12 design pass); 0 for none.
+     */
+    private fun actionSign(id: String): Int = when (id) {
+        "back" -> R.drawable.ic_action_back
+        "add", "new" -> R.drawable.ic_action_add
+        "remove", "remove-yes" -> R.drawable.ic_action_delete
+        "change", "write" -> R.drawable.ic_action_edit
+        "share" -> R.drawable.ic_action_share
+        "save", "done", "approve" -> R.drawable.ic_action_done
+        "retry" -> R.drawable.ic_action_retry
+        "export" -> R.drawable.ic_action_export
+        "import" -> R.drawable.ic_action_import
+        "setup", "manage" -> R.drawable.ic_action_settings
+        else -> 0
+    }
 
     /**
      * An item's picture in a soft circle, as Home's tools (2026-11-17 review: text-only cards looked plain). It grows

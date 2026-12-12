@@ -609,7 +609,7 @@ private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onS
             val insertTitle = stringResource(R.string.policy_insert)
             val cancelWord = stringResource(R.string.cancel)
             ChoiceButton(insertTitle, stringResource(R.string.policy_insert_where), enabled = !busy, error = null, dropDown = true) {
-                android.app.AlertDialog.Builder(context)
+                mv.mns.ngo.ui.Dialogs.builder(context)
                     .setTitle(insertTitle)
                     .setItems(insertWhat.map { it.second }.toTypedArray()) { _, which ->
                         insertPart(insertWhat[which].first, focus.cursor() ?: text.length)
