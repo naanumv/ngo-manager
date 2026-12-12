@@ -4756,8 +4756,6 @@
     <string name="class_grade">ގްރޭޑު %1$s.</string>
     <string name="class_attendance_short">ހާޒިރީ %1$d%%.</string>
     <string name="class_report_parts">ކޮންމެ ބައެއް</string>
-    <string name="class_report_part">%1$s: %3$d ޕޮއިންޓުން %2$s</string>
-    <string name="class_report_part_not_yet">%1$s (%2$d ޕޮއިންޓް): އަދި ނޫން</string>
     <string name="class_points_of_100">100 ން %1$s</string>
     <string name="class_card_title">ރިޕޯޓް ކާޑު</string>
     <string name="class_card_student">ދަރިވަރު: %1$s</string>
@@ -5686,4 +5684,7 @@
     <string name="class_recited_from">ފަށާ އާޔަތް</string>
     <string name="class_recited_to">ނިމޭ އާޔަތް</string>
     <string name="class_recited_note">%1$s، އާޔަތް %2$d އިން %3$d އަށް</string>
+    <string name="class_report_part_points">%1$s: ޖުމްލަ ނަތީޖާގައި މި ބަޔަށް ލިބޭ %3$d ޕޮއިންޓުން %2$s ޕޮއިންޓް (%4$s).</string>
+    <string name="class_report_part_none">%1$s: ޖުމްލަ ނަތީޖާގައި %2$d ޕޮއިންޓް. އަދި މާކް ނުކުރޭ.</string>
+    <string name="class_test_own_marks">%1$s: %3$s އިން %2$s (ޓެސްޓުގެ އަސްލު މާކްސް).</string>
 </resources>

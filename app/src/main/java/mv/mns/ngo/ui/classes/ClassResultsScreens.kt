@@ -164,8 +164,15 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
 /** A part as the points it gives of its weight: "Class tests: 16 of 20 points", or "not yet" (owner, 2026-12-06). */
 @Composable
 internal fun partWords(part: AssessmentPart, score: Double?): String =
-    if (score == null) stringResource(R.string.class_report_part_not_yet, part.name, part.weight)
-    else stringResource(R.string.class_report_part, part.name, ClassResults.points(score, part.weight), part.weight)
+    // Points in the total kept apart from a test's own marks (owner, 2026-12-12: "18 of 20" and "85 of 100" read alike).
+    if (score == null) stringResource(R.string.class_report_part_none, part.name, part.weight)
+    else stringResource(R.string.class_report_part_points, part.name, ClassResults.points(score, part.weight), part.weight, ClassResults.percent(score))
+
+/** A test's own marks for student [key], said as such ("Test 1: 85 out of 100, the test's own marks"); [none] when not marked. */
+@Composable
+internal fun testMarkWords(t: ClassTest, key: String, none: Int): String = t.marks[key]?.let {
+    stringResource(R.string.class_test_own_marks, t.name, ClassResults.mark(it), ClassResults.mark(t.outOf))
+} ?: stringResource(R.string.class_report_test, t.name, stringResource(none))
 
 /** "Total so far: 78 of 100. Grade B. Attendance 85%." */
 @Composable
@@ -186,9 +193,7 @@ private fun reportRows(c: SchoolClass, p: ClassPerson, r: StudentResult, session
             val score = r.parts[part.id]
             add(ClassicRow.Line("part-${part.id}", partWords(part, score)))
             if (part.kind == AssessmentPart.MARKS) tests.filter { it.part == part.id && (it.sitters == null || p.key in it.sitters) }.forEach { t ->
-                add(ClassicRow.Line("t-${t.id}", stringResource(R.string.class_report_test, t.name,
-                    t.marks[p.key]?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
-                        ?: stringResource(R.string.class_not_marked))))
+                add(ClassicRow.Line("t-${t.id}", testMarkWords(t, p.key, R.string.class_not_marked)))
             }
         }
         val standings = c.plan.sitRules.mapNotNull { rule -> ClassResults.standing(c.plan, rule.part, p.key, sessions, tests) }
@@ -337,8 +342,7 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     }
     /** A mark, with who gave it and when. */
     @Composable
-    fun markLine(t: mv.mns.ngo.data.ClassTest) = ClassicRow.Line("t-${t.id}", listOfNotNull(stringResource(R.string.class_report_test, t.name,
-        t.marks[key]?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) } ?: stringResource(R.string.class_not_sat)),
+    fun markLine(t: mv.mns.ngo.data.ClassTest) = ClassicRow.Line("t-${t.id}", listOfNotNull(testMarkWords(t, key, R.string.class_not_sat),
         t.marksBy?.let { stringResource(R.string.class_marked_by, it.by, Dates.moment(it.at)) }).joinToString(". "))
     val shownSection = section
     if (shownSection != null && mine != null && key.isNotEmpty()) {

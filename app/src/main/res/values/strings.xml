@@ -4757,8 +4757,6 @@
     <string name="class_grade">Grade %1$s.</string>
     <string name="class_attendance_short">Attendance %1$d%%.</string>
     <string name="class_report_parts">Each part</string>
-    <string name="class_report_part">%1$s: %2$s of %3$d points</string>
-    <string name="class_report_part_not_yet">%1$s (%2$d points): not yet</string>
     <string name="class_points_of_100">%1$s of 100</string>
     <string name="class_card_title">Report card</string>
     <string name="class_card_student">Student: %1$s</string>
@@ -5687,4 +5685,7 @@
     <string name="class_recited_from">From verse</string>
     <string name="class_recited_to">To verse</string>
     <string name="class_recited_note">%1$s, verses %2$d to %3$d</string>
+    <string name="class_report_part_points">%1$s: %2$s of the %3$d points it counts for in the total (%4$s).</string>
+    <string name="class_report_part_none">%1$s: counts for %2$d points in the total; not marked yet.</string>
+    <string name="class_test_own_marks">%1$s: %2$s out of %3$s (the test\'s own marks).</string>
 </resources>
