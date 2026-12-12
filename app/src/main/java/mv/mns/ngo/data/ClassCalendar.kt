@@ -266,10 +266,27 @@ object ClassCalendar {
     fun unmarked(c: SchoolClass, today: String, sessions: List<ClassSession>, entries: List<CalendarEntry>, changes: List<ClassChange>,
                  back: Int = 28): List<String> {
         val kept = sessions.map { it.date }.toSet()
-        return (0..back).map { plusDays(today, -it) }
-            .filter { day -> (c.startsOn.isEmpty() || day >= c.startsOn) && day !in kept &&
-                meetingsOn(day, listOf(c.copy(finished = false)), entries, mapOf(c.id to changes)).isNotEmpty() }
+        return metOn(c, today, entries, changes, back).filter { it !in kept }
     }
+
+    /**
+     * The days [c] met on the timetable, as [unmarked], where its teachers' attendance is kept and not every teacher is
+     * marked on [days] (any day held that date, a teachers-only one too): the days a reminder about the teachers'
+     * attendance is about (owner, 2026-12-12: shown on the class, so it is clear which days are meant).
+     */
+    fun teachersUnmarked(c: SchoolClass, today: String, days: List<ClassSession>, entries: List<CalendarEntry>, changes: List<ClassChange>,
+                         back: Int = 28): List<String> {
+        val keys = c.teachers.map { it.key }.toSet()
+        if (!c.teacherAttendance || keys.isEmpty()) return emptyList()
+        val marked = days.groupBy { it.date }.mapValues { (_, same) -> same.flatMap { it.teachersPresent + it.teachersExcused + it.teachersAbsent }.toSet() }
+        return metOn(c, today, entries, changes, back).filter { day -> !marked[day].orEmpty().containsAll(keys) }
+    }
+
+    /** The days [c] met on the timetable from [today] back [back] days, not before it began: today's first. */
+    private fun metOn(c: SchoolClass, today: String, entries: List<CalendarEntry>, changes: List<ClassChange>, back: Int): List<String> =
+        (0..back).map { plusDays(today, -it) }
+            .filter { day -> (c.startsOn.isEmpty() || day >= c.startsOn) &&
+                meetingsOn(day, listOf(c.copy(finished = false)), entries, mapOf(c.id to changes)).isNotEmpty() }
 
     /** A class's days changed from [from] to [to] ("" for no end), counted, and by whom. */
     fun changed(changes: List<ClassChange>, from: String = "", to: String = ""): Changed {

@@ -502,6 +502,10 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             val missed = ClassCalendar.unmarked(c, clockDay, kept, entries, changes.orEmpty()).filter { it < clockDay }
             if (missed.isNotEmpty()) add(ClassicRow.Line("missed", pluralStringResource(R.plurals.class_not_marked_days, missed.size, missed.size,
                 missed.take(5).map { dayName(it) }.joinToString("; ")), tone = ClassicRow.WARN))
+            // The teachers' days as well, as the reminders count them (owner, 2026-12-12).
+            val teachersMissed = ClassCalendar.teachersUnmarked(c, clockDay, allDays.orEmpty(), entries, changes.orEmpty()).filter { it < clockDay }
+            if (teachersMissed.isNotEmpty()) add(ClassicRow.Line("teachers-missed", pluralStringResource(R.plurals.teacher_not_marked_days,
+                teachersMissed.size, teachersMissed.size, teachersMissed.take(5).map { dayName(it) }.joinToString("; ")), tone = ClassicRow.WARN))
         }
         // The last term over and no next one begun: no classes show until it is (owner, 2026-12-06).
         val lastTerm = c.terms.lastOrNull()

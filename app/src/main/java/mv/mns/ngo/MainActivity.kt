@@ -69,7 +69,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openTappedOrganisation(intent: android.content.Intent?) {
-        intent?.getStringExtra(Notifications.EXTRA_ORG)?.takeIf { it.isNotBlank() }?.let { mv.mns.ngo.ui.home.openOnStart(this, it) }
+        val org = intent?.getStringExtra(Notifications.EXTRA_ORG)?.takeIf { it.isNotBlank() } ?: return
+        mv.mns.ngo.ui.home.openOnStart(this, org)
+        intent.getStringExtra(Notifications.EXTRA_CLASS)?.takeIf { it.isNotBlank() }?.let { Notifications.openClass.value = org to it }
     }
 
     /** Chooses the screen from the sign-in state, and runs each sign-in action with its status. */

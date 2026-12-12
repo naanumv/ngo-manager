@@ -5551,6 +5551,10 @@
         <item quantity="one">%1$d day on the timetable not marked: %2$s.</item>
         <item quantity="other">%1$d days on the timetable not marked: %2$s.</item>
     </plurals>
+    <plurals name="teacher_not_marked_days">
+        <item quantity="one">Teachers\' attendance not marked on %1$d day on the timetable: %2$s.</item>
+        <item quantity="other">Teachers\' attendance not marked on %1$d days on the timetable: %2$s.</item>
+    </plurals>
     <plurals name="class_give_will">
         <item quantity="one">%1$d mark will be given, on %2$d days.</item>
         <item quantity="other">%1$d marks will be given, on %2$d days.</item>

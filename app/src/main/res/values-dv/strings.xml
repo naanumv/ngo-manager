@@ -5550,6 +5550,10 @@
         <item quantity="one">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަސް މާކް ނުކުރެވި: %2$s.</item>
         <item quantity="other">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަސް މާކް ނުކުރެވި: %2$s.</item>
     </plurals>
+    <plurals name="teacher_not_marked_days">
+        <item quantity="one">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ މާކް ނުކުރެވި: %2$s.</item>
+        <item quantity="other">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ މާކް ނުކުރެވި: %2$s.</item>
+    </plurals>
     <plurals name="class_give_will">
         <item quantity="one">%2$d ދުވަހަށް %1$d މާކް ދެވޭނެ.</item>
         <item quantity="other">%2$d ދުވަހަށް %1$d މާކް ދެވޭނެ.</item>

@@ -38,6 +38,11 @@ object Notifications {
 
     /** The organisation a tapped notification is about; Home opens it. */
     const val EXTRA_ORG = "org"
+    /** The class a tapped notification is about (a reminder, work given, marks): the class opens, not only Home. */
+    const val EXTRA_CLASS = "class"
+
+    /** A class to open, from a tapped notification: its organisation and the class; taken once it is opened. */
+    val openClass = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
 
     data class Shown(val channel: String, val title: String, val text: String, val org: String, val orgName: String, val key: String,
                      /** A link to open from the notification itself ("Join on Zoom"), with its words. */
@@ -176,6 +181,7 @@ object Notifications {
         val open = PendingIntent.getActivity(
             context, shown.key.hashCode(),
             Intent(context, MainActivity::class.java).putExtra(EXTRA_ORG, shown.org)
+                .putExtra(EXTRA_CLASS, shown.topic.takeIf { it.startsWith("class|") }?.substringAfterLast('|'))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

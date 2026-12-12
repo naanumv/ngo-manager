@@ -111,6 +111,21 @@ class ClassPlanningTest {
     }
 
     @Test
+    fun teachersDaysNotMarked_asTheRemindersCountThem() {
+        val t = c.copy(teacherAttendance = true, teachers = listOf(mv.mns.ngo.data.ClassPerson("t:a", "Ali"), mv.mns.ngo.data.ClassPerson("t:s", "Sibghath")))
+        val days = listOf(
+            // Saturday 5 Dec: both marked, one on a teachers-only day of that date.
+            ClassSession("s1", "2026-12-05", teachersPresent = setOf("t:a")),
+            ClassSession("s2", "2026-12-05", teachersOnly = true, teachersExcused = setOf("t:s")),
+            // Tuesday 1 Dec: only one marked.
+            ClassSession("s3", "2026-12-01", teachersAbsent = setOf("t:a")))
+        assertEquals(listOf("2026-12-01", "2026-11-28"), ClassCalendar.teachersUnmarked(t, "2026-12-05", days, emptyList(), emptyList(), back = 7))
+        // Not kept for this class, or no teachers: nothing.
+        assertEquals(emptyList<String>(), ClassCalendar.teachersUnmarked(t.copy(teacherAttendance = false), "2026-12-05", days, emptyList(), emptyList()))
+        assertEquals(emptyList<String>(), ClassCalendar.teachersUnmarked(c.copy(teacherAttendance = true), "2026-12-05", days, emptyList(), emptyList()))
+    }
+
+    @Test
     fun attendanceIsMarkedOnlyOnDaysTheClassMeets() {
         // Tuesday 1 Dec 2026 is a class day; Wednesday 2 Dec is not; the 8th has not come yet on the 2nd.
         assertEquals(null, ClassCalendar.markingProblem(c, "2026-12-01", "2026-12-02", emptyList(), emptyList()))

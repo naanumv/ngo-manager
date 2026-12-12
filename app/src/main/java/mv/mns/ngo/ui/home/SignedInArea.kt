@@ -148,6 +148,14 @@ fun SignedInArea(
     val found = state as? MyOrganisations.Found
     val list = found?.list.orEmpty()
     val current: Membership? = list.firstOrNull { it.orgId == opened && it.status == Membership.Status.Open }
+    // A class's notification tapped (owner, 2026-12-12): that class opens, once its organisation is the one open.
+    val tappedClass by mv.mns.ngo.Notifications.openClass.collectAsState()
+    LaunchedEffect(tappedClass, current?.orgId) {
+        val (org, classId) = tappedClass ?: return@LaunchedEffect
+        if (current?.orgId != org) return@LaunchedEffect
+        mv.mns.ngo.Notifications.openClass.value = null
+        classFromHome = classId; tool = TOOL_CLASSES
+    }
     // Email in lower case, as the access lists and the history use it.
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
     // "Online" while the app is on the screen, "last seen" from when it leaves it (owner, 2026-12-06).
