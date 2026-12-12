@@ -182,7 +182,9 @@ internal fun noteName(n: Note): String = n.title.ifBlank { firstWords(n.text.lin
 internal fun firstWords(line: String, most: Int = 50): String {
     val text = line.trim()
     if (text.length <= most) return text
-    val cut = text.take(most + 1).substringBeforeLast(' ').trim().ifEmpty { text.take(most) }
+    val start = text.take(most + 1)
+    // Cut at the last space within reach; a line without one is cut at [most] letters.
+    val cut = if (' ' in start) start.substringBeforeLast(' ').trim() else text.take(most)
     return cut.trimEnd(',', '.', '،', ';', ':') + "…"
 }
 

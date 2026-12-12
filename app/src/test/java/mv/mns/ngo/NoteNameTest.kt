@@ -15,5 +15,7 @@ class NoteNameTest {
         val name = firstWords(dhivehi)
         assertEquals("މި ކުލާހުގެ މަސައްކަތް މި ފަހުގެ ދުވަސްތަކުގައި…", name)
         assertEquals("One two three…", firstWords("One two three four", most = 14))
+        // No space within reach: cut at the most letters.
+        assertEquals("abcde…", firstWords("abcdefghij", most = 5))
     }
 }
