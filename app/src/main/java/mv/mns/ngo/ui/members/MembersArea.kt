@@ -93,14 +93,16 @@ fun MembersArea(
     /** Opened from People with access: the member's app access is said, but not opened again from here. */
     fromAccess: Boolean = false,
     access: AccessSource = AccessSource(),
-    /** Opened from People at one of the members' tools ([START_ADD], [START_SETUP] or the list's tools): back from it returns there. */
+    /** Opened from People at the new members waiting for approval ([START_APPLICATIONS]): back from it returns there. */
     startWith: String? = null,
     holdersSource: OfficeHoldersSource = OfficeHoldersSource(),
     /**
      * Opens a member just added side by side with someone of another group who may be them, in People (owner,
      * 2026-12-03); null where that cannot be opened: then a new member is not looked for in other groups.
      */
-    onSamePerson: ((member: String, other: String) -> Unit)? = null
+    onSamePerson: ((member: String, other: String) -> Unit)? = null,
+    /** Opened in People with Members shown: People's choice of group, on the list (see [MembersListScreen]). */
+    groupChoice: mv.mns.ngo.ui.ClassicRow.Choice? = null
 ) {
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
     val waitingCount = waiting.size
@@ -150,8 +152,6 @@ fun MembersArea(
         mutableStateOf<Place>(when {
             startAt != null -> Place.Details(startAt)
             startAtRequests && membership.can(Permission.EditPeople.id) -> Place.Requests
-            startWith == START_ADD && membership.can(Permission.EditPeople.id) -> Place.Edit(null)
-            startWith == START_SETUP && membership.can(Permission.SetUpMembers.id) -> Place.SetUp
             startWith == START_APPLICATIONS && canApprove -> Place.Applications
             else -> Place.List
         })
@@ -320,7 +320,7 @@ fun MembersArea(
     }
 
     // Opened from People at one tool (adding, setting up): its way back is People, never a second list.
-    fun go(to: Place) { notice = null; if (to == Place.List && startWith in OWN_PLACES) onBack() else place = to }
+    fun go(to: Place) { notice = null; if (to == Place.List && startWith == START_APPLICATIONS) onBack() else place = to }
 
     /** An application as matched now, through its connection when it came from a website form. */
     fun applicationView(a: mv.mns.ngo.data.Application) = ApplicationView.of(a, connections.firstOrNull { it.id == a.connection }, form)
@@ -352,7 +352,8 @@ fun MembersArea(
                 onGiveAccess = if (canManageAccess) ({ go(Place.GiveAccess) }) else null,
                 onSetAnswer = if (canEdit) ({ importResult = null; go(Place.SetAnswer) }) else null,
                 positions = officeHolders,
-                onKeepFilter = if (canSetUp && listFilter.conditions.isNotEmpty()) ({ go(Place.KeepFilter) }) else null
+                onKeepFilter = if (canSetUp && listFilter.conditions.isNotEmpty()) ({ go(Place.KeepFilter) }) else null,
+                groupChoice = groupChoice
             )
         }
         Place.KeepFilter -> {
@@ -755,12 +756,8 @@ fun MembersArea(
     }
 }
 
-/** Where Members opens when People opens it at one of the members' tools (see MembersArea's startWith). */
-const val START_ADD = "add"
-const val START_SETUP = "setup"
-const val START_TOOLS = "tools"
-/** New members waiting for approval, from People's top or Home (owner, 2026-12-02: they were one step too deep). */
+/**
+ * Where Members opens (see MembersArea's startWith): at the new members waiting for approval, from People's top or Home
+ * (owner, 2026-12-02: they were one step too deep). Its way back leaves Members: there is no list behind it to return to.
+ */
 const val START_APPLICATIONS = "applications"
-
-/** Opened at one of these, its way back leaves Members: there is no list behind it to return to. */
-private val OWN_PLACES = setOf(START_ADD, START_SETUP, START_APPLICATIONS)

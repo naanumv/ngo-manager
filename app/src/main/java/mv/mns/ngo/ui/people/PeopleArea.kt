@@ -136,7 +136,7 @@ fun PeopleArea(
     /** Opens a member's own page in Members; back from there returns here, to that person ([startAt]). */
     onOpenMember: (Person) -> Unit = {},
     startAt: String? = null,
-    /** Opens one of the members' own tools ([mv.mns.ngo.ui.members.START_ADD], START_TOOLS, START_SETUP); back returns here. */
+    /** Opens Members at the new members waiting for approval ([mv.mns.ngo.ui.members.START_APPLICATIONS]); back returns here. */
     onOpenMembers: (String) -> Unit = {},
     /** The row to return to when coming back here ("members-list"). */
     startFocus: String? = null,
@@ -563,7 +563,14 @@ fun PeopleArea(
     val groupRole = visible.firstOrNull { it.id == shownGroup }
 
     when (val shown = place) {
-        Place.Everyone -> {
+        // Members shown: the real Members, with all its tools on its list (owner, 2026-12-12: not a copy needing "Filter,
+        // import or export members" to reach them), and People's choice of group on it to go on to another.
+        Place.Everyone -> if (shownGroup == Everyone.MEMBERS) {
+            val all = everyone
+            mv.mns.ngo.ui.members.MembersArea(people, membership, actor, onBack = onBack,
+                onSamePerson = { m, o -> go(Place.SamePair(m, o)) },
+                groupChoice = all?.let { groupChoice(it, canListMembers, visible, byAnswers, alsoIn, shownGroup) { g -> chosenGroup = g; onlyMissing = false } })
+        } else {
             // The phone's back leaves People from its list, as the Back button does (owner, 2026-12-01: it closed the app).
             BackHandler(onBack = onBack)
             // The filter in words is said of the group's people, not of members.
@@ -580,7 +587,6 @@ fun PeopleArea(
                     onOpen = { go(Place.One(it.id)) },
                     onOpenMembers = onOpenMembers.takeIf { canListMembers },
                     applicationsWaiting = if (canApprove) applicationsWaiting else 0,
-                    canAddMembers = membership.can(Permission.EditPeople.id),
                     onSetUp = { go(Place.Setup) },
                     onReload = { problem = null; reload++ },
                     onBack = onBack,
@@ -1124,6 +1130,24 @@ internal object QuestionOrder {
  * Everyone the organisation keeps that this person may see, each once, with a filter (Everyone, Members, each role)
  * and a search: who is in the group now first, then who left or stopped. Adding is offered while a role is chosen.
  */
+/**
+ * People's choice of group ("Show"), each group with how many are in it now; null when there is only one to show.
+ * Shared by People's own list and by the members' list when Members is chosen.
+ */
+@Composable
+internal fun groupChoice(all: kotlin.collections.List<EveryoneEntry>, canListMembers: Boolean, roles: kotlin.collections.List<PeopleRole>,
+                         byAnswers: Map<String, ByAnswers>, alsoIn: Map<String, kotlin.collections.List<ByAnswers>>, group: String,
+                         onGroup: (String) -> Unit): ClassicRow.Choice? {
+    val options = buildList {
+        add(Everyone.ALL to stringResource(R.string.people_all_count, all.count { it.currentIn(Everyone.ALL) }))
+        if (canListMembers) add(Everyone.MEMBERS to stringResource(R.string.people_members_count, all.count { it.currentIn(Everyone.MEMBERS) }))
+        roles.forEach { r -> add(r.id to stringResource(R.string.people_role_count, r.name, all.count { e ->
+            e.currentIn(r.id) || (!e.inGroup(r.id) && alsoIn[r.id].orEmpty().any { e.id in it.ids }) })) }
+        byAnswers.forEach { (id, g) -> add(id to stringResource(R.string.people_by_answers_count, g.name, all.count { it.id in g.ids })) }
+    }
+    return if (options.size > 1) ClassicRow.Choice("group", stringResource(R.string.people_show), options, group, onGroup) else null
+}
+
 @Composable
 internal fun EveryoneScreen(
     everyone: kotlin.collections.List<EveryoneEntry>?,
@@ -1137,11 +1161,10 @@ internal fun EveryoneScreen(
     returnTo: String?,
     onAdd: (() -> Unit)?,
     onOpen: (EveryoneEntry) -> Unit,
-    /** The members' own tools (adding, the list's filters, import and export, set up), for those who see members; null: not offered. */
+    /** Opens the members' waiting applications, for those who approve them; null: not offered. */
     onOpenMembers: ((String) -> Unit)? = null,
     /** New members waiting for approval, shown first whatever group is chosen; 0 for none or for those who do not approve. */
     applicationsWaiting: Int = 0,
-    canAddMembers: Boolean = false,
     onSetUp: () -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit,
@@ -1214,17 +1237,7 @@ internal fun EveryoneScreen(
             }
             everyone == null -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))
             else -> {
-                // The groups offered, each with how many are in it now.
-                val all = everyone
-                val options = buildList {
-                    add(Everyone.ALL to stringResource(R.string.people_all_count, all.count { it.currentIn(Everyone.ALL) }))
-                    if (canListMembers) add(Everyone.MEMBERS to stringResource(R.string.people_members_count, all.count { it.currentIn(Everyone.MEMBERS) }))
-                    roles.forEach { r -> add(r.id to stringResource(R.string.people_role_count, r.name, all.count { e ->
-                        e.currentIn(r.id) || (!e.inGroup(r.id) && alsoIn[r.id].orEmpty().any { e.id in it.ids }) })) }
-                    byAnswers.forEach { (id, g) -> add(id to stringResource(R.string.people_by_answers_count, g.name,
-                        all.count { it.id in g.ids })) }
-                }
-                if (options.size > 1) add(ClassicRow.Choice("group", stringResource(R.string.people_show), options, group, onGroup))
+                groupChoice(everyone, canListMembers, roles, byAnswers, alsoIn, group, onGroup)?.let { add(it) }
                 sortedBy?.let { (by, _) -> add(ClassicRow.Line("sorted", stringResource(R.string.people_sorted_by, by))) }
                 // Who still has required answers missing in this group, to complete their details.
                 if (missing != null) add(ClassicRow.Toggle("missing", stringResource(R.string.people_only_missing),
@@ -1240,13 +1253,6 @@ internal fun EveryoneScreen(
                     if (onExport != null && inGroup.isNotEmpty()) add(ClassicRow.Action("tools-export",
                         pluralStringResource(R.plurals.group_tools_export_open, inGroup.size, inGroup.size) + both, onClick = onExport))
                     if (onKeepFilter != null) add(ClassicRow.Action("tools-keep", stringResource(R.string.people_keep_filter), onClick = onKeepFilter))
-                }
-                // Members shown: their own tools, each one step away (nothing else lists them a second time).
-                if (onOpenMembers != null && group == Everyone.MEMBERS) {
-                    add(ClassicRow.Action("members-${mv.mns.ngo.ui.members.START_TOOLS}", stringResource(R.string.people_members_tools)) {
-                        onOpenMembers(mv.mns.ngo.ui.members.START_TOOLS) })
-                    if (canSetUp) add(ClassicRow.Action("members-${mv.mns.ngo.ui.members.START_SETUP}", stringResource(R.string.people_members_setup)) {
-                        onOpenMembers(mv.mns.ngo.ui.members.START_SETUP) })
                 }
                 when {
                     wholeGroup.isNotEmpty() && inGroup.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.group_tools_none_match), live = true))
@@ -1272,17 +1278,11 @@ internal fun EveryoneScreen(
     }
     // Adding to the group shown and setting up stay at the top, out of the list, so a long list never has to be
     // scrolled to reach them (owner, 2026-12-01). Back from set-up returns to its button.
-    val addMember = onOpenMembers?.takeIf { canAddMembers && group == Everyone.MEMBERS && everyone != null }
     val setUpFocus = remember { FocusRequester() }
     ClassicPage(top = {
         Heading(stringResource(R.string.people_heading))
-        when {
-            onAdd != null && role != null -> Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.roles_add_person_to, role.name))
-            }
-            addMember != null -> Button(onClick = { addMember(mv.mns.ngo.ui.members.START_ADD) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.people_add_member))
-            }
+        if (onAdd != null && role != null) Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.roles_add_person_to, role.name))
         }
         if (canSetUp) {
             OutlinedButton(onClick = onSetUp, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).focusRequester(setUpFocus)) {

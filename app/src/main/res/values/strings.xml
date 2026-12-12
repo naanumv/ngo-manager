@@ -5173,9 +5173,6 @@
     <string name="people_opens_on">People opens on</string>
     <string name="people_everyone">Everyone</string>
     <string name="history_people_opens_on">%1$s chose what People opens on: %2$s.</string>
-    <string name="people_add_member">Add a member</string>
-    <string name="people_members_tools">Filter, import or export members</string>
-    <string name="people_members_setup">Set up members</string>
     <string name="activity_past_guests_heading">Bring in past guests</string>
     <string name="activity_past_guests_intro">These guests were typed by name in past activities. Each ticked name becomes one person in People, in Guests, and their activities show them. Untick a name that is not a person, or that is spelled two ways for the same person (keep one).</string>
     <string name="activity_past_guests_done">Kept in People. Their activities now show them.</string>

@@ -587,23 +587,23 @@ class PeopleRolesTest {
     }
 
     @Test
-    fun withMembersShown_theirOwnToolsAreOneStepAway_andNotOfferedForOtherGroups() {
-        val opened = mutableListOf<String>()
-        val group = mutableStateOf(Everyone.MEMBERS)
+    fun withMembersShown_PeopleShowsTheRealMembersList_withItsToolsAndTheChoiceOfGroup() {
+        // Owner, 2026-12-12: People's Members was a copy that needed "Filter, import or export members" to reach them.
+        val chosen = mutableListOf<String>()
         compose.setContent {
             NgoTheme {
-                EveryoneScreen(listOf(EveryoneEntry("p1", aminath, emptyList())), problem = null, roles = emptyList(), canListMembers = true,
-                    group = group.value, onGroup = {}, canSetUp = true, notice = null, returnTo = null, onAdd = null,
-                    onOpen = {}, onOpenMembers = { opened += it }, canAddMembers = true, onSetUp = {}, onReload = {}, onBack = {})
+                val choice = mv.mns.ngo.ui.people.groupChoice(listOf(EveryoneEntry("p1", aminath, emptyList())), canListMembers = true,
+                    roles = emptyList(), byAnswers = emptyMap(), alsoIn = emptyMap(), group = Everyone.MEMBERS) { chosen += it }
+                mv.mns.ngo.ui.members.MembersListScreen(form = MemberForm.starter.copy(importOn = true), state = mv.mns.ngo.ui.members.MembersList.Loaded(listOf(aminath)),
+                    canEdit = true, canSetUp = true, notice = null, returnTo = null, onAdd = {}, onOpen = {}, onSetUp = {}, onReload = {}, onBack = {},
+                    onImport = {}, onExport = {}, groupChoice = choice)
             }
         }
-        compose.onNodeWithText("Add a member").performClick()
-        compose.tapRow("Filter, import or export members")
-        compose.tapRow("Set up members")
-        assertEquals(listOf("add", "tools", "setup"), opened)
-        group.value = Everyone.ALL
-        compose.waitForIdle()
-        compose.onAllNodesWithText("Add a member").assertCountEquals(0)
+        val rows = compose.classicRows()
+        assertEquals(0, rows.indexOfFirst { it.startsWith("Show:") })
+        assertTrue(rows.toString(), rows.containsAll(listOf("Export members", "Import members", "Set up members")))
+        compose.chooseFromRow("Show", "Everyone, 1")
+        assertEquals(listOf(Everyone.ALL), chosen)
     }
 
     private val island = FormField("fisland", "Island", FieldType.Text, askedOf = listOf(Everyone.MEMBERS, "rvol"))

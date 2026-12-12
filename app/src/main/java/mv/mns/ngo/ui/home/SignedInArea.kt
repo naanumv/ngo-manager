@@ -339,7 +339,7 @@ fun SignedInArea(
             }
         })
     } else if (current != null && tool == TOOL_PEOPLE && membersFromPeople != null && canSeeMembers(current)) {
-        // One of the members' own tools (adding, the list's filters, import and export, set up), opened from People.
+        // The new members waiting for approval, opened from People.
         val mode = membersFromPeople
         MembersArea(people, current, actor, startWith = mode, onBack = { membersFromPeople = null; backToPerson = null; peopleFocus = "members-$mode" },
             // Checked in People, then back in People at the new member's page.

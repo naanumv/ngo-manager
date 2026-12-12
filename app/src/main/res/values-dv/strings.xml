@@ -5172,9 +5172,6 @@
     <string name="people_opens_on">މީހުންގެ ބައި ހުޅުވޭނީ</string>
     <string name="people_everyone">ހުރިހާ މީހުން</string>
     <string name="history_people_opens_on">%1$s، މީހުންގެ ބައި ހުޅުވޭނެ ގޮތް ހޮވި: %2$s.</string>
-    <string name="people_add_member">މެންބަރެއް އިތުރުކުރުން</string>
-    <string name="people_members_tools">މެންބަރުން ފިލްޓަރުކުރުން، އިމްޕޯޓް ނުވަތަ އެކްސްޕޯޓް</string>
-    <string name="people_members_setup">މެންބަރުން ސެޓަޕްކުރުން</string>
     <string name="activity_past_guests_heading">ކުރީގެ ހަރަކާތްތަކުގެ މެހުމާނުން ގެނައުން</string>
     <string name="activity_past_guests_intro">މި މެހުމާނުންގެ ނަން ލިޔެވިފައިވަނީ ކުރީގެ ހަރަކާތްތަކުގައި. ޓިކް ޖަހާފައިވާ ކޮންމެ ނަމެއް، މީހުންގެ ބައިގައި މެހުމާނުންގެ ގޮތުގައި އެއް މީހަކަށް ވާނެ، އަދި އެމީހުންގެ ހަރަކާތްތަކުގައި އެމީހުން ފެންނާނެ. މީހެއްގެ ނަމެއް ނޫން ނަމެއް، ނުވަތަ އެއް މީހެއްގެ ނަން ދެ ގޮތަކަށް ލިޔެވިފައިވާނަމަ، ޓިކް ނަގާލައްވާ (އެއް ނަމެއް ބަހައްޓަވާ).</string>
     <string name="activity_past_guests_done">މީހުންގެ ބައިގައި ބެހެއްޓީ. އެމީހުންގެ ހަރަކާތްތަކުގައި މިހާރު އެމީހުން ފެންނާނެ.</string>

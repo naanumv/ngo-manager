@@ -125,7 +125,9 @@ fun MembersListScreen(
     /** Position by member id, for those who hold one. */
     positions: Map<String, String> = emptyMap(),
     /** Keeps the filter as a group that fills itself from answers, for those who make the groups; null: not offered. */
-    onKeepFilter: (() -> Unit)? = null
+    onKeepFilter: (() -> Unit)? = null,
+    /** Opened in People: its choice of group, to go on to another (owner, 2026-12-12: the real Members, not a copy). */
+    groupChoice: ClassicRow.Choice? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     // Which former members to show: "" all, a reason, or NO_REASON.
@@ -152,6 +154,7 @@ fun MembersListScreen(
     )
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+        groupChoice?.let { add(it) }
         if (onApplications != null) add(ClassicRow.Action("applications",
             pluralStringResource(R.plurals.applications_waiting, applicationsCount, applicationsCount), ClassicRow.FILLED, onClick = onApplications))
         if (mineWaiting > 0) add(ClassicRow.Line("mine-waiting", pluralStringResource(R.plurals.applications_mine_waiting, mineWaiting, mineWaiting)))
