@@ -5658,4 +5658,26 @@
         <item quantity="one">%1$s، %2$d ދުވަސް</item>
         <item quantity="other">%1$s، %2$d ދުވަސް</item>
     </plurals>
+    <string name="class_marked_by">މާކް ކުރީ: %1$s، %2$s</string>
+    <string name="class_given_by">ދިނީ: %1$s، %2$s</string>
+    <string name="class_other_work">ޓިއުޓޯރިއަލްތަކާއި އެހެން މަސައްކަތްތައް</string>
+    <string name="class_my_sections">ތިޔަބޭފުޅާގެ ކުލާސް</string>
+    <string name="class_keep_open">ޓީޗަރުންނާއި ކުލާސް ބަލަހައްޓާ މީހުންގެ ޕޭޖް</string>
+    <plurals name="class_work_to_do">
+        <item quantity="one">ކުރަންޖެހޭ %1$d މަސައްކަތް، އެންމެ ކުރިން ނިންމަންޖެހެނީ %2$s.</item>
+        <item quantity="other">ކުރަންޖެހޭ %1$d މަސައްކަތް، އެންމެ ކުރިން ނިންމަންޖެހެނީ %2$s.</item>
+    </plurals>
+    <plurals name="class_part_marked">
+        <item quantity="one">%1$d މާކްކުރެވިފައި، އެންމެ ފަހުން %2$s.</item>
+        <item quantity="other">%1$d މާކްކުރެވިފައި، އެންމެ ފަހުން %2$s.</item>
+    </plurals>
+    <plurals name="class_work_count">
+        <item quantity="one">%1$d މަސައްކަތް.</item>
+        <item quantity="other">%1$d މަސައްކަތް.</item>
+    </plurals>
+    <plurals name="class_my_excuses_waiting">
+        <item quantity="one">%1$d ޖަވާބަށް އިންތިޒާރުގައި.</item>
+        <item quantity="other">%1$d ޖަވާބަށް އިންތިޒާރުގައި.</item>
+    </plurals>
+    <string name="class_my_record_back">ދަރިވަރެއްގެ ގޮތުގައި ތިޔަބޭފުޅާގެ ޕޭޖަށް</string>
 </resources>

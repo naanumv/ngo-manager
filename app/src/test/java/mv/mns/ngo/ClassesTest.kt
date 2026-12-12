@@ -324,6 +324,36 @@ class ClassesTest {
     }
 
     @Test
+    fun whoMarkedAndWhoGaveWork_withWhen_reachTheStudent() {
+        // Owner, 2026-12-12: a class may have several teachers, and those who look after it mark too.
+        val c = SchoolClass("c1", "Arabic", studentsSeeAttendance = true, teachers = listOf(ClassPerson("t:a", "Ali Amjad", email = "ali@x.mv")))
+        val ali = mv.mns.ngo.data.Signature.of(c, "ali@x.mv", "ali", 1000L)
+        assertEquals("Ali Amjad", ali.by)
+        val manager = mv.mns.ngo.data.Signature.of(c, "naanu@x.mv", "Naanu", 2000L)
+        assertEquals("Naanu", manager.by)
+        // A day: signed when its students' marks change, kept as it was when only its topic changes.
+        val day = mv.mns.ngo.data.Signature.session(ClassSession("s1", "2026-12-12", present = setOf("a"), participation = mapOf("a" to 4)), null, ali)
+        assertEquals(ali, day.marked)
+        assertEquals(ali, mv.mns.ngo.data.Signature.session(day.copy(topic = "Lesson 3"), day, manager).marked)
+        assertEquals(manager, mv.mns.ngo.data.Signature.session(day.copy(participation = mapOf("a" to 5)), day, manager).marked)
+        assertEquals(ali, ClassesSource.readSession("s1", ClassesSource.writeSession(day)).marked)
+        // A test: given when new; its marks signed when they change.
+        val given = mv.mns.ngo.data.Signature.test(ClassTest("t1", "Class test 1", "p1", "2026-12-12", 100.0), null, ali)
+        assertEquals(ali, given.posted); assertNull(given.marksBy)
+        val marked = mv.mns.ngo.data.Signature.test(given.copy(marks = mapOf("a" to 85.0), released = true), given, manager)
+        assertEquals(ali, marked.posted); assertEquals(manager, marked.marksBy)
+        assertEquals(marked.marksBy, ClassesSource.readTest("t1", ClassesSource.writeTest(marked)).marksBy)
+        // In the student's own view: the name and the moment, never the email.
+        val view = ClassesSource.mineOfSession(c, day, "a").mapValues { (_, v) -> (v as Map<*, *>).filterValues { it !is com.google.firebase.firestore.FieldValue } } +
+            mapOf("marks" to mapOf("t1" to ClassesSource.mineOfTest(marked, "a")), "work" to mapOf("t1" to ClassesSource.mineOfWork(marked.copy(given = true), "Class tests", "a")))
+        val mine = ClassesSource.readMine(view, "a")
+        assertEquals(mv.mns.ngo.data.Signature("Ali Amjad", "", 1000L), mine.sessions.single().marked)
+        assertEquals(mv.mns.ngo.data.Signature("Naanu", "", 2000L), mine.tests.single().marksBy)
+        assertEquals(mv.mns.ngo.data.Signature("Ali Amjad", "", 1000L), mine.work.single().posted)
+        assertFalse(view.toString().contains("@x.mv"))
+    }
+
+    @Test
     fun terms_countOnlyTheTermShown_keepTheirOwnPlan_andStudentsOnlyWhileInTheClass() {
         // Owner, 2026-12-03: a class going on since 2017; this year's attendance counted on its own, history kept.
         val t1 = mv.mns.ngo.data.ClassTerm("t1", "2026", "2026-01-01", "2026-12-31")

@@ -63,6 +63,7 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
                        recitationOn: Boolean = false, examines: Boolean = false,
                        /** How much each student has memorised, for recitation tests. */
                        memorised: Map<String, mv.mns.ngo.data.Memorised> = emptyMap()) {
+    val myName = LocalMyName.current
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     // A recitation test opens on its students; its details and rules open from there.
     var details by rememberSaveable(c.id) { mutableStateOf(false) }
@@ -112,7 +113,7 @@ internal fun TestsArea(orgId: String, c: SchoolClass, sessions: List<ClassSessio
             onSave = { t ->
                 busy = true; notice = null
                 scope.launch {
-                    when (val r = source.saveTest(orgId, c, t.copy(releasedOn = if (t.released) t.releasedOn.ifEmpty { Conditions.today() } else ""), actor)) {
+                    when (val r = source.saveTest(orgId, c, t.copy(releasedOn = if (t.released) t.releasedOn.ifEmpty { Conditions.today() } else ""), actor, myName)) {
                         ActionResult.Done -> {
                             returnTo = "t-${t.id}"; open = null; details = false
                             notice = Notice(when {

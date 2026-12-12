@@ -69,6 +69,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
                           pastOnly: Boolean = false,
                           /** Days holding only the teachers' attendance: a students' day marked on one of them becomes that day. */
                           teacherDays: List<ClassSession> = emptyList()) {
+    val myName = LocalMyName.current
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -93,7 +94,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
                     var problem: ActionResult.Problem? = if (joinedBack.isEmpty()) null
                         else source.saveStudentDates(orgId, c, joinedBack, actor) as? ActionResult.Problem
                     // One after another, as each is saved by hand: each also goes to the students' own views.
-                    for (s in list) { if (problem != null) break; (source.saveSession(orgId, c, s, actor) as? ActionResult.Problem)?.let { problem = it } }
+                    for (s in list) { if (problem != null) break; (source.saveSession(orgId, c, s, actor, myName) as? ActionResult.Problem)?.let { problem = it } }
                     problem?.let { notice = Notice(it.message, args = it.args) }
                         ?: run { returnTo = IMPORT; open = null; notice = Notice(R.string.class_import_done, args = listOf(list.size.toString()), isError = false) }
                     busy = false
@@ -122,7 +123,7 @@ internal fun SessionsArea(orgId: String, c: SchoolClass, sessions: List<ClassSes
                 val wrongDay = if (session == null) ClassCalendar.markingProblem(c, s.date, Conditions.today(), entries, changes) else null
                 if (wrongDay != null) { notice = Notice(wrongDay, args = listOf(Dates.shown(s.date)) + dayButtons); busy = false; return@SessionPage }
                 scope.launch {
-                    when (val r = source.saveSession(orgId, c, s, actor)) {
+                    when (val r = source.saveSession(orgId, c, s, actor, myName)) {
                         ActionResult.Done -> { returnTo = "s-${s.id}"; open = null; notice = Notice(R.string.class_session_saved, isError = false) }
                         is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                     }

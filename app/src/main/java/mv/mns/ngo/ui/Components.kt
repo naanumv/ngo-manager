@@ -113,11 +113,13 @@ internal fun PageFrame(top: (@Composable ColumnScope.() -> Unit)?, body: @Compos
                 val topMost = maxHeight * TOP_SHARE
                 Column(Modifier.fillMaxSize()) {
                     if (top != null) {
+                        // Scrolls only when it is longer than its room: otherwise it is not a scrolling part at all.
+                        val topScroll = rememberScrollState()
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.fillMaxWidth().heightIn(max = topMost)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                .verticalScroll(rememberScrollState())
+                                .verticalScroll(topScroll, enabled = topScroll.maxValue in 1 until Int.MAX_VALUE)
                                 .padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             Column(

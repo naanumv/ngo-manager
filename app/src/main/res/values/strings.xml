@@ -5659,4 +5659,26 @@
         <item quantity="one">%1$s, %2$d day</item>
         <item quantity="other">%1$s, %2$d days</item>
     </plurals>
+    <string name="class_marked_by">Marked by %1$s, %2$s</string>
+    <string name="class_given_by">Given by %1$s, %2$s</string>
+    <string name="class_other_work">Tutorials and other work</string>
+    <string name="class_my_sections">Your class</string>
+    <string name="class_keep_open">Teachers\' and managers\' page</string>
+    <plurals name="class_work_to_do">
+        <item quantity="one">%1$d piece of work to do, the next due %2$s.</item>
+        <item quantity="other">%1$d pieces of work to do, the next due %2$s.</item>
+    </plurals>
+    <plurals name="class_part_marked">
+        <item quantity="one">%1$d marked, the latest %2$s.</item>
+        <item quantity="other">%1$d marked, the latest %2$s.</item>
+    </plurals>
+    <plurals name="class_work_count">
+        <item quantity="one">%1$d piece of work.</item>
+        <item quantity="other">%1$d pieces of work.</item>
+    </plurals>
+    <plurals name="class_my_excuses_waiting">
+        <item quantity="one">%1$d waiting for an answer.</item>
+        <item quantity="other">%1$d waiting for an answer.</item>
+    </plurals>
+    <string name="class_my_record_back">Back to your page as a student</string>
 </resources>

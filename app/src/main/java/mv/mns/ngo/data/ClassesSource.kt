@@ -31,7 +31,9 @@ data class MyWork(val id: String, val name: String, val part: String, val date: 
                   val questions: List<WorkQuestion> = emptyList(),
                   /** Its part's id ("" none), and whether the teacher let them sit it though they did not meet its rule. */
                   val partId: String = "",
-                  val allowed: Boolean = false)
+                  val allowed: Boolean = false,
+                  /** Who gave it and when (null: given before this was kept). */
+                  val posted: Signature? = null)
 
 /** A report card as released: each part's score (by part id), the total and the grade, worked out by the teacher's app. */
 data class StudentReport(val parts: Map<String, Double?>, val total: Double, val grade: String, val attendance: Int?, val on: String,
@@ -355,7 +357,10 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /** A session saved, with each student's own view of it (attendance only when the class shows it). */
-    suspend fun saveSession(orgId: String, c: SchoolClass, s: ClassSession, actor: Actor): ActionResult = attempt(orgId, actor) {
+    suspend fun saveSession(orgId: String, c: SchoolClass, s0: ClassSession, actor: Actor, myName: String): ActionResult = attempt(orgId, actor) {
+        // Signed by whoever changed its students' marks (owner, 2026-12-12), judged against the day as it is kept now.
+        val before = sessions(orgId, c.id).document(s0.id).get().await().takeIf { it.exists() }?.let { readSession(it.id, it.data.orEmpty()) }
+        val s = Signature.session(s0, before, Signature.of(c, actor.email, myName, System.currentTimeMillis()))
         db.batch().apply {
             set(sessions(orgId, c.id).document(s.id), writeSession(s) + stamp(actor))
             c.students.forEach { p ->
@@ -482,7 +487,10 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /** A test saved; once released, each student's mark goes to their own view in the same step. */
-    suspend fun saveTest(orgId: String, c: SchoolClass, t: ClassTest, actor: Actor): ActionResult = attempt(orgId, actor) {
+    suspend fun saveTest(orgId: String, c: SchoolClass, t0: ClassTest, actor: Actor, myName: String): ActionResult = attempt(orgId, actor) {
+        // Who gave it and who marked it (owner, 2026-12-12), judged against the test as it is kept now.
+        val before = tests(orgId, c.id).document(t0.id).get().await().takeIf { it.exists() }?.let { readTest(it.id, it.data.orEmpty()) }
+        val t = Signature.test(t0, before, Signature.of(c, actor.email, myName, System.currentTimeMillis()))
         db.batch().apply {
             set(tests(orgId, c.id).document(t.id), writeTest(t) + stamp(actor))
             c.students.forEach { p ->
@@ -742,7 +750,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "notes" to s.notes.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() },
             "excused" to (s.excused - s.present).toList().sorted(), "away" to (s.away - s.present).toList().sorted(),
             "reasons" to s.reasons.filterKeys { it in s.excused && it !in s.present }.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }) +
-            teacherFields(s) + ("teachersOnly" to s.teachersOnly)
+            teacherFields(s) + ("teachersOnly" to s.teachersOnly) + listOfNotNull(Signature.write(s.marked)?.let { "marked" to it })
 
         /** A day's teachers' attendance as kept: each teacher in one of the three at most, present first, and who marked it. */
         fun teacherFields(s: ClassSession): Map<String, Any> = mapOf("teachersPresent" to s.teachersPresent.toList().sorted(),
@@ -762,7 +770,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             (d["teachersAbsent"] as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
             d["teachersOnly"] == true,
             d["teachersMarkedBy"] as? String ?: "",
-            (d["teachersMarkedAt"] as? Number)?.toLong() ?: 0L)
+            (d["teachersMarkedAt"] as? Number)?.toLong() ?: 0L,
+            Signature.read(d["marked"]))
 
         fun writeExcuse(e: ExcuseRequest): Map<String, Any> = mapOf("date" to e.date, "reason" to e.reason.trim(), "key" to e.key, "name" to e.name,
             "email" to e.email, "status" to e.status, "answer" to e.answer.trim(), "answeredBy" to e.answeredBy, "askedOn" to e.askedOn)
@@ -788,7 +797,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "marks" to t.marks, "allowed" to t.allowed, "released" to t.released, "releasedOn" to t.releasedOn, "how" to t.how,
             "instructions" to t.instructions.trim(), "link" to t.link.trim(), "dueOn" to t.dueOn, "given" to t.given, "releaseAsked" to t.releaseAsked,
             "questions" to t.questions.map(WorkQuestion::write), "written" to t.written,
-            "recitation" to t.recitation?.let(RecitationRules::write), "sheets" to t.sheets.mapValues { RecitationSheet.write(it.value) })
+            "recitation" to t.recitation?.let(RecitationRules::write), "sheets" to t.sheets.mapValues { RecitationSheet.write(it.value) }) +
+            listOfNotNull(Signature.write(t.posted)?.let { "posted" to it }, Signature.write(t.marksBy)?.let { "marksBy" to it })
 
         fun readTest(id: String, d: Map<String, Any?>) = ClassTest(id, d["name"] as? String ?: "", d["part"] as? String ?: "",
             d["date"] as? String ?: "", (d["outOf"] as? Number)?.toDouble() ?: 0.0,
@@ -802,7 +812,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             (d["written"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { key -> key to (v as? Map<*, *>).orEmpty().entries
                 .mapNotNull { (q, m) -> if (q is String && m is Number) q to m.toDouble() else null }.toMap() } }.toMap(),
             RecitationRules.read(d["recitation"]),
-            (d["sheets"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { key -> RecitationSheet.read(v)?.let { key to it } } }.toMap())
+            (d["sheets"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { key -> RecitationSheet.read(v)?.let { key to it } } }.toMap(),
+            posted = Signature.read(d["posted"]), marksBy = Signature.read(d["marksBy"]))
 
         /**
          * What given work puts in student [key]'s own view: what it is and when it is due (not anyone's marks), its part (to
@@ -812,23 +823,25 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "partId" to t.part, "allowed" to (key in t.allowed), "date" to t.date,
             "dueOn" to t.dueOn, "instructions" to t.instructions, "link" to t.link, "how" to t.how,
             // Answered in the app: the questions without their right answers.
-            "questions" to t.questions.map { WorkQuestion.write(it.forStudents()) })
+            "questions" to t.questions.map { WorkQuestion.write(it.forStudents()) }, "posted" to Signature.forStudents(t.posted))
 
         /** What a session puts in student [key]'s own view: their attendance (when shown) and their participation mark. */
         fun mineOfSession(c: SchoolClass, s: ClassSession, key: String): Map<String, Any> = buildMap {
             // A day they were not in the class is not theirs to see; an excused one is said as such.
             if (c.studentsSeeAttendance) put("attendance", mapOf(s.id to (if (key in s.away && key !in s.present) FieldValue.delete()
                 else mapOf("date" to s.date, "present" to (key in s.present), "excused" to (key in s.excused && key !in s.present),
-                    "reason" to (s.reasons[key]?.takeIf { key in s.excused && key !in s.present }?.trim().orEmpty())))))
+                    "reason" to (s.reasons[key]?.takeIf { key in s.excused && key !in s.present }?.trim().orEmpty()),
+                    "by" to Signature.forStudents(s.marked)))))
             // With its day, so it is theirs to see even where the class does not show attendance.
-            put("participation", mapOf(s.id to (s.participation[key]?.takeIf { key in s.present }?.let { mapOf("date" to s.date, "mark" to it) } ?: FieldValue.delete())))
+            put("participation", mapOf(s.id to (s.participation[key]?.takeIf { key in s.present }
+                ?.let { mapOf("date" to s.date, "mark" to it, "by" to Signature.forStudents(s.marked)) } ?: FieldValue.delete())))
             // Their lesson of the day, so they too know where they stopped.
             put("notes", mapOf(s.id to (s.notes[key]?.trim()?.ifEmpty { null }?.let { mapOf("date" to s.date, "note" to it) } ?: FieldValue.delete())))
         }
 
         /** What a released test puts in student [key]'s own view: the test and their mark (none: not sat). */
         fun mineOfTest(t: ClassTest, key: String): Map<String, Any?> = mapOf("name" to t.name, "part" to t.part, "date" to t.date,
-            "outOf" to t.outOf, "mark" to t.marks[key])
+            "outOf" to t.outOf, "mark" to t.marks[key], "by" to Signature.forStudents(t.marksBy))
 
         fun readAnswers(d: Map<String, Any?>) = WorkAnswers(d["work"] as? String ?: "", d["email"] as? String ?: "",
             (d["answers"] as? Map<*, *>).orEmpty().entries.mapNotNull { (k, v) -> (k as? String)?.let { it to (v as? List<*>).orEmpty().filterIsInstance<String>() } }.toMap(),
@@ -848,13 +861,14 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 ClassSession(id as String, m["date"] as? String ?: "", present = if (present) setOf(key) else emptySet(),
                     participation = markOf(participation[id])?.let { mapOf(key to it) }.orEmpty(),
                     excused = if (excused) setOf(key) else emptySet(),
-                    reasons = (m["reason"] as? String)?.ifBlank { null }?.takeIf { excused }?.let { mapOf(key to it) }.orEmpty())
+                    reasons = (m["reason"] as? String)?.ifBlank { null }?.takeIf { excused }?.let { mapOf(key to it) }.orEmpty(),
+                    marked = Signature.read(m["by"]) ?: Signature.read((participation[id] as? Map<*, *>)?.get("by")))
             }
             // Where the class does not show attendance, their marks alone, each on a day they were there.
             val marked = participation.entries.mapNotNull { (id, v) ->
                 if (id !is String || attendance.containsKey(id)) return@mapNotNull null
                 val date = (v as? Map<*, *>)?.get("date") as? String ?: return@mapNotNull null
-                markOf(v)?.let { ClassSession(id, date, present = setOf(key), participation = mapOf(key to it)) }
+                markOf(v)?.let { ClassSession(id, date, present = setOf(key), participation = mapOf(key to it), marked = Signature.read((v as? Map<*, *>)?.get("by"))) }
             }
             val sessions = (seen + marked).sortedBy { it.date }
             // Their lessons, newest first, kept apart from attendance (which a class may not show).
@@ -864,7 +878,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 val m = v as? Map<*, *> ?: return@mapNotNull null
                 ClassTest(id as String, m["name"] as? String ?: "", m["part"] as? String ?: "", m["date"] as? String ?: "",
                     (m["outOf"] as? Number)?.toDouble() ?: 0.0, (m["mark"] as? Number)?.let { mapOf(key to it.toDouble()) }.orEmpty(),
-                    released = true)
+                    released = true, marksBy = Signature.read(m["by"]))
             }.sortedBy { it.date }
             val report = (d["report"] as? Map<*, *>)?.let { r ->
                 StudentReport((r["parts"] as? Map<*, *>).orEmpty().entries.associate { (k, v) -> k as String to (v as? Number)?.toDouble() },
@@ -877,7 +891,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 MyWork(id as String, m["name"] as? String ?: "", m["part"] as? String ?: "", m["date"] as? String ?: "",
                     m["dueOn"] as? String ?: "", m["instructions"] as? String ?: "", m["link"] as? String ?: "",
                     (m["how"] as? String) == ClassTest.HOW_NOTED, WorkQuestion.readAll(m["questions"]),
-                    m["partId"] as? String ?: "", m["allowed"] == true)
+                    m["partId"] as? String ?: "", m["allowed"] == true, Signature.read(m["posted"]))
             }.sortedWith(compareBy<MyWork> { it.dueOn.isEmpty() }.thenBy { it.dueOn }.thenByDescending { it.date })
             return MyClassRecord(sessions, tests, report, lessons, work, d["leftOn"] as? String ?: "")
         }

@@ -435,6 +435,37 @@ data class ClassChange(val id: String, val kind: String, val date: String, val t
     }
 }
 
+/**
+ * Who did something and when (owner, 2026-12-12: students see who marked them and when, as a class may have several
+ * teachers, and those who look after it mark too): their name as the class knows them, their email, and the moment.
+ */
+data class Signature(val by: String, val email: String, val at: Long) {
+    companion object {
+        /** [email] in [c] at [at]: their name as one of its teachers, else [myName]. */
+        fun of(c: SchoolClass, email: String, myName: String, at: Long) =
+            Signature(c.teachers.firstOrNull { it.email == email }?.name ?: myName.ifBlank { email }, email, at)
+
+        /** [s] signed by [by] when its students' marks differ from [before] (null: a new day); else as it was signed. */
+        fun session(s: ClassSession, before: ClassSession?, by: Signature): ClassSession =
+            s.copy(marked = if (s.studentsMarks != before?.studentsMarks) by else before?.marked)
+
+        /** [t] given by [by] when new, and its marks signed by [by] when they changed; else as it was. */
+        fun test(t: ClassTest, before: ClassTest?, by: Signature): ClassTest = t.copy(
+            posted = if (before == null) by else before.posted,
+            marksBy = if (t.marks != before?.marks.orEmpty() && t.marks.isNotEmpty()) by else before?.marksBy)
+
+        fun write(s: Signature?): Map<String, Any>? = s?.let { mapOf("by" to it.by, "email" to it.email, "at" to it.at) }
+
+        /** As students see it in their own view: the name and the moment, not the email. */
+        fun forStudents(s: Signature?): Map<String, Any>? = s?.let { mapOf("by" to it.by, "at" to it.at) }
+
+        fun read(v: Any?): Signature? = (v as? Map<*, *>)?.let { m ->
+            val by = m["by"] as? String ?: return null
+            Signature(by, m["email"] as? String ?: "", (m["at"] as? Number)?.toLong() ?: 0L)
+        }
+    }
+}
+
 /** A session held on [date]: who was present (students' keys) and the participation marks given ([participation]). */
 data class ClassSession(val id: String, val date: String, val topic: String = "", val present: Set<String> = emptySet(),
                         val participation: Map<String, Int> = emptyMap(),
@@ -464,7 +495,12 @@ data class ClassSession(val id: String, val date: String, val topic: String = ""
                          * it see what they did, and its history). The database allows only one's own email here.
                          */
                         val teachersMarkedBy: String = "",
-                        val teachersMarkedAt: Long = 0) {
+                        val teachersMarkedAt: Long = 0,
+                        /** Who last marked or changed the students' attendance and marks, and when (owner, 2026-12-12). */
+                        val marked: Signature? = null) {
+    /** The students' attendance and marks of the day, to tell whether a save changed them. */
+    val studentsMarks: List<Any> get() = listOf(present, excused, away, participation, notes, reasons)
+
     companion object {
         fun newId(): String = "ses" + UUID.randomUUID().toString().replace("-", "").take(10)
     }
@@ -498,7 +534,11 @@ data class ClassTest(val id: String, val name: String, val part: String, val dat
                       * from the class it was held in. Null: everyone (owner, 2026-12-06: a test of June counted for students
                       * who joined in October). Others' marks and zeros are not counted.
                       */
-                     val sitters: Set<String>? = null) {
+                     val sitters: Set<String>? = null,
+                     /** Who gave it (put it up for the class), and when; null for work given before this was kept. */
+                     val posted: Signature? = null,
+                     /** Who last gave or changed its marks, and when (owner, 2026-12-12: some classes have several teachers). */
+                     val marksBy: Signature? = null) {
     val marked: Boolean get() = how != HOW_NOTED
     val inApp: Boolean get() = how == HOW_IN_APP
     val recited: Boolean get() = how == HOW_RECITATION

@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
@@ -222,7 +223,9 @@ private fun resultsTable(c: SchoolClass, table: List<Pair<ClassPerson, StudentRe
  * released.
  */
 @Composable
-internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: ClassesSource, onBack: () -> Unit) {
+internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: ClassesSource, onBack: () -> Unit,
+                         /** For one who also looks after or teaches the class: its page for them. */
+                         onKeep: (() -> Unit)? = null) {
     val context = LocalContext.current
     var record by remember(c.id) { mutableStateOf<MyClassRecord?>(null) }
     var myKey by remember(c.id) { mutableStateOf<String?>(null) }
@@ -301,12 +304,126 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
             // The report card released is the one of the term now.
             report = r.report.takeIf { term?.id == nowTerm?.id })
     }
+    val partOn = plan.parts.any { it.kind == AssessmentPart.PARTICIPATION }
+    val partPart = plan.parts.firstOrNull { it.kind == AssessmentPart.PARTICIPATION }
+    val markParts = plan.parts.filter { it.kind == AssessmentPart.MARKS }
+    // Work under no part of this term's plan: tutorials, practice and the like.
+    val otherWork = mine?.work.orEmpty().filter { w -> markParts.none { it.id == w.partId } }
+    val showsDays = c.studentsSeeAttendance || partOn
+    // Each kind of thing in its own place (owner, 2026-12-12: "instead of scrolling down", a place for the final exam
+    // and for class tests, the days, and the work the teachers give), opened on its own page; Back returns to it.
+    var section by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    var backFrom by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    /** What the student may sit of [partId] and what is missing, judged by what they can see of their own record. */
+    @Composable
+    fun standingOf(partId: String): mv.mns.ngo.data.SitStanding? = mine?.let { m ->
+        ClassResults.standing(plan, partId, key, if (c.studentsSeeAttendance) m.sessions else emptyList(), m.tests)
+            ?.let { s -> if (c.studentsSeeAttendance) s else s.copy(conditions = s.conditions.filter { it.source != mv.mns.ngo.data.SitCondition.ATTENDANCE }) }
+            ?.takeIf { it.conditions.isNotEmpty() }
+    }
+    /** A piece of work given, with who gave it and when, what to do and by when; and its Answer button. */
+    @Composable
+    fun workRows(w: mv.mns.ngo.data.MyWork): List<ClassicRow> {
+        // Under a part with conditions they do not meet yet (owner, 2026-12-03): seen, with what is missing, but not
+        // opened, unless the teacher let them sit it.
+        val blocked = if (w.allowed) null else standingOf(w.partId)?.takeIf { !it.meetsAll }
+        return listOfNotNull(ClassicRow.Line("w-${w.id}", listOfNotNull(w.name,
+            w.dueOn.ifBlank { null }?.let { due -> stringResource(if (due < clockDay) R.string.class_work_was_due else R.string.class_work_due, Dates.shown(due)) },
+            w.instructions.ifBlank { null }, w.link.ifBlank { null },
+            w.posted?.let { stringResource(R.string.class_given_by, it.by, Dates.moment(it.at)) },
+            blocked?.let { standingLines(plan, it, forStudent = true).joinToString(" ") }).joinToString(". "),
+            tone = if (blocked != null || (w.dueOn.isNotEmpty() && w.dueOn >= clockDay)) ClassicRow.WARN else ClassicRow.PLAIN),
+            if (w.questions.isNotEmpty() && blocked == null) ClassicRow.Action("answer-${w.id}", stringResource(R.string.answers_open, w.name)) { answering = w.id } else null)
+    }
+    /** A mark, with who gave it and when. */
+    @Composable
+    fun markLine(t: mv.mns.ngo.data.ClassTest) = ClassicRow.Line("t-${t.id}", listOfNotNull(stringResource(R.string.class_report_test, t.name,
+        t.marks[key]?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) } ?: stringResource(R.string.class_not_sat)),
+        t.marksBy?.let { stringResource(R.string.class_marked_by, it.by, Dates.moment(it.at)) }).joinToString(". "))
+    val shownSection = section
+    if (shownSection != null && mine != null && key.isNotEmpty()) {
+        val leave = { backFrom = shownSection; section = null }
+        BackHandler(onBack = leave)
+        val part = markParts.firstOrNull { MY_PART + it.id == shownSection }
+        val title = when {
+            shownSection == MY_DAYS -> stringResource(if (c.studentsSeeAttendance) R.string.class_my_attendance else R.string.class_my_days)
+            part != null -> part.name
+            shownSection == MY_OTHER_WORK -> stringResource(R.string.class_other_work)
+            shownSection == MY_EXCUSES -> stringResource(R.string.class_excuse_heading)
+            else -> stringResource(R.string.class_my_report)
+        }
+        val rows = buildList {
+            when {
+                shownSection == MY_DAYS -> {
+                    if (c.studentsSeeAttendance) {
+                        val (attended, held) = ClassResults.attendance(plan, key, mine.sessions)
+                        add(ClassicRow.Line("attendance", if (held == 0) stringResource(R.string.class_no_sessions_yet)
+                            else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held)))
+                    }
+                    if (partPart != null) add(ClassicRow.Line("rate", ClassResults.participation(plan, key, mine.sessions)
+                        ?.let { partWords(partPart, it) } ?: stringResource(R.string.class_participation_none)))
+                    // Each day, newest first: there or not (when the class shows attendance), their mark, why they were
+                    // away, their lesson of the day, and who marked it when.
+                    val words = attendanceWords().toMap()
+                    val lessonOf = mine.lessons.toMap()
+                    mine.sessions.filter { c.studentsSeeAttendance || it.participation[key] != null }.sortedByDescending { it.date }.forEach { d ->
+                        val mark = mv.mns.ngo.data.ClassAttendanceImport.markOf(key, d.present, d.excused, d.away)
+                        add(ClassicRow.Line("day-${d.id}", listOfNotNull(
+                            dayWords(Dates.shown(d.date), words[mark].orEmpty(), d.participation[key]?.takeIf { partOn }, plan.participationOutOf, d.reasons[key]),
+                            lessonOf[d.date]?.let { stringResource(R.string.class_lesson_line, Dates.shown(d.date), it) },
+                            d.marked?.let { stringResource(R.string.class_marked_by, it.by, Dates.moment(it.at)) }).joinToString(". ")))
+                    }
+                    // Lesson notes of days not kept as their days (brought in before), still theirs to read.
+                    mine.lessons.filter { (day, _) -> mine.sessions.none { it.date == day } }.forEachIndexed { i, (day, note) ->
+                        add(ClassicRow.Line("lesson-$i", stringResource(R.string.class_lesson_line, Dates.shown(day), note)))
+                    }
+                }
+                part != null -> {
+                    standingOf(part.id)?.let { st -> add(ClassicRow.Line("sit", standingLines(plan, st, forStudent = true).joinToString(" "),
+                        tone = if (ClassResults.warns(st)) ClassicRow.WARN else ClassicRow.GOOD)) }
+                    mine.work.filter { it.partId == part.id }.forEach { addAll(workRows(it)) }
+                    add(ClassicRow.Heading("h-marks", stringResource(R.string.class_my_marks)))
+                    val tests = mine.tests.filter { it.part == part.id }
+                    if (tests.isEmpty()) add(ClassicRow.Line("no-marks", stringResource(R.string.class_my_marks_none)))
+                    tests.forEach { add(markLine(it)) }
+                }
+                shownSection == MY_OTHER_WORK -> otherWork.forEach { addAll(workRows(it)) }
+                shownSection == MY_EXCUSES -> {
+                    askNotice?.let { add(ClassicRow.Line("excuse-notice", it.spoken(), it.isError, live = true)) }
+                    if (!c.finished && !gone) add(ClassicRow.Action("excuse", stringResource(R.string.class_excuse_ask), ClassicRow.FILLED) {
+                        askDate = null; asking = NEW_EXCUSE; askNotice = null })
+                    excuses.sortedByDescending { it.date }.forEach { e ->
+                        if (e.status == mv.mns.ngo.data.ExcuseRequest.ASKED) add(ClassicRow.Item("ex-${e.id}", excuseWords(e, withName = false), null,
+                            stringResource(R.string.org_open)) { asking = e.id; askNotice = null })
+                        else add(ClassicRow.Line("ex-${e.id}", excuseWords(e, withName = false),
+                            tone = if (e.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED) ClassicRow.GOOD else ClassicRow.WARN))
+                    }
+                }
+                else -> mine.report?.takeIf { c.reportsReleased }?.let { report ->
+                    add(ClassicRow.Line("report-total", listOfNotNull(stringResource(R.string.class_total, ClassResults.totalPoints(report.total)),
+                        report.grade.ifBlank { null }?.let { stringResource(R.string.class_grade, it) }).joinToString(" "), tone = ClassicRow.GOOD))
+                    report.place?.let { add(ClassicRow.Line("report-place", stringResource(R.string.class_my_place, placeWord(it)), tone = ClassicRow.GOOD)) }
+                    plan.parts.forEach { pt -> add(ClassicRow.Line("rp-${pt.id}", partWords(pt, report.parts[pt.id]))) }
+                    val card = reportCard(c, LocalMyName.current, report.parts, report.total, report.parts.values.all { it != null }, report.grade,
+                        report.attendance, report.place, testsOf = { pid -> mine.tests.filter { it.part == pid && it.marked }.map { t ->
+                            t.name to (t.marks[key]?.let { context.getString(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
+                                ?: context.getString(R.string.class_not_marked)) } },
+                        on = report.on.ifEmpty { Conditions.today() })
+                    val cardFile = stringResource(R.string.class_card_file, LocalMyName.current, c.name).take(120)
+                    add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareCard(context, card, cardFile) })
+                }
+            }
+            add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = leave))
+        }
+        ClassicPage(top = { ClassHeading(title) }, rows = rows)
+        return
+    }
+    val open = stringResource(R.string.org_open)
     val rows = buildList {
         if (gone) add(ClassicRow.Line("left", stringResource(R.string.class_you_left, Dates.shown(record!!.leftOn))))
         add(ClassicRow.Line("about", listOfNotNull(c.about.ifBlank { null },
             c.teachers.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_teachers_said, it) },
             timetableWords(c)?.let { "$it." }).joinToString(" ").ifBlank { stringResource(R.string.class_no_details) }))
-        add(ClassicRow.Action("lesson-notes", stringResource(R.string.class_lessons_open)) { lessonsOpen = true })
         c.terms.lastOrNull()?.takeIf { !gone && !c.finished && mv.mns.ngo.data.ClassCalendar.afterLastTerm(c, clockDay) }?.let { t ->
             add(ClassicRow.Line("term-ended", stringResource(R.string.class_term_ended_student, t.name, Dates.shown(t.to)), tone = ClassicRow.WARN))
         }
@@ -329,102 +446,52 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
             mine == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
         }
         if (key.isNotEmpty() && mine != null) {
-            // Attendance, when the class shows it, with what it means for each rule, said early.
-            if (c.studentsSeeAttendance) {
-                add(ClassicRow.Heading("h-attendance", stringResource(R.string.class_my_attendance)))
+            // Work due soon, said first (owner, 2026-12-02: what to do and by when).
+            val toDo = mine.work.filter { it.dueOn >= clockDay }
+            if (toDo.isNotEmpty()) add(ClassicRow.Line("to-do", pluralStringResource(R.plurals.class_work_to_do, toDo.size, toDo.size,
+                toDo.minOf { it.dueOn }.let { Dates.shown(it) }), tone = ClassicRow.WARN))
+            add(ClassicRow.Heading("h-mine", stringResource(R.string.class_my_sections)))
+            if (showsDays) {
                 val (attended, held) = ClassResults.attendance(plan, key, mine.sessions)
-                add(ClassicRow.Line("attendance", if (held == 0) stringResource(R.string.class_no_sessions_yet)
-                    else stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held)))
+                add(ClassicRow.Item(MY_DAYS, stringResource(if (c.studentsSeeAttendance) R.string.class_my_attendance else R.string.class_my_days),
+                    listOfNotNull(if (c.studentsSeeAttendance && held > 0)
+                        stringResource(R.string.class_attendance_said, ClassResults.percent(attended * 100.0 / held), attended, held) else null,
+                        partPart?.let { pp -> ClassResults.participation(plan, key, mine.sessions)?.let { partWords(pp, it) } }).joinToString(" ").ifBlank { null },
+                    open, R.drawable.ic_tool_activities) { section = MY_DAYS })
             }
-            // How well they take part, as the teachers mark it (owner, 2026-12-03: students see their participation too).
-            val partOn = plan.parts.any { it.kind == AssessmentPart.PARTICIPATION }
-            val partPart = plan.parts.firstOrNull { it.kind == AssessmentPart.PARTICIPATION }
-            if (partPart != null) add(ClassicRow.Line("rate", ClassResults.participation(plan, key, mine.sessions)
-                ?.let { partWords(partPart, it) } ?: stringResource(R.string.class_participation_none)))
-            // What they may sit and the path to it (owner, 2026-11-17: a smart feature): attendance when the class shows
-            // it, and released marks.
-            plan.sitRules.forEach { rule ->
-                val st = ClassResults.standing(plan, rule.part, key, if (c.studentsSeeAttendance) mine.sessions else emptyList(), mine.tests)
-                    ?.let { s -> if (c.studentsSeeAttendance) s else s.copy(conditions = s.conditions.filter { it.source != mv.mns.ngo.data.SitCondition.ATTENDANCE }) }
-                    ?.takeIf { it.conditions.isNotEmpty() } ?: return@forEach
-                add(ClassicRow.Line("sit-${st.part}", standingLines(plan, st, forStudent = true).joinToString(" "),
-                    tone = if (ClassResults.warns(st)) ClassicRow.WARN else ClassicRow.GOOD))
+            // A place for each part marked (class tests, the final exam...): its work and its marks.
+            markParts.forEach { pt ->
+                val tests = mine.tests.filter { it.part == pt.id }
+                val work = mine.work.count { it.partId == pt.id && it.dueOn >= clockDay }
+                add(ClassicRow.Item(MY_PART + pt.id, pt.name, listOfNotNull(
+                    if (tests.isEmpty()) stringResource(R.string.class_my_marks_none)
+                        else pluralStringResource(R.plurals.class_part_marked, tests.size, tests.size, tests.last().let { t ->
+                            t.marks[key]?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) } ?: stringResource(R.string.class_not_sat) }),
+                    if (work > 0) pluralStringResource(R.plurals.class_work_count, work, work) else null).joinToString(" "),
+                    open, R.drawable.ic_tool_reports) { section = MY_PART + pt.id })
             }
-            // Asking to be excused from a coming class, and the answers (owner, 2026-12-03).
-            add(ClassicRow.Heading("h-excuse", stringResource(R.string.class_excuse_heading)))
-            askNotice?.let { add(ClassicRow.Line("excuse-notice", it.spoken(), it.isError, live = true)) }
-            if (!c.finished && !gone) add(ClassicRow.Action("excuse", stringResource(R.string.class_excuse_ask)) { askDate = null; asking = NEW_EXCUSE; askNotice = null })
-            excuses.sortedByDescending { it.date }.forEach { e ->
-                if (e.status == mv.mns.ngo.data.ExcuseRequest.ASKED) add(ClassicRow.Item("ex-${e.id}", excuseWords(e, withName = false), null,
-                    stringResource(R.string.org_open)) { asking = e.id; askNotice = null })
-                else add(ClassicRow.Line("ex-${e.id}", excuseWords(e, withName = false),
-                    tone = if (e.status == mv.mns.ngo.data.ExcuseRequest.ACCEPTED) ClassicRow.GOOD else ClassicRow.WARN))
-            }
-            // Work given to them, first: what to do and by when (owner, 2026-12-02).
-            if (mine.work.isNotEmpty()) {
-                add(ClassicRow.Heading("h-work", stringResource(R.string.class_my_work)))
-                val today = Conditions.today()
-                mine.work.forEach { w ->
-                    // Under a part with conditions they do not meet yet (owner, 2026-12-03): seen, with what is missing,
-                    // but not opened, unless the teacher let them sit it. Judged by what they can see of their own record.
-                    val blocked = if (w.allowed) null else ClassResults.standing(plan, w.partId, key,
-                        if (c.studentsSeeAttendance) mine.sessions else emptyList(), mine.tests)
-                        ?.let { s -> if (c.studentsSeeAttendance) s else s.copy(conditions = s.conditions.filter { it.source != mv.mns.ngo.data.SitCondition.ATTENDANCE }) }
-                        ?.takeIf { it.conditions.isNotEmpty() && !it.meetsAll }
-                    add(ClassicRow.Line("w-${w.id}", listOfNotNull(w.name, w.part.ifBlank { null },
-                        w.dueOn.ifBlank { null }?.let { due -> stringResource(if (due < today) R.string.class_work_was_due else R.string.class_work_due, Dates.shown(due)) },
-                        w.instructions.ifBlank { null }, w.link.ifBlank { null },
-                        blocked?.let { standingLines(plan, it, forStudent = true).joinToString(" ") }).joinToString(". "),
-                        tone = if (blocked != null || (w.dueOn.isNotEmpty() && w.dueOn >= today)) ClassicRow.WARN else ClassicRow.PLAIN))
-                    if (w.questions.isNotEmpty() && blocked == null) add(ClassicRow.Action("answer-${w.id}", stringResource(R.string.answers_open, w.name)) { answering = w.id })
-                }
-            }
-            if (mine.lessons.isNotEmpty()) {
-                add(ClassicRow.Heading("h-lessons", stringResource(R.string.class_my_lessons)))
-                mine.lessons.take(10).forEachIndexed { i, (day, note) ->
-                    add(ClassicRow.Line("lesson-$i", stringResource(R.string.class_lesson_line, Dates.shown(day), note)))
-                }
-            }
-            add(ClassicRow.Heading("h-marks", stringResource(R.string.class_my_marks)))
-            if (mine.tests.isEmpty()) add(ClassicRow.Line("no-marks", stringResource(R.string.class_my_marks_none)))
-            mine.tests.forEach { t ->
-                add(ClassicRow.Line("t-${t.id}", stringResource(R.string.class_report_test, t.name,
-                    t.marks[key]?.let { stringResource(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
-                        ?: stringResource(R.string.class_not_sat))))
-            }
-            // Each day, newest first: there or not (when the class shows attendance), their mark, and why they were away.
-            val days = mine.sessions.filter { c.studentsSeeAttendance || it.participation[key] != null }.sortedByDescending { it.date }
-            if (days.isNotEmpty() && (c.studentsSeeAttendance || partOn)) {
-                add(ClassicRow.Heading("h-days", stringResource(R.string.class_my_days)))
-                val words = attendanceWords().toMap()
-                days.forEach { s ->
-                    val mark = mv.mns.ngo.data.ClassAttendanceImport.markOf(key, s.present, s.excused, s.away)
-                    add(ClassicRow.Line("day-${s.id}", dayWords(Dates.shown(s.date), words[mark].orEmpty(),
-                        s.participation[key]?.takeIf { partOn }, plan.participationOutOf, s.reasons[key])))
-                }
-            }
-            val report = mine.report
-            if (c.reportsReleased && report != null) {
-                add(ClassicRow.Heading("h-report", stringResource(R.string.class_my_report)))
-                add(ClassicRow.Line("report-total", listOfNotNull(stringResource(R.string.class_total, ClassResults.totalPoints(report.total)),
-                    report.grade.ifBlank { null }?.let { stringResource(R.string.class_grade, it) }).joinToString(" "), tone = ClassicRow.GOOD))
-                report.place?.let { add(ClassicRow.Line("report-place", stringResource(R.string.class_my_place, placeWord(it)), tone = ClassicRow.GOOD)) }
-                plan.parts.forEach { part ->
-                    add(ClassicRow.Line("rp-${part.id}", partWords(part, report.parts[part.id])))
-                }
-                val card = reportCard(c, LocalMyName.current, report.parts, report.total, report.parts.values.all { it != null }, report.grade,
-                    report.attendance, report.place, testsOf = { part -> mine.tests.filter { it.part == part && it.marked }.map { t ->
-                        t.name to (t.marks[key]?.let { context.getString(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
-                            ?: context.getString(R.string.class_not_marked)) } },
-                    on = report.on.ifEmpty { Conditions.today() })
-                val cardFile = stringResource(R.string.class_card_file, LocalMyName.current, c.name).take(120)
-                add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareCard(context, card, cardFile) })
-            }
+            if (otherWork.isNotEmpty()) add(ClassicRow.Item(MY_OTHER_WORK, stringResource(R.string.class_other_work),
+                pluralStringResource(R.plurals.class_work_count, otherWork.size, otherWork.size), open, R.drawable.ic_tool_notes) { section = MY_OTHER_WORK })
+            add(ClassicRow.Item("lesson-notes", stringResource(R.string.class_lessons_open), null, open, R.drawable.ic_tool_policies) { lessonsOpen = true })
+            val waiting = excuses.count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }
+            add(ClassicRow.Item(MY_EXCUSES, stringResource(R.string.class_excuse_heading),
+                if (waiting > 0) pluralStringResource(R.plurals.class_my_excuses_waiting, waiting, waiting) else null,
+                open, R.drawable.ic_tool_notices) { section = MY_EXCUSES })
+            if (c.reportsReleased && mine.report != null) add(ClassicRow.Item(MY_REPORT, stringResource(R.string.class_my_report),
+                stringResource(R.string.class_total, ClassResults.totalPoints(mine.report.total)), open, R.drawable.ic_tool_reports) { section = MY_REPORT })
         }
+        // One who also looks after or teaches the class opens it as a student first (owner, 2026-12-12), and goes on from here.
+        if (onKeep != null) add(ClassicRow.Action("keep", stringResource(R.string.class_keep_open), onClick = onKeep))
         add(ClassicRow.Action("back", stringResource(R.string.classes_back), onClick = onBack))
     }
-    ClassicPage(top = { ClassHeading(c.name) }, rows = rows)
+    ClassicPage(top = { ClassHeading(c.name) }, rows = rows, focusId = backFrom)
 }
+
+private const val MY_DAYS = "my-days"
+private const val MY_PART = "my-part-"
+private const val MY_OTHER_WORK = "my-other-work"
+private const val MY_EXCUSES = "my-excuses"
+private const val MY_REPORT = "my-report"
 
 /** The organisation's name, and the person's own name, for report cards (given by Classes). */
 internal val LocalOrgName = androidx.compose.runtime.compositionLocalOf { "" }
