@@ -5546,8 +5546,8 @@
         <item quantity="other">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަސް މާކް ނުކުރެވި: %2$s.</item>
     </plurals>
     <plurals name="teacher_not_marked_days">
-        <item quantity="one">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ މާކް ނުކުރެވި: %2$s.</item>
-        <item quantity="other">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ މާކް ނުކުރެވި: %2$s.</item>
+        <item quantity="one">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ މާކްކޮށްފައެއް ނެތް: %2$s.</item>
+        <item quantity="other">ޓައިމްޓޭބަލުގައިވާ %1$d ދުވަހު ޓީޗަރުންގެ ހާޒިރީ މާކްކޮށްފައެއް ނެތް: %2$s.</item>
     </plurals>
     <plurals name="class_give_will">
         <item quantity="one">%2$d ދުވަހަށް %1$d މާކް ދެވޭނެ.</item>
@@ -5676,7 +5676,7 @@
     </plurals>
     <string name="class_my_record_back">ދަރިވަރެއްގެ ގޮތުގައި ތިޔަބޭފުޅާގެ ޕޭޖަށް</string>
     <string name="class_recitation">ޤުރުއާން ހިފްޒުކުރުން</string>
-    <string name="class_recitation_help">ކޮންމެ ދަރިވަރަކު ހިފްޒުކޮށްފައިވާ މިންވަރު، އިމްތިޙާނު ނަގާ މީހުންނާއެކު ކިޔެވުމުގެ ޓެސްޓުތައް، އަދި ކޮންމެ ދުވަހަކު ކިޔެވި ސޫރަތާއި އާޔަތްތައް. މި ކުލާސްގައި އެކަނި.</string>
+    <string name="class_recitation_help">ކޮންމެ ދަރިވަރަކު ހިފްޒުކޮށްފައިވާ މިންވަރު، އިމްތިޙާނު ނަގާ މީހުންނާއެކު ކިޔެވުމުގެ ޓެސްޓުތައް، އަދި ކޮންމެ ދުވަހަކު ކިޔެވި ސޫރަތާއި އާޔަތްތައް. މި ކުލާހުގައި އެކަނި.</string>
     <string name="class_recited_surah">ސޫރަތް</string>
     <string name="class_recited_from">ފަށާ އާޔަތް</string>
     <string name="class_recited_to">ނިމޭ އާޔަތް</string>
