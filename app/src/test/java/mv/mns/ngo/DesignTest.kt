@@ -2,11 +2,8 @@ package mv.mns.ngo
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onRoot
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.Display
@@ -85,7 +82,11 @@ class DesignTest {
     private fun picture(name: String) {
         compose.waitForIdle()
         val folder = File("build/screens").apply { mkdirs() }
-        File(folder, "$name.png").outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        // Drawn as Android draws the window (Compose and the lists alike), into a picture.
+        val window = compose.activity.window.decorView
+        val bitmap = android.graphics.Bitmap.createBitmap(window.width, window.height, android.graphics.Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { window.draw(android.graphics.Canvas(bitmap)) }
+        File(folder, "$name.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test
