@@ -28,6 +28,8 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+// A tall phone, so a whole list of the shared parts is in one picture.
+@org.robolectric.annotation.Config(qualifiers = "w400dp-h1500dp")
 class DesignTest {
 
     @get:Rule
