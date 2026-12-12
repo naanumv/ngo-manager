@@ -492,6 +492,8 @@ private class RowsAdapter : BaseAdapter() {
             addView(Button(context).apply {
                 isAllCaps = false
                 minHeight = (52 * d).toInt()
+                // Room inside the rounded edge for a sign at the start or a drop-down's at the end.
+                setPaddingRelative((20 * d).toInt(), (10 * d).toInt(), (20 * d).toInt(), (10 * d).toInt())
                 gravity = Gravity.CENTER
                 stateListAnimator = null
                 layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
