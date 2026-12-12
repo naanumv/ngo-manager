@@ -280,23 +280,33 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
                         notes = notes + (p.key to res.getString(R.string.class_recited_note, name, from, to))
                     }
                     androidx.compose.runtime.key(p.key, "surah") {
+                        // Found by typing its number or part of its name (owner, 2026-12-12).
                         DropDownChoice(stringResource(R.string.class_recited_surah), listOf("" to stringResource(R.string.class_not_marked)) +
                             mv.mns.ngo.data.Quran.SURAHS.map { it.number.toString() to "${it.number}. ${it.name}" },
-                            chosen?.surah?.toString().orEmpty(), edit) { v ->
+                            chosen?.surah?.toString().orEmpty(), edit, search = true) { v ->
                             val n = v.toIntOrNull()
                             if (n == null) { touched = touched + p.key; notes = notes - p.key }
                             else { val from = goOn?.takeIf { it.surah == n }?.from ?: 1; note(n, from, from) }
                         }
                     }
-                    if (chosen != null) {
+                    if (chosen != null) androidx.compose.runtime.key(p.key, chosen.surah) {
+                        // The verses typed, not chosen from a list of hundreds (owner, 2026-12-12); the note follows
+                        // once both are verses of the surah.
                         val verses = mv.mns.ngo.data.Quran.SURAHS[chosen.surah - 1].verses
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        DropDownChoice(stringResource(R.string.class_recited_from), (1..verses).map { it.toString() to it.toString() }, chosen.from.toString(), edit) { v ->
-                            v.toIntOrNull()?.let { f -> note(chosen.surah, f, maxOf(f, chosen.to)) }
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        DropDownChoice(stringResource(R.string.class_recited_to), (chosen.from..verses).map { it.toString() to it.toString() }, chosen.to.toString(), edit) { v ->
-                            v.toIntOrNull()?.let { t -> note(chosen.surah, chosen.from, t) }
+                        var fromText by rememberSaveable { mutableStateOf(chosen.from.toString()) }
+                        var toText by rememberSaveable { mutableStateOf(chosen.to.toString()) }
+                        val from = fromText.trim().toIntOrNull()?.takeIf { it in 1..verses }
+                        val to = toText.trim().toIntOrNull()?.takeIf { from != null && it in from..verses }
+                        val wrong = stringResource(R.string.class_recited_verses_wrong, verses)
+                        Column(Modifier.padding(16.dp)) {
+                            TextInput(fromText, { t -> fromText = t; val f = t.trim().toIntOrNull()?.takeIf { it in 1..verses }
+                                if (f != null) note(chosen.surah, f, maxOf(f, toText.trim().toIntOrNull()?.takeIf { it in f..verses } ?: f)) },
+                                stringResource(R.string.class_recited_from), kind = InputKind.Number, enabled = edit,
+                                error = if (from == null && fromText.isNotBlank()) wrong else null)
+                            TextInput(toText, { t -> toText = t; val f = from; val e = t.trim().toIntOrNull()
+                                if (f != null && e != null && e in f..verses) note(chosen.surah, f, e) },
+                                stringResource(R.string.class_recited_to), kind = InputKind.Number, enabled = edit,
+                                error = if (to == null && toText.isNotBlank()) wrong else null)
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

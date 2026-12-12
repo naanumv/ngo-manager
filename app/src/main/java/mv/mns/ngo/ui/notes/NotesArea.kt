@@ -172,8 +172,19 @@ internal fun rememberGroupNotes(orgId: String, groupId: String, source: NotesSou
     return notes to failed
 }
 
-/** A note's name: its title, or its first line when it has none. */
-internal fun noteName(n: Note): String = n.title.ifBlank { n.text.lines().firstOrNull { it.isNotBlank() }.orEmpty().trim() }
+/**
+ * A note's name: its title, or, without one, the first words of its first line (owner, 2026-12-12: a note of one long
+ * paragraph had all of it as its heading as well, so it was read twice).
+ */
+internal fun noteName(n: Note): String = n.title.ifBlank { firstWords(n.text.lines().firstOrNull { it.isNotBlank() }.orEmpty()) }
+
+/** The first words of [line], up to about [most] letters, with "…" when cut; whole words only. */
+internal fun firstWords(line: String, most: Int = 50): String {
+    val text = line.trim()
+    if (text.length <= most) return text
+    val cut = text.take(most + 1).substringBeforeLast(' ').trim().ifEmpty { text.take(most) }
+    return cut.trimEnd(',', '.', '،', ';', ':') + "…"
+}
 
 /** "For the meeting 3, 20 Nov 2026. Written by Ali. Changed by Aisha, 21 Nov 2026." */
 @Composable

@@ -5686,4 +5686,5 @@
     <string name="class_test_own_marks">%1$s: %3$s އިން %2$s (ޓެސްޓުގެ އަސްލު މާކްސް).</string>
     <string name="perm_policies_drafts_title">ސިޔާސަތުތަކުގެ ޑްރާފްޓު ބެލުން</string>
     <string name="perm_policies_drafts_description">އަދި ޝާއިޢު ނުކުރާ ސިޔާސަތުތަކާއި އާ ނުސްޚާތަކުގެ ޑްރާފްޓު ބަދަލު ނުކޮށް ކިޔުން. ސިޔާސަތެއް ނިންމުމުގެ ކުރިން ކިޔުމަށް، ކޮމިޓީއަކަށް ނުވަތަ އެންމެންނަށް މި ހުއްދަ ދެވިދާނެ.</string>
+    <string name="class_recited_verses_wrong">މި ސޫރަތުގެ އާޔަތެއް ލިޔުއްވާ: 1 އިން %1$d އަށް. ދެވަނަ ނަންބަރު، ފުރަތަމަ ނަންބަރަށްވުރެ ކުޑައެއް ނުވާނެ.</string>
 </resources>

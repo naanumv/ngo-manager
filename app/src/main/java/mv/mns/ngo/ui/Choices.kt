@@ -374,12 +374,18 @@ fun DropDownChoice(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     error: String? = null,
+    /** A long list chosen by searching: its own page with a search box (owner, 2026-12-12: the surahs, by number or name). */
+    search: Boolean = false,
     onSelect: (String) -> Unit
 ) {
     val context = LocalContext.current
     val cancel = stringResource(R.string.cancel)
     val shown = options.firstOrNull { it.first == selected }?.second?.toString() ?: stringResource(R.string.field_not_chosen)
+    var searching by rememberSaveable { mutableStateOf(false) }
+    if (searching) SearchOneChoice(label, options, selected, onPick = { v -> searching = false; if (v != selected) onSelect(v) },
+        onCancel = { searching = false })
     ChoiceButton(label, shown, enabled, error = error, modifier = modifier, dropDown = true) {
+        if (search) { searching = true; return@ChoiceButton }
         Dialogs.builder(context)
             .setTitle(label)
             .setSingleChoiceItems(options.map { it.second }.toTypedArray(), options.indexOfFirst { it.first == selected }) { dialog, which ->
@@ -436,6 +442,52 @@ fun MultiDropDownChoice(
             .setNegativeButton(cancel, null)
             .show()
             .listView?.accessibilityDelegate = KeepFocusedRow()
+    }
+}
+
+/**
+ * Choosing one from a long list by searching: a search box that narrows the list as you type part of a choice (a
+ * number or a name) and says how many match; choosing one closes it. Cancel leaves it as it was.
+ */
+@Composable
+private fun SearchOneChoice(title: String, options: List<Pair<String, CharSequence>>, selected: String?,
+                            onPick: (String) -> Unit, onCancel: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Page(top = {
+            Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+            TextInput(query, { query = it }, stringResource(R.string.choice_search), kind = InputKind.Words)
+        }) {
+            val shown = options.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }
+            StatusText(
+                when {
+                    query.isBlank() -> stringResource(R.string.members_found, options.size)
+                    shown.isEmpty() -> stringResource(R.string.choice_no_match)
+                    else -> stringResource(R.string.members_found, shown.size)
+                },
+                isError = false, modifier = Modifier.padding(horizontal = 4.dp), live = query.isNotBlank()
+            )
+            if (shown.isNotEmpty()) Section {
+                shown.forEachIndexed { i, (id, words) ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    // One item each, read with whether it is the one chosen (Android's own lists read so too).
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .selectable(selected = id == selected, role = Role.RadioButton) { onPick(id) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        androidx.compose.material3.RadioButton(selected = id == selected, onClick = null)
+                        Spacer(Modifier.width(16.dp))
+                        Text(words.toString(), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
     }
 }
 
