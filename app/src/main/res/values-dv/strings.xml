@@ -4845,7 +4845,7 @@
     <string name="class_see_attendance_on">ދަރިވަރުންނަށް ހާޒިރީ ފެންނާނެ</string>
     <string name="class_see_attendance_off">ދަރިވަރުންނަށް ހާޒިރީ ނުފެންނާނެ</string>
     <string name="class_session_same_mark">ހާޒިރުވި ހުރިހާ މީހުންނަށް އެއް ބައިވެރިވުމުގެ މާކްސް</string>
-    <string name="class_session_note_help">މިސާލަކަށް: މުލްކު ސޫރަތުގެ 1 އިން 10 އަށް ހިފްޒުކުރި.</string>
+    <string name="class_session_note_help">މިސާލަކަށް: ކިޔަވަމުން ހުއްޓުނު ތަން، ނުވަތަ ތަމްރީނު ކުރި ކަމެއް.</string>
     <string name="class_session_note_last">ފާއިތުވި ފަހަރު (%1$s): %2$s</string>
     <string name="class_teachers_attendance_heading">%1$s: ޓީޗަރުންގެ ހާޒިރީ</string>
     <string name="class_no_teacher_marked">އެއްވެސް ޓީޗަރެއްގެ ހާޒިރީ ނުލާ</string>
@@ -5680,4 +5680,10 @@
         <item quantity="other">%1$d ޖަވާބަށް އިންތިޒާރުގައި.</item>
     </plurals>
     <string name="class_my_record_back">ދަރިވަރެއްގެ ގޮތުގައި ތިޔަބޭފުޅާގެ ޕޭޖަށް</string>
+    <string name="class_recitation">ޤުރުއާން ހިފްޒުކުރުން</string>
+    <string name="class_recitation_help">ކޮންމެ ދަރިވަރަކު ހިފްޒުކޮށްފައިވާ މިންވަރު، އިމްތިޙާނު ނަގާ މީހުންނާއެކު ކިޔެވުމުގެ ޓެސްޓުތައް، އަދި ކޮންމެ ދުވަހަކު ކިޔެވި ސޫރަތާއި އާޔަތްތައް. މި ކުލާސްގައި އެކަނި.</string>
+    <string name="class_recited_surah">ސޫރަތް</string>
+    <string name="class_recited_from">ފަށާ އާޔަތް</string>
+    <string name="class_recited_to">ނިމޭ އާޔަތް</string>
+    <string name="class_recited_note">%1$s، އާޔަތް %2$d އިން %3$d އަށް</string>
 </resources>

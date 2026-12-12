@@ -4846,7 +4846,7 @@
     <string name="class_see_attendance_on">Students see their attendance</string>
     <string name="class_see_attendance_off">Students do not see their attendance</string>
     <string name="class_session_same_mark">Same participation mark for everyone present</string>
-    <string name="class_session_note_help">For example: memorized Al-Mulk 1 to 10.</string>
+    <string name="class_session_note_help">For example: where they stopped, or what they practised.</string>
     <string name="class_session_note_last">Last time (%1$s): %2$s</string>
     <string name="class_teachers_attendance_heading">%1$s: teachers\' attendance</string>
     <string name="class_no_teacher_marked">No teacher marked</string>
@@ -5681,4 +5681,10 @@
         <item quantity="other">%1$d waiting for an answer.</item>
     </plurals>
     <string name="class_my_record_back">Back to your page as a student</string>
+    <string name="class_recitation">Memorising the Quran (Hifz)</string>
+    <string name="class_recitation_help">What each student has memorised, recitation tests with their examiners, and the surah and verses noted each day. Only in this class.</string>
+    <string name="class_recited_surah">Surah</string>
+    <string name="class_recited_from">From verse</string>
+    <string name="class_recited_to">To verse</string>
+    <string name="class_recited_note">%1$s, verses %2$d to %3$d</string>
 </resources>

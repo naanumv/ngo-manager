@@ -648,7 +648,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             // Kept flat for the database rules and for finding one's own classes.
             "keeperEmails" to c.keepers.distinct(), "monitorEmails" to c.monitors.distinct(), "monitorPositions" to c.monitorPositions.distinct(),
             "teacherAttendance" to c.teacherAttendance, "markerEmails" to if (c.teacherAttendance) c.teacherMarkers.distinct() else emptyList(),
-            "examinerEmails" to c.examiners.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
+            "examinerEmails" to c.examiners.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct(),
+            "recitation" to c.recitation
         )
 
         /** The class's plan, with the parts needing approval in any term's plan, for the database's rules (tests keep their part). */
@@ -741,7 +742,9 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 monitorPositions = strings(d["monitorPositions"]),
                 examiners = strings(d["examinerEmails"]),
                 teacherAttendance = d["teacherAttendance"] == true,
-                teacherMarkers = strings(d["markerEmails"])
+                teacherMarkers = strings(d["markerEmails"]),
+                // Saved before it was a class's own setting: a class with guest examiners is one that memorises.
+                recitation = d["recitation"] as? Boolean ?: strings(d["examinerEmails"]).isNotEmpty()
             )
         }
 

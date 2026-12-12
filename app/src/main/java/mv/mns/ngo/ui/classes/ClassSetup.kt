@@ -174,6 +174,7 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     var teacherAttendance by rememberSaveable { mutableStateOf(existing?.teacherAttendance ?: false) }
     var markers by remember { mutableStateOf(existing?.teacherMarkers.orEmpty()) }
     var examiners by remember { mutableStateOf(existing?.examiners.orEmpty()) }
+    var recitation by rememberSaveable { mutableStateOf(existing?.recitation ?: false) }
     var seeAttendance by rememberSaveable { mutableStateOf(existing?.studentsSeeAttendance ?: true) }
     var attendanceImport by rememberSaveable { mutableStateOf(existing?.attendanceImport ?: false) }
     var manyDays by rememberSaveable { mutableStateOf(existing?.manyDaysParticipation ?: false) }
@@ -193,7 +194,8 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         teachers = teachers, students = students, studentsSeeAttendance = seeAttendance, attendanceImport = attendanceImport, manyDaysParticipation = manyDays, viewersSeeAll = viewersSeeAll,
         reportsNeedApproval = approval, finished = finished, runBy = runBy.ifEmpty { null }, committeeKeeps = runBy.isNotEmpty() && committeeKeeps,
         keepers = keepers, monitors = monitors, monitorPositions = monitorPositions, teacherAttendance = teacherAttendance,
-        teacherMarkers = if (teacherAttendance) markers else emptyList(), examiners = if (recitationOn) examiners else existing?.examiners.orEmpty())
+        teacherMarkers = if (teacherAttendance) markers else emptyList(), examiners = if (recitationOn) examiners else existing?.examiners.orEmpty(),
+        recitation = if (recitationOn) recitation else existing?.recitation ?: false)
     // As it was opened: leaving with anything changed asks first, so nothing is lost by going back before saving.
     val startState = remember { current(withPlan = false) }
     // Those already chosen stay choosable even when the lists cannot be read (someone added before).
@@ -361,12 +363,17 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                         }
                     }
                     // Guest examiners of its recitation tests: they mark those tests and see nothing else of the class.
+                    // Memorising, only in the classes it is turned on for (owner, 2026-12-12); then its guest examiners.
                     if (recitationOn) Section {
-                        Column(Modifier.padding(16.dp)) {
-                            MultiDropDownChoice(stringResource(R.string.class_examiners), emails, examiners.toSet(), enabled = !busy) { picked ->
-                                examiners = emails.map { it.first }.filter { it in picked }
+                        CheckRow(stringResource(R.string.class_recitation), stringResource(R.string.class_recitation_help), recitation, !busy) { recitation = it }
+                        if (recitation) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Column(Modifier.padding(16.dp)) {
+                                MultiDropDownChoice(stringResource(R.string.class_examiners), emails, examiners.toSet(), enabled = !busy) { picked ->
+                                    examiners = emails.map { it.first }.filter { it in picked }
+                                }
+                                Text(stringResource(R.string.class_examiners_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(stringResource(R.string.class_examiners_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

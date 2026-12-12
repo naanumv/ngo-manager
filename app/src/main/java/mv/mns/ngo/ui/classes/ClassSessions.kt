@@ -267,6 +267,40 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
                 }
                 // What they did today, starting from where they stopped last time (owner: "this student has last read here").
                 val last = ClassResults.lastNote(p.key, all.filter { it.id != existing?.id }, before = date)
+                // A class that memorises chooses the surah and its verses (owner, 2026-12-12: typed by hand, names were
+                // spelt differently each time); the note is written from the choice, and can still be added to.
+                if (c.recitation) {
+                    val res = androidx.compose.ui.platform.LocalContext.current.resources
+                    val chosen = mv.mns.ngo.data.Quran.recited(notes[p.key].orEmpty())
+                    // Where they go on from: the verse after the last day's, when it was chosen this way.
+                    val goOn = last?.second?.let { mv.mns.ngo.data.Quran.recited(it) }?.let { mv.mns.ngo.data.Quran.next(it) }
+                    fun note(surah: Int, from: Int, to: Int) {
+                        val name = mv.mns.ngo.data.Quran.SURAHS[surah - 1].name
+                        touched = touched + p.key
+                        notes = notes + (p.key to res.getString(R.string.class_recited_note, name, from, to))
+                    }
+                    androidx.compose.runtime.key(p.key, "surah") {
+                        DropDownChoice(stringResource(R.string.class_recited_surah), listOf("" to stringResource(R.string.class_not_marked)) +
+                            mv.mns.ngo.data.Quran.SURAHS.map { it.number.toString() to "${it.number}. ${it.name}" },
+                            chosen?.surah?.toString().orEmpty(), edit) { v ->
+                            val n = v.toIntOrNull()
+                            if (n == null) { touched = touched + p.key; notes = notes - p.key }
+                            else { val from = goOn?.takeIf { it.surah == n }?.from ?: 1; note(n, from, from) }
+                        }
+                    }
+                    if (chosen != null) {
+                        val verses = mv.mns.ngo.data.Quran.SURAHS[chosen.surah - 1].verses
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropDownChoice(stringResource(R.string.class_recited_from), (1..verses).map { it.toString() to it.toString() }, chosen.from.toString(), edit) { v ->
+                            v.toIntOrNull()?.let { f -> note(chosen.surah, f, maxOf(f, chosen.to)) }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DropDownChoice(stringResource(R.string.class_recited_to), (chosen.from..verses).map { it.toString() to it.toString() }, chosen.to.toString(), edit) { v ->
+                            v.toIntOrNull()?.let { t -> note(chosen.surah, chosen.from, t) }
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
                 Column(Modifier.padding(16.dp)) {
                     androidx.compose.runtime.key(p.key) {
                         TextInput(notes[p.key].orEmpty(), { t -> touched = touched + p.key; notes = notes + (p.key to t) }, stringResource(R.string.class_session_lesson),

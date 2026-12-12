@@ -72,7 +72,7 @@ internal fun roleIn(c: SchoolClass, m: Membership, me: AccessEntry, groups: List
         m.can(Permission.ViewClasses.id) || m.can(Permission.ManageOrganisation.id) || me.email in c.monitors || (me.position != null && me.position in c.monitorPositions) ||
             committee?.let { it.includes(me) || me.email in it.monitors || (me.position != null && me.position in it.monitorPositions) } == true -> ClassRole.VIEWER
         c.teacherAttendance && me.email in c.teacherMarkers -> ClassRole.MARKER
-        m.has(mv.mns.ngo.data.Feature.Recitation) && me.email in c.examiners -> ClassRole.EXAMINER
+        m.has(mv.mns.ngo.data.Feature.Recitation) && c.recitation && me.email in c.examiners -> ClassRole.EXAMINER
         // Otherwise the class could be read only through one's own view of it, as a student (the list of students
         // is not theirs to read).
         else -> ClassRole.STUDENT
@@ -234,7 +234,8 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         TeacherAttendanceArea(orgId, c0, sessions, actor, source, onBack = if (learns) ({ mine = true }) else onBack, onMine = if (learns) ({ mine = true }) else null)
         return
     }
-    val recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation)
+    // Only in a class that memorises (owner, 2026-12-12: not in every class once the organisation has it).
+    val recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation) && c0.recitation
     // How much each student has memorised, for recitation tests (teachers, keepers and guest examiners).
     var memorised by remember(c0.id) { mutableStateOf<Map<String, mv.mns.ngo.data.Memorised>>(emptyMap()) }
     LaunchedEffect(c0.id, recitationOn) {

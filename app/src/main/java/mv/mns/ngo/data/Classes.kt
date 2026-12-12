@@ -284,7 +284,13 @@ data class SchoolClass(
     val monitorPositions: List<String> = emptyList(),
     /** Whether the teachers' attendance is kept, and who marks it besides those who look after the class (anyone, even a student). */
     val teacherAttendance: Boolean = false,
-    val teacherMarkers: List<String> = emptyList()
+    val teacherMarkers: List<String> = emptyList(),
+    /**
+     * Whether this class memorises (Hifz), where the organisation has recitation ([Feature.Recitation]): what each
+     * student has memorised, recitation tests and their examiners, and the surah and verses noted each day. Only in the
+     * classes it is turned on for (owner, 2026-12-12: it showed in the Arabic class too).
+     */
+    val recitation: Boolean = false
 ) {
     val teacherEmails: List<String> get() = teachers.mapNotNull { it.email }.distinct()
 
