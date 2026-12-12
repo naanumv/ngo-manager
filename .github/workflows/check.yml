@@ -75,12 +75,12 @@ jobs:
           PY
 
 
-      # Pictures of the shared parts of the screens (DesignTest), kept a week to be looked at.
-      - name: Keep the screen pictures
+      # Pictures of the shared parts of the screens (DesignTest), written into the log to be looked at from it (the
+      # developer's tools reach the log, not stored files).
+      - name: Show the screen pictures
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screens
-          path: app/build/screens
-          retention-days: 7
-          if-no-files-found: ignore
+        run: |
+          for f in app/build/screens/*.png; do
+            [ -f "$f" ] || continue
+            echo "SCREEN $(basename "$f") $(base64 -w0 "$f")"
+          done
