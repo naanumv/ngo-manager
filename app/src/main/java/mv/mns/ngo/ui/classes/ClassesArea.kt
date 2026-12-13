@@ -284,6 +284,13 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val term = if (termChoice == ALL_TERMS) null else c.terms.firstOrNull { it.id == termChoice } ?: nowTerm
     val ct = mv.mns.ngo.data.ClassTerms.view(c, term)
     val termSessions = sessions?.let { mv.mns.ngo.data.ClassTerms.sessions(c, term, it) }
+    // What each has memorised, widened by the surah and verses chosen on their days (owner, 2026-12-13: noted once, on
+    // the day). Kept as soon as it is wider, by those who keep the class, so a guest examiner, who sees no days, has it too.
+    val memorisedNow = if (recitationOn && sessions != null) mv.mns.ngo.data.MemorisedDays.ranges(memorised, sessions, c.students.map { it.key })
+        else memorised
+    LaunchedEffect(memorisedNow) {
+        if (keeps && recitationOn && sessions != null && memorisedNow != memorised) source.saveMemorised(orgId, c, memorisedNow, actor)
+    }
     // Each test counts for those in the class on its day (owner, 2026-12-06).
     val termTests = tests?.let { all -> mv.mns.ngo.data.ClassTerms.tests(c, term, all).map { t ->
         t.date.takeIf { it.isNotEmpty() }?.let { d -> t.copy(sitters = c.studentsOn(d).map { it.key }.toSet()) } ?: t } }
@@ -433,9 +440,9 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
         // Their own record as a student, for one who also looks after or teaches the class (owner, 2026-12-05).
         PAGE_MINE -> { MyClassPage(orgId, c, actor, source, onBack = onBack, onKeep = { backFrom = null; page = null; onNotice(null) }); return }
         PAGE_TESTS -> { TestsArea(orgId, ct, termSessions.orEmpty(), termTests, keeps, actor, source, onBack = leave, approves = role == ClassRole.MANAGER && !learnsHere,
-            recitationOn = recitationOn, memorised = memorised); return }
+            recitationOn = recitationOn, memorised = memorisedNow); return }
         PAGE_MEMORISED -> {
-            MemorisedPage(c, tests.orEmpty().lastOrNull { it.recited }?.recitation, memorised, busy, notice, onSave = { ranges ->
+            MemorisedPage(c, tests.orEmpty().lastOrNull { it.recited }?.recitation, memorisedNow, busy, notice, sessions = sessions.orEmpty(), onSave = { ranges ->
                 busy = true; onNotice(null)
                 scope.launch {
                     onNotice(when (val r = source.saveMemorised(orgId, c, ranges, actor)) {
@@ -538,7 +545,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             page = PAGE_TESTS; onNotice(null)
         })
         // What each student has memorised, for recitation tests (organisations given them).
-        if (recitationOn && keeps) add(ClassicRow.Action(PAGE_MEMORISED, stringResource(R.string.recitation_memorised_open, memorised.size, c.students.size)) {
+        if (recitationOn && keeps) add(ClassicRow.Action(PAGE_MEMORISED, stringResource(R.string.recitation_memorised_open, memorisedNow.size, c.students.size)) {
             page = PAGE_MEMORISED; onNotice(null)
         })
         // Participation for many days at once (owner, 2026-12-05: teachers did not mark it every day).

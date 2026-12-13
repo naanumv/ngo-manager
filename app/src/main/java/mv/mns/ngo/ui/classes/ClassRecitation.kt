@@ -383,7 +383,15 @@ private fun timeWords(seconds: Long): String = stringResource(R.string.recitatio
  */
 @Composable
 internal fun MemorisedPage(c: SchoolClass, rules: RecitationRules?, ranges: Map<String, Memorised>, busy: Boolean, notice: Notice?,
+                           /** The class's days: each student's last surah and verses, said with their range. */
+                           sessions: List<mv.mns.ngo.data.ClassSession> = emptyList(),
                            onSave: (Map<String, Memorised>) -> Unit, onBack: () -> Unit) {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    /** "Last: Al-Mulk, verses 11 to 20, 12 Dec 2026." from the student's days; null when none was chosen. */
+    fun lastWords(key: String) = mv.mns.ngo.data.MemorisedDays.recited(key, sessions).firstOrNull()?.let { (day, r) ->
+        res.getString(R.string.recitation_last_recited, res.getString(R.string.class_recited_note, mv.mns.ngo.data.Quran.SURAHS[r.surah - 1].name, r.from, r.to),
+            mv.mns.ngo.ui.Dates.shown(day))
+    }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var importing by rememberSaveable { mutableStateOf(false) }
     val student = c.students.firstOrNull { it.key == open }
@@ -392,6 +400,9 @@ internal fun MemorisedPage(c: SchoolClass, rules: RecitationRules?, ranges: Map<
         var to by rememberSaveable(student.key) { mutableStateOf(ranges[student.key]?.to?.toString().orEmpty()) }
         BackHandler { open = null }
         Page(top = { ClassHeading(student.name) }) {
+            // Filled from the days as they are marked; changed here for what they memorised before (owner, 2026-12-13).
+            StatusText(listOfNotNull(lastWords(student.key), stringResource(R.string.recitation_from_days)).joinToString(" "), isError = false,
+                modifier = Modifier.padding(horizontal = 4.dp), live = false)
             Section {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextInput(from, { from = it.filter { ch -> ch.isDigit() }.take(3) }, stringResource(R.string.recitation_from, rules?.let { partWord(it) } ?: stringResource(R.string.recitation_part_default)), kind = InputKind.Number)
@@ -415,7 +426,9 @@ internal fun MemorisedPage(c: SchoolClass, rules: RecitationRules?, ranges: Map<
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         add(ClassicRow.Action("import", stringResource(R.string.recitation_import_open)) { importing = true })
-        c.students.forEach { s -> add(ClassicRow.Item("mr-${s.key}", s.name, memorisedWords(rules, ranges[s.key]), openWord) { open = s.key }) }
+        add(ClassicRow.Line("from-days", stringResource(R.string.recitation_from_days)))
+        c.students.forEach { s -> add(ClassicRow.Item("mr-${s.key}", s.name, listOfNotNull(memorisedWords(rules, ranges[s.key]), lastWords(s.key)).joinToString(" "),
+            openWord) { open = s.key }) }
         add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = onBack))
     }
     ClassicPage(top = { ClassHeading(stringResource(R.string.recitation_memorised_heading)) }, rows = rows, focusId = open?.let { "mr-$it" })

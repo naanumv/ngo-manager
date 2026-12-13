@@ -5712,4 +5712,6 @@
         <item quantity="one">Class rules (%1$d)</item>
         <item quantity="other">Class rules (%1$d)</item>
     </plurals>
+    <string name="recitation_last_recited">Last: %1$s, %2$s.</string>
+    <string name="recitation_from_days">Filled in from the surah and verses chosen on each day. Add here only what a student memorised before.</string>
 </resources>

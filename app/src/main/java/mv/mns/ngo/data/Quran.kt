@@ -46,4 +46,31 @@ object Quran {
 
     /** Where to go on from after [last]: the next verse of its surah; null once the surah is finished (the teacher chooses). */
     fun next(last: Recited): Recited? = SURAHS[last.surah - 1].takeIf { last.to < it.verses }?.let { Recited(it.number, last.to + 1, last.to + 1) }
+
+    /** Where each of the 30 parts (juz) begins: its surah and verse, the usual division. */
+    private val PART_STARTS = listOf(1 to 1, 2 to 142, 2 to 253, 3 to 93, 4 to 24, 4 to 148, 5 to 82, 6 to 111, 7 to 88, 8 to 41,
+        9 to 93, 11 to 6, 12 to 53, 15 to 1, 17 to 1, 18 to 75, 21 to 1, 23 to 1, 25 to 21, 27 to 56, 29 to 46, 33 to 31, 36 to 28,
+        39 to 32, 41 to 47, 46 to 1, 51 to 31, 58 to 1, 67 to 1, 78 to 1)
+
+    /** The part (juz, 1 to 30) verse [verse] of surah [surah] is in. */
+    fun partOf(surah: Int, verse: Int): Int =
+        PART_STARTS.indexOfLast { (s, v) -> s < surah || (s == surah && v <= verse) } + 1
+}
+
+/**
+ * What each student has memorised, from the days (owner, 2026-12-13: noted once, on each day, never typed again): the
+ * parts each day's surah and verses are in, together with what was noted as memorised before (from part, to part).
+ */
+object MemorisedDays {
+    /** [key]'s days with a surah and verses chosen, newest first: the day and what was recited. */
+    fun recited(key: String, sessions: List<ClassSession>): List<Pair<String, Quran.Recited>> =
+        sessions.sortedByDescending { it.date }.mapNotNull { s -> s.notes[key]?.let { Quran.recited(it) }?.let { s.date to it } }
+
+    /** Each of [keys]' memorised parts: [kept] (noted before) widened by the parts of their days; none for neither. */
+    fun ranges(kept: Map<String, Memorised>, sessions: List<ClassSession>, keys: List<String>): Map<String, Memorised> =
+        keys.mapNotNull { k ->
+            val parts = recited(k, sessions).flatMap { (_, r) -> listOf(Quran.partOf(r.surah, r.from), Quran.partOf(r.surah, r.to)) } +
+                kept[k]?.let { listOf(it.low, it.high) }.orEmpty()
+            if (parts.isEmpty()) null else k to Memorised(parts.min(), parts.max())
+        }.toMap()
 }

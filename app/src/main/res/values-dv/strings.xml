@@ -5711,4 +5711,6 @@
         <item quantity="one">ކުލާހުގެ ޤަވާޢިދު (%1$d)</item>
         <item quantity="other">ކުލާހުގެ ޤަވާޢިދު (%1$d)</item>
     </plurals>
+    <string name="recitation_last_recited">އެންމެ ފަހުން: %1$s، %2$s.</string>
+    <string name="recitation_from_days">ކޮންމެ ދުވަހަކު ޚިޔާރުކުރާ ސޫރަތާއި އާޔަތްތަކުން މިއީ އަމިއްލައަށް ފުރިގެންދާ ބައެއް. މިތަނުގައި ލިޔުއްވާނީ ދަރިވަރަކު މީގެ ކުރިން ހިފްޒުކުރި މިންވަރު އެކަނި.</string>
 </resources>

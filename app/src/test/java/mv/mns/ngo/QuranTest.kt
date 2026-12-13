@@ -40,6 +40,27 @@ class QuranTest {
     }
 
     @Test
+    fun eachVerseIsInItsPart() {
+        assertEquals(1, Quran.partOf(1, 1))
+        assertEquals(1, Quran.partOf(2, 141))
+        assertEquals(2, Quran.partOf(2, 142))
+        assertEquals(29, Quran.partOf(67, 1))
+        assertEquals(29, Quran.partOf(77, 50))
+        assertEquals(30, Quran.partOf(114, 6))
+    }
+
+    @Test
+    fun whatEachHasMemorisedComesFromTheirDays_widenedByWhatWasNotedBefore() {
+        val days = listOf(
+            mv.mns.ngo.data.ClassSession("s1", "2026-12-09", present = setOf("a"), notes = mapOf("a" to "An-Naba, verses 1 to 40")),
+            mv.mns.ngo.data.ClassSession("s2", "2026-12-12", present = setOf("a", "b"), notes = mapOf("a" to "Al-Mulk, verses 11 to 20", "b" to "worked on tajweed")))
+        assertEquals(listOf("2026-12-12" to Quran.Recited(67, 11, 20), "2026-12-09" to Quran.Recited(78, 1, 40)), mv.mns.ngo.data.MemorisedDays.recited("a", days))
+        val kept = mapOf("b" to mv.mns.ngo.data.Memorised(30, 30))
+        assertEquals(mapOf("a" to mv.mns.ngo.data.Memorised(29, 30), "b" to mv.mns.ngo.data.Memorised(30, 30)),
+            mv.mns.ngo.data.MemorisedDays.ranges(kept, days, listOf("a", "b", "c")))
+    }
+
+    @Test
     fun onlyAClassThatMemorisesHasIt() {
         assertFalse(ClassesSource.read("c1", ClassesSource.write(SchoolClass("c1", "Arabic"))).recitation)
         assertTrue(ClassesSource.read("c2", ClassesSource.write(SchoolClass("c2", "Hifz", recitation = true))).recitation)
