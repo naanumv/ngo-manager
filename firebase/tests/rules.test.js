@@ -1803,6 +1803,17 @@ describe("group notices", () => {
     await assertFails(updateDoc(doc(as(member), main), { text: "Mine now", ...stamp(member) }));
   });
 
+  it("when the group lets everyone change its notices, anyone in it changes one, but takes none down (owner, 2026-12-13)", async () => {
+    await assertSucceeds(setDoc(doc(as(treasurer), main), notice(treasurer)));
+    await assertFails(updateDoc(doc(as(member), main), { text: "Better wording", ...stamp(member) }));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { noticesChangedByAll: true }));
+    await assertSucceeds(updateDoc(doc(as(member), main), { text: "Better wording", changedByName: "M", ...stamp(member) }));
+    // Never as if they had posted it, nor taken down; nor by someone outside the group.
+    await assertFails(updateDoc(doc(as(member), main), { postedBy: member.email, ...stamp(member) }));
+    await assertFails(deleteDoc(doc(as(member), main)));
+    await assertFails(updateDoc(doc(as(owner), main), { text: "Outside", ...stamp(owner) }));
+  });
+
   it("a notice for the groups above is copied to them in the same step, and read there", async () => {
     const tdb = as(treasurer);
     const b = writeBatch(tdb);

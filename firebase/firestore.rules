@@ -746,7 +746,14 @@ service cloud.firestore {
           allow read: if featureOn(org, 'notices.read') && seesWork();
           allow create: if (request.resource.data.from == group && validGroupNotice() && postsNoticesIn(group)
               && request.resource.data.postedBy == myEmail()) || writesCopy();
-          allow update: if (request.resource.data.from == group && validGroupNotice() && managesOwn(resource.data)) || writesCopy();
+          // Everyone in the group, when it lets everyone change its notices (owner, 2026-12-13); not who posted it.
+          function changesAsMember(n) {
+            return n.from == group && groupAt(group).get('noticesChangedByAll', false) == true
+              && groupAt(group).get('closed', false) != true && featureOn(org, 'notices.read') && inGroup(group)
+              && request.resource.data.postedBy == n.postedBy;
+          }
+          allow update: if (request.resource.data.from == group && validGroupNotice()
+              && (managesOwn(resource.data) || changesAsMember(resource.data))) || writesCopy();
           allow delete: if clearingTests(org) || managesOwn(resource.data)
             // A copy goes in the same step as its notice, or when the notice no longer reaches this group.
             || (resource.data.from != group && exists(mainPath(resource.data.from)) && !existsAfter(mainPath(resource.data.from))

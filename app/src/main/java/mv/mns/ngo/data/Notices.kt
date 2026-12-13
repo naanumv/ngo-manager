@@ -37,6 +37,9 @@ data class BoardNotice(
     val pinned: Boolean = false,
     val until: String = "",
     val changedOn: String = "",
+    /** Who changed it last and when (milliseconds); "" and 0 for one not changed since this was kept (owner, 2026-12-13). */
+    val changedByName: String = "",
+    val changedAt: Long = 0,
     /** People are asked to respond (null: they are not). */
     val responding: Responding? = null,
     /** The group whose notice it is (null: the organisation's board); its reads and responses are kept there. */
@@ -204,6 +207,13 @@ object NoticeText {
 class NoticeRights(val me: AccessEntry, val canPostEveryone: Boolean, val mine: List<Group> = emptyList(),
                    val all: List<Group> = mine, val group: Group? = null) {
     private fun groupOf(id: String?): Group? = all.firstOrNull { it.id == id } ?: mine.firstOrNull { it.id == id }
+
+    /**
+     * Whether [n] may be changed: whoever manages it, or anyone in its group when the group lets everyone change its
+     * notices ([Group.noticesChangedByAll]); taking it down stays with [manages].
+     */
+    fun changes(n: BoardNotice): Boolean = manages(n) ||
+        (groupOf(n.group)?.let { g -> g.noticesChangedByAll && !g.closed && g.includes(me) } ?: false)
 
     /** Whether a new notice may be posted here. */
     val canPostHere: Boolean get() = group?.postsNotices(me) ?: canPostEveryone
@@ -428,6 +438,7 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         fun write(n: BoardNotice): Map<String, Any?> = mapOf(
             "title" to n.title.trim(), "text" to n.text.trim(), "postedBy" to n.postedBy.lowercase(Locale.ROOT),
             "postedByName" to n.postedByName, "postedOn" to n.postedOn, "pinned" to n.pinned, "until" to n.until, "changedOn" to n.changedOn,
+            "changedByName" to n.changedByName, "changedAt" to n.changedAt,
             "groupName" to n.groupName,
             "responding" to n.responding?.let { r ->
                 mapOf("fromRecord" to r.fromRecord, "questions" to FormFields.toStored(r.questions), "closesOn" to r.closesOn, "most" to r.most,
@@ -457,6 +468,8 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             pinned = d["pinned"] == true,
             until = d["until"] as? String ?: "",
             changedOn = d["changedOn"] as? String ?: "",
+            changedByName = d["changedByName"] as? String ?: "",
+            changedAt = (d["changedAt"] as? Number)?.toLong() ?: 0L,
             responding = (d["responding"] as? Map<*, *>)?.let { r ->
                 Responding((r["fromRecord"] as? List<*>).orEmpty().filterIsInstance<String>(), FormFields.fromStored(r["questions"]),
                     r["closesOn"] as? String ?: "", (r["most"] as? Number)?.toInt() ?: 0,

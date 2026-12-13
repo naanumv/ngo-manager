@@ -5688,4 +5688,7 @@
     <string name="perm_policies_drafts_title">See policy drafts</string>
     <string name="perm_policies_drafts_description">Read policies not published yet and the drafts of new versions, without changing them. Give it to a committee, or to everyone, to read a policy before it is final.</string>
     <string name="class_recited_verses_wrong">Type a verse of this surah: 1 to %1$d, the second not before the first.</string>
+    <string name="group_notices_changed_by_all">Everyone in the group can change its notices</string>
+    <string name="group_notices_changed_by_all_help">To work on a notice together, such as a proposal. Taking a notice down stays with whoever posted it and the chairs. Each notice says who changed it last, and when.</string>
+    <string name="notice_changed_by">Changed by %1$s, %2$s.</string>
 </resources>

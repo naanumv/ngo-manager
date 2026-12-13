@@ -535,6 +535,9 @@ fun GroupPage(
                         Text(stringResource(R.string.group_notices_seen_by_help), style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        CheckRow(stringResource(R.string.group_notices_changed_by_all), stringResource(R.string.group_notices_changed_by_all_help),
+                            draft.noticesChangedByAll, edit) { draft = draft.copy(noticesChangedByAll = it) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         CheckRow(stringResource(R.string.group_imports_posts), stringResource(R.string.group_imports_posts_help), draft.importsPosts, edit) {
                             draft = draft.copy(importsPosts = it)
                         }

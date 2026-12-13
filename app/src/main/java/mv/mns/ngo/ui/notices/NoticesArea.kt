@@ -209,7 +209,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
                 busy = true; notice = null
                 scope.launch {
                     val posted = if (existing == null) n.copy(postedBy = actor.email, postedByName = myName, postedOn = today)
-                        else n.copy(changedOn = today)
+                        else n.copy(changedOn = today, changedByName = myName, changedAt = System.currentTimeMillis())
                     // Kept where it belongs: the group's notices, or (for everyone) the organisation's board.
                     val where = if (posted.group == null) NoticesSource() else NoticesSource(group = posted.group)
                     when (val result = where.save(orgId, posted, existing, actor)) {
@@ -241,7 +241,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
                 .mapNotNull { id -> (rights.all + rights.mine).firstOrNull { it.id == id }?.name }.distinct().joinToString(", "))
             else -> null
         }
-        NoticePage(orgId, shown, actor, myName, rights.manages(shown), busy, notice, seenBy = seenBy,
+        NoticePage(orgId, shown, actor, myName, rights.manages(shown), busy, notice, seenBy = seenBy, canChange = rights.changes(shown),
             seesResponses = rights.seesResponses(shown),
             // Adding to a class: those who manage classes, or people of a committee the responses are shared with (it may
             // look after the class); the database decides in the end.
@@ -365,7 +365,9 @@ internal fun aboutWords(n: BoardNotice, read: Boolean?): String = listOfNotNull(
 @Composable
 private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: String, canPost: Boolean, busy: Boolean, notice: Notice?,
                        /** Who it reaches, in words; null for the organisation's own notices (everyone). */
-                       seenBy: String?, seesReads: Boolean,
+                       seenBy: String?,
+                       /** Changes it, being one who manages it ([canPost]) or in a group whose notices everyone changes. */
+                       canChange: Boolean, seesReads: Boolean,
                        /** Everyone's responses (see NoticeRights.seesResponses), and whether people are added to its classes from them. */
                        seesResponses: Boolean, addsToClasses: Boolean,
                        onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit, source: NoticesSource, via: String?,
@@ -435,7 +437,9 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         }
         add(ClassicRow.Line("about", listOfNotNull(
             aboutWords(n, null),
-            n.changedOn.ifBlank { null }?.let { stringResource(R.string.notice_changed_on, Dates.shown(it)) },
+            // Who changed it last and when, so the others know (owner, 2026-12-13).
+            if (n.changedByName.isNotBlank() && n.changedAt > 0) stringResource(R.string.notice_changed_by, n.changedByName, Dates.moment(n.changedAt))
+            else n.changedOn.ifBlank { null }?.let { stringResource(R.string.notice_changed_on, Dates.shown(it)) },
             n.until.ifBlank { null }?.let { stringResource(R.string.notice_until, Dates.shown(it)) },
             seenBy
         ).joinToString(" ")))
@@ -471,8 +475,8 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
                 }
             }
         }
+        if (canChange) add(ClassicRow.Action("change", stringResource(R.string.notice_change), enabled = !busy, onClick = onChange))
         if (canPost) {
-            add(ClassicRow.Action("change", stringResource(R.string.notice_change), enabled = !busy, onClick = onChange))
             if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.notice_remove), enabled = !busy) { confirming = true })
             else {
                 // What goes with it, said plainly (independent review, 2026-11-17): responses and their files too,

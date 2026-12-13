@@ -159,6 +159,11 @@ data class Group(
      * 2026-12-05: the old system's notices, sorted into each committee); off unless the group's set-up allows it.
      */
     val importsPosts: Boolean = false,
+    /**
+     * Everyone in the group changes its notices, not only whoever posted one and its chairs (owner, 2026-12-13: a
+     * committee works on a proposal together); taking one down stays with them. Each notice says who changed it last.
+     */
+    val noticesChangedByAll: Boolean = false,
     /** Who keeps its rules and procedures: its chairs ([NoticeAudience.CHAIRS]) or the places chosen ([NoticeAudience.PLACES]). */
     val ruleKeepers: String = NoticeAudience.CHAIRS,
     val ruleKeeperPlaces: List<String> = emptyList()
@@ -468,6 +473,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "minuteTakersMarkAttendance" to g.minuteTakersMarkAttendance, "offerAbstain" to g.offerAbstain,
             "approval" to g.approval,
             "noticePosters" to g.noticePosters, "noticePosterPlaces" to g.noticePosterPlaces, "noticesSeenBy" to g.noticesSeenBy, "importsPosts" to g.importsPosts,
+            "noticesChangedByAll" to g.noticesChangedByAll,
             // Kept flat for the database rules: who posts its notices (as for chairs below), and its chairs, who
             // change or take down any of them.
             "postersAll" to (g.noticePosters == NoticeAudience.EVERYONE_IN),
@@ -554,6 +560,7 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 noticePosterPlaces = strings(d["noticePosterPlaces"]),
                 noticesSeenBy = (d["noticesSeenBy"] as? String)?.takeIf { it in NoticeAudience.ALL } ?: NoticeAudience.GROUP,
                 importsPosts = d["importsPosts"] == true,
+                noticesChangedByAll = d["noticesChangedByAll"] == true,
                 ruleKeepers = if (d["ruleKeepers"] == NoticeAudience.PLACES) NoticeAudience.PLACES else NoticeAudience.CHAIRS,
                 ruleKeeperPlaces = strings(d["ruleKeeperPlaces"]),
                 minutesTemplate = (d["minutesTemplate"] as? Map<*, *>)?.let { t ->

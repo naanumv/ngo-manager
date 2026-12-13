@@ -47,6 +47,19 @@ class GroupNoticesTest {
     }
 
     @Test
+    fun whenTheGroupSaysSo_everyoneInItChangesItsNotices_butOnlyThePosterAndChairsTakeOneDown() {
+        val n = BoardNotice("n1", "Proposal", "Draft", postedBy = "lead@x.mv", group = "edu", targets = listOf("edu"))
+        val member = me("member@x.mv")
+        assertFalse(NoticeRights(member, false, listOf(edu), all).changes(n))
+        val together = edu.copy(noticesChangedByAll = true)
+        assertTrue(NoticeRights(member, false, listOf(together), listOf(exec, together)).changes(n))
+        assertFalse(NoticeRights(member, false, listOf(together), listOf(exec, together)).manages(n))
+        // Not someone outside the group.
+        assertFalse(NoticeRights(me("owner@x.mv"), true, listOf(exec), listOf(exec, together)).changes(n))
+        assertTrue(mv.mns.ngo.data.GroupsSource.read("edu", mv.mns.ngo.data.GroupsSource.write(together, emptyList())).noticesChangedByAll)
+    }
+
+    @Test
     fun itsPosterOrAChairChangesIt_andEachReadsThroughAGroupOfTheirs() {
         val open = edu.copy(noticePosters = NoticeAudience.EVERYONE_IN)
         val n = BoardNotice("n1", "Rules", "Tests 30%", postedBy = "member@x.mv", group = "edu", audience = NoticeAudience.UP,
