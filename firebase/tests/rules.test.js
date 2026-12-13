@@ -2422,6 +2422,21 @@ describe("notes", () => {
     await assertSucceeds(deleteDoc(doc(as(member), path)));
   });
 
+  it("with notices on, a group's quiet posts are written by those its Who can post names, as its notices (owner, 2026-12-13)", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "notes", "notices"] });
+      await setDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`),
+        group("Education", { emails: [member.email, treasurer.email], chairEmails: [treasurer.email] }));
+    });
+    // Chairs post (the default): the chair writes one; another in the group does not, yet still reads and changes it.
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/notes/n1`), note(treasurer)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/notes/n2`), note(member)));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/groups/edu/notes/n1`)));
+    // Everyone in it posts: then anyone in the group writes one.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { postersAll: true }));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/notes/n3`), note(member)));
+  });
+
   it("without notes turned on, nobody writes new ones", async () => {
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people"] }));
     await assertFails(setDoc(doc(as(member), `organizations/${ORG}/myNotes/n1`), note(member)));

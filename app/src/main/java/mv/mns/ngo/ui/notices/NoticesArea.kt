@@ -134,7 +134,9 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     val today = Conditions.today()
 
     val myGroups = rights.mine.filter { it.includes(rights.me) }
-    if (writingNote && quietHere) {
+    // Posting, quietly or with a notification, is for those the group's "Who can post" names (owner, 2026-12-13: the
+    // setting decides who posts at all; each post then asks how).
+    if (writingNote && quietHere && rights.canPostHere) {
         mv.mns.ngo.ui.notes.NoteWrite(orgId, actor, myName, group!!.id, myGroups, notesSource,
             onSaved = { id -> writingNote = false; openNote = id; notice = Notice(R.string.note_saved, isError = false) },
             onCancel = { writingNote = false; notice = null; if (startQuiet != null) onBack() }, start = startQuiet)
@@ -168,6 +170,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     val noteOpen = quiet?.firstOrNull { it.id == openNote }
     if (openNote != null && noteOpen != null) {
         mv.mns.ngo.ui.notes.NoteOpen(orgId, actor, myName, noteOpen, myGroups, notesSource, startNotice = notice,
+            postsIn = myGroups.filter { it.postsNotices(rights.me) },
             onRemoved = { openNote = null; returnTo = "post"; notice = Notice(R.string.note_removed, isError = false) },
             onBack = { returnTo = "q-${noteOpen.id}"; openNote = null; notice = null })
         return
@@ -176,7 +179,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
         // How to post (owner, 2026-12-05: as Telegram asks, with a notification or without).
         BackHandler { choosingHow = false }
         val rows = buildList {
-            if (rights.canPostHere) add(ClassicRow.Action("loud", stringResource(R.string.post_with_notification), ClassicRow.FILLED) {
+            add(ClassicRow.Action("loud", stringResource(R.string.post_with_notification), ClassicRow.FILLED) {
                 choosingHow = false; editing = null; writing = true; notice = null
             })
             add(ClassicRow.Action("quiet", stringResource(R.string.post_quietly)) { choosingHow = false; writingNote = true; notice = null })
@@ -267,14 +270,9 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     BackHandler(onBack = onBack)
     NoticeBoardPage(notices, failed, actor.email, rights, today, returnTo, notice, orgId,
         onOpen = { open = it; notice = null },
-        // Asked how to post only when there are two ways (owner, 2026-12-13: one who may post only quietly was asked to
-        // choose from one).
-        onPost = { when {
-            quietHere && rights.canPostHere -> choosingHow = true
-            quietHere -> writingNote = true
-            else -> { editing = null; writing = true }
-        }; notice = null },
-        onBack = onBack, quiet = quiet, canQuiet = quietHere, onOpenQuiet = { openNote = it; notice = null },
+        // Asked how to post where the group keeps quiet posts too; else straight to the notice.
+        onPost = { if (quietHere) choosingHow = true else { editing = null; writing = true }; notice = null },
+        onBack = onBack, quiet = quiet, onOpenQuiet = { openNote = it; notice = null },
         onBringIn = if (bringsIn) ({ bringingIn = true; notice = null }) else null)
 }
 
@@ -282,8 +280,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
 @Composable
 private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email: String, rights: NoticeRights, today: String, returnTo: String?,
                             notice: Notice?, orgId: String, onOpen: (String) -> Unit, onPost: () -> Unit, onBack: () -> Unit,
-                            /** The group's quiet posts (null: none here), each opened with [onOpenQuiet]; [canQuiet]: this person posts them. */
-                            quiet: List<mv.mns.ngo.data.Note>? = null, canQuiet: Boolean = false, onOpenQuiet: (String) -> Unit = {},
+                            /** The group's quiet posts (null: none here), each opened with [onOpenQuiet]. */
+                            quiet: List<mv.mns.ngo.data.Note>? = null, onOpenQuiet: (String) -> Unit = {},
                             /** Brings in posts kept elsewhere; null when this group does not allow it or this person may not. */
                             onBringIn: (() -> Unit)? = null) {
     // On the board, notices from several places can be narrowed to one: the organisation's own, or one group's.
@@ -301,10 +299,7 @@ private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email:
     val open = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        // One who may post only quietly is told so on the button (owner, 2026-12-13: "Post a notice" opened a note, which
-        // read as a mistake when only the chairs post notices).
-        if (rights.canPostHere || canQuiet) add(ClassicRow.Action("post",
-            stringResource(if (rights.canPostHere) R.string.notice_post else R.string.notice_post_quiet_only), ClassicRow.FILLED, onClick = onPost))
+        if (rights.canPostHere) add(ClassicRow.Action("post", stringResource(R.string.notice_post), ClassicRow.FILLED, onClick = onPost))
         if (fromChoices.size > 2) add(ClassicRow.Choice("from", stringResource(R.string.notices_from), fromChoices, from) { from = it })
         when {
             notices == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.notices_failed), error = true))

@@ -313,7 +313,7 @@ fun SignedInArea(
             onDeleteRecords = if (current?.owner == true && liveSince != null) ({ deletingRecords = true }) else null)
     } else if (current != null && tool == null && SharedContent.waiting != null) {
         // Text, a document or a link shared into the app: where it goes, among the places this person may write.
-        SharePlacePage(current, actor, SharedContent.waiting!!, groupsOfMine,
+        SharePlacePage(current, actor, SharedContent.waiting!!, postsInOf(current, actor, groupsOfMine),
             onPlace = { place ->
                 val s = SharedContent.waiting!!
                 SharedContent.done()
@@ -413,6 +413,7 @@ fun SignedInArea(
         val myName = person.name?.ifBlank { null } ?: actor.email
         // A group's notes open in its own place, its notices with its quiet posts, as from the group (owner, 2026-12-05).
         mv.mns.ngo.ui.notes.NotesArea(current.orgId, actor, myName, groupsOfMine, onBack = { sharedNote = null; leaveTool() }, startWrite = sharedNote,
+            postsIn = postsInOf(current, actor, groupsOfMine),
             groupPlace = if (current.has(mv.mns.ngo.data.Feature.Notices)) ({ g, start, back ->
                 mv.mns.ngo.ui.notices.NoticesArea(current.orgId, actor, g.people.firstOrNull { it.email == actor.email }?.name ?: myName,
                     given = mv.mns.ngo.data.NoticeRights(mv.mns.ngo.data.AccessEntry(actor.email, true, current.owner, emptyList(), position = current.position),
@@ -551,6 +552,16 @@ private const val TOOL_REPORTS = "reports"
 private const val TOOL_GROUPS = "groups"
 private const val TOOL_NOTICES = "notices"
 private const val TOOL_POLICIES = "policies"
+
+/**
+ * The groups of [mine] this person posts in, quietly or with a notification: as each group's "Who can post" says when the
+ * organisation has notices (owner, 2026-12-13), else every group of theirs. The database rules hold the same.
+ */
+private fun postsInOf(m: Membership, actor: Actor, mine: List<mv.mns.ngo.data.Group>): List<mv.mns.ngo.data.Group> {
+    if (!m.has(mv.mns.ngo.data.Feature.Notices)) return mine
+    val me = mv.mns.ngo.data.AccessEntry(actor.email, true, m.owner, emptyList(), position = m.position)
+    return mine.filter { it.postsNotices(me) }
+}
 private const val TOOL_NOTES = "notes"
 private const val TOOL_CLASSES = "classes"
 // Home says at most this many new notices; the board has them all.

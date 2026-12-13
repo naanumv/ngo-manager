@@ -934,8 +934,11 @@ service cloud.firestore {
         match /notes/{note} {
           // The owner lists them only to clear test entries, before real use (owner, 2026-12-06).
           allow read: if (inGroup(group) && featureOn(org, 'notes.read')) || clearingTests(org);
+          // Written by those the group's "Who can post" names, as its notices are (owner, 2026-12-13); everyone in it
+          // where the organisation has no notices (no such setting there).
           allow create: if member(org) && inGroup(group) && featureOn(org, 'notes.read') && validNote()
-            && request.resource.data.author == myEmail();
+            && request.resource.data.author == myEmail()
+            && (postsNoticesIn(group) || !featureOn(org, 'notices.read'));
           allow update: if member(org) && inGroup(group) && validNote()
             && request.resource.data.author == resource.data.author;
           allow delete: if (member(org) && resource.data.author == myEmail()) || clearingTests(org);

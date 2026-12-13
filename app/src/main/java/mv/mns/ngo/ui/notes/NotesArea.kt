@@ -74,6 +74,8 @@ internal const val MINE = ""
 
 @Composable
 fun NotesArea(orgId: String, actor: Actor, myName: String, groups: List<Group>, onBack: () -> Unit, source: NotesSource = NotesSource(),
+              /** The groups this person posts in (their "Who can post"), offered to share a note into. */
+              postsIn: List<Group> = groups,
               /**
                * A group's own place, its notices with its quiet posts, when the organisation has notices (owner,
                * 2026-12-05: one place per group, the same from Home and from the group), opened writing [Note] when
@@ -95,11 +97,11 @@ fun NotesArea(orgId: String, actor: Actor, myName: String, groups: List<Group>, 
         val back = if (shared != null) onBack else ({ returnTo = "g-${group.id}"; openGroup = null })
         androidx.compose.runtime.key(group.id) {
             if (groupPlace != null) groupPlace(group, shared, back)
-            else NotesPlace(orgId, actor, myName, group.id, group.name, groups, null, source, onBack = back, start = shared)
+            else NotesPlace(orgId, actor, myName, group.id, group.name, groups, null, source, onBack = back, start = shared, postsIn = postsIn)
         }
         return
     }
-    NotesPlace(orgId, actor, myName, MINE, stringResource(R.string.notes_heading), groups, mine, source, failed = failed,
+    NotesPlace(orgId, actor, myName, MINE, stringResource(R.string.notes_heading), groups, mine, source, failed = failed, postsIn = postsIn,
         start = startWrite?.takeIf { it.first == MINE }?.second,
         groupRows = groups.map { g ->
             ClassicRow.Item("g-${g.id}", g.name, stringResource(if (groupPlace != null) R.string.notes_group_place_detail else R.string.notes_group_detail),
@@ -117,7 +119,7 @@ private fun NotesPlace(orgId: String, actor: Actor, myName: String, where: Strin
                        source: NotesSource, failed: Boolean = false, groupRows: List<ClassicRow> = emptyList(), focusId: String? = null,
                        onBack: () -> Unit,
                        /** A note to start writing with (shared into the app). */
-                       start: Note? = null) {
+                       start: Note? = null, postsIn: List<Group> = groups) {
     val groupNotes = if (where != MINE) rememberGroupNotes(orgId, where, source) else null
     val notes = if (where == MINE) loaded else groupNotes?.first
     val notesFailed = if (where == MINE) failed else groupNotes?.second == true
@@ -133,7 +135,7 @@ private fun NotesPlace(orgId: String, actor: Actor, myName: String, where: Strin
         return
     }
     if (open != null && note != null) {
-        NoteOpen(orgId, actor, myName, note, groups, source, startNotice = notice,
+        NoteOpen(orgId, actor, myName, note, groups, source, startNotice = notice, postsIn = postsIn,
             onRemoved = { open = null; returnTo = "write"; notice = Notice(R.string.note_removed, isError = false) },
             onBack = { returnTo = "n-${note.id}"; open = null; notice = null })
         return
@@ -225,7 +227,9 @@ internal fun NoteWrite(orgId: String, actor: Actor, myName: String, where: Strin
  */
 @Composable
 internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, groups: List<Group>, source: NotesSource,
-                      startNotice: Notice? = null, onRemoved: () -> Unit, onBack: () -> Unit) {
+                      startNotice: Notice? = null, onRemoved: () -> Unit, onBack: () -> Unit,
+                      /** The groups this person posts in: a note is shared only into those (owner, 2026-12-13). */
+                      postsIn: List<Group> = groups) {
     var page by rememberSaveable(note.id) { mutableStateOf<String?>(null) }
     // The paragraph's words as it was opened: kept while it is changed, whatever others change meanwhile.
     var opened by rememberSaveable(note.id) { mutableStateOf("") }
@@ -272,7 +276,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         }
         page == HISTORY -> { NoteChangesPage(orgId, note, source) { done("history", null) }; return }
         page == SHARE -> {
-            ShareToGroupPage(note, groups.filter { it.id != note.groupId }, busy, notice, onShare = { g ->
+            ShareToGroupPage(note, postsIn.filter { it.id != note.groupId }, busy, notice, onShare = { g ->
                 busy = true; notice = null
                 scope.launch {
                     val from = groups.firstOrNull { it.id == note.groupId }?.name ?: myName
@@ -335,7 +339,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
             }
         }
         add(ClassicRow.Action("share", stringResource(R.string.note_share)) { share(context, note) })
-        if (groups.any { it.id != note.groupId }) add(ClassicRow.Action("to-group", stringResource(R.string.note_share_group), enabled = !busy) { page = SHARE; notice = null })
+        if (postsIn.any { it.id != note.groupId }) add(ClassicRow.Action("to-group", stringResource(R.string.note_share_group), enabled = !busy) { page = SHARE; notice = null })
         if (note.groupId.isNotEmpty()) add(ClassicRow.Action("history", stringResource(R.string.note_changes_open)) { page = HISTORY; notice = null })
         if (mine) {
             if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.note_remove), enabled = !busy) { confirming = true })
