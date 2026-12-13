@@ -344,6 +344,8 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
     @Composable
     fun markLine(t: mv.mns.ngo.data.ClassTest) = ClassicRow.Line("t-${t.id}", listOfNotNull(testMarkWords(t, key, R.string.class_not_sat),
         t.marksBy?.let { stringResource(R.string.class_marked_by, it.by, Dates.moment(it.at)) }).joinToString(". "))
+    val rules = rememberClassRules(orgId, c.id)
+    if (section == MY_RULES) { ClassRulesArea(orgId, c, rules.orEmpty(), actor, LocalMyName.current, onBack = { backFrom = MY_RULES; section = null }); return }
     val shownSection = section
     if (shownSection != null && mine != null && key.isNotEmpty()) {
         val leave = { backFrom = shownSection; section = null }
@@ -476,7 +478,9 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
             }
             if (otherWork.isNotEmpty()) add(ClassicRow.Item(MY_OTHER_WORK, stringResource(R.string.class_other_work),
                 pluralStringResource(R.plurals.class_work_count, otherWork.size, otherWork.size), open, R.drawable.ic_tool_notes) { section = MY_OTHER_WORK })
-            add(ClassicRow.Item("lesson-notes", stringResource(R.string.class_lessons_open), null, open, R.drawable.ic_tool_policies) { lessonsOpen = true })
+            add(ClassicRow.Item("lesson-notes", stringResource(R.string.class_lessons_open), null, open, R.drawable.ic_tool_notes) { lessonsOpen = true })
+            if (!rules.isNullOrEmpty()) add(ClassicRow.Item(MY_RULES, pluralStringResource(R.plurals.class_rules_open, rules.size, rules.size), null,
+                open, R.drawable.ic_tool_policies) { section = MY_RULES })
             val waiting = excuses.count { it.status == mv.mns.ngo.data.ExcuseRequest.ASKED }
             add(ClassicRow.Item(MY_EXCUSES, stringResource(R.string.class_excuse_heading),
                 if (waiting > 0) pluralStringResource(R.plurals.class_my_excuses_waiting, waiting, waiting) else null,
@@ -496,6 +500,7 @@ private const val MY_PART = "my-part-"
 private const val MY_OTHER_WORK = "my-other-work"
 private const val MY_EXCUSES = "my-excuses"
 private const val MY_REPORT = "my-report"
+private const val MY_RULES = "my-rules"
 
 /** The organisation's name, and the person's own name, for report cards (given by Classes). */
 internal val LocalOrgName = androidx.compose.runtime.compositionLocalOf { "" }

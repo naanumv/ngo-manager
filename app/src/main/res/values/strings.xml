@@ -5703,4 +5703,13 @@
         <item quantity="one">Found in %1$d place.</item>
         <item quantity="other">Found in %1$d places.</item>
     </plurals>
+    <string name="policy_classes">Rules for classes</string>
+    <string name="policy_classes_all">Every class</string>
+    <string name="policy_classes_help">Teachers and students read it inside each class chosen, such as how teachers assess or what each class follows. None chosen: it is not a class rule.</string>
+    <string name="class_rules_none">No rules for this class yet.</string>
+    <string name="class_rules_heading">Rules: %1$s</string>
+    <plurals name="class_rules_open">
+        <item quantity="one">Class rules (%1$d)</item>
+        <item quantity="other">Class rules (%1$d)</item>
+    </plurals>
 </resources>

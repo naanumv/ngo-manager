@@ -1912,6 +1912,26 @@ describe("group rules and procedures", () => {
     await assertSucceeds(setDoc(doc(as(member), `${main}/acks/${member.email}`), { ...ack, via: "edu" }));
     await assertFails(setDoc(doc(as(member), `${main}/acks/${member.email}`), { ...ack, via: "exec" }));
   });
+
+  it("a rule for classes is copied among the organisation's policies, read there by any member, and taken off with it (owner, 2026-12-13)", async () => {
+    const tdb = as(treasurer);
+    const forClasses = rule(treasurer, { version: 1, classes: ["c1"] });
+    const b = writeBatch(tdb);
+    b.set(doc(tdb, main), forClasses);
+    b.set(doc(tdb, `organizations/${ORG}/policies/r1`), forClasses);
+    await assertSucceeds(b.commit());
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/policies/r1`)));
+    // No longer for classes or everyone: the copy goes in the same step.
+    const b2 = writeBatch(tdb);
+    b2.set(doc(tdb, main), rule(treasurer, { version: 1, classes: [] }));
+    b2.delete(doc(tdb, `organizations/${ORG}/policies/r1`));
+    await assertSucceeds(b2.commit());
+    // A copy of a rule for no classes and not everyone is refused.
+    const b3 = writeBatch(tdb);
+    b3.set(doc(tdb, main), rule(treasurer, { version: 2, classes: [] }));
+    b3.set(doc(tdb, `organizations/${ORG}/policies/r1`), rule(treasurer, { version: 2, classes: [] }));
+    await assertFails(b3.commit());
+  });
 });
 
 describe("classes", () => {

@@ -5702,4 +5702,13 @@
         <item quantity="one">%1$d ތަނެއްގައި ފެނުނު.</item>
         <item quantity="other">%1$d ތަނެއްގައި ފެނުނު.</item>
     </plurals>
+    <string name="policy_classes">ކުލާސްތަކުގެ ޤަވާޢިދު</string>
+    <string name="policy_classes_all">ހުރިހާ ކުލާހެއް</string>
+    <string name="policy_classes_help">ޓީޗަރުން މާކްސް ދޭނެ ގޮތް ފަދަ، ކުލާސްތަކުގައި ތަބާވާން ޖެހޭ ކަންކަން. ޚިޔާރުކުރާ ކޮންމެ ކުލާހެއްގެ ތެރެއިން ޓީޗަރުންނާއި ދަރިވަރުންނަށް ކިޔޭނެ. އެއްވެސް ކުލާހެއް ޚިޔާރުނުކޮށްފިނަމަ، މިއީ ކުލާހުގެ ޤަވާޢިދެއް ނޫން.</string>
+    <string name="class_rules_none">މި ކުލާހަށް އަދި ޤަވާޢިދެއް ނެތް.</string>
+    <string name="class_rules_heading">ޤަވާޢިދު: %1$s</string>
+    <plurals name="class_rules_open">
+        <item quantity="one">ކުލާހުގެ ޤަވާޢިދު (%1$d)</item>
+        <item quantity="other">ކުލާހުގެ ޤަވާޢިދު (%1$d)</item>
+    </plurals>
 </resources>

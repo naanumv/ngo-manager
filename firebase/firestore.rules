@@ -1549,12 +1549,14 @@ service cloud.firestore {
         }
         // Members read only what is published; a policy not published yet is seen only by those who manage policies, and
         // by those given its drafts to read (owner, 2026-12-12: a committee, or every member, before it is final).
-        // A group's rule for everyone is copied here when published, in the same step, and only so: those who manage
+        // A group's rule for everyone, or for classes (owner, 2026-12-13: read inside them by their teachers and students),
+        // is copied here when published, in the same step, and only so: those who manage
         // the organisation's policies do not change it (its group keeps it).
         function writesGroupCopy() {
           let from = request.resource.data.from;
           return from is string && validPolicy() && request.resource.data.version > 0 && groupRuleWrittenNow(org, from, policy)
-            && groupRuleAfter(org, from, policy).everyone == true && groupRuleAfter(org, from, policy).version > 0;
+            && (groupRuleAfter(org, from, policy).everyone == true || groupRuleAfter(org, from, policy).get('classes', []).size() > 0)
+            && groupRuleAfter(org, from, policy).version > 0;
         }
         allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts')
           || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0);
@@ -1563,7 +1565,8 @@ service cloud.firestore {
           || ('from' in resource.data && writesGroupCopy());
         allow delete: if (can(org, 'policies.manage') && !('from' in resource.data)) || clearingTests(org)
           || ('from' in resource.data && (groupRuleRemovedNow(org, resource.data.from, policy)
-              || (groupRuleWrittenNow(org, resource.data.from, policy) && groupRuleAfter(org, resource.data.from, policy).everyone != true)));
+              || (groupRuleWrittenNow(org, resource.data.from, policy) && groupRuleAfter(org, resource.data.from, policy).everyone != true
+                  && groupRuleAfter(org, resource.data.from, policy).get('classes', []).size() == 0)));
         match /draft/{part} {
           allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts');
           allow write: if can(org, 'policies.manage');

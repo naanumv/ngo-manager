@@ -88,8 +88,25 @@ private fun versionKey(n: Int) = "v$n"
 fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean, onBack: () -> Unit,
                  group: Group? = null, me: AccessEntry? = null, groups: List<Group> = emptyList(),
                  /** Reads the organisation's drafts without changing them ([mv.mns.ngo.data.Permission.SeePolicyDrafts]). */
-                 readsDrafts: Boolean = canManage) {
+                 readsDrafts: Boolean = canManage,
+                 /** The organisation's policies: this person also looks after the classes, so a policy may be for them. */
+                 managesClasses: Boolean = false) {
     val source = remember(group?.id) { PoliciesSource(group = group?.id) }
+    // The classes a rule here may be for (owner, 2026-12-13: only where classes are looked after): every class, for the
+    // organisation's policies by one who manages classes; a group's own classes (it runs them), or every class when the
+    // group itself is given Manage classes. None: not offered.
+    val classesHere = group == null && managesClasses ||
+        group != null && (mv.mns.ngo.data.Permission.ManageClasses.id in group.permissions || group.positions.any { mv.mns.ngo.data.Permission.ManageClasses.id in it.permissions })
+    var allClasses by remember(orgId) { mutableStateOf<List<mv.mns.ngo.data.SchoolClass>>(emptyList()) }
+    LaunchedEffect(orgId, group?.id) {
+        mv.mns.ngo.data.ClassesSource().watchAll(orgId).collect { a -> a.getOrNull()?.let { allClasses = it.filter { c -> !c.finished } } }
+    }
+    val ownClasses = allClasses.filter { group != null && it.runBy == group.id }
+    val classChoices: List<Pair<String, String>>? = when {
+        classesHere -> listOf(Policy.ALL_CLASSES to stringResource(R.string.policy_classes_all)) + allClasses.map { it.id to it.name }
+        ownClasses.isNotEmpty() -> ownClasses.map { it.id to it.name }
+        else -> null
+    }
     val keeps = group != null && me != null && group.keepsRules(me)
     // What may be changed here: the organisation's own policies, or this group's own rules (never a copy from elsewhere).
     fun manages(p: Policy) = if (group == null) canManage && p.from == null else keeps && p.from == group.id
@@ -112,7 +129,7 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     val today = Conditions.today()
 
     if (adding) {
-        PolicyDetailsPage(null, busy, notice, group = group, groups = groups, onSave = { p ->
+        PolicyDetailsPage(null, busy, notice, group = group, groups = groups, classChoices = classChoices, onSave = { p ->
             busy = true; notice = null
             scope.launch {
                 when (val r = source.saveDetails(orgId, p, null, actor)) {
@@ -142,7 +159,9 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     val openWord = stringResource(R.string.org_open)
     // Members see only what is published (also kept so by the rules); drafts are for those who manage policies, and
     // those given the drafts to read.
-    val shown = policies.orEmpty().filter { readsDraftOf(it) || it.version > 0 }
+    val shown = policies.orEmpty().filter { (readsDraftOf(it) || it.version > 0) &&
+        // A group's rule copied here only for classes is read inside the classes, not among the organisation's policies.
+        (group != null || it.from == null || it.everyone) }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
         if (if (group == null) canManage else keeps) add(ClassicRow.Action("add",
@@ -171,7 +190,7 @@ private fun statusWords(p: Policy, today: String): String = if (p.version == 0) 
 
 /** One policy: what is read (in force, draft, an earlier version), the part open, and the pages that change it. */
 @Composable
-private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, canManage: Boolean, source: PoliciesSource,
+internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, canManage: Boolean, source: PoliciesSource,
                        startWriting: Boolean, onWriting: () -> Unit, onRemoved: () -> Unit, onBack: () -> Unit,
                        /** A group's rule: the group of theirs it is confirmed through, and the groups (to change who reads it). */
                        via: String? = null, group: Group? = null, groups: List<Group> = emptyList(),
@@ -230,7 +249,7 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
 
     when (page) {
         PAGE_DETAILS -> {
-            PolicyDetailsPage(p, busy, notice, group = group, groups = groups, onSave = { changed ->
+            PolicyDetailsPage(p, busy, notice, group = group, groups = groups, classChoices = classChoices, onSave = { changed ->
                 busy = true; notice = null
                 scope.launch {
                     when (val r = source.saveDetails(orgId, changed, p, actor)) {
@@ -500,7 +519,10 @@ private const val PAGE_VERSIONS = "versions"
 /** A new policy, or its details: its title, what it is about, and whether members confirm they have read it. */
 @Composable
 private fun PolicyDetailsPage(p: Policy?, busy: Boolean, notice: Notice?, onSave: (Policy) -> Unit, onCancel: () -> Unit,
-                              group: Group? = null, groups: List<Group> = emptyList()) {
+                              group: Group? = null, groups: List<Group> = emptyList(),
+                              /** The classes it may be a rule for ([Policy.ALL_CLASSES] first when every class); null: not offered. */
+                              classChoices: List<Pair<String, String>>? = null) {
+    var forClasses by rememberSaveable { mutableStateOf(p?.classes.orEmpty()) }
     var title by rememberSaveable { mutableStateOf(p?.title.orEmpty()) }
     var about by rememberSaveable { mutableStateOf(p?.about.orEmpty()) }
     var ack by rememberSaveable { mutableStateOf(p?.ackRequired ?: false) }
@@ -554,11 +576,24 @@ private fun PolicyDetailsPage(p: Policy?, busy: Boolean, notice: Notice?, onSave
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             CheckRow(stringResource(R.string.rule_everyone), stringResource(R.string.rule_everyone_help), everyone, !busy) { everyone = it }
         }
+        // A rule for classes, read inside each by their teachers and students (owner, 2026-12-13).
+        if (classChoices != null) Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                mv.mns.ngo.ui.MultiDropDownChoice(stringResource(R.string.policy_classes), classChoices,
+                    forClasses.filter { id -> classChoices.any { it.first == id } }.toSet(), enabled = !busy) { picked ->
+                    forClasses = if (Policy.ALL_CLASSES in picked) listOf(Policy.ALL_CLASSES) else classChoices.map { it.first }.filter { it in picked }
+                }
+                Text(stringResource(R.string.policy_classes_help), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         if (notice != null) StatusText(notice.spoken(), isError = notice.isError)
         Button(onClick = {
             checked = true
             if (problem == null && audienceProblem == null) {
-                val made = (p ?: Policy(Policy.newId(), "")).copy(title = title.trim(), about = about.trim(), ackRequired = ack)
+                // Classes no longer offered here (a class finished, or not this group's) are kept as they were.
+                val classes = if (classChoices == null) p?.classes.orEmpty()
+                    else forClasses + p?.classes.orEmpty().filter { id -> classChoices.none { it.first == id } && id != Policy.ALL_CLASSES }
+                val made = (p ?: Policy(Policy.newId(), "")).copy(title = title.trim(), about = about.trim(), ackRequired = ack, classes = classes.distinct())
                 onSave(if (home == null) made else made.copy(from = home.id, audience = audience, targets = targets, everyone = everyone,
                     groupName = home.name))
             }

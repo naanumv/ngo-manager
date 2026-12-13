@@ -45,13 +45,23 @@ data class Policy(
     val targets: List<String> = emptyList(),
     /** Everyone in the organisation reads it too (with the organisation's policies). */
     val everyone: Boolean = false,
-    val groupName: String = ""
+    val groupName: String = "",
+    /**
+     * The classes it is a rule for (owner, 2026-12-13: how teachers assess, a class's conduct): their ids, or [ALL_CLASSES];
+     * read inside each by its teachers and students. Set only by those who look after those classes and keep policies.
+     */
+    val classes: List<String> = emptyList()
 ) {
+    /** Whether it is a rule for class [classId] (published). */
+    fun forClass(classId: String): Boolean = version > 0 && (ALL_CLASSES in classes || classId in classes)
+
     /** Whether the review day has come by [today]. */
     fun reviewDue(today: String): Boolean = version > 0 && reviewOn.isNotEmpty() && reviewOn <= today
 
     companion object {
         fun newId(): String = FirebaseFirestore.getInstance().collection("x").document().id
+        /** In [classes]: every class. */
+        const val ALL_CLASSES = "*"
     }
 }
 
@@ -95,8 +105,10 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         val now = if (p.version > 0) p.targets.filter { it != home } else emptyList()
         now.forEach { set(copyIn(orgId, it, p.id), fields) }
         before?.takeIf { it.version > 0 }?.targets.orEmpty().filter { it != home && it !in now }.forEach { delete(copyIn(orgId, it, p.id)) }
-        if (p.version > 0 && p.everyone) set(orgCopy(orgId, p.id), fields)
-        else if (before != null && before.version > 0 && before.everyone) delete(orgCopy(orgId, p.id))
+        // Among the organisation's policies for everyone, and for classes (read there by their teachers and students).
+        fun org(x: Policy) = x.version > 0 && (x.everyone || x.classes.isNotEmpty())
+        if (org(p)) set(orgCopy(orgId, p.id), fields)
+        else if (before != null && org(before)) delete(orgCopy(orgId, p.id))
     }
     private fun draft(orgId: String, id: String) = policies(orgId).document(id).collection("draft").document("current")
     private fun versions(orgId: String, id: String) = policies(orgId).document(id).collection("versions")
@@ -227,7 +239,7 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         fun write(p: Policy): Map<String, Any> = mapOf(
             "title" to p.title.trim(), "about" to p.about.trim(), "ackRequired" to p.ackRequired, "version" to p.version, "text" to p.text,
             "effectiveOn" to p.effectiveOn, "approvedBy" to p.approvedBy, "reviewOn" to p.reviewOn, "publishedOn" to p.publishedOn,
-            "publishedByName" to p.publishedByName
+            "publishedByName" to p.publishedByName, "classes" to p.classes.distinct()
         ) + reachOf(p)
 
         /** A group's rule: whose it is and who reads it (the database rules check the copies against this). */
@@ -252,7 +264,8 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             audience = d["audience"] as? String ?: NoticeAudience.GROUP,
             targets = (d["targets"] as? List<*>).orEmpty().filterIsInstance<String>(),
             everyone = d["everyone"] == true,
-            groupName = d["groupName"] as? String ?: ""
+            groupName = d["groupName"] as? String ?: "",
+            classes = (d["classes"] as? List<*>).orEmpty().filterIsInstance<String>()
         )
     }
 }
