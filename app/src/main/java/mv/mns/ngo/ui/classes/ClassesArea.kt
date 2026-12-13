@@ -214,7 +214,7 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
     val c0 = shown
     // Signs what this person marks (owner, 2026-12-12: students see who marked them).
     val myName = LocalMyName.current
-    val rules = rememberClassRules(orgId, c0.id)
+    val rules = rememberClassRules(membership.orgId, c0.id)
     if (role == ClassRole.STUDENT) {
         MyClassPage(membership.orgId, c0, actor, source, onBack)
         return

@@ -145,7 +145,7 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     if (open != null && policy != null) {
         key(policy.id) {
             PolicyArea(orgId, policy, actor, myName, manages(policy), source.of(policy), startWriting = justAdded == policy.id,
-                readsDraft = readsDraftOf(policy),
+                readsDraft = readsDraftOf(policy), classChoices = classChoices,
                 via = policy.from?.let { home -> policy.targets.ifEmpty { listOf(home) }
                     .firstOrNull { t -> me != null && groups.any { it.id == t && it.includes(me) } } },
                 group = group, groups = groups,
@@ -194,6 +194,8 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
                        startWriting: Boolean, onWriting: () -> Unit, onRemoved: () -> Unit, onBack: () -> Unit,
                        /** A group's rule: the group of theirs it is confirmed through, and the groups (to change who reads it). */
                        via: String? = null, group: Group? = null, groups: List<Group> = emptyList(),
+                       /** The classes its rules may be for, when this person may choose them (null: not offered). */
+                       classChoices: List<Pair<String, String>>? = null,
                        /** Reads its draft, without changing it unless [canManage]. */
                        readsDraft: Boolean = canManage) {
     val context = LocalContext.current
