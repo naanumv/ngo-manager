@@ -38,6 +38,14 @@ while others have it open) shows at once for everyone who may see it, without le
      terms one by one and a request never paid twice were already built in 227-228.)
    - Safety (after 0.1.244): money brought in from a file counts at once only when those who set up finance bring it in;
      an import by those who record money waits for approval (rules and tests).
+   - Comments on a policy before it is final (after 0.1.244): Manage this policy, "Open for comments": nobody, every
+     member, or up to 3 committees (Policy.commentsEveryone / commentsGroups; the rules check each committee). Those asked
+     find it under "Open for your comments" at the top of Policies (organizations/{org}/policyComments and
+     groups/{g}/policyComments, written with it), read the draft, comment on the whole policy or "Comment on this part",
+     answer each other, change or take off their own (policies/{p}/comments). Those who manage and those who see drafts
+     always read the comments; closing keeps them. History says who opened and closed it. Clear test entries covers them.
+     A group's own rules have no comments yet. Also fixed: changing a policy's classes was not saved (only a new one's).
+   - Waiting for the translator (round 7) before the next build.
  - Owner's list of 2026-12-12 (all on next-build, tested on GitHub):
    - A page's part kept at the top (heading, main action) takes at most 40% of the screen and scrolls on its own only
      when longer (PageFrame, for every page): a notice with a long Dhivehi title had hidden its text and buttons.

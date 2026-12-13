@@ -45,7 +45,8 @@ General members (300-500 people) use the app, not only the board.
 - [DESIGN] Messages to all members or a group.
 
 ## 3. Policies and documents
-- [AGREED] Comments on a policy draft, open for comments to everyone or chosen committees (owner 2026-12-13).
+- [AGREED] Comments on a group's own rules (the organisation's policies have them since 2026-12-13); being told by a
+  notification when a policy is opened for one's comments (with the notifications move).
 - [AGREED] Policies: references in the text open their part; definitions explained where used; a part's earlier
   wording (history per part). Search inside a page is built (0.1.244).
 - [DESIGN] Letters and proposals with the organisation's letterhead and signatures.
