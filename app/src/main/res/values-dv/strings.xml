@@ -5693,7 +5693,7 @@
     <string name="page_find_open">މި ޕޭޖުން ހޯދާ</string>
     <string name="page_find_label">ހޯދަން ބޭނުންވާ ބަސް</string>
     <string name="page_find_help">ބަހެއް ލިޔުއްވާފައި، \"ދެން އޮތް ތަން\" އަށް ފިތާލައްވާ.</string>
-    <string name="page_find_none">މި ޕޭޖަކުން ނުފެނުނު.</string>
+    <string name="page_find_none">މި ޕޭޖުން ނުފެނުނު.</string>
     <string name="page_find_at">%2$d ން %1$d.</string>
     <string name="page_find_next">ދެން އޮތް ތަން</string>
     <string name="page_find_previous">ކުރިން އޮތް ތަން</string>
@@ -5721,13 +5721,13 @@
     <string name="policy_comments_reply">މި ޚިޔާލަށް ޖަވާބު ދެއްވާ</string>
     <string name="policy_comments_change">އަޅުގަނޑުގެ ޚިޔާލު ބަދަލުކުރޭ</string>
     <string name="policy_comments_remove">މި ޚިޔާލު ނަގާލާ</string>
-    <string name="policy_comments_text">ތިޔަ ބޭފުޅާގެ ޚިޔާލު</string>
-    <string name="policy_comments_empty">ފުރަތަމަ ތިޔަ ބޭފުޅާގެ ޚިޔާލު ލިޔުއްވާ.</string>
+    <string name="policy_comments_text">ތިބާގެ ޚިޔާލު</string>
+    <string name="policy_comments_empty">ފުރަތަމަ ތިބާގެ ޚިޔާލު ލިޔުއްވާ.</string>
     <string name="policy_comments_about">ބެހޭ ބައި</string>
     <string name="policy_comments_about_whole">މުޅި ސިޔާސަތު</string>
     <string name="policy_comments_about_part">މި ބަޔާ ބެހޭގޮތުން ޚިޔާލު ދެއްވާ</string>
     <string name="policy_comments_send">ފޮނުވާ</string>
-    <string name="policy_comments_sent">ތިޔަ ބޭފުޅާގެ ޚިޔާލު ފޮނުވިއްޖެ.</string>
+    <string name="policy_comments_sent">ތިބާގެ ޚިޔާލު ފޮނުވިއްޖެ.</string>
     <string name="policy_comments_removed">ޚިޔާލު ނަގާލެވިއްޖެ.</string>
     <string name="policy_comments_by">%1$s، %2$s</string>
     <string name="policy_comments_changed">ބަދަލުކޮށްފައި</string>
@@ -5744,8 +5744,8 @@
     <string name="policy_comments_groups">ކޮމިޓީތައް (3 އަށް ވުރެ ގިނަ ނޫން)</string>
     <string name="policy_comments_groups_error">މަދުވެގެން އެއް ކޮމިޓީ ހޮއްވަވާ؛ 3 އަށް ވުރެ ގިނަ ނޫން.</string>
     <string name="policy_comments_help">ހޮވާ ބޭފުޅުންނަށް ޑްރާފްޓު ކިޔައި، މުޅި ސިޔާސަތާ ނުވަތަ އޭގެ އެއް ބަޔާ ބެހޭގޮތުން ޚިޔާލު ހުށަހަޅައި، އެކަކު އަނެކަކަށް ޖަވާބު ދެއްވޭނެ. ޚިޔާލު ހުށަހެޅޭ ކޮންމެ ބޭފުޅަކަށް އެ ޚިޔާލުތައް ފެނިވަޑައިގަންނަވާނެ. ބަންދުކުރުމުން އެ ޚިޔާލުތައް ހުންނާނީ ސިޔާސަތު ބަލަހައްޓަވާ ބޭފުޅުންނަށް އެކަނި.</string>
-    <string name="policy_comments_invited_heading">ތިޔަ ބޭފުޅާގެ ޚިޔާލަށް ހުޅުވާލެވިފައި</string>
-    <string name="policy_comments_gone">މި ސިޔާސަތު މިހާރު ތިޔަ ބޭފުޅާގެ ޚިޔާލަކަށް ހުޅުވާލެވިފައެއް ނެތް.</string>
+    <string name="policy_comments_invited_heading">ތިބާގެ ޚިޔާލަށް ހުޅުވާލެވިފައި</string>
+    <string name="policy_comments_gone">މި ސިޔާސަތު މިހާރު ތިބާގެ ޚިޔާލަކަށް ހުޅުވާލެވިފައެއް ނެތް.</string>
     <string name="history_policy_comments_opened">%1$s އިން %2$s ސިޔާސަތު ޚިޔާލު ހުށަހެޅުމަށް ހުޅުވާލައިފި.</string>
     <string name="history_policy_comments_closed">%1$s އިން %2$s ސިޔާސަތު ޚިޔާލު ހުށަހެޅުމަށް ބަންދުކޮށްފި.</string>
     <plurals name="policy_comments_count">
