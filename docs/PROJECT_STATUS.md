@@ -45,7 +45,9 @@ while others have it open) shows at once for everyone who may see it, without le
      answer each other, change or take off their own (policies/{p}/comments). Those who manage and those who see drafts
      always read the comments; closing keeps them. History says who opened and closed it. Clear test entries covers them.
      A group's own rules have no comments yet. Also fixed: changing a policy's classes was not saved (only a new one's).
-   - Waiting for the translator (round 7) before the next build.
+   - Round 7 translated and built (0.1.245). For round 8 (before the next build): notice_post_quiet_only (new: the
+     group page's button for one who may post only quietly), and "you" as ތިބާ in meeting_ask_help,
+     delete_records_intro, class_my_report_share (translator, 2026-12-13: ތިބާ everywhere).
  - Owner's list of 2026-12-12 (all on next-build, tested on GitHub):
    - A page's part kept at the top (heading, main action) takes at most 40% of the screen and scrolls on its own only
      when longer (PageFrame, for every page): a notice with a long Dhivehi title had hidden its text and buttons.
