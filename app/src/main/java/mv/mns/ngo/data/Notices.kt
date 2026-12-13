@@ -218,6 +218,14 @@ class NoticeRights(val me: AccessEntry, val canPostEveryone: Boolean, val mine: 
     /** Whether a new notice may be posted here. */
     val canPostHere: Boolean get() = group?.postsNotices(me) ?: canPostEveryone
 
+    /**
+     * A group's quiet post follows the same settings as its notices (owner, 2026-12-13: quietly or not is only about the
+     * notification): taken down by its writer (still posting) or a chair; changed by them, or by anyone in the group when
+     * the group lets everyone change its notices.
+     */
+    fun managesNote(n: Note, g: Group): Boolean = (n.author.equals(me.email, ignoreCase = true) && g.postsNotices(me)) || g.holds(g.chairs, me)
+    fun changesNote(n: Note, g: Group): Boolean = managesNote(n, g) || (g.noticesChangedByAll && !g.closed && g.includes(me))
+
     /** Whether [n] may be changed or taken down, and its readers and responses seen: its poster (still allowed) or a chair. */
     fun manages(n: BoardNotice): Boolean {
         val g = groupOf(n.group) ?: return n.group == null && canPostEveryone

@@ -931,6 +931,12 @@ service cloud.firestore {
         // The group's notes (owner, 2026-11-12): everyone in the group reads them. Teamwork (owner, 2026-12-05): everyone
         // in the group changes them, the writer staying who wrote it; only the writer removes one. Each change is kept
         // with who made it and when, added only, never changed.
+        // Who changes a quiet post: as the group's notices (owner, 2026-12-13): its writer still posting, a chair, or
+        // anyone in the group when it lets everyone change its notices; everyone in it where notices are off.
+        function changesNote(n) {
+          return !featureOn(org, 'notices.read') || (n.author == myEmail() && postsNoticesIn(group)) || chairsIn(group)
+            || (groupAt(group).get('noticesChangedByAll', false) == true && groupAt(group).get('closed', false) != true);
+        }
         match /notes/{note} {
           // The owner lists them only to clear test entries, before real use (owner, 2026-12-06).
           allow read: if (inGroup(group) && featureOn(org, 'notes.read')) || clearingTests(org);
@@ -940,8 +946,10 @@ service cloud.firestore {
             && request.resource.data.author == myEmail()
             && (postsNoticesIn(group) || !featureOn(org, 'notices.read'));
           allow update: if member(org) && inGroup(group) && validNote()
-            && request.resource.data.author == resource.data.author;
-          allow delete: if (member(org) && resource.data.author == myEmail()) || clearingTests(org);
+            && request.resource.data.author == resource.data.author && changesNote(resource.data);
+          // Taken down by its writer, or (with notices) a chair, as a notice is.
+          allow delete: if (member(org) && resource.data.author == myEmail())
+            || (featureOn(org, 'notices.read') && chairsIn(group)) || clearingTests(org);
           // Who has seen it and when (owner, 2026-12-06): marked by each person once, as themselves; read by everyone in
           // the group. Never changed.
           match /reads/{reader} {
@@ -955,6 +963,7 @@ service cloud.firestore {
           match /changes/{change} {
             allow read: if (inGroup(group) && featureOn(org, 'notes.read')) || clearingTests(org);
             allow create: if member(org) && inGroup(group) && request.resource.data.byEmail == myEmail()
+              && changesNote(get(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/notes/$(note)).data)
               && request.resource.data.keys().hasOnly(['byEmail', 'byName', 'on', 'before', 'after', 'at'])
               && request.resource.data.byName is string && request.resource.data.on is string
               && request.resource.data.before is string && request.resource.data.before.size() <= 100000

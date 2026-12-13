@@ -60,8 +60,9 @@ import mv.mns.ngo.ui.spoken
  * Notes (owner, 2026-11-12): "My notes", for the one who writes them only, and each group's notes, for everyone in
  * that group ([groups]: the open groups this person is in, as Home already watches them). A note can be for a meeting.
  * Each paragraph of a note is read on its own and changed on its own (owner, 2026-12-05). A group's notes are its
- * quiet posts: shown with its notices where the organisation has them, changed by everyone in the group, each change
- * kept; only the writer removes one.
+ * quiet posts: shown with its notices where the organisation has them, following the group's notice settings (who
+ * posts, who changes, who takes down; owner, 2026-12-13), each change kept. Without notices: changed by everyone in the
+ * group, removed by its writer.
  */
 
 @Composable
@@ -229,7 +230,12 @@ internal fun NoteWrite(orgId: String, actor: Actor, myName: String, where: Strin
 internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, groups: List<Group>, source: NotesSource,
                       startNotice: Notice? = null, onRemoved: () -> Unit, onBack: () -> Unit,
                       /** The groups this person posts in: a note is shared only into those (owner, 2026-12-13). */
-                      postsIn: List<Group> = groups) {
+                      postsIn: List<Group> = groups,
+                      /**
+                       * A group's quiet post, as its group's settings say ([mv.mns.ngo.data.NoticeRights.changesNote]); null
+                       * where the organisation has no notices: everyone in the group changes it, its writer takes it down.
+                       */
+                      canChange: Boolean? = null, canRemove: Boolean? = null) {
     var page by rememberSaveable(note.id) { mutableStateOf<String?>(null) }
     // The paragraph's words as it was opened: kept while it is changed, whatever others change meanwhile.
     var opened by rememberSaveable(note.id) { mutableStateOf("") }
@@ -239,7 +245,8 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
     val scope = rememberCoroutineScope()
     val today = Conditions.today()
     val mine = note.author == actor.email
-    val canChange = mine || note.groupId.isNotEmpty()
+    val changes = canChange ?: (mine || note.groupId.isNotEmpty())
+    val removes = canRemove ?: mine
     val paragraphs = Paragraphs.of(note.text)
     // A group's note: opening it marks it seen; everyone in the group sees who has, and when (owner, 2026-12-06).
     var seen by remember(note.id) { mutableStateOf<List<NoteSeen>?>(null) }
@@ -260,7 +267,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         }
     }
     when {
-        page == WHOLE && canChange -> {
+        page == WHOLE && changes -> {
             NoteFormPage(orgId, note, note.groupId, groups, busy, notice, onSave = { n ->
                 busy = true; notice = null
                 scope.launch {
@@ -289,7 +296,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
             }, onCancel = { done("to-group", null) })
             return
         }
-        page != null && canChange && (page == ADD_START || page!!.startsWith("p-")) -> {
+        page != null && changes && (page == ADD_START || page!!.startsWith("p-")) -> {
             val i = page!!.removePrefix("p-").toIntOrNull() ?: -1
             val was = opened
             ParagraphPage(was, adding = page == ADD_START, canJoin = i > 0, busy, notice,
@@ -322,11 +329,11 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         add(ClassicRow.Line("about", aboutNote(note, note.groupId.isNotEmpty())))
         // Each paragraph on its own, opened to change it (owner, 2026-12-05: "edit the middle of the paragraph").
         paragraphs.forEachIndexed { i, line ->
-            if (canChange) add(ClassicRow.Item("p-$i", line, null, change) { opened = line; page = "p-$i"; notice = null })
+            if (changes) add(ClassicRow.Item("p-$i", line, null, change) { opened = line; page = "p-$i"; notice = null })
             else add(ClassicRow.Line("p-$i", line))
             addAll(tapRows("t-$i", line) { notice = Notice(R.string.notice_tap_no_app) })
         }
-        if (canChange) {
+        if (changes) {
             add(ClassicRow.Action("add-start", stringResource(R.string.note_paragraph_add_start), enabled = !busy) { opened = ""; page = ADD_START; notice = null })
             add(ClassicRow.Action("change", stringResource(R.string.note_change), enabled = !busy) { page = WHOLE; notice = null })
         }
@@ -341,7 +348,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         add(ClassicRow.Action("share", stringResource(R.string.note_share)) { share(context, note) })
         if (postsIn.any { it.id != note.groupId }) add(ClassicRow.Action("to-group", stringResource(R.string.note_share_group), enabled = !busy) { page = SHARE; notice = null })
         if (note.groupId.isNotEmpty()) add(ClassicRow.Action("history", stringResource(R.string.note_changes_open)) { page = HISTORY; notice = null })
-        if (mine) {
+        if (removes) {
             if (!confirming) add(ClassicRow.Action("remove", stringResource(R.string.note_remove), enabled = !busy) { confirming = true })
             else {
                 add(ClassicRow.Line("remove-ask", stringResource(R.string.note_remove_ask), live = true))

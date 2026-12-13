@@ -3401,7 +3401,7 @@
     <string name="notice_post">Post a notice</string>
     <string name="post_with_notification">With a notification to everyone it reaches</string>
     <string name="post_quietly">Quietly, without a notification</string>
-    <string name="post_how_help">Quiet posts stay with the group\'s notices. Everyone in the group can read and change them, and each change is kept.</string>
+    <string name="post_how_help">Quiet posts stay with the group\'s notices, without a notification. Who may change or take them down is the same as for its notices, and each change is kept.</string>
     <string name="posts_quiet_heading">Posted quietly</string>
     <string name="posts_import_open">Bring in posts from a file</string>
     <string name="posts_import_heading">Bring in posts: %1$s</string>

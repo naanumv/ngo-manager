@@ -2422,7 +2422,7 @@ describe("notes", () => {
     await assertSucceeds(deleteDoc(doc(as(member), path)));
   });
 
-  it("with notices on, a group's quiet posts are written by those its Who can post names, as its notices (owner, 2026-12-13)", async () => {
+  it("with notices on, a group's quiet posts are posted, changed and taken down as its notices are (owner, 2026-12-13)", async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       await updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people", "notes", "notices"] });
       await setDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`),
@@ -2435,6 +2435,19 @@ describe("notes", () => {
     // Everyone in it posts: then anyone in the group writes one.
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { postersAll: true }));
     await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/notes/n3`), note(member)));
+    // Changed as its notices are: the writer and the chairs; anyone in it once the group lets everyone change them.
+    const changed = (p) => ({ text: "Changed", ...stamp(p) });
+    const log = (p) => ({ byEmail: p.email, byName: "Someone", on: "2026-12-13", before: "a", after: "b", at: serverTimestamp() });
+    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/notes/n3`), changed(treasurer)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { postersAll: false }));
+    await assertFails(updateDoc(doc(as(member), `organizations/${ORG}/groups/edu/notes/n1`), changed(member)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/notes/n1/changes/c1`), log(member)));
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/groups/edu`), { noticesChangedByAll: true }));
+    await assertSucceeds(updateDoc(doc(as(member), `organizations/${ORG}/groups/edu/notes/n1`), changed(member)));
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/notes/n1/changes/c1`), log(member)));
+    // Taken down by its writer or a chair, never by another in the group.
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/groups/edu/notes/n1`)));
+    await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/groups/edu/notes/n3`)));
   });
 
   it("without notes turned on, nobody writes new ones", async () => {

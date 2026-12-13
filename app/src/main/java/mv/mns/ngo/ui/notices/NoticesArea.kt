@@ -171,6 +171,7 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     if (openNote != null && noteOpen != null) {
         mv.mns.ngo.ui.notes.NoteOpen(orgId, actor, myName, noteOpen, myGroups, notesSource, startNotice = notice,
             postsIn = myGroups.filter { it.postsNotices(rights.me) },
+            canChange = rights.changesNote(noteOpen, group!!), canRemove = rights.managesNote(noteOpen, group),
             onRemoved = { openNote = null; returnTo = "post"; notice = Notice(R.string.note_removed, isError = false) },
             onBack = { returnTo = "q-${noteOpen.id}"; openNote = null; notice = null })
         return

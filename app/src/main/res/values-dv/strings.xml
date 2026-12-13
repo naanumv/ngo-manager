@@ -3400,7 +3400,7 @@
     <string name="notice_post">ނޯޓިސެއް ޖެހުން</string>
     <string name="post_with_notification">ނޯޓިފިކޭޝަނާއެކު، ފޯރާ ހުރިހާ މީހުންނަށް</string>
     <string name="post_quietly">ނޯޓިފިކޭޝަނެއް ނުލައި</string>
-    <string name="post_how_help">ނޯޓިފިކޭޝަން ނުލައި ލިޔާ ލިޔުންތައް ހުންނާނީ މި ބައިގެ ނޯޓިސްތަކާއެކު. މި ބައިގެ ކޮންމެ މީހަކަށް ވެސް އެ ކިޔައި ބަދަލުކުރެވޭނެ، އަދި ކޮންމެ ބަދަލެއް ރައްކާވޭ.</string>
+    <string name="post_how_help">ނޯޓިފިކޭޝަން ނުލައި ލިޔާ ލިޔުންތައް ހުންނާނީ މި ބައިގެ ނޯޓިސްތަކާއެކު. އެ ބަދަލުކުރެވޭނީ އަދި ނަގާލެވޭނީ ނޯޓިސްތައް ބަދަލުކުރެވޭ މީހުންނަށް، އަދި ކޮންމެ ބަދަލެއް ރައްކާވޭ.</string>
     <string name="posts_quiet_heading">ނޯޓިފިކޭޝަން ނުލައި ލިޔުނު ލިޔުންތައް</string>
     <string name="posts_import_open">ފައިލަކުން ލިޔުންތައް ގެނޭ</string>
     <string name="posts_import_heading">ލިޔުންތައް ގެނައުން: %1$s</string>
