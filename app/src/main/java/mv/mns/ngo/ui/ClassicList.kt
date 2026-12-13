@@ -18,12 +18,24 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.TextView
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -135,14 +147,74 @@ sealed interface ClassicRow {
  * remove a row above the list, which would make Android redraw every row.
  */
 @Composable
-fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>, focusId: String? = null, focusTurn: Int = 0) {
+fun ClassicPage(top: @Composable ColumnScope.() -> Unit, rows: List<ClassicRow>, focusId: String? = null, focusTurn: Int = 0,
+                /** Offers finding a word in the page's words (a note, a notice, a policy), going from one place to the next. */
+                findable: Boolean = false) {
     val status = rows.takeWhile { it is ClassicRow.Line && it.live }.filterIsInstance<ClassicRow.Line>()
     val listRows = if (status.isEmpty()) rows else rows.drop(status.size)
+    // Where the find moved to, and a count changed by each move so a second move to the same row moves again.
+    var jump by remember { mutableStateOf<String?>(null) }
+    var jumps by remember { mutableIntStateOf(0) }
     CloseKeyboardOnShow()
     PageFrame(top = {
         top()
+        if (findable) FindBar(listRows) { id -> jump = id; jumps++ }
         status.forEach { StatusText(it.text, it.error) }
-    }) { modifier -> ClassicList(listRows, focusId, modifier, focusTurn) }
+    }) { modifier -> ClassicList(listRows, jump ?: focusId, modifier, if (jump != null) FIND_TURNS + jumps else focusTurn) }
+}
+
+/** Kept apart from the turns a page gives itself, so a find's move never matches one of them. */
+private const val FIND_TURNS = 1_000_000
+
+/** The words of [row] a find looks in: its text, or an entry's line and detail; none for buttons and choices. */
+internal fun findText(row: ClassicRow): String? = when (row) {
+    is ClassicRow.Line -> row.text
+    is ClassicRow.Heading -> row.text
+    is ClassicRow.Item -> listOfNotNull(row.line, row.detail).joinToString(" ")
+    else -> null
+}
+
+/** The rows of [rows] with [query] in their words, in order (case aside); none for an empty query. */
+internal fun findIn(rows: List<ClassicRow>, query: String): List<String> =
+    if (query.isBlank()) emptyList() else rows.filter { findText(it)?.contains(query.trim(), ignoreCase = true) == true }.map { it.id }
+
+/**
+ * Finding a word in a page (owner, 2026-12-13): "Find in this page" opens a box; as a word is typed, how many places
+ * have it is said; Next and Previous move to each in turn (the screen reader's focus goes there, and the list scrolls
+ * to it), going round at the ends. Kept at the top, so the next one is always one tap away.
+ */
+@Composable
+private fun ColumnScope.FindBar(rows: List<ClassicRow>, onMove: (String) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var at by rememberSaveable { mutableIntStateOf(-1) }
+    if (!open) {
+        androidx.compose.material3.OutlinedButton(onClick = { open = true },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.page_find_open)) }
+        return
+    }
+    val found = findIn(rows, query)
+    fun move(step: Int) {
+        if (found.isEmpty()) return
+        at = if (at < 0) (if (step > 0) 0 else found.lastIndex) else (at + step).mod(found.size)
+        onMove(found[at])
+    }
+    TextInput(query, { query = it; at = -1 }, stringResource(R.string.page_find_label), kind = InputKind.Words, onDone = { move(1) })
+    StatusText(when {
+        query.isBlank() -> stringResource(R.string.page_find_help)
+        found.isEmpty() -> stringResource(R.string.page_find_none)
+        at in found.indices -> stringResource(R.string.page_find_at, at + 1, found.size)
+        else -> pluralStringResource(R.plurals.page_find_found, found.size, found.size)
+    }, isError = false, live = query.isNotBlank())
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        androidx.compose.material3.OutlinedButton(onClick = { move(-1) }, enabled = found.isNotEmpty(),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.page_find_previous)) }
+        androidx.compose.material3.Button(onClick = { move(1) }, enabled = found.isNotEmpty(),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.page_find_next)) }
+    }
+    androidx.compose.material3.TextButton(onClick = { open = false; query = ""; at = -1 }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.page_find_close))
+    }
 }
 
 /** The colours and sizes a list's rows are drawn with, taken from the app's theme and settings. */

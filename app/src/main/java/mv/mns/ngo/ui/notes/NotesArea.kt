@@ -356,7 +356,7 @@ internal fun NoteOpen(orgId: String, actor: Actor, myName: String, note: Note, g
         }
         add(ClassicRow.Action("back", stringResource(R.string.notes_back), onClick = onBack))
     }
-    ClassicPage(top = { NotesHeading(noteName(note)) }, rows = rows, focusId = returnTo)
+    ClassicPage(top = { NotesHeading(noteName(note)) }, rows = rows, focusId = returnTo, findable = true)
 }
 
 private const val WHOLE = "whole"

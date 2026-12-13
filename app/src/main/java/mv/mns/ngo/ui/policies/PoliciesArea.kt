@@ -317,7 +317,7 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
             add(ClassicRow.Action("back", stringResource(R.string.policy_part_back), onClick = done))
         }
         val named = whole?.let { listOf(it.mark, it.title).filter { s -> s.isNotBlank() }.joinToString(" ") } ?: p.title
-        ClassicPage(top = { PolicyHeading(stringResource(R.string.policy_read_all_heading, named)) }, rows = lines)
+        ClassicPage(top = { PolicyHeading(stringResource(R.string.policy_read_all_heading, named)) }, rows = lines, findable = true)
         return
     }
     // The part open was removed or the version changed under it: back to the policy's own page.
@@ -447,7 +447,7 @@ private fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, c
         }
     }
     val title = part?.let { listOf(it.mark, it.title).filter { s -> s.isNotBlank() }.joinToString(" ") } ?: p.title
-    ClassicPage(top = { PolicyHeading(title) }, rows = rows, focusId = returnTo)
+    ClassicPage(top = { PolicyHeading(title) }, rows = rows, focusId = returnTo, findable = true)
 }
 
 /**

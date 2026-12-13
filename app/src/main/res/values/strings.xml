@@ -5691,4 +5691,16 @@
     <string name="group_notices_changed_by_all">Everyone in the group can change its notices</string>
     <string name="group_notices_changed_by_all_help">To work on a notice together, such as a proposal. Taking a notice down stays with whoever posted it and the chairs. Each notice says who changed it last, and when.</string>
     <string name="notice_changed_by">Changed by %1$s, %2$s.</string>
+    <string name="page_find_open">Find in this page</string>
+    <string name="page_find_label">Word to find</string>
+    <string name="page_find_help">Type a word, then Next.</string>
+    <string name="page_find_none">Not found in this page.</string>
+    <string name="page_find_at">%1$d of %2$d.</string>
+    <string name="page_find_next">Next</string>
+    <string name="page_find_previous">Previous</string>
+    <string name="page_find_close">Close the search</string>
+    <plurals name="page_find_found">
+        <item quantity="one">Found in %1$d place.</item>
+        <item quantity="other">Found in %1$d places.</item>
+    </plurals>
 </resources>

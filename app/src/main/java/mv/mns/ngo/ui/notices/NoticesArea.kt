@@ -491,7 +491,7 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         }
         add(ClassicRow.Action("back", stringResource(R.string.notices_back), onClick = onBack))
     }
-    ClassicPage(top = { NoticeHeading(n.title) }, rows = rows, focusId = backFrom?.takeIf { it.startsWith("resp-") })
+    ClassicPage(top = { NoticeHeading(n.title) }, rows = rows, focusId = backFrom?.takeIf { it.startsWith("resp-") }, findable = true)
 }
 
 /** Opens a number, an email or a link in the phone's own app; false when no app on this phone can (said to the person). */

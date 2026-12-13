@@ -5690,4 +5690,16 @@
     <string name="group_notices_changed_by_all">ގްރޫޕުގެ ކޮންމެ މީހަކަށް ވެސް އެ ގްރޫޕުގެ ނޯޓިސްތައް ބަދަލުކުރެވޭނެ</string>
     <string name="group_notices_changed_by_all_help">ހުށަހެޅުމެއް ފަދަ ނޯޓިހެއްގައި އެކުގައި މަސައްކަތްކުރުމަށް. ނޯޓިހެއް ނަގާލެވޭނީ އެ ނޯޓިސް ޕޯސްޓްކުރި މީހާއާއި ރިޔާސަތު ބަލަހައްޓާ މީހުންނަށް. ކޮންމެ ނޯޓިހެއްގައި އެންމެ ފަހުން ބަދަލުކުރި މީހާއާއި ވަގުތު ފެންނާނެ.</string>
     <string name="notice_changed_by">ބަދަލުކުރީ: %1$s، %2$s.</string>
+    <string name="page_find_open">މި ޕޭޖުން ހޯދާ</string>
+    <string name="page_find_label">ހޯދަން ބޭނުންވާ ބަސް</string>
+    <string name="page_find_help">ބަހެއް ލިޔުއްވާފައި، ދެން އަންނަ ތަނަށް ފިތާލައްވާ.</string>
+    <string name="page_find_none">މި ޕޭޖުން ނުފެނުނު.</string>
+    <string name="page_find_at">%2$d ން %1$d.</string>
+    <string name="page_find_next">ދެން އަންނަ ތަން</string>
+    <string name="page_find_previous">ކުރީގެ ތަން</string>
+    <string name="page_find_close">ހޯދުން ނިންމާ</string>
+    <plurals name="page_find_found">
+        <item quantity="one">%1$d ތަނެއްގައި ފެނުނު.</item>
+        <item quantity="other">%1$d ތަނެއްގައި ފެނުނު.</item>
+    </plurals>
 </resources>
