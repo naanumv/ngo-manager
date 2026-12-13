@@ -5757,4 +5757,5 @@
         <item quantity="one">%d answer</item>
         <item quantity="other">%d answers</item>
     </plurals>
+    <string name="notice_post_quiet_only">Write for the group (no notification)</string>
 </resources>

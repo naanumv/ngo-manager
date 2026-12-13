@@ -5756,4 +5756,5 @@
         <item quantity="one">%d ޖަވާބު</item>
         <item quantity="other">%d ޖަވާބު</item>
     </plurals>
+    <string name="notice_post_quiet_only">ގްރޫޕަށް ލިޔުން (ނޯޓިފިކޭޝަނެއް ނުލައި)</string>
 </resources>

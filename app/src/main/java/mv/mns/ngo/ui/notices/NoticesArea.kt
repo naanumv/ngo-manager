@@ -301,7 +301,10 @@ private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email:
     val open = stringResource(R.string.org_open)
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (rights.canPostHere || canQuiet) add(ClassicRow.Action("post", stringResource(R.string.notice_post), ClassicRow.FILLED, onClick = onPost))
+        // One who may post only quietly is told so on the button (owner, 2026-12-13: "Post a notice" opened a note, which
+        // read as a mistake when only the chairs post notices).
+        if (rights.canPostHere || canQuiet) add(ClassicRow.Action("post",
+            stringResource(if (rights.canPostHere) R.string.notice_post else R.string.notice_post_quiet_only), ClassicRow.FILLED, onClick = onPost))
         if (fromChoices.size > 2) add(ClassicRow.Choice("from", stringResource(R.string.notices_from), fromChoices, from) { from = it })
         when {
             notices == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.notices_failed), error = true))
