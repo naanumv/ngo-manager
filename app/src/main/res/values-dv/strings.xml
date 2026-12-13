@@ -3400,7 +3400,7 @@
     <string name="notice_post">ނޯޓިސެއް ޖެހުން</string>
     <string name="post_with_notification">ނޯޓިފިކޭޝަނާއެކު، ފޯރާ ހުރިހާ މީހުންނަށް</string>
     <string name="post_quietly">ނޯޓިފިކޭޝަނެއް ނުލައި</string>
-    <string name="post_how_help">ނޯޓިފިކޭޝަން ނުލައި ލިޔާ ލިޔުންތައް ހުންނާނީ މި ބައިގެ ނޯޓިސްތަކާއެކު. އެ ބަދަލުކުރެވޭނީ އަދި ނަގާލެވޭނީ ނޯޓިސްތައް ބަދަލުކުރެވޭ މީހުންނަށް، އަދި ކޮންމެ ބަދަލެއް ރައްކާވޭ.</string>
+    <string name="post_how_help">ނޯޓިފިކޭޝަން ނުލައި ލިޔާ ލިޔުންތައް ހުންނާނީ އެ ގްރޫޕުގެ ނޯޓިސްތަކާއެކު. އެ ލިޔުންތައް ބަދަލުކުރުމާއި ނަގާލުމުގެ ހުއްދަ އޮންނާނީ އެ ގްރޫޕުގެ ނޯޓިސްތަކާ އެއް އުސޫލަކުން، އަދި ގެންނަ ކޮންމެ ބަދަލެއް ރައްކާކުރެވޭ.</string>
     <string name="posts_quiet_heading">ނޯޓިފިކޭޝަން ނުލައި ލިޔުނު ލިޔުންތައް</string>
     <string name="posts_import_open">ފައިލަކުން ލިޔުންތައް ގެނޭ</string>
     <string name="posts_import_heading">ލިޔުންތައް ގެނައުން: %1$s</string>
@@ -4793,7 +4793,7 @@
     <string name="class_my_marks_none">އަދި މާކްސް ރިލީޒް ނުކުރޭ.</string>
     <string name="class_not_sat">ބައިވެރިނުވި</string>
     <string name="class_my_report">ތިޔަބޭފުޅާގެ ރިޕޯޓު ކާޑު</string>
-    <string name="class_my_report_share">ތިޔަ ބޭފުޅާގެ ރިޕޯޓް ކާޑު ހިއްސާކުރޭ (PDF)</string>
+    <string name="class_my_report_share">ތިބާގެ ރިޕޯޓް ކާޑު ހިއްސާކުރޭ (PDF)</string>
     <plurals name="class_sessions_open">
         <item quantity="one">ސެޝަންތަކާއި ހާޒިރީ (%d)</item>
         <item quantity="other">ސެޝަންތަކާއި ހާޒިރީ (%d)</item>

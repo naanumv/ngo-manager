@@ -53,7 +53,8 @@ while others have it open) shows at once for everyone who may see it, without le
      Then (owner: quietly or not is only about the notification) changing and taking down follow the notices' settings
      too: the writer (still posting) or a chair; anyone in the group with "Everyone in the group can change its
      notices" (NoticeRights.changesNote / managesNote; rules changesNote). Without notices: as before.
-   - Round 8 also: post_how_help (changed: who changes quiet posts is as for notices).
+   - Round 8 applied: post_how_help, class_my_report_share. Still to come from the translator: meeting_ask_help and
+     delete_records_intro with ތިބާ (their round 8 reply rewrote both with a different meaning; refused).
  - Owner's list of 2026-12-12 (all on next-build, tested on GitHub):
    - A page's part kept at the top (heading, main action) takes at most 40% of the screen and scrolls on its own only
      when longer (PageFrame, for every page): a notice with a long Dhivehi title had hidden its text and buttons.
