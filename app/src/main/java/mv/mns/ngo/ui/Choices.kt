@@ -9,11 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -311,7 +310,8 @@ fun ChoiceButton(
                 Text(shown, style = MaterialTheme.typography.bodyLarge)
             }
             // The usual drop-down arrow, for people who see the screen; screen readers hear the role.
-            if (dropDown) Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            if (dropDown) Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_expand), contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
         }
         if (error != null) StatusText(error, isError = true, modifier = Modifier.padding(horizontal = 16.dp))
     }

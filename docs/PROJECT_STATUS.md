@@ -13,6 +13,21 @@ while others have it open) shows at once for everyone who may see it, without le
  organisation's own connections (its Telegram bot, email sender, AI and speech keys). Choices to agree are marked there.
 
 ## NEXT BUILD (owner, 2026-12-07, after build 238)
+ - Owner's testing of 2026-12-13 (education committee):
+   - Fixed: one who may post a group's notices only quietly is no longer asked to choose from one way; Post opens the
+     quiet post at once. A notice says who it reaches ("Seen by: ..." or the whole organisation's board), so those
+     who did not post it know what was chosen. The Compose drop-downs carry the same sign as the lists.
+   - Explained, unchanged: a group's notice is changed only by whoever posted it and the group's chairs (its
+     setting); a quiet post is changed by everyone in the group, each change kept. "Who takes the minutes: anyone in
+     the group" is about meetings, not posts. "Posts can be brought in from a file" adds "Bring in posts from a
+     file" on the group's notices page, for those who post its notices. "What each student has memorised" keeps how
+     far each has memorised in parts of the Quran (from part, to part); a day's surah and verses are that day's
+     lesson.
+   - Proposed, waiting for the owner's yes: searching inside a note, a policy or a notice (find a word, then next and
+     previous); rules for classes: the committee that looks after classes keeps them as policies published for the
+     classes it chooses (all, or some), read by their teachers and students inside each class ("Class rules"), with
+     how teachers assess (for example how Hifz memorising is marked); a teacher's own instructions for one lesson
+     stay as lesson notes.
  - Owner's list of 2026-12-12 (all on next-build, tested on GitHub):
    - A page's part kept at the top (heading, main action) takes at most 40% of the screen and scrolls on its own only
      when longer (PageFrame, for every page): a notice with a long Dhivehi title had hidden its text and buttons.

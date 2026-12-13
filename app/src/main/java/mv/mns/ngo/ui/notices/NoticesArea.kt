@@ -233,7 +233,15 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     }
     if (open != null && shown != null) {
         val back = { if (startAt != null && open == startAt) onBack() else { returnTo = "n-${shown.id}"; open = null; notice = null } }
-        NoticePage(orgId, shown, actor, myName, rights.manages(shown), busy, notice,
+        // Who it reaches, said on it (owner, 2026-12-13: a committee's notice was on the organisation's board, and those
+        // who did not post it could not tell what was chosen).
+        val seenBy = when {
+            shown.group == null && shown.groupName.isNotBlank() -> stringResource(R.string.notice_audience_everyone_said)
+            shown.group != null -> stringResource(R.string.notice_audience_said, (shown.targets.ifEmpty { listOf(shown.group) })
+                .mapNotNull { id -> (rights.all + rights.mine).firstOrNull { it.id == id }?.name }.distinct().joinToString(", "))
+            else -> null
+        }
+        NoticePage(orgId, shown, actor, myName, rights.manages(shown), busy, notice, seenBy = seenBy,
             seesResponses = rights.seesResponses(shown),
             // Adding to a class: those who manage classes, or people of a committee the responses are shared with (it may
             // look after the class); the database decides in the end.
@@ -259,7 +267,13 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
     BackHandler(onBack = onBack)
     NoticeBoardPage(notices, failed, actor.email, rights, today, returnTo, notice, orgId,
         onOpen = { open = it; notice = null },
-        onPost = { if (quietHere) choosingHow = true else { editing = null; writing = true }; notice = null },
+        // Asked how to post only when there are two ways (owner, 2026-12-13: one who may post only quietly was asked to
+        // choose from one).
+        onPost = { when {
+            quietHere && rights.canPostHere -> choosingHow = true
+            quietHere -> writingNote = true
+            else -> { editing = null; writing = true }
+        }; notice = null },
         onBack = onBack, quiet = quiet, canQuiet = quietHere, onOpenQuiet = { openNote = it; notice = null },
         onBringIn = if (bringsIn) ({ bringingIn = true; notice = null }) else null)
 }
@@ -349,7 +363,9 @@ internal fun aboutWords(n: BoardNotice, read: Boolean?): String = listOfNotNull(
  * read it, and change or take it down.
  */
 @Composable
-private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: String, canPost: Boolean, busy: Boolean, notice: Notice?, seesReads: Boolean,
+private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: String, canPost: Boolean, busy: Boolean, notice: Notice?,
+                       /** Who it reaches, in words; null for the organisation's own notices (everyone). */
+                       seenBy: String?, seesReads: Boolean,
                        /** Everyone's responses (see NoticeRights.seesResponses), and whether people are added to its classes from them. */
                        seesResponses: Boolean, addsToClasses: Boolean,
                        onChange: () -> Unit, onRemove: () -> Unit, onBack: () -> Unit, source: NoticesSource, via: String?,
@@ -420,7 +436,8 @@ private fun NoticePage(orgId: String, n: BoardNotice, actor: Actor, myName: Stri
         add(ClassicRow.Line("about", listOfNotNull(
             aboutWords(n, null),
             n.changedOn.ifBlank { null }?.let { stringResource(R.string.notice_changed_on, Dates.shown(it)) },
-            n.until.ifBlank { null }?.let { stringResource(R.string.notice_until, Dates.shown(it)) }
+            n.until.ifBlank { null }?.let { stringResource(R.string.notice_until, Dates.shown(it)) },
+            seenBy
         ).joinToString(" ")))
         NoticeText.paragraphs(n.text).forEachIndexed { i, p ->
             add(ClassicRow.Line("p-$i", p))
