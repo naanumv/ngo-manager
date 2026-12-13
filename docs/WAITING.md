@@ -16,14 +16,9 @@ up with the owner first. [DESIGN] the owner's idea: propose how established syst
 - "Build" means build now, with everything waiting that is safe to include.
 
 ## 1. Safety and weak points
-- [SAFETY] Paying an approved request: two payments could each fit the request's amount before it closes. Keep what is
-  paid on the request, checked by the database rules.
-- [SAFETY] With "importing by those who record money" on, an imported entry counts as approved without approval.
-  Imported entries wait for one approval, unless brought in by those who set up finance.
-- [SAFETY] Approved money entries are never deleted, only reversed by a correcting entry (an approver can still remove
-  an approved entry, with a history line).
-- [SAFETY] Notifications sent sturdily (WorkManager): today a message can be lost when the app closes while the helper
-  wakes.
+Built: a request is never paid twice (228); approved money is never deleted in real use, only cancelled (228);
+notifications retried by Android's background work; money imported by anyone but finance set-up waits for approval
+(after 0.1.244). Still open:
 - [SETUP] App Check (Play Integrity): when published on Google Play.
 - [DESIGN] Refuse an unregistered Google account before it is signed in; Google sign-in branding with a hosted
   privacy policy (needed for Google Play too).
@@ -53,20 +48,17 @@ General members (300-500 people) use the app, not only the board.
 - [AGREED] Comments on a policy draft, open for comments to everyone or chosen committees (owner 2026-12-13).
 - [AGREED] Policies: references in the text open their part; definitions explained where used; a part's earlier
   wording (history per part). Search inside a page is built (0.1.244).
-- [AGREED] Typing "/" while writing offers Insert, links, phones, emails.
 - [DESIGN] Letters and proposals with the organisation's letterhead and signatures.
 - [DESIGN] A policy's draft and the annual report as places to share into; a photo or PDF shared to an activity or
   person; a contact card to People.
 
 ## 4. Classes
-- [AGREED] Home reminder: "Next term to start" for a class whose last term has ended (to those who run it).
 - [AGREED] Prizes from the class's budget; certificates; a classes section in the annual report.
 - [AGREED] A notice's responses joining several or every class (owner: open it; whether each picks one or several to
   agree).
 - [DESIGN] Hifz marking on the Quran text itself, if teachers ask.
 
 ## 5. Committees, meetings, notices
-- [AGREED] A new committee term asks who goes on, one by one; committees following the board's terms together.
 - [AGREED] Clashes when planning a meeting: "Everyone is free then" or who is busy; "Find a time that suits everyone".
 - [AGREED] The full story of a decision (budget, payments, activity that followed).
 - [AGREED] Decisions become tasks only when someone must act (who, by when, reminders).

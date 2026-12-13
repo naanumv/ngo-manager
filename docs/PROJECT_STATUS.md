@@ -34,9 +34,10 @@ while others have it open) shows at once for everyone who may see it, without le
      says the last surah and verses recited.
    - "Who takes the minutes: anyone in the group" is about meetings, not posts. "Posts can be brought in from a file"
      adds "Bring in posts from a file" on the group's notices page, for those who post its notices.
-   - Still waiting (not built): comments on a policy draft; a Home reminder to start a class's next term; "/" to
-     insert; committee terms one by one; notifications by Cloud Functions (owner's choice); finance security items
-     1 and 2 (owner's choice).
+   - Everything still waiting: docs/WAITING.md. (The Home reminder for a class's next term, "/" to insert, committee
+     terms one by one and a request never paid twice were already built in 227-228.)
+   - Safety (after 0.1.244): money brought in from a file counts at once only when those who set up finance bring it in;
+     an import by those who record money waits for approval (rules and tests).
  - Owner's list of 2026-12-12 (all on next-build, tested on GitHub):
    - A page's part kept at the top (heading, main action) takes at most 40% of the screen and scrolls on its own only
      when longer (PageFrame, for every page): a notice with a long Dhivehi title had hidden its text and buttons.
