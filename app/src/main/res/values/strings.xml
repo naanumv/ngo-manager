@@ -5715,4 +5715,46 @@
     <string name="recitation_last_recited">Last: %1$s, %2$s.</string>
     <string name="recitation_from_days">Filled in from the surah and verses chosen on each day. Add here only what a student memorised before.</string>
     <string name="finance_import_waits">They will wait for approval before they count in the books.</string>
+    <string name="policy_comments_open_action">Open for comments</string>
+    <string name="policy_comments_heading">Comments on %1$s</string>
+    <string name="policy_comments_none">No comments yet.</string>
+    <string name="policy_comments_write">Write a comment</string>
+    <string name="policy_comments_reply">Answer this comment</string>
+    <string name="policy_comments_change">Change my comment</string>
+    <string name="policy_comments_remove">Take this comment off</string>
+    <string name="policy_comments_text">Your comment</string>
+    <string name="policy_comments_empty">Write your comment first.</string>
+    <string name="policy_comments_about">About</string>
+    <string name="policy_comments_about_whole">The whole policy</string>
+    <string name="policy_comments_about_part">Comment on this part</string>
+    <string name="policy_comments_send">Send</string>
+    <string name="policy_comments_sent">Your comment is sent.</string>
+    <string name="policy_comments_removed">The comment is taken off.</string>
+    <string name="policy_comments_by">%1$s, %2$s</string>
+    <string name="policy_comments_changed">Changed</string>
+    <string name="policy_comments_on_part">About %1$s.</string>
+    <string name="policy_comments_back">Back to the policy</string>
+    <string name="policy_comments_back_list">Back to the comments</string>
+    <string name="policy_comments_open_everyone">Open for comments by every member.</string>
+    <string name="policy_comments_open_groups">Open for comments by %1$s.</string>
+    <string name="policy_comments_closed">Not open for comments.</string>
+    <string name="policy_comments_who">Who may comment</string>
+    <string name="policy_comments_who_none">Nobody (closed)</string>
+    <string name="policy_comments_who_everyone">Every member</string>
+    <string name="policy_comments_who_groups">Chosen committees</string>
+    <string name="policy_comments_groups">Committees (up to 3)</string>
+    <string name="policy_comments_groups_error">Choose at least one committee, and no more than 3.</string>
+    <string name="policy_comments_help">Those chosen read the draft and comment on the whole policy or on one part, and answer each other. Everyone who may comment reads the comments. Closing it keeps the comments for those who manage policies.</string>
+    <string name="policy_comments_invited_heading">Open for your comments</string>
+    <string name="policy_comments_gone">This policy is no longer open for your comments.</string>
+    <string name="history_policy_comments_opened">%1$s opened the policy %2$s for comments.</string>
+    <string name="history_policy_comments_closed">%1$s closed the policy %2$s for comments.</string>
+    <plurals name="policy_comments_count">
+        <item quantity="one">Comments (%d)</item>
+        <item quantity="other">Comments (%d)</item>
+    </plurals>
+    <plurals name="policy_comments_answers">
+        <item quantity="one">%d answer</item>
+        <item quantity="other">%d answers</item>
+    </plurals>
 </resources>

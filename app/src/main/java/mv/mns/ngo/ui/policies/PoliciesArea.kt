@@ -90,8 +90,18 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
                  /** Reads the organisation's drafts without changing them ([mv.mns.ngo.data.Permission.SeePolicyDrafts]). */
                  readsDrafts: Boolean = canManage,
                  /** The organisation's policies: this person also looks after the classes, so a policy may be for them. */
-                 managesClasses: Boolean = false) {
+                 managesClasses: Boolean = false,
+                 /** The committees this person is in: a policy opened for their comments is found through them. */
+                 myGroups: List<String> = emptyList()) {
     val source = remember(group?.id) { PoliciesSource(group = group?.id) }
+    // The organisation's committees, by name, for who is asked to comment (the organisation's own policies only).
+    var orgGroups by remember(orgId) { mutableStateOf<List<Group>>(emptyList()) }
+    if (group == null) LaunchedEffect(orgId) { mv.mns.ngo.data.GroupsSource().watchList(orgId).collect { a -> a.getOrNull()?.let { orgGroups = it } } }
+    // Policies open for this person's comments (owner, 2026-12-13), found even while still drafts nobody else reads.
+    var invites by remember(orgId) { mutableStateOf<List<mv.mns.ngo.data.CommentInvite>>(emptyList()) }
+    if (group == null) LaunchedEffect(orgId, myGroups) { source.watchInvites(orgId, myGroups).collect { a -> a.getOrNull()?.let { invites = it } } }
+    fun asked(p: Policy) = group == null && p.from == null && (p.commentsEveryone || p.commentsGroups.any { it in myGroups })
+    var invitedOpen by rememberSaveable { mutableStateOf<String?>(null) }
     // The classes a rule here may be for (owner, 2026-12-13: only where classes are looked after): every class, for the
     // organisation's policies by one who manages classes; a group's own classes (it runs them), or every class when the
     // group itself is given Manage classes. None: not offered.
@@ -141,11 +151,20 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
         }, onCancel = { adding = false; notice = null })
         return
     }
+    // A draft this person does not otherwise read, opened from "Open for your comments".
+    invitedOpen?.takeIf { id -> policies?.none { it.id == id } != false }?.let { id ->
+        key(id) {
+            InvitedPolicy(orgId, id, actor, myName, source, orgGroups, myGroups,
+                onBack = { returnTo = "invite-$id"; invitedOpen = null; notice = null })
+        }
+        return
+    }
     val policy = policies?.firstOrNull { it.id == open }
     if (open != null && policy != null) {
         key(policy.id) {
             PolicyArea(orgId, policy, actor, myName, manages(policy), source.of(policy), startWriting = justAdded == policy.id,
-                readsDraft = readsDraftOf(policy), classChoices = classChoices,
+                readsDraft = readsDraftOf(policy) || (asked(policy) && policy.openForComments), classChoices = classChoices,
+                asked = asked(policy), allGroups = if (group == null) orgGroups else groups,
                 via = policy.from?.let { home -> policy.targets.ifEmpty { listOf(home) }
                     .firstOrNull { t -> me != null && groups.any { it.id == t && it.includes(me) } } },
                 group = group, groups = groups,
@@ -169,7 +188,18 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
         when {
             policies == null && failed -> add(ClassicRow.Line("failed", stringResource(R.string.policies_failed), error = true))
             policies == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
-            shown.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.policies_none)))
+            shown.isEmpty() && invites.isEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.policies_none)))
+        }
+        // Asked for one's comments first, so it is not missed among the policies in force.
+        if (invites.isNotEmpty()) {
+            add(ClassicRow.Heading("h-invites", stringResource(R.string.policy_comments_invited_heading)))
+            invites.forEach { inv ->
+                add(ClassicRow.Item("invite-${inv.policyId}", inv.title, null, openWord) {
+                    if (policies?.any { it.id == inv.policyId } == true) open = inv.policyId else invitedOpen = inv.policyId
+                    notice = null
+                })
+            }
+            if (shown.isNotEmpty()) add(ClassicRow.Heading("h-policies", stringResource(R.string.policies_heading)))
         }
         shown.forEach { p ->
             add(ClassicRow.Item("p-${p.id}", p.title, statusWords(p, today), openWord) { open = p.id; notice = null })
@@ -197,7 +227,11 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
                        /** The classes its rules may be for, when this person may choose them (null: not offered). */
                        classChoices: List<Pair<String, String>>? = null,
                        /** Reads its draft, without changing it unless [canManage]. */
-                       readsDraft: Boolean = canManage) {
+                       readsDraft: Boolean = canManage,
+                       /** Asked for comments now (every member, or a committee of theirs): reads the draft and comments. */
+                       asked: Boolean = false,
+                       /** The organisation's committees, by name, for who is asked to comment. */
+                       allGroups: List<Group> = groups) {
     val context = LocalContext.current
     val today = Conditions.today()
     val scope = rememberCoroutineScope()
@@ -209,8 +243,17 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
     if (canManage) LaunchedEffect(p.id) { source.watchAcks(orgId, p.id).collect { a -> a.getOrNull()?.let { acks = it } } }
     LaunchedEffect(p.id) { source.watchVersions(orgId, p.id).collect { a -> a.getOrNull()?.let { versions = it } } }
     LaunchedEffect(p.id) { source.watchMyAck(orgId, p.id, actor.email).collect { a -> mine = a.getOrNull() } }
-    // Those who manage start on the draft while there is no version yet.
-    var viewing by rememberSaveable { mutableStateOf(if (readsDraft && p.version == 0) DRAFT else IN_FORCE) }
+    // Comments (the organisation's own policies): seen by those asked, those who manage and those who read the drafts.
+    val commentable = source.group == null && p.from == null
+    val canComment = commentable && asked && p.openForComments
+    val seesComments = commentable && (canManage || readsDraft || asked)
+    var comments by remember { mutableStateOf<List<mv.mns.ngo.data.PolicyComment>>(emptyList()) }
+    if (seesComments) LaunchedEffect(p.id) { source.watchComments(orgId, p.id).collect { a -> a.getOrNull()?.let { comments = it } } }
+    // The part a comment is about (its heading), and whether the comments page opens on writing one.
+    var commentPart by rememberSaveable { mutableStateOf<String?>(null) }
+    var commentStart by rememberSaveable { mutableStateOf(false) }
+    // Those who manage start on the draft while there is no version yet; those asked for comments read the draft.
+    var viewing by rememberSaveable { mutableStateOf(if (readsDraft && (p.version == 0 || canComment)) DRAFT else IN_FORCE) }
     var path by rememberSaveable { mutableStateOf<String?>(null) }
     var readingAll by rememberSaveable { mutableStateOf<String?>(null) }
     // Searching this policy (owner, 2026-12-05): what is written, and the results opening each part.
@@ -282,6 +325,56 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
             return
         }
         PAGE_ACKS -> { AcksPage(p, acks) { page = null; returnTo = "acks" }; return }
+        PAGE_COMMENTS -> {
+            val leave = { page = null; notice = null; returnTo = if (commentPart != null) "comment-part" else "comments"; commentStart = false }
+            PolicyCommentsPage(p, allGroups, comments, actor.email, canComment, canManage, commentPart, busy, notice,
+                startWriting = commentStart,
+                onAdd = { text, part, replyTo, done ->
+                    busy = true; notice = null
+                    scope.launch {
+                        when (val r = source.addComment(orgId, p, text, part, replyTo, actor, myName)) {
+                            ActionResult.Done -> { done(); notice = Notice(R.string.policy_comments_sent, isError = false) }
+                            is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                        }
+                        busy = false
+                    }
+                },
+                onChange = { c, text, done ->
+                    busy = true; notice = null
+                    scope.launch {
+                        when (val r = source.changeComment(orgId, p, c, text, actor)) {
+                            ActionResult.Done -> done()
+                            is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                        }
+                        busy = false
+                    }
+                },
+                onRemove = { c ->
+                    busy = true; notice = null
+                    scope.launch {
+                        when (val r = source.removeComment(orgId, p, c, actor)) {
+                            ActionResult.Done -> notice = Notice(R.string.policy_comments_removed, isError = false)
+                            is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                        }
+                        busy = false
+                    }
+                },
+                onBack = leave)
+            return
+        }
+        PAGE_OPEN_COMMENTS -> {
+            OpenForCommentsPage(p, allGroups, busy, notice, onSave = { everyone, chosen ->
+                busy = true; notice = null
+                scope.launch {
+                    when (val r = source.openForComments(orgId, p, everyone, chosen, actor)) {
+                        ActionResult.Done -> { page = null; returnTo = "open-comments" }
+                        is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
+                    }
+                    busy = false
+                }
+            }, onCancel = { page = null; notice = null })
+            return
+        }
         PAGE_VERSIONS -> {
             VersionsPage(p, versions, onOpen = { n -> viewing = versionKey(n); path = null; page = null }) { page = null; returnTo = "versions" }
             return
@@ -369,6 +462,12 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
             add(ClassicRow.Line("status", listOfNotNull(p.about.ifBlank { null }, statusWords(p, today),
                 p.approvedBy.ifBlank { null }?.let { stringResource(R.string.policy_approved_by, it) },
                 p.reviewOn.ifBlank { null }?.takeIf { p.version > 0 }?.let { stringResource(R.string.policy_review_on, Dates.shown(it)) }).joinToString(" ")))
+            // Open for comments: said to everyone who sees the comments, with the way in.
+            if (seesComments && (p.openForComments || comments.isNotEmpty())) {
+                add(ClassicRow.Line("comments-open", commentsWords(p, allGroups)))
+                add(ClassicRow.Action("comments", pluralStringResource(R.plurals.policy_comments_count, comments.size, comments.size),
+                    if (canComment) ClassicRow.FILLED else ClassicRow.OUTLINED) { commentPart = null; commentStart = false; page = PAGE_COMMENTS; notice = null })
+            }
             if (readsDraft || versions.size > 1 || viewing != IN_FORCE) {
                 val choices = buildList {
                     if (p.version > 0) add(IN_FORCE to stringResource(R.string.policy_view_in_force, p.version))
@@ -418,6 +517,9 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
                     })
                 }
                 add(ClassicRow.Action("details", stringResource(R.string.policy_details), enabled = !busy) { page = PAGE_DETAILS; notice = null })
+                if (commentable) add(ClassicRow.Action("open-comments", stringResource(R.string.policy_comments_open_action), enabled = !busy) {
+                    page = PAGE_OPEN_COMMENTS; notice = null
+                })
                 if (p.ackRequired && p.version > 0) add(ClassicRow.Action("acks",
                     pluralStringResource(R.plurals.policy_acks_open, acks.count { it.version == p.version }, acks.count { it.version == p.version }, p.version)) { page = PAGE_ACKS })
             }
@@ -452,6 +554,10 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
             part.parts.forEach { inner -> add(partItem(inner, openWord, editable) { path = inner.path; notice = null }) }
             if (part.parts.any { it.parts.isNotEmpty() || it.body.isNotEmpty() }) add(ClassicRow.Action("read-all", stringResource(R.string.policy_read_all)) {
                 readingAll = part.path; notice = null
+            })
+            if (canComment) add(ClassicRow.Action("comment-part", stringResource(R.string.policy_comments_about_part), enabled = !busy) {
+                commentPart = listOf(part.mark, part.title).filter { it.isNotBlank() }.joinToString(" ").ifBlank { part.body.firstOrNull().orEmpty() }.take(300)
+                commentStart = true; page = PAGE_COMMENTS; notice = null
             })
             add(ClassicRow.Action("share", stringResource(R.string.policy_share_part)) {
                 share(context, p.title + ", " + trail(read, part.path), PolicyText.ownText(text, part.path))
@@ -517,6 +623,31 @@ private const val PAGE_PASTE = "paste"
 private const val PAGE_PUBLISH = "publish"
 private const val PAGE_ACKS = "acks"
 private const val PAGE_VERSIONS = "versions"
+private const val PAGE_COMMENTS = "comments"
+private const val PAGE_OPEN_COMMENTS = "open-comments"
+
+/**
+ * A policy this person is asked to comment on but does not otherwise read (a draft, not published yet), read live by
+ * its id; gone or closed meanwhile, it says so.
+ */
+@Composable
+private fun InvitedPolicy(orgId: String, id: String, actor: Actor, myName: String, source: PoliciesSource, groups: List<Group>,
+                          myGroups: List<String>, onBack: () -> Unit) {
+    var p by remember { mutableStateOf<Policy?>(null) }
+    var gone by remember { mutableStateOf(false) }
+    LaunchedEffect(id) { source.watchOne(orgId, id).collect { a -> a.onSuccess { p = it; gone = it == null }.onFailure { gone = true } } }
+    val shown = p
+    if (shown == null || gone) {
+        BackHandler(onBack = onBack)
+        ClassicPage(top = { PolicyHeading(stringResource(R.string.policies_heading)) }, rows = listOf(
+            ClassicRow.Line("state", stringResource(if (gone) R.string.policy_comments_gone else R.string.working), live = true),
+            ClassicRow.Action("back", stringResource(R.string.policies_back), onClick = onBack)))
+        return
+    }
+    val asked = shown.commentsEveryone || shown.commentsGroups.any { it in myGroups }
+    PolicyArea(orgId, shown, actor, myName, canManage = false, source = source, startWriting = false, onWriting = {}, onRemoved = onBack,
+        onBack = onBack, readsDraft = true, asked = asked, allGroups = groups)
+}
 
 /** A new policy, or its details: its title, what it is about, and whether members confirm they have read it. */
 @Composable

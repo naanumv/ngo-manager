@@ -402,7 +402,7 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_POLICIES && current.has(mv.mns.ngo.data.Feature.Policies)) {
         mv.mns.ngo.ui.policies.PoliciesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
             canManage = current.can(Permission.ManagePolicies.id), onBack = leaveTool, readsDrafts = current.can(Permission.SeePolicyDrafts.id),
-            managesClasses = current.can(Permission.ManageClasses.id))
+            managesClasses = current.can(Permission.ManageClasses.id), myGroups = groupsOfMine.map { it.id })
     } else if (current != null && tool == TOOL_CLASSES && current.has(mv.mns.ngo.data.Feature.Classes)) {
         androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.classes.LocalOrgName provides current.name.orEmpty(),
             mv.mns.ngo.ui.classes.LocalMyName provides (person.name?.ifBlank { null } ?: actor.email)) {

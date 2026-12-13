@@ -50,8 +50,17 @@ data class Policy(
      * The classes it is a rule for (owner, 2026-12-13: how teachers assess, a class's conduct): their ids, or [ALL_CLASSES];
      * read inside each by its teachers and students. Set only by those who look after those classes and keep policies.
      */
-    val classes: List<String> = emptyList()
+    val classes: List<String> = emptyList(),
+    /**
+     * Open for comments (owner, 2026-12-13): a draft read and commented on before it is final, by every member
+     * ([commentsEveryone]) or by the people of up to [MOST_COMMENT_GROUPS] committees ([commentsGroups]). Closed: neither.
+     */
+    val commentsEveryone: Boolean = false,
+    val commentsGroups: List<String> = emptyList()
 ) {
+    /** Whether people are asked for their comments now. */
+    val openForComments: Boolean get() = commentsEveryone || commentsGroups.isNotEmpty()
+
     /** Whether it is a rule for class [classId] (published). */
     fun forClass(classId: String): Boolean = version > 0 && (ALL_CLASSES in classes || classId in classes)
 
@@ -62,6 +71,8 @@ data class Policy(
         fun newId(): String = FirebaseFirestore.getInstance().collection("x").document().id
         /** In [classes]: every class. */
         const val ALL_CLASSES = "*"
+        /** The most committees a draft is opened to for comments (the database rules check each one). */
+        const val MOST_COMMENT_GROUPS = 3
     }
 }
 
@@ -70,6 +81,16 @@ data class PolicyVersion(val version: Int, val text: String, val effectiveOn: St
 
 /** The draft: what those who manage the policy are working on. */
 data class PolicyDraft(val text: String, val changedOn: String, val changedByName: String)
+
+/**
+ * A comment on a policy open for comments: its words, the part it is about ([part]: the part's heading as read, or
+ * empty for the whole policy), and who wrote it and when. [replyTo]: the comment it answers, or empty.
+ */
+data class PolicyComment(val id: String, val text: String, val part: String, val replyTo: String, val byEmail: String,
+                         val byName: String, val at: Long, val changed: Boolean)
+
+/** A policy open for this person's comments: its id and title (from the note written for them where they may read it). */
+data class CommentInvite(val policyId: String, val title: String)
 
 /** Someone's confirmation that they have read and understood [version]. */
 data class PolicyAck(val email: String, val name: String, val version: Int, val on: String)
@@ -114,6 +135,76 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
     private fun versions(orgId: String, id: String) = policies(orgId).document(id).collection("versions")
     private fun acks(orgId: String, id: String) = policies(orgId).document(id).collection("acks")
     private fun history(orgId: String) = db.collection("organizations/$orgId/auditLog").document()
+    private fun comments(orgId: String, id: String) = policies(orgId).document(id).collection("comments")
+    // Where those asked find a policy open for their comments: for every member, or in each committee asked (read there by
+    // its people, so the app can list them; the policy itself says who may comment, and the database rules check that).
+    private fun inviteForAll(orgId: String, id: String) = db.document("organizations/$orgId/policyComments/$id")
+    private fun inviteIn(orgId: String, g: String, id: String) = db.document("organizations/$orgId/groups/$g/policyComments/$id")
+
+    /** One policy, live (for those asked for their comments, who do not list the drafts). */
+    fun watchOne(orgId: String, id: String): Flow<Result<Policy?>> = policies(orgId).document(id).watch { d ->
+        if (!d.exists()) null else read(d.id, d.data.orEmpty())
+    }
+
+    /** The comments on [id], oldest first, so a conversation reads in order. */
+    fun watchComments(orgId: String, id: String): Flow<Result<List<PolicyComment>>> = comments(orgId, id).watch { s ->
+        s.documents.map { d ->
+            PolicyComment(d.id, d.getString("text").orEmpty(), d.getString("part").orEmpty(), d.getString("replyTo").orEmpty(),
+                d.getString("byEmail").orEmpty(), d.getString("byName").orEmpty(), d.getTimestamp("at")?.toDate()?.time ?: Long.MAX_VALUE,
+                d.getTimestamp("changedAt") != null)
+        }.sortedBy { it.at }
+    }
+
+    /** The policies open for this person's comments: for every member, and in [myGroups] (the committees they are in). */
+    fun watchInvites(orgId: String, myGroups: List<String>): Flow<Result<List<CommentInvite>>> {
+        fun read(s: com.google.firebase.firestore.QuerySnapshot) = s.documents.map { CommentInvite(it.id, it.getString("title").orEmpty()) }
+        val flows = listOf(db.collection("organizations/$orgId/policyComments").watch { read(it) }) +
+            myGroups.distinct().map { g -> db.collection("organizations/$orgId/groups/$g/policyComments").watch { read(it) } }
+        return kotlinx.coroutines.flow.combine(flows) { answers ->
+            // One committee's list that cannot be read (left it meanwhile) does not hide the others.
+            val found = answers.mapNotNull { it.getOrNull() }
+            if (found.isEmpty() && answers.isNotEmpty()) answers.first() else Result.success(found.flatten().distinctBy { it.policyId }.sortedBy { it.title.lowercase() })
+        }
+    }
+
+    /**
+     * Opens [p] for comments by every member ([everyone]) or by the committees [groups] (both empty: closes it), and writes
+     * where each finds it, in the same step. The comments already made stay.
+     */
+    suspend fun openForComments(orgId: String, p: Policy, everyone: Boolean, groups: List<String>, actor: Actor): ActionResult = attempt(orgId, actor) {
+        val chosen = if (everyone) emptyList() else groups.distinct().take(Policy.MOST_COMMENT_GROUPS)
+        val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+        val note = mapOf("title" to p.title, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+        db.batch().apply {
+            update(policies(orgId).document(p.id), mapOf("commentsEveryone" to everyone, "commentsGroups" to chosen) + stamp)
+            if (everyone) set(inviteForAll(orgId, p.id), note) else if (p.commentsEveryone) delete(inviteForAll(orgId, p.id))
+            chosen.forEach { set(inviteIn(orgId, it, p.id), note) }
+            p.commentsGroups.filter { it !in chosen }.forEach { delete(inviteIn(orgId, it, p.id)) }
+            val action = if (everyone || chosen.isNotEmpty()) "policy.comments.opened" else "policy.comments.closed"
+            set(history(orgId), historyEntry(actor, "member", action, p.title))
+        }.commit().await()
+        ActionResult.Done
+    }
+
+    /** A comment on [p] ([part]: the part's heading, or empty), or an answer to another ([replyTo]). */
+    suspend fun addComment(orgId: String, p: Policy, text: String, part: String, replyTo: String, actor: Actor, name: String): ActionResult =
+        attempt(orgId, actor) {
+            comments(orgId, p.id).document().set(mapOf("text" to text.trim(), "part" to part, "replyTo" to replyTo, "byEmail" to actor.email,
+                "byName" to name, "at" to FieldValue.serverTimestamp())).await()
+            ActionResult.Done
+        }
+
+    /** One's own comment changed (its words only; the time it was first written stays, and it says it was changed). */
+    suspend fun changeComment(orgId: String, p: Policy, c: PolicyComment, text: String, actor: Actor): ActionResult = attempt(orgId, actor) {
+        comments(orgId, p.id).document(c.id).update(mapOf("text" to text.trim(), "changedAt" to FieldValue.serverTimestamp())).await()
+        ActionResult.Done
+    }
+
+    /** A comment taken off: one's own, or any by those who manage policies. */
+    suspend fun removeComment(orgId: String, p: Policy, c: PolicyComment, actor: Actor): ActionResult = attempt(orgId, actor) {
+        comments(orgId, p.id).document(c.id).delete().await()
+        ActionResult.Done
+    }
 
     /** The policies: all of them for those who manage ([all]), the published ones for everyone else (as the rules allow). */
     fun watch(orgId: String, all: Boolean): Flow<Result<List<Policy>>> =
@@ -151,7 +242,8 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         val isNew = before == null
         val doc = policies(orgId).document(p.id)
         val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
-        val details = mapOf("title" to p.title.trim(), "about" to p.about.trim(), "ackRequired" to p.ackRequired) + reachOf(p) + stamp
+        val details = mapOf("title" to p.title.trim(), "about" to p.about.trim(), "ackRequired" to p.ackRequired,
+            "classes" to p.classes.distinct()) + reachOf(p) + stamp
         db.batch().apply {
             if (isNew) set(doc, write(p) + details) else update(doc, details)
             copies(orgId, this, null, p, before, stamp)
@@ -216,9 +308,12 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
 
     /** The policy removed for good, with its draft, versions and confirmations. */
     suspend fun remove(orgId: String, p: Policy, actor: Actor): ActionResult = attempt(orgId, actor) {
-        val inside = versions(orgId, p.id).get().await().documents + acks(orgId, p.id).get().await().documents
+        val inside = versions(orgId, p.id).get().await().documents + acks(orgId, p.id).get().await().documents +
+            comments(orgId, p.id).get().await().documents
         db.batch().apply {
             inside.forEach { delete(it.reference) }
+            if (p.commentsEveryone) delete(inviteForAll(orgId, p.id))
+            p.commentsGroups.forEach { delete(inviteIn(orgId, it, p.id)) }
             delete(draft(orgId, p.id))
             copies(orgId, this, null, p.copy(version = 0), p, emptyMap())
             delete(policies(orgId).document(p.id))
@@ -239,7 +334,8 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         fun write(p: Policy): Map<String, Any> = mapOf(
             "title" to p.title.trim(), "about" to p.about.trim(), "ackRequired" to p.ackRequired, "version" to p.version, "text" to p.text,
             "effectiveOn" to p.effectiveOn, "approvedBy" to p.approvedBy, "reviewOn" to p.reviewOn, "publishedOn" to p.publishedOn,
-            "publishedByName" to p.publishedByName, "classes" to p.classes.distinct()
+            "publishedByName" to p.publishedByName, "classes" to p.classes.distinct(),
+            "commentsEveryone" to p.commentsEveryone, "commentsGroups" to p.commentsGroups
         ) + reachOf(p)
 
         /** A group's rule: whose it is and who reads it (the database rules check the copies against this). */
@@ -265,7 +361,9 @@ class PoliciesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
             targets = (d["targets"] as? List<*>).orEmpty().filterIsInstance<String>(),
             everyone = d["everyone"] == true,
             groupName = d["groupName"] as? String ?: "",
-            classes = (d["classes"] as? List<*>).orEmpty().filterIsInstance<String>()
+            classes = (d["classes"] as? List<*>).orEmpty().filterIsInstance<String>(),
+            commentsEveryone = d["commentsEveryone"] == true,
+            commentsGroups = (d["commentsGroups"] as? List<*>).orEmpty().filterIsInstance<String>()
         )
     }
 }

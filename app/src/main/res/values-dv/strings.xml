@@ -5714,4 +5714,46 @@
     <string name="recitation_last_recited">އެންމެ ފަހުން: %1$s، %2$s.</string>
     <string name="recitation_from_days">ކޮންމެ ދުވަހަކު ޚިޔާރުކުރާ ސޫރަތާއި އާޔަތްތަކުން މިއީ އަމިއްލައަށް ފުރިގެންދާ ބައެއް. މިތަނުގައި ލިޔުއްވާނީ ދަރިވަރަކު މީގެ ކުރިން ހިފްޒުކުރި މިންވަރު އެކަނި.</string>
     <string name="finance_import_waits">މިބައިތައް ފޮތުގައި ގުނާނީ ހުއްދަ ލިބުމުންނެވެ.</string>
+    <string name="policy_comments_open_action">ޚިޔާލު ހުށަހެޅުމަށް ހުޅުވާލުން</string>
+    <string name="policy_comments_heading">%1$s އާ ބެހޭ ޚިޔާލުތައް</string>
+    <string name="policy_comments_none">އަދި އެއްވެސް ޚިޔާލެއް ހުށަހަޅާފައެއް ނެތް.</string>
+    <string name="policy_comments_write">ޚިޔާލެއް ލިޔުއްވާ</string>
+    <string name="policy_comments_reply">މި ޚިޔާލަށް ޖަވާބު ދެއްވާ</string>
+    <string name="policy_comments_change">އަހަރެންގެ ޚިޔާލު ބަދަލުކުރުން</string>
+    <string name="policy_comments_remove">މި ޚިޔާލު ފުހެލުން</string>
+    <string name="policy_comments_text">ތިބާގެ ޚިޔާލު</string>
+    <string name="policy_comments_empty">ފުރަތަމަ ތިބާގެ ޚިޔާލު ލިޔުއްވާ.</string>
+    <string name="policy_comments_about">ބެހޭ ބައި</string>
+    <string name="policy_comments_about_whole">މުޅި ސިޔާސަތު</string>
+    <string name="policy_comments_about_part">މި ބަޔާ ބެހޭގޮތުން ޚިޔާލު ދެއްވާ</string>
+    <string name="policy_comments_send">ފޮނުވާ</string>
+    <string name="policy_comments_sent">ތިބާގެ ޚިޔާލު ފޮނުވިއްޖެ.</string>
+    <string name="policy_comments_removed">ޚިޔާލު ފުހެލެވިއްޖެ.</string>
+    <string name="policy_comments_by">%1$s، %2$s</string>
+    <string name="policy_comments_changed">ބަދަލުކުރެވިފައި</string>
+    <string name="policy_comments_on_part">%1$s އާ ބެހޭ.</string>
+    <string name="policy_comments_back">ސިޔާސަތަށް އެނބުރި</string>
+    <string name="policy_comments_back_list">ޚިޔާލުތަކަށް އެނބުރި</string>
+    <string name="policy_comments_open_everyone">ހުރިހާ މެމްބަރުންނަށް ޚިޔާލު ހުށަހެޅުމަށް ހުޅުވާލެވިފައި.</string>
+    <string name="policy_comments_open_groups">%1$s އަށް ޚިޔާލު ހުށަހެޅުމަށް ހުޅުވާލެވިފައި.</string>
+    <string name="policy_comments_closed">ޚިޔާލު ހުށަހެޅުމަށް ހުޅުވާލެވިފައެއް ނެތް.</string>
+    <string name="policy_comments_who">ޚިޔާލު ހުށަހެޅޭނީ</string>
+    <string name="policy_comments_who_none">އެއްވެސް މީހަކަށް ނޫން (ބަންދު)</string>
+    <string name="policy_comments_who_everyone">ހުރިހާ މެމްބަރުން</string>
+    <string name="policy_comments_who_groups">ހޮވާ ކޮމިޓީތައް</string>
+    <string name="policy_comments_groups">ކޮމިޓީތައް (3 އަށް ވުރެ ގިނަ ނޫން)</string>
+    <string name="policy_comments_groups_error">މަދުވެގެން އެއް ކޮމިޓީ ހޮއްވަވާ؛ 3 އަށް ވުރެ ގިނަ ނޫން.</string>
+    <string name="policy_comments_help">ހޮވާ ބޭފުޅުންނަށް ޑްރާފްޓު ކިޔައި، މުޅި ސިޔާސަތާ ނުވަތަ އޭގެ އެއް ބަޔާ ބެހޭގޮތުން ޚިޔާލު ހުށަހަޅައި، އެކަކު އަނެކަކަށް ޖަވާބު ދެވޭނެ. ޚިޔާލު ހުށަހެޅޭ ކޮންމެ ބޭފުޅަކަށް ޚިޔާލުތައް ފެނޭނެ. ބަންދުކުރުމުން ޚިޔާލުތައް ސިޔާސަތު ބަލަހައްޓަވާ ބޭފުޅުންނަށް ބާކީ ހުންނާނެ.</string>
+    <string name="policy_comments_invited_heading">ތިބާގެ ޚިޔާލަށް ހުޅުވާލެވިފައިވާ</string>
+    <string name="policy_comments_gone">މި ސިޔާސަތު މިހާރު ތިބާގެ ޚިޔާލަށް ހުޅުވާލެވިފައެއް ނެތް.</string>
+    <string name="history_policy_comments_opened">%1$s ސިޔާސަތު %2$s ޚިޔާލު ހުށަހެޅުމަށް ހުޅުވާލި.</string>
+    <string name="history_policy_comments_closed">%1$s ސިޔާސަތު %2$s ޚިޔާލު ހުށަހެޅުމަށް ބަންދުކޮށްފި.</string>
+    <plurals name="policy_comments_count">
+        <item quantity="one">ޚިޔާލުތައް (%d)</item>
+        <item quantity="other">ޚިޔާލުތައް (%d)</item>
+    </plurals>
+    <plurals name="policy_comments_answers">
+        <item quantity="one">ޖަވާބު %d</item>
+        <item quantity="other">ޖަވާބު %d</item>
+    </plurals>
 </resources>

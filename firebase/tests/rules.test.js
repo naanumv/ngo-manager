@@ -2294,6 +2294,55 @@ describe("policies", () => {
     await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/policies/p5/draft/current`)));
   });
 
+  it("a policy open for comments: those asked read it and its draft and comment; others do not; closing ends it (owner, 2026-12-13)", async () => {
+    const p6 = `organizations/${ORG}/policies/p6`;
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/cmt`), { name: "Policy committee", emails: [member.email], closed: false });
+      await setDoc(doc(db, p6), { ...policy, version: 0, text: "", commentsEveryone: false, commentsGroups: ["cmt"] });
+      await setDoc(doc(db, `${p6}/draft/current`), { text: "1. New", changedOn: "2026-12-13" });
+      await setDoc(doc(db, `organizations/${ORG}/groups/cmt/policyComments/p6`), { title: policy.title });
+    });
+    const comment = (person, extra = {}) => ({ text: "Point 1 is unclear", part: "1.", replyTo: "", byEmail: person.email, byName: "Someone",
+      at: serverTimestamp(), ...extra });
+    // In the committee asked: reads the policy, its draft, the comments and where it is found; comments as themselves only.
+    await assertSucceeds(getDoc(doc(as(member), p6)));
+    await assertSucceeds(getDoc(doc(as(member), `${p6}/draft/current`)));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/groups/cmt/policyComments`)));
+    await assertSucceeds(setDoc(doc(as(member), `${p6}/comments/c1`), comment(member)));
+    await assertFails(setDoc(doc(as(member), `${p6}/comments/c2`), comment(treasurer)));
+    await assertFails(setDoc(doc(as(member), `${p6}/comments/c3`), comment(member, { text: "" })));
+    await assertSucceeds(getDocs(collection(as(member), `${p6}/comments`)));
+    // Changes only the words of their own, and says when.
+    await assertSucceeds(updateDoc(doc(as(member), `${p6}/comments/c1`), { text: "Point 1.2 is unclear", changedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as(member), `${p6}/comments/c1`), { byName: "Another", changedAt: serverTimestamp() }));
+    // Not asked: reads and writes nothing of it.
+    await assertFails(getDoc(doc(as(treasurer), p6)));
+    await assertFails(getDoc(doc(as(treasurer), `${p6}/draft/current`)));
+    await assertFails(getDocs(collection(as(treasurer), `${p6}/comments`)));
+    await assertFails(setDoc(doc(as(treasurer), `${p6}/comments/c4`), comment(treasurer)));
+    await assertFails(getDocs(collection(as(treasurer), `organizations/${ORG}/groups/cmt/policyComments`)));
+    await assertFails(updateDoc(doc(as(treasurer), `${p6}/comments/c1`), { text: "x", changedAt: serverTimestamp() }));
+    // Only those who manage policies open it (to at most 3 committees) and write where it is found.
+    await assertFails(updateDoc(doc(as(member), p6), { commentsEveryone: true, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/policyComments/p6`), { title: "x" }));
+    await assertFails(updateDoc(doc(as(owner), p6), { commentsGroups: ["a", "b", "c", "d"], ...stamp(owner) }));
+    // Open for every member: anyone in the organisation comments; the list for all is read by members.
+    await assertSucceeds(updateDoc(doc(as(owner), p6), { commentsEveryone: true, commentsGroups: [], ...stamp(owner) }));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/policyComments/p6`), { title: policy.title }));
+    await assertSucceeds(getDocs(collection(as(treasurer), `organizations/${ORG}/policyComments`)));
+    await assertSucceeds(setDoc(doc(as(treasurer), `${p6}/comments/c5`), comment(treasurer, { replyTo: "c1", part: "" })));
+    await assertFails(getDocs(collection(as(stranger), `organizations/${ORG}/policyComments`)));
+    // Closed: those asked no longer read or comment; those who manage still read the comments and take any off.
+    await assertSucceeds(updateDoc(doc(as(owner), p6), { commentsEveryone: false, commentsGroups: [], ...stamp(owner) }));
+    await assertFails(getDoc(doc(as(member), p6)));
+    await assertFails(setDoc(doc(as(member), `${p6}/comments/c6`), comment(member)));
+    await assertSucceeds(getDocs(collection(as(owner), `${p6}/comments`)));
+    await assertSucceeds(deleteDoc(doc(as(owner), `${p6}/comments/c5`)));
+    // One's own comment can be taken off even after closing.
+    await assertSucceeds(deleteDoc(doc(as(member), `${p6}/comments/c1`)));
+  });
+
   it("each member confirms only for themselves, and only the version in force; only those who manage see everyone's", async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), path), policy));
     await assertSucceeds(setDoc(doc(as(member), `${path}/acks/${member.email}`), ack(member, 1)));

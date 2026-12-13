@@ -260,6 +260,8 @@ fun historySentence(entry: HistoryEntry): String {
         "policy.changed" -> stringResource(R.string.history_policy_changed, who, about)
         "policy.published" -> stringResource(R.string.history_policy_published, who, about, entry.details.firstOrNull().orEmpty())
         "policy.removed" -> stringResource(R.string.history_policy_removed, who, about)
+        "policy.comments.opened" -> stringResource(R.string.history_policy_comments_opened, who, about)
+        "policy.comments.closed" -> stringResource(R.string.history_policy_comments_closed, who, about)
         "finance.receipt_added" -> stringResource(R.string.history_finance_receipt_added, who, about)
         "finance.contact_renamed" -> stringResource(R.string.history_finance_contact_renamed, who, entry.details.getOrNull(0).orEmpty(), about,
             entry.details.getOrNull(1).orEmpty())

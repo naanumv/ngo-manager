@@ -873,6 +873,12 @@ service cloud.firestore {
         // -- The group's own rules and procedures (owner, 2026-11-17), kept like the organisation's policies by those
         //    who keep the group's rules. Once published, read by whoever sees the group's work, and through copies
         //    by the groups it reaches (and everyone, through a copy among the organisation's policies). --
+        // Where the group's people find a policy of the organisation open for their comments (owner, 2026-12-13).
+        match /policyComments/{policy} {
+          allow read: if inGroup(group) && featureOn(org, 'policies.read');
+          allow write: if can(org, 'policies.manage');
+          allow delete: if clearingTests(org);
+        }
         match /rules/{rule} {
           function validRule() {
             let p = request.resource.data;
@@ -1541,6 +1547,12 @@ service cloud.firestore {
       // -- Policies: everyone in the organisation reads the version in force and those before; those who manage
       //    policies keep a draft nobody else reads, and publish it as the next version. Each member confirms their
       //    own reading. --
+      // Where every member finds a policy open for everyone's comments (written with it by those who manage policies).
+      match /policyComments/{policy} {
+        allow read: if member(org) && featureOn(org, 'policies.read');
+        allow write: if can(org, 'policies.manage');
+        allow delete: if clearingTests(org);
+      }
       match /policies/{policy} {
         function validPolicy() {
           let p = request.resource.data;
@@ -1558,19 +1570,56 @@ service cloud.firestore {
             && (groupRuleAfter(org, from, policy).everyone == true || groupRuleAfter(org, from, policy).get('classes', []).size() > 0)
             && groupRuleAfter(org, from, policy).version > 0;
         }
+        // Open for comments (owner, 2026-12-13): every member, or the people of up to 3 committees, read the policy and
+        // its draft and comment, while it stays open.
+        function inCommittee(id) {
+          let g = get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
+          return g.get('closed', false) != true && (myEmail() in g.get('emails', [])
+            || get(accountPath(org)).data.get('position', '') in g.get('orgPositions', [])
+            || g.get('allMembers', false) == true);
+        }
+        function asked(p) {
+          let gs = p.get('commentsGroups', []);
+          return member(org) && featureOn(org, 'policies.read') && !('from' in p)
+            && (p.get('commentsEveryone', false) == true || (gs.size() > 0 && inCommittee(gs[0]))
+                || (gs.size() > 1 && inCommittee(gs[1])) || (gs.size() > 2 && inCommittee(gs[2])));
+        }
+        function thisPolicy() {
+          return get(/databases/$(database)/documents/organizations/$(org)/policies/$(policy)).data;
+        }
+        function commentsWithinLimit() {
+          return request.resource.data.get('commentsEveryone', false) is bool && request.resource.data.get('commentsGroups', []) is list
+            && request.resource.data.get('commentsGroups', []).size() <= 3;
+        }
         allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts')
-          || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0);
-        allow create: if (can(org, 'policies.manage') && validPolicy() && !('from' in request.resource.data)) || writesGroupCopy();
-        allow update: if (can(org, 'policies.manage') && validPolicy() && !('from' in resource.data) && !('from' in request.resource.data))
+          || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0) || asked(resource.data);
+        allow create: if (can(org, 'policies.manage') && validPolicy() && commentsWithinLimit() && !('from' in request.resource.data)) || writesGroupCopy();
+        allow update: if (can(org, 'policies.manage') && validPolicy() && commentsWithinLimit() && !('from' in resource.data) && !('from' in request.resource.data))
           || ('from' in resource.data && writesGroupCopy());
         allow delete: if (can(org, 'policies.manage') && !('from' in resource.data)) || clearingTests(org)
           || ('from' in resource.data && (groupRuleRemovedNow(org, resource.data.from, policy)
               || (groupRuleWrittenNow(org, resource.data.from, policy) && groupRuleAfter(org, resource.data.from, policy).everyone != true
                   && groupRuleAfter(org, resource.data.from, policy).get('classes', []).size() == 0)));
         match /draft/{part} {
-          allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts');
+          allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts') || asked(thisPolicy());
           allow write: if can(org, 'policies.manage');
           allow delete: if clearingTests(org);
+        }
+        // Comments while it is open: read by those asked and those who see the drafts; each writes, changes and takes off
+        // their own (only while asked); those who manage policies take any off.
+        match /comments/{comment} {
+          function validComment() {
+            let c = request.resource.data;
+            return c.text is string && c.text.size() > 0 && c.text.size() <= 4000 && c.part is string && c.part.size() <= 300
+              && c.replyTo is string && c.byEmail == myEmail() && c.byName is string;
+          }
+          allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts') || asked(thisPolicy());
+          allow create: if asked(thisPolicy()) && validComment() && request.resource.data.at == request.time
+            && request.resource.data.keys().hasOnly(['text', 'part', 'replyTo', 'byEmail', 'byName', 'at']);
+          allow update: if asked(thisPolicy()) && resource.data.byEmail == myEmail() && validComment()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'changedAt'])
+            && request.resource.data.changedAt == request.time;
+          allow delete: if (resource.data.byEmail == myEmail() && member(org)) || can(org, 'policies.manage') || clearingTests(org);
         }
         match /versions/{number} {
           allow read: if member(org) && featureOn(org, 'policies.read');

@@ -194,9 +194,12 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.GROUP_NOTICES -> if (!has(orgId, Feature.Notices)) emptyList() else ids("$o/groups").flatMap { g -> noticesIn("${g.path}/board") }
             TestPiece.GROUP_NOTES -> if (!has(orgId, Feature.Notes)) emptyList()
                 else ids("$o/groups").flatMap { g -> ids("${g.path}/notes").flatMap { n -> ids("${n.path}/changes") + ids("${n.path}/reads") + n } }
-            TestPiece.POLICIES -> if (!has(orgId, Feature.Policies)) emptyList() else (ids("$o/policies") + ids("$o/groups").flatMap { g -> ids("${g.path}/rules") }).flatMap { p ->
+            TestPiece.POLICIES -> if (!has(orgId, Feature.Policies)) emptyList() else ids("$o/policies").flatMap { p ->
+                // Comments are kept only on the organisation's own policies (a group's rules have none).
+                listOf("draft", "versions", "acks", "comments").flatMap { ids("${p.path}/$it") } + p
+            } + ids("$o/groups").flatMap { g -> ids("${g.path}/rules") }.flatMap { p ->
                 listOf("draft", "versions", "acks").flatMap { ids("${p.path}/$it") } + p
-            }
+            } + ids("$o/policyComments") + ids("$o/groups").flatMap { g -> ids("${g.path}/policyComments") }
             TestPiece.CALENDAR -> if (!has(orgId, Feature.Classes)) emptyList() else ids("$o/calendar") + ids("$o/calendarDraft") + ids("$o/classDraws")
             TestPiece.ACTIVITIES -> ids("$o/activities")
             TestPiece.MEETINGS_HELD -> ids("$o/groups").flatMap { g ->
@@ -233,7 +236,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         val rules = ids("${g.path}/rules")
         return meetings.flatMap { ids("${it.path}/voters") + ids("${it.path}/ballots") + it } + ids("${g.path}/busy") +
             ids("${g.path}/notices") + noticesIn("${g.path}/board") +
-            rules.flatMap { p -> listOf("draft", "versions", "acks").flatMap { ids("${p.path}/$it") } + p } +
+            rules.flatMap { p -> listOf("draft", "versions", "acks").flatMap { ids("${p.path}/$it") } + p } + ids("${g.path}/policyComments") +
             ids("${g.path}/notes").flatMap { n -> ids("${n.path}/changes") + ids("${n.path}/reads") + n } + g
     }
 
