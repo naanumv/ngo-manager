@@ -1,0 +1,115 @@
+# NGO Manager — everything still waiting
+
+The one complete list of what is not built yet: every idea, agreement and finding since the first conversation
+(Oct 2026), gathered from PROJECT_STATUS.md, FOUNDATION.md, FINANCE_DESIGN.md, the project's docs and past chats.
+Keep it updated: when something is built, move it to PROJECT_STATUS with its build; when a new idea comes, add it here.
+Started 2026-12-13 (owner: "so many things are still waiting... you never remember").
+
+Marks: [SAFETY] a weak point: fixed without asking. [AGREED] agreed with the owner: build. [SETUP] needs a service set
+up with the owner first. [DESIGN] the owner's idea: propose how established systems do it, agree, then build.
+
+## Working rules (owner)
+- Translations first: new Dhivehi texts go to the translator BEFORE a build; the build comes only after the
+  corrections are applied and checked (no second build for wording; GitHub minutes are limited).
+- Safety and weak points are fixed, never asked about. Only real choices (a paid service, a different way of working)
+  are agreed first, explained.
+- "Build" means build now, with everything waiting that is safe to include.
+
+## 1. Safety and weak points
+- [SAFETY] Paying an approved request: two payments could each fit the request's amount before it closes. Keep what is
+  paid on the request, checked by the database rules.
+- [SAFETY] With "importing by those who record money" on, an imported entry counts as approved without approval.
+  Imported entries wait for one approval, unless brought in by those who set up finance.
+- [SAFETY] Approved money entries are never deleted, only reversed by a correcting entry (an approver can still remove
+  an approved entry, with a history line).
+- [SAFETY] Notifications sent sturdily (WorkManager): today a message can be lost when the app closes while the helper
+  wakes.
+- [SETUP] App Check (Play Integrity): when published on Google Play.
+- [DESIGN] Refuse an unregistered Google account before it is signed in; Google sign-in branding with a hosted
+  privacy policy (needed for Google Play too).
+
+## 2. For every member (the daily side of the app)
+General members (300-500 people) use the app, not only the board.
+- [DESIGN] My membership: number, joined, category, a digital card, fees paid with receipts.
+- [DESIGN] Membership fees with renewal reminders.
+- [DESIGN] Events: sign up, who is going, reminders, check-in from one's own phone (code or link).
+- [DESIGN] Ask the organisation: help, a reference letter, a document, a white cane; routed to the right person,
+  followed until answered.
+- [DESIGN] Volunteer: offer help, choose a role, hours recorded.
+- [DESIGN] Have your say: surveys, polls, suggestions answered and shown back.
+- [DESIGN] The general meeting in the app: agenda, the report read aloud, voting for those who cannot attend; member
+  categories with their rights (volunteers without voting).
+- [DESIGN] A library: constitution, past reports, recordings.
+- [DESIGN] Today: what needs this person now, as one spoken summary, optionally sent each morning on Telegram.
+- [DESIGN] Quizzes (the organisation's quiz committee, Roadha quiz): questions, rounds, scores; the class question
+  builder already exists to start from.
+- [DESIGN] Tasks the executive committee gives members, with reminders.
+- [DESIGN] What members see of the finance: nothing, published reports only, or a live summary (a setting).
+- [DESIGN] A member's timeline and letters: reference letter for one event or all, statement of what was paid to them.
+- [DESIGN] Notices to members matching conditions ("members of a kind" as an audience).
+- [DESIGN] Messages to all members or a group.
+
+## 3. Policies and documents
+- [AGREED] Comments on a policy draft, open for comments to everyone or chosen committees (owner 2026-12-13).
+- [AGREED] Policies: references in the text open their part; definitions explained where used; a part's earlier
+  wording (history per part). Search inside a page is built (0.1.244).
+- [AGREED] Typing "/" while writing offers Insert, links, phones, emails.
+- [DESIGN] Letters and proposals with the organisation's letterhead and signatures.
+- [DESIGN] A policy's draft and the annual report as places to share into; a photo or PDF shared to an activity or
+  person; a contact card to People.
+
+## 4. Classes
+- [AGREED] Home reminder: "Next term to start" for a class whose last term has ended (to those who run it).
+- [AGREED] Prizes from the class's budget; certificates; a classes section in the annual report.
+- [AGREED] A notice's responses joining several or every class (owner: open it; whether each picks one or several to
+  agree).
+- [DESIGN] Hifz marking on the Quran text itself, if teachers ask.
+
+## 5. Committees, meetings, notices
+- [AGREED] A new committee term asks who goes on, one by one; committees following the board's terms together.
+- [AGREED] Clashes when planning a meeting: "Everyone is free then" or who is busy; "Find a time that suits everyone".
+- [AGREED] The full story of a decision (budget, payments, activity that followed).
+- [AGREED] Decisions become tasks only when someone must act (who, by when, reminders).
+- [AGREED] Day-after reminder of a meeting waiting to be recorded.
+- [AGREED] A hidden group (only its people, monitors and set-up see it).
+- [AGREED] Meetings' guests and people named in notices and notes as real People records (never typed names).
+- [AGREED] A response carries the name from the person's record; details filled from the record for anyone in People
+  (not only members).
+
+## 6. Finance
+- [AGREED] A place for money spent (location tag) with filters; the entries list filtering by label.
+- [AGREED] Set up finance: undoing an import (allowed, how long); "Every payment belongs to a budget" from a year;
+  "Make it a budget" at import and on Budgets.
+- [AGREED] Fix problem rows inside the finance import; a member's page showing money paid to or received from them.
+- [AGREED] A budget change linked to its meeting decision.
+- [DESIGN] Receipts shared from the bank app (amount, date, reference read on the phone).
+- [DESIGN] Donors and thank-you letters; donor reports in the donor's format; finance report for one donor or period.
+- [DESIGN] Finance safety checks: the same receipt twice, a fee overdue.
+- [DESIGN] Things the organisation owns or was given (stock, who holds what, giver's conditions, handovers), linked to
+  the payment that bought them; white canes given from stock.
+
+## 7. Annual report and activities
+- [AGREED] Annual report money "by budget" split by labels.
+- [DESIGN] Annual report in one press with a written narrative (AI); read aloud into an audio file for the AGM.
+- [DESIGN] Activities planned ahead with their days and members going (counts in clashes).
+
+## 8. The foundation and other doors (FOUNDATION.md, agreed direction, step by step)
+- [AGREED] 1. A shared core (Kotlin Multiplatform): one copy of the app's logic; the bot's Python copy removed.
+- [SETUP] 2. A central server and each organisation's own connections (where it runs: to compare and agree).
+- [SETUP] Notifications by Firebase Cloud Functions: the owner sets up Firebase's paid plan first, then the code moves.
+- [SETUP] Public links and web pages for notices (Firebase Hosting), App Links.
+- [SETUP] 3. Each organisation's own Telegram bot: link one's Telegram with a code; excuses, attendance, meeting
+  attendance, polls, notices to group chats, money entries, lesson notes, reply-to-record, send as email, receipt
+  photo to a draft expense; Telegram Mini App.
+- [SETUP] 4. Email from the organisation's own domain (Resend), sending as "Event committee".
+- [SETUP] 5. Write with AI (notices, decisions, lessons) and speech (DhivehiGPT speech; AI writing through the
+  service's website with its agreement); speak a record; email to record.
+- [SETUP] 6. iOS and Windows apps from the same core.
+- [DESIGN] Connections and plugins for an organisation's IT people (like Word add-ins, Claude connectors).
+- [DESIGN] Wording fixed without a build: Dhivehi texts changed in the app for platform admins.
+- [DESIGN] Offline like Telegram: the last copy shown with "Waiting for internet".
+- [DESIGN] Own database per organisation (option, later).
+- [DESIGN] Video calls in the app (services compared first).
+
+## 9. Other apps (from ideas-for-later)
+- MNS screen reader; MNS TTS offline Dhivehi voice and voice choices.

@@ -1178,11 +1178,11 @@ service cloud.firestore {
             && d.approvals is list && d.approvals.size() == 0
             && (d.status == 'waiting' || (d.status == 'approved' && (!needsApproval(d) || coveredByRequest(d) || importing(d))));
         }
-        // Past records imported from a file: by those who set up finance, or, once the set-up allows
-        // importing, by those who record money (like the members and activities imports).
+        // Past records imported from a file count as approved only when brought in by those who set up finance.
+        // Those who record money (once the set-up allows importing) bring them in waiting for one approval, so a
+        // file never puts money in the books unchecked (security review 2026-12-06, item 2).
         function importing(d) {
-          return d.get('imported', false) == true
-            && (can(org, 'finance.setup') || (finance().get('importOn', false) == true && can(org, 'finance.record')));
+          return d.get('imported', false) == true && can(org, 'finance.setup');
         }
         // Paying an approved request (approved before the spending): within the amount approved, counted on the request
         // in the same step, so one approved request is never paid twice (security review, owner agreed 2026-12-06).

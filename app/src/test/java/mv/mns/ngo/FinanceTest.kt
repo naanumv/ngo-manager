@@ -136,6 +136,16 @@ class FinanceTest {
     }
 
     @Test
+    fun anImportByOneWhoDoesNotSetUpFinance_waitsForApproval() {
+        // Security review 2026-12-06, item 2: a file never puts money in the books unchecked.
+        val table = listOf(listOf("Date", "Remark", "Cash out"), listOf("02/02/2026", "Taxi", "150"))
+        fun statuses(atOnce: Boolean) = mv.mns.ngo.data.FinanceImport.check(table, "main", mv.mns.ngo.data.Actor("u", "naanu@x.mv"), "Naanu",
+            approvedAtOnce = atOnce).ready.map { it.entry.status }
+        assertEquals(listOf(mv.mns.ngo.data.FinanceEntry.APPROVED), statuses(true))
+        assertEquals(listOf(mv.mns.ngo.data.FinanceEntry.WAITING), statuses(false))
+    }
+
+    @Test
     fun importTotals_countATransferByItsDirection() {
         // Owner, 2026-11-10: the main account's 2,000 and 360 moved to the donation account were read as money in.
         fun row(e: FinanceEntry) = mv.mns.ngo.data.FinanceImport.Row(2, e)

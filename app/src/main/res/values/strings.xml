@@ -2123,7 +2123,7 @@
     <string name="finance_record_in">Record money in</string>
     <string name="finance_record_transfer">Record a transfer</string>
     <string name="finance_import_on">Allow importing</string>
-    <string name="finance_import_on_help">Adds Import to Finance, for what was kept before the app: entries, such as an old cash book, for those who record money, and budgets, for those who manage budgets.</string>
+    <string name="finance_import_on_help">Adds Import to Finance, for what was kept before the app: entries, such as an old cash book, for those who record money, and budgets, for those who manage budgets. Entries they bring in wait for approval; those who set up finance bring them straight into the books.</string>
     <string name="finance_import_intro">Add entries kept before the app, such as an old cash book. Nothing is saved until you check the table and press Import.</string>
     <string name="finance_import_columns">The first row holds the column names: Date, then Cash in or Cash out, or both. If you want, also Remark, Contact, Category, Mode (Cash puts the row in the cash account), Budget (a budget\'s name links the entry to it) and Reference. Title lines above the column names are fine. A transfer between your own accounts (or cash taken from the bank): Category Transfer (or ATM), and the other account\'s name in Other account.</string>
     <string name="finance_import_rows">One row per entry. Dates like 20/10/2026. Imported entries count as approved, because they are past records.</string>
@@ -5714,4 +5714,5 @@
     </plurals>
     <string name="recitation_last_recited">Last: %1$s, %2$s.</string>
     <string name="recitation_from_days">Filled in from the surah and verses chosen on each day. Add here only what a student memorised before.</string>
+    <string name="finance_import_waits">They will wait for approval before they count in the books.</string>
 </resources>

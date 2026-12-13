@@ -4,6 +4,9 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
+EVERYTHING STILL WAITING: docs/WAITING.md (one complete list; keep it updated). Translations go to the translator
+BEFORE a build, and the build waits for the corrections (owner, 2026-12-13).
+
 Project rule (owner, 2026-12-06): every list and page is live. A change anyone makes (the calendar's draft included,
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 

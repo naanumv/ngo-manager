@@ -329,6 +329,11 @@ object FinanceImport {
          */
         kindNames: Map<String, String> = emptyMap(),
         matched: Map<String, String> = emptyMap(),
+        /**
+         * Whether the rows count as approved at once: only for those who set up finance. Anyone else's import waits for
+         * one approval, as the database insists (security review 2026-12-06, item 2).
+         */
+        approvedAtOnce: Boolean = true,
         /** Members of the register, as contacts carrying their member id: a name one member has is linked to them. */
         members: List<Contact> = emptyList(),
         /** Each account's start, so rows dated before it are told apart (they would not count). */
@@ -476,7 +481,7 @@ object FinanceImport {
                 val (from, to) = if (outAmount > 0) account to otherAccount.id else otherAccount.id to account
                 val moved = FinanceEntry(id = "", type = FinanceEntry.TRANSFER, date = day, account = from, lines = listOf(EntryLine(if (outAmount > 0) outAmount else inAmount)),
                     toAccount = to, reference = cell(reference), note = text,
-                    status = FinanceEntry.APPROVED, recordedBy = actor.email, recordedByName = actorName, imported = true)
+                    status = if (approvedAtOnce) FinanceEntry.APPROVED else FinanceEntry.WAITING, recordedBy = actor.email, recordedByName = actorName, imported = true)
                 val startOf = accounts.firstOrNull { it.id == account }?.openingDate.orEmpty()
                 when {
                     startOf.isNotEmpty() && day < startOf -> beforeStart += line
@@ -572,7 +577,7 @@ object FinanceImport {
                 id = "", type = type, date = day, account = paidIn,
                 lines = listOf(line0),
                 contact = contact, contactName = name, reference = cell(reference), note = text,
-                status = FinanceEntry.APPROVED, recordedBy = actor.email, recordedByName = actorName, imported = true)
+                status = if (approvedAtOnce) FinanceEntry.APPROVED else FinanceEntry.WAITING, recordedBy = actor.email, recordedByName = actorName, imported = true)
                 .let { e ->
                     // Who acted in the bank, when given: a maker or approvers mean internet banking, signers a cheque.
                     fun names(at: Int) = cell(at).split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }

@@ -591,7 +591,7 @@ internal fun FinanceImportPage(
         mv.mns.ngo.data.FinanceImport.check(it, account, mv.mns.ngo.data.Actor("", actorEmail), actorName,
             cashAccount = cash, existing = all, budgets = budgets, contacts = contacts, questions = s.questions, kindNames = kindNames, matched = with,
             members = members, accounts = s.accounts, columns = cols, whoIs = who, lineIs = lineIs, budgetRequired = s.budgetRequired, budgetFrom = s.budgetFrom, budgetIs = budgetIs,
-            keptAsNames = keptAsNames.map { it.lowercase() }.toSet(), includeMaybe = includeMaybe)
+            keptAsNames = keptAsNames.map { it.lowercase() }.toSet(), includeMaybe = includeMaybe, approvedAtOnce = canSetStart)
     }
     val check = checked(matched, columnsMatched)
     making?.let { prefill ->
@@ -719,6 +719,8 @@ internal fun FinanceImportPage(
                 val (inTotal, outTotal) = mv.mns.ngo.data.FinanceImport.totals(c.ready, account)
                 StatusText(stringResource(R.string.finance_import_ready, c.ready.size, "${Money.shown(inTotal)} $cur".trim(), "${Money.shown(outTotal)} $cur".trim()),
                     isError = false, paragraph)
+                // Only those who set up finance bring entries straight into the books; anyone else's wait for approval.
+                if (!canSetStart) StatusText(stringResource(R.string.finance_import_waits), isError = false, paragraph)
                 // From an audit pack: the receipts and papers that go back on these payments.
                 pack?.filesFor(c.ready.map { it.group.trim() }.toSet())?.takeIf { it > 0 }?.let { n ->
                     StatusText(pluralStringResource(R.plurals.finance_import_pack_files, n, n), isError = false, paragraph)
