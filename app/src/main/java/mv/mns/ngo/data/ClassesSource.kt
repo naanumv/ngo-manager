@@ -667,8 +667,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "sitRules" to plan.sitRules.map { r -> mapOf("part" to r.part, "conditions" to r.conditions.map { mapOf("source" to it.source, "min" to it.min) }) },
             "grades" to plan.grades.map { mapOf("grade" to it.grade.trim(), "from" to it.from) },
             "excused" to plan.excused,
-            "places" to plan.places.let { r -> mapOf("count" to r.count, "least" to r.least, "ties" to r.ties, "tiePart" to r.tiePart,
-                "rankedWith" to r.rankedWith) })
+            "places" to plan.places.let { r -> mapOf("count" to r.count, "from" to r.from.take(r.count), "ties" to r.ties, "tiePart" to r.tiePart,
+                "rankedWith" to r.rankedWith, "way" to r.way, "onReport" to r.onReport) })
 
         /** The students, kept apart from the class (see roster). */
         fun writeRoster(c: SchoolClass): Map<String, Any?> = mapOf("students" to c.students.map(::person), "studentEmails" to c.studentEmails)
@@ -692,9 +692,14 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 grades = maps(plan?.get("grades")).mapNotNull { g -> (g["grade"] as? String)?.let { GradeBand(it, int(g["from"])) } }
                     .ifEmpty { AssessmentPlan.DEFAULT_GRADES },
                 excused = (plan?.get("excused") as? String)?.takeIf { it in AssessmentPlan.EXCUSED_WAYS } ?: AssessmentPlan.EXCUSED_LEFT_OUT,
-                places = (plan?.get("places") as? Map<*, *>)?.let { r -> PlacesRule(int(r["count"]), int(r["least"]),
-                    (r["ties"] as? String)?.takeIf { it in PlacesRule.TIES } ?: PlacesRule.SHARED, r["tiePart"] as? String ?: "",
-                    (r["rankedWith"] as? List<*>).orEmpty().filterIsInstance<String>()) } ?: PlacesRule())
+                places = (plan?.get("places") as? Map<*, *>)?.let { r -> val count = int(r["count"])
+                    PlacesRule(count,
+                        // Kept before each place had its own: one least total for every place.
+                        (r["from"] as? List<*>)?.map(::int) ?: int(r["least"]).takeIf { it > 0 }?.let { least -> List(count) { least } }.orEmpty(),
+                        (r["ties"] as? String)?.takeIf { it in PlacesRule.TIES } ?: PlacesRule.SHARED, r["tiePart"] as? String ?: "",
+                        (r["rankedWith"] as? List<*>).orEmpty().filterIsInstance<String>(),
+                        (r["way"] as? String)?.takeIf { it in PlacesRule.WAYS } ?: PlacesRule.RANKED,
+                        r["onReport"] as? Boolean ?: false) } ?: PlacesRule())
         }
 
         fun read(id: String, d: Map<String, Any?>): SchoolClass {

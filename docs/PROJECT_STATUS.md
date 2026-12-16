@@ -10,7 +10,12 @@ AFTER 0.1.247 (owner, 2026-12-16 evening; NOT CHECKED YET: GitHub stopped runnin
 - Long texts grow with their words (TextInput Lines: no 12-line cap), so the page scrolls past them when changing.
 - A class day's recitation can run on into a later surah ("Up to surah"; Quran.Recited.toSurah, "Al-Fatihah, verse 2
   to Al-Baqarah, verse 10"); the end's verse counts in its own surah; memorised parts and the next day follow the end.
-- Translation round 10 waiting: class_recited_to_surah, class_recited_note_span, posts_quiet_mark.
+- Places (owner, 2026-12-16: "don't limit the app to us"): each place has its own lowest total (PlacesRule.from; the old
+  single least total is read as every place's), and three ways: in order of totals (a place nobody reaches stays empty:
+  first from 90, second from 80, a top of 85 is second), everyone in a place's band shares it, or only the band's
+  highest. Up to five places (the ministry's awards: first to fifth). Report cards leave the place out unless the class
+  ticks "Show the place on report cards" (places are announced at the prize-giving); staff always see them.
+- Translation round 10 waiting: class_recited_to_surah, class_recited_note_span, posts_quiet_mark, and the places texts.
 
 AFTER 0.1.246 (owner, 2026-12-16):
 - Real cause found: posting a notice "with a notification" never asked the helper server to send anything (notices were

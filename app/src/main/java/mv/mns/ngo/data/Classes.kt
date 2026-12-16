@@ -121,17 +121,47 @@ data class AssessmentPlan(
 
 /**
  * How a class gives places (owner, 2026-12-03: "the highest students ... first, second, third"): how many ([count]; 0
- * none), the least total that can get one ([least]; 0 any), and equal totals: [SHARED] (both have the place), [PART]
- * ([tiePart]'s score decides; still equal, shared) or [DRAW] (lots drawn by the app, kept for all to see). [rankedWith]:
- * other classes ranked together with this one as one group (owner: the Hifz batches, one class divided in two).
+ * none), each place's lowest total ([from], first place first; 0 or missing: none), and the [way] they are given
+ * (owner, 2026-12-16: organisations do it differently, so all three):
+ * - [RANKED]: highest totals in order; each student gets the first place left that their total reaches, so a place
+ *   nobody reaches stays empty (first from 90, second from 80: a top total of 85 is second, and there is no first);
+ * - [BANDS_ALL]: like grades; everyone from a place's lowest total up to the place above it has that place;
+ * - [BANDS_TOP]: like grades, but only the highest in each place's band gets it.
+ * Equal totals: [SHARED] (both have the place), [PART] ([tiePart]'s score decides; still equal, shared) or [DRAW] (lots
+ * drawn by the app, kept for all to see). [rankedWith]: other classes ranked together with this one as one group
+ * (owner: the Hifz batches, one class divided in two). [onReport]: whether report cards say the place (owner: usually
+ * not; places are announced at the prize-giving).
  */
-data class PlacesRule(val count: Int = 0, val least: Int = 0, val ties: String = SHARED, val tiePart: String = "",
-                      val rankedWith: List<String> = emptyList()) {
+data class PlacesRule(val count: Int = 0, val from: List<Int> = emptyList(), val ties: String = SHARED, val tiePart: String = "",
+                      val rankedWith: List<String> = emptyList(), val way: String = RANKED, val onReport: Boolean = false) {
+    /** The lowest total for [place] (1 first), 0 when it has none. */
+    fun lowest(place: Int): Int = from.getOrNull(place - 1) ?: 0
+
+    /** Whether equal totals can matter: not when everyone in a band shares its place anyway. */
+    val tiesMatter: Boolean get() = way != BANDS_ALL
+
     companion object {
         const val SHARED = "shared"
         const val PART = "part"
         const val DRAW = "draw"
         val TIES = listOf(SHARED, PART, DRAW)
+
+        const val RANKED = "ranked"
+        const val BANDS_ALL = "bandsAll"
+        const val BANDS_TOP = "bandsTop"
+        val WAYS = listOf(RANKED, BANDS_ALL, BANDS_TOP)
+
+        /** At most this many places (as the education ministry's awards: first to fifth). */
+        const val MOST = 5
+
+        /** The lowest totals are sensible: each 0 to 100 and below the place before; by bands, all but the last given. */
+        fun fits(r: PlacesRule): Boolean {
+            if (r.count <= 0) return true
+            val lows = (1..r.count).map { r.lowest(it) }
+            if (lows.any { it !in 0..100 }) return false
+            return if (r.way == RANKED) lows.zipWithNext().all { (a, b) -> b == 0 || (a != 0 && b <= a) }
+            else lows.dropLast(1).all { it > 0 } && lows.zipWithNext().all { (a, b) -> b < a }
+        }
     }
 }
 
@@ -158,36 +188,59 @@ object ClassPlaces {
     /** The same total, to two decimals (worked out totals differ only in the last digits). */
     private fun same(t: Double) = Math.round(t * 100)
 
+    /** Whether [total] reaches [lowest] (to two decimals, as totals are shown). */
+    private fun reaches(total: Double, lowest: Int) = same(total) >= lowest * 100L
+
     fun of(rule: PlacesRule, entries: List<Entry>, draws: List<PlacesDraw>): Result {
         if (rule.count <= 0) return Result(emptyList(), emptyList())
         val places = mutableListOf<Place>(); val waiting = mutableListOf<Tie>()
-        var next = 1
-        val groups = entries.filter { rule.least <= 0 || it.total >= rule.least }.groupBy { same(it.total) }.toSortedMap(compareByDescending { it }).values
-        for (group in groups) {
-            if (next > rule.count) break
-            when {
-                group.size == 1 -> places += Place(next, group)
-                rule.ties == PlacesRule.PART && rule.tiePart.isNotEmpty() -> {
-                    // The chosen part decides; those equal in it too share.
-                    var at = next
-                    group.groupBy { same(it.parts[rule.tiePart] ?: 0.0) }.toSortedMap(compareByDescending { it }).values.forEach { sub ->
-                        if (at <= rule.count) places += Place(at, sub)
-                        at += sub.size
-                    }
-                }
-                rule.ties == PlacesRule.DRAW -> {
-                    val among = group.map { it.id }.sorted()
-                    val draw = draws.firstOrNull { it.among.sorted() == among }
-                    if (draw == null) { waiting += Tie(next, group); places += Place(next, group) }
-                    else draw.order.mapNotNull { id -> group.firstOrNull { it.id == id } }.forEachIndexed { i, e ->
-                        if (next + i <= rule.count) places += Place(next + i, listOf(e), draw)
-                    }
-                }
-                else -> places += Place(next, group)
+        if (rule.way == PlacesRule.RANKED) {
+            var next = 1
+            val groups = entries.groupBy { same(it.total) }.toSortedMap(compareByDescending { it }).values
+            for (group in groups) {
+                // Places this total does not reach stay empty; it takes the first one it reaches.
+                while (next <= rule.count && !reaches(group.first().total, rule.lowest(next))) next++
+                if (next > rule.count) break
+                settle(rule, group, next, rule.count, draws, places, waiting)
+                next += group.size
             }
-            next += group.size
+        } else {
+            for (place in 1..rule.count) {
+                val above = if (place == 1) null else rule.lowest(place - 1)
+                val band = entries.filter { reaches(it.total, rule.lowest(place)) && (above == null || !reaches(it.total, above)) }
+                    .sortedByDescending { it.total }
+                if (band.isEmpty()) continue
+                if (rule.way == PlacesRule.BANDS_ALL) { places += Place(place, band); continue }
+                val top = band.filter { same(it.total) == same(band.first().total) }
+                settle(rule, top, place, place, draws, places, waiting)
+            }
         }
         return Result(places, waiting)
+    }
+
+    /** Places from [at] (not past [last]) for one [group] with equal totals, as the rule settles equal totals. */
+    private fun settle(rule: PlacesRule, group: List<Entry>, at: Int, last: Int, draws: List<PlacesDraw>,
+                       places: MutableList<Place>, waiting: MutableList<Tie>) {
+        when {
+            group.size == 1 -> places += Place(at, group)
+            rule.ties == PlacesRule.PART && rule.tiePart.isNotEmpty() -> {
+                // The chosen part decides; those equal in it too share.
+                var n = at
+                group.groupBy { same(it.parts[rule.tiePart] ?: 0.0) }.toSortedMap(compareByDescending { it }).values.forEach { sub ->
+                    if (n <= last) places += Place(n, sub)
+                    n += sub.size
+                }
+            }
+            rule.ties == PlacesRule.DRAW -> {
+                val among = group.map { it.id }.sorted()
+                val draw = draws.firstOrNull { it.among.sorted() == among }
+                if (draw == null) { waiting += Tie(at, group); places += Place(at, group) }
+                else draw.order.mapNotNull { id -> group.firstOrNull { it.id == id } }.forEachIndexed { i, e ->
+                    if (at + i <= last) places += Place(at + i, listOf(e), draw)
+                }
+            }
+            else -> places += Place(at, group)
+        }
     }
 
     /** Lots drawn fairly among [ids]: a random order from the phone's secure source. */
@@ -207,6 +260,7 @@ object PlanInput {
             mv.mns.ngo.R.string.class_plan_error_rule
         plan.grades.isEmpty() || plan.grades.any { it.grade.isBlank() || it.from !in 0..100 } ||
             plan.grades.map { it.from }.distinct().size != plan.grades.size -> mv.mns.ngo.R.string.class_plan_error_grades
+        !PlacesRule.fits(plan.places) -> mv.mns.ngo.R.string.class_plan_error_places
         else -> null
     }
 }

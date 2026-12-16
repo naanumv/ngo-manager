@@ -533,7 +533,7 @@ class ClassesTest {
         val pl = mv.mns.ngo.data.ClassPlaces
         fun e(id: String, total: Double, exam: Double = 0.0) = mv.mns.ngo.data.ClassPlaces.Entry(id, id, "Hifz", total, mapOf("final" to exam))
         val all = listOf(e("a", 92.0, 80.0), e("b", 88.004, 70.0), e("c", 88.0, 90.0), e("d", 75.0), e("f", 60.0))
-        fun rule(ties: String, least: Int = 0) = mv.mns.ngo.data.PlacesRule(3, least, ties, "final")
+        fun rule(ties: String, least: Int = 0) = mv.mns.ngo.data.PlacesRule(3, if (least > 0) List(3) { least } else emptyList(), ties, "final")
         // Shared: two second, then the next is fourth, past three places.
         val shared = pl.of(rule(mv.mns.ngo.data.PlacesRule.SHARED), all, emptyList())
         assertEquals(listOf(1 to listOf("a"), 2 to listOf("b", "c")), shared.places.map { it.place to it.entries.map { x -> x.id } })
@@ -557,6 +557,53 @@ class ClassesTest {
         // Kept with the plan and read back.
         val plan = AssessmentPlan(places = rule(mv.mns.ngo.data.PlacesRule.PART).copy(rankedWith = listOf("hifz2")))
         assertEquals(plan.places, ClassesSource.readPlan(ClassesSource.writePlan(plan)).places)
+    }
+
+    @Test
+    fun places_eachWithItsOwnLowestTotal_inThreeWays_andReportCardsLeaveThemOutUnlessChosen() {
+        // Owner, 2026-12-16: first from 90, second from 80, third from 70; organisations differ in how, so all three ways.
+        val pl = mv.mns.ngo.data.ClassPlaces
+        val r = mv.mns.ngo.data.PlacesRule
+        fun e(id: String, total: Double) = mv.mns.ngo.data.ClassPlaces.Entry(id, id, "Hifz", total, emptyMap())
+        fun rule(way: String, ties: String = r.SHARED) = mv.mns.ngo.data.PlacesRule(3, listOf(90, 80, 70), ties, way = way)
+        fun ids(rule: mv.mns.ngo.data.PlacesRule, all: List<mv.mns.ngo.data.ClassPlaces.Entry>) =
+            pl.of(rule, all, emptyList()).places.map { it.place to it.entries.map { x -> x.id } }
+        val all = listOf(e("a", 95.0), e("b", 92.0), e("c", 85.0), e("d", 72.0), e("f", 50.0))
+        // In order of totals: the next best takes the next place it reaches.
+        assertEquals(listOf(1 to listOf("a"), 2 to listOf("b"), 3 to listOf("c")), ids(rule(r.RANKED), all))
+        // The top total is 70: first and second stay empty, it is third.
+        assertEquals(listOf(3 to listOf("d")), ids(rule(r.RANKED), listOf(e("d", 70.0), e("f", 50.0))))
+        // Top 85: no first; second, then 72 third.
+        assertEquals(listOf(2 to listOf("c"), 3 to listOf("d")), ids(rule(r.RANKED), listOf(e("c", 85.0), e("d", 72.0))))
+        // Everyone in a band shares its place.
+        assertEquals(listOf(1 to listOf("a", "b"), 2 to listOf("c"), 3 to listOf("d")), ids(rule(r.BANDS_ALL), all))
+        // Only the best in each band.
+        assertEquals(listOf(1 to listOf("a"), 2 to listOf("c"), 3 to listOf("d")), ids(rule(r.BANDS_TOP), all))
+        // Equal best in a band: settled as the class chose (here lots, waiting until drawn).
+        val tied = listOf(e("a", 95.0), e("b", 95.0))
+        val waiting = pl.of(rule(r.BANDS_TOP, r.DRAW), tied, emptyList())
+        assertEquals(listOf(1), waiting.waiting.map { it.place })
+        val drawn = mv.mns.ngo.data.PlacesDraw("d1", listOf("a", "b"), listOf("b", "a"), "owner", "2026-12-20")
+        assertEquals(listOf(1 to listOf("b")), pl.of(rule(r.BANDS_TOP, r.DRAW), tied, listOf(drawn)).places.map { it.place to it.entries.map { x -> x.id } })
+        // A total just under a lowest, shown as the same to two decimals, reaches it.
+        assertEquals(listOf(1 to listOf("x")), ids(rule(r.BANDS_TOP), listOf(e("x", 89.999))))
+        // Sensible lowest totals: each below the place before; by bands, all but the last given.
+        assertTrue(r.fits(rule(r.RANKED)))
+        assertTrue(r.fits(mv.mns.ngo.data.PlacesRule(3)))
+        assertTrue(r.fits(mv.mns.ngo.data.PlacesRule(3, listOf(90, 90, 0))))
+        assertFalse(r.fits(mv.mns.ngo.data.PlacesRule(3, listOf(80, 90, 70))))
+        assertFalse(r.fits(mv.mns.ngo.data.PlacesRule(3, listOf(0, 80, 70))))
+        assertFalse(r.fits(mv.mns.ngo.data.PlacesRule(3, listOf(90, 90, 70), way = r.BANDS_ALL)))
+        assertFalse(r.fits(mv.mns.ngo.data.PlacesRule(3, listOf(90, 0, 0), way = r.BANDS_TOP)))
+        assertTrue(r.fits(mv.mns.ngo.data.PlacesRule(3, listOf(90, 80, 0), way = r.BANDS_TOP)))
+        assertEquals(mv.mns.ngo.R.string.class_plan_error_places,
+            mv.mns.ngo.data.PlanInput.problem(AssessmentPlan.starting { it }.copy(places = mv.mns.ngo.data.PlacesRule(3, listOf(70, 80, 90)))))
+        // Kept and read back; kept before as one least total, every place gets it, and report cards leave places out.
+        val plan = AssessmentPlan(places = rule(r.BANDS_TOP).copy(onReport = true))
+        assertEquals(plan.places, ClassesSource.readPlan(ClassesSource.writePlan(plan)).places)
+        val old = ClassesSource.readPlan(mapOf("places" to mapOf("count" to 2, "least" to 85, "ties" to "shared"))).places
+        assertEquals(mv.mns.ngo.data.PlacesRule(2, listOf(85, 85)), old)
+        assertFalse(old.onReport)
     }
 
     @Test

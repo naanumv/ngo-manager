@@ -29,6 +29,7 @@ import mv.mns.ngo.data.PlacesRule
 import mv.mns.ngo.data.SchoolClass
 import mv.mns.ngo.data.SitCondition
 import mv.mns.ngo.data.SitRule
+import mv.mns.ngo.ui.CheckRow
 import mv.mns.ngo.ui.ClassicPage
 import mv.mns.ngo.ui.ClassicRow
 import mv.mns.ngo.ui.DropDownChoice
@@ -151,16 +152,29 @@ internal fun PlanPage(c: SchoolClass, editable: Boolean, busy: Boolean, notice: 
 private const val GRADES = "@grades"
 private const val PLACES = "@places"
 
-/** "3 places, from a total of 85. Equal totals: a lucky draw. Ranked with Hifz batch 2." */
+/** "3 places. In order of totals. First place from 90, Second place from 80. Equal totals: a lucky draw. Not on report cards." */
 @Composable
 private fun placesWords(r: PlacesRule, parts: List<AssessmentPart>, others: List<SchoolClass>): String {
     if (r.count <= 0) return stringResource(R.string.class_places_none)
     return listOfNotNull(
         pluralStringResource(R.plurals.class_places_count, r.count, r.count),
-        if (r.least > 0) stringResource(R.string.class_places_least_said, r.least) else null,
-        stringResource(R.string.class_places_ties_said, tieWords(r, parts)),
-        others.filter { it.id in r.rankedWith }.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_places_with_said, it) }
+        stringResource(wayName(r.way)),
+        lowestWords(r),
+        if (r.tiesMatter) stringResource(R.string.class_places_ties_said, tieWords(r, parts)) else null,
+        others.filter { it.id in r.rankedWith }.joinToString(", ") { it.name }.ifBlank { null }?.let { stringResource(R.string.class_places_with_said, it) },
+        stringResource(if (r.onReport) R.string.class_places_on_report_said else R.string.class_places_off_report_said)
     ).joinToString(". ")
+}
+
+/** "First place from 90, Second place from 80", or null when no place has a lowest total. */
+@Composable
+internal fun lowestWords(r: PlacesRule): String? = (1..r.count).filter { r.lowest(it) > 0 }
+    .map { stringResource(R.string.class_places_from_said, placeWord(it), r.lowest(it)) }.joinToString(", ").ifBlank { null }
+
+private fun wayName(way: String): Int = when (way) {
+    PlacesRule.BANDS_ALL -> R.string.class_places_way_bands_all
+    PlacesRule.BANDS_TOP -> R.string.class_places_way_bands_top
+    else -> R.string.class_places_way_ranked
 }
 
 @Composable
@@ -171,8 +185,9 @@ private fun tieWords(r: PlacesRule, parts: List<AssessmentPart>): String = when 
 }
 
 /**
- * Places (owner, 2026-12-03): how many, the least total to get one, how equal totals are settled, and the classes
- * ranked together with this one (one class divided in two is ranked as one).
+ * Places (owner, 2026-12-03 and 12-16): how many, the way they are given, each place's lowest total, how equal totals
+ * are settled, the classes ranked together with this one (one class divided in two is ranked as one), and whether
+ * report cards say the place.
  */
 @Composable
 private fun PlacesPage(r: PlacesRule, parts: List<AssessmentPart>, others: List<SchoolClass>, edit: Boolean, onPlaces: (PlacesRule) -> Unit, onDone: () -> Unit) {
@@ -181,17 +196,34 @@ private fun PlacesPage(r: PlacesRule, parts: List<AssessmentPart>, others: List<
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DropDownChoice(stringResource(R.string.class_places_how_many), listOf("0" to stringResource(R.string.class_places_none)) +
-                    (1..5).map { it.toString() to pluralStringResource(R.plurals.class_places_count, it, it) }, r.count.toString(), edit) {
-                    onPlaces(r.copy(count = it.toInt()))
+                    (1..PlacesRule.MOST).map { it.toString() to pluralStringResource(R.plurals.class_places_count, it, it) }, r.count.toString(), edit) {
+                    val n = it.toInt()
+                    onPlaces(r.copy(count = n, from = r.from.take(n)))
                 }
                 if (r.count > 0) {
-                    TextInput(r.least.takeIf { it > 0 }?.toString().orEmpty(), { v -> onPlaces(r.copy(least = (v.filter(Char::isDigit).take(3).toIntOrNull() ?: 0).coerceAtMost(100))) },
-                        stringResource(R.string.class_places_least), kind = InputKind.Number, enabled = edit, help = stringResource(R.string.class_places_least_help))
-                    DropDownChoice(stringResource(R.string.class_places_ties), listOf(PlacesRule.SHARED to stringResource(R.string.class_places_ties_shared),
-                        PlacesRule.PART to stringResource(R.string.class_places_ties_part), PlacesRule.DRAW to stringResource(R.string.class_places_ties_draw)),
-                        r.ties, edit) { onPlaces(r.copy(ties = it)) }
-                    if (r.ties == PlacesRule.PART) DropDownChoice(stringResource(R.string.class_places_tie_part), parts.map { it.id to it.name.ifBlank { "?" } },
-                        r.tiePart.ifEmpty { null }, edit) { onPlaces(r.copy(tiePart = it)) }
+                    DropDownChoice(stringResource(R.string.class_places_way), PlacesRule.WAYS.map { it to stringResource(wayName(it)) }, r.way, edit) {
+                        onPlaces(r.copy(way = it))
+                    }
+                    Text(stringResource(when (r.way) {
+                        PlacesRule.BANDS_ALL -> R.string.class_places_way_bands_all_help
+                        PlacesRule.BANDS_TOP -> R.string.class_places_way_bands_top_help
+                        else -> R.string.class_places_way_ranked_help
+                    }), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    for (place in 1..r.count) {
+                        TextInput(r.lowest(place).takeIf { it > 0 }?.toString().orEmpty(), { v ->
+                            val low = (v.filter(Char::isDigit).take(3).toIntOrNull() ?: 0).coerceAtMost(100)
+                            onPlaces(r.copy(from = (1..r.count).map { if (it == place) low else r.lowest(it) }))
+                        }, stringResource(R.string.class_places_from, placeWord(place)), kind = InputKind.Number, enabled = edit,
+                            help = if (place == 1) stringResource(if (r.way == PlacesRule.RANKED) R.string.class_places_from_help_ranked
+                                else R.string.class_places_from_help_bands) else null)
+                    }
+                    if (r.tiesMatter) {
+                        DropDownChoice(stringResource(R.string.class_places_ties), listOf(PlacesRule.SHARED to stringResource(R.string.class_places_ties_shared),
+                            PlacesRule.PART to stringResource(R.string.class_places_ties_part), PlacesRule.DRAW to stringResource(R.string.class_places_ties_draw)),
+                            r.ties, edit) { onPlaces(r.copy(ties = it)) }
+                        if (r.ties == PlacesRule.PART) DropDownChoice(stringResource(R.string.class_places_tie_part), parts.map { it.id to it.name.ifBlank { "?" } },
+                            r.tiePart.ifEmpty { null }, edit) { onPlaces(r.copy(tiePart = it)) }
+                    }
                     if (others.isNotEmpty()) {
                         MultiDropDownChoice(stringResource(R.string.class_places_with), others.map { it.id to it.name }, r.rankedWith.toSet(), enabled = edit) { picked ->
                             onPlaces(r.copy(rankedWith = others.map { it.id }.filter { it in picked }))
@@ -200,6 +232,8 @@ private fun PlacesPage(r: PlacesRule, parts: List<AssessmentPart>, others: List<
                     }
                 }
             }
+            if (r.count > 0) CheckRow(stringResource(R.string.class_places_on_report), stringResource(R.string.class_places_on_report_help),
+                r.onReport, enabled = edit) { onPlaces(r.copy(onReport = it)) }
         }
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.class_part_done)) }
     }

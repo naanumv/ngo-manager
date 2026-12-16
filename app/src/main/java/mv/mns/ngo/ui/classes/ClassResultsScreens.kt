@@ -59,9 +59,10 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     LaunchedEffect(orgId, rule.count) { if (rule.count > 0) source.watchDraws(orgId).collect { a -> a.getOrNull()?.let { draws = it } } }
     val mine = table.map { (p, r) -> ClassPlaces.Entry("${c.id}/${p.key}", p.name, c.name, r.total, r.parts) }
     val placed = ClassPlaces.of(rule, mine + groupEntries.values.flatten(), draws)
-    // Each of this class's students' place, for their report card.
-    val placeOf = placed.places.flatMap { pl -> pl.entries.map { it.id to pl.place } }.toMap()
-        .filterKeys { it.startsWith("${c.id}/") }.mapKeys { it.key.removePrefix("${c.id}/") }
+    // Each of this class's students' place, for their report card when the class puts it there (owner, 2026-12-16:
+    // usually not; places are announced at the prize-giving).
+    val placeOf: Map<String, Int> = if (!rule.onReport) emptyMap() else placed.places.flatMap { pl -> pl.entries.map { it.id to pl.place } }
+        .toMap().filterKeys { it.startsWith("${c.id}/") }.mapKeys { it.key.removePrefix("${c.id}/") }
     var open by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var returnTo by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -123,7 +124,7 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             group.filter { it.id !in groupEntries }.forEach { o ->
                 add(ClassicRow.Line("unread-${o.id}", stringResource(R.string.class_places_unread, o.name), error = true))
             }
-            if (rule.least > 0) add(ClassicRow.Line("least", stringResource(R.string.class_places_least_said, rule.least)))
+            lowestWords(rule)?.let { add(ClassicRow.Line("least", it)) }
             if (table.any { !it.second.complete }) add(ClassicRow.Line("so-far", stringResource(R.string.class_places_so_far)))
             if (placed.places.isEmpty()) add(ClassicRow.Line("no-places", stringResource(R.string.class_places_nobody)))
             placed.places.forEach { pl ->
