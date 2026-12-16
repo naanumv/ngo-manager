@@ -198,7 +198,9 @@ internal fun aboutNote(n: Note, withWriter: Boolean): String = listOfNotNull(
     n.meetingName.ifBlank { null }?.let { stringResource(R.string.note_for_meeting, it) },
     if (withWriter) stringResource(R.string.note_written_by, n.authorName.ifBlank { n.author }) else null,
     if (withWriter && n.changedByName.isNotBlank() && n.changedOn.isNotBlank()) stringResource(R.string.note_changed_by, n.changedByName, Dates.shown(n.changedOn))
-    else Dates.shown(n.changedOn.ifEmpty { n.writtenOn }).ifBlank { null }?.let { stringResource(R.string.note_on, it) }
+    // To the minute when it is known and not changed since (owner, 2026-12-16), else the day.
+    else (if (n.changedOn.isEmpty() && n.writtenAt > 0) Dates.moment(n.writtenAt) else Dates.shown(n.changedOn.ifEmpty { n.writtenOn }))
+        .ifBlank { null }?.let { stringResource(R.string.note_on, it) }
 ).joinToString(" ")
 
 /** Writing a new note in [where] ([MINE] or a group): [onSaved] gets its id. */

@@ -37,7 +37,12 @@ data class Note(
     /** The group it was shared from, said with it ("" for one written here). */
     val sharedFrom: String = "",
     /** The bringing-in it came with, from a file ("" written here), so one bringing-in can be undone. */
-    val importId: String = ""
+    val importId: String = "",
+    /**
+     * When it was written, to the minute (milliseconds; owner, 2026-12-16: a group's posts in the order they were posted,
+     * with the time); 0 for one written before this was kept, or brought in from a file (its day alone is known).
+     */
+    val writtenAt: Long = 0
 ) {
     companion object {
         fun newId(): String = FirebaseFirestore.getInstance().collection("x").document().id
@@ -69,7 +74,8 @@ class NotesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
 
     /** The notes of [groupId], for those in it. */
     fun watchGroup(orgId: String, groupId: String): Flow<Result<List<Note>>> =
-        group(orgId, groupId).watch { s -> s.documents.map { read(it.id, groupId, it.data.orEmpty()) }.sortedWith(Note.ORDER) }
+        group(orgId, groupId).watch { s -> s.documents.map { read(it.id, groupId,
+            it.getData(com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE).orEmpty()) }.sortedWith(Note.ORDER) }
 
     /**
      * A note written ([isNew]) or changed; the writer stays the one who wrote it. A group's note changed ([before]: as it
@@ -77,7 +83,8 @@ class NotesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
      */
     suspend fun save(orgId: String, n: Note, isNew: Boolean, actor: Actor, before: Note? = null, name: String = ""): ActionResult = attempt(orgId, actor) {
         val doc = place(orgId, n).document(n.id)
-        if (isNew) doc.set(write(n) + stamp(actor)).await()
+        // Written now: the time from the database's own clock, the same on every phone.
+        if (isNew) doc.set(write(n) + stamp(actor) + ("writtenAt" to FieldValue.serverTimestamp())).await()
         else db.batch().apply {
             update(doc, write(n) - "author" - "writtenOn" + stamp(actor))
             if (n.groupId.isNotEmpty() && before != null && before.text != n.text.trim()) set(doc.collection("changes").document(),
@@ -189,7 +196,8 @@ class NotesSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
         fun read(id: String, groupId: String, d: Map<String, Any?>): Note {
             fun s(k: String) = d[k] as? String ?: ""
             return Note(id, s("title"), s("text"), groupId, s("author"), s("authorName"), s("meetingGroup"), s("meetingId"), s("meetingName"),
-                s("writtenOn"), s("changedOn"), s("changedByName"), s("sharedFrom"), s("importId"))
+                s("writtenOn"), s("changedOn"), s("changedByName"), s("sharedFrom"), s("importId"),
+                writtenAt = (d["writtenAt"] as? com.google.firebase.Timestamp)?.toDate()?.time ?: 0L)
         }
     }
 }

@@ -274,10 +274,9 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
                     val chosen = mv.mns.ngo.data.Quran.recited(notes[p.key].orEmpty())
                     // Where they go on from: the verse after the last day's, when it was chosen this way.
                     val goOn = last?.second?.let { mv.mns.ngo.data.Quran.recited(it) }?.let { mv.mns.ngo.data.Quran.next(it) }
-                    fun note(surah: Int, from: Int, to: Int) {
-                        val name = mv.mns.ngo.data.Quran.SURAHS[surah - 1].name
+                    fun note(surah: Int, from: Int, to: Int, toSurah: Int = surah) {
                         touched = touched + p.key
-                        notes = notes + (p.key to res.getString(R.string.class_recited_note, name, from, to))
+                        notes = notes + (p.key to recitedWords(res, mv.mns.ngo.data.Quran.Recited(surah, from, to, toSurah)))
                     }
                     androidx.compose.runtime.key(p.key, "surah") {
                         // Found by typing its number or part of its name (owner, 2026-12-12).
@@ -291,22 +290,33 @@ private fun SessionPage(c: SchoolClass, existing: ClassSession?, all: List<Class
                     }
                     if (chosen != null) androidx.compose.runtime.key(p.key, chosen.surah) {
                         // The verses typed, not chosen from a list of hundreds (owner, 2026-12-12); the note follows
-                        // once both are verses of the surah.
+                        // once the stretch is real. It can end in a later surah (owner, 2026-12-16: from Al-Fatihah 2 to
+                        // Al-Baqarah 10): the end's verse is then of that surah.
                         val verses = mv.mns.ngo.data.Quran.SURAHS[chosen.surah - 1].verses
                         var fromText by rememberSaveable { mutableStateOf(chosen.from.toString()) }
                         var toText by rememberSaveable { mutableStateOf(chosen.to.toString()) }
+                        var endSurah by rememberSaveable { mutableStateOf(chosen.toSurah) }
+                        val endVerses = mv.mns.ngo.data.Quran.SURAHS[endSurah - 1].verses
                         val from = fromText.trim().toIntOrNull()?.takeIf { it in 1..verses }
-                        val to = toText.trim().toIntOrNull()?.takeIf { from != null && it in from..verses }
+                        fun stretch(f: Int?, e: Int?) = if (f != null && e != null) mv.mns.ngo.data.Quran.Recited(chosen.surah, f, e, endSurah).takeIf { it.fits } else null
+                        val to = stretch(from, toText.trim().toIntOrNull())?.to
                         val wrong = stringResource(R.string.class_recited_verses_wrong, verses)
+                        val wrongEnd = stringResource(R.string.class_recited_verses_wrong, endVerses)
                         Column(Modifier.padding(16.dp)) {
                             TextInput(fromText, { t -> fromText = t; val f = t.trim().toIntOrNull()?.takeIf { it in 1..verses }
-                                if (f != null) note(chosen.surah, f, maxOf(f, toText.trim().toIntOrNull()?.takeIf { it in f..verses } ?: f)) },
+                                if (f != null) (stretch(f, toText.trim().toIntOrNull()) ?: stretch(f, f.takeIf { endSurah == chosen.surah }))
+                                    ?.let { r -> note(r.surah, r.from, r.to, r.toSurah) } },
                                 stringResource(R.string.class_recited_from), kind = InputKind.Number, enabled = edit,
                                 error = if (from == null && fromText.isNotBlank()) wrong else null)
-                            TextInput(toText, { t -> toText = t; val f = from; val e = t.trim().toIntOrNull()
-                                if (f != null && e != null && e in f..verses) note(chosen.surah, f, e) },
+                            DropDownChoice(stringResource(R.string.class_recited_to_surah),
+                                mv.mns.ngo.data.Quran.SURAHS.drop(chosen.surah - 1).map { it.number.toString() to "${it.number}. ${it.name}" },
+                                endSurah.toString(), edit, search = true) { v ->
+                                endSurah = v.toIntOrNull() ?: chosen.surah
+                                stretch(from, toText.trim().toIntOrNull())?.let { r -> note(r.surah, r.from, r.to, r.toSurah) }
+                            }
+                            TextInput(toText, { t -> toText = t; stretch(from, t.trim().toIntOrNull())?.let { r -> note(r.surah, r.from, r.to, r.toSurah) } },
                                 stringResource(R.string.class_recited_to), kind = InputKind.Number, enabled = edit,
-                                error = if (to == null && toText.isNotBlank()) wrong else null)
+                                error = if (to == null && toText.isNotBlank()) wrongEnd else null)
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -1169,4 +1179,11 @@ internal fun GiveParticipationPage(c: SchoolClass, sessions: List<ClassSession>,
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.cancel)) }
     }
+}
+
+/** A day's recitation in words: "Al-Mulk, verses 1 to 10", or "Al-Fatihah, verse 2 to Al-Baqarah, verse 10" across surahs. */
+internal fun recitedWords(res: android.content.res.Resources, r: mv.mns.ngo.data.Quran.Recited): String {
+    val name = mv.mns.ngo.data.Quran.SURAHS[r.surah - 1].name
+    return if (r.toSurah == r.surah) res.getString(R.string.class_recited_note, name, r.from, r.to)
+        else res.getString(R.string.class_recited_note_span, name, r.from, mv.mns.ngo.data.Quran.SURAHS[r.toSurah - 1].name, r.to)
 }

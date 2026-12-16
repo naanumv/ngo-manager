@@ -69,4 +69,25 @@ class QuranTest {
         assertTrue(ClassesSource.read("c3", before).recitation)
         assertFalse(ClassesSource.read("c1", ClassesSource.write(SchoolClass("c1", "Arabic")) - "recitation").recitation)
     }
+
+    @Test
+    fun aDayCanRunOnIntoALaterSurah() {
+        // Owner, 2026-12-16: a student memorised from Al-Fatihah verse 2 to Al-Baqarah verse 10.
+        val span = Quran.Recited(1, 2, 10, toSurah = 2)
+        assertEquals(span, Quran.recited("Al-Fatihah, verse 2 to Al-Baqarah, verse 10"))
+        assertEquals(span, Quran.recited("Al-Fatihah، އާޔަތް 2 އިން Al-Baqarah، އާޔަތް 10 އަށް"))
+        // The end's verse counts in its own surah: 10 is past Al-Fatihah's 7 verses, not Al-Baqarah's 286.
+        assertTrue(span.fits)
+        assertFalse(Quran.Recited(1, 2, 10).fits)
+        // Never backwards, and never past the end surah's last verse.
+        assertNull(Quran.recited("Al-Baqarah, verse 2 to Al-Fatihah, verse 5"))
+        assertNull(Quran.recited("Al-Fatihah, verse 2 to Al-Baqarah, verse 300"))
+        // An-Nas is not found inside An-Nasr.
+        assertEquals(Quran.Recited(109, 1, 3, toSurah = 110), Quran.recited("Al-Kafirun, verse 1 to An-Nasr, verse 3"))
+        // The next day goes on in the surah it ended in.
+        assertEquals(Quran.Recited(2, 11, 11), Quran.next(span))
+        // What they have memorised reaches the part its end is in.
+        val days = listOf(mv.mns.ngo.data.ClassSession("d1", "2026-12-16", notes = mapOf("a" to "Al-Fatihah, verse 1 to Al-Baqarah, verse 150")))
+        assertEquals(mapOf("a" to mv.mns.ngo.data.Memorised(1, 2)), mv.mns.ngo.data.MemorisedDays.ranges(emptyMap(), days, listOf("a")))
+    }
 }

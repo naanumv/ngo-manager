@@ -389,7 +389,7 @@ internal fun MemorisedPage(c: SchoolClass, rules: RecitationRules?, ranges: Map<
     val res = androidx.compose.ui.platform.LocalContext.current.resources
     /** "Last: Al-Mulk, verses 11 to 20, 12 Dec 2026." from the student's days; null when none was chosen. */
     fun lastWords(key: String) = mv.mns.ngo.data.MemorisedDays.recited(key, sessions).firstOrNull()?.let { (day, r) ->
-        res.getString(R.string.recitation_last_recited, res.getString(R.string.class_recited_note, mv.mns.ngo.data.Quran.SURAHS[r.surah - 1].name, r.from, r.to),
+        res.getString(R.string.recitation_last_recited, recitedWords(res, r),
             mv.mns.ngo.ui.Dates.shown(day))
     }
     var open by rememberSaveable { mutableStateOf<String?>(null) }

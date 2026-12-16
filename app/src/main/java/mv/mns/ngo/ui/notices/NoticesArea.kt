@@ -314,11 +314,15 @@ private fun NoticeBoardPage(notices: List<BoardNotice>?, failed: Boolean, email:
             notices == null -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
             current.isEmpty() && quiet.isNullOrEmpty() -> add(ClassicRow.Line("none", stringResource(R.string.notices_none)))
         }
-        current.forEach { n -> add(ClassicRow.Item("n-${n.id}", n.title, aboutWords(n, read[n.id]), open) { onOpen(n.id) }) }
-        // Posted quietly: kept for the group to read and work on together, with no notification.
-        if (!quiet.isNullOrEmpty()) {
-            add(ClassicRow.Heading("h-quiet", stringResource(R.string.posts_quiet_heading)))
-            quiet.forEach { n -> add(ClassicRow.Item("q-${n.id}", mv.mns.ngo.ui.notes.noteName(n), mv.mns.ngo.ui.notes.aboutNote(n, withWriter = true), open) { onOpenQuiet(n.id) }) }
+        // One list in the order things were posted (owner, 2026-12-16): quietly or with a notification is only how it was
+        // sent, said on the post itself. Pinned notices stay first.
+        val quietWord = stringResource(R.string.posts_quiet_mark)
+        PostsOrder.merged(current, quiet.orEmpty()).forEach { post ->
+            when (post) {
+                is BoardNotice -> add(ClassicRow.Item("n-${post.id}", post.title, aboutWords(post, read[post.id]), open) { onOpen(post.id) })
+                is mv.mns.ngo.data.Note -> add(ClassicRow.Item("q-${post.id}", mv.mns.ngo.ui.notes.noteName(post),
+                    quietWord + " " + mv.mns.ngo.ui.notes.aboutNote(post, withWriter = true), open) { onOpenQuiet(post.id) })
+            }
         }
         if (past.isNotEmpty()) {
             add(ClassicRow.Heading("h-past", pluralStringResource(R.plurals.notices_past, past.size, past.size)))
@@ -761,4 +765,15 @@ private fun RespondArea(orgId: String, n: BoardNotice, r: Responding, memberForm
             files = files, onAddFile = { backToFiles = false; attaching = true }, onOpenFile = { backToFiles = false; viewing = it.id },
             focusFiles = backToFiles)
     } }
+}
+
+/** A group's notices and quiet posts as one list, newest posted first (owner, 2026-12-16), pinned notices before all. */
+internal object PostsOrder {
+    fun merged(notices: List<BoardNotice>, quiet: List<mv.mns.ngo.data.Note>): List<Any> {
+        val pinned = notices.filter { it.pinned }.sortedWith(mv.mns.ngo.data.NoticesSource.ORDER)
+        // Each by the day it was posted, then the time when it is known; a quiet post by when it was written, not changed.
+        val rest = notices.filter { !it.pinned }.map { Triple(it.postedOn, it.postedAt, it as Any) } +
+            quiet.map { Triple(it.writtenOn, it.writtenAt, it as Any) }
+        return pinned + rest.sortedWith(compareByDescending<Triple<String, Long, Any>> { it.first }.thenByDescending { it.second }).map { it.third }
+    }
 }

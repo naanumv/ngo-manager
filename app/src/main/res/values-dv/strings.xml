@@ -3401,7 +3401,6 @@
     <string name="post_with_notification">ނޯޓިފިކޭޝަނާއެކު، ފޯރާ ހުރިހާ މީހުންނަށް</string>
     <string name="post_quietly">ނޯޓިފިކޭޝަނެއް ނުލައި</string>
     <string name="post_how_help">ނޯޓިފިކޭޝަން ނުލައި ލިޔާ ލިޔުންތައް ހުންނާނީ އެ ގްރޫޕުގެ ނޯޓިސްތަކާއެކު. އެ ލިޔުންތައް ބަދަލުކުރުމާއި ނަގާލުމުގެ ހުއްދަ އޮންނާނީ އެ ގްރޫޕުގެ ނޯޓިސްތަކާ އެއް އުސޫލަކުން، އަދި ގެންނަ ކޮންމެ ބަދަލެއް ރައްކާކުރެވޭ.</string>
-    <string name="posts_quiet_heading">ނޯޓިފިކޭޝަން ނުލައި ލިޔުނު ލިޔުންތައް</string>
     <string name="posts_import_open">ފައިލަކުން ލިޔުންތައް ގެނޭ</string>
     <string name="posts_import_heading">ލިޔުންތައް ގެނައުން: %1$s</string>
     <string name="posts_import_intro">ސުރުޚީ ނުވަތަ ލިޔުމުގެ ކޮލަމެއް ހުރި އެކްސެލް ނުވަތަ ސީއެސްވީ ފައިލެއް އިޚްތިޔާރުކުރޭ. ކޮންމެ ލިޔުމެއް ނޯޓިފިކޭޝަނެއް ނުލައި، އޭގެ ތާރީޚާއެކު ގެނެވޭނެ. %1$s އަށް ނުވާ ލިޔުންތައް ދޫކޮށްލާ.</string>
@@ -5767,4 +5766,7 @@
     <string name="share_as_policy">އައު ސިޔާސަތެއް</string>
     <string name="share_to_report">އަހަރީ ރިޕޯޓުގެ ބައެއް</string>
     <string name="share_back">ފަހަތަށް</string>
+    <string name="class_recited_to_surah">ނިމުނު ސޫރަތް</string>
+    <string name="class_recited_note_span">%1$s، އާޔަތް %2$d އިން %3$s، އާޔަތް %4$d އަށް</string>
+    <string name="posts_quiet_mark">ނޯޓިފިކޭޝަނެއް ނުލައި ޕޯސްޓުކުރެވިފައި.</string>
 </resources>

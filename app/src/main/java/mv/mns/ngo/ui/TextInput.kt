@@ -142,8 +142,10 @@ fun TextInput(
                 }
                 val type = inputTypeFor(kind, showSecret)
                 if (field.inputType != type) {
-                    // Set before the type: the type decides whether the field may wrap lines.
-                    field.maxLines = if (kind == InputKind.Lines) 12 else 1
+                    // Set before the type: the type decides whether the field may wrap lines. A long text grows with its
+                    // words, so the page scrolls past it (owner, 2026-12-16: a 12-line box scrolled inside itself, and
+                    // changing a long post seemed stuck on its words).
+                    field.maxLines = if (kind == InputKind.Lines) Int.MAX_VALUE else 1
                     field.inputType = type
                     // A password type switches to a fixed-width font; keep the normal one.
                     field.typeface = Typeface.DEFAULT

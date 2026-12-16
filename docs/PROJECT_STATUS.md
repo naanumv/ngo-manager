@@ -4,6 +4,14 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
+AFTER 0.1.247 (owner, 2026-12-16 evening; NOT CHECKED YET: GitHub stopped running jobs, payment/spending limit):
+- A group's notices and quiet posts are one list, newest posted first (PostsOrder), pinned first; a quiet post says
+  "Posted quietly." on its line. Quiet posts keep the time written (Note.writtenAt), ordered by it, not by changes.
+- Long texts grow with their words (TextInput Lines: no 12-line cap), so the page scrolls past them when changing.
+- A class day's recitation can run on into a later surah ("Up to surah"; Quran.Recited.toSurah, "Al-Fatihah, verse 2
+  to Al-Baqarah, verse 10"); the end's verse counts in its own surah; memorised parts and the next day follow the end.
+- Translation round 10 waiting: class_recited_to_surah, class_recited_note_span, posts_quiet_mark.
+
 AFTER 0.1.246 (owner, 2026-12-16):
 - Real cause found: posting a notice "with a notification" never asked the helper server to send anything (notices were
   never connected; only money, meetings, member changes and classes were). Now: Push.NOTICE after a new notice; the bot's

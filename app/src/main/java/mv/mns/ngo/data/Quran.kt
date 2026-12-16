@@ -29,23 +29,43 @@ object Quran {
         "Al-Masad" to 5, "Al-Ikhlas" to 4, "Al-Falaq" to 5, "An-Nas" to 6
     ).mapIndexed { i, (name, verses) -> Surah(i + 1, name, verses) }
 
-    /** What was recited: surah [surah] (its number), verses [from] to [to]. */
-    data class Recited(val surah: Int, val from: Int, val to: Int)
+    /**
+     * What was recited: from verse [from] of surah [surah] to verse [to] of surah [toSurah] (numbers). Most days stay in
+     * one surah; one can run on into the next ones (owner, 2026-12-16: from Al-Fatihah 2 to Al-Baqarah 10).
+     */
+    data class Recited(val surah: Int, val from: Int, val to: Int, val toSurah: Int = surah) {
+        /** Whether it is a real stretch: each verse within its surah, and the end not before the start. */
+        val fits: Boolean get() = surah in 1..SURAHS.size && toSurah in surah..SURAHS.size && from in 1..SURAHS[surah - 1].verses &&
+            to in 1..SURAHS[toSurah - 1].verses && (toSurah > surah || to >= from)
+    }
 
     /**
      * What a note says was recited, when it begins with a surah's name followed by its verses ("Al-Mulk, verses 1 to
-     * 10", in any language the app writes it in), so the next day can start where the student stopped; null otherwise.
+     * 10"), or runs on into another surah ("Al-Fatihah, verse 2 to Al-Baqarah, verse 10"), in any language the app writes
+     * it in, so the next day can start where the student stopped; null otherwise.
      */
     fun recited(note: String): Recited? {
-        val s = SURAHS.sortedByDescending { it.name.length }.firstOrNull { note.trim().startsWith(it.name, ignoreCase = true) } ?: return null
-        val n = Regex("\\d+").findAll(note.trim().substring(s.name.length)).map { it.value.toInt() }.take(2).toList()
+        val t = note.trim()
+        val s = SURAHS.sortedByDescending { it.name.length }.firstOrNull { t.startsWith(it.name, ignoreCase = true) } ?: return null
+        val rest = t.substring(s.name.length)
+        fun numbers(text: String) = Regex("\\d+").findAll(text).map { it.value.toInt() }.toList()
+        // A second surah named after the first verse: where it ends. A name followed by a letter is part of a longer one
+        // (An-Nas in An-Nasr).
+        val later = SURAHS.mapNotNull { x -> Regex(Regex.escape(x.name) + "(?![\\p{L}'])", RegexOption.IGNORE_CASE).find(rest)?.let { it.range.first to x } }
+            .minWithOrNull(compareBy<Pair<Int, Surah>> { it.first }.thenByDescending { it.second.name.length })
+        if (later != null) {
+            val from = numbers(rest.substring(0, later.first)).firstOrNull()
+            val to = numbers(rest.substring(later.first + later.second.name.length)).firstOrNull()
+            val run = if (from != null && to != null) Recited(s.number, from, to, later.second.number) else null
+            if (run != null && run.fits) return run
+        }
+        val n = numbers(rest).take(2)
         val from = n.getOrNull(0) ?: return null
-        val to = n.getOrNull(1) ?: from
-        return if (from in 1..s.verses && to in from..s.verses) Recited(s.number, from, to) else null
+        return Recited(s.number, from, n.getOrNull(1) ?: from).takeIf { it.fits }
     }
 
-    /** Where to go on from after [last]: the next verse of its surah; null once the surah is finished (the teacher chooses). */
-    fun next(last: Recited): Recited? = SURAHS[last.surah - 1].takeIf { last.to < it.verses }?.let { Recited(it.number, last.to + 1, last.to + 1) }
+    /** Where to go on from after [last]: the next verse of the surah it ended in; null once that surah is finished (the teacher chooses). */
+    fun next(last: Recited): Recited? = SURAHS[last.toSurah - 1].takeIf { last.to < it.verses }?.let { Recited(it.number, last.to + 1, last.to + 1) }
 
     /** Where each of the 30 parts (juz) begins: its surah and verse, the usual division. */
     private val PART_STARTS = listOf(1 to 1, 2 to 142, 2 to 253, 3 to 93, 4 to 24, 4 to 148, 5 to 82, 6 to 111, 7 to 88, 8 to 41,
@@ -69,7 +89,7 @@ object MemorisedDays {
     /** Each of [keys]' memorised parts: [kept] (noted before) widened by the parts of their days; none for neither. */
     fun ranges(kept: Map<String, Memorised>, sessions: List<ClassSession>, keys: List<String>): Map<String, Memorised> =
         keys.mapNotNull { k ->
-            val parts = recited(k, sessions).flatMap { (_, r) -> listOf(Quran.partOf(r.surah, r.from), Quran.partOf(r.surah, r.to)) } +
+            val parts = recited(k, sessions).flatMap { (_, r) -> listOf(Quran.partOf(r.surah, r.from), Quran.partOf(r.toSurah, r.to)) } +
                 kept[k]?.let { listOf(it.low, it.high) }.orEmpty()
             if (parts.isEmpty()) null else k to Memorised(parts.min(), parts.max())
         }.toMap()
