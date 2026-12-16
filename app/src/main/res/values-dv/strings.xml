@@ -5755,16 +5755,16 @@
         <item quantity="one">%d ޖަވާބު</item>
         <item quantity="other">%d ޖަވާބު</item>
     </plurals>
-    <string name="notify_notice_posted">%1$s ން އާ ނޯޓިހެއް</string>
+    <string name="notify_notice_posted">%1$s އިން އައު ނޯޓިހެއް</string>
     <string name="notify_notice_posted_text">%1$s. ޕޯސްޓުކުރެއްވީ: %2$s.</string>
-    <string name="share_to_group">އަހަރެން ހިމެނޭ ގްރޫޕަކަށް ޕޯސްޓެއް</string>
+    <string name="share_to_group">އަޅުގަނޑު ހިމެނޭ ގްރޫޕަކަށް ޕޯސްޓެއް</string>
     <string name="share_which_group">ކޮން ގްރޫޕަކަށް؟</string>
     <string name="share_the_link">ލިންކު</string>
     <string name="share_plan_meeting">މި ލިންކާއެކު ބައްދަލުވުމެއް ރާވާ</string>
-    <string name="share_which_report">ކޮން އަހަރެއްގެ ރިޕޯޓަށް؟</string>
+    <string name="share_which_report">ކޮން އަހަރެއްގެ ރިޕޯޓަކަށް؟</string>
     <string name="share_which_section">%1$s ގެ ރިޕޯޓުގެ ކޮން ބަޔަކަށް؟</string>
     <string name="share_as_document">ލިޔުން</string>
-    <string name="share_as_policy">އާ ސިޔާސަތެއް</string>
+    <string name="share_as_policy">އައު ސިޔާސަތެއް</string>
     <string name="share_to_report">އަހަރީ ރިޕޯޓުގެ ބައެއް</string>
     <string name="share_back">ފަހަތަށް</string>
 </resources>
