@@ -5762,7 +5762,7 @@
     <string name="share_which_group">Which group?</string>
     <string name="share_the_link">The link</string>
     <string name="share_plan_meeting">Plan a meeting with this link</string>
-    <string name="share_which_report">Which year's report?</string>
+    <string name="share_which_report">Which year\'s report?</string>
     <string name="share_which_section">Which section of the %1$s report?</string>
     <string name="share_as_document">The document</string>
     <string name="share_as_policy">A new policy</string>
