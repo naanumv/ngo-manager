@@ -106,3 +106,11 @@ General members (300-500 people) use the app, not only the board.
 
 ## 9. Other apps (from ideas-for-later)
 - MNS screen reader; MNS TTS offline Dhivehi voice and voice choices.
+
+## Blocked now (2026-12-16)
+- GitHub has stopped running every job: "recent account payments have failed or your spending limit needs to be increased".
+  No builds, no checks, and no timed reminders (the bot's wake-up runs on GitHub). Notice notifications still work.
+  Owner chooses: fix the payment or limit, wait for the monthly reset, or move the reminder wake-up somewhere free.
+- Work saved on next-build but not checked yet: one notices list in posting order, long texts grow, recitation across surahs.
+- Translation round 10 sent; build after the corrections are in.
+
