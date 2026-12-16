@@ -65,6 +65,8 @@ fun GroupsArea(
     actor: Actor,
     onBack: () -> Unit,
     start: Pair<String, String>? = null,
+    /** A link shared into the app, to plan a meeting with in this group (group, link; owner, 2026-12-16). */
+    startPlanLink: Pair<String, String>? = null,
     /** How this person is named (their member record), for those reading their notices and confirmations. */
     myName: String? = null,
     source: GroupsSource = GroupsSource(),
@@ -86,8 +88,8 @@ fun GroupsArea(
     var holders by remember { mutableStateOf(OfficeHolders()) }
     // The group open (or [NEW]), and what of it is shown: its page, or [INSIDE_MEETINGS],
     // [INSIDE_PEOPLE] or [INSIDE_CHANGE] (the set-up form).
-    var open by rememberSaveable { mutableStateOf(start?.first) }
-    var inside by rememberSaveable { mutableStateOf(if (start != null) INSIDE_MEETINGS else null) }
+    var open by rememberSaveable { mutableStateOf(start?.first ?: startPlanLink?.first) }
+    var inside by rememberSaveable { mutableStateOf(if (start != null || startPlanLink != null) INSIDE_MEETINGS else null) }
     var startMeeting by rememberSaveable { mutableStateOf(start?.second) }
     // Coming back, focus returns to what was used: a group on the list, or a button of the group's page.
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -160,6 +162,7 @@ fun GroupsArea(
                     if (group.allMembers) links.entries.map { (email, member) -> GroupPerson.keyFor(member, null, "") to email } else emptyList()).toMap(),
                 actor = actor,
                 startMeeting = startMeeting,
+                planLink = startPlanLink?.takeIf { it.first == group.id }?.second,
                 canImport = membership.can(mv.mns.ngo.data.Permission.ManageOrganisation.id),
                 otherGroups = all.filter { it.id != group.id && !it.closed },
                 stints = mv.mns.ngo.data.Attendance.stintsOf(group, holders, register.takeIf { canListMembers }),

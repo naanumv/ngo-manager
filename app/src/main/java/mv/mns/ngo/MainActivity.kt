@@ -72,6 +72,7 @@ class MainActivity : AppCompatActivity() {
         val org = intent?.getStringExtra(Notifications.EXTRA_ORG)?.takeIf { it.isNotBlank() } ?: return
         mv.mns.ngo.ui.home.openOnStart(this, org)
         intent.getStringExtra(Notifications.EXTRA_CLASS)?.takeIf { it.isNotBlank() }?.let { Notifications.openClass.value = org to it }
+        intent.getStringExtra(Notifications.EXTRA_NOTICE)?.takeIf { it.isNotBlank() }?.let { Notifications.openNotice.value = org to it }
     }
 
     /** Chooses the screen from the sign-in state, and runs each sign-in action with its status. */

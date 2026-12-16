@@ -40,9 +40,13 @@ object Notifications {
     const val EXTRA_ORG = "org"
     /** The class a tapped notification is about (a reminder, work given, marks): the class opens, not only Home. */
     const val EXTRA_CLASS = "class"
+    /** The notice a tapped notification is about: it opens, not only Home. */
+    const val EXTRA_NOTICE = "notice"
 
     /** A class to open, from a tapped notification: its organisation and the class; taken once it is opened. */
     val openClass = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
+    /** A notice to open, from a tapped notification: its organisation and the notice. */
+    val openNotice = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
 
     data class Shown(val channel: String, val title: String, val text: String, val org: String, val orgName: String, val key: String,
                      /** A link to open from the notification itself ("Join on Zoom"), with its words. */
@@ -57,6 +61,7 @@ object Notifications {
     fun entryTopic(org: String, id: String) = "entry|$org|$id"
     fun requestTopic(org: String, id: String) = "request|$org|$id"
     fun applicationsTopic(org: String) = "applications|$org"
+    fun noticeTopic(org: String, id: String) = "notice|$org|$id"
 
     /** The topic of a message from the bot, by its kind; "" for one cleared only when tapped. */
     fun topicOf(data: Map<String, String>): String {
@@ -68,6 +73,7 @@ object Notifications {
             kind.startsWith("entry_") -> data["id"]?.let { entryTopic(org, it) }
             kind.startsWith("request_") -> data["id"]?.let { requestTopic(org, it) }
             kind == "application_waiting" -> applicationsTopic(org)
+            kind == "notice_posted" -> data["id"]?.let { noticeTopic(org, it) }
             else -> null
         }?.takeIf { org.isNotEmpty() }.orEmpty()
     }
@@ -158,6 +164,9 @@ object Notifications {
             }, listOf(data["date"]?.let { Dates.shown(it) }.orEmpty(), data["toDate"]?.takeIf { it.isNotBlank() }?.let { c.getString(R.string.notify_class_moved_to,
                 Dates.shown(it), data["from"].orEmpty()) }.orEmpty(), data["reason"].orEmpty()).filter { it.isNotBlank() }.joinToString(". "), data["class"].orEmpty())
             "change_answered" -> shown(QUIET, if (approved) R.string.notify_change_approved else R.string.notify_change_not_approved, orgName)
+            // "New notice from the Hingaa committee" / "Day 5: ... Posted by Mohamed Nahil."
+            "notice_posted" -> shown(IMPORTANT, R.string.notify_notice_posted, c.getString(R.string.notify_notice_posted_text, data["title"].orEmpty(), who),
+                data["group"]?.ifBlank { null } ?: orgName)
             else -> null
         }
     }
@@ -182,6 +191,7 @@ object Notifications {
             context, shown.key.hashCode(),
             Intent(context, MainActivity::class.java).putExtra(EXTRA_ORG, shown.org)
                 .putExtra(EXTRA_CLASS, shown.topic.takeIf { it.startsWith("class|") }?.substringAfterLast('|'))
+                .putExtra(EXTRA_NOTICE, shown.topic.takeIf { it.startsWith("notice|") }?.substringAfterLast('|'))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -249,9 +259,17 @@ object NotifyChoices {
 
 /** Receives messages from Firebase Cloud Messaging, and keeps this phone's address up to date. */
 class NotificationService : FirebaseMessagingService() {
+    companion object {
+        /** Sent by the helper server to every phone when a new version of the app is published. */
+        const val APP_UPDATE = "app_update"
+    }
+
     override fun onNewToken(token: String) = Push.register(token)
 
     override fun onMessageReceived(message: RemoteMessage) {
+        // A new version published (owner, 2026-12-16): read at once, so its notification comes now, not up to half a day
+        // later when the phone's own check runs; said once, as that check says it.
+        if (message.data["kind"] == APP_UPDATE) { kotlinx.coroutines.runBlocking { AppUpdates.check(this@NotificationService) }; return }
         val shown = Notifications.words(this, message.data) ?: return
         val now = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(java.util.Date())
         when (NotifyRules.how(message.data["kind"].orEmpty(), message.data["date"].orEmpty(), shown.channel == Notifications.IMPORTANT,

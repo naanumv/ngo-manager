@@ -4,6 +4,21 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
+AFTER 0.1.246 (owner, 2026-12-16):
+- Real cause found: posting a notice "with a notification" never asked the helper server to send anything (notices were
+  never connected; only money, meetings, member changes and classes were). Now: Push.NOTICE after a new notice; the bot's
+  _notice sends "notice_posted" to everyone it is for (the board: everyone with access; a group's: the people of each
+  group it reaches), never the poster, only when its poster asks. Always comes (NotifyRules.ALWAYS); tapping opens the
+  notice; it leaves the phone once read (noticeTopic). Bot tests.
+- Notices keep the time posted (postedAt, the database's clock) and are ordered by it within a day; "Posted by X on 14
+  Dec 2026, 10:32". Older notices show their day only.
+- A newly published version reaches every phone at once (bot app_published -> "app_update"; the app reads update.json
+  and notifies once), not up to 12 hours later.
+- Sharing into the app, simpler: My notes / A post in one of my groups (-> which group -> with a notification or
+  quietly) / the notice board; a link: plan a meeting with it (groups one plans) or a class's online link; a document:
+  a new policy (Manage policies) or a section of a started annual report (Make annual reports). A link with words around
+  it (as Google Meet shares) is found as the link.
+
 EVERYTHING STILL WAITING: docs/WAITING.md (one complete list; keep it updated). Translations go to the translator
 BEFORE a build, and the build waits for the corrections (owner, 2026-12-13).
 

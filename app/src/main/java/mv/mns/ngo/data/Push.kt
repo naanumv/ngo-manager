@@ -46,6 +46,11 @@ object Push {
     const val CLASS_EXCUSE = "class_excuse"
     /** A class's day cancelled, moved or added: ids are the class and the change. */
     const val CLASS_CHANGE = "class_change"
+    /**
+     * A notice posted with a notification (owner, 2026-12-16: none ever reached the phones): ids are the notice, or the
+     * group and its notice. Quiet posts never ask.
+     */
+    const val NOTICE = "notice"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val db get() = FirebaseFirestore.getInstance()

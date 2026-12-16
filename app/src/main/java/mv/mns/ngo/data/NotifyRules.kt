@@ -26,7 +26,9 @@ object NotifyRules {
     /** Always shown, whatever is chosen. */
     val ALWAYS = setOf("meeting_announced", "meeting_live",
         // A class of one's own cancelled or moved (owner, 2026-12-03): nobody should come to a class that is not held.
-        "class_changed")
+        "class_changed",
+        // A notice its poster chose to send with a notification (owner, 2026-12-16): quiet posts are the other way.
+        "notice_posted")
 
     /** This person's choices: parts turned off, and quiet hours ("22:00" to "07:00"; off when [quietOn] is false). */
     data class Choices(val off: Set<Part> = emptySet(), val quietOn: Boolean = false, val quietFrom: String = "22:00", val quietTo: String = "07:00")

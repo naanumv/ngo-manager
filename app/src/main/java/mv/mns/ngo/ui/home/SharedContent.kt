@@ -38,10 +38,13 @@ object SharedContent {
     /** Placed, or the person chose not to: let go. */
     fun done() { waiting = null }
 
-    /** A text as shared: a link alone is a link; otherwise its first line titles it when no subject came with it. */
+    /**
+     * A text as shared, with its link when it holds exactly one (owner, 2026-12-16: Google Meet shares its link with words
+     * around it, such as "Join my meeting: https://meet.google.com/..."); the words are kept too, for a note.
+     */
     fun read(subject: String, text: String): Shared {
-        val link = text.trim().takeIf { t -> !t.contains(Regex("\\s")) && (t.startsWith("https://", true) || t.startsWith("http://", true)) }
-        return Shared(subject, text.trim(), link)
+        val links = Regex("https?://\\S+", RegexOption.IGNORE_CASE).findAll(text).map { it.value.trimEnd('.', ',', ')', ']', '>', '"', '\'') }.distinct().toList()
+        return Shared(subject, text.trim(), links.singleOrNull())
     }
 
     private fun streamOf(intent: Intent): Uri? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)

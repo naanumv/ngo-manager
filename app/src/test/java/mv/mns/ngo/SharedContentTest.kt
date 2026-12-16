@@ -10,7 +10,10 @@ class SharedContentTest {
     @Test
     fun aLinkAloneIsALink_andTextIsText() {
         assertEquals("https://meet.google.com/abc-defg-hij", SharedContent.read("", " https://meet.google.com/abc-defg-hij ").link)
-        assertNull(SharedContent.read("", "Join us: https://meet.google.com/abc").link)
+        // A link with words around it, as Google Meet shares one (owner, 2026-12-16), is still its link.
+        assertEquals("https://meet.google.com/abc", SharedContent.read("", "Join us: https://meet.google.com/abc.").link)
+        // Two links: neither is the one, so it stays words.
+        assertNull(SharedContent.read("", "https://a.org and https://b.org").link)
         assertEquals("Agenda", SharedContent.read("Agenda", "1. Budget").title)
     }
 

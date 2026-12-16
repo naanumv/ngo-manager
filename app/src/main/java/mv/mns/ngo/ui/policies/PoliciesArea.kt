@@ -92,7 +92,9 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
                  /** The organisation's policies: this person also looks after the classes, so a policy may be for them. */
                  managesClasses: Boolean = false,
                  /** The committees this person is in: a policy opened for their comments is found through them. */
-                 myGroups: List<String> = emptyList()) {
+                 myGroups: List<String> = emptyList(),
+                 /** A document shared into the app (title, text): a new policy is started with it (owner, 2026-12-16). */
+                 startShared: Pair<String, String>? = null) {
     val source = remember(group?.id) { PoliciesSource(group = group?.id) }
     // The organisation's committees, by name, for who is asked to comment (the organisation's own policies only).
     var orgGroups by remember(orgId) { mutableStateOf<List<Group>>(emptyList()) }
@@ -129,7 +131,7 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
         source.watch(orgId, seesDrafts).collect { a -> a.onSuccess { policies = it; failed = false }.onFailure { failed = true } }
     }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    var adding by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(startShared != null && canManage) }
     var returnTo by rememberSaveable { mutableStateOf<String?>(null) }
     // A policy just added opens straight on the page to write it (owner, 2026-11-17: no hunting for the text box).
     var justAdded by rememberSaveable { mutableStateOf<String?>(null) }
@@ -139,7 +141,7 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     val today = Conditions.today()
 
     if (adding) {
-        PolicyDetailsPage(null, busy, notice, group = group, groups = groups, classChoices = classChoices, onSave = { p ->
+        PolicyDetailsPage(null, busy, notice, group = group, groups = groups, classChoices = classChoices, startTitle = startShared?.first.orEmpty(), onSave = { p ->
             busy = true; notice = null
             scope.launch {
                 when (val r = source.saveDetails(orgId, p, null, actor)) {
@@ -163,6 +165,7 @@ fun PoliciesArea(orgId: String, actor: Actor, myName: String, canManage: Boolean
     if (open != null && policy != null) {
         key(policy.id) {
             PolicyArea(orgId, policy, actor, myName, manages(policy), source.of(policy), startWriting = justAdded == policy.id,
+                startText = startShared?.second?.takeIf { justAdded == policy.id },
                 readsDraft = readsDraftOf(policy) || (asked(policy) && policy.openForComments), classChoices = classChoices,
                 asked = asked(policy), allGroups = if (group == null) orgGroups else groups,
                 via = policy.from?.let { home -> policy.targets.ifEmpty { listOf(home) }
@@ -231,7 +234,9 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
                        /** Asked for comments now (every member, or a committee of theirs): reads the draft and comments. */
                        asked: Boolean = false,
                        /** The organisation's committees, by name, for who is asked to comment. */
-                       allGroups: List<Group> = groups) {
+                       allGroups: List<Group> = groups,
+                       /** The text to start writing it with (a document shared into the app), with [startWriting]. */
+                       startText: String? = null) {
     val context = LocalContext.current
     val today = Conditions.today()
     val scope = rememberCoroutineScope()
@@ -278,8 +283,10 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
         else -> p.text
     }
     val editable = canManage && viewing == DRAFT
+    // The words a shared document starts the draft with, until saved or left.
+    var pastePrefill by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(startWriting) {
-        if (startWriting && canManage) { viewing = DRAFT; editBase = draftText; page = PAGE_PASTE; onWriting() }
+        if (startWriting && canManage) { viewing = DRAFT; editBase = draftText; pastePrefill = startText; page = PAGE_PASTE; onWriting() }
     }
     fun saveDraft(base: String, newText: String, done: () -> Unit) {
         busy = true; notice = null
@@ -307,8 +314,9 @@ internal fun PolicyArea(orgId: String, p: Policy, actor: Actor, myName: String, 
             return
         }
         PAGE_PASTE -> {
-            PolicyPastePage(editBase, busy, notice, onSave = { pasted -> saveDraft(editBase, pasted) { page = null; path = null; viewing = DRAFT; returnTo = "paste" } },
-                onCancel = { page = null; notice = null })
+            PolicyPastePage(editBase, busy, notice, prefill = pastePrefill,
+                onSave = { pasted -> saveDraft(editBase, pasted) { page = null; path = null; viewing = DRAFT; returnTo = "paste"; pastePrefill = null } },
+                onCancel = { page = null; notice = null; pastePrefill = null })
             return
         }
         PAGE_PUBLISH -> {
@@ -654,9 +662,11 @@ private fun InvitedPolicy(orgId: String, id: String, actor: Actor, myName: Strin
 private fun PolicyDetailsPage(p: Policy?, busy: Boolean, notice: Notice?, onSave: (Policy) -> Unit, onCancel: () -> Unit,
                               group: Group? = null, groups: List<Group> = emptyList(),
                               /** The classes it may be a rule for ([Policy.ALL_CLASSES] first when every class); null: not offered. */
-                              classChoices: List<Pair<String, String>>? = null) {
+                              classChoices: List<Pair<String, String>>? = null,
+                              /** A new policy's name to start with (a shared document's title). */
+                              startTitle: String = "") {
     var forClasses by rememberSaveable { mutableStateOf(p?.classes.orEmpty()) }
-    var title by rememberSaveable { mutableStateOf(p?.title.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf(p?.title ?: startTitle) }
     var about by rememberSaveable { mutableStateOf(p?.about.orEmpty()) }
     var ack by rememberSaveable { mutableStateOf(p?.ackRequired ?: false) }
     var checked by rememberSaveable { mutableStateOf(false) }
@@ -737,8 +747,10 @@ private fun PolicyDetailsPage(p: Policy?, busy: Boolean, notice: Notice?, onSave
 
 /** The whole text pasted (written in a document first), with how it was read, before it is saved as the draft. */
 @Composable
-private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onSave: (String) -> Unit, onCancel: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf(current) }
+private fun PolicyPastePage(current: String, busy: Boolean, notice: Notice?, onSave: (String) -> Unit, onCancel: () -> Unit,
+                            /** Words to start with instead of the draft's (a document shared into the app). */
+                            prefill: String? = null) {
+    var text by rememberSaveable { mutableStateOf(prefill ?: current) }
     var checked by rememberSaveable { mutableStateOf(false) }
     var helping by rememberSaveable { mutableStateOf(false) }
     if (helping) { WritingHelpPage(forPolicy = true, onBack = { helping = false }); return }

@@ -34,6 +34,11 @@ data class BoardNotice(
     val postedBy: String = "",
     val postedByName: String = "",
     val postedOn: String = "",
+    /**
+     * When it was posted, to the minute (milliseconds; owner, 2026-12-16: two notices of one day came in the wrong order,
+     * and the time was not said). 0 for one posted before this was kept: its day alone is known.
+     */
+    val postedAt: Long = 0,
     val pinned: Boolean = false,
     val until: String = "",
     val changedOn: String = "",
@@ -335,7 +340,7 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      */
     fun watch(orgId: String): Flow<Result<List<BoardNotice>>> =
         notices(orgId).orderBy("postedOn", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(200).watch { s ->
-        s.documents.map { read(it.id, it.data.orEmpty()) }.sortedWith(ORDER)
+        s.documents.map { read(it.id, it.getData(com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE).orEmpty()) }.sortedWith(ORDER)
     }
 
     /** Whether [email] has read notice [id], live (for Home's new notices). */
@@ -401,7 +406,8 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      */
     suspend fun save(orgId: String, notice: BoardNotice, before: BoardNotice?, actor: Actor): ActionResult = attempt(orgId, actor) {
         val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
-        val fields = write(notice.copy(group = group)) + stamp
+        // Posted now: the time comes from the database's own clock, the same on every phone.
+        val fields = write(notice.copy(group = group)) + stamp + (if (before == null) mapOf("postedAt" to FieldValue.serverTimestamp()) else emptyMap())
         db.batch().apply {
             set(notices(orgId).document(notice.id), fields)
             if (group != null) {
@@ -440,14 +446,17 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     companion object {
-        /** Pinned first, then the newest posted. */
-        val ORDER: Comparator<BoardNotice> = compareByDescending<BoardNotice> { it.pinned }.thenByDescending { it.postedOn }.thenByDescending { it.id }
+        /** Pinned first, then the newest posted: by day, then by the time it was posted (one just posted is newest). */
+        val ORDER: Comparator<BoardNotice> = compareByDescending<BoardNotice> { it.pinned }.thenByDescending { it.postedOn }
+            .thenByDescending { it.postedAt }.thenByDescending { it.id }
 
         fun write(n: BoardNotice): Map<String, Any?> = mapOf(
             "title" to n.title.trim(), "text" to n.text.trim(), "postedBy" to n.postedBy.lowercase(Locale.ROOT),
             "postedByName" to n.postedByName, "postedOn" to n.postedOn, "pinned" to n.pinned, "until" to n.until, "changedOn" to n.changedOn,
             "changedByName" to n.changedByName, "changedAt" to n.changedAt,
             "groupName" to n.groupName,
+            // Kept as it was when a notice is changed (a new one is given the time by [save]).
+            "postedAt" to n.postedAt.takeIf { it > 0 }?.let { com.google.firebase.Timestamp(java.util.Date(it)) },
             "responding" to n.responding?.let { r ->
                 mapOf("fromRecord" to r.fromRecord, "questions" to FormFields.toStored(r.questions), "closesOn" to r.closesOn, "most" to r.most,
                     "canChange" to r.canChange, "files" to r.files.coerceIn(0, Responding.MAX_FILES), "filesAsk" to r.filesAsk.trim(),
@@ -473,6 +482,8 @@ class NoticesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             postedBy = d["postedBy"] as? String ?: "",
             postedByName = d["postedByName"] as? String ?: "",
             postedOn = d["postedOn"] as? String ?: "",
+            // Read with the time estimated while the database has not confirmed it yet, so one just posted is first at once.
+            postedAt = (d["postedAt"] as? com.google.firebase.Timestamp)?.toDate()?.time ?: 0L,
             pinned = d["pinned"] == true,
             until = d["until"] as? String ?: "",
             changedOn = d["changedOn"] as? String ?: "",

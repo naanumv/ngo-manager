@@ -217,7 +217,12 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
                     // Kept where it belongs: the group's notices, or (for everyone) the organisation's board.
                     val where = if (posted.group == null) NoticesSource() else NoticesSource(group = posted.group)
                     when (val result = where.save(orgId, posted, existing, actor)) {
-                        ActionResult.Done -> { writing = false; editing = null; open = posted.id; notice = Notice(R.string.notice_saved, isError = false) }
+                        ActionResult.Done -> {
+                            // A new notice reaches those it is for on their phones too; a change does not notify again.
+                            if (existing == null) mv.mns.ngo.data.Push.tell(orgId, mv.mns.ngo.data.Push.NOTICE,
+                                *listOfNotNull(posted.group, posted.id).toTypedArray())
+                            writing = false; editing = null; open = posted.id; notice = Notice(R.string.notice_saved, isError = false)
+                        }
                         is ActionResult.Problem -> notice = Notice(result.message)
                     }
                     busy = false
@@ -236,6 +241,8 @@ fun NoticesArea(orgId: String, actor: Actor, myName: String, given: NoticeRights
         return
     }
     if (open != null && shown != null) {
+        // Read here: its notification goes from the phone, as in Telegram.
+        mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.noticeTopic(orgId, shown.id))
         val back = { if (startAt != null && open == startAt) onBack() else { returnTo = "n-${shown.id}"; open = null; notice = null } }
         // Who it reaches, said on it (owner, 2026-12-13: a committee's notice was on the organisation's board, and those
         // who did not post it could not tell what was chosen).
@@ -353,7 +360,8 @@ internal fun aboutWords(n: BoardNotice, read: Boolean?): String = listOfNotNull(
     n.responding?.let { r -> if (r.closesOn.isBlank()) stringResource(R.string.notice_asks_response)
         else stringResource(R.string.notice_asks_response_until, Dates.shown(r.closesOn)) },
     n.groupName.ifBlank { null }?.let { stringResource(R.string.notice_from_group, it) },
-    stringResource(R.string.notice_posted_by, n.postedByName.ifBlank { n.postedBy }, Dates.shown(n.postedOn))
+    // To the minute where it is known (owner, 2026-12-16), the day alone for a notice posted before.
+    stringResource(R.string.notice_posted_by, n.postedByName.ifBlank { n.postedBy }, if (n.postedAt > 0) Dates.moment(n.postedAt) else Dates.shown(n.postedOn))
 ).joinToString(" ")
 
 /**
@@ -621,7 +629,8 @@ private fun NoticeFormPage(existing: BoardNotice?, memberForm: MemberForm, busy:
             if (titleProblem == null && textProblem == null && respondProblem == null && audienceProblem == null) {
                 // A change keeps what was asked before unless changed here, so responses already sent still fit.
                 val made = BoardNotice(existing?.id ?: BoardNotice.newId(), title.trim(), text.trim(), existing?.postedBy.orEmpty(),
-                    existing?.postedByName.orEmpty(), existing?.postedOn.orEmpty(), pinned, until, responding = draft.made(memberForm),
+                    existing?.postedByName.orEmpty(), existing?.postedOn.orEmpty(), postedAt = existing?.postedAt ?: 0L, pinned = pinned,
+                    until = until, responding = draft.made(memberForm),
                     groupName = home?.name ?: existing?.groupName.orEmpty())
                 onSave(if (home == null || audience == NoticeAudience.EVERYONE) made
                     else made.copy(group = home.id, audience = audience, targets = targets))

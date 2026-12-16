@@ -52,4 +52,19 @@ class NoticesTest {
         assertFalse(a.copy(until = "2026-11-11").current("2026-11-12"))
         assertEquals(c, NoticesSource.read("c", NoticesSource.write(c)))
     }
+
+    @Test
+    fun twoNoticesOfOneDayComeNewestFirst() {
+        // Owner, 2026-12-16: the fifth notice of a day showed under the fourth.
+        val fourth = BoardNotice("zzz", "Day 4", "x", postedOn = "2026-12-14", postedAt = 1_000L)
+        val fifth = BoardNotice("aaa", "Day 5", "x", postedOn = "2026-12-14", postedAt = 2_000L)
+        assertEquals(listOf("Day 5", "Day 4"), listOf(fourth, fifth).sortedWith(mv.mns.ngo.data.NoticesSource.ORDER).map { it.title })
+    }
+
+    @Test
+    fun theTimePostedIsKeptWhenANoticeIsChanged() {
+        val n = BoardNotice("n1", "AGM", "x", postedOn = "2026-12-14", postedAt = 1_765_700_000_000L)
+        val back = mv.mns.ngo.data.NoticesSource.read("n1", mv.mns.ngo.data.NoticesSource.write(n))
+        assertEquals(1_765_700_000_000L, back.postedAt)
+    }
 }

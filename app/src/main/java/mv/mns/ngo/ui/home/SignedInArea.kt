@@ -115,6 +115,12 @@ fun SignedInArea(
     var sharedNote by remember { mutableStateOf<Pair<String, mv.mns.ngo.data.Note>?>(null) }
     var sharedNotice by remember { mutableStateOf<mv.mns.ngo.data.BoardNotice?>(null) }
     var sharedLink by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Shared into the app (owner, 2026-12-16): a group post with a notification; a new policy (title, text); a report
+    // section (year, section, text); a meeting to plan with the link (group, link).
+    var sharedLoud by remember { mutableStateOf(false) }
+    var sharedPolicy by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var sharedReport by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    var sharedMeeting by remember { mutableStateOf<Pair<String, String>?>(null) }
     // Members opened straight at the changes to approve, or My details opened, from "Waiting for you".
     var atRequests by rememberSaveable { mutableStateOf(false) }
     var atApplications by rememberSaveable { mutableStateOf(false) }
@@ -155,6 +161,14 @@ fun SignedInArea(
         if (current?.orgId != org) return@LaunchedEffect
         mv.mns.ngo.Notifications.openClass.value = null
         classFromHome = classId; tool = TOOL_CLASSES
+    }
+    // A notice's notification tapped (owner, 2026-12-16): that notice opens, as from Home's "Notices".
+    val tappedNotice by mv.mns.ngo.Notifications.openNotice.collectAsState()
+    LaunchedEffect(tappedNotice, current?.orgId) {
+        val (org, noticeId) = tappedNotice ?: return@LaunchedEffect
+        if (current?.orgId != org) return@LaunchedEffect
+        mv.mns.ngo.Notifications.openNotice.value = null
+        noticeStart = noticeId; tool = TOOL_NOTICES
     }
     // Email in lower case, as the access lists and the history use it.
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
@@ -313,12 +327,15 @@ fun SignedInArea(
             onDeleteRecords = if (current?.owner == true && liveSince != null) ({ deletingRecords = true }) else null)
     } else if (current != null && tool == null && SharedContent.waiting != null) {
         // Text, a document or a link shared into the app: where it goes, among the places this person may write.
-        SharePlacePage(current, actor, SharedContent.waiting!!, postsInOf(current, actor, groupsOfMine),
+        SharePlacePage(current, actor, SharedContent.waiting!!, postsInOf(current, actor, groupsOfMine), groupsOfMine,
             onPlace = { place ->
                 val s = SharedContent.waiting!!
                 SharedContent.done()
                 when (place) {
-                    is SharePlace.Note -> { sharedNote = place.where to mv.mns.ngo.data.Note("", s.title, s.text); tool = TOOL_NOTES }
+                    is SharePlace.Note -> { sharedNote = place.where to mv.mns.ngo.data.Note("", s.title, s.text); sharedLoud = place.loud; tool = TOOL_NOTES }
+                    SharePlace.NewPolicy -> { sharedPolicy = s.title to s.text; tool = TOOL_POLICIES }
+                    is SharePlace.ReportSection -> { sharedReport = Triple(place.year, place.sectionId, s.text); tool = TOOL_REPORTS }
+                    is SharePlace.MeetingLink -> { sharedMeeting = place.groupId to (s.link ?: s.text); tool = TOOL_GROUPS }
                     SharePlace.NoticeBoard -> { sharedNotice = mv.mns.ngo.data.BoardNotice("", s.title, s.text); tool = TOOL_NOTICES }
                     is SharePlace.ClassLink -> { sharedLink = place.classId to (s.link ?: s.text); tool = TOOL_CLASSES }
                 }
@@ -388,9 +405,11 @@ fun SignedInArea(
         }
     } else if (current != null && tool == TOOL_GROUPS) {
         // Keyed by where it starts, so opening another meeting from Home starts afresh.
-        key(groupsStart) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; leaveTool() }, start = groupsStart, myName = person.name?.ifBlank { null }) }
+        key(groupsStart, sharedMeeting) { mv.mns.ngo.ui.access.GroupsArea(current, actor, onBack = { groupsStart = null; sharedMeeting = null; leaveTool() },
+            start = groupsStart, myName = person.name?.ifBlank { null }, startPlanLink = sharedMeeting) }
     } else if (current != null && tool == TOOL_REPORTS && current.can(Permission.ViewReports.id)) {
-        mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = leaveTool, myName = person.name?.ifBlank { null } ?: actor.email)
+        mv.mns.ngo.ui.reports.AnnualReportArea(current, actor, onBack = { sharedReport = null; leaveTool() }, myName = person.name?.ifBlank { null } ?: actor.email,
+            startShared = sharedReport)
     } else if (current != null && tool == TOOL_NOTICES && current.has(mv.mns.ngo.data.Feature.Notices)) {
         // From Home's "Notices", the notice opens first, and Back returns to Home.
         key(noticeStart) {
@@ -401,7 +420,8 @@ fun SignedInArea(
         }
     } else if (current != null && tool == TOOL_POLICIES && current.has(mv.mns.ngo.data.Feature.Policies)) {
         mv.mns.ngo.ui.policies.PoliciesArea(current.orgId, actor, person.name?.ifBlank { null } ?: actor.email,
-            canManage = current.can(Permission.ManagePolicies.id), onBack = leaveTool, readsDrafts = current.can(Permission.SeePolicyDrafts.id),
+            canManage = current.can(Permission.ManagePolicies.id), onBack = { sharedPolicy = null; leaveTool() }, readsDrafts = current.can(Permission.SeePolicyDrafts.id),
+            startShared = sharedPolicy,
             managesClasses = current.can(Permission.ManageClasses.id), myGroups = groupsOfMine.map { it.id })
     } else if (current != null && tool == TOOL_CLASSES && current.has(mv.mns.ngo.data.Feature.Classes)) {
         androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.classes.LocalOrgName provides current.name.orEmpty(),
@@ -412,13 +432,15 @@ fun SignedInArea(
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
         val myName = person.name?.ifBlank { null } ?: actor.email
         // A group's notes open in its own place, its notices with its quiet posts, as from the group (owner, 2026-12-05).
-        mv.mns.ngo.ui.notes.NotesArea(current.orgId, actor, myName, groupsOfMine, onBack = { sharedNote = null; leaveTool() }, startWrite = sharedNote,
+        mv.mns.ngo.ui.notes.NotesArea(current.orgId, actor, myName, groupsOfMine, onBack = { sharedNote = null; sharedLoud = false; leaveTool() }, startWrite = sharedNote,
             postsIn = postsInOf(current, actor, groupsOfMine),
             groupPlace = if (current.has(mv.mns.ngo.data.Feature.Notices)) ({ g, start, back ->
                 mv.mns.ngo.ui.notices.NoticesArea(current.orgId, actor, g.people.firstOrNull { it.email == actor.email }?.name ?: myName,
                     given = mv.mns.ngo.data.NoticeRights(mv.mns.ngo.data.AccessEntry(actor.email, true, current.owner, emptyList(), position = current.position),
                         current.can(Permission.PostNotices.id), mine = groupsOfMine, group = g),
-                    quietPosts = true, onBack = back, startQuiet = start)
+                    // Shared to be posted with a notification: the notice's form, filled in; else a quiet post.
+                    quietPosts = true, onBack = back, startQuiet = start.takeIf { !sharedLoud },
+                    startNotice = start?.takeIf { sharedLoud }?.let { mv.mns.ngo.data.BoardNotice("", it.title, it.text) })
             }) else null)
     } else if (current != null && tool == TOOL_HISTORY && current.can(Permission.ViewHistory.id)) {
         HistoryArea(history, current.orgId, onBack = leaveTool)

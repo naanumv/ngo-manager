@@ -3416,7 +3416,6 @@
     <string name="share_heading">Where should this go?</string>
     <string name="share_as_class_link">As a class\'s online link</string>
     <string name="share_as_note">As a note</string>
-    <string name="share_quiet_in">A quiet post in %1$s</string>
     <string name="share_on_board">A notice on the notice board</string>
     <string name="share_help">It opens filled in, to check before saving. Nothing is saved until then.</string>
     <string name="notices_failed">The notice board could not be read. Check the internet and try again.</string>
@@ -5757,4 +5756,16 @@
         <item quantity="one">%d answer</item>
         <item quantity="other">%d answers</item>
     </plurals>
+    <string name="notify_notice_posted">New notice from %1$s</string>
+    <string name="notify_notice_posted_text">%1$s. Posted by %2$s.</string>
+    <string name="share_to_group">A post in one of my groups</string>
+    <string name="share_which_group">Which group?</string>
+    <string name="share_the_link">The link</string>
+    <string name="share_plan_meeting">Plan a meeting with this link</string>
+    <string name="share_which_report">Which year's report?</string>
+    <string name="share_which_section">Which section of the %1$s report?</string>
+    <string name="share_as_document">The document</string>
+    <string name="share_as_policy">A new policy</string>
+    <string name="share_to_report">A section of the annual report</string>
+    <string name="share_back">Back</string>
 </resources>

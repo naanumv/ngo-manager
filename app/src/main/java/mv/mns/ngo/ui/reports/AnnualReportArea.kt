@@ -89,7 +89,12 @@ private sealed interface Place {
 @Composable
 fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, source: AnnualReportSource = AnnualReportSource(),
                      /** This person's name, as others see it while they work on a section. */
-                     myName: String = actor.email) {
+                     myName: String = actor.email,
+                     /**
+                      * A document shared into the app (owner, 2026-12-16): its year, section and words. The section opens
+                      * with them after its own words, to check and save as any section is.
+                      */
+                     startShared: Triple<String, String, String>? = null) {
     val orgId = membership.orgId
     val canEdit = membership.can(Permission.EditReports.id)
     var reports by remember { mutableStateOf<List<AnnualReport>?>(null) }
@@ -154,6 +159,17 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
         }
     }
 
+    // Once the reports are read: the shared words are put in the section's draft, and the section opens.
+    var sharedPlaced by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(reports != null) {
+        val (year, id, words) = startShared ?: return@LaunchedEffect
+        val r = reports?.firstOrNull { it.year == year } ?: return@LaunchedEffect
+        if (sharedPlaced || !canEdit || r.sections.none { it.id == id }) return@LaunchedEffect
+        sharedPlaced = true
+        drafts = drafts + ("$year/$id" to listOf(r.text(id), words.trim()).filter { it.isNotBlank() }.joinToString("\n\n"))
+        returnTo = id
+        place = Place.Section(year, id)
+    }
     val list = reports
     if (list == null) {
         BackHandler(onBack = onBack)

@@ -145,6 +145,8 @@ fun MeetingsArea(
     actor: Actor,
     onBack: () -> Unit,
     startMeeting: String? = null,
+    /** A link shared into the app: a new meeting is planned with it as its online link, for those who plan (owner, 2026-12-16). */
+    planLink: String? = null,
     /** key -> email of those who use the app (those present vote in a live meeting). */
     emails: Map<String, String> = emptyMap(),
     /** Brings in past meetings from a file: those who record its meetings and manage the organisation (the rules agree). */
@@ -434,6 +436,14 @@ fun MeetingsArea(
         ).joinToString(". ")
         return ClassicRow.Item(m.id, listOf(m.number, Dates.shown(m.date), m.time, m.title).filter { it.isNotBlank() }.joinToString(", "),
             detail.ifEmpty { null }, openLabel) { notice = null; isNew = false; form = null; open = m }
+    }
+    // A shared link (owner, 2026-12-16): the new meeting's form opens once, online, with it as its link.
+    var planned by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(planLink, rights.canPlan) {
+        if (planLink == null || planned || !rights.canPlan) return@LaunchedEffect
+        planned = true
+        notice = null; isNew = true; form = FORM_PLAN
+        open = Meeting(source.newId(orgId, group.id), today, held = false, audience = group.meetingsAudience, link = planLink, where = Meeting.ONLINE)
     }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
