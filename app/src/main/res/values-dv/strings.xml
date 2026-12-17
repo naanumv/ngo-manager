@@ -3033,7 +3033,7 @@
     <string name="finance_cancel_entry_reason">ކެންސަލްކުރާ ސަބަބު</string>
     <string name="finance_cancel_entry_send">ކެންސަލްކުރޭ</string>
     <string name="finance_correct_entry">މި ލިޔުން ރަނގަޅުކުރޭ</string>
-    <string name="finance_correct_entry_help">ފާސްކުރި ލިޔުމަކަށް ދުވަހަކުވެސް ބަދަލެއް ނުގެނެވޭނެ. އެ ލިޔުން ތިބާ ދޭ ސަބަބާއެކު ކެންސަލްކުރެވި ރެކޯޑުގައި ބާކީ ހުންނާނެ، އަދި އޭގެ ބަދަލުގައި ރަނގަޅުކުރި ލިޔުން ލިޔެވޭނެ. ކުރިއަށް ދިއުމަށް ސަބަބު ލިޔުއްވާ.</string>
+    <string name="finance_correct_entry_help">ފާސްކޮށްފައިވާ ލިޔުމަކަށް ދުވަހަކުވެސް ބަދަލެއް ނުގެނެވޭނެ. އެ ލިޔުން ކެންސަލްވާނީ ތިބާ ބަޔާންކުރާ ސަބަބާއެކު ރެކޯޑުގައި އޮންނަ ގޮތަށް، އަދި އޭގެ ބަދަލުގައި އާ ލިޔުން ރެކޯޑުކުރެވޭނެ. ކުރިއަށް ދިއުމަށް ސަބަބު ލިޔުއްވާ.</string>
     <string name="finance_correct_entry_reason">ގޯސްވި ސަބަބު</string>
     <string name="finance_correct_entry_send">ކުރިއަށް</string>
     <string name="finance_corrects">ރަނގަޅުކުރީ: %1$s. ގޯސްވި ސަބަބު: %2$s</string>

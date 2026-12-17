@@ -601,7 +601,7 @@ object FinanceMath {
         entry.status == FinanceEntry.APPROVED && (approves || (records && !settings.ruleFor(entry.type).needs(entry.amount)))
 
     /** At most this many parts in an entry or a request (the database rules add them up one by one). */
-    const val MOST_PARTS = 20
+    const val MOST_PARTS = 10
 
     /** [entry] with [email]'s approval: approved once enough have approved. */
     fun approvedBy(settings: FinanceSettings, entry: FinanceEntry, email: String, name: String): FinanceEntry {

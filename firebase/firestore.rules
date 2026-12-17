@@ -141,31 +141,32 @@ service cloud.firestore {
     // A money record is written only together with its history entry: a new entry in the organisation's auditLog, in
     // the same write, by the same person, at the same server time, that names the record ([record], such as
     // "finance/abc"). The record carries that entry's id (auditId), new at each change.
-    function auditedWith(org, id, record) {
+    // [actions]: what the history entry must say was done (security review 2026-12-17, round 2: the history entry's
+    // action matches the change it comes with).
+    function auditedWith(org, id, record, actions) {
       let path = /databases/$(database)/documents/organizations/$(org)/auditLog/$(id);
       return !exists(path) && existsAfter(path)
         && getAfter(path).data.by == request.auth.uid && getAfter(path).data.at == request.time
-        && record in getAfter(path).data.get('records', []);
+        && record in getAfter(path).data.get('records', [])
+        && getAfter(path).data.get('action', '') in actions;
     }
-    function audited(org, record) {
-      return auditedWith(org, request.resource.data.get('auditId', 'none'), record);
+    function audited(org, record, actions) {
+      return auditedWith(org, request.resource.data.get('auditId', 'none'), record, actions);
     }
 
-    // ---- Amounts (finding 7): whole laari, above nothing and below a hundred million, and the parts add up to the
-    // whole. At most MOST_LINES (20) parts, so the rules can add them up (they have no loops).
+    // ---- Amounts (finding 7): whole laari, above nothing and below a hundred million, the whole and each line (round
+    // 2), and the lines add up to the whole. At most 10 lines (FinanceMath.MOST_PARTS): the rules have no loops, and
+    // more lines go past the rules' limit of 1000 steps for one write (tested).
+    // Each line looked at only while there is one (nested, so a payment of one line costs little to check).
+    function linesOk(lines) {
+      return (lines.size() <= 0 || ((lines[0].amount is int && lines[0].amount > 0 && lines[0].amount <= 10000000000) && (lines.size() <= 1 || ((lines[1].amount is int && lines[1].amount > 0 && lines[1].amount <= 10000000000) && (lines.size() <= 2 || ((lines[2].amount is int && lines[2].amount > 0 && lines[2].amount <= 10000000000) && (lines.size() <= 3 || ((lines[3].amount is int && lines[3].amount > 0 && lines[3].amount <= 10000000000) && (lines.size() <= 4 || ((lines[4].amount is int && lines[4].amount > 0 && lines[4].amount <= 10000000000) && (lines.size() <= 5 || ((lines[5].amount is int && lines[5].amount > 0 && lines[5].amount <= 10000000000) && (lines.size() <= 6 || ((lines[6].amount is int && lines[6].amount > 0 && lines[6].amount <= 10000000000) && (lines.size() <= 7 || ((lines[7].amount is int && lines[7].amount > 0 && lines[7].amount <= 10000000000) && (lines.size() <= 8 || ((lines[8].amount is int && lines[8].amount > 0 && lines[8].amount <= 10000000000) && (lines.size() <= 9 || ((lines[9].amount is int && lines[9].amount > 0 && lines[9].amount <= 10000000000) && true))))))))))))))))))));
+    }
+    function linesSum(lines) {
+      return (lines.size() > 0 ? lines[0].amount + (lines.size() > 1 ? lines[1].amount + (lines.size() > 2 ? lines[2].amount + (lines.size() > 3 ? lines[3].amount + (lines.size() > 4 ? lines[4].amount + (lines.size() > 5 ? lines[5].amount + (lines.size() > 6 ? lines[6].amount + (lines.size() > 7 ? lines[7].amount + (lines.size() > 8 ? lines[8].amount + (lines.size() > 9 ? lines[9].amount + 0 : 0) : 0) : 0) : 0) : 0) : 0) : 0) : 0) : 0) : 0);
+    }
     function partsAddUp(lines, amount) {
-      return lines is list && lines.size() > 0 && lines.size() <= 20
-        && amount is int && amount > 0 && amount <= 10000000000
-        && (lines.size() > 0 ? lines[0].amount : 0) + (lines.size() > 1 ? lines[1].amount : 0)
-         + (lines.size() > 2 ? lines[2].amount : 0) + (lines.size() > 3 ? lines[3].amount : 0)
-         + (lines.size() > 4 ? lines[4].amount : 0) + (lines.size() > 5 ? lines[5].amount : 0)
-         + (lines.size() > 6 ? lines[6].amount : 0) + (lines.size() > 7 ? lines[7].amount : 0)
-         + (lines.size() > 8 ? lines[8].amount : 0) + (lines.size() > 9 ? lines[9].amount : 0)
-         + (lines.size() > 10 ? lines[10].amount : 0) + (lines.size() > 11 ? lines[11].amount : 0)
-         + (lines.size() > 12 ? lines[12].amount : 0) + (lines.size() > 13 ? lines[13].amount : 0)
-         + (lines.size() > 14 ? lines[14].amount : 0) + (lines.size() > 15 ? lines[15].amount : 0)
-         + (lines.size() > 16 ? lines[16].amount : 0) + (lines.size() > 17 ? lines[17].amount : 0)
-         + (lines.size() > 18 ? lines[18].amount : 0) + (lines.size() > 19 ? lines[19].amount : 0) == amount;
+      return lines is list && lines.size() > 0 && lines.size() <= 10 && linesOk(lines)
+        && amount is int && amount > 0 && amount <= 10000000000 && linesSum(lines) == amount;
     }
 
     // ---- Organisations ----------------------------------------------------------------------
@@ -1162,7 +1163,8 @@ service cloud.firestore {
               || (name == 'activities' && can(org, 'activities.setup'))
               || (name == 'activityNames' && can(org, 'activities.edit'))
               // Finance: accounts, kinds and approval rules.
-              || (name == 'finance' && can(org, 'finance.setup') && (audited(org, 'settings/finance') || clearingTests(org)))
+              || (name == 'finance' && can(org, 'finance.setup')
+                  && (audited(org, 'settings/finance', ['finance.setup', 'finance.account.removed']) || clearingTests(org)))
               // The annual report's format: those who make the report.
               || (name == 'reportFormat' && can(org, 'reports.edit'))
               // Who holds a position, by member: kept by access managers (see OfficeHoldersSource).
@@ -1220,6 +1222,12 @@ service cloud.firestore {
           let r = ruleOf(d.type);
           return r.get('on', false) == true && (r.get('from', 0) <= 0 || d.amount >= r.get('from', 0));
         }
+        function entryAt(id) {
+          return /databases/$(database)/documents/organizations/$(org)/finance/$(id);
+        }
+        function requestAt(id) {
+          return /databases/$(database)/documents/organizations/$(org)/requests/$(id);
+        }
         // [isNew]: being created. Paying an approved request and importing count as approved only when created; a change
         // to an entry is approved at once only where the organisation needs no approval for it (security review
         // 2026-12-17, finding 1).
@@ -1238,25 +1246,43 @@ service cloud.firestore {
           return d.get('imported', false) == true && can(org, 'finance.setup');
         }
         // Paying an approved request (approved before the spending): within the amount approved, counted on the request
-        // in the same step, so one approved request is never paid twice (security review, owner agreed 2026-12-06).
-        // The request lists each payment it counted: this payment adds itself and exactly its amount, so two payments
-        // in one write can never count as one (security review 2026-12-17, finding 2).
+        // in the same step, so one approved request is never paid twice (owner agreed 2026-12-06). The request lists
+        // each payment it counts; its own rule checks the list and the amount (security review 2026-12-17, finding 2).
         function coveredByRequest(d) {
-          return d.get('request', '') is string && d.get('request', '') != '' && approvedRequest(d.request, d.amount);
+          return d.get('request', '') is string && d.get('request', '') != ''
+            && get(requestAt(d.request)).data.status == 'approved'
+            && entry in getAfter(requestAt(d.request)).data.get('payments', [])
+            && !(entry in get(requestAt(d.request)).data.get('payments', []));
         }
-        function approvedRequest(id, amount) {
-          let path = /databases/$(database)/documents/organizations/$(org)/requests/$(id);
-          let before = get(path).data;
-          let after = getAfter(path).data;
-          return exists(path) && before.status == 'approved'
-            && after.get('covered', 0) == before.get('covered', 0) + amount && after.get('covered', 0) <= before.amount
-            && after.get('payments', []) == before.get('payments', []).concat([entry]);
+        // A payment its request counted is released from it when cancelled, in the same write (round 2): the request's
+        // own rule checks the amount it gives back.
+        function releasedFromRequest() {
+          let r = resource.data.get('request', '');
+          return r == '' || !exists(requestAt(r)) || !(entry in get(requestAt(r)).data.get('payments', []))
+            || !(entry in getAfter(requestAt(r)).data.get('payments', []));
         }
-        // Nobody approves or turns down what they recorded, or what they changed last, when the organisation says so
-        // (security review 2026-12-17: one who records changed another's entry, then approved it).
+        // Everyone who recorded or changed an entry ([editors], round 2: all who worked on it, not only the last) may
+        // not approve it or turn it down, when the organisation says so.
         function notTheirOwn() {
           return finance().get('notOwn', true) == false
-            || (resource.data.recordedBy != myEmail() && resource.data.get('changedBy', '') != myEmail());
+            || (resource.data.recordedBy != myEmail() && !(myEmail() in resource.data.get('editors', [])));
+        }
+        // A correction (round 2, enforced here): it names the approved entry it corrects ([replaces]) with why. Counted
+        // at once, it cancels that entry in the same write, which then names it back ([replacedBy]); waiting, it does so
+        // when its approval completes. An entry already corrected cannot be corrected again.
+        function correctionOk(d) {
+          let old = d.get('replaces', '');
+          return old == '' || (old is string && d.get('replaceReason', '') is string && d.replaceReason.size() > 0
+            && exists(entryAt(old)) && get(entryAt(old)).data.status == 'approved'
+            && (d.status != 'approved' || (getAfter(entryAt(old)).data.status == 'cancelled' && getAfter(entryAt(old)).data.get('replacedBy', '') == entry)));
+        }
+        // Approving a correction completes it: the entry it corrects is cancelled now, naming it, unless that entry was
+        // already cancelled plainly (never if another correction replaced it).
+        function approvalCompletesCorrection() {
+          let old = resource.data.get('replaces', '');
+          return request.resource.data.status != 'approved' || old == ''
+            || (getAfter(entryAt(old)).data.status == 'cancelled' && getAfter(entryAt(old)).data.get('replacedBy', '') == entry)
+            || (get(entryAt(old)).data.status == 'cancelled' && get(entryAt(old)).data.get('replacedBy', '') == '');
         }
         // Adding an approval in one's own name; approved only once enough have approved.
         function approving() {
@@ -1269,7 +1295,8 @@ service cloud.firestore {
             && notTheirOwn()
             && (request.resource.data.status == 'waiting'
                 || (request.resource.data.status == 'approved' && after.size() >= ruleOf(resource.data.type).get('needed', 1)))
-            && can(org, 'finance.approve');
+            && can(org, 'finance.approve') && approvalCompletesCorrection()
+            && audited(org, 'finance/' + entry, ['finance.approved', 'finance.approval']);
         }
         // Sent back for correction (not_approved: the recorder changes it and it waits again) or
         // rejected (it should not be in the books: kept, never changed again).
@@ -1277,7 +1304,23 @@ service cloud.firestore {
           return resource.data.status == 'waiting' && request.resource.data.status in ['not_approved', 'rejected']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'auditId', 'updatedBy', 'updatedAt'])
             && notTheirOwn()
-            && can(org, 'finance.approve');
+            && can(org, 'finance.approve')
+            && audited(org, 'finance/' + entry, [request.resource.data.status == 'rejected' ? 'finance.rejected' : 'finance.not_approved']);
+        }
+        // Cancelling an approved entry (owner, 2026-11-08): kept with why, never counted or changed again. By those who
+        // approve money, or by those who record it where the entry needed no approval. As part of a correction it names
+        // the correction ([replacedBy]), which must name it back and count now (round 2). A payment its request counted
+        // is released from it.
+        function cancelling() {
+          let by = request.resource.data.get('replacedBy', '');
+          return resource.data.status == 'approved' && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'replacedBy', 'auditId', 'updatedBy', 'updatedAt'])
+            && request.resource.data.notApprovedReason is string && request.resource.data.notApprovedReason.size() > 0
+            && (can(org, 'finance.approve') || (can(org, 'finance.record') && !needsApproval(resource.data)))
+            && (by == '' || (getAfter(entryAt(by)).data.get('replaces', '') == entry && getAfter(entryAt(by)).data.status == 'approved'
+                             && (!exists(entryAt(by)) || get(entryAt(by)).data.status == 'waiting')))
+            && releasedFromRequest()
+            && audited(org, 'finance/' + entry, by == '' ? ['finance.cancelled'] : ['finance.corrected', 'finance.approved']);
         }
         // Linking past payments to a budget (several at a time): only each part's event, budget and
         // line change; amounts, kinds, status and approvals stay. Up to six parts are checked.
@@ -1288,54 +1331,52 @@ service cloud.firestore {
         }
         // A receipt attached afterwards (shared into the app): only "receipt" turns on, nothing else changes.
         function attachingReceipt() {
-          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receipt', 'updatedBy', 'updatedAt'])
-            && request.resource.data.receipt == true && can(org, 'finance.record');
-        }
-        // Cancelling an approved entry (owner, 2026-11-08): kept with why, never counted or changed again; it is how an
-        // approved entry is corrected (cancelled, and the corrected one recorded with "replaces"; [replacedBy] links
-        // back). By those who approve money, or by those who record it where the entry needed no approval (where
-        // approval is off, those who record are the ones who correct; security review 2026-12-17).
-        function cancelling() {
-          return resource.data.status == 'approved' && request.resource.data.status == 'cancelled'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'replacedBy', 'auditId', 'updatedBy', 'updatedAt'])
-            && request.resource.data.notApprovedReason is string && request.resource.data.notApprovedReason.size() > 0
-            && (can(org, 'finance.approve') || (can(org, 'finance.record') && !needsApproval(resource.data)));
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receipt', 'auditId', 'updatedBy', 'updatedAt'])
+            && request.resource.data.receipt == true && can(org, 'finance.record')
+            && audited(org, 'finance/' + entry, ['finance.receipt_added']);
         }
         // A contact's spelling corrected on their entries too (owner, 2026-11-15): only the name changes, and only to the
         // contact's name as it is after this change, so nothing else can be written this way and nothing waits again.
         function correctingName() {
-          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['contactName', 'updatedBy', 'updatedAt'])
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['contactName', 'auditId', 'updatedBy', 'updatedAt'])
             && !(resource.data.status in ['rejected', 'cancelled'])
             && resource.data.get('contact', '') is string && resource.data.get('contact', '') != ''
             && request.resource.data.contactName == getAfter(/databases/$(database)/documents/organizations/$(org)/contacts/$(resource.data.contact)).data.name
-            && can(org, 'finance.record');
+            && can(org, 'finance.record')
+            && audited(org, 'finance/' + entry, ['finance.contact_renamed']);
         }
         function linkingBudget() {
-          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lines', 'updatedBy', 'updatedAt'])
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lines', 'auditId', 'updatedBy', 'updatedAt'])
             && resource.data.type in ['out', 'refund']
             && request.resource.data.lines.size() == resource.data.lines.size() && resource.data.lines.size() <= 6
             && samePart(0) && samePart(1) && samePart(2) && samePart(3) && samePart(4) && samePart(5)
-            && can(org, 'finance.budget');
+            && can(org, 'finance.budget')
+            && audited(org, 'finance/' + entry, ['finance.linked']);
+        }
+        // Only an entry not approved yet (waiting, or sent back) is changed: it keeps who recorded it and what it
+        // corrects, adds the one changing it to its editors (who may then not approve it), and waits for approval again
+        // when the rule says so. An approved entry is never changed: it is corrected (security review 2026-12-17).
+        function changing() {
+          let before = resource.data.get('editors', []);
+          let after = request.resource.data.get('editors', []);
+          return resource.data.status in ['waiting', 'not_approved']
+            && request.resource.data.recordedBy == resource.data.recordedBy
+            && request.resource.data.get('replaces', '') == resource.data.get('replaces', '')
+            && after.hasAll(before) && myEmail() in after && after.size() <= before.size() + 1
+            && can(org, 'finance.record') && validEntry(false)
+            && audited(org, 'finance/' + entry, ['finance.changed']);
         }
         // The approved books for everyone who sees finance; what is not approved yet (waiting, sent back,
         // rejected) only for the finance team (owner, 2026-11-02).
         allow read: if can(org, 'finance.view') && (resource.data.status == 'approved'
           || can(org, 'finance.record') || can(org, 'finance.approve') || can(org, 'finance.budget') || can(org, 'finance.setup'));
-        // Each money change comes with its history entry (audited). Attaching a receipt, correcting a contact's spelling
-        // and linking to a budget never touch an amount (their rules above), so the app's history line is enough there.
+        // Every change comes with its history entry, saying what was done (audited, in each path above).
         allow create: if stamped() && can(org, 'finance.record') && validEntry(true) && request.resource.data.recordedBy == myEmail()
-          && audited(org, 'finance/' + entry);
-        // (validEntry: an entry paying an approved request counts at once, within what was approved.)
-        // Only an entry not approved yet (waiting, or sent back) is changed; it keeps who recorded it, says who changed
-        // it (changedBy, who may then not approve it), and waits for approval again when the rule says so. An approved
-        // entry is never changed: it is cancelled and recorded again (security review 2026-12-17, finding 1).
+          && request.resource.data.get('editors', []).size() == 0 && correctionOk(request.resource.data)
+          && audited(org, 'finance/' + entry, [request.resource.data.get('imported', false) == true ? 'finance.imported'
+               : (request.resource.data.get('replaces', '') != '' ? 'finance.corrected' : 'finance.added')]);
         allow update: if stamped()
-          && (((approving() || notApproving() || cancelling()) && audited(org, 'finance/' + entry))
-              || linkingBudget() || attachingReceipt() || correctingName()
-              || (resource.data.status in ['waiting', 'not_approved']
-                  && request.resource.data.recordedBy == resource.data.recordedBy
-                  && request.resource.data.get('changedBy', '') == myEmail()
-                  && can(org, 'finance.record') && validEntry(false) && audited(org, 'finance/' + entry)));
+          && (approving() || notApproving() || cancelling() || linkingBudget() || attachingReceipt() || correctingName() || changing());
         // Made by mistake: removed by those who record while it is not approved; an approved one only by
         // someone who approves money, and once real use has started only an imported one (undoing an
         // import): any other is cancelled instead (owner, 2026-11-08). The history says who removed it.
@@ -1350,9 +1391,10 @@ service cloud.firestore {
         function removalAudited() {
           let undo = /databases/$(database)/documents/organizations/$(org)/auditLog/$('undo-' + resource.data.get('importId', 'none'));
           return trying(org)
-            || auditedWith(org, entry + '-removed', 'finance/' + entry)
+            || auditedWith(org, entry + '-removed', 'finance/' + entry, ['finance.removed'])
             || (resource.data.get('imported', false) == true && existsAfter(undo) && getAfter(undo).data.by == request.auth.uid
                 && getAfter(undo).data.at > request.time - duration.value(30, 'm')
+                && getAfter(undo).data.get('action', '') == 'finance.import_undone'
                 && ('import/' + resource.data.importId) in getAfter(undo).data.get('records', []));
         }
       }
@@ -1401,28 +1443,48 @@ service cloud.firestore {
             // Done: paid, or the advance settled.
             || (resource.data.status == 'approved' && request.resource.data.status == 'closed'
                   && keys.hasOnly(['status', 'auditId', 'updatedBy', 'updatedAt']) && can(org, 'finance.record'))
-            // A payment counted at once adds itself and its amount, never past what was approved, and only a payment
-            // made in this same write (security review 2026-12-17, finding 2): "covered" never grows alone.
-            || (resource.data.status == 'approved' && keys.hasOnly(['covered', 'payments', 'auditId', 'updatedBy', 'updatedAt'])
-                  && paymentAdded() && can(org, 'finance.record'))
+            // Its payments (security review 2026-12-17, finding 2 and round 2): a payment counted at once adds itself and
+            // its amount, a payment cancelled is released ([released]: which one) and gives its amount back, both only
+            // with that payment's own change in this same write. "covered" never changes alone.
+            || (resource.data.status in ['approved', 'closed'] && keys.hasOnly(['covered', 'payments', 'released', 'auditId', 'updatedBy', 'updatedAt'])
+                  && paymentsChanged(keys) && (can(org, 'finance.record') || can(org, 'finance.approve')))
             // The one who asked changes it while it is not approved; it then waits again.
             || (resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved'] && asks() && validRequest(f));
         }
-        // The payment just made: the one added to the list, new in this write, paying this request, approved.
-        function paymentAdded() {
+        // [released] (when changed now): a payment it counted, approved before this write and cancelled in it, taken off
+        // the list with its amount. Then possibly one payment added (the last on the list): new in this write, paying
+        // this request, approved, with its amount. Nothing else changes the list or "covered".
+        function paymentsChanged(keys) {
           let before = resource.data.get('payments', []);
           let after = request.resource.data.get('payments', []);
-          let paid = /databases/$(database)/documents/organizations/$(org)/finance/$(after.size() > 0 ? after[after.size() - 1] : 'none');
-          return after.size() == before.size() + 1 && after.hasAll(before) && !exists(paid) && existsAfter(paid)
-            && getAfter(paid).data.get('request', '') == req && getAfter(paid).data.status == 'approved'
-            && request.resource.data.covered == resource.data.get('covered', 0) + getAfter(paid).data.amount
-            && request.resource.data.covered <= resource.data.amount;
+          let rel = keys.hasAny(['released']) ? request.resource.data.released : '';
+          let gone = /databases/$(database)/documents/organizations/$(org)/finance/$(rel != '' ? rel : 'none');
+          let base = rel != '' ? before.removeAll([rel]) : before;
+          let adds = after.size() == base.size() + 1;
+          let paid = /databases/$(database)/documents/organizations/$(org)/finance/$(adds ? after[after.size() - 1] : 'none');
+          return (rel != '' || adds)
+            && (rel == '' || (rel in before && get(gone).data.status == 'approved' && getAfter(gone).data.status == 'cancelled'))
+            && (adds ? (after == base.concat([after[after.size() - 1]]) && !exists(paid) && existsAfter(paid)
+                        && getAfter(paid).data.get('request', '') == req && getAfter(paid).data.status == 'approved'
+                        && resource.data.status == 'approved')
+                     : after == base)
+            && request.resource.data.covered == resource.data.get('covered', 0) - (rel != '' ? get(gone).data.amount : 0)
+                 + (adds ? getAfter(paid).data.amount : 0)
+            && request.resource.data.covered >= 0 && request.resource.data.covered <= resource.data.amount;
+        }
+        // What the history entry with each change must say was done.
+        function action(keys) {
+          return keys.hasAny(['covered']) ? ['finance.added', 'finance.corrected', 'finance.cancelled', 'finance.approved']
+            : (keys.hasAny(['approvals']) ? ['request.approved', 'request.approval']
+            : (request.resource.data.status == 'not_approved' && resource.data.status == 'waiting' ? ['request.not_approved']
+            : (request.resource.data.status == 'closed' ? ['request.closed'] : ['request.changed'])));
         }
         allow read: if can(org, 'finance.view') || (member(org) && resource.data.by == myEmail());
-        allow create: if stamped() && asks() && validRequest(rules()) && audited(org, 'requests/' + req);
-        allow update: if stamped() && changing() && audited(org, 'requests/' + req);
+        allow create: if stamped() && asks() && validRequest(rules()) && audited(org, 'requests/' + req, ['request.added']);
+        allow update: if stamped() && changing()
+          && audited(org, 'requests/' + req, action(request.resource.data.diff(resource.data).affectedKeys()));
         allow delete: if (member(org) && resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved']
-                          && (trying(org) || auditedWith(org, req + '-removed', 'requests/' + req)))
+                          && (trying(org) || auditedWith(org, req + '-removed', 'requests/' + req, ['request.removed'])))
           || clearingTests(org);
       }
 
