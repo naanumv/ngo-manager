@@ -12,27 +12,35 @@ Earlier mistakes corrected to the auditor: "about 230 tests" was wrong (183 in 2
 clients, it does not block them; the audit log is safe from app users only (the console and admin libraries bypass rules);
 budget alerts warn, they do not cap.
 
-## Findings and their state
-1. Approved finance entries could be changed (rules lines ~1284-1287): a recorder edits an approved entry that keeps
-   "approved" when no approval is needed, when it pays an approved request, or when kept "imported" by finance.setup.
-   Worse (found by Claude): recorder B edits A's entry (recordedBy stays A) and then approves it himself.
-   PLAN: an approved entry stays approved after a change only when no approval is needed; otherwise back to waiting;
-   "imported" and "paid request" only on create; the last one who changed an entry cannot approve it.
-   OPEN QUESTION FOR THE OWNER: lock approved entries fully even where approval is off (recommended: yes; corrections by
-   cancelling and recording again)?
-2. Paying an approved request: two payments in one batch count once (paid twice possible); "covered" can be raised
-   alone. PLAN: the request keeps the list of payments; each new payment adds its id and exactly its amount in the same
-   write; a changed payment waits for approval again (app: FinanceMath.statusFor / addsToRequest, Finance.save).
-3. Notification server: any member could ask for finance, request, meeting, change and feature notifications; a
-   suspended organisation was not refused. FIXED on mns-tts-bot branch `security-review` (commit 8b7cfc9, NOT deployed):
-   each event checks the caller's role, organisation must be active, 60 requests per 10 minutes per person. Tests first.
-4. Website forms (SSRF): FIXED on the same branch: https on 443 only, no user:password, public addresses only (numbers
-   or names), no redirects, at most 2 MB, timeouts. Left: DNS rebinding between check and request.
-5. Audit entries are not required by the rules. PLAN: rules require a matching audit entry (known id, actor, action,
-   record, server time) in the same write for finance, approvals, cancellations, requests and permission changes.
-6. org.manage can write settings "finance" and "reportFormat" (missing from the exceptions). PLAN: add both, with tests.
-7. Arithmetic: lines must add up to the amount (capped lines), positive whole laari, a maximum; boundary tests.
-8. Tests are written first, failing, then the fix.
+## Findings and their state (all on branch `security-review`, ngo-manager and mns-tts-bot; NOT deployed)
+Owner and auditor agreed (2026-12-17): approved money entries are locked everywhere, even where approval is off.
+1. Approved entries: never changed. Corrected by cancelling with a reason and recording the corrected entry
+   (FinanceEntry.replaces / replaceReason / replacedBy; "Correct this entry" on an approved entry). Cancelling: those
+   who approve, or those who record where the entry needed no approval. A correction counted at once cancels the old
+   in the same write; a waiting one cancels it when its approval completes (FinanceSource.approve). Only waiting or
+   sent-back entries are changed, and say who changed them (changedBy). Whoever recorded or changed an entry last
+   cannot approve or turn it down (rules notTheirOwn, FinanceMath.ownWork). "Imported" and "paid request" count as
+   approved only when created.
+2. Payments: each request keeps `payments`; a new payment adds its own id and exactly its amount in the same write
+   (rules approvedRequest / paymentAdded); "covered" never grows alone; a change to a payment never counts again
+   (FinanceMath.coveredBy / addsToRequest only for new entries).
+3. Notification server: each event checks the caller's role; organisation must be active; 60 per 10 min per person.
+4. Website forms: https 443 only, no user:password, public addresses only, request sent to the checked address
+   itself (no DNS rebinding; certificate still checked against the name, tested against a local secure server), no
+   redirects, 2 MB at most, timeouts.
+5. History required: every money change (entries, requests, finance set-up) is written with a new auditLog entry in
+   the same write, by the same person at the same server time, naming the record ("finance/<id>"), its id kept on the
+   record as auditId. Removals in real use: "<id>-removed"; undoing an import: "undo-<importId>" first (30 minutes).
+   Imports: one history entry per step of 399 entries. Not required (they never touch an amount): attaching a
+   receipt, correcting a contact's spelling, linking to a budget (the app still writes history for them).
+6. Settings "finance" and "reportFormat" left out of org.manage's catch-all.
+7. Amounts: whole, above 0, at most 10,000,000,000 laari; 1 to 20 lines adding up to the amount (rules partsAddUp;
+   the app stops adding lines at 20, FinanceMath.MOST_PARTS). A negative line inside a correct total is not refused.
+8. Tests first: 9 new rules tests failed on the old rules (plus one for a 400-entry import and its undo); rules
+   tests 193 pass; server tests 81 pass.
+Known limits told to the auditor: imports made before entries kept their import number cannot be undone in real use;
+a removal or undo that fails half-way cannot reuse its history entry (try again within 30 minutes for an undo).
+New texts for translation round 11 (9 texts): see the translator files.
 
 Later (agreed in principle by the auditor): signing key out of the repository (history cleanup only after backup and
 review; key never changes), API key restrictions (separate key for the server), App Check with Play Integrity

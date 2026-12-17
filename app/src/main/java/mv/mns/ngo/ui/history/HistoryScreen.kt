@@ -239,6 +239,8 @@ fun historySentence(entry: HistoryEntry): String {
         "meeting.correction" -> stringResource(R.string.history_meeting_correction, who, about, entry.details.firstOrNull()?.let { Dates.shown(it) }.orEmpty())
         "finance.added" -> stringResource(R.string.history_finance_added, who, about)
         "finance.changed" -> stringResource(R.string.history_finance_changed, who, about)
+        "finance.corrected" -> stringResource(R.string.history_finance_corrected, who, about) +
+            entry.details.firstOrNull()?.let { " " + stringResource(R.string.history_reason, it) }.orEmpty()
         "finance.approval" -> stringResource(R.string.history_finance_approval, who, about)
         "finance.approved" -> stringResource(R.string.history_finance_approved, who, about)
         "finance.not_approved" -> stringResource(R.string.history_finance_not_approved, who, about) +

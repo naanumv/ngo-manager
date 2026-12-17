@@ -290,8 +290,10 @@ internal fun EntryPage(
     onRefund: (() -> Unit)?,
     onRemove: () -> Unit,
     onBack: () -> Unit,
-    /** For approvers, on an approved entry once real use has started: cancel it with a reason instead of removing it. */
+    /** On an approved entry once real use has started: cancel it with a reason instead of removing it. */
     onCancelEntry: (() -> Unit)? = null,
+    /** On an approved entry, for those who record: correct it (cancelled and recorded again; it is never changed). */
+    onCorrect: (() -> Unit)? = null,
     onReceipt: (() -> Unit)? = null,
     /** The budgets, so a payment waiting for approval says what is left in its budget. */
     budgets: List<mv.mns.ngo.data.Budget> = emptyList(),
@@ -358,6 +360,13 @@ internal fun EntryPage(
                     budgetPlace(line, budgets)).filter { it.isNotBlank() }.joinToString(", ")))
             }
         }
+        // A correction and what it corrects, each pointing to the other.
+        e.replaces.takeIf { it.isNotEmpty() }?.let { id -> all.firstOrNull { it.id == id } }?.let { old ->
+            add(ClassicRow.Line("corrects", stringResource(R.string.finance_corrects, entrySentence(old, s), e.replaceReason)))
+        }
+        e.replacedBy.takeIf { it.isNotEmpty() }?.let { id -> all.firstOrNull { it.id == id } }?.let { newer ->
+            add(ClassicRow.Line("corrected-by", stringResource(R.string.finance_corrected_by, entrySentence(newer, s))))
+        }
         e.refundOf.takeIf { it.isNotEmpty() }?.let { id -> all.firstOrNull { it.id == id } }?.let { paid ->
             add(ClassicRow.Line("refund-of", stringResource(R.string.finance_refund_of, entrySentence(paid, s))))
         }
@@ -381,6 +390,7 @@ internal fun EntryPage(
             add(ClassicRow.Action("reject", stringResource(R.string.finance_reject), enabled = !busy, onClick = onReject))
         } else whyNotMe?.let { add(ClassicRow.Line("not-mine", stringResource(it))) }
         if (canChange) add(ClassicRow.Action("change", stringResource(R.string.finance_change), enabled = !busy, onClick = onChange))
+        onCorrect?.let { add(ClassicRow.Action("correct", stringResource(R.string.finance_correct_entry), enabled = !busy, onClick = it)) }
         onRefund?.let { add(ClassicRow.Action("refund", stringResource(R.string.finance_record_refund), enabled = !busy, onClick = it)) }
         onCancelEntry?.let { add(ClassicRow.Action("cancel-entry", stringResource(R.string.finance_cancel_entry), ClassicRow.DANGER, enabled = !busy, onClick = it)) }
         if (canRemove) {
@@ -430,7 +440,9 @@ internal enum class DecisionWords(val title: Int, val help: Int?, val reason: In
     REJECT(R.string.finance_reject, R.string.finance_reject_help, R.string.finance_reject_reason, R.string.finance_reject_send),
     REQUEST(R.string.finance_not_approve, null, R.string.finance_not_approved_reason, R.string.finance_not_approve_send),
     /** Cancelling an approved entry: a reason is needed (the database refuses one without). */
-    CANCEL(R.string.finance_cancel_entry, R.string.finance_cancel_entry_help, R.string.finance_cancel_entry_reason, R.string.finance_cancel_entry_send)
+    CANCEL(R.string.finance_cancel_entry, R.string.finance_cancel_entry_help, R.string.finance_cancel_entry_reason, R.string.finance_cancel_entry_send),
+    /** Correcting an approved entry: why, before the corrected one is recorded (security review 2026-12-17). */
+    CORRECT(R.string.finance_correct_entry, R.string.finance_correct_entry_help, R.string.finance_correct_entry_reason, R.string.finance_correct_entry_send)
 }
 
 /**

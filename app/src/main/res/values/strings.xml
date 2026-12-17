@@ -1404,7 +1404,7 @@
     <string name="finance_waiting_count">Waiting for approval: %1$d of %2$d approvals given.</string>
     <string name="finance_approve">Approve</string>
     <string name="finance_not_approve">Not approve</string>
-    <string name="finance_not_own">You recorded this entry, so someone else approves it.</string>
+    <string name="finance_not_own">You recorded or changed this entry, so someone else approves it.</string>
     <string name="finance_already_approved">You have approved it. It waits for another approval.</string>
     <string name="finance_refund_of">Money back for: %1$s</string>
     <string name="finance_refunded">Money given back: %1$s</string>
@@ -3033,6 +3033,14 @@
     <string name="finance_cancel_entry_help">For an approved entry that turned out to be wrong. It stays on record as cancelled, with your reason, and no longer counts in any balance or report. Write the reason to continue.</string>
     <string name="finance_cancel_entry_reason">Why it is cancelled</string>
     <string name="finance_cancel_entry_send">Cancel it</string>
+    <string name="finance_correct_entry">Correct this entry</string>
+    <string name="finance_correct_entry_help">An approved entry is never changed. It is cancelled with your reason and stays on record, and the corrected entry is recorded in its place. Write the reason to continue.</string>
+    <string name="finance_correct_entry_reason">What was wrong</string>
+    <string name="finance_correct_entry_send">Continue</string>
+    <string name="finance_corrects">Corrects: %1$s. What was wrong: %2$s</string>
+    <string name="finance_corrected_by">Corrected by: %1$s</string>
+    <string name="finance_parts_most">An entry has at most %1$d lines.</string>
+    <string name="history_finance_corrected">%1$s recorded a correction: %2$s.</string>
     <string name="finance_cancelled_done">Cancelled. It will not count.</string>
     <string name="history_finance_cancelled">%1$s cancelled: %2$s.</string>
     <string name="finance_import_budget_is">Or is %1$s a budget already made, written differently?</string>

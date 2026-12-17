@@ -393,7 +393,10 @@ internal fun EntryForm(
         } }
         // One payment covering different things (a mixed bill, paying back someone's expenses).
         if (type == FinanceEntry.OUT || type == FinanceEntry.REFUND) {
-            OutlinedButton(onClick = {
+            // At most MOST_PARTS parts (the database rules add them up one by one).
+            if (lines.size >= mv.mns.ngo.data.FinanceMath.MOST_PARTS) StatusText(stringResource(R.string.finance_parts_most,
+                mv.mns.ngo.data.FinanceMath.MOST_PARTS), isError = false, Modifier.padding(horizontal = 4.dp))
+            else OutlinedButton(onClick = {
                 // The first split keeps the amount typed (or read from the receipt) as the payment's total; the new
                 // line takes what is left of it.
                 if (splitTotal == null) splitTotal = lines.first().amount

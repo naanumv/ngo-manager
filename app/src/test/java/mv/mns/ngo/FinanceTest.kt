@@ -587,7 +587,8 @@ class FinanceTest {
         assertFalse(FinanceMath.mayApprove(s, asked, "ali@x.mv"))
         val approved = FinanceMath.approvedBy(s, asked, "president@x.mv", "President")
         assertEquals(FinanceEntry.APPROVED, approved.status)
-        val pay = FinanceEntry("p", FinanceEntry.OUT, "2026-10-27", "main", listOf(EntryLine(56700, "@supplies")), request = "r1")
+        // A new payment (no id yet).
+        val pay = FinanceEntry("", FinanceEntry.OUT, "2026-10-27", "main", listOf(EntryLine(56700, "@supplies")), request = "r1")
         // More than approved: waits like any payment.
         assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, pay, approved))
         assertEquals(FinanceEntry.APPROVED, FinanceMath.statusFor(s, pay.copy(lines = listOf(EntryLine(13200, "@supplies"))), approved))
@@ -596,9 +597,10 @@ class FinanceTest {
         val small = pay.copy(lines = listOf(EntryLine(13200, "@supplies")), status = FinanceEntry.APPROVED)
         assertEquals(13200L, FinanceMath.addsToRequest(s, small))
         assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, small, approved.copy(covered = 40000)))
-        // Changed after it counted: only what it grows by is counted again.
-        assertEquals(FinanceEntry.APPROVED, FinanceMath.statusFor(s, small.copy(lines = listOf(EntryLine(20000, "@supplies"))), approved.copy(covered = 43200), 13200))
-        assertEquals(6800L, FinanceMath.addsToRequest(s, small.copy(lines = listOf(EntryLine(20000, "@supplies"))), 13200))
+        // A change to a payment never counts again (security review 2026-12-17): it waits for approval, and adds nothing.
+        val changed = small.copy(id = "p", lines = listOf(EntryLine(20000, "@supplies")))
+        assertEquals(FinanceEntry.WAITING, FinanceMath.statusFor(s, changed, approved))
+        assertEquals(0L, FinanceMath.addsToRequest(s, changed.copy(status = FinanceEntry.APPROVED)))
         assertEquals(asked.copy(status = FinanceEntry.APPROVED, approvals = listOf("p"), approvedBy = listOf("P")),
             FinanceSource.readRequest("r1", FinanceSource.writeRequest(asked.copy(status = FinanceEntry.APPROVED, approvals = listOf("p"), approvedBy = listOf("P")))))
     }
@@ -935,5 +937,31 @@ class FinanceTest {
         val read = mv.mns.ngo.data.FinanceSource.read("p", mv.mns.ngo.data.FinanceSource.write(paid))
         assertEquals(listOf("Aminath", "Hassan"), read.bankApprovedBy)
         assertEquals("Ali", read.bankMadeBy)
+    }
+
+    @Test
+    fun securityReview_approvedEntriesAreCorrectedNotChanged_andNobodyApprovesTheirOwnChange() {
+        // Security review 2026-12-17 (findings 1 and 2), the same as the database rules.
+        val strict = FinanceSettings(approveOut = ApprovalRule(on = true, needed = 1), notOwn = true)
+        val open = FinanceSettings(notOwn = true)
+        val waiting = FinanceEntry("e1", FinanceEntry.OUT, "2026-12-17", "main", listOf(EntryLine(15000, "@travel")),
+            status = FinanceEntry.WAITING, recordedBy = "ali@x.mv")
+        // Whoever recorded it, or changed it last, does not approve it.
+        assertFalse(FinanceMath.mayApprove(strict, waiting, "ali@x.mv"))
+        assertTrue(FinanceMath.mayApprove(strict, waiting, "sara@x.mv"))
+        val changed = waiting.copy(changedBy = "sara@x.mv")
+        assertFalse(FinanceMath.mayApprove(strict, changed, "sara@x.mv"))
+        assertTrue(FinanceMath.ownWork(strict, changed, "sara@x.mv"))
+        assertTrue(FinanceMath.mayApprove(strict, changed, "hassan@x.mv"))
+        // Cancelling (to correct) an approved entry: approvers; those who record only where it needed no approval.
+        val approved = waiting.copy(status = FinanceEntry.APPROVED)
+        assertTrue(FinanceMath.mayCancel(strict, approved, approves = true, records = false))
+        assertFalse(FinanceMath.mayCancel(strict, approved, approves = false, records = true))
+        assertTrue(FinanceMath.mayCancel(open, approved, approves = false, records = true))
+        assertFalse(FinanceMath.mayCancel(open, waiting, approves = true, records = true))
+        // A correction and its links are kept.
+        val correction = approved.copy(id = "e2", replaces = "e1", replaceReason = "Typed 15,000 for 1,500", changedBy = "")
+        assertEquals(correction, FinanceSource.read("e2", FinanceSource.write(correction)))
+        assertEquals("e2", FinanceSource.read("e1", FinanceSource.write(approved) + ("replacedBy" to "e2")).replacedBy)
     }
 }

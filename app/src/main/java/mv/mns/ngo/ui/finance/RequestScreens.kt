@@ -384,7 +384,10 @@ internal fun RequestForm(
                 }
             }
         } }
-        OutlinedButton(onClick = { lines = lines + AskLine("", "", lines.lastOrNull()?.purpose.orEmpty(), lines.lastOrNull()?.budget.orEmpty()) },
+        // At most MOST_PARTS parts (the database rules add them up one by one).
+        if (lines.size >= mv.mns.ngo.data.FinanceMath.MOST_PARTS) StatusText(stringResource(R.string.finance_parts_most,
+            mv.mns.ngo.data.FinanceMath.MOST_PARTS), isError = false, Modifier.padding(horizontal = 4.dp))
+        else OutlinedButton(onClick = { lines = lines + AskLine("", "", lines.lastOrNull()?.purpose.orEmpty(), lines.lastOrNull()?.budget.orEmpty()) },
             enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.finance_line_add)) }
         if (lines.size > 1) StatusText(stringResource(R.string.finance_total_of_lines, "${Money.shown(total)} $currency".trim()), isError = false,
             Modifier.padding(horizontal = 4.dp))

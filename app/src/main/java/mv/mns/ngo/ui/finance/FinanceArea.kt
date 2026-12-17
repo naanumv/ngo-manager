@@ -60,6 +60,8 @@ private sealed interface Place {
     /** Sending back for correction, or rejecting ([reject]). */
     data class NotApprove(val id: String, val reject: Boolean = false) : Place
     data class CancelEntry(val id: String) : Place
+    /** Correcting an approved entry (security review 2026-12-17): why, then the corrected entry, recorded in its place. */
+    data class Correct(val id: String) : Place
     data class Receipt(val id: String) : Place
     /** The payments the bill rule asks a bill of that have none. */
     data object NeedBills : Place
@@ -445,16 +447,18 @@ fun FinanceArea(
                 whyNotMe = when {
                     !canApprove || entry.status != FinanceEntry.WAITING -> null
                     actor.email in entry.approvals -> R.string.finance_already_approved
-                    s.notOwn && entry.recordedBy == actor.email -> R.string.finance_not_own
+                    FinanceMath.ownWork(s, entry, actor.email) -> R.string.finance_not_own
                     else -> null
                 },
-                // A rejected entry stays as it was decided; it can still be removed if made by mistake.
-                canChange = canRecord && entry.status != FinanceEntry.REJECTED && entry.status != FinanceEntry.CANCELLED,
+                // Only an entry not approved yet is changed; an approved one is corrected (cancelled and recorded again),
+                // a rejected or cancelled one stays as it was decided (security review 2026-12-17).
+                canChange = canRecord && (entry.status == FinanceEntry.WAITING || entry.status == FinanceEntry.NOT_APPROVED),
+                onCorrect = if (canRecord && entry.status == FinanceEntry.APPROVED) ({ go(Place.Correct(entry.id)) }) else null,
                 // Those who record remove what is not approved yet; approvers an approved one only while trying the
                 // app (a wrong one would otherwise stay in the books): on a waiting one they approve, send back or
                 // reject. In real use an approved entry is cancelled with a reason and kept (owner, 2026-11-08).
                 canRemove = (canRecord && entry.status != FinanceEntry.APPROVED) || (canApprove && entry.status == FinanceEntry.APPROVED && testing),
-                onCancelEntry = if (canApprove && entry.status == FinanceEntry.APPROVED && !testing) ({ go(Place.CancelEntry(entry.id)) }) else null,
+                onCancelEntry = if (FinanceMath.mayCancel(s, entry, canApprove, canRecord) && !testing) ({ go(Place.CancelEntry(entry.id)) }) else null,
                 onApprove = { run(R.string.finance_approved_done, { source.approve(orgId, entry.id, s, myName, actor, about) }) {} },
                 onNotApprove = { go(Place.NotApprove(entry.id)) },
                 onReject = { go(Place.NotApprove(entry.id, reject = true)) },
@@ -519,6 +523,19 @@ fun FinanceArea(
                 },
                 onCancel = { go(Place.Entry(shown.id)) })
         }
+        is Place.Correct -> {
+            BackHandler(enabled = !busy) { go(Place.Entry(shown.id)) }
+            val entry = all.firstOrNull { it.id == shown.id }
+            if (entry == null) { LaunchedEffect(Unit) { go(Place.Home) }; return }
+            NotApprovePage(entrySummary(entry, s), busy, notice, DecisionWords.CORRECT,
+                onSend = { reason ->
+                    // The corrected entry starts as this one, to change what was wrong; recorded by this person.
+                    go(Place.Form(entry.copy(id = "", replaces = entry.id, replaceReason = reason.trim(), status = FinanceEntry.APPROVED,
+                        approvals = emptyList(), approvedBy = emptyList(), notApprovedReason = "", receipt = false, imported = false, importId = "",
+                        changedBy = "", replacedBy = "", recordedBy = actor.email, recordedByName = myName)))
+                },
+                onCancel = { go(Place.Entry(shown.id)) })
+        }
         is Place.CancelEntry -> {
             BackHandler(enabled = !busy) { go(Place.Entry(shown.id)) }
             val entry = all.firstOrNull { it.id == shown.id }
@@ -551,14 +568,21 @@ fun FinanceArea(
                     // Saved waiting for approval when the organisation's rule says so; a change starts its approvals afresh.
                     // Paying an approved request counts at once: it was approved before the spending.
                     // Over its budget's whole plan, it waits for approval whatever the usual rule (owner, 2026-11-01).
-                    // What this payment already counted on the same request (changed after counting at once), so it is not counted twice.
-                    val counted = all.firstOrNull { it.id == entry.id && it.status == FinanceEntry.APPROVED && it.request == entry.request && entry.request.isNotEmpty() }?.amount ?: 0
-                    val saved = entry.copy(status = if (entry.overBudget > 0) FinanceEntry.WAITING else FinanceMath.statusFor(s, entry, requestOf(entry.request), counted), approvals = emptyList(),
-                        approvedBy = emptyList(), notApprovedReason = "")
-                    val adds = FinanceMath.addsToRequest(s, saved, counted)
+                    // A correction counted at once cancels the entry it corrects in the same step, when this person may cancel
+                    // it; otherwise it waits, and its approval cancels it (security review 2026-12-17).
+                    val replaced = all.firstOrNull { it.id == entry.replaces && entry.replaces.isNotEmpty() && it.status == FinanceEntry.APPROVED }
+                    val mayCancelReplaced = replaced != null && FinanceMath.mayCancel(s, replaced, canApprove, canRecord)
+                    val status = when {
+                        entry.overBudget > 0 -> FinanceEntry.WAITING
+                        replaced != null && !mayCancelReplaced -> FinanceEntry.WAITING
+                        else -> FinanceMath.statusFor(s, entry, requestOf(entry.request))
+                    }
+                    val saved = entry.copy(status = status, approvals = emptyList(), approvedBy = emptyList(), notApprovedReason = "")
+                    val adds = FinanceMath.addsToRequest(s, saved)
                     val summary = summaryText(context, saved, sv, newContact?.name ?: saved.contactName)
                     run(if (saved.status == FinanceEntry.WAITING) R.string.finance_saved_waiting else R.string.finance_saved,
-                        { source.save(orgId, saved, newContact, actor, summary, (receipt as? ReceiptChange.New)?.bytes, addsToRequest = adds) }) {
+                        { source.save(orgId, saved, newContact, actor, summary, (receipt as? ReceiptChange.New)?.bytes, addsToRequest = adds,
+                            cancelsReplaced = replaced != null && saved.status == FinanceEntry.APPROVED) }) {
                         if (shown.shared) SharedReceipt.done()
                         returnTo = existing
                         place = when {

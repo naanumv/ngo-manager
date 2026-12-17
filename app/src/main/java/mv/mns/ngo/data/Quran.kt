@@ -57,7 +57,8 @@ object Quran {
             val from = numbers(rest.substring(0, later.first)).firstOrNull()
             val to = numbers(rest.substring(later.first + later.second.name.length)).firstOrNull()
             val run = if (from != null && to != null) Recited(s.number, from, to, later.second.number) else null
-            if (run != null && run.fits) return run
+            // A second surah named: the day runs on into it, or the note is not understood (never read as one surah).
+            return run?.takeIf { it.fits }
         }
         val n = numbers(rest).take(2)
         val from = n.getOrNull(0) ?: return null
