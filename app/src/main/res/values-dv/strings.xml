@@ -3034,12 +3034,12 @@
     <string name="finance_cancel_entry_send">ކެންސަލްކުރޭ</string>
     <string name="finance_correct_entry">މި ލިޔުން ރަނގަޅުކުރޭ</string>
     <string name="finance_correct_entry_help">ފާސްކުރި ލިޔުމަކަށް ދުވަހަކުވެސް ބަދަލެއް ނުގެނެވޭނެ. އެ ލިޔުން ތިބާ ދޭ ސަބަބާއެކު ކެންސަލްކުރެވި ރެކޯޑުގައި ބާކީ ހުންނާނެ، އަދި އޭގެ ބަދަލުގައި ރަނގަޅުކުރި ލިޔުން ލިޔެވޭނެ. ކުރިއަށް ދިއުމަށް ސަބަބު ލިޔުއްވާ.</string>
-    <string name="finance_correct_entry_reason">ގޯސްވީ ކަން</string>
+    <string name="finance_correct_entry_reason">ގޯސްވި ސަބަބު</string>
     <string name="finance_correct_entry_send">ކުރިއަށް</string>
-    <string name="finance_corrects">ރަނގަޅުކުރީ: %1$s. ގޯސްވީ ކަން: %2$s</string>
-    <string name="finance_corrected_by">ރަނގަޅުކުރީ މިއިން: %1$s</string>
-    <string name="finance_parts_most">އެއް ލިޔުމެއްގައި ގިނަވެގެން %1$d ފޮޅުވަތް.</string>
-    <string name="history_finance_corrected">%1$s ރަނގަޅުކުރި ލިޔުމެއް ލިޔުއްވައިފި: %2$s.</string>
+    <string name="finance_corrects">ރަނގަޅުކުރީ: %1$s. ގޯސްވި ސަބަބު: %2$s</string>
+    <string name="finance_corrected_by">ރަނގަޅުކުރި ލިޔުން: %1$s</string>
+    <string name="finance_parts_most">ލިޔުމެއްގައި ހިމެނޭނީ ގިނަވެގެން %1$d ފޮޅުވަތް.</string>
+    <string name="history_finance_corrected">%1$s އިޞްލާޙީ ލިޔުމެއް ލިޔުއްވި: %2$s.</string>
     <string name="finance_cancelled_done">ކެންސަލްކުރެވިއްޖެ. އެއީ ނުގުނޭނެ.</string>
     <string name="history_finance_cancelled">%1$s ކެންސަލްކޮށްފި: %2$s.</string>
     <string name="finance_import_budget_is">ނުވަތަ %1$s އަކީ ކުރިން ހަދާފައިވާ ބަޖެޓެއް، އެހެން ގޮތަކަށް ލިޔެވިފައި؟</string>
