@@ -15,7 +15,8 @@ AFTER 0.1.247 (owner, 2026-12-16 evening; NOT CHECKED YET: GitHub stopped runnin
   first from 90, second from 80, a top of 85 is second), everyone in a place's band shares it, or only the band's
   highest. Up to five places (the ministry's awards: first to fifth). Report cards leave the place out unless the class
   ticks "Show the place on report cards" (places are announced at the prize-giving); staff always see them.
-- Translation round 10 waiting: class_recited_to_surah, class_recited_note_span, posts_quiet_mark, and the places texts.
+- Translation round 10 done and applied (2026-12-17). Translator chose "އާ" for "new" everywhere: about 20 older texts
+  with "އައު", and about 80 with ތިޔަ / ތިޔަބޭފުޅާ ("you" is ތިބާ), wait for rounds of their own.
 
 AFTER 0.1.246 (owner, 2026-12-16):
 - Real cause found: posting a notice "with a notification" never asked the helper server to send anything (notices were
