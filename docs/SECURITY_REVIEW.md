@@ -47,6 +47,30 @@ review; key never changes), API key restrictions (separate key for the server), 
 (outside-Play settings; needs a Google Play developer account) in monitoring mode first, usage alerts, an OWASP MASVS
 checklist with evidence. Paid server-side checks: investigate rules first (auditor). Commercial code protection: not needed.
 
+## Round 2 (auditor, 2026-12-17 evening) and what was done
+A. Release order: the new rules refuse money changes from older app versions, and the new app's money changes are refused
+   by the old rules (tested both ways). So a short, announced finance pause: publish the app as an important update
+   (every phone is told at once), install the rules right after; during the pause only money changes wait.
+B. Each line on its own: whole, above 0, at most the maximum (rules linesOk). At most 10 lines: 14 lines went past the
+   rules' limit of 1000 steps per write (tested), so the app stops at 10 (FinanceMath.MOST_PARTS).
+C. Corrections enforced by the rules: counted at once only together with cancelling the old entry, which names it back
+   (replacedBy); a waiting correction's approval must cancel the old one in the same write; an entry is corrected once
+   (a second correction can never be approved); "replaces" never changes; a reason is required.
+D. History entries must say the action that matches the change (finance.added/changed/corrected/approved/approval/
+   not_approved/rejected/cancelled/removed/imported/import_undone/receipt_added/linked/contact_renamed, request.*,
+   finance.setup). Receipts, budget links and name corrections now require their history entry too. Not required:
+   clearing test records (owner only, while trying the app or in the half hour they open after saving a full copy).
+E. A cancelled or corrected payment its request counted is given back exactly, in the same write ("released"); the
+   request's list and "covered" always match its counted payments. Refunds are separate entries and do not change
+   "covered" (it limits what may be paid out). Where approval is off, payments never count against a request (nothing
+   skips approval), so "covered" stays 0 there and the app shows what was paid from the entries.
+F. Everyone who changed an entry (editors), not only the last, may not approve or turn it down.
+G. Notification limit: the server is one process (python app.py on Render), its threads share one lock, so concurrent
+   requests are counted correctly; the count starts again when the server restarts (Render's free plan sleeps after
+   15 minutes without requests). Not shared across servers, as there is one.
+H. The repository stays private (auditor): GitHub billing to be fixed by the owner rather than going public.
+Tests: rules 200 pass (7 new round-2 tests fail on the round-1 rules); app 655 pass; server 81 pass.
+
 ## Order of release (important)
 The new rules refuse money changes without a history entry. An app version from before this round cannot save money
 changes once they are installed. So: the app version with these changes is published and installed by everyone first
