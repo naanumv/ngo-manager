@@ -1041,7 +1041,7 @@
     <string name="meeting_notice_waiting">ރިޔާސަތަށް ފޮނުވިއްޖެ؛ ފާސްވުމުން ގްރޫޕަށް ދާނެ.</string>
     <string name="meeting_ask">ބައްދަލުވުމަކަށް އެދުމަށް</string>
     <string name="meeting_ask_heading">%1$s ގެ ބައްދަލުވުމަކަށް އެދުން</string>
-    <string name="meeting_ask_help">އެނގޭ ކަންތައްތައް ދެއްވާ؛ ހުރިހާ ކަމެއް ބޭނުންނަމަ. ރާވާ ބޭފުޅުން ތައްޔާރުކުރާނެ؛ އެދުނު ގޮތަށް އިޢުލާނުކުރެވިއްޖެނަމަ، ތިޔަ ބޭފުޅާއަށް އަނބުރާ ނައިސް ގްރޫޕަށް ދާނެ.</string>
+    <string name="meeting_ask_help">އެނގޭ ކަންތައްތައް ދެއްވާ؛ ހުރިހާ ކަމެއް ބޭނުންނަމަ. ރާވާ ބޭފުޅުން ތައްޔާރުކުރާނެ؛ އެދުނު ގޮތަށް އިޢުލާނުކުރެވިއްޖެނަމަ، ތިބާއަށް އަނބުރާ ނައިސް ގްރޫޕަށް ދާނެ.</string>
     <string name="meeting_ask_send">ރާވާ ބޭފުޅުންނަށް އެދުމަށް</string>
     <string name="meeting_asked">ރާވާ ބޭފުޅުންނަށް ފޮނުވިއްޖެ.</string>
     <string name="meeting_notice_heading">%1$s ގެ ނޯޓިހެއް، އަދި ނުފޮނުވޭ</string>
@@ -2933,7 +2933,7 @@
     <string name="tests_clear_keep">ނޫން، ހުރިހާ އެއްޗެއް ބަހައްޓާ</string>
     <string name="tests_back">މެނިއުއަށް އެނބުރި</string>
     <string name="delete_records_heading">ރެކޯޑުތައް ފޮހެލުން</string>
-    <string name="delete_records_intro">ހަގީގީ ބޭނުން ފެށިއްޖެ. ފޮހެލުމަކީ ކުރަންޖެހޭ ކަމެއް ނޫން، އެއީ ތިޔަ ބޭފުޅާގެ އިޚްތިޔާރު: ހޮވާ ބައެއް ރެކޯޑު، ނުވަތަ ހުރިހާ ކަމެއް. ބަދަލުތަކުގެ ތާރީޚު އަބަދުވެސް ހުންނާނެ. ސަލާމަތުގެ ގޮތުން، ފުރަތަމަ ހުރިހާ ކަމެއްގެ ކޮޕީއެއް ރައްކާކުރެވޭނެ، ދެން ޖަމްޢިއްޔާގެ ނަން ލިޔުއްވާ، ދެން 25 މިނިޓު ވަންދެން ފޮހެލެވޭނެ.</string>
+    <string name="delete_records_intro">ހަގީގީ ބޭނުން ފެށިއްޖެ. ފޮހެލުމަކީ ކުރަންޖެހޭ ކަމެއް ނޫން، އެއީ ތިބާގެ އިޚްތިޔާރު: ހޮވާ ބައެއް ރެކޯޑު، ނުވަތަ ހުރިހާ ކަމެއް. ބަދަލުތަކުގެ ތާރީޚު އަބަދުވެސް ހުންނާނެ. ސަލާމަތުގެ ގޮތުން، ފުރަތަމަ ހުރިހާ ކަމެއްގެ ކޮޕީއެއް ރައްކާކުރެވޭނެ، ދެން ޖަމްޢިއްޔާގެ ނަން ލިޔުއްވާ، ދެން 25 މިނިޓު ވަންދެން ފޮހެލެވޭނެ.</string>
     <string name="delete_records_step_copy">1. ހުރިހާ ކަމެއްގެ ކޮޕީއެއް ރައްކާކުރެއްވުން</string>
     <string name="delete_records_save_copy">ހުރިހާ ކަމެއްގެ ކޮޕީ ފައިލެއްގެ ގޮތުގައި ރައްކާކުރޭ</string>
     <string name="delete_records_copy_saved">ހުރިހާ ކަމެއްގެ ކޮޕީ ރައްކާވެއްޖެ.</string>
@@ -4365,20 +4365,20 @@
     <string name="class_places">ދަރަޖަތައް</string>
     <string name="class_places_none">ދަރަޖައެއް ނުދެވޭ</string>
     <string name="class_places_how_many">ދޭ ދަރަޖަތައް</string>
-    <string name="class_places_way">ދަރަޖަ ދެވޭނެ ގޮތް</string>
+    <string name="class_places_way">ދަރަޖަ ދޭނެ ގޮތް</string>
     <string name="class_places_way_ranked">ޖުމްލަ މާކްސްގެ ތަރުތީބުން</string>
     <string name="class_places_way_bands_all">ދަރަޖައެއްގެ މާކްސް ލިބޭ ހުރިހާ ދަރިވަރުންނަށް އެ ދަރަޖަ</string>
     <string name="class_places_way_bands_top">ދަރަޖައެއްގެ މާކްސް ލިބޭ ދަރިވަރުންގެ ތެރެއިން އެންމެ މަތީ ދަރިވަރަށް</string>
     <string name="class_places_way_ranked_help">އެންމެ މަތީ ޖުމްލައަށް، އެ ޖުމްލައަކުން ލިބޭ ފުރަތަމަ ދަރަޖަ ލިބޭނެ، ދެން އޭގެ ފަހު ޖުމްލައަށް ދެން ހުރި ދަރަޖަ، މިގޮތަށް. އެއްވެސް ދަރިވަރަކަށް ނުލިބޭ ދަރަޖައެއް ހުސްކޮށް ހުންނާނެ.</string>
-    <string name="class_places_way_bands_all_help">ގްރޭޑްތަކާ އެއްގޮތަށް: ދަރަޖައެއްގެ އެންމެ ދަށު ޖުމްލައިން ފެށިގެން މަތީ ދަރަޖައާ ހަމައަށް ލިބޭ ކޮންމެ ދަރިވަރަކަށް އެ ދަރަޖަ ލިބޭނެ.</string>
+    <string name="class_places_way_bands_all_help">ގްރޭޑްތަކެކޭ އެއްފަދައިން: ދަރަޖައަކަށް ކަނޑައެޅިފައިވާ އެންމެ ދަށް ޖުމްލައިން ފެށިގެން، އޭގެ މަތީ ދަރަޖައާ ދެމެދުން މާކްސް ލިބޭ ކޮންމެ ދަރިވަރަކަށްވެސް އެ ދަރަޖަ ލިބޭނެ.</string>
     <string name="class_places_way_bands_top_help">ގްރޭޑްތަކާ އެއްގޮތަށް، އެކަމަކު ދަރަޖައެއްގެ އެންމެ ދަށު ޖުމްލައިން ފެށިގެން މަތީ ދަރަޖައާ ހަމައަށް ލިބޭ ދަރިވަރުންގެ ތެރެއިން، އެ ދަރަޖަ ލިބޭނީ އެންމެ މަތީ ދަރިވަރަށް.</string>
     <string name="class_places_from">%1$s ދަރަޖަ: އެންމެ ދަށު ޖުމްލަ</string>
     <string name="class_places_from_help_ranked">އިޚްތިޔާރީ. މިސާލަކަށް ފުރަތަމަ ދަރަޖައަށް 90: 90 އަށްވުރެ ދަށްނަމަ ފުރަތަމަ ދަރަޖަ ނުލިބޭ.</string>
-    <string name="class_places_from_help_bands">މިސާލަކަށް ފުރަތަމަ ދަރަޖައަށް 90 އަދި ދެވަނަ ދަރަޖައަށް 80: 80 އިން ފެށިގެން 90 އަށްވުރެ ދަށަށް ދެވަނަ ދަރަޖަ.</string>
+    <string name="class_places_from_help_bands">މިސާލަކަށް ފުރަތަމަ ދަރަޖައަށް 90 އަދި ދެވަނަ ދަރަޖައަށް 80 ކަނޑައަޅައިފިނަމަ: 80 އިން ފެށިގެން 90 އަށްވުރެ ދަށުގެ މާކްސް ލިބޭނީ ދެވަނަ ދަރަޖަ.</string>
     <string name="class_places_from_said">%1$s ދަރަޖަ، %2$d އިން މަތި</string>
-    <string name="class_places_on_report">ރިޕޯޓް ކާޑުގައި ދަރަޖަ ދައްކާ</string>
-    <string name="class_places_on_report_help">ނުދައްކާނަމަ، ދަރިވަރުންނަށް ދަރަޖަ އެނގޭނީ އިޢުލާނުކުރާއިރު، މިސާލަކަށް އިނާމު ދޭ ހަފްލާގައި. ކްލާސްތައް ބަލަހައްޓާ ބޭފުޅުންނަށް ދަރަޖަތައް މިތާނގައި އަބަދުވެސް ފެންނާނެ.</string>
-    <string name="class_places_on_report_said">ރިޕޯޓް ކާޑުގައި ދައްކާ</string>
+    <string name="class_places_on_report">ރިޕޯޓް ކާޑުގައި ދަރަޖަ ހިމަނާ</string>
+    <string name="class_places_on_report_help">ފާހަގަނުކުރާނަމަ، ދަރިވަރުންނަށް ދަރަޖަ އެނގޭނީ އިޢުލާނުކުރުމުން، މިސާލަކަށް އިނާމުދޭ ޖަލްސާގައި. ނަމަވެސް ކްލާސް ބަލަހައްޓާ ފަރާތްތަކަށް އަބަދުވެސް މިތަނުން ދަރަޖަތައް ފެންނާނެ.</string>
+    <string name="class_places_on_report_said">ރިޕޯޓް ކާޑުގައި ހިމެނޭނެ</string>
     <string name="class_places_off_report_said">ރިޕޯޓް ކާޑުގައި ނުދައްކާ</string>
     <string name="class_plan_error_places">ކޮންމެ ދަރަޖައެއްގެ އެންމެ ދަށު ޖުމްލައަކީ 0 އިން 100 އާ ހަމައަށް، އަދި ކުރީގެ ދަރަޖައަށްވުރެ ދަށް އަދަދަކަށް ވާން ޖެހޭ. މާކްސްގެ މައްޗަށް ދަރަޖަ ދޭނަމަ، އެންމެ ފަހު ދަރަޖަ ނޫން ކޮންމެ ދަރަޖައަކަށް އެއީ ލާޒިމް.</string>
     <string name="class_places_ties">ހަމަހަމަ ޖުމްލަ</string>
@@ -5779,7 +5779,7 @@
     <string name="share_as_policy">އައު ސިޔާސަތެއް</string>
     <string name="share_to_report">އަހަރީ ރިޕޯޓުގެ ބައެއް</string>
     <string name="share_back">ފަހަތަށް</string>
-    <string name="class_recited_to_surah">ނިމުނު ސޫރަތް</string>
+    <string name="class_recited_to_surah">މި ސޫރަތާ ހަމައަށް</string>
     <string name="class_recited_note_span">%1$s، އާޔަތް %2$d އިން %3$s، އާޔަތް %4$d އަށް</string>
-    <string name="posts_quiet_mark">ނޯޓިފިކޭޝަނެއް ނުލައި ޕޯސްޓުކުރެވިފައި.</string>
+    <string name="posts_quiet_mark">ނޯޓިފިކޭޝަން ނުފޮނުވައި ޕޯސްޓުކޮށްފައި</string>
 </resources>
