@@ -4381,7 +4381,7 @@
     <string name="class_places_on_report_help">If not, students learn their place when it is announced, such as at a prize-giving. Those who manage classes always see the places here.</string>
     <string name="class_places_on_report_said">Shown on report cards</string>
     <string name="class_places_off_report_said">Not on report cards</string>
-    <string name="class_plan_error_places">Each place\'s lowest total must be from 0 to 100 and lower than the place before it. When places go by marks, every place except the last needs one.</string>
+    <string name="class_plan_error_places">Each place\'s lowest total must be from 0 to 100 and lower than the place before it. Unless places are given in order of totals, every place except the last needs one.</string>
     <string name="class_places_ties">Equal totals</string>
     <string name="class_places_ties_said">Equal totals: %1$s</string>
     <string name="class_places_ties_shared">Share the place</string>
