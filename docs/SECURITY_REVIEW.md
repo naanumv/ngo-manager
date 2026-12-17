@@ -47,6 +47,11 @@ review; key never changes), API key restrictions (separate key for the server), 
 (outside-Play settings; needs a Google Play developer account) in monitoring mode first, usage alerts, an OWASP MASVS
 checklist with evidence. Paid server-side checks: investigate rules first (auditor). Commercial code protection: not needed.
 
+## Order of release (important)
+The new rules refuse money changes without a history entry. An app version from before this round cannot save money
+changes once they are installed. So: the app version with these changes is published and installed by everyone first
+(an important update), then the rules are installed, then the server branch is deployed.
+
 ## Working here
 Since 2026-12-17 the owner allowed storage.googleapis.com, dl.google.com, services.gradle.org and plugins.gradle.org:
 the rules tests run here (cd firebase/tests && npm ci && npm test) without GitHub minutes.

@@ -115,7 +115,9 @@ General members (300-500 people) use the app, not only the board.
 - Translation round 10 sent; build after the corrections are in.
 
 ## Security review (2026-12-17) — see docs/SECURITY_REVIEW.md
-- Server fixes (findings 3, 4) on mns-tts-bot branch security-review, not deployed: deploy only when the owner says.
-- Rules fixes 1, 2, 5, 6, 7 to write test-first; owner to answer: lock approved entries fully where approval is off?
-- Then one message for the auditor with a new evidence zip.
-
+- All findings corrected on branch security-review (ngo-manager and mns-tts-bot), tested: rules 193, app 655,
+  server 81. Evidence package 2 sent to the owner for the auditor. Waiting for the auditor's re-verification.
+- Only after the auditor agrees: merge security-review into next-build, build (after translation round 11), install
+  the rules (they come with the app version that writes history entries: old app versions cannot save money changes
+  once the new rules are installed, so the app update goes out first), deploy the server branch.
+- Translation round 11 (9 texts: correcting an approved entry, at most 20 lines, the changed "not your own" text).
