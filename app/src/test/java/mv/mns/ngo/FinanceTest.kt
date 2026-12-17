@@ -949,10 +949,12 @@ class FinanceTest {
         // Whoever recorded it, or changed it last, does not approve it.
         assertFalse(FinanceMath.mayApprove(strict, waiting, "ali@x.mv"))
         assertTrue(FinanceMath.mayApprove(strict, waiting, "sara@x.mv"))
-        val changed = waiting.copy(changedBy = "sara@x.mv")
+        // Everyone who changed it, not only the last (round 2).
+        val changed = waiting.copy(editors = listOf("sara@x.mv", "hassan@x.mv"))
         assertFalse(FinanceMath.mayApprove(strict, changed, "sara@x.mv"))
         assertTrue(FinanceMath.ownWork(strict, changed, "sara@x.mv"))
-        assertTrue(FinanceMath.mayApprove(strict, changed, "hassan@x.mv"))
+        assertFalse(FinanceMath.mayApprove(strict, changed, "hassan@x.mv"))
+        assertTrue(FinanceMath.mayApprove(strict, changed, "maryam@x.mv"))
         // Cancelling (to correct) an approved entry: approvers; those who record only where it needed no approval.
         val approved = waiting.copy(status = FinanceEntry.APPROVED)
         assertTrue(FinanceMath.mayCancel(strict, approved, approves = true, records = false))
@@ -960,7 +962,7 @@ class FinanceTest {
         assertTrue(FinanceMath.mayCancel(open, approved, approves = false, records = true))
         assertFalse(FinanceMath.mayCancel(open, waiting, approves = true, records = true))
         // A correction and its links are kept.
-        val correction = approved.copy(id = "e2", replaces = "e1", replaceReason = "Typed 15,000 for 1,500", changedBy = "")
+        val correction = approved.copy(id = "e2", replaces = "e1", replaceReason = "Typed 15,000 for 1,500", editors = listOf("sara@x.mv"))
         assertEquals(correction, FinanceSource.read("e2", FinanceSource.write(correction)))
         assertEquals("e2", FinanceSource.read("e1", FinanceSource.write(approved) + ("replacedBy" to "e2")).replacedBy)
     }

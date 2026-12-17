@@ -336,8 +336,11 @@ data class FinanceEntry(
     val bankMadeBy: String = "",
     val bankApprovedBy: List<String> = emptyList(),
     val bankSignedBy: List<String> = emptyList(),
-    /** Who changed it last while it waited (security review 2026-12-17: they may then not approve it); "" never changed. */
-    val changedBy: String = "",
+    /**
+     * Everyone who changed it while it waited (security review 2026-12-17, round 2: all who worked on it, not only the
+     * last), who may then not approve it; empty when never changed.
+     */
+    val editors: List<String> = emptyList(),
     /**
      * An approved entry is never changed (security review 2026-12-17): it is cancelled and recorded again. [replaces]:
      * the entry this one corrects, with why ([replaceReason]); [replacedBy]: on the cancelled one, its correction.
@@ -462,7 +465,9 @@ data class MoneyRequest(
      * How much of it payments have counted at once, as approved by this request (owner, 2026-12-06: one approved request
      * must never be paid twice). Kept by the database rules: a payment counted at once adds its amount, never past [amount].
      */
-    val covered: Long = 0
+    val covered: Long = 0,
+    /** The payments counted in [covered], each once (security review 2026-12-17); a cancelled one is taken off. */
+    val payments: List<String> = emptyList()
 ) {
     val amount: Long get() = lines.sumOf { it.amount }
 
@@ -588,10 +593,10 @@ object FinanceMath {
 
     /**
      * Whether [entry] is [email]'s own work, which they may not approve or turn down when the organisation says so:
-     * they recorded it, or changed it last (security review 2026-12-17).
+     * they recorded it, or changed it (security review 2026-12-17).
      */
     fun ownWork(settings: FinanceSettings, entry: FinanceEntry, email: String): Boolean =
-        settings.notOwn && (entry.recordedBy == email || entry.changedBy == email)
+        settings.notOwn && (entry.recordedBy == email || email in entry.editors)
 
     /**
      * Whether [email] may cancel approved [entry] (to correct it): those who approve money, or those who record it
@@ -600,7 +605,10 @@ object FinanceMath {
     fun mayCancel(settings: FinanceSettings, entry: FinanceEntry, approves: Boolean, records: Boolean): Boolean =
         entry.status == FinanceEntry.APPROVED && (approves || (records && !settings.ruleFor(entry.type).needs(entry.amount)))
 
-    /** At most this many parts in an entry or a request (the database rules add them up one by one). */
+    /**
+     * At most this many lines in an entry or a request: the database rules check and add them up one by one, and more
+     * go past their limit of steps for one write (security review 2026-12-17).
+     */
     const val MOST_PARTS = 10
 
     /** [entry] with [email]'s approval: approved once enough have approved. */
@@ -873,6 +881,25 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         historyEntry(actor, "member", action, about, details) + ("records" to records)
 
     /**
+     * How requests change when [released] (a payment being cancelled) is given back and [added] (a new payment counted
+     * at once) is counted, by request id: their payments listed exactly once and "covered" by exactly their amounts
+     * (security review 2026-12-17, round 2; the database rules check both). Read just before the write; if someone
+     * changed the request meanwhile, the rules refuse it and saving again reads it afresh.
+     */
+    private suspend fun paymentChanges(orgId: String, auditId: String, actor: Actor, released: FinanceEntry?, added: FinanceEntry?): Map<String, Map<String, Any>> {
+        val ids = listOfNotNull(released?.request, added?.request).filter { it.isNotEmpty() }.distinct()
+        return ids.mapNotNull { id ->
+            val r = readRequest(id, requests(orgId).document(id).get(Source.SERVER).await().data.orEmpty())
+            val giveBack = released?.takeIf { it.request == id && it.id in r.payments }
+            val count = added?.takeIf { it.request == id }
+            if (giveBack == null && count == null) null
+            else id to (mapOf("covered" to r.covered - (giveBack?.amount ?: 0) + (count?.amount ?: 0),
+                "payments" to r.payments.filter { it != giveBack?.id } + listOfNotNull(count?.id), "auditId" to auditId) +
+                (giveBack?.let { mapOf("released" to it.id) } ?: emptyMap()) + stamp(actor))
+        }.toMap()
+    }
+
+    /**
      * Every entry, live. [approvedOnly] for those who only see finance (owner, 2026-11-02): entries not
      * approved yet (waiting, sent back, rejected) are the finance team's work, not the books; the
      * database rules refuse them to others, so their query asks for approved entries only.
@@ -1071,16 +1098,19 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                      cancelsReplaced: Boolean = false): ActionResult = attempt(orgId, actor) {
         val isNew = entry.id.isEmpty()
         val ref = if (isNew) entries(orgId).document() else entries(orgId).document(entry.id)
-        val saved = if (isNew) entry.copy(changedBy = "") else entry.copy(changedBy = actor.email)
+        // Everyone who changes it is kept (they may then not approve it); a new one has none.
+        val saved = if (isNew) entry.copy(editors = emptyList()) else entry.copy(editors = (entry.editors + actor.email).distinct())
         val audit = auditRef(orgId)
-        val records = listOf("finance/${ref.id}") +
-            (if (addsToRequest > 0) listOf("requests/${entry.request}") else emptyList()) +
-            (if (cancelsReplaced && entry.replaces.isNotEmpty()) listOf("finance/${entry.replaces}") else emptyList())
+        // The entry a correction cancels now, and the request that counted it, if any: given back in the same step.
+        val replaced = if (cancelsReplaced && entry.replaces.isNotEmpty()) read(entry.replaces, entries(orgId).document(entry.replaces).get(Source.SERVER).await().data.orEmpty()) else null
+        val requestChanges = paymentChanges(orgId, audit.id, actor,
+            released = replaced?.takeIf { it.request.isNotEmpty() }, added = if (addsToRequest > 0) entry.copy(id = ref.id) else null)
+        val records = listOf("finance/${ref.id}") + listOfNotNull(replaced?.let { "finance/${it.id}" }) + requestChanges.keys.map { "requests/$it" }
         db.batch().apply {
-            // Paying an approved request: the request counts this payment, once (its list of payments), in the same step.
-            if (addsToRequest > 0) update(requests(orgId).document(entry.request), mapOf("covered" to FieldValue.increment(addsToRequest),
-                "payments" to FieldValue.arrayUnion(ref.id), "auditId" to audit.id) + stamp(actor))
-            if (cancelsReplaced && entry.replaces.isNotEmpty()) update(entries(orgId).document(entry.replaces), mapOf(
+            // Paying an approved request: the request counts this payment, once (its list of payments), in the same step;
+            // a corrected payment it counted is given back.
+            requestChanges.forEach { (id, change) -> update(requests(orgId).document(id), change) }
+            if (replaced != null) update(entries(orgId).document(replaced.id), mapOf(
                 "status" to FinanceEntry.CANCELLED, "notApprovedReason" to entry.replaceReason, "replacedBy" to ref.id, "auditId" to audit.id) + stamp(actor))
             // The photo apart from the entry, so lists of entries stay light.
             if (receipt != null) set(receipts(orgId).document(ref.id), mapOf("data" to Blob.fromBytes(receipt), "type" to "image/jpeg",
@@ -1159,6 +1189,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             val now = read(entryId, tx.get(ref).data.orEmpty())
             // A correction: the entry it corrects, read first (a transaction reads before it writes).
             val replaced = now.replaces.takeIf { it.isNotEmpty() }?.let { id -> read(id, tx.get(entries(orgId).document(id)).data.orEmpty()) }
+            // The request that counted it, if any: it gives that payment back when the correction completes.
+            val replacedRequest = replaced?.request?.takeIf { it.isNotEmpty() }?.let { id -> readRequest(id, tx.get(requests(orgId).document(id)).data.orEmpty()) }
             // Approved meanwhile by someone else, or changed: nothing to add.
             if (FinanceMath.mayApprove(settings, now, actor.email)) {
                 val after = FinanceMath.approvedBy(settings, now, actor.email, name)
@@ -1168,6 +1200,9 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 tx.update(ref, mapOf("status" to after.status, "approvals" to after.approvals, "approvedBy" to after.approvedBy, "auditId" to audit.id) + stamp(actor))
                 if (cancels) tx.update(entries(orgId).document(now.replaces), mapOf("status" to FinanceEntry.CANCELLED,
                     "notApprovedReason" to now.replaceReason.ifBlank { about }, "replacedBy" to entryId, "auditId" to audit.id) + stamp(actor))
+                val givesBack = cancels && replacedRequest != null && replaced!!.id in replacedRequest.payments
+                if (givesBack) tx.update(requests(orgId).document(replacedRequest!!.id), mapOf("covered" to replacedRequest.covered - replaced!!.amount,
+                    "payments" to replacedRequest.payments.filter { it != replaced.id }, "released" to replaced.id, "auditId" to audit.id) + stamp(actor))
                 // Approved: the moves between budget lines it asked for are made now, with who and why.
                 if (after.status == FinanceEntry.APPROVED) {
                     now.lineMoves.groupBy { it.budget }.forEach { (budgetId, moves) ->
@@ -1177,7 +1212,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     }
                 }
                 tx.set(audit, said(actor, if (after.status == FinanceEntry.APPROVED) "finance.approved" else "finance.approval", about,
-                    listOf("finance/$entryId") + (if (cancels) listOf("finance/${now.replaces}") else emptyList())))
+                    listOf("finance/$entryId") + (if (cancels) listOf("finance/${now.replaces}") else emptyList()) +
+                        (if (givesBack) listOf("requests/${replacedRequest!!.id}") else emptyList())))
             }
             null
         }.await()
@@ -1204,21 +1240,27 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     /** Cancels an approved entry with [reason]: kept on record, no longer counted (see [FinanceEntry.CANCELLED]). */
     suspend fun cancel(orgId: String, entryId: String, reason: String, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
         val audit = auditRef(orgId)
-        db.batch()
-            .update(entries(orgId).document(entryId), mapOf("status" to FinanceEntry.CANCELLED, "notApprovedReason" to reason.trim(),
+        // A payment its request counted is given back to it in the same step (security review 2026-12-17, round 2).
+        val entry = read(entryId, entries(orgId).document(entryId).get(Source.SERVER).await().data.orEmpty())
+        val requestChanges = paymentChanges(orgId, audit.id, actor, released = entry.takeIf { it.request.isNotEmpty() }, added = null)
+        db.batch().apply {
+            requestChanges.forEach { (id, change) -> update(requests(orgId).document(id), change) }
+            update(entries(orgId).document(entryId), mapOf("status" to FinanceEntry.CANCELLED, "notApprovedReason" to reason.trim(),
                 "auditId" to audit.id) + stamp(actor))
-            .set(audit, said(actor, "finance.cancelled", about, listOf("finance/$entryId"), listOf(reason.trim())))
-            .commit().await()
+            set(audit, said(actor, "finance.cancelled", about, listOf("finance/$entryId") + requestChanges.keys.map { "requests/$it" },
+                listOf(reason.trim())))
+        }.commit().await()
         ActionResult.Done
     }
 
     /** Attaches a receipt photo to an entry that had none (a receipt shared into the app); nothing else changes. */
     suspend fun attachReceipt(orgId: String, entryId: String, receipt: ByteArray, actor: Actor, about: String): ActionResult = attempt(orgId, actor) {
+        val audit = auditRef(orgId)
         db.batch()
             .set(receipts(orgId).document(entryId), mapOf("data" to Blob.fromBytes(receipt), "type" to "image/jpeg",
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
-            .update(entries(orgId).document(entryId), mapOf("receipt" to true) + stamp(actor))
-            .set(history(orgId), historyEntry(actor, "member", "finance.receipt_added", about))
+            .update(entries(orgId).document(entryId), mapOf("receipt" to true, "auditId" to audit.id) + stamp(actor))
+            .set(audit, said(actor, "finance.receipt_added", about, listOf("finance/$entryId")))
             .commit().await()
         ActionResult.Done
     }
@@ -1315,10 +1357,13 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         pack.receipts.filterKeys { it in made }.forEach { (old, photo) ->
             val id = made.getValue(old)
             runCatching {
+                val audit = auditRef(orgId)
                 db.batch()
                     .set(receipts(orgId).document(id), mapOf("data" to Blob.fromBytes(photo), "type" to "image/jpeg",
                         "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
-                    .update(entries(orgId).document(id), mapOf("receipt" to true) + stamp(actor))
+                    .update(entries(orgId).document(id), mapOf("receipt" to true, "auditId" to audit.id) + stamp(actor))
+                    // Said by the payment's number in the audit pack (its Entry column), as the pack names it.
+                    .set(audit, said(actor, "finance.receipt_added", old, listOf("finance/$id")))
                     .commit().await()
             }.onFailure { missed++ }
         }
@@ -1363,12 +1408,14 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * change; amounts, kinds and approvals stay as they are. One history entry.
      */
     suspend fun linkToBudget(orgId: String, linked: List<FinanceEntry>, budget: Budget, actor: Actor): ActionResult = attempt(orgId, actor) {
-        linked.chunked(400).forEach { chunk ->
+        // In steps, each with its history entry naming the payments it links (the rules want one with every change).
+        linked.chunked(399).forEach { chunk ->
+            val audit = auditRef(orgId)
             db.batch().apply {
-                chunk.forEach { e -> update(entries(orgId).document(e.id), mapOf("lines" to write(e)["lines"]) + stamp(actor)) }
+                chunk.forEach { e -> update(entries(orgId).document(e.id), mapOf("lines" to write(e)["lines"], "auditId" to audit.id) + stamp(actor)) }
+                set(audit, said(actor, "finance.linked", chunk.size.toString(), chunk.map { "finance/${it.id}" }, listOf(budget.name)))
             }.commit().await()
         }
-        history(orgId).set(historyEntry(actor, "member", "finance.linked", linked.size.toString(), listOf(budget.name))).await()
         ActionResult.Done
     }
 
@@ -1405,10 +1452,14 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 "notMembers" to contact.notMembers, "notPerson" to contact.notPerson, "values" to contact.values,
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
             if (renameIn.isNotEmpty()) {
-                renameIn.chunked(200).forEach { chunk ->
-                    db.batch().apply { chunk.forEach { id -> update(entries(orgId).document(id), mapOf("contactName" to name) + stamp(actor)) } }.commit().await()
+                // In steps, each with its history entry naming the entries it corrects (the rules want one with every change).
+                renameIn.chunked(399).forEach { chunk ->
+                    val audit = auditRef(orgId)
+                    db.batch().apply {
+                        chunk.forEach { id -> update(entries(orgId).document(id), mapOf("contactName" to name, "auditId" to audit.id) + stamp(actor)) }
+                        set(audit, said(actor, "finance.contact_renamed", name, chunk.map { "finance/$it" }, listOf(oldName.trim(), chunk.size.toString())))
+                    }.commit().await()
                 }
-                history(orgId).set(historyEntry(actor, "member", "finance.contact_renamed", name, listOf(oldName.trim(), renameIn.size.toString()))).await()
             }
             ActionResult.Done
         }
@@ -1491,7 +1542,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             "values" to e.values, "overBudget" to e.overBudget,
             "bankPaid" to e.bankPaid, "bankMadeBy" to e.bankMadeBy, "bankApprovedBy" to e.bankApprovedBy, "bankSignedBy" to e.bankSignedBy,
             "lineMoves" to e.lineMoves.map { mapOf("budget" to it.budget, "from" to it.from, "to" to it.to, "amount" to it.amount) },
-            "changedBy" to e.changedBy, "replaces" to e.replaces, "replaceReason" to e.replaceReason
+            "editors" to e.editors, "replaces" to e.replaces, "replaceReason" to e.replaceReason
         )
 
         fun read(id: String, d: Map<String, Any?>): FinanceEntry {
@@ -1515,7 +1566,7 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 lineMoves = (d["lineMoves"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>().map {
                     LineMove(it["budget"] as? String ?: "", it["from"] as? String ?: "", it["to"] as? String ?: "", long(it["amount"]))
                 },
-                changedBy = text("changedBy"), replaces = text("replaces"), replaceReason = text("replaceReason"), replacedBy = text("replacedBy")
+                editors = strings("editors"), replaces = text("replaces"), replaceReason = text("replaceReason"), replacedBy = text("replacedBy")
             )
         }
 
@@ -1537,7 +1588,8 @@ class FinanceSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                 },
                 by = text("by"), byName = text("byName"), contact = text("contact"), contactName = text("contactName"), note = text("note"),
                 status = text("status").ifEmpty { FinanceEntry.WAITING }, approvals = strings("approvals"), approvedBy = strings("approvedBy"),
-                notApprovedReason = text("notApprovedReason"), covered = (d["covered"] as? Number)?.toLong() ?: 0)
+                notApprovedReason = text("notApprovedReason"), covered = (d["covered"] as? Number)?.toLong() ?: 0,
+                payments = strings("payments"))
         }
 
         fun writeBudget(b: Budget): Map<String, Any?> = mapOf(

@@ -532,7 +532,7 @@ fun FinanceArea(
                     // The corrected entry starts as this one, to change what was wrong; recorded by this person.
                     go(Place.Form(entry.copy(id = "", replaces = entry.id, replaceReason = reason.trim(), status = FinanceEntry.APPROVED,
                         approvals = emptyList(), approvedBy = emptyList(), notApprovedReason = "", receipt = false, imported = false, importId = "",
-                        changedBy = "", replacedBy = "", recordedBy = actor.email, recordedByName = myName)))
+                        editors = emptyList(), replacedBy = "", recordedBy = actor.email, recordedByName = myName)))
                 },
                 onCancel = { go(Place.Entry(shown.id)) })
         }
