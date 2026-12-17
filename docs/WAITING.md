@@ -114,3 +114,8 @@ General members (300-500 people) use the app, not only the board.
 - Work saved on next-build but not checked yet: one notices list in posting order, long texts grow, recitation across surahs.
 - Translation round 10 sent; build after the corrections are in.
 
+## Security review (2026-12-17) — see docs/SECURITY_REVIEW.md
+- Server fixes (findings 3, 4) on mns-tts-bot branch security-review, not deployed: deploy only when the owner says.
+- Rules fixes 1, 2, 5, 6, 7 to write test-first; owner to answer: lock approved entries fully where approval is off?
+- Then one message for the auditor with a new evidence zip.
+

@@ -33,6 +33,7 @@ AFTER 0.1.246 (owner, 2026-12-16):
   a new policy (Manage policies) or a section of a started annual report (Make annual reports). A link with words around
   it (as Google Meet shares) is found as the link.
 
+SECURITY REVIEW (outside auditor, from 2026-12-17): docs/SECURITY_REVIEW.md.
 EVERYTHING STILL WAITING: docs/WAITING.md (one complete list; keep it updated). Translations go to the translator
 BEFORE a build, and the build waits for the corrections (owner, 2026-12-13).
 
