@@ -115,9 +115,10 @@ General members (300-500 people) use the app, not only the board.
 - Translation round 10 sent; build after the corrections are in.
 
 ## Security review (2026-12-17) — see docs/SECURITY_REVIEW.md
-- All findings corrected on branch security-review (ngo-manager and mns-tts-bot), tested: rules 193, app 655,
-  server 81. Evidence package 2 sent to the owner for the auditor. Waiting for the auditor's re-verification.
+- Rounds 1 and 2 corrected on branch security-review (ngo-manager and mns-tts-bot), tested: rules 200, app 655,
+  server 81. Evidence package 3 (with an unsigned release APK) sent for the auditor. Waiting for re-verification.
 - Only after the auditor agrees: merge security-review into next-build, build (after translation round 11), install
   the rules (they come with the app version that writes history entries: old app versions cannot save money changes
   once the new rules are installed, so the app update goes out first), deploy the server branch.
-- Translation round 11 (9 texts: correcting an approved entry, at most 20 lines, the changed "not your own" text).
+- Translation round 11 done (9 texts). At most 10 lines now (the text says the number, nothing to translate again).
+- The owner fixes GitHub billing (the auditor: keep the repository private).
