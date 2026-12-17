@@ -137,6 +137,37 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // ---- Required history (security review 2026-12-17, finding 5) -----------------------------------------------------
+    // A money record is written only together with its history entry: a new entry in the organisation's auditLog, in
+    // the same write, by the same person, at the same server time, that names the record ([record], such as
+    // "finance/abc"). The record carries that entry's id (auditId), new at each change.
+    function auditedWith(org, id, record) {
+      let path = /databases/$(database)/documents/organizations/$(org)/auditLog/$(id);
+      return !exists(path) && existsAfter(path)
+        && getAfter(path).data.by == request.auth.uid && getAfter(path).data.at == request.time
+        && record in getAfter(path).data.get('records', []);
+    }
+    function audited(org, record) {
+      return auditedWith(org, request.resource.data.get('auditId', 'none'), record);
+    }
+
+    // ---- Amounts (finding 7): whole laari, above nothing and below a hundred million, and the parts add up to the
+    // whole. At most MOST_LINES (20) parts, so the rules can add them up (they have no loops).
+    function partsAddUp(lines, amount) {
+      return lines is list && lines.size() > 0 && lines.size() <= 20
+        && amount is int && amount > 0 && amount <= 10000000000
+        && (lines.size() > 0 ? lines[0].amount : 0) + (lines.size() > 1 ? lines[1].amount : 0)
+         + (lines.size() > 2 ? lines[2].amount : 0) + (lines.size() > 3 ? lines[3].amount : 0)
+         + (lines.size() > 4 ? lines[4].amount : 0) + (lines.size() > 5 ? lines[5].amount : 0)
+         + (lines.size() > 6 ? lines[6].amount : 0) + (lines.size() > 7 ? lines[7].amount : 0)
+         + (lines.size() > 8 ? lines[8].amount : 0) + (lines.size() > 9 ? lines[9].amount : 0)
+         + (lines.size() > 10 ? lines[10].amount : 0) + (lines.size() > 11 ? lines[11].amount : 0)
+         + (lines.size() > 12 ? lines[12].amount : 0) + (lines.size() > 13 ? lines[13].amount : 0)
+         + (lines.size() > 14 ? lines[14].amount : 0) + (lines.size() > 15 ? lines[15].amount : 0)
+         + (lines.size() > 16 ? lines[16].amount : 0) + (lines.size() > 17 ? lines[17].amount : 0)
+         + (lines.size() > 18 ? lines[18].amount : 0) + (lines.size() > 19 ? lines[19].amount : 0) == amount;
+    }
+
     // ---- Organisations ----------------------------------------------------------------------
 
     match /organizations/{org} {
@@ -1131,7 +1162,7 @@ service cloud.firestore {
               || (name == 'activities' && can(org, 'activities.setup'))
               || (name == 'activityNames' && can(org, 'activities.edit'))
               // Finance: accounts, kinds and approval rules.
-              || (name == 'finance' && can(org, 'finance.setup'))
+              || (name == 'finance' && can(org, 'finance.setup') && (audited(org, 'settings/finance') || clearingTests(org)))
               // The annual report's format: those who make the report.
               || (name == 'reportFormat' && can(org, 'reports.edit'))
               // Who holds a position, by member: kept by access managers (see OfficeHoldersSource).
@@ -1145,7 +1176,9 @@ service cloud.firestore {
               || (name == 'wipe' && isOwner(org) && !trying(org) && request.resource.data.keys().hasOnly(['until', 'saved', 'updatedBy', 'updatedAt'])
                   && request.resource.data.saved == true && request.resource.data.until is timestamp
                   && request.resource.data.until > request.time && request.resource.data.until <= request.time + duration.value(30, 'm'))
-              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe'])
+              // Every setting with its own permission above is left out here, so org.manage never reaches it (security
+              // review 2026-12-17, finding 6: finance and the report format were missing).
+              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat'])
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
         allow delete: if (name == 'letterCounter' && clearingTests(org)) || (name == 'wipe' && isOwner(org));
@@ -1187,14 +1220,16 @@ service cloud.firestore {
           let r = ruleOf(d.type);
           return r.get('on', false) == true && (r.get('from', 0) <= 0 || d.amount >= r.get('from', 0));
         }
-        function validEntry() {
+        // [isNew]: being created. Paying an approved request and importing count as approved only when created; a change
+        // to an entry is approved at once only where the organisation needs no approval for it (security review
+        // 2026-12-17, finding 1).
+        function validEntry(isNew) {
           let d = request.resource.data;
           return d.type in ['in', 'out', 'transfer', 'refund']
             && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-            && d.account is string && d.lines is list && d.lines.size() > 0
-            && d.amount is int && d.amount > 0
+            && d.account is string && partsAddUp(d.lines, d.amount)
             && d.approvals is list && d.approvals.size() == 0
-            && (d.status == 'waiting' || (d.status == 'approved' && (!needsApproval(d) || coveredByRequest(d) || importing(d))));
+            && (d.status == 'waiting' || (d.status == 'approved' && (!needsApproval(d) || (isNew && (coveredByRequest(d) || importing(d))))));
         }
         // Past records imported from a file count as approved only when brought in by those who set up finance.
         // Those who record money (once the set-up allows importing) bring them in waiting for one approval, so a
@@ -1204,19 +1239,24 @@ service cloud.firestore {
         }
         // Paying an approved request (approved before the spending): within the amount approved, counted on the request
         // in the same step, so one approved request is never paid twice (security review, owner agreed 2026-12-06).
-        // A payment changed after it counted adds only what it grows by.
+        // The request lists each payment it counted: this payment adds itself and exactly its amount, so two payments
+        // in one write can never count as one (security review 2026-12-17, finding 2).
         function coveredByRequest(d) {
-          return d.get('request', '') is string && d.get('request', '') != '' && approvedRequest(d.request, d.amount - countedBefore(d));
+          return d.get('request', '') is string && d.get('request', '') != '' && approvedRequest(d.request, d.amount);
         }
-        function countedBefore(d) {
-          return resource != null && resource.data.status == 'approved' && resource.data.get('request', '') == d.request ? resource.data.amount : 0;
-        }
-        function approvedRequest(id, grows) {
+        function approvedRequest(id, amount) {
           let path = /databases/$(database)/documents/organizations/$(org)/requests/$(id);
-          let before = get(path).data.get('covered', 0);
-          let after = getAfter(path).data.get('covered', 0);
-          return exists(path) && get(path).data.status == 'approved'
-            && after == before + (grows > 0 ? grows : 0) && after <= get(path).data.amount;
+          let before = get(path).data;
+          let after = getAfter(path).data;
+          return exists(path) && before.status == 'approved'
+            && after.get('covered', 0) == before.get('covered', 0) + amount && after.get('covered', 0) <= before.amount
+            && after.get('payments', []) == before.get('payments', []).concat([entry]);
+        }
+        // Nobody approves or turns down what they recorded, or what they changed last, when the organisation says so
+        // (security review 2026-12-17: one who records changed another's entry, then approved it).
+        function notTheirOwn() {
+          return finance().get('notOwn', true) == false
+            || (resource.data.recordedBy != myEmail() && resource.data.get('changedBy', '') != myEmail());
         }
         // Adding an approval in one's own name; approved only once enough have approved.
         function approving() {
@@ -1224,9 +1264,9 @@ service cloud.firestore {
           let after = request.resource.data.get('approvals', []);
           // Which change it is first (cheap), so the rules never evaluate too much at once.
           return resource.data.status == 'waiting'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvals', 'approvedBy', 'updatedBy', 'updatedAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvals', 'approvedBy', 'auditId', 'updatedBy', 'updatedAt'])
             && !(myEmail() in before) && after.size() == before.size() + 1 && after.hasAll(before) && myEmail() in after
-            && (finance().get('notOwn', true) == false || resource.data.recordedBy != myEmail())
+            && notTheirOwn()
             && (request.resource.data.status == 'waiting'
                 || (request.resource.data.status == 'approved' && after.size() >= ruleOf(resource.data.type).get('needed', 1)))
             && can(org, 'finance.approve');
@@ -1235,8 +1275,8 @@ service cloud.firestore {
         // rejected (it should not be in the books: kept, never changed again).
         function notApproving() {
           return resource.data.status == 'waiting' && request.resource.data.status in ['not_approved', 'rejected']
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'updatedBy', 'updatedAt'])
-            && (finance().get('notOwn', true) == false || resource.data.recordedBy != myEmail())
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'auditId', 'updatedBy', 'updatedAt'])
+            && notTheirOwn()
             && can(org, 'finance.approve');
         }
         // Linking past payments to a budget (several at a time): only each part's event, budget and
@@ -1251,12 +1291,15 @@ service cloud.firestore {
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receipt', 'updatedBy', 'updatedAt'])
             && request.resource.data.receipt == true && can(org, 'finance.record');
         }
-        // Cancelling an approved entry (owner, 2026-11-08): kept with why, never counted or changed again.
+        // Cancelling an approved entry (owner, 2026-11-08): kept with why, never counted or changed again; it is how an
+        // approved entry is corrected (cancelled, and the corrected one recorded with "replaces"; [replacedBy] links
+        // back). By those who approve money, or by those who record it where the entry needed no approval (where
+        // approval is off, those who record are the ones who correct; security review 2026-12-17).
         function cancelling() {
           return resource.data.status == 'approved' && request.resource.data.status == 'cancelled'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'updatedBy', 'updatedAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notApprovedReason', 'replacedBy', 'auditId', 'updatedBy', 'updatedAt'])
             && request.resource.data.notApprovedReason is string && request.resource.data.notApprovedReason.size() > 0
-            && can(org, 'finance.approve');
+            && (can(org, 'finance.approve') || (can(org, 'finance.record') && !needsApproval(resource.data)));
         }
         // A contact's spelling corrected on their entries too (owner, 2026-11-15): only the name changes, and only to the
         // contact's name as it is after this change, so nothing else can be written this way and nothing waits again.
@@ -1278,21 +1321,40 @@ service cloud.firestore {
         // rejected) only for the finance team (owner, 2026-11-02).
         allow read: if can(org, 'finance.view') && (resource.data.status == 'approved'
           || can(org, 'finance.record') || can(org, 'finance.approve') || can(org, 'finance.budget') || can(org, 'finance.setup'));
-        allow create: if stamped() && can(org, 'finance.record') && validEntry() && request.resource.data.recordedBy == myEmail();
+        // Each money change comes with its history entry (audited). Attaching a receipt, correcting a contact's spelling
+        // and linking to a budget never touch an amount (their rules above), so the app's history line is enough there.
+        allow create: if stamped() && can(org, 'finance.record') && validEntry(true) && request.resource.data.recordedBy == myEmail()
+          && audited(org, 'finance/' + entry);
         // (validEntry: an entry paying an approved request counts at once, within what was approved.)
-        // Changing an entry sends it back for approval when the rule says so (validEntry), and keeps who recorded it.
+        // Only an entry not approved yet (waiting, or sent back) is changed; it keeps who recorded it, says who changed
+        // it (changedBy, who may then not approve it), and waits for approval again when the rule says so. An approved
+        // entry is never changed: it is cancelled and recorded again (security review 2026-12-17, finding 1).
         allow update: if stamped()
-          && (approving() || notApproving() || cancelling() || linkingBudget() || attachingReceipt() || correctingName()
-              || (request.resource.data.recordedBy == resource.data.recordedBy && !(resource.data.status in ['rejected', 'cancelled'])
-                  && can(org, 'finance.record') && validEntry()));
+          && (((approving() || notApproving() || cancelling()) && audited(org, 'finance/' + entry))
+              || linkingBudget() || attachingReceipt() || correctingName()
+              || (resource.data.status in ['waiting', 'not_approved']
+                  && request.resource.data.recordedBy == resource.data.recordedBy
+                  && request.resource.data.get('changedBy', '') == myEmail()
+                  && can(org, 'finance.record') && validEntry(false) && audited(org, 'finance/' + entry)));
         // Made by mistake: removed by those who record while it is not approved; an approved one only by
         // someone who approves money, and once real use has started only an imported one (undoing an
         // import): any other is cancelled instead (owner, 2026-11-08). The history says who removed it.
-        allow delete: if (can(org, 'finance.record') && resource.data.status != 'approved')
-          || (can(org, 'finance.approve') && (resource.data.status != 'approved' || resource.data.get('imported', false) == true || trying(org)))
+        allow delete: if (((can(org, 'finance.record') && resource.data.status != 'approved')
+                || (can(org, 'finance.approve') && (resource.data.status != 'approved' || resource.data.get('imported', false) == true || trying(org))))
+              && removalAudited())
           // While trying the app, those who set up finance remove an account together with its entries (owner, 2026-11-08).
           || (can(org, 'finance.setup') && trying(org))
           || clearingTests(org);
+        // In real use, a removal comes with its history entry: its own ("<entry>-removed"), or, undoing an import, the
+        // undo's entry ("undo-<import>") written by the same person within the last half hour (an undo goes in steps).
+        function removalAudited() {
+          let undo = /databases/$(database)/documents/organizations/$(org)/auditLog/$('undo-' + resource.data.get('importId', 'none'));
+          return trying(org)
+            || auditedWith(org, entry + '-removed', 'finance/' + entry)
+            || (resource.data.get('imported', false) == true && existsAfter(undo) && getAfter(undo).data.by == request.auth.uid
+                && getAfter(undo).data.at > request.time - duration.value(30, 'm')
+                && ('import/' + resource.data.importId) in getAfter(undo).data.get('records', []));
+        }
       }
       // Asking for money before spending it: a request to pay, an advance, or paying someone back.
       // Asked for by those who may ask (in their own name) or record; seen by them and by those
@@ -1306,8 +1368,7 @@ service cloud.firestore {
           let d = request.resource.data;
           let r = f.get('approveRequest', {'on': true});
           let needs = r.get('on', true) == true && (r.get('from', 0) <= 0 || d.amount >= r.get('from', 0));
-          return d.kind in ['request', 'advance', 'claim'] && d.lines is list && d.lines.size() > 0
-            && d.amount is int && d.amount > 0 && d.by == myEmail()
+          return d.kind in ['request', 'advance', 'claim'] && partsAddUp(d.lines, d.amount) && d.by == myEmail()
             && d.approvals is list && d.approvals.size() == 0
             && (d.status == 'waiting' || (d.status == 'approved' && !needs));
         }
@@ -1333,25 +1394,36 @@ service cloud.firestore {
         function changing() {
           let f = rules();
           let keys = request.resource.data.diff(resource.data).affectedKeys();
-          return (resource.data.status == 'waiting' && keys.hasOnly(['status', 'approvals', 'approvedBy', 'updatedBy', 'updatedAt'])
+          return (resource.data.status == 'waiting' && keys.hasOnly(['status', 'approvals', 'approvedBy', 'auditId', 'updatedBy', 'updatedAt'])
                   && approving(f))
-            || (resource.data.status == 'waiting' && keys.hasOnly(['status', 'notApprovedReason', 'updatedBy', 'updatedAt'])
+            || (resource.data.status == 'waiting' && keys.hasOnly(['status', 'notApprovedReason', 'auditId', 'updatedBy', 'updatedAt'])
                   && notApproving(f))
             // Done: paid, or the advance settled.
             || (resource.data.status == 'approved' && request.resource.data.status == 'closed'
-                  && keys.hasOnly(['status', 'updatedBy', 'updatedAt']) && can(org, 'finance.record'))
-            // A payment counted at once adds its amount to what the request covers, never past what was approved
-            // (the payment's own rule checks it adds exactly its amount, in the same step).
-            || (resource.data.status == 'approved' && keys.hasOnly(['covered', 'updatedBy', 'updatedAt'])
-                  && request.resource.data.covered is int && request.resource.data.covered > resource.data.get('covered', 0)
-                  && request.resource.data.covered <= resource.data.amount && can(org, 'finance.record'))
+                  && keys.hasOnly(['status', 'auditId', 'updatedBy', 'updatedAt']) && can(org, 'finance.record'))
+            // A payment counted at once adds itself and its amount, never past what was approved, and only a payment
+            // made in this same write (security review 2026-12-17, finding 2): "covered" never grows alone.
+            || (resource.data.status == 'approved' && keys.hasOnly(['covered', 'payments', 'auditId', 'updatedBy', 'updatedAt'])
+                  && paymentAdded() && can(org, 'finance.record'))
             // The one who asked changes it while it is not approved; it then waits again.
             || (resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved'] && asks() && validRequest(f));
         }
+        // The payment just made: the one added to the list, new in this write, paying this request, approved.
+        function paymentAdded() {
+          let before = resource.data.get('payments', []);
+          let after = request.resource.data.get('payments', []);
+          let paid = /databases/$(database)/documents/organizations/$(org)/finance/$(after.size() > 0 ? after[after.size() - 1] : 'none');
+          return after.size() == before.size() + 1 && after.hasAll(before) && !exists(paid) && existsAfter(paid)
+            && getAfter(paid).data.get('request', '') == req && getAfter(paid).data.status == 'approved'
+            && request.resource.data.covered == resource.data.get('covered', 0) + getAfter(paid).data.amount
+            && request.resource.data.covered <= resource.data.amount;
+        }
         allow read: if can(org, 'finance.view') || (member(org) && resource.data.by == myEmail());
-        allow create: if stamped() && asks() && validRequest(rules());
-        allow update: if stamped() && changing();
-        allow delete: if (member(org) && resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved']) || clearingTests(org);
+        allow create: if stamped() && asks() && validRequest(rules()) && audited(org, 'requests/' + req);
+        allow update: if stamped() && changing() && audited(org, 'requests/' + req);
+        allow delete: if (member(org) && resource.data.by == myEmail() && resource.data.status in ['waiting', 'not_approved']
+                          && (trying(org) || auditedWith(org, req + '-removed', 'requests/' + req)))
+          || clearingTests(org);
       }
 
       // Budgets: planned line by line, moves between lines kept with them; by those who manage budgets.
