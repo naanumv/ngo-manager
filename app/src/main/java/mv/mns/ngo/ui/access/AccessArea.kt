@@ -112,13 +112,15 @@ fun AccessArea(
         }
     }
     // Once per phone and organisation: everyone given access before the sign-in list existed is
-    // added to it, so turning refusing on never locks out someone already using the app.
+    // added to it, so turning refusing on never locks out someone already using the app. Done once
+    // more after 2026-12-18, so entries that still name the organisation no longer do (see SignInList).
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(listNow != null) {
         val prefs = context.getSharedPreferences("sign_in_list", android.content.Context.MODE_PRIVATE)
-        if (canManage && listNow != null && !prefs.getBoolean(membership.orgId, false)) {
+        val done = membership.orgId + ":unnamed"
+        if (canManage && listNow != null && !prefs.getBoolean(done, false)) {
             runCatching { signInList.sync(membership.orgId, listNow.map { it.email }) }
-                .onSuccess { prefs.edit().putBoolean(membership.orgId, true).apply() }
+                .onSuccess { prefs.edit().putBoolean(done, true).apply() }
         }
     }
     // Online now, or last seen (owner, 2026-12-06), with a clock so "online" ends when someone stops being heard from.

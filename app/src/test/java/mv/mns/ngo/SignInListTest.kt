@@ -12,4 +12,11 @@ class SignInListTest {
         assertEquals(expected, SignInList.key("naanu@bvism.mv"))
         assertEquals(expected, SignInList.key("  Naanu@BVISM.mv "))
     }
+
+    @Test
+    fun selfAudit_removingAccessIsNamedAfterWhenItLastChanged_asTheRulesCount() {
+        // Rounded down to the millisecond, as the database rules' toMillis() does.
+        assertEquals("a@bvism.mv-removed-1734480000123",
+            mv.mns.ngo.data.removedId("a@bvism.mv", com.google.firebase.Timestamp(1734480000, 123_999_999)))
+    }
 }

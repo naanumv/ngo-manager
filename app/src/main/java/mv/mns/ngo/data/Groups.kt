@@ -398,15 +398,16 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             val batch = db.batch()
             batch.set(db.document("organizations/$orgId/groups/${group.id}"), write(group.copy(ancestors = Group.ancestorsOf(group.parent, after)), positions) + mapOf(
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
-            updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor)) }
+            val history = db.collection("organizations/$orgId/auditLog").document()
+            updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor, history.id)) }
             named.forEach { p -> batch.set(db.document("organizations/$orgId/roleMembers/${BuiltInGroups.OUTSIDE}/people/${ids.getValue(p.key)}"), outsider(p.name, actor)) }
             val action = when {
                 existing == null -> "group.added"
                 group.closed && !existing.closed -> "group.closed"
                 else -> "group.saved"
             }
-            batch.set(db.collection("organizations/$orgId/auditLog").document(),
-                historyEntry(actor, "member", action, group.name, updates.map { it.email }))
+            batch.set(history, historyEntry(actor, "member", action, group.name, updates.map { it.email }) +
+                ("records" to updates.map { "accounts/${it.email}" }))
             batch.commit().await()
             ActionResult.Done
         }
@@ -583,10 +584,12 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
 }
 
 /** The fields of an access entry that positions and groups change. */
-internal fun roleFields(entry: AccessEntry, actor: Actor): Map<String, Any?> = mapOf(
+internal fun roleFields(entry: AccessEntry, actor: Actor, auditId: String): Map<String, Any?> = mapOf(
     "permissions" to entry.permissions,
     "extras" to entry.extras.orEmpty(),
     "position" to entry.position,
+    // The history entry written with it (self-audit 2026-12-18: access changes only with their history).
+    "auditId" to auditId,
     "updatedBy" to actor.uid,
     "updatedAt" to FieldValue.serverTimestamp()
 )

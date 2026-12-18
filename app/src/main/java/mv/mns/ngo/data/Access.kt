@@ -189,6 +189,8 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         // change happens now or clearly not at all.
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val org = db.document("organizations/$orgId")
+        // Written with its history entry, which it names (self-audit 2026-12-18: the rules require both, as for money).
+        val history = org.collection("auditLog").document()
         db.batch()
             .set(org.collection("accounts").document(email), mapOf(
                 "email" to email,
@@ -198,11 +200,11 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 "permissions" to if (entry.owner) emptyList() else entry.permissions,
                 "position" to entry.position,
                 "extras" to if (entry.owner) emptyList() else entry.extras.orEmpty(),
+                "auditId" to history.id,
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
-            .set(org.collection("auditLog").document(),
-                historyEntry(actor, "member", if (isNew) "access.added" else "access.changed", email))
+            .set(history, historyEntry(actor, "member", if (isNew) "access.added" else "access.changed", email) + records(email))
             // This email may sign in (see SignInList).
             .also { SignInList.add(it, orgId, email, db) }
             .commit().await()
@@ -219,9 +221,11 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
     suspend fun remove(orgId: String, email: String, actor: Actor): ActionResult = try {
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val org = db.document("organizations/$orgId")
+        val gone = org.collection("accounts").document(email)
         db.batch()
-            .delete(org.collection("accounts").document(email))
-            .set(org.collection("auditLog").document(), historyEntry(actor, "member", "access.removed", email))
+            .delete(gone)
+            .set(org.collection("auditLog").document(removedId(email, gone.get(Source.SERVER).await().getTimestamp("updatedAt"))),
+                historyEntry(actor, "member", "access.removed", email) + records(email))
             .commit().await()
         ActionResult.Done
     } catch (error: Exception) {
@@ -236,14 +240,17 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         val email = AccessInput.cleanEmail(correct)
         db.document("organizations/$orgId/accounts/${actor.email}").get(Source.SERVER).await()
         val org = db.document("organizations/$orgId")
+        val wrong = org.collection("accounts").document(entry.email)
+        // One history entry for both: named after the access taken away, and named by the access added.
+        val history = org.collection("auditLog").document(removedId(entry.email, wrong.get(Source.SERVER).await().getTimestamp("updatedAt")))
         db.batch()
             .set(org.collection("accounts").document(email), mapOf(
                 "email" to email, "active" to entry.active, "owner" to entry.owner,
                 "permissions" to entry.permissions, "position" to entry.position, "extras" to entry.extras.orEmpty(),
-                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+                "auditId" to history.id, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
             ))
-            .delete(org.collection("accounts").document(entry.email))
-            .set(org.collection("auditLog").document(), historyEntry(actor, "member", "access.corrected", entry.email, listOf(email)))
+            .delete(wrong)
+            .set(history, historyEntry(actor, "member", "access.corrected", entry.email, listOf(email)) + records(email, entry.email))
             .also { SignInList.add(it, orgId, email, db) }
             .commit().await()
         ActionResult.Done
@@ -263,16 +270,16 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
         // Two writes per person (the access and the sign-in list): groups of half the usual size.
         emails.map { AccessInput.cleanEmail(it) }.distinct().filter { it !in existing }.chunked(BATCH / 2).forEach { group ->
             val batch = db.batch()
+            val history = org.collection("auditLog").document()
             group.forEach { email ->
                 SignInList.add(batch, orgId, email, db)
                 batch.set(org.collection("accounts").document(email), mapOf(
                     "email" to email, "active" to true, "owner" to false, "permissions" to emptyList<String>(),
                     "position" to null, "extras" to emptyList<String>(),
-                    "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
+                    "auditId" to history.id, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
                 ))
             }
-            batch.set(org.collection("auditLog").document(),
-                historyEntry(actor, "member", "access.added_many", group.size.toString(), group))
+            batch.set(history, historyEntry(actor, "member", "access.added_many", group.size.toString(), group) + records(*group.toTypedArray()))
             batch.commit().await()
         }
         ActionResult.Done
@@ -282,5 +289,18 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
 
     private companion object {
         const val BATCH = 400
+
+        /** The accounts a history entry names (the rules check that each one changed with it). */
+        fun records(vararg emails: String): Map<String, Any> = mapOf("records" to emails.map { "accounts/$it" })
     }
+}
+
+/**
+ * The id of the history entry that takes away [email]'s access last changed at [changed]: the database rules name it so,
+ * as an email may be given access again later and taken away again (self-audit 2026-12-18). Milliseconds as the rules
+ * count them (the server's time, rounded down).
+ */
+internal fun removedId(email: String, changed: com.google.firebase.Timestamp?): String {
+    val at = changed ?: error("An access entry without its time of change cannot be removed")
+    return "$email-removed-${at.seconds * 1000 + at.nanoseconds / 1_000_000}"
 }

@@ -72,10 +72,11 @@ class PositionsSource(private val db: FirebaseFirestore = FirebaseFirestore.getI
             "updatedAt" to FieldValue.serverTimestamp()
         ))
         val updates = Roles.updates(everyone, before, after, groups, groups, actor.email)
-        updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor)) }
+        val history = db.collection("organizations/$orgId/auditLog").document()
+        updates.forEach { batch.update(db.document("organizations/$orgId/accounts/${it.email}"), roleFields(it, actor, history.id)) }
         val reached = updates.filter { now -> everyone.first { it.email == now.email }.permissions.toSet() != now.permissions.toSet() }
-        batch.set(db.collection("organizations/$orgId/auditLog").document(),
-            historyEntry(actor, "member", if (removed) "position.removed" else "position.saved", about, reached.map { it.email }))
+        batch.set(history, historyEntry(actor, "member", if (removed) "position.removed" else "position.saved", about, reached.map { it.email }) +
+            ("records" to updates.map { "accounts/${it.email}" }))
         batch.commit().await()
         ActionResult.Done
     } catch (error: Exception) {

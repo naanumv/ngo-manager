@@ -4594,6 +4594,7 @@
     <string name="class_work_not_given">Not given to the students yet</string>
     <string name="class_work_release_at_once">Each mark reaches the student as soon as it is saved.</string>
     <string name="class_work_approved">Approved: the students see their marks.</string>
+    <string name="class_work_approved_locked">Only one who looks after the class can change approved marks.</string>
     <string name="class_work_ask_approval">Ask for approval to show the marks</string>
     <string name="class_work_ask_approval_help">One who looks after the class approves before the students see their marks.</string>
     <string name="class_work_approve">Approve: students see their marks</string>

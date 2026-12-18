@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 
 let env;
+let out;
 
 const ORG = "org_bvism";
 const OTHER = "org_other";
@@ -542,8 +543,8 @@ describe("access management", () => {
   });
 
   it("an access manager can give access to a new person", async () => {
-    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/accounts/new@bvism.mv`),
-      { email: "new@bvism.mv", active: true, owner: false, permissions: ["people.view"], ...stamp(treasurer) }));
+    await assertSucceeds(setA(treasurer, `organizations/${ORG}/accounts/new@bvism.mv`,
+      { email: "new@bvism.mv", active: true, owner: false, permissions: ["people.view"], ...stamp(treasurer) }, "access.added"));
   });
 
   it("an access manager who is not an owner cannot create or change owners", async () => {
@@ -579,13 +580,13 @@ describe("access management", () => {
   });
 
   it("an access manager can give someone a position", async () => {
-    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`),
-      { position: "pos_secretary", permissions: ["people.list"], ...stamp(treasurer) }));
+    await assertSucceeds(updA(treasurer, `organizations/${ORG}/accounts/${member.email}`,
+      { position: "pos_secretary", permissions: ["people.list"], ...stamp(treasurer) }, "access.changed"));
   });
 
   it("an access manager can change someone else's permissions", async () => {
-    await assertSucceeds(updateDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`),
-      { permissions: ["people.view"], ...stamp(treasurer) }));
+    await assertSucceeds(updA(treasurer, `organizations/${ORG}/accounts/${member.email}`,
+      { permissions: ["people.view"], ...stamp(treasurer) }, "access.changed"));
   });
 
   it("access managers can list everyone's access; others cannot", async () => {
@@ -610,7 +611,9 @@ describe("access management", () => {
     // Not an owner's entry, nor one's own.
     await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${owner.email}`)));
     await assertFails(deleteDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${treasurer.email}`)));
-    await assertSucceeds(deleteDoc(doc(as(treasurer), `organizations/${ORG}/accounts/${member.email}`)));
+    const path = `organizations/${ORG}/accounts/${member.email}`;
+    const at = (await env.withSecurityRulesDisabled(async (c) => { out = (await getDoc(doc(c.firestore(), path))).data().updatedAt.toMillis(); }), out);
+    await assertSucceeds(audited(treasurer, path, (b, db) => b.delete(doc(db, path)), `${member.email}-removed-${at}`, [], "access.removed"));
   });
 
   it("anyone signed in can read an organisation's public name; only the platform admin sets it", async () => {
@@ -1059,28 +1062,30 @@ describe("groups", () => {
         live: true, openVote: "v1", openVoteSecret: true, openVoteEnds: 0, presentEmails: [member.email, treasurer.email] });
     });
     const base = `organizations/${ORG}/groups/board/meetings/m1`;
-    const cast = (person, vote, ballot, ballotId) => {
+    // Each ballot numbered by the vote's count, one more with each voter (self-audit 2026-12-18).
+    const cast = (person, vote, ballot, n) => {
       const db = as(person);
       const batch = writeBatch(db);
       batch.set(doc(db, `${base}/voters/${vote}_${person.email}`), { vote });
-      batch.set(doc(db, `${base}/ballots/${ballotId}`), { vote, ...ballot });
+      batch.set(doc(db, `${base}/ballotCount/${vote}`), { n });
+      batch.set(doc(db, `${base}/ballots/${vote}_${n}`), { vote, ...ballot });
       return batch.commit();
     };
     // Not marked present: no vote.
-    await assertFails(cast(owner, "v1", { choice: "for" }, "b0"));
+    await assertFails(cast(owner, "v1", { choice: "for" }, 1));
     // A secret ballot with a name is refused; without one it counts, once.
-    await assertFails(cast(member, "v1", { choice: "for", name: "Member" }, "b1"));
-    await assertSucceeds(cast(member, "v1", { choice: "for" }, "b1"));
-    await assertFails(cast(member, "v1", { choice: "against" }, "b2"));
+    await assertFails(cast(member, "v1", { choice: "for", name: "Member" }, 1));
+    await assertSucceeds(cast(member, "v1", { choice: "for" }, 1));
+    await assertFails(cast(member, "v1", { choice: "against" }, 2));
     await assertFails(setDoc(doc(as(member), `${base}/ballots/b3`), { vote: "v1", choice: "against" }));
     // Only the vote open now, and only a real choice.
-    await assertFails(cast(treasurer, "v2", { choice: "for" }, "b4"));
-    await assertFails(cast(treasurer, "v1", { choice: "maybe" }, "b4"));
+    await assertFails(cast(treasurer, "v2", { choice: "for" }, 2));
+    await assertFails(cast(treasurer, "v1", { choice: "maybe" }, 2));
     // Everyone in the group sees who has voted, never more than that in a secret vote.
     await assertSucceeds(getDocs(collection(as(owner), `${base}/voters`)));
     // Once its time is up, nobody votes.
     await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), base), { openVoteEnds: Date.now() - 1000 }));
-    await assertFails(cast(treasurer, "v1", { choice: "for" }, "b4"));
+    await assertFails(cast(treasurer, "v1", { choice: "for" }, 2));
   });
 
   it("a ballot takes only the choices the open vote offers: its options, and Abstain only when offered", async () => {
@@ -1092,18 +1097,19 @@ describe("groups", () => {
         presentEmails: [member.email, treasurer.email] });
     });
     const base = `organizations/${ORG}/groups/board/meetings/m1`;
-    const cast = (person, choice, ballotId) => {
+    const cast = (person, choice, n) => {
       const db = as(person);
       const batch = writeBatch(db);
       batch.set(doc(db, `${base}/voters/v1_${person.email}`), { vote: "v1" });
-      batch.set(doc(db, `${base}/ballots/${ballotId}`), { vote: "v1", choice });
+      batch.set(doc(db, `${base}/ballotCount/v1`), { n });
+      batch.set(doc(db, `${base}/ballots/v1_${n}`), { vote: "v1", choice });
       return batch.commit();
     };
-    await assertFails(cast(member, "for", "b1"));
-    await assertFails(cast(member, "abstain", "b1"));
-    await assertFails(cast(member, "o2", "b1"));
-    await assertSucceeds(cast(member, "o1", "b1"));
-    await assertSucceeds(cast(treasurer, "o0", "b2"));
+    await assertFails(cast(member, "for", 1));
+    await assertFails(cast(member, "abstain", 1));
+    await assertFails(cast(member, "o2", 1));
+    await assertSucceeds(cast(member, "o1", 1));
+    await assertSucceeds(cast(treasurer, "o0", 2));
   });
 
   it("one holder of a position chosen as chair counts, only while holding it; others in that position do not", async () => {
@@ -1964,7 +1970,6 @@ describe("security review 2026-12-18, round 3: existing records, other paths, pa
 
 describe("who may sign in", () => {
   const key = "abc123";
-  const arrayUnionOf = (org) => ({ orgs: [org], by: org });
 
   it("anyone can ask about one email, even before signing in; nobody can list them", async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `signIn/${key}`), { orgs: [ORG], by: ORG }));
@@ -1974,15 +1979,13 @@ describe("who may sign in", () => {
     await assertSucceeds(getDoc(doc(nobody(), "platform/signIn")));
   });
 
-  it("an access manager adds only their own organisation, never removes one, never makes a platform admin", async () => {
-    await assertSucceeds(setDoc(doc(as(treasurer), `signIn/${key}`), arrayUnionOf(ORG)));
-    await assertFails(setDoc(doc(as(treasurer), "signIn/k2"), arrayUnionOf(OTHER)));
-    await assertFails(setDoc(doc(as(treasurer), "signIn/k3"), { ...arrayUnionOf(ORG), platform: true }));
-    await assertFails(setDoc(doc(as(member), "signIn/k4"), arrayUnionOf(ORG)));
-    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), "signIn/k5"), { orgs: [OTHER], by: OTHER }));
-    await assertFails(setDoc(doc(as(treasurer), "signIn/k5"), { orgs: [ORG], by: ORG }));
-    await assertSucceeds(setDoc(doc(as(treasurer), "signIn/k5"), { orgs: [OTHER, ORG], by: ORG }));
-    await assertFails(deleteDoc(doc(as(owner), "signIn/k5")));
+  it("an access manager says an email may sign in, only for their own organisation, never takes it back, never makes a platform admin", async () => {
+    await assertSucceeds(setDoc(doc(as(treasurer), `signIn/${key}`), { added: true, by: ORG }));
+    await assertFails(setDoc(doc(as(treasurer), "signIn/k2"), { added: true, by: OTHER }));
+    await assertFails(setDoc(doc(as(treasurer), "signIn/k3"), { added: true, by: ORG, platform: true }));
+    await assertFails(setDoc(doc(as(member), "signIn/k4"), { added: true, by: ORG }));
+    await assertFails(setDoc(doc(as(treasurer), `signIn/${key}`), { added: false, by: ORG }));
+    await assertFails(deleteDoc(doc(as(owner), `signIn/${key}`)));
   });
 
   it("only platform admins mark platform admins and turn refusing on", async () => {
@@ -3314,5 +3317,164 @@ describe("people linked by the email they sign in with (personLinks)", () => {
     await assertFails(getDoc(doc(as(treasurer), `organizations/${ORG}/personDetails/s1`)));
     // Not their sensitive answers.
     await assertFails(getDoc(doc(as(member), `organizations/${ORG}/personDetails/s1/sensitive/answers`)));
+  });
+});
+
+describe("self-audit 2026-12-18: the rest of the app", () => {
+  const group = (name, extra = {}) => ({ name, purpose: "", parent: null, ancestors: [], temporary: false, endsOn: "", closed: false,
+    permissions: [], positions: [], people: [], emails: [], monitors: [], shareWithParent: false, reach: [], ...extra });
+  const meetingPath = `organizations/${ORG}/groups/edu/meetings/m1`;
+  const seedEdu = (meeting, groupExtra = {}) => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, `organizations/${ORG}/groups/edu`), group("Education committee", { emails: [member.email, treasurer.email, owner.email], ...groupExtra }));
+    await updateDoc(doc(db, `organizations/${ORG}/accounts/${member.email}`), { permissions: ["meetings.record"] });
+    if (meeting) await setDoc(doc(db, meetingPath), meeting);
+  });
+  const decision = (extra = {}) => ({ id: "d1", text: "Buy 10 braille books", how: "all", shared: true, sharedAlone: false, options: [], ...extra });
+  const approvedMeeting = { date: "2026-10-27", held: true, present: ["m:1"], decisions: [decision()], minutes: "", followUps: [],
+    status: "approved", approvers: [member.email, treasurer.email, owner.email], approvalsNeeded: 2, approvals: [treasurer.email, owner.email] };
+
+  it("one person's vote is one ballot, even when two are sent in one write", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, `organizations/${ORG}/groups/board`), group("Board", { emails: [member.email, treasurer.email] }));
+      await setDoc(doc(db, `organizations/${ORG}/groups/board/meetings/m1`), { date: "2026-10-27", held: false, present: [], decisions: [],
+        live: true, openVote: "v1", openVoteSecret: true, openVoteEnds: 0, presentEmails: [member.email, treasurer.email] });
+    });
+    const base = `organizations/${ORG}/groups/board/meetings/m1`;
+    // Two ballots with one name among those who voted, in one write: refused.
+    let db = as(member);
+    let batch = writeBatch(db);
+    batch.set(doc(db, `${base}/voters/v1_${member.email}`), { vote: "v1" });
+    batch.set(doc(db, `${base}/ballots/x1`), { vote: "v1", choice: "for" });
+    batch.set(doc(db, `${base}/ballots/x2`), { vote: "v1", choice: "for" });
+    await assertFails(batch.commit());
+    // Numbered by the count, one more with each voter: accepted once.
+    const cast = (person, n, choice, extra = []) => {
+      const d = as(person);
+      const b = writeBatch(d);
+      b.set(doc(d, `${base}/voters/v1_${person.email}`), { vote: "v1" });
+      b.set(doc(d, `${base}/ballotCount/v1`), { n });
+      b.set(doc(d, `${base}/ballots/v1_${n}`), { vote: "v1", choice });
+      extra.forEach((id) => b.set(doc(d, `${base}/ballots/${id}`), { vote: "v1", choice }));
+      return b.commit();
+    };
+    await assertFails(cast(member, 1, "for", ["v1_2"]));
+    await assertSucceeds(cast(member, 1, "for"));
+    await assertFails(cast(member, 2, "against"));
+    // The next voter takes the next number, never one already used nor one skipped.
+    await assertFails(cast(treasurer, 1, "against"));
+    await assertFails(cast(treasurer, 3, "against"));
+    await assertSucceeds(cast(treasurer, 2, "against"));
+  });
+
+  it("those who record minutes never write anyone's approval", async () => {
+    await seedEdu({ date: "2026-10-27", held: true, present: [], decisions: [], status: "draft", approvers: [], approvalsNeeded: 0, approvals: [] });
+    // Sent for approval with others' approvals already in it: refused; sent with none: accepted.
+    await assertFails(updateDoc(doc(as(member), meetingPath), { status: "approval", approvers: [member.email, treasurer.email, owner.email],
+      approvalsNeeded: 2, approvals: [treasurer.email], ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(member), meetingPath), { status: "approval", approvers: [member.email, treasurer.email, owner.email],
+      approvalsNeeded: 2, approvals: [], ...stamp(member) }));
+    // While it waits, adding an approval by recording, or changing who approves without starting again: refused.
+    await assertFails(updateDoc(doc(as(member), meetingPath), { approvals: [owner.email], ...stamp(member) }));
+    // Where most of the group approves, asking only oneself, or needing too few: refused.
+    await assertFails(updateDoc(doc(as(member), meetingPath), { approvers: [member.email], approvalsNeeded: 1, ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), meetingPath), { approvers: [member.email, treasurer.email, owner.email], approvalsNeeded: 1,
+      ...stamp(member) }));
+    // A new record cannot start with approvals in it either.
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/groups/edu/meetings/m2`), { date: "2026-10-28", held: true, present: [],
+      decisions: [], status: "approval", approvers: [treasurer.email], approvalsNeeded: 1, approvals: [treasurer.email], ...stamp(member) }));
+  });
+
+  it("approved minutes stay as approved: changing what was approved sends them back for approval", async () => {
+    await seedEdu(approvedMeeting);
+    // Changing who came, or a decision's words, while staying approved: refused.
+    await assertFails(updateDoc(doc(as(member), meetingPath), { present: ["m:1", "m:2"], ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), meetingPath), { decisions: [decision({ text: "Buy 100 braille books" })], ...stamp(member) }));
+    // Sharing a decision, follow-ups and the group's own notes need no new approval.
+    await assertSucceeds(updateDoc(doc(as(member), meetingPath), { decisions: [decision({ shared: false })], ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(member), meetingPath), { minutes: "Talked about the library", ...stamp(member) }));
+    // Its number moves on when an earlier meeting of the year is recorded later.
+    await assertSucceeds(updateDoc(doc(as(member), meetingPath), { number: "2026/02", ...stamp(member) }));
+    // Changed and sent back to those who approve, starting again with no approvals: accepted.
+    await assertSucceeds(updateDoc(doc(as(member), meetingPath), { decisions: [decision({ text: "Buy 100 braille books" })],
+      status: "approval", approvals: [], ...stamp(member) }));
+  });
+
+  it("a group that needs no approval keeps its minutes as recorded", async () => {
+    await seedEdu({ ...approvedMeeting, approvers: [], approvalsNeeded: 0, approvals: [] }, { approval: "@none" });
+    await assertSucceeds(updateDoc(doc(as(member), meetingPath), { present: ["m:1", "m:2"], ...stamp(member) }));
+  });
+
+  it("who may use the app changes only with its history entry, and no history says so without the change", async () => {
+    const path = `organizations/${ORG}/accounts/new@bvism.mv`;
+    const entry = (person) => ({ email: "new@bvism.mv", active: true, owner: false, permissions: ["finance.approve"], ...stamp(person) });
+    // Without its history: refused (a changed app could otherwise give access without a trace).
+    await assertFails(setDoc(doc(as(treasurer), path), entry(treasurer)));
+    await assertSucceeds(setA(treasurer, path, entry(treasurer), "access.added"));
+    await assertFails(updateDoc(doc(as(treasurer), path), { permissions: ["finance.approve", "finance.record"], ...stamp(treasurer) }));
+    await assertSucceeds(updA(treasurer, path, { permissions: ["finance.record"], ...stamp(treasurer) }, "access.changed"));
+    // A history entry saying access changed, with no change: refused.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/auditLog/fake1`),
+      history(treasurer, ["accounts/new@bvism.mv"], "access.changed")));
+    // Removing one added by mistake: with its history entry, named after the access removed.
+    await assertFails(deleteDoc(doc(as(treasurer), path)));
+    const now = (await env.withSecurityRulesDisabled(async (c) => {
+      const snap = await getDoc(doc(c.firestore(), path));
+      out = snap.data().updatedAt.toMillis();
+    }), out);
+    await assertSucceeds(audited(treasurer, path, (b, db) => b.delete(doc(db, path)), `new@bvism.mv-removed-${now}`, [], "access.removed"));
+  });
+
+  it("marks that needed approval stay as approved: the teacher may take them back, never change them while released", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "classes"] });
+      await setDoc(doc(db, `organizations/${ORG}/classes/c1`), { name: "Arabic class", teacherEmails: [treasurer.email], plan: { parts: [], approvalParts: ["p1"] },
+        finished: false, updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/classes/c1/tests/t1`), { name: "Test 1", part: "p1", outOf: 20, marks: { "m:1": 12 }, released: true,
+        updatedBy: "seed", updatedAt: new Date() });
+    });
+    const t = `organizations/${ORG}/classes/c1/tests/t1`;
+    const test = (extra) => ({ name: "Test 1", part: "p1", outOf: 20, marks: { "m:1": 12 }, released: true, ...stamp(treasurer), ...extra });
+    await assertFails(setDoc(doc(as(treasurer), t), test({ marks: { "m:1": 19 } })));
+    await assertFails(setDoc(doc(as(treasurer), t), test({ part: "p2", marks: { "m:1": 19 } })));
+    await assertFails(setDoc(doc(as(treasurer), t), test({ outOf: 50 })));
+    await assertSucceeds(setDoc(doc(as(treasurer), t), test({ instructions: "Pages 4 to 6" })));
+    await assertSucceeds(setDoc(doc(as(treasurer), t), test({ released: false })));
+  });
+
+  it("a published policy's words change only as a new version, and its versions stay", async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await updateDoc(doc(db, `organizations/${ORG}`), { features: ["people", "policies"] });
+      await setDoc(doc(db, `organizations/${ORG}/policies/p1`), { title: "Rules", about: "", ackRequired: true, version: 1, text: "1. One",
+        effectiveOn: "2026-11-12", updatedBy: "seed", updatedAt: new Date() });
+      await setDoc(doc(db, `organizations/${ORG}/policies/p1/versions/1`), { version: 1, text: "1. One", updatedBy: "seed", updatedAt: new Date() });
+    });
+    const p = `organizations/${ORG}/policies/p1`;
+    const policy = (extra) => ({ title: "Rules", about: "", ackRequired: true, version: 1, text: "1. One", effectiveOn: "2026-11-12", ...stamp(owner), ...extra });
+    // Words changed under the same version (members' confirmations would cover words they never read): refused.
+    await assertFails(setDoc(doc(as(owner), p), policy({ text: "1. Changed" })));
+    // Its details may change; a new version with its copy kept is published.
+    await assertSucceeds(setDoc(doc(as(owner), p), policy({ title: "Rules of the society" })));
+    const db = as(owner);
+    const batch = writeBatch(db);
+    batch.set(doc(db, p), policy({ title: "Rules of the society", version: 2, text: "1. Changed" }));
+    batch.set(doc(db, `${p}/versions/2`), { version: 2, text: "1. Changed", ...stamp(owner) });
+    await assertSucceeds(batch.commit());
+    // A version is never taken off while its policy stays.
+    await assertFails(deleteDoc(doc(as(owner), `${p}/versions/1`)));
+  });
+
+  it("asking about an email before signing in says only whether it may sign in, never which organisation added it", async () => {
+    const k = "k-private";
+    await assertFails(setDoc(doc(as(treasurer), `signIn/${k}`), { orgs: [ORG], by: ORG }));
+    await assertSucceeds(setDoc(doc(as(treasurer), `signIn/${k}`), { added: true, by: ORG }));
+    const seen = (await env.withSecurityRulesDisabled(async (c) => { out = (await getDoc(doc(c.firestore(), `signIn/${k}`))).data(); }), out);
+    if ("orgs" in seen) throw new Error("the organisation is still said");
+    // An entry from before loses its list of organisations when written again.
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), "signIn/k-old"), { orgs: [OTHER], by: OTHER }));
+    await assertSucceeds(setDoc(doc(as(treasurer), "signIn/k-old"), { added: true, by: ORG }));
   });
 });

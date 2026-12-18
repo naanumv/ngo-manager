@@ -168,10 +168,14 @@ data class Meeting(
      * This meeting as saved after changes made on [before]: if what approving covers changed, it
      * goes (back) to those who approve, [approvers] needing [needed]; otherwise it keeps its state.
      */
-    fun afterEdit(before: Meeting, approvers: List<String>, needed: Int): Meeting =
-        if (before.status != DRAFT && approvedContent != before.approvedContent)
+    fun afterEdit(before: Meeting, approvers: List<String>, needed: Int): Meeting {
+        // The database rules look at approved decisions one by one only up to [DECISIONS_CHECKED]; with more, any change
+        // to them (sharing one included) goes back for approval, as the rules require.
+        val manyChanged = decisions.size > DECISIONS_CHECKED && decisions != before.decisions
+        return if (before.status != DRAFT && (approvedContent != before.approvedContent || manyChanged))
             copy(status = FOR_APPROVAL, approvers = approvers, approvalsNeeded = needed, approvals = emptyList())
         else this
+    }
     /**
      * Whether something of it is shared outside the group: a held official meeting shared with
      * everyone, or an informal one with a decision shared on its own (the meeting stays private).
@@ -191,6 +195,8 @@ data class Meeting(
     val joinLink: String? get() = link.trim().takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
 
     companion object {
+        /** How many decisions of approved minutes the database rules check one by one (they have no loops). */
+        const val DECISIONS_CHECKED = 20
         const val ORDINARY = "ordinary"
         const val SPECIAL = "special"
         const val ANNUAL = "annual"
@@ -324,6 +330,9 @@ data class Vote(
 
         /** A ballot's word for the option at [index]: "o0", "o1"... */
         fun optionId(index: Int) = "o$index"
+
+        /** The [n]th ballot of vote [voteId] ("v1a2_3"): numbered, so the database rules allow one ballot per write. */
+        fun ballotId(voteId: String, n: Long) = "${voteId}_$n"
 
         /** The count of [ballots] ([FOR], [AGAINST], [ABSTAIN], or an option's id each). */
         fun counted(vote: Vote, ballots: List<String>) = vote.copy(inFavour = ballots.count { it == FOR },
@@ -666,16 +675,21 @@ class MeetingsSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
         }
 
     /**
-     * Casts this person's vote: who voted (for the count of who has) and their choice, written
-     * together so the rules can make sure it happens once; a secret ballot carries no name.
+     * Casts this person's vote: who voted (for the count of who has), the vote's count of ballots one more, and their
+     * choice as the ballot of that number, written together so the rules can make sure it happens once (self-audit
+     * 2026-12-18: one write can hold only one ballot); a secret ballot carries no name. In a transaction, so two people
+     * voting at the same moment each get their own number.
      */
     suspend fun castVote(orgId: String, groupId: String, meetingId: String, vote: Vote, choice: String, name: String, actor: Actor): ActionResult = try {
         val meeting = meetings(orgId, groupId).document(meetingId)
-        db.batch()
-            .set(meeting.collection("voters").document(vote.id + "_" + actor.email), mapOf("vote" to vote.id))
-            .set(meeting.collection("ballots").document(), if (vote.secret) mapOf("vote" to vote.id, "choice" to choice)
+        val count = meeting.collection("ballotCount").document(vote.id)
+        db.runTransaction { t ->
+            val n = (t.get(count).getLong("n") ?: 0L) + 1
+            t.set(meeting.collection("voters").document(vote.id + "_" + actor.email), mapOf("vote" to vote.id))
+            t.set(count, mapOf("n" to n))
+            t.set(meeting.collection("ballots").document(Vote.ballotId(vote.id, n)), if (vote.secret) mapOf("vote" to vote.id, "choice" to choice)
                 else mapOf("vote" to vote.id, "choice" to choice, "name" to name))
-            .commit().await()
+        }.await()
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))

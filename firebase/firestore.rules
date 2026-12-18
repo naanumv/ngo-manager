@@ -241,22 +241,34 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasAny(['permissions', 'active', 'position', 'extras']);
         }
 
+        // Who may do what is changed only together with its history entry (self-audit 2026-12-18, as money is): access
+        // given, changed, corrected or given to many, or a group or position whose permissions reach this person.
+        function accessAudited() {
+          return audited(org, 'accounts/' + email, ['access.added', 'access.changed', 'access.corrected', 'access.added_many',
+            'group.added', 'group.saved', 'group.closed', 'position.saved', 'position.removed']);
+        }
+
         // Access managers handle ordinary accounts. Only owners may create, change or remove an
         // owner, and nobody can take away their own owner role (so there is always an owner).
         allow create: if can(org, 'access.manage')
           && validAccount()
-          && (!ownerAccount(request.resource.data) || isOwner(org));
+          && (!ownerAccount(request.resource.data) || isOwner(org))
+          && accessAudited();
 
         allow update: if can(org, 'access.manage')
           && validAccount()
           && ((!ownerAccount(resource.data) && !ownerAccount(request.resource.data)) || isOwner(org))
           && !(email == myEmail() && ownerAccount(resource.data) && !ownerAccount(request.resource.data))
-          && !changesOwnAccess();
+          && !changesOwnAccess()
+          && accessAudited();
 
         // Accounts are turned off (active: false), so their record stays. Only an entry added by
         // mistake (a wrong or made-up email) is removed or moved to the right email, by an access
-        // manager, never for an owner nor their own; the history says who did it.
-        allow delete: if can(org, 'access.manage') && !ownerAccount(resource.data) && email != myEmail();
+        // manager, never for an owner nor their own; the history says who did it, in an entry named after the access
+        // removed and when it was last changed (an email may be given access again later, and removed again).
+        allow delete: if can(org, 'access.manage') && !ownerAccount(resource.data) && email != myEmail()
+          && auditedWith(org, email + '-removed-' + string(resource.data.updatedAt.toMillis()), 'accounts/' + email,
+               ['access.removed', 'access.corrected']);
       }
 
       // -- The members register (not the same as app access) --
@@ -929,7 +941,16 @@ service cloud.firestore {
           allow read: if (featureOn(org, 'policies.read') && ((seesWork() && resource.data.version > 0) || keepsRulesOf(org, group)))
             || clearingTests(org);
           allow create: if (request.resource.data.from == group && validRule() && keepsRulesOf(org, group)) || writesRuleCopy();
-          allow update: if (resource.data.from == group && request.resource.data.from == group && validRule() && keepsRulesOf(org, group))
+          // As the organisation's policies: the text changes only as a new version, kept with it (self-audit 2026-12-18).
+          function ruleAsVersion() {
+            let a = request.resource.data;
+            let b = resource.data;
+            let v = /databases/$(database)/documents/organizations/$(org)/groups/$(group)/rules/$(rule)/versions/$(string(a.version));
+            return (a.version == b.version && a.text == b.text && a.get('effectiveOn', '') == b.get('effectiveOn', ''))
+              || (a.version == b.version + 1 && !exists(v) && existsAfter(v) && getAfter(v).data.text == a.text);
+          }
+          allow update: if (resource.data.from == group && request.resource.data.from == group && validRule() && keepsRulesOf(org, group)
+              && ruleAsVersion())
             || (resource.data.from != group && writesRuleCopy());
           allow delete: if clearingTests(org) || (resource.data.from == group && keepsRulesOf(org, group))
             || (resource.data.from != group && groupRuleRemovedNow(org, resource.data.from, rule))
@@ -946,7 +967,8 @@ service cloud.firestore {
             allow read: if (featureOn(org, 'policies.read') && (keepsRulesOf(org, group) || seesWork())) || clearingTests(org);
             allow create: if keepsRulesOf(org, group) && request.resource.data.text is string && stamped();
             allow update: if false;
-            allow delete: if keepsRulesOf(org, group) || clearingTests(org);
+            allow delete: if (keepsRulesOf(org, group)
+                && !existsAfter(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/rules/$(rule))) || clearingTests(org);
           }
           match /acks/{reader} {
             allow read: if keepsRulesOf(org, group) || (member(org) && reader == myEmail()) || clearingTests(org);
@@ -1045,6 +1067,45 @@ service cloud.firestore {
               && after.size() == before.size() + 1 && after.hasAll(before)
               && after[after.size() - 1].byEmail == myEmail();
           }
+          // What approving covers (Meeting.approvedContent in the app): when and where, who came, the agenda, the decisions and
+          // how they were reached; and who approves it and who has (self-audit 2026-12-18: those who record never write
+          // anyone's approval, and minutes stay as approved while they are approved).
+          // Its number ("2026/03") is left out: it follows from the order of the year's meetings, so recording an earlier
+          // one moves the later ones on.
+          function approvedKeys() {
+            return ['date', 'time', 'endTime', 'kind', 'title', 'place', 'agenda', 'present', 'late', 'apologies', 'absent',
+              'guests', 'chair', 'closingNote', 'votes', 'approvers', 'approvalsNeeded', 'approvals'];
+          }
+          // The decisions as approved: each the same but for whether it is shared (sharing needs no new approval). Looked
+          // at one by one up to 20 (the rules have no loops); a meeting with more keeps them exactly as approved.
+          function decisionsKept(a, b) {
+            return a == b || (a.size() == b.size() && a.size() <= 20 && (a.size() <= 0 || (a[0].diff(b[0]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 1 || (a[1].diff(b[1]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 2 || (a[2].diff(b[2]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 3 || (a[3].diff(b[3]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 4 || (a[4].diff(b[4]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 5 || (a[5].diff(b[5]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 6 || (a[6].diff(b[6]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 7 || (a[7].diff(b[7]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 8 || (a[8].diff(b[8]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 9 || (a[9].diff(b[9]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 10 || (a[10].diff(b[10]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 11 || (a[11].diff(b[11]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 12 || (a[12].diff(b[12]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 13 || (a[13].diff(b[13]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 14 || (a[14].diff(b[14]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 15 || (a[15].diff(b[15]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 16 || (a[16].diff(b[16]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 17 || (a[17].diff(b[17]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 18 || (a[18].diff(b[18]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && (a.size() <= 19 || (a[19].diff(b[19]).affectedKeys().hasOnly(['shared', 'sharedAlone']) && true)))))))))))))))))))))))))))))))))))))))));
+          }
+          // A recording never adds an approval: approvals stay as they are, or start again from none when the minutes go
+          // (back) to those who approve, or who approves them changes. Approved minutes that stay approved keep what was
+          // approved; changing it sends them back for approval (as the app does).
+          function recordingKeepsApprovals() {
+            let a = request.resource.data;
+            let b = resource == null ? {} : resource.data;
+            let cleared = a.get('approvals', []).size() == 0;
+            let wasApproved = resource != null && b.get('status', 'approved') == 'approved';
+            return (resource == null ? cleared || a.get('imported', false) == true
+                : (a.get('approvals', []) == b.get('approvals', []) || cleared))
+              && (resource == null || cleared || (a.get('approvers', []) == b.get('approvers', [])
+                  && a.get('approvalsNeeded', 0) == b.get('approvalsNeeded', 0)))
+              && (a.get('status', '') != 'approval' || cleared || (resource != null && b.get('status', '') == 'approval'))
+              // Sent to those who approve: at least one approval needed, and where most of the group approves, everyone
+              // added to the group is asked and more than half of those asked are needed (people in it by position are
+              // worked out by the app; the rules cannot list them).
+              && (a.get('status', '') != 'approval' || (a.get('approvalsNeeded', 0) >= 1
+                  && (groupAt(group).get('approval', '@most') != '@most'
+                      || (a.get('approvers', []).hasAll(groupAt(group).get('emails', []))
+                          && a.get('approvalsNeeded', 0) * 2 > a.get('approvers', []).size()))))
+              // A group that needs no approval has its minutes as recorded (notApprovingByRecording).
+              && (!wasApproved || a.get('status', 'approved') != 'approved' || groupAt(group).get('approval', '@most') == '@none'
+                  || (!a.diff(b).affectedKeys().hasAny(approvedKeys())
+                      && decisionsKept(a.get('decisions', []), b.get('decisions', []))));
+          }
           allow read: if (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org);
           // Those who record write any meeting; a planner writes only a notice of one not yet held.
           function writes() {
@@ -1053,13 +1114,13 @@ service cloud.firestore {
               && (r.records || (r.plans && request.resource.data.held == false
                     && (resource == null || resource.data.get('held', true) == false)));
           }
-          allow create: if stamped() && validMeeting()
+          allow create: if stamped() && validMeeting() && recordingKeepsApprovals()
             && ((request.resource.data.get('imported', false) == true && importsMeetings())
                 || (notApprovingByRecording() && writes()));
           // Approving and asking for corrections first: they are cheap to rule out for a recording.
           allow update: if stamped()
             && (((approving() || askingCorrection()) && member(org) && featureOn(org, 'meetings.record') && inGroup(group))
-                || (validMeeting() && notApprovingByRecording() && writes()));
+                || (validMeeting() && notApprovingByRecording() && recordingKeepsApprovals() && writes()));
           // Only one created by mistake: a notice not yet held, or a record still a draft. Approved
           // minutes are never deleted.
           allow delete: if ((resource.data.get('held', true) == false || resource.data.get('status', 'approved') == 'draft')
@@ -1087,12 +1148,31 @@ service cloud.firestore {
             allow create: if voter == request.resource.data.vote + '_' + myEmail()
               && request.resource.data.keys().hasOnly(['vote']) && votingNow(request.resource.data.vote);
           }
+          // How many ballots a vote has (self-audit 2026-12-18): one more with each person who votes, in the same write as
+          // their name among those who voted; each ballot is numbered by it ("<vote>_<n>"). So one write holds one ballot:
+          // a second ballot in the same write would need the same number, the same ballot.
+          function ballotCountPath(vote) {
+            return /databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)/ballotCount/$(vote);
+          }
+          function ballotCountNow(vote) {
+            return exists(ballotCountPath(vote)) ? get(ballotCountPath(vote)).data.n : 0;
+          }
+          match /ballotCount/{vote} {
+            allow read: if (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org);
+            allow delete: if clearingTests(org);
+            allow create, update: if request.resource.data.keys().hasOnly(['n'])
+              && request.resource.data.n == ballotCountNow(vote) + 1
+              && votingNow(vote) && !exists(voterPath(vote)) && existsAfter(voterPath(vote));
+          }
           match /ballots/{ballot} {
             allow read: if (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org);
             allow delete: if clearingTests(org);
             // Only the choices the open vote offers: for/against or its options, and Abstain when
             // the group offers it (older meetings, opened before choices were kept: the first three).
-            allow create: if request.resource.data.choice is string
+            allow create: if request.resource.data.vote is string
+              && getAfter(ballotCountPath(request.resource.data.vote)).data.n == ballotCountNow(request.resource.data.vote) + 1
+              && ballot == request.resource.data.vote + '_' + string(getAfter(ballotCountPath(request.resource.data.vote)).data.n)
+              && request.resource.data.choice is string
               && request.resource.data.choice in get(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)).data
                    .get('openVoteChoices', ['for', 'against', 'abstain'])
               && votingNow(request.resource.data.vote)
@@ -1768,7 +1848,17 @@ service cloud.firestore {
         allow read: if can(org, 'policies.manage') || can(org, 'policies.drafts')
           || (member(org) && featureOn(org, 'policies.read') && resource.data.version > 0) || asked(resource.data);
         allow create: if (can(org, 'policies.manage') && validPolicy() && commentsWithinLimit() && !('from' in request.resource.data)) || writesGroupCopy();
-        allow update: if (can(org, 'policies.manage') && validPolicy() && commentsWithinLimit() && !('from' in resource.data) && !('from' in request.resource.data))
+        // What members read and confirm changes only as a new version, kept with it (self-audit 2026-12-18): the text and
+        // when it is in force stay, or the version goes one up with that version written in the same step.
+        function publishedAsVersion() {
+          let a = request.resource.data;
+          let b = resource.data;
+          let v = /databases/$(database)/documents/organizations/$(org)/policies/$(policy)/versions/$(string(a.version));
+          return (a.version == b.version && a.text == b.text && a.get('effectiveOn', '') == b.get('effectiveOn', ''))
+            || (a.version == b.version + 1 && !exists(v) && existsAfter(v) && getAfter(v).data.text == a.text);
+        }
+        allow update: if (can(org, 'policies.manage') && validPolicy() && commentsWithinLimit() && !('from' in resource.data) && !('from' in request.resource.data)
+              && publishedAsVersion())
           || ('from' in resource.data && writesGroupCopy());
         allow delete: if (can(org, 'policies.manage') && !('from' in resource.data)) || clearingTests(org)
           || ('from' in resource.data && (groupRuleRemovedNow(org, resource.data.from, policy)
@@ -1795,11 +1885,13 @@ service cloud.firestore {
             && request.resource.data.changedAt == request.time;
           allow delete: if (resource.data.byEmail == myEmail() && member(org)) || can(org, 'policies.manage') || clearingTests(org);
         }
+        // Versions stay as long as their policy: taken off only with the policy itself, in the same step.
         match /versions/{number} {
           allow read: if member(org) && featureOn(org, 'policies.read');
           allow create: if can(org, 'policies.manage') && request.resource.data.text is string && stamped();
           allow update: if false;
-          allow delete: if can(org, 'policies.manage') || clearingTests(org);
+          allow delete: if (can(org, 'policies.manage')
+              && !existsAfter(/databases/$(database)/documents/organizations/$(org)/policies/$(policy))) || clearingTests(org);
         }
         match /acks/{reader} {
           // A group's rule for everyone: those who keep it see who confirmed.
@@ -1996,10 +2088,15 @@ service cloud.firestore {
           allow create, update: if (teaches() || keeps()) && !learnsNow() && request.resource.data.name is string && request.resource.data.part is string
             && request.resource.data.outOf is number && request.resource.data.marks is map && request.resource.data.released is bool
             && stamped()
-            // A part whose marks need approval: only one who looks after the class releases them (owner, 2026-12-02).
+            // A part whose marks need approval: only one who looks after the class releases them (owner, 2026-12-02), and
+            // once released (approved) its marks stay as approved unless they change them (self-audit 2026-12-18); the
+            // teacher may still correct the rest of the work.
             && (keeps() || request.resource.data.released == false
-                || (resource != null && resource.data.released == true)
-                || !(request.resource.data.part in classData().plan.get('approvalParts', [])));
+                || !(request.resource.data.part in classData().plan.get('approvalParts', [])
+                     || (resource != null && resource.data.part in classData().plan.get('approvalParts', [])))
+                || (resource != null && resource.data.released == true && request.resource.data.released == true
+                    && request.resource.data.marks == resource.data.marks && request.resource.data.part == resource.data.part
+                    && request.resource.data.outOf == resource.data.outOf));
           // A guest examiner saves the sheets and marks of a recitation test, nothing else of it.
           allow update: if examines() && !learnsNow() && resource.data.how == 'recitation' && stamped()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sheets', 'marks', 'updatedBy', 'updatedAt']);
@@ -2089,15 +2186,20 @@ service cloud.firestore {
             'request.added', 'request.changed', 'request.approved', 'request.approval', 'request.not_approved',
             'request.closed', 'request.removed', 'budget.added', 'budget.changed', 'budget.moved', 'budget.removed'];
         }
+        // Who may use the app is bound the same way (self-audit 2026-12-18): a history entry saying access was given,
+        // changed or taken away comes only with that change.
+        function accessAction(a) {
+          return a in ['access.added', 'access.changed', 'access.corrected', 'access.added_many', 'access.removed'];
+        }
         function matchesChange() {
           let records = request.resource.data.get('records', []);
           let a = request.resource.data.get('action', '');
           let first = records.size() > 0 && records[0] is string ? records[0] : 'none/none';
           let at = path('/databases/' + database + '/documents/organizations/' + org + '/' + first);
-          return !moneyAction(a)
+          return (!moneyAction(a) && !accessAction(a))
             || (a == 'finance.import_undone' && first.matches('^import/.*') && (can(org, 'finance.approve') || can(org, 'finance.setup')))
             || (records.size() > 0 && existsAfter(at) && getAfter(at).data.get('auditId', '') == entry)
-            || (records.size() > 0 && entry == first.split('/')[1] + '-removed' && exists(at) && !existsAfter(at));
+            || (records.size() > 0 && entry.split('-removed')[0] == first.split('/')[1] && exists(at) && !existsAfter(at));
         }
         allow read: if can(org, 'audit.view');
         allow create: if (member(org) || platformAdmin())
@@ -2197,26 +2299,24 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // signIn/{key}: which organisations added an email, keyed by a fingerprint of the email, and
-    // whether it is a platform admin. Asked about before signing in, one email at a time; never
-    // listed, never deleted. Access managers only add their own organisation ([by]); only platform
-    // admins change "platform"; nobody removes an organisation from it.
+    // signIn/{key}: whether an organisation added an email ([added]), and whether it is a platform admin, keyed by a
+    // fingerprint of the email. Asked about before signing in, one email at a time; never listed, never deleted. It says
+    // no more than that (self-audit 2026-12-18: it no longer says which organisations, since anyone who knows an email
+    // can ask, and which organisation someone belongs to can be private, a society of blind people's, say). An entry
+    // from before ([orgs]) loses the list the next time it is written. Access managers write it for their own
+    // organisation ([by]); only platform admins change "platform".
     match /signIn/{key} {
-      function orgsBefore() {
-        return resource == null ? [] : resource.data.get('orgs', []);
-      }
       function platformBefore() {
         return resource == null ? false : resource.data.get('platform', false);
       }
       allow get: if true;
       allow list, delete: if false;
-      allow create, update: if request.resource.data.keys().hasOnly(['orgs', 'platform', 'by'])
-        && request.resource.data.by is string
-        && request.resource.data.get('orgs', []) is list
-        && request.resource.data.get('orgs', []).toSet().hasAll(orgsBefore().toSet())
-        && request.resource.data.get('orgs', []).toSet().difference(orgsBefore().toSet()).hasOnly([request.resource.data.by])
-        && (platformAdmin()
-            || (request.resource.data.get('platform', false) == platformBefore()
+      allow create, update: if request.resource.data.by is string
+        && ((platformAdmin() && request.resource.data.keys().hasOnly(['added', 'platform', 'by'])
+              && request.resource.data.get('added', true) is bool && request.resource.data.get('platform', false) is bool)
+            || (request.resource.data.keys().hasOnly(['added', 'platform', 'by'])
+                && request.resource.data.added == true
+                && request.resource.data.get('platform', false) == platformBefore()
                 && can(request.resource.data.by, 'access.manage')));
     }
 

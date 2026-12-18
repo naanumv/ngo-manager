@@ -124,6 +124,24 @@ class MeetingsTest {
         assertEquals(Meeting.DRAFT, reworded.copy(status = Meeting.DRAFT).afterEdit(approved.copy(status = Meeting.DRAFT), emptyList(), 0).status)
     }
 
+    @Test
+    fun selfAudit_ballotsAreNumberedByTheVotesCount() {
+        assertEquals("v1_1", Vote.ballotId("v1", 1))
+        assertEquals("vabc_12", Vote.ballotId("vabc", 12))
+    }
+
+    @Test
+    fun selfAudit_minutesWithMoreDecisionsThanTheRulesCheckGoBackForApprovalWhenOneIsShared() {
+        val many = (1..Meeting.DECISIONS_CHECKED + 1).map { Decision("d$it", "Decision $it") }
+        val approved = Meeting("m", "2026-10-26", decisions = many, status = Meeting.APPROVED, approvals = listOf("a@x.mv"))
+        val oneKeptInside = approved.copy(decisions = many.mapIndexed { i, d -> if (i == 0) d.copy(shared = false) else d })
+        assertEquals(Meeting.FOR_APPROVAL, oneKeptInside.afterEdit(approved, listOf("a@x.mv"), 1).status)
+        // Up to the number the rules check, sharing needs no new approval, as before.
+        val few = approved.copy(decisions = many.take(Meeting.DECISIONS_CHECKED))
+        assertEquals(Meeting.APPROVED, few.copy(decisions = few.decisions.mapIndexed { i, d -> if (i == 0) d.copy(shared = false) else d })
+            .afterEdit(few, listOf("a@x.mv"), 1).status)
+    }
+
     private val template = MinutesTemplate(
         parts = MinutesTemplate.PARTS.map { TemplatePart(it, heading = it.replaceFirstChar { c -> c.uppercase() }) },
         title = "[group] meeting [number]",

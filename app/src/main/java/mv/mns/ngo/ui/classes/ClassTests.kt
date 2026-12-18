@@ -217,6 +217,10 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
     // Answered in the app: each mark is the app's for questions with a right answer plus the teacher's for written ones.
     fun appMark(key: String): Double? = mv.mns.ngo.data.WorkMarking.total(questions, answersOf(key), written[key].orEmpty())
     val release = markParts.firstOrNull { it.id == part }?.release ?: AssessmentPart.RELEASE_TEACHER
+    // Marks approved by one who looks after the class stay as approved (self-audit 2026-12-18, the rules agree): the
+    // teacher still changes the rest of the work, never its part, what it is out of or its marks.
+    val marksLocked = !approves && existing != null && existing.released && existing.part.isNotEmpty() &&
+        markParts.firstOrNull { it.id == existing.part }?.release == AssessmentPart.RELEASE_APPROVAL
     var date by rememberSaveable { mutableStateOf(existing?.date ?: Conditions.today()) }
     var outOf by rememberSaveable { mutableStateOf(existing?.outOf?.let { ClassResults.mark(it) } ?: "") }
     // Live while open (owner, 2026-12-05: a second person on the same test saw "Not marked" after the marks were
@@ -295,13 +299,13 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                         listOf(ClassTest.HOW_NOTED to stringResource(R.string.class_work_how_noted)), how, edit) { how = it; if (it == ClassTest.HOW_NOTED) part = "" }
                     // Only marked work counts towards a part; tutorials and practice may count towards none.
                     if (marked) DropDownChoice(stringResource(R.string.class_test_part),
-                        markParts.map { it.id to it.name } + ("" to stringResource(R.string.class_work_not_counted)), part, edit) { part = it }
+                        markParts.map { it.id to it.name } + ("" to stringResource(R.string.class_work_not_counted)), part, edit && !marksLocked) { part = it }
                     if (inApp) OutlinedButton(onClick = { showQuestions = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Text(stringResource(R.string.class_work_questions, questions.size, ClassResults.mark(mv.mns.ngo.data.WorkMarking.outOf(questions))))
                     }
                     if (inApp && checked && outOfProblem != null) StatusText(stringResource(outOfProblem), isError = true)
                     if (marked && !inApp && !recited) TextInput(outOf, { outOf = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) }, stringResource(R.string.class_test_out_of),
-                        kind = InputKind.Number, enabled = edit, error = if (checked) outOfProblem?.let { stringResource(it) } else null)
+                        kind = InputKind.Number, enabled = edit && !marksLocked, error = if (checked) outOfProblem?.let { stringResource(it) } else null)
                     TextInput(instructions, { instructions = it }, stringResource(R.string.class_work_instructions), kind = InputKind.Lines, enabled = edit,
                         help = stringResource(R.string.class_work_instructions_help))
                     TextInput(link, { link = it }, stringResource(R.string.class_work_link), kind = InputKind.Link, enabled = edit,
@@ -396,7 +400,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                 Column(Modifier.padding(16.dp)) {
                     androidx.compose.runtime.key(p.key) {
                         TextInput(marks[p.key].orEmpty(), { t -> markEdits = markEdits + (p.key to t.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6)) },
-                            stringResource(R.string.class_test_mark_out_of, outOf.ifBlank { "?" }), kind = InputKind.Number, enabled = edit,
+                            stringResource(R.string.class_test_mark_out_of, outOf.ifBlank { "?" }), kind = InputKind.Number, enabled = edit && !marksLocked,
                             error = problem?.let { stringResource(it) })
                     }
                 }
@@ -423,6 +427,7 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
             nameProblem != null || outOfProblem != null -> { leaving = false; details = true }
             !marked || inApp || recited || !anyMarkProblem -> {
                 val given0 = when {
+                    marksLocked -> existing!!.marks
                     // Only those in the class on its day (owner, 2026-12-06): a mark given to someone who came later is not kept.
                     inApp -> inClassThen.mapNotNull { s -> appMark(s.key)?.let { s.key to it } }.toMap()
                     // Recited: the marks of the sheets the examiner finished.
@@ -438,7 +443,8 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
                     else -> released
                 }
                 leaving = false
-                onSave(ClassTest(existing?.id ?: ClassTest.newId(), name.trim(), if (marked) part else "", date, if (marked) most!! else 0.0,
+                onSave(ClassTest(existing?.id ?: ClassTest.newId(), name.trim(), if (marksLocked) existing!!.part else if (marked) part else "", date,
+                    if (marksLocked) existing!!.outOf else if (marked) most!! else 0.0,
                     given0, allowed.filterKeys { k -> c.students.any { it.key == k } }, releasedNow, existing?.releasedOn.orEmpty(),
                     how, instructions.trim(), link.trim(), dueOn, given, releaseAsked && !releasedNow,
                     if (inApp) questions else emptyList(), if (inApp) written.filterKeys { k -> c.students.any { it.key == k } } else emptyMap(),
@@ -491,7 +497,10 @@ private fun TestPage(c: SchoolClass, sessions: List<ClassSession>, existing: Cla
             part.isNotEmpty() && release == AssessmentPart.RELEASE_AT_ONCE ->
                 add(ClassicRow.Line("released", stringResource(R.string.class_work_release_at_once)))
             part.isNotEmpty() && release == AssessmentPart.RELEASE_APPROVAL && !approves -> {
-                if (released) add(ClassicRow.Line("released", stringResource(R.string.class_work_approved)))
+                if (released) {
+                    add(ClassicRow.Line("released", stringResource(R.string.class_work_approved)))
+                    if (marksLocked) add(ClassicRow.Line("locked", stringResource(R.string.class_work_approved_locked)))
+                }
                 else add(ClassicRow.Toggle("released", stringResource(R.string.class_work_ask_approval), stringResource(R.string.class_work_ask_approval_help),
                     releaseAsked, edit) { releaseAsked = it })
             }
