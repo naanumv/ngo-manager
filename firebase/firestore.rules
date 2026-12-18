@@ -283,6 +283,24 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/organizations/$(org)/selfLinks/$(myEmail())).data.member == person;
       }
 
+      // A setting of the member form (settings/memberForm, kept by those who set up members), or [otherwise] before any.
+      function memberFormSetting(org, key, otherwise) {
+        return exists(/databases/$(database)/documents/organizations/$(org)/settings/memberForm)
+          ? get(/databases/$(database)/documents/organizations/$(org)/settings/memberForm).data.get(key, otherwise) : otherwise;
+      }
+      // Members' photos (owner, 2026-12-18): on unless the organisation turns them off; a member's own new photo waits for
+      // approval unless the organisation turns that off.
+      function photosOn(org) {
+        return memberFormSetting(org, 'photos', true) != false;
+      }
+      function photoApproval(org) {
+        return memberFormSetting(org, 'photoApproval', true) != false;
+      }
+      // One small square picture (the app makes it about 50 KB), kept in the database: no paid file storage.
+      function photoBytes(b) {
+        return b is bytes && b.size() > 0 && b.size() <= 102400;
+      }
+
       // The connections helper (the MNS bot, signed in as its own user with a token only its key can make): it adds
       // what a connected source sent and says how the connection went; nothing else.
       function helper() {
@@ -376,6 +394,9 @@ service cloud.firestore {
           && request.resource.data.email == myEmail()
           && request.resource.data.status == 'waiting'
           && request.resource.data.changes is map
+          // A new photo is asked for alone (it is approved by looking at it), where the organisation has photos.
+          && (!('@photo' in request.resource.data.changes)
+              || (request.resource.data.changes.keys().hasOnly(['@photo']) && photoBytes(request.resource.data.changes['@photo']) && photosOn(org)))
           && stamped();
         allow update: if can(org, 'people.edit')
           && resource.data.status == 'waiting'
@@ -402,6 +423,16 @@ service cloud.firestore {
           && request.resource.data.list is list && request.resource.data.list.size() <= 20
           && request.resource.data.names is list && request.resource.data.names.size() == request.resource.data.list.size()
           && request.resource.data.name == get(/databases/$(database)/documents/organizations/$(org)/people/$(person)).data.name;
+        allow delete: if isSelf(org, person) || can(org, 'people.edit') || clearingTests(org);
+      }
+      // A member's photo (owner, 2026-12-18), seen by those who see the members list and by the member. Put by those who
+      // change people (approving a member's new photo, or for them), or by the member where photos need no approval; the
+      // member may always take their own photo off.
+      match /photos/{person} {
+        allow read: if can(org, 'people.list') || can(org, 'people.view') || can(org, 'people.edit') || isSelf(org, person);
+        allow create, update: if photosOn(org) && stamped()
+          && request.resource.data.keys().hasOnly(['jpeg', 'updatedBy', 'updatedAt']) && photoBytes(request.resource.data.jpeg)
+          && (can(org, 'people.edit') || (isSelf(org, person) && !photoApproval(org)));
         allow delete: if isSelf(org, person) || can(org, 'people.edit') || clearingTests(org);
       }
       // Skill names members have added, so the next one finds them as they type and everyone writes a skill the same way

@@ -79,6 +79,8 @@ dependencies {
     testImplementation(composeBom)
 
     implementation("androidx.core:core-ktx:1.15.0")
+    // Which way up a photo was taken (members' photos, 2026-12-18): camera pictures are often stored sideways.
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
     // AppCompat provides in-app language switching on Android versions older than 13.
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-compose:1.9.3")

@@ -85,10 +85,15 @@ fun MembersSetupScreen(
     /** The order of the answers on each row of the members list (field ids). */
     onListOrder: (List<String>) -> Unit = {},
     /** The question the annual report takes each member's number from (null: none). */
-    onNumberField: (String?) -> Unit = {}
+    onNumberField: (String?) -> Unit = {},
+    /** Members' photos (owner, 2026-12-18): on or off, whether a new one needs approval, and the organisation's rules. */
+    onPhotos: (Boolean) -> Unit = {},
+    onPhotoApproval: (Boolean) -> Unit = {},
+    onPhotoRules: (String) -> Unit = {}
 ) {
     var reasons by rememberSaveable(form.leaveReasons) { mutableStateOf(form.leaveReasons.joinToString("\n")) }
     var newCategories by rememberSaveable { mutableStateOf("") }
+    var photoRules by rememberSaveable(form.photoRules) { mutableStateOf(form.photoRules) }
     Page {
         Heading(stringResource(R.string.setup_heading))
         Text(
@@ -219,6 +224,20 @@ fun MembersSetupScreen(
         Section {
             CheckRow(stringResource(R.string.setup_approval_title), stringResource(R.string.setup_approval_description),
                 form.approval, !busy, onChange = onApproval)
+        }
+
+        SectionTitle(stringResource(R.string.setup_photos_heading))
+        Section {
+            CheckRow(stringResource(R.string.setup_photos_title), stringResource(R.string.setup_photos_description),
+                form.photos, !busy, onChange = onPhotos)
+            if (form.photos) CheckRow(stringResource(R.string.setup_photo_approval_title), stringResource(R.string.setup_photo_approval_description),
+                form.photoApproval, !busy, onChange = onPhotoApproval)
+        }
+        if (form.photos) {
+            TextInput(photoRules, { photoRules = it }, stringResource(R.string.setup_photo_rules),
+                kind = InputKind.Lines, help = stringResource(R.string.setup_photo_rules_help), enabled = !busy)
+            OutlinedButton(onClick = { onPhotoRules(photoRules.trim()) }, enabled = !busy && photoRules.trim() != form.photoRules,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.setup_photo_rules_save)) }
         }
 
         // Website forms (owner, 2026-12-02): their answers arrive as new members waiting for approval.

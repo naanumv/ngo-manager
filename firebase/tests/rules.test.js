@@ -156,7 +156,7 @@ describe("clearing test entries before real use", () => {
     });
     // Each place TestEntries.counts reads, one by one, so a refusal names its place.
     const paths = ["presence", "notices", "groups", "groups/g1/board", "groups/g1/notes", "policies", "groups/g1/rules", "calendar", "calendarDraft",
-      "people", "roleMembers/guests/people", "roleMembers/payees/people", "changeRequests", "letters", "activities", "groups/g1/meetings",
+      "people", "roleMembers/guests/people", "roleMembers/payees/people", "changeRequests", "skills", "skillNames", "photos", "letters", "activities", "groups/g1/meetings",
       "groups/g1/notices", "finance", "requests", "budgets", "contacts", "annualReports", "classes"];
     const refused = [];
     for (const p of paths) {
@@ -3767,5 +3767,55 @@ describe("skills (2026-12-18)", () => {
     await assertFails(setDoc(doc(as(stranger), `organizations/${ORG}/skillNames/drums`), { name: "Drums" }));
     await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/skillNames`)));
     await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/skillNames/sign language`)));
+  });
+});
+
+describe("photos (2026-12-18)", () => {
+  const jpeg = (size) => Bytes.fromUint8Array(new Uint8Array(size).fill(7));
+  const photo = (person, size = 50000) => ({ jpeg: jpeg(size), ...stamp(person) });
+  const asking = (memberId, changes) => ({ member: memberId, memberName: "Aminath", email: member.email, changes, status: "waiting", ...stamp(member) });
+  const link = () => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, `organizations/${ORG}/selfLinks/${member.email}`), { member: "p1", updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `organizations/${ORG}/people/p2`), { name: "Other", status: "active", updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `organizations/${ORG}/photos/p2`), { jpeg: jpeg(10), updatedBy: "seed", updatedAt: new Date() });
+  });
+  const formSetting = (data) => env.withSecurityRulesDisabled((c) =>
+    setDoc(doc(c.firestore(), `organizations/${ORG}/settings/memberForm`), { fields: [], ...data, updatedBy: "seed", updatedAt: new Date() }));
+
+  it("a member's new photo waits for approval: sent alone, small, as their own; never put straight away", async () => {
+    await link();
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r1`), asking("p1", { "@photo": jpeg(50000) })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r2`), asking("p1", { "@photo": jpeg(102401) })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r3`), asking("p1", { "@photo": "not a picture" })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r4`), asking("p1", { "@photo": jpeg(100), phone: "7779999" })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r5`), asking("p2", { "@photo": jpeg(100) })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/photos/p1`), photo(member)));
+    // Approving puts it: those who change people.
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/photos/p1`), photo(owner)));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/photos/p1`), photo(owner, 102401)));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/photos/p1`), { ...photo(owner), caption: "x" }));
+    // The member may always take their own off, never someone else's.
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/photos/p1`)));
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/photos/p2`)));
+  });
+
+  it("where the organisation needs no approval the member puts their own photo; where photos are off nobody does", async () => {
+    await link();
+    await formSetting({ photoApproval: false });
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/photos/p1`), photo(member)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/photos/p2`), photo(member)));
+    await formSetting({ photos: false, photoApproval: false });
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/photos/p1`), photo(member)));
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/photos/p1`), photo(owner)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/changeRequests/r1`), asking("p1", { "@photo": jpeg(100) })));
+  });
+
+  it("photos are seen by those who see the members list and by the member, nobody else", async () => {
+    await link();
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/photos/p2`)));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/photos/p2`)));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/photos/p1`)));
+    await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/photos/p2`)));
   });
 });

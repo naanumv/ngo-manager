@@ -55,7 +55,12 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   types from a short common list and those others added (one spelling), "I can teach this" per skill, at most 20, no
   approval. Found by skill (those who can teach first) in Members by those who see or change members' details, and from
   the Menu by every member where those who set up members allow it.
-- Next on My profile: the photo (rules shown, approved like other details, optional approval), then the member card.
+- [BUILT, features] Photo on My profile: taken or chosen, made square and small on the phone (kept in the database, no
+  paid file storage), shown first, then sent for approval like other changes (the approver sees it) or put at once where
+  the organisation turns approval off; the organisation's photo rules shown before; removing one's own at any time.
+  Seen by the member and those who see the members list (on the member's page). Set up members: photos on or off,
+  approval, rules. Clearing test members now also clears skills and photos.
+- Next: the rest of the agreed list in order; the member card last.
 - Volunteers, fees: off by default, ready for any organisation.
 - Later: reports and notices as sound files; speak instead of type; Dhivehi to English (AI services, owner to decide).
   Dropped: birthday greetings.
@@ -63,7 +68,11 @@ Texts waiting for the translator (sent together before the January build): today
 today_meets, today_notices, today_nothing; my_details_heading (now "My profile"), choice_add_typed, my_skills_heading,
 my_skills_none, my_skills_add, my_skills_most, skill_can_teach, skill_teaches, skill_add_this, skill_remove, skill_saved,
 skills_find, skills_find_help, skills_found_none, skills_teach_only, skills_open_to_all, skills_open_to_all_help, and the
-22 common skills skill_braille ... skill_counselling.
+22 common skills skill_braille ... skill_counselling; photo_of, photo_new_of, photo_yours, photo_word, photo_new, every
+my_photo_*, setup_photos_heading, setup_photos_title, setup_photos_description, setup_photo_approval_title,
+setup_photo_approval_description, setup_photo_rules, setup_photo_rules_help, setup_photo_rules_save, history_photo_approved,
+history_detail_photos_on, history_detail_photos_off, history_detail_photo_approval_on, history_detail_photo_approval_off,
+history_detail_photo_rules.
 
 ## 2. For every member (the daily side of the app)
 General members (300-500 people) use the app, not only the board.

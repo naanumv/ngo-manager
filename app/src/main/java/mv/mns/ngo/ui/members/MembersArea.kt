@@ -89,6 +89,7 @@ fun MembersArea(
     financeSource: mv.mns.ngo.data.FinanceSource = mv.mns.ngo.data.FinanceSource(),
     self: SelfServiceSource = SelfServiceSource(),
     skillsSource: mv.mns.ngo.data.SkillsSource = mv.mns.ngo.data.SkillsSource(),
+    photosSource: mv.mns.ngo.data.PhotosSource = mv.mns.ngo.data.PhotosSource(),
     /** Opened from "Waiting for you" on Home: straight at the changes to approve; Back returns Home. */
     startAtRequests: Boolean = false,
     /** Opened at one member's page (from their access entry); Back returns there. */
@@ -252,6 +253,13 @@ fun MembersArea(
     }
 
     val shown = place
+    // The open member's photo, where the organisation has photos (seen by whoever sees the list).
+    var memberPhoto by remember { mutableStateOf<ByteArray?>(null) }
+    LaunchedEffect((shown as? Place.Details)?.person?.id, form.photos) {
+        memberPhoto = null
+        val id = (shown as? Place.Details)?.person?.id ?: return@LaunchedEffect
+        if (form.photos) photosSource.watch(orgId, id).collect { answer -> memberPhoto = answer.getOrNull() }
+    }
     LaunchedEffect((shown as? Place.Details)?.person?.id, detailsReload) {
         val id = (shown as? Place.Details)?.person?.id ?: return@LaunchedEffect
         memberActivities = null
@@ -497,6 +505,7 @@ fun MembersArea(
                 appAccess = appAccess,
                 peopleAnswers = if (canSeeDetails && sharedAsked.isNotEmpty()) Triple(peopleForm, sharedAsked, shared + sharedSensitive) else null,
                 backText = if (fromAccess) stringResource(R.string.back_to_people) else null,
+                photo = memberPhoto,
                 onService = if (canSeeDetails) ({
                     // When they joined: the built-in date, else when the register first had them (the first "joined",
                     // "imported" or "entered" in their membership history).
@@ -589,6 +598,18 @@ fun MembersArea(
                 onMatch = { go(Place.Match(it)) },
                 onApproval = { on ->
                     val after = form.copy(approval = on)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onPhotos = { on ->
+                    val after = form.copy(photos = on)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onPhotoApproval = { on ->
+                    val after = form.copy(photoApproval = on)
+                    run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
+                },
+                onPhotoRules = { rules ->
+                    val after = form.copy(photoRules = rules)
                     run(R.string.access_saved, { source.saveForm(orgId, form, after, actor) }) { form = after }
                 },
                 onReasons = { reasons ->

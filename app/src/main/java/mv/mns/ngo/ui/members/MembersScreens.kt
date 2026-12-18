@@ -255,7 +255,9 @@ fun MemberDetailsScreen(
     /** What Back says when the page was opened from somewhere else (People with access). */
     backText: String? = null,
     /** Opens the member's service record and reference letters, for those who may see member details. */
-    onService: (() -> Unit)? = null
+    onService: (() -> Unit)? = null,
+    /** Their photo (owner, 2026-12-18), shown under their name; null: none. */
+    photo: ByteArray? = null
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     // Long lists start closed, each with its summary (owner, 2026-11-11: "before opening the section, the summary"),
@@ -328,7 +330,11 @@ fun MemberDetailsScreen(
         if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
         add(ClassicRow.Action("back", backText ?: stringResource(R.string.back_to_members), enabled = !busy, onClick = onBack))
     }
-    ClassicPage(top = { Heading(person.name) }, rows = rows)
+    ClassicPage(top = {
+        Heading(person.name)
+        if (photo != null) Avatar(photo, person.name, 144.dp, description = stringResource(R.string.photo_of, person.name),
+            modifier = Modifier.padding(4.dp))
+    }, rows = rows)
 }
 
 /**

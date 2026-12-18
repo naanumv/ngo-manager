@@ -143,6 +143,11 @@ private fun detailName(detail: String): String = when {
     detail == "@approval:off" -> stringResource(R.string.history_detail_approval_off)
     detail == "@name:on" -> stringResource(R.string.history_detail_name_check_on)
     detail == "@name:off" -> stringResource(R.string.history_detail_name_check_off)
+    detail == "@photos:on" -> stringResource(R.string.history_detail_photos_on)
+    detail == "@photos:off" -> stringResource(R.string.history_detail_photos_off)
+    detail == "@photoapproval:on" -> stringResource(R.string.history_detail_photo_approval_on)
+    detail == "@photoapproval:off" -> stringResource(R.string.history_detail_photo_approval_off)
+    detail == "@photorules" -> stringResource(R.string.history_detail_photo_rules)
     detail.startsWith("@role_added:") -> stringResource(R.string.history_detail_role_added, detail.removePrefix("@role_added:"))
     detail.startsWith("@role_renamed:") -> detail.removePrefix("@role_renamed:").split(">", limit = 2).let {
         stringResource(R.string.history_detail_role_renamed, it.first(), it.getOrElse(1) { "" })
@@ -211,6 +216,8 @@ fun historySentence(entry: HistoryEntry): String {
             else stringResource(R.string.history_member_left_what, who, about, entry.details.map { reasonName(it.removePrefix("@reason:")) }.joinToString(", "))
         "member.deleted" -> stringResource(R.string.history_member_deleted, who, about)
         "member.request_rejected" -> stringResource(R.string.history_request_rejected, who, about,
+            entry.details.firstOrNull()?.removePrefix("@request:").orEmpty())
+        "member.photo_approved" -> stringResource(R.string.history_photo_approved, who, about,
             entry.details.firstOrNull()?.removePrefix("@request:").orEmpty())
         "position.saved" ->
             if (entry.details.isEmpty()) stringResource(R.string.history_position_saved, who, about)

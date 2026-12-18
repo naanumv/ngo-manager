@@ -1,6 +1,7 @@
 package mv.mns.ngo.data
 
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
@@ -12,7 +13,7 @@ import java.util.Date
 /**
  * A member's own suggestion to change their details. Nothing changes until someone with
  * people.edit approves it. [changes]: field id -> new answer ("@name" for the full name; an empty
- * text clears an answer). [status]: WAITING, APPROVED or REJECTED.
+ * text clears an answer), or "@photo" alone with a new photo (a [Blob]). [status]: WAITING, APPROVED or REJECTED.
  */
 data class ChangeRequest(
     val id: String,
@@ -29,6 +30,7 @@ data class ChangeRequest(
         const val APPROVED = "approved"
         const val REJECTED = "rejected"
         const val NAME = "@name"
+        const val PHOTO = "@photo"
     }
 }
 
@@ -60,6 +62,10 @@ class SelfServiceSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             Person(memberId, doc.getString("name").orEmpty(), doc.getString("status") != "archived", listValues) to (listValues + privateValues)
         }
     }
+
+    /** Sends a new photo for approval (alone: it is approved by looking at it). */
+    suspend fun suggestPhoto(orgId: String, memberId: String, memberName: String, jpeg: ByteArray, actor: Actor): ActionResult =
+        suggest(orgId, memberId, memberName, mapOf(ChangeRequest.PHOTO to Blob.fromBytes(jpeg)), actor)
 
     /** Sends a suggestion for approval. */
     suspend fun suggest(orgId: String, memberId: String, memberName: String, changes: Map<String, Any>, actor: Actor): ActionResult = try {
@@ -96,7 +102,8 @@ class SelfServiceSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
 
     /**
      * Approves (the change is saved through [PeopleSource.save], so unique answers and histories
-     * work as for any change, and the member's history says who asked) or rejects a suggestion.
+     * work as for any change, and the member's history says who asked) or rejects a suggestion. A new photo is
+     * put as the member's photo, together with the answer and the history.
      */
     suspend fun decide(
         orgId: String,
@@ -109,7 +116,8 @@ class SelfServiceSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
         everyone: List<Person>,
         actor: Actor
     ): ActionResult {
-        if (approve) {
+        val photo = request.changes[ChangeRequest.PHOTO] as? Blob
+        if (approve && request.changes.keys.any { it != ChangeRequest.PHOTO }) {
             val name = (request.changes[ChangeRequest.NAME] as? String)?.takeIf { it.isNotBlank() } ?: person.name
             val answers: Map<String, Any?> = before + request.changes.filterKeys { it != ChangeRequest.NAME }
             val saved = people.save(orgId, form, person, before, name, person.current, answers, everyone, actor, person.leftReason,
@@ -117,14 +125,20 @@ class SelfServiceSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             if (saved !is ActionResult.Done) return saved
         }
         return try {
-            requests(orgId).document(request.id).update(mapOf(
+            val batch = db.batch().update(requests(orgId).document(request.id), mapOf(
                 "status" to if (approve) ChangeRequest.APPROVED else ChangeRequest.REJECTED,
                 "decidedBy" to actor.email, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()
-            )).await()
-            if (!approve) {
-                db.collection("organizations/$orgId/auditLog").document()
-                    .set(historyEntry(actor, "member", "member.request_rejected", person.name, listOf("@request:${request.email}"))).await()
+            ))
+            val history = db.collection("organizations/$orgId/auditLog").document()
+            when {
+                !approve -> batch.set(history, historyEntry(actor, "member", "member.request_rejected", person.name, listOf("@request:${request.email}")))
+                photo != null -> {
+                    batch.set(db.document("organizations/$orgId/photos/${request.member}"),
+                        mapOf("jpeg" to photo, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                    batch.set(history, historyEntry(actor, "member", "member.photo_approved", person.name, listOf("@request:${request.email}")))
+                }
             }
+            batch.commit().await()
             Push.tell(orgId, Push.CHANGE, request.id)
             ActionResult.Done
         } catch (error: Exception) {

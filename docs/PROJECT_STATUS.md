@@ -4,6 +4,16 @@ Read this first in any new conversation. Keep it updated after every change.
 Every key, secret and setting (GitHub, Render, Google Cloud): docs/SECRETS.md, what each is for. Keep it updated.
 Owner: Naanu (naanumv), MNS Technologies. Last updated: 2026-12-07 (build 238).
 
+BRANCH features (from security-review, 2026-12-18; tested locally, not built on GitHub until the January minutes):
+- Today on Home: what is meeting now or later today, what waits for you, new notices, in one line.
+- My profile (was My details; your name at the top of Home opens it): details as before; My skills (common list and
+  others' additions as one types, "I can teach this", up to 20, no approval), found by skill in Members or, where those
+  who set up members allow it, from the Menu; a photo (taken or chosen, made square and about 50 KB on the phone, kept in
+  the database: no paid file storage; sent for approval as a change and shown to the approver, or put at once where
+  approval is off; the organisation's photo rules shown first; seen by the member and those who see the members list).
+  Set up members: Member photos (on, approval, rules). Rules tests 235, app tests 672.
+- New English texts wait for the January translation batch (list in docs/WAITING.md).
+
 AFTER 0.1.247 (owner, 2026-12-16 evening; NOT CHECKED YET: GitHub stopped running jobs, payment/spending limit):
 - A group's notices and quiet posts are one list, newest posted first (PostsOrder), pinned first; a quiet post says
   "Posted quietly." on its line. Quiet posts keep the time written (Note.writtenAt), ordered by it, not by changes.

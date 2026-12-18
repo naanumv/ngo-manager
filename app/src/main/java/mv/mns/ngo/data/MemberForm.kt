@@ -155,6 +155,12 @@ data class MemberForm(
      * import). Off for organisations where different members may share a name.
      */
     val nameCheck: Boolean = true,
+    /** Members may have a photo (owner, 2026-12-18); on unless the organisation turns it off. */
+    val photos: Boolean = true,
+    /** A member's own new photo waits for approval, like other changes; the organisation may turn that off. */
+    val photoApproval: Boolean = true,
+    /** The organisation's own rules for photos ("Face clearly seen, no sunglasses"), shown before choosing one. */
+    val photoRules: String = "",
     /** Reasons for leaving the organisation added to the ready-made ones ([READY_REASONS]). */
     val leaveReasons: List<String> = emptyList(),
     /**
@@ -287,6 +293,9 @@ data class MemberForm(
             if (before.importOn != after.importOn) add(if (after.importOn) "@import:on" else "@import:off")
             if (before.approval != after.approval) add(if (after.approval) "@approval:on" else "@approval:off")
             if (before.nameCheck != after.nameCheck) add(if (after.nameCheck) "@name:on" else "@name:off")
+            if (before.photos != after.photos) add(if (after.photos) "@photos:on" else "@photos:off")
+            if (before.photoApproval != after.photoApproval) add(if (after.photoApproval) "@photoapproval:on" else "@photoapproval:off")
+            if (before.photoRules != after.photoRules) add("@photorules")
             if (before.leaveReasons != after.leaveReasons) add("@reasons")
             if (before.categoryField != after.categoryField) add("@category")
             if (before.numberField != after.numberField) add("@reportfields")

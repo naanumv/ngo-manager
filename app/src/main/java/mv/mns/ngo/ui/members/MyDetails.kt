@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -33,6 +35,7 @@ import mv.mns.ngo.data.MemberForm
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.PeopleSource
 import mv.mns.ngo.data.Person
+import mv.mns.ngo.data.PhotosSource
 import mv.mns.ngo.data.Seen
 import mv.mns.ngo.data.SelfChanges
 import mv.mns.ngo.data.SelfServiceSource
@@ -52,6 +55,7 @@ import mv.mns.ngo.ui.spoken
 fun changeSummary(form: MemberForm, beforeName: String, before: Map<String, Any>, changes: Map<String, Any>): String =
     changes.map { (id, value) ->
         if (id == ChangeRequest.NAME) return@map stringResource(R.string.import_change_replaced, stringResource(R.string.member_name), beforeName, value.toString())
+        if (id == ChangeRequest.PHOTO) return@map stringResource(R.string.photo_new)
         val field = form.field(id) ?: return@map ""
         val new = shownValue(field, value)
         val old = shownValue(field, before[id])
@@ -68,7 +72,7 @@ fun changeSummary(form: MemberForm, beforeName: String, before: Map<String, Any>
  */
 @Composable
 fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Membership, actor: Actor, memberId: String, onBack: () -> Unit,
-                  skillsSource: SkillsSource = SkillsSource()) {
+                  skillsSource: SkillsSource = SkillsSource(), photosSource: PhotosSource = PhotosSource()) {
     var form by remember { mutableStateOf<MemberForm?>(null) }
     var record by remember { mutableStateOf<Pair<Person, Map<String, Any>>?>(null) }
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
@@ -84,6 +88,13 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
     var skills by remember { mutableStateOf<List<Skill>>(emptyList()) }
     var skillPage by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(orgId, memberId) { skillsSource.watch(orgId, memberId).collect { answer -> answer.getOrNull()?.let { skills = it } } }
+    // One's photo (owner, 2026-12-18), where the organisation has photos; a new one is sent for approval like other changes.
+    var photo by remember { mutableStateOf<ByteArray?>(null) }
+    var photoPage by rememberSaveable { mutableStateOf(false) }
+    val photosOn = form?.photos == true
+    LaunchedEffect(orgId, memberId, photosOn) {
+        if (photosOn) photosSource.watch(orgId, memberId).collect { answer -> answer.getOrNull().let { photo = it } }
+    }
 
     // Live (data/Live.kt): an approval or a change by someone responsible shows here at once.
     LaunchedEffect(orgId, memberId) { people.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { form = it } } }
@@ -130,6 +141,12 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
     }
 
     val recordName = shownRecord?.first?.name
+    if (photoPage && shownForm != null && recordName != null) {
+        MyPhotoPage(orgId, memberId, recordName, photo, waiting = waiting.any { ChangeRequest.PHOTO in it.changes },
+            rules = shownForm.photoRules, approval = shownForm.photoApproval, actor = actor, self = self, photos = photosSource,
+            onDone = { photoPage = false })
+        return
+    }
     val openSkill = skillPage
     if (openSkill != null && recordName != null) {
         if (openSkill == ADD_SKILL) AddSkillPage(orgId, memberId, recordName, skills, actor, skillsSource, onDone = { skillPage = null })
@@ -150,14 +167,20 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                 Section {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).readAsOne(person.name,
                             stringResource(if (person.current) R.string.member_status_current else R.string.member_status_former))
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .padding(horizontal = 16.dp, vertical = 16.dp)
                     ) {
-                        Text(person.name, style = MaterialTheme.typography.titleMedium)
+                        if (shownForm.photos) Avatar(photo, person.name, 112.dp, modifier = Modifier.padding(bottom = 8.dp))
+                        Text(person.name, style = MaterialTheme.typography.titleLarge)
                         Text(stringResource(if (person.current) R.string.member_status_current else R.string.member_status_former),
                             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+                if (shownForm.photos) OutlinedButton(onClick = { notice = null; photoPage = true }, enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(if (photo != null) R.string.my_photo_change else R.string.my_photo_add))
                 }
                 DetailsList(shownForm, values)
                 if (waiting.isNotEmpty()) {
@@ -222,6 +245,12 @@ fun RequestsScreen(
                         Text(stringResource(R.string.requests_asked_by, request.email), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(changeSummary(form, person.name, before, request.changes), style = MaterialTheme.typography.bodyLarge)
+                        // A new photo is approved by looking at it (its rules are in Set up members).
+                        (request.changes[ChangeRequest.PHOTO] as? com.google.firebase.firestore.Blob)?.let { blob ->
+                            val bytes = remember(request.id) { blob.toBytes() }
+                            Avatar(bytes, person.name, 160.dp, description = stringResource(R.string.photo_new_of, person.name),
+                                modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally))
+                        }
                         Button(onClick = { onDecide(item, true) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                             Text(stringResource(R.string.requests_approve_named, person.name))
                         }
@@ -249,5 +278,12 @@ private const val ANSWERED_SHOWN = 5
 @Composable
 private fun changedNames(form: MemberForm, changes: Map<String, Any>): String {
     val name = stringResource(R.string.member_name)
-    return changes.keys.mapNotNull { id -> if (id == ChangeRequest.NAME) name else form.field(id)?.shown }.joinToString(", ")
+    val photo = stringResource(R.string.photo_word)
+    return changes.keys.mapNotNull { id ->
+        when (id) {
+            ChangeRequest.NAME -> name
+            ChangeRequest.PHOTO -> photo
+            else -> form.field(id)?.shown
+        }
+    }.joinToString(", ")
 }

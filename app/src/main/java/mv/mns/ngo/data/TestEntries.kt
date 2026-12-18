@@ -185,7 +185,9 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
                 val details = ids("$o/personDetails")
                 people.flatMap { ids("${it.path}/private") } + people + ids("$o/unique") + ids("$o/selfLinks") + ids("$o/personLinks") +
                     roleIds(orgId).flatMap { ids("$o/roleMembers/$it/people") } +
-                    details.flatMap { ids("${it.path}/sensitive") } + details + ids("$o/joinedPeople") + ids("$o/applications")
+                    details.flatMap { ids("${it.path}/sensitive") } + details + ids("$o/joinedPeople") + ids("$o/applications") +
+                    // What members added about themselves on My profile goes with the records.
+                    ids("$o/skills") + ids("$o/skillNames") + ids("$o/photos")
             }
             TestPiece.MEMBER_CHANGES -> ids("$o/changeRequests")
             TestPiece.MEMBER_LETTERS -> ids("$o/letters")
