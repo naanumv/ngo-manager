@@ -105,6 +105,7 @@ fun SignedInArea(
     // The scrolling test (Settings -> Accessibility), while the cause of heavy scrolling is found.
     var features by rememberSaveable { mutableStateOf(false) }
     var lookPage by rememberSaveable { mutableStateOf(false) }
+    var certificatesPage by rememberSaveable { mutableStateOf(false) }
     var featureNotice by remember { mutableStateOf<mv.mns.ngo.ui.Notice?>(null) }
     var featureBusy by remember { mutableStateOf(false) }
     var askedNow by remember { mutableStateOf(emptyList<String>()) }
@@ -301,6 +302,8 @@ fun SignedInArea(
     androidx.compose.runtime.CompositionLocalProvider(mv.mns.ngo.ui.access.LocalPeopleRoles provides peopleRoles) {
     if (asking) {
         mv.mns.ngo.ui.welcome.OrgRequestArea(person, onSignOut, requests)
+    } else if (certificatesPage && current != null) {
+        mv.mns.ngo.ui.certificates.CertificatesArea(current, actor, mine, onBack = { certificatesPage = false })
     } else if (lookPage && current != null) {
         mv.mns.ngo.ui.documents.LookArea(current, actor, onBack = { lookPage = false })
     } else if (features && current != null) {
@@ -348,6 +351,8 @@ fun SignedInArea(
             onSettings = { settings = true },
             onFeatures = if (current?.can(Permission.ManageOrganisation.id) == true) ({ featureNotice = null; features = true }) else null,
             onLook = if (current?.can(Permission.ManageOrganisation.id) == true) ({ lookPage = true }) else null,
+            // Every member: their own certificates, and checking one by its number (owner, 2026-12-18).
+            onCertificates = if (current != null) ({ certificatesPage = true }) else null,
             // Only the owner, and only until real use has started.
             onClearTests = if (current?.owner == true && liveSince == null) ({ clearingTests = true }) else null,
             // After real use, the owner may still delete records, optionally (owner, 2026-12-06).

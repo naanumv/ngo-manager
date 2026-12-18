@@ -77,9 +77,16 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   save a moment after typing stops, and colleagues see them at once; a colleague's words come in while one is not
   typing. Saved only if nobody changed the section meanwhile: otherwise both are shown to put together, never saved
   over. Done is saved at once. One history entry per visit. No Save button. Tests: LiveReportWritingTest.
-- [AGREED 2026-12-18] Certificates: from classes (finished a course), activities and events (took part, organised),
-  competitions (places), and service (years, a role held); issued by whoever runs them, numbered, recorded, checkable,
-  in the organisation's look; an issued one never changes.
+- [BUILT, features] Certificates (agreed 2026-12-18): finished a course, took part, organised or helped, won a place,
+  service, or something else; the title and words filled in from what it is for (from the person's record, or the
+  class), changed freely. Given from a member's service record by those with "Give certificates" (new permission,
+  Members), and by a class's keepers to its students (one, or every student without one, together); each kept with
+  the person's record in People. Numbered 2026/1, 2026/2...; kept as given with its signers, design and look; only
+  cancelled, with the reason. "How certificates look" (live: layout, logo, signatures, footer, who signs). Menu,
+  Certificates, for every member: my certificates, and "Check a certificate" by its number (real, cancelled, or none).
+  Clearing tests clears certificates and their numbers. Rules 251, app 713.
+- Later for certificates: a public page to check one from outside the app (needs Firebase Hosting, [SETUP]); giving
+  them from an activity's list of those who took part.
 - Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
 - Library: links to what already exists (annual reports, constitution, recordings), never copies; past annual reports
   imported from the Word files (2020-2025 in the project).
@@ -130,7 +137,9 @@ tasks_on_time_of, tasks_ticked, tasks_reminded, tasks_remind, tasks_step_reminde
 tasks_quick_*, tasks_repeat*, tasks_repeats_*, tasks_due_waiting_detail, plurals tasks_open_count and tasks_due_waiting;
 design_* (every one), colour_* (every one), letter_look_from_org, letter_share_pdf, letter_save_word,
 class_card_design_* (every one), class_card_sample_student, class_card_sample_test, class_card_sample_grade, plurals
-class_card_design_use_all and class_card_design_use_chosen. reports_saved_as_written; report_section_changed_meanwhile CHANGED in
+class_card_design_use_all and class_card_design_use_chosen. reports_saved_as_written; every certificate_* and certificates_*, perm_certificates_title,
+perm_certificates_description, tests_piece_member_certificates, class_certificate_give, plurals certificates_given,
+class_certificates_give_all, tests_count_certificates; report_section_changed_meanwhile CHANGED in
 English (now ends "Put them together in yours; they are saved once you do."). Removed (no longer used): letter_look_saved,
 letter_look_heading, letter_look_heading_help, letter_save_again;
 and home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs

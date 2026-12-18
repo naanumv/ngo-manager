@@ -106,6 +106,9 @@ private sealed interface ServicePlace {
     data object LetterLook : ServicePlace
     /** An issued letter: its page as issued, shared as PDF or saved as a Word file. */
     data class Issued(val id: String) : ServicePlace
+    data object GiveCertificate : ServicePlace
+    data class CertificateOpen(val id: String) : ServicePlace
+    data object CertificateLook : ServicePlace
 }
 
 /**
@@ -127,7 +130,8 @@ fun ServiceArea(
     holdersSource: OfficeHoldersSource = OfficeHoldersSource(),
     groupsSource: GroupsSource = GroupsSource(),
     positionsSource: PositionsSource = PositionsSource(),
-    lookSource: mv.mns.ngo.data.LookSource = mv.mns.ngo.data.LookSource()
+    lookSource: mv.mns.ngo.data.LookSource = mv.mns.ngo.data.LookSource(),
+    certificates: mv.mns.ngo.data.CertificatesSource = mv.mns.ngo.data.CertificatesSource()
 ) {
     val orgId = membership.orgId
     val orgName = membership.name.orEmpty()
@@ -135,6 +139,14 @@ fun ServiceArea(
     val canWrite = membership.can(Permission.WriteLetters.id)
     // Letters' design and words: those who set up members, or run the organisation (owner, 2026-12-18).
     val canSetLook = membership.can(Permission.ManageOrganisation.id) || membership.can(Permission.SetUpMembers.id)
+    // Certificates (owner, 2026-12-18): given by those with the permission; their design and signers by them or those
+    // who run the organisation.
+    val canGive = membership.can(Permission.IssueCertificates.id)
+    val canSetCertificates = canGive || membership.can(Permission.ManageOrganisation.id)
+    var given by remember { mutableStateOf<List<mv.mns.ngo.data.Certificate>>(emptyList()) }
+    var certificateSettings by remember { mutableStateOf(mv.mns.ngo.data.CertificateSettings()) }
+    LaunchedEffect(orgId, person.id) { certificates.watchFor(orgId, person.id).collect { a -> a.getOrNull()?.let { given = it } } }
+    LaunchedEffect(orgId) { if (canSetCertificates) certificates.watchSettings(orgId).collect { a -> a.getOrNull()?.let { certificateSettings = it } } }
     var orgLook by remember { mutableStateOf(mv.mns.ngo.data.OrgLook()) }
     var record by remember { mutableStateOf(ServiceRecord()) }
     var holders by remember { mutableStateOf(OfficeHolders()) }
@@ -201,6 +213,7 @@ fun ServiceArea(
                 rows = buildList {
                     notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
                     if (canWrite) add(ClassicRow.Action("letter", stringResource(R.string.letter_write), ClassicRow.FILLED) { go(ServicePlace.WriteLetter) })
+                    if (canGive) add(ClassicRow.Action("certificate", stringResource(R.string.certificate_give)) { go(ServicePlace.GiveCertificate) })
                     if (canEdit) {
                         add(ClassicRow.Action("since", if (record.memberSince.isEmpty()) stringResource(R.string.service_since_add)
                             else stringResource(R.string.service_since_change, flexShown(record.memberSince))) { go(ServicePlace.Since) })
@@ -222,7 +235,15 @@ fun ServiceArea(
                                 stringResource(R.string.org_open)) { returnTo = "letter-${letter.id}"; go(ServicePlace.Issued(letter.id)) })
                         }
                     }
+                    if (given.isNotEmpty()) {
+                        add(ClassicRow.Heading("h-certificates", pluralStringResource(R.plurals.certificates_given, given.size, given.size)))
+                        given.forEach { c ->
+                            add(ClassicRow.Item("cert-${c.id}", c.title, mv.mns.ngo.ui.certificates.certificateLine(c, withName = false),
+                                stringResource(R.string.org_open)) { returnTo = "cert-${c.id}"; go(ServicePlace.CertificateOpen(c.id)) })
+                        }
+                    }
                     if (canSetLook) add(ClassicRow.Action("look", stringResource(R.string.letter_look)) { go(ServicePlace.LetterLook) })
+                    if (canSetCertificates) add(ClassicRow.Action("certificate-look", stringResource(R.string.certificate_look)) { go(ServicePlace.CertificateLook) })
                     add(ClassicRow.Action("back", stringResource(R.string.back_to_member, person.name), onClick = onBack))
                 }
             )
@@ -301,6 +322,47 @@ fun ServiceArea(
                 }
                 OutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.service_back)) }
             }
+        }
+        ServicePlace.GiveCertificate -> {
+            mv.mns.ngo.ui.certificates.GiveCertificatePage(person.name, lines.map { lineWords(it) }.filter { it.isNotBlank() }.distinct(), busy, notice,
+                onGive = { kind, title, words ->
+                    busy = true
+                    notice = null
+                    scope.launch {
+                        mv.mns.ngo.ui.certificates.giveCertificates(certificates, lookSource, orgId, orgLook,
+                            listOf(mv.mns.ngo.data.CertificateFor(person.id, person.name)), kind, title, { words },
+                            mv.mns.ngo.ui.certificates.signersNow(certificateSettings, positions, holders), certificateSettings, actor).fold(
+                            onSuccess = { made -> notice = Notice(R.string.certificate_given, isError = false, args = listOf(made.first().number))
+                                place = ServicePlace.CertificateOpen(made.first().id) },
+                            onFailure = { notice = Notice(mv.mns.ngo.data.messageForDatabaseError(it)) })
+                        busy = false
+                    }
+                },
+                onBack = { go(ServicePlace.Record) })
+        }
+        is ServicePlace.CertificateOpen -> {
+            val c = given.firstOrNull { it.id == shown.id }
+            val back = { returnTo = "cert-${shown.id}"; go(ServicePlace.Record) }
+            if (c == null) { BackHandler(onBack = back); LaunchedEffect(given) { if (given.isNotEmpty()) back() }; return }
+            mv.mns.ngo.ui.certificates.CertificatePage(c, mv.mns.ngo.ui.certificates.keptLook(orgId, c.lookVersion, orgLook, lookSource), orgName,
+                canCancel = canGive, busy = busy, notice = notice,
+                onCancel = { reason ->
+                    busy = true
+                    scope.launch {
+                        notice = when (val r = certificates.cancel(orgId, c, reason, actor)) {
+                            ActionResult.Done -> Notice(R.string.certificate_cancelled, isError = false)
+                            is ActionResult.Problem -> Notice(r.message)
+                        }
+                        busy = false
+                    }
+                }, onBack = back)
+        }
+        ServicePlace.CertificateLook -> {
+            mv.mns.ngo.ui.certificates.CertificateLookPage(certificateSettings, positions, holders, orgLook, orgName, notice,
+                onChange = { changes ->
+                    scope.launch { notice = (certificates.changeSettings(orgId, changes, actor) as? ActionResult.Problem)?.let { Notice(it.message) } }
+                },
+                onBack = { returnTo = "certificate-look"; go(ServicePlace.Record) })
         }
         ServicePlace.LetterLook -> {
             BackHandler(enabled = !busy) { go(ServicePlace.Record) }

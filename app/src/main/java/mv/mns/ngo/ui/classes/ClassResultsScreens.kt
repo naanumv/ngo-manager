@@ -70,6 +70,50 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     val scope = rememberCoroutineScope()
     // The organisation's look and the class's card design, for the cards made and released here.
     val docs = LocalClassDocs.current
+    // Certificates of completion (owner, 2026-12-18): given to its students by those who look after the class, each
+    // kept with the student's record in People where they have one.
+    val givesCertificates = role == ClassRole.MANAGER
+    val certificates = remember { mv.mns.ngo.data.CertificatesSource() }
+    val looks = remember { mv.mns.ngo.data.LookSource() }
+    var given by remember(c.id) { mutableStateOf<List<mv.mns.ngo.data.Certificate>>(emptyList()) }
+    LaunchedEffect(c.id, givesCertificates) { if (givesCertificates) certificates.watchFrom(orgId, c.id).collect { a -> a.getOrNull()?.let { given = it } } }
+    fun certificateKey(p: ClassPerson) = p.memberId ?: p.personId ?: p.key
+    fun certificatesOf(p: ClassPerson) = given.filter { it.personKey == certificateKey(p) && !it.cancelled }
+    var givingTo by remember(c.id) { mutableStateOf<List<ClassPerson>?>(null) }
+    var openCertificate by rememberSaveable(c.id) { mutableStateOf<String?>(null) }
+    givingTo?.let { people ->
+        val giving = mv.mns.ngo.ui.certificates.rememberCertificateGiving(orgId)
+        val names = people.singleOrNull()?.name ?: pluralStringResource(R.plurals.class_students_count, people.size, people.size)
+        mv.mns.ngo.ui.certificates.GiveCertificatePage(names, listOf(c.name), busy, notice,
+            onGive = { kind, title, words ->
+                busy = true; notice = null
+                scope.launch {
+                    mv.mns.ngo.ui.certificates.giveCertificates(certificates, looks, orgId, docs.look,
+                        people.map { mv.mns.ngo.data.CertificateFor(certificateKey(it), it.name, it.email.orEmpty()) }, kind, title, { words },
+                        giving.signers, giving.settings, actor, mv.mns.ngo.data.Certificates.FROM_CLASS, c.id, c.name).fold(
+                        onSuccess = { made -> givingTo = null
+                            notice = Notice(R.string.certificates_given_count, isError = false, args = listOf(made.size.toString())) },
+                        onFailure = { notice = Notice(mv.mns.ngo.data.messageForDatabaseError(it)) })
+                    busy = false
+                }
+            }, onBack = { givingTo = null; notice = null }, startKind = mv.mns.ngo.data.Certificates.COURSE, startAbout = c.name)
+        return
+    }
+    given.firstOrNull { it.id == openCertificate }?.let { cert ->
+        mv.mns.ngo.ui.certificates.CertificatePage(cert, mv.mns.ngo.ui.certificates.keptLook(orgId, cert.lookVersion, docs.look, looks), LocalOrgName.current,
+            canCancel = givesCertificates, busy = busy, notice = notice,
+            onCancel = { reason ->
+                busy = true
+                scope.launch {
+                    notice = when (val r = certificates.cancel(orgId, cert, reason, actor)) {
+                        ActionResult.Done -> Notice(R.string.certificate_cancelled, isError = false)
+                        is ActionResult.Problem -> Notice(r.message)
+                    }
+                    busy = false
+                }
+            }, onBack = { openCertificate = null; notice = null })
+        return
+    }
     val one = table.firstOrNull { it.first.key == open }
     if (one != null) {
         val back = { returnTo = "r-${one.first.key}"; open = null }
@@ -86,6 +130,11 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
         ClassicPage(top = { ClassHeading(p.name) }, rows = listOfNotNull(notice?.let { ClassicRow.Line("notice", it.spoken(), it.isError, live = true) }) +
             reportRows(c, p, r, sessions, tests) +
             ClassicRow.Action("card", stringResource(R.string.class_card_share), ClassicRow.FILLED) { notice = shareCard(context, card, docs.look, design, cardFile) } +
+            (if (!givesCertificates) emptyList() else certificatesOf(p).map { cert ->
+                ClassicRow.Item("cert-${cert.id}", cert.title, mv.mns.ngo.ui.certificates.certificateLine(cert, withName = false),
+                    stringResource(R.string.org_open)) { openCertificate = cert.id }
+            } + listOfNotNull(if (certificatesOf(p).isEmpty()) ClassicRow.Action("certificate", stringResource(R.string.class_certificate_give)) {
+                givingTo = listOf(p); notice = null } else null)) +
             ClassicRow.Action("back", stringResource(R.string.class_results_back), onClick = back))
         return
     }
@@ -125,6 +174,11 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
         if (table.isNotEmpty()) add(ClassicRow.Action("share", stringResource(R.string.class_results_share)) {
             notice = ShareFile.table(context, sheet, sheetName, fileName)
         })
+        // Certificates of completion for every student without one yet, together (each opened from the student's page).
+        val withoutCertificate = table.map { it.first }.filter { certificatesOf(it).isEmpty() }
+        if (givesCertificates && withoutCertificate.isNotEmpty()) add(ClassicRow.Action("certificates",
+            pluralStringResource(R.plurals.class_certificates_give_all, withoutCertificate.size, withoutCertificate.size)) {
+            givingTo = withoutCertificate; notice = null })
         if (rule.count > 0) {
             add(ClassicRow.Heading("h-places", stringResource(R.string.class_places)))
             if (group.isNotEmpty()) add(ClassicRow.Line("with", stringResource(R.string.class_places_with_said, group.joinToString(", ") { it.name })))

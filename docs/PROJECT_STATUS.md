@@ -70,6 +70,12 @@ while others have it open) shows at once for everyone who may see it, without le
    details page (Save). Forms that make
    a new record (give a task, a new class, a new member) keep a Save or Give button: the record does not exist until then.
 
+## CERTIFICATES (features, 2026-12-18)
+ - data/Certificates.kt, ui/certificates/CertificateScreens.kt: given from a member's service record (permission
+   certificates.issue) or a class's results (its keepers); id = number ("2026-14"), so any member checks one by
+   reading one record; lists only for givers, those who see people, the person (email or own record), a class's
+   keepers. Never changed: only cancelled with a reason. Settings/certificates (design, signers) live.
+
 ## THE FOUNDATION (owner, 2026-12-07): one centre, many doors - see docs/FOUNDATION.md
  Every platform (Android, iOS, Windows, Telegram bots and Mini Apps, email, AI) on one database and one copy of the
  app's logic (proposed: a shared Kotlin Multiplatform core, used by the apps and a central server), with each

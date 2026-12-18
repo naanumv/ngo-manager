@@ -384,6 +384,8 @@ fun MenuScreen(
     onFeatures: (() -> Unit)? = null,
     /** The organisation's look (logo, colours, letterhead) for its documents, for those who run it (owner, 2026-12-18). */
     onLook: (() -> Unit)? = null,
+    /** One's own certificates, and checking a certificate by its number. */
+    onCertificates: (() -> Unit)? = null,
     /** Clearing what was entered while trying the app: for the owner, until real use has started. */
     onClearTests: (() -> Unit)? = null,
     /** After real use: the owner's "Delete records" (optional, see DeleteRecordsScreen). */
@@ -438,6 +440,11 @@ fun MenuScreen(
         if (onMyAttendance != null) {
             OutlinedButton(onClick = onMyAttendance, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.attendance_mine_heading))
+            }
+        }
+        if (onCertificates != null) {
+            OutlinedButton(onClick = onCertificates, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.certificates_heading))
             }
         }
         if (onSkills != null) {

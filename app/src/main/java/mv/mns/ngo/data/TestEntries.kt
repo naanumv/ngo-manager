@@ -52,6 +52,8 @@ enum class TestPiece(val part: TestPart, val id: String) {
     MEMBER_CHANGES(TestPart.MEMBERS, "members.changes"),
     /** Letters, and their numbering starts again. */
     MEMBER_LETTERS(TestPart.MEMBERS, "members.letters"),
+    /** Certificates, and their numbering starts again. */
+    MEMBER_CERTIFICATES(TestPart.MEMBERS, "members.certificates"),
     /** Who was online and when (kept for People with access). */
     MEMBER_PRESENCE(TestPart.MEMBERS, "members.presence"),
     ACTIVITIES(TestPart.ACTIVITIES, "activities"),
@@ -191,6 +193,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             }
             TestPiece.MEMBER_CHANGES -> ids("$o/changeRequests")
             TestPiece.MEMBER_LETTERS -> ids("$o/letters")
+            TestPiece.MEMBER_CERTIFICATES -> ids("$o/certificates")
             TestPiece.MEMBER_PRESENCE -> ids("$o/presence")
             TestPiece.NOTICE_BOARD -> if (!has(orgId, Feature.Notices)) emptyList() else noticesIn("$o/notices")
             TestPiece.GROUP_NOTICES -> if (!has(orgId, Feature.Notices)) emptyList() else ids("$o/groups").flatMap { g -> noticesIn("${g.path}/board") }
@@ -292,6 +295,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             TestPiece.MEMBER_RECORDS to size("$o/people") + roleIds(orgId).sumOf { size("$o/roleMembers/$it/people") },
             TestPiece.MEMBER_CHANGES to size("$o/changeRequests"),
             TestPiece.MEMBER_LETTERS to size("$o/letters"),
+            TestPiece.MEMBER_CERTIFICATES to size("$o/certificates"),
             TestPiece.ACTIVITIES to size("$o/activities"),
             TestPiece.MEETINGS_HELD to groups.sumOf { size("${it.path}/meetings") },
             TestPiece.MEETING_NOTICES to groups.sumOf { size("${it.path}/notices") },
@@ -333,6 +337,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
                         if (drop.isNotEmpty()) ref.update(mapOf("past" to past.filterIndexed { i, _ -> i !in drop }) + stamp).await()
                     }
                     TestPiece.MEMBER_LETTERS -> db.document("${org(orgId)}/settings/letterCounter").delete().await()
+                    TestPiece.MEMBER_CERTIFICATES -> db.document("${org(orgId)}/settings/certificateCounter").delete().await()
                     // People cleared but money or activities kept: nothing points at someone no longer there. A
                     // contact is a plain contact again (to sort again); an activity's guests are typed names again.
                     TestPiece.MEMBER_RECORDS -> {

@@ -22,6 +22,8 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     // Members' answers to questions marked sensitive (People's questions); each role has its own (PeopleRole).
     SensitivePeople("people.sensitive", PermissionArea.Members, R.string.perm_people_sensitive_title, R.string.perm_people_sensitive_description),
     WriteLetters("letters.write", PermissionArea.Members, R.string.perm_letters_title, R.string.perm_letters_description),
+    // Certificates to anyone in People (owner, 2026-12-18); a class's keepers give their students theirs without it.
+    IssueCertificates("certificates.issue", PermissionArea.Members, R.string.perm_certificates_title, R.string.perm_certificates_description),
     // New members while "New members need approval" is on (MemberForm.approval): adding them, or approving others'.
     ApproveMembers("people.approve", PermissionArea.Members, R.string.perm_people_approve_title, R.string.perm_people_approve_description),
     SetUpMembers("people.setup", PermissionArea.Members, R.string.perm_people_setup_title, R.string.perm_people_setup_description),
@@ -85,7 +87,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         EditPeople -> listOf(ViewPeople)
         DeletePeople -> listOf(EditPeople)
         SetUpMembers -> listOf(ListPeople)
-        WriteLetters -> listOf(ViewPeople)
+        WriteLetters, IssueCertificates -> listOf(ViewPeople)
         SensitivePeople -> listOf(ViewPeople)
         EditActivities, ReportActivities, SetUpActivities -> listOf(ViewActivities)
         ViewFinance -> listOf(ViewFinanceSummaries)

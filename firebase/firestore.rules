@@ -1430,16 +1430,25 @@ service cloud.firestore {
               || (name == 'letters' && (can(org, 'people.setup') || can(org, 'org.manage'))
                   && request.resource.data.keys().hasOnly(['heading', 'closing', 'signers', 'design', 'updatedBy', 'updatedAt'])
                   && request.resource.data.get('design', {}) is map)
+              // Certificates' design and signers (owner, 2026-12-18): those who give certificates, or run the organisation.
+              || (name == 'certificates' && (can(org, 'certificates.issue') || can(org, 'org.manage'))
+                  && request.resource.data.keys().hasOnly(['design', 'signers', 'updatedBy', 'updatedAt'])
+                  && request.resource.data.get('design', {}) is map && request.resource.data.get('signers', []) is list
+                  && request.resource.data.get('signers', []).size() <= 6)
+              // Certificates' numbers: only ever forward, by as many as are given together (a class's at most 200), by
+              // those who may give one (a class's keepers give their students theirs).
+              || (name == 'certificateCounter' && (can(org, 'certificates.issue') || (member(org) && featureOn(org, 'classes.view')))
+                  && request.resource.data.keys().hasOnly(['next', 'updatedBy', 'updatedAt']) && request.resource.data.next is int
+                  && request.resource.data.next > (resource == null ? 1 : resource.data.next)
+                  && request.resource.data.next <= (resource == null ? 1 : resource.data.next) + 200)
               // Every setting with its own permission above is left out here, so org.manage never reaches it (security
               // review 2026-12-17, finding 6: finance and the report format were missing).
-              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat', 'skills', 'look', 'letters'])
+              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat', 'skills', 'look', 'letters', 'certificates', 'certificateCounter'])
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
-        allow delete: if (name == 'letterCounter' && clearingTests(org)) || (name == 'wipe' && isOwner(org));
+        allow delete: if (name in ['letterCounter', 'certificateCounter'] && clearingTests(org)) || (name == 'wipe' && isOwner(org));
       }
 
-      // The look a letter was issued with, kept unchanged, so it is shown later as it was. Kept when a letter is issued,
-      // by those who issue letters, and only as the look is now (never one made up).
       // Each class's report card design (owner, 2026-12-18): changed live by those who look after the class, read by all in
       // classes. Kept apart from the class, so saving the class's details never undoes a design chosen at the same time.
       match /cardDesigns/{cls} {
@@ -1452,6 +1461,38 @@ service cloud.firestore {
         allow delete: if keepsClass(org, cls) || clearingTests(org);
       }
 
+      // The look a letter was issued with, kept unchanged, so it is shown later as it was. Kept when a document is issued,
+      // by those who issue it, and only as the look is now (never one made up).
+      // Certificates (owner, 2026-12-18): given by those with "Give certificates", and by a class's keepers to its
+      // students; kept as given, only ever cancelled (with the reason). Its id is its number, so any member can check one
+      // by its number (one record), while lists are for those who give them, see people, or the person it was given to.
+      match /certificates/{cert} {
+        function givesCertificate(d) {
+          return can(org, 'certificates.issue') || (d.fromKind == 'class' && d.fromId is string && d.fromId.size() > 0 && keepsClass(org, d.fromId));
+        }
+        function validCertificate(d) {
+          return d.keys().hasOnly(['number', 'kind', 'personKey', 'personName', 'email', 'title', 'words', 'issuedOn', 'fromKind', 'fromId',
+                   'fromName', 'signers', 'design', 'lookVersion', 'cancelled', 'cancelReason', 'updatedBy', 'updatedAt'])
+            && d.number is string && cert == d.number.replace('/', '-')
+            && d.kind in ['course', 'tookPart', 'organised', 'place', 'service', 'other']
+            && d.personKey is string && d.personName is string && d.personName.size() > 0 && d.personName.size() <= 200
+            && d.email is string && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+            && d.words is string && d.words.size() <= 1000 && d.issuedOn is string
+            && d.fromKind in ['', 'class', 'activity'] && d.fromId is string && d.fromName is string
+            && d.signers is list && d.signers.size() <= 6 && d.design is map && d.lookVersion is string
+            && d.cancelled == false && d.cancelReason == '' && stamped();
+        }
+        allow get: if member(org);
+        allow list: if can(org, 'certificates.issue') || can(org, 'people.view') || (member(org) && resource.data.email == myEmail())
+          || isSelf(org, resource.data.personKey) || (resource.data.fromKind == 'class' && keepsClass(org, resource.data.fromId));
+        allow create: if givesCertificate(request.resource.data) && validCertificate(request.resource.data);
+        allow update: if givesCertificate(resource.data) && resource.data.cancelled == false && request.resource.data.cancelled == true
+          && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() > 0
+          && request.resource.data.cancelReason.size() <= 300
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled', 'cancelReason', 'updatedBy', 'updatedAt']) && stamped();
+        allow delete: if clearingTests(org);
+      }
+
       match /lookVersions/{version} {
         function lookNow() {
           return get(/databases/$(database)/documents/organizations/$(org)/settings/look).data;
@@ -1460,10 +1501,13 @@ service cloud.firestore {
         // Kept by those who issue letters, and by a class's teachers and keepers when its report cards are released
         // (the class named in 'cls').
         function releasesCardsOf(cls) {
-          return cls is string && (keepsClass(org, cls)
+          return (keepsClass(org, cls)
             || myEmail() in get(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)).data.teacherEmails);
         }
-        allow create: if (can(org, 'org.manage') || can(org, 'letters.write') || releasesCardsOf(request.resource.data.get('cls', null)))
+        // Kept for a class (its cards or certificates) only by its people; otherwise by those who issue documents. Only
+        // the one that applies is asked (the rules' limit of 1000 expressions).
+        allow create: if (request.resource.data.get('cls', null) is string ? releasesCardsOf(request.resource.data.cls)
+            : (can(org, 'org.manage') || can(org, 'letters.write') || can(org, 'certificates.issue')))
           && validLook(request.resource.data, ['cls'])
           && request.resource.data.main == lookNow().main && request.resource.data.accent == lookNow().accent
           && request.resource.data.font == lookNow().font && request.resource.data.letterhead == lookNow().letterhead
