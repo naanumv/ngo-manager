@@ -80,7 +80,6 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
 - Library: links to what already exists (annual reports, constitution, recordings), never copies; past annual reports
   imported from the Word files (2020-2025 in the project).
 - Timeline and reference letters (one event or all), official: letterhead, number, signature.
-- Certificates for activities and classes, issued by whoever runs them (permission), numbered, checkable.
 - Document reader (from LAILA) inside the app.
 - Events: "I'm going" as a headcount only; attendance only by the organiser (ticking names, or bringing in a sign-in
   sheet from Google Forms, Microsoft Forms, Excel or a list, names matched to members, unknown ones asked).
@@ -218,8 +217,8 @@ General members (300-500 people) use the app, not only the board.
 
 ## Blocked now (2026-12-16)
 - GitHub has stopped running every job: "recent account payments have failed or your spending limit needs to be increased".
-  No builds, no checks, and no timed reminders (the bot's wake-up runs on GitHub). Notice notifications still work.
-  Owner chooses: fix the payment or limit, wait for the monthly reset, or move the reminder wake-up somewhere free.
+  No builds and no checks until the monthly reset (1 January; the owner waits for it). Timed reminders work again
+  since 2026-12-18: the wake-up runs from the public mns-public, where it is free.
 - Work saved on next-build but not checked yet: one notices list in posting order, long texts grow, recitation across surahs.
 - Translation round 10 sent; build after the corrections are in.
 
