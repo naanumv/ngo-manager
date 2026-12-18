@@ -21,6 +21,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.shown
 import mv.mns.ngo.data.OrgRequest
 import mv.mns.ngo.data.OrgRequestInput
 import mv.mns.ngo.data.RegisterInput
@@ -48,7 +49,9 @@ internal fun OrgRequestsSection(
     busy: Boolean,
     notice: Notice?,
     onApprove: (OrgRequest) -> Unit,
-    onDecline: (OrgRequest, reason: String) -> Unit
+    onDecline: (OrgRequest, reason: String) -> Unit,
+    /** The platform's own questions, to say each answer with its question. */
+    form: mv.mns.ngo.data.MemberForm = mv.mns.ngo.data.MemberForm(emptyList())
 ) {
     if (requests.isEmpty() && notice == null) return
     // The request being declined: its reason field is shown under it.
@@ -72,7 +75,7 @@ internal fun OrgRequestsSection(
                     r.registration.takeIf { it.isNotBlank() }?.let { stringResource(R.string.org_request_registration, it) },
                     r.notes.takeIf { it.isNotBlank() },
                     r.sentOn.takeIf { it.isNotBlank() }?.let { stringResource(R.string.org_request_sent_on, Dates.shown(it)) }
-                )
+                ) + form.fields.mapNotNull { f -> mv.mns.ngo.ui.members.shownValue(f, r.answers[f.id])?.let { "${f.shown}: $it" } }
                 Text(lines.filterNotNull().joinToString("\n"), style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.fillMaxWidth().readAsOne(*lines.toTypedArray()))
                 nameError?.takeIf { it.first == r.uid }?.let { StatusText(stringResource(it.second), isError = true) }

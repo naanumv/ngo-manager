@@ -635,6 +635,18 @@ describe("asking to register a new organisation", () => {
   const asks = (extra = {}) => ({ email: stranger.email, name: "Deaf Society", registration: "T/2012/01/01",
     ownerName: "Aishath Ali", phone: "7771234", notes: "", status: "waiting", sentAt: serverTimestamp(), ...extra });
 
+  it("the platform's own questions: set by platform admins, read by anyone about to ask; answers sent with the request", async () => {
+    const F = "platform/requestForm";
+    const fields = [{ id: "q1", label: "How many members do you have?", type: "number" }];
+    await assertSucceeds(setDoc(doc(as(platform), F), { fields, ...stamp(platform) }));
+    await assertFails(setDoc(doc(as(owner), F), { fields, ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(platform), F), { fields, extra: 1, ...stamp(platform) }));
+    await assertSucceeds(getDoc(doc(as(stranger), F)));
+    await assertSucceeds(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks({ answers: { q1: 120 } })));
+    const many = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`q${i}`, "x"]));
+    await assertFails(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks({ answers: many })));
+  });
+
   it("someone signed in with a confirmed email sends one request under their own account, and reads only their own", async () => {
     await assertSucceeds(setDoc(doc(as(stranger), `orgRequests/${stranger.uid}`), asks()));
     await assertSucceeds(getDoc(doc(as(stranger), `orgRequests/${stranger.uid}`)));

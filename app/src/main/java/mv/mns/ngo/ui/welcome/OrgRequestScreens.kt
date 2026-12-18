@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.shown
+import mv.mns.ngo.ui.shownChoice
 import mv.mns.ngo.auth.SignedInPerson
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.OrgRequest
@@ -105,6 +107,13 @@ private fun OrgRequestForm(
     val ownerFocus = remember { InputFocus() }
     val phoneFocus = remember { InputFocus() }
     val scope = rememberCoroutineScope()
+    // The platform's own questions (owner, 2026-12-18), as the platform admins set them, with their conditions.
+    var form by remember { mutableStateOf(mv.mns.ngo.data.MemberForm(emptyList())) }
+    LaunchedEffect(Unit) { mv.mns.ngo.data.PlatformSource().watchRequestForm().collect { a -> a.getOrNull()?.let { form = it } } }
+    val answers = remember { androidx.compose.runtime.mutableStateMapOf<String, Any?>().apply { putAll(before?.answers.orEmpty()) } }
+    val answerErrors = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    val answerFocus = remember { mutableMapOf<String, InputFocus>() }
+    val asked = form.inUse.filter { form.shows(it, answers) }
 
     Page(top = { PageTitle(stringResource(R.string.org_request_heading)) }) {
         Text(stringResource(R.string.org_request_form_intro, person.email), style = MaterialTheme.typography.bodyLarge,
@@ -120,20 +129,46 @@ private fun OrgRequestForm(
                 TextInput(phone, { phone = it; phoneError = null }, stringResource(R.string.org_request_phone_label),
                     kind = InputKind.Phone, error = phoneError?.let { stringResource(it) }, enabled = !busy, focus = phoneFocus)
                 TextInput(notes, { notes = it }, stringResource(R.string.org_request_notes), kind = InputKind.Lines, enabled = !busy)
+            }
+        }
+        if (asked.isNotEmpty()) mv.mns.ngo.ui.SectionTitle(stringResource(R.string.org_request_more_heading))
+        asked.forEach { field ->
+            Section {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    val options = form.options(field, answers)
+                    val error = answerErrors[field.id]?.let { stringResource(it) }
+                    // A long list (or the countries) chosen by searching, on its own page, as everywhere in the app.
+                    if (field.type == mv.mns.ngo.data.FieldType.Country || (field.type == mv.mns.ngo.data.FieldType.Choice &&
+                            options.size > mv.mns.ngo.data.FormField.SHORT_LIST)) Column(Modifier.padding(horizontal = 16.dp)) {
+                        mv.mns.ngo.ui.DropDownChoice(if (field.required) stringResource(R.string.field_required_label, field.shown) else field.shown,
+                            options.map { it to field.shownChoice(it) }, answers[field.id] as? String, !busy, error = error, search = true) {
+                            answers[field.id] = it; answerErrors.remove(field.id) }
+                    } else mv.mns.ngo.ui.members.FieldAnswer(field, options, answers[field.id], error, !busy, answerFocus.getOrPut(field.id) { InputFocus() },
+                        Modifier, onPick = {}) { answers[field.id] = it; answerErrors.remove(field.id) }
+                }
+            }
+        }
+        Section {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = {
                     nameError = OrgRequestInput.nameProblem(name)
                     ownerError = OrgRequestInput.ownerNameProblem(ownerName)
                     phoneError = OrgRequestInput.phoneProblem(phone)
+                    answerErrors.clear()
+                    asked.forEach { f -> mv.mns.ngo.data.FieldInput.problem(f, answers[f.id])?.let { answerErrors[f.id] = it } }
                     when {
                         nameError != null -> nameFocus.request()
                         ownerError != null -> ownerFocus.request()
                         phoneError != null -> phoneFocus.request()
+                        answerErrors.isNotEmpty() -> asked.firstOrNull { it.id in answerErrors }?.let { answerFocus[it.id]?.request() }
                         else -> {
                             busy = true
                             notice = null
                             scope.launch {
                                 when (val result = source.send(person.uid, person.email,
-                                    OrgRequest(person.uid, person.email, name, registration, ownerName, phone, notes))) {
+                                    OrgRequest(person.uid, person.email, name, registration, ownerName, phone, notes,
+                                        answers = asked.associate { it.id to mv.mns.ngo.data.FieldInput.stored(it, answers[it.id]) }
+                                            .filterValues { it != null }.mapValues { it.value!! }))) {
                                     ActionResult.Done -> onSent()
                                     is ActionResult.Problem -> notice = Notice(result.message)
                                 }

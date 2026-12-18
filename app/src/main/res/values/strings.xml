@@ -4054,7 +4054,6 @@
     <string name="platform_history_detail">Everything done here, who and when.</string>
     <string name="platform_orgs_asked">Asked for more features.</string>
     <string name="platform_org_features_heading">Features</string>
-    <string name="platform_org_features_change">Change the features</string>
     <string name="platform_org_open_heading">Open or paused</string>
     <string name="platform_back_orgs">Back to the organisations</string>
     <plurals name="platform_requests_waiting">
@@ -6310,5 +6309,27 @@
     <plurals name="tests_count_certificates">
         <item quantity="one">%1$d certificate</item>
         <item quantity="other">%1$d certificates</item>
+    </plurals>
+    <string name="platform_section_waiting">Waiting for your answer</string>
+    <string name="platform_section_orgs">Organisations</string>
+    <string name="platform_section_joining">Joining the platform</string>
+    <string name="platform_section_safety">Keeping the platform safe</string>
+    <string name="platform_org_about_heading">About it</string>
+    <string name="platform_questions_heading">Questions on the request form</string>
+    <string name="platform_questions_about">Questions every organisation answers when it asks to join, as well as its name, its owner and how to reach them. Each can be required, shown only after a certain answer, or a choice from a list.</string>
+    <string name="platform_question_add">Add a question</string>
+    <string name="platform_questions_none">No questions of your own yet.</string>
+    <string name="org_request_more_heading">A few more questions</string>
+    <plurals name="platform_questions_count">
+        <item quantity="one">%1$d question</item>
+        <item quantity="other">%1$d questions</item>
+    </plurals>
+    <plurals name="platform_orgs_open">
+        <item quantity="one">Open (%1$d)</item>
+        <item quantity="other">Open (%1$d)</item>
+    </plurals>
+    <plurals name="platform_orgs_paused">
+        <item quantity="one">Paused (%1$d)</item>
+        <item quantity="other">Paused (%1$d)</item>
     </plurals>
 </resources>

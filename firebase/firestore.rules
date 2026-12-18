@@ -2688,7 +2688,9 @@ service cloud.firestore {
     match /orgRequests/{uid} {
       function validRequest() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['email', 'name', 'registration', 'ownerName', 'phone', 'notes', 'status', 'sentAt'])
+        return d.keys().hasOnly(['email', 'name', 'registration', 'ownerName', 'phone', 'notes', 'answers', 'status', 'sentAt'])
+          // Answers to the platform's own questions (owner, 2026-12-18), at most as many as it may ask.
+          && d.get('answers', {}) is map && d.get('answers', {}).size() <= 40
           && d.email == myEmail()
           && d.name is string && d.name.size() > 0 && d.name.size() <= 120
           && d.registration is string && d.registration.size() <= 60
@@ -2758,9 +2760,14 @@ service cloud.firestore {
     match /platform/{name} {
       allow get: if true;
       allow list, delete: if false;
-      allow create, update: if name == 'signIn' && platformAdmin()
-        && request.resource.data.keys().hasOnly(['refuseUnregistered'])
-        && request.resource.data.refuseUnregistered is bool;
+      allow create, update: if (name == 'signIn' && platformAdmin()
+          && request.resource.data.keys().hasOnly(['refuseUnregistered'])
+          && request.resource.data.refuseUnregistered is bool)
+        // The platform's own questions on the request to register an organisation (owner, 2026-12-18), read by anyone
+        // about to ask.
+        || (name == 'requestForm' && platformAdmin()
+          && request.resource.data.keys().hasOnly(['fields', 'updatedBy', 'updatedAt'])
+          && request.resource.data.fields is list && request.resource.data.fields.size() <= 40 && stamped());
     }
 
     // ---- Directory --------------------------------------------------------------------------

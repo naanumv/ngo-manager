@@ -118,14 +118,21 @@ fun PlatformArea(
         return
     }
 
-    // The organisation whose features are being chosen, if any.
-    var featuresOf by remember { mutableStateOf<String?>(null) }
-    val featuresOrg = (organisations as? PlatformList.Loaded)?.list?.firstOrNull { it.id == featuresOf }
-    if (featuresOrg != null) {
-        BackHandler(enabled = !busy) { featuresOf = null; backFrom = FEATURES }
-        OrganisationFeaturesScreen(featuresOrg, busy, listNotice,
-            onSave = { features -> run(R.string.platform_features_saved, { listNotice = it }, { source.setFeatures(featuresOrg, features, actor) }) },
-            onBack = { featuresOf = null; listNotice = null; backFrom = FEATURES })
+    // The platform's own questions on the request to register an organisation (owner, 2026-12-18), live; the one open.
+    var requestForm by remember { mutableStateOf(mv.mns.ngo.data.MemberForm(emptyList())) }
+    LaunchedEffect(reload) { source.watchRequestForm().collect { a -> a.getOrNull()?.let { requestForm = it } } }
+    var question by remember { mutableStateOf<mv.mns.ngo.data.FormField?>(null) }
+    var questionOpen by rememberSaveable { mutableStateOf(false) }
+    if (questionOpen) {
+        val close = { questionOpen = false; backFrom = question?.let { "q-${it.id}" } }
+        BackHandler(enabled = !busy, onBack = close)
+        mv.mns.ngo.ui.members.FieldEditScreen(form = requestForm, existing = question, canMoveAnswers = false, busy = busy, notice = listNotice,
+            onSave = { field ->
+                val after = requestForm.copy(fields = requestForm.withField(field).fields)
+                run(R.string.access_saved, { listNotice = it }, { source.saveRequestForm(requestForm, after, actor) }) {
+                    questionOpen = false; backFrom = "q-${field.id}"
+                }
+            }, onCancel = close, forMembers = false)
         return
     }
     pages.SaveableStateProvider("platform") { PlatformScreen(
@@ -146,7 +153,10 @@ fun PlatformArea(
         onApprove = { r -> run(R.string.org_request_approved, { requestNotice = it }, { source.register(r.name, r.email, actor, request = r) }) },
         onDecline = { r, reason -> run(R.string.org_request_declined, { requestNotice = it }, { source.decline(r, reason, actor) }) },
         onBack = onBack,
-        onFeatures = { listNotice = null; featuresOf = it.id },
+        // Each tick saved at once (owner, 2026-12-18: live).
+        onFeature = { org, feature, on -> run(R.string.platform_features_saved, { listNotice = it }, { source.setFeature(org, feature, on, actor) }) },
+        requestForm = requestForm,
+        onQuestion = { listNotice = null; question = it; questionOpen = true },
         onAdmins = { listNotice = null; adminsOpen = true },
         onHistory = { historyOpen = true },
         // Back from the admins page or the history: focus returns to the button that opened it.
@@ -163,4 +173,3 @@ fun PlatformArea(
 
 internal const val ADMINS = "admins"
 internal const val HISTORY = "history"
-internal const val FEATURES = "features"

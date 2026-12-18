@@ -3980,7 +3980,6 @@
     <string name="platform_history_detail">މިތާ ކުރެވުނު ހުރިހާ ކަމެއް، ކާކު ކުރިކަމާއި ކޮން އިރަކު.</string>
     <string name="platform_orgs_asked">އިތުރު ފީޗަރުތަކަށް އެދިފައި.</string>
     <string name="platform_org_features_heading">ފީޗަރުތައް</string>
-    <string name="platform_org_features_change">ފީޗަރުތައް ބަދަލުކުރޭ</string>
     <string name="platform_org_open_heading">ހުޅުވިފައި ނުވަތަ ހުއްޓާލެވިފައި</string>
     <string name="platform_back_orgs">ޖަމްޢިއްޔާތަކަށް އެނބުރި</string>
     <plurals name="platform_requests_waiting">

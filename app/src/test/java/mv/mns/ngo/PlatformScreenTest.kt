@@ -37,7 +37,8 @@ class PlatformScreenTest {
     private val bvism = RegisteredOrganisation("org_bvism", "BVISM", active = true, firstOwner = "head@bvism.mv")
     private val paused = RegisteredOrganisation("org_old", "Old Group", active = false, firstOwner = null)
 
-    private fun show(list: PlatformList = PlatformList.Loaded(listOf(bvism, paused)), listNotice: Notice? = null) {
+    private fun show(list: PlatformList = PlatformList.Loaded(listOf(bvism, paused)), listNotice: Notice? = null,
+                     form: mv.mns.ngo.data.MemberForm = mv.mns.ngo.data.MemberForm(emptyList())) {
         compose.setContent {
             NgoTheme {
                 PlatformScreen(
@@ -48,7 +49,10 @@ class PlatformScreenTest {
                     onRegister = { name, owner, _ -> calls += "register:$name:$owner" },
                     onSetPaused = { org, pause -> calls += "${if (pause) "pause" else "resume"}:${org.id}" },
                     onReload = { calls += "reload" },
-                    onBack = { calls += "back" }
+                    onBack = { calls += "back" },
+                    onFeature = { org, f, on -> calls += "feature:${org.id}:$f:$on" },
+                    requestForm = form,
+                    onQuestion = { calls += "question:${it?.id}" }
                 )
             }
         }
@@ -162,5 +166,32 @@ class PlatformScreenTest {
         show()
         compose.tapRow("Back to your organisations")
         assertEquals(listOf("back"), calls)
+    }
+
+    @Test
+    fun homeIsInSections_andAnOrganisationsFeaturesAreTickedLive() {
+        // Owner, 2026-12-18: modern, sectioned and live platform screens.
+        show()
+        listOf("Organisations", "Joining the platform", "Keeping the platform safe").forEach { assertTrue(it, compose.classicHeading(it)) }
+        compose.tapRow("Registered organisations")
+        assertTrue(compose.classicHeading("Open (1)"))
+        assertTrue(compose.classicHeading("Paused (1)"))
+        compose.tapRow("BVISM")
+        val box = compose.classicCheckBox("Tasks")
+        compose.runOnUiThread { box.performClick() }
+        compose.waitForIdle()
+        assertEquals("feature:org_bvism:tasks:true", calls.last())
+        compose.onNodeWithText("Save").assertDoesNotExist()
+    }
+
+    @Test
+    fun theRequestFormsQuestionsAreListed_andOpenedToChange() {
+        val q = mv.mns.ngo.data.FormField("q1", "How many members do you have?", mv.mns.ngo.data.FieldType.Number)
+        show(form = mv.mns.ngo.data.MemberForm(listOf(q)))
+        compose.tapRow("Questions on the request form")
+        compose.tapRow("How many members do you have?")
+        assertEquals("question:q1", calls.last())
+        compose.tapRow("Add a question")
+        assertEquals("question:null", calls.last())
     }
 }

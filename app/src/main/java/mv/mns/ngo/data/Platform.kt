@@ -129,17 +129,36 @@ class PlatformSource(private val db: FirebaseFirestore = FirebaseFirestore.getIn
      * Gives the organisation exactly [features] (taking away the others), clears what it asked for
      * that it now has, and says so in the organisation's own history.
      */
-    suspend fun setFeatures(org: RegisteredOrganisation, features: List<String>, actor: Actor): ActionResult = attempt(actor) {
+    /**
+     * Turns one feature on or off for [org], at once (owner, 2026-12-18: platform screens live too): only that feature
+     * changes, so two platform admins choosing together never undo each other. One that never had its features chosen
+     * gets the whole list once (Feature.given).
+     */
+    suspend fun setFeature(org: RegisteredOrganisation, feature: String, on: Boolean, actor: Actor): ActionResult = attempt(actor) {
         val doc = db.document("organizations/${org.id}")
+        val now = Feature.given(org.features).let { if (on) it + feature else it - feature }.distinct()
         db.batch()
             .update(doc, mapOf(
-                "features" to features,
-                "askedFor" to org.askedFor.filter { it !in features },
+                "features" to if (org.features == null) now else if (on) FieldValue.arrayUnion(feature) else FieldValue.arrayRemove(feature),
+                "askedFor" to FieldValue.arrayRemove(feature),
                 "updatedBy" to actor.uid,
                 "updatedAt" to FieldValue.serverTimestamp()
             ))
-            .set(doc.collection("auditLog").document(), historyEntry(actor, "platform", "organisation.features", null, features))
-            .set(log(), historyEntry(actor, "platform", "organisation.features", org.name, features))
+            .set(doc.collection("auditLog").document(), historyEntry(actor, "platform", "organisation.features", null, now))
+            .set(log(), historyEntry(actor, "platform", "organisation.features", org.name, now))
+            .commit().await()
+    }
+
+    /** The platform's own questions on the request to register an organisation (platform/requestForm), live. */
+    fun watchRequestForm(): Flow<Result<MemberForm>> =
+        db.document("platform/requestForm").watch { MemberForm(FormFields.fromStored(it.get("fields"))) }
+
+    /** Saves the request form's questions, with the platform's history. */
+    suspend fun saveRequestForm(before: MemberForm, after: MemberForm, actor: Actor): ActionResult = attempt(actor) {
+        db.batch()
+            .set(db.document("platform/requestForm"), mapOf("fields" to FormFields.toStored(after.fields),
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            .set(log(), historyEntry(actor, "platform", "requestForm.changed", null, MemberForm.changes(before, after)))
             .commit().await()
     }
 

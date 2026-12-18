@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mv.mns.ngo.R
+import mv.mns.ngo.ui.shown
 import mv.mns.ngo.data.RegisterInput
 import mv.mns.ngo.data.RegisteredOrganisation
 import mv.mns.ngo.ui.CheckRow
@@ -43,10 +44,10 @@ sealed interface PlatformList {
 }
 
 /**
- * The platform admin's area (owner, 2026-11-17: "more organised ... different screens"): a home with one button per
- * tool, each opening its own page: requests waiting (only when there are), the organisations (each with its own page),
- * registering one, signing in, the platform admins and the history. It says plainly that the platform cannot see any
- * organisation's members or records.
+ * The platform admin's area (owner, 2026-11-17: "more organised ... different screens"; 2026-12-18: modern and live):
+ * a home in sections (what waits for an answer, the organisations, joining the platform, the platform's safety), each
+ * line saying what is there now and opening its own page. Everything is live: a change by another platform admin shows
+ * at once. It says plainly that the platform cannot see any organisation's members or records.
  */
 @Composable
 fun PlatformScreen(
@@ -58,11 +59,14 @@ fun PlatformScreen(
     onSetPaused: (RegisteredOrganisation, Boolean) -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit,
-    /** Opens which features an organisation has. */
-    onFeatures: (RegisteredOrganisation) -> Unit = {},
+    /** Turns one feature on or off for an organisation, saved at once. */
+    onFeature: (RegisteredOrganisation, String, Boolean) -> Unit = { _, _, _ -> },
+    /** The platform's own questions on the request to register an organisation, and opening one ([null]: a new one). */
+    requestForm: mv.mns.ngo.data.MemberForm = mv.mns.ngo.data.MemberForm(emptyList()),
+    onQuestion: (mv.mns.ngo.data.FormField?) -> Unit = {},
     onAdmins: () -> Unit = {},
     onHistory: () -> Unit = {},
-    /** [ADMINS], [HISTORY] or an organisation's features ("org-<id>") when coming back from there, so focus returns. */
+    /** [ADMINS], [HISTORY] or a question ("q-<id>") when coming back from there, so focus returns. */
     backFrom: String? = null,
     /** Whether accounts no organisation added are refused before signing in; null while unknown. */
     refusing: Boolean? = null,
@@ -90,8 +94,7 @@ fun PlatformScreen(
         page == ORGS && org != null -> {
             androidx.activity.compose.BackHandler(enabled = !busy) { returnTo = "org-${org.id}"; orgOpen = null }
             OrganisationPage(org, busy, listNotice, onPause = { confirmPause = it }, onResume = { onSetPaused(it, false) },
-                onFeatures = onFeatures, onBack = { returnTo = "org-${org.id}"; orgOpen = null },
-                focusId = if (backFrom == FEATURES) "features-open" else null)
+                onFeature = onFeature, onBack = { returnTo = "org-${org.id}"; orgOpen = null })
         }
         page == ORGS -> {
             androidx.activity.compose.BackHandler(enabled = !busy) { home() }
@@ -105,9 +108,14 @@ fun PlatformScreen(
                     }
                     is PlatformList.Loaded -> {
                         if (organisations.list.isEmpty()) add(mv.mns.ngo.ui.ClassicRow.Line("none", stringResource(R.string.registered_none)))
-                        // Active ones first, each a line to open: name, then whether it is open and who owns it.
-                        organisations.list.sortedWith(compareBy<RegisteredOrganisation> { !it.active }.thenBy { it.name.lowercase() }).forEach { o ->
-                            add(mv.mns.ngo.ui.ClassicRow.Item("org-${o.id}", o.name, orgDetail(o), stringResource(R.string.org_open)) { orgOpen = o.id })
+                        // Open ones, then paused ones, each under its heading; each a line to open: name, who owns it.
+                        organisations.list.sortedBy { it.name.lowercase() }.partition { it.active }.let { (open, paused) ->
+                            listOf(open to R.plurals.platform_orgs_open, paused to R.plurals.platform_orgs_paused).filter { it.first.isNotEmpty() }
+                                .forEach { (list, title) ->
+                                    add(mv.mns.ngo.ui.ClassicRow.Heading("h-$title", pluralStringResource(title, list.size, list.size)))
+                                    list.forEach { o -> add(mv.mns.ngo.ui.ClassicRow.Item("org-${o.id}", o.name, orgDetail(o), stringResource(R.string.org_open)) {
+                                        orgOpen = o.id }) }
+                                }
                         }
                     }
                 }
@@ -129,7 +137,7 @@ fun PlatformScreen(
         page == REQUESTS && requests.isNotEmpty() -> {
             androidx.activity.compose.BackHandler(enabled = !busy) { home() }
             Page(top = { heading(stringResource(R.string.platform_requests_page)) }) {
-                OrgRequestsSection(requests, existing, busy, requestNotice, onApprove, onDecline)
+                OrgRequestsSection(requests, existing, busy, requestNotice, onApprove, onDecline, requestForm)
                 OutlinedButton(onClick = { home() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.platform_back))
                 }
@@ -162,23 +170,48 @@ fun PlatformScreen(
                 }
             }
         }
+        page == QUESTIONS -> {
+            androidx.activity.compose.BackHandler(enabled = !busy) { home() }
+            val rows = buildList {
+                listNotice?.let { add(mv.mns.ngo.ui.ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+                add(mv.mns.ngo.ui.ClassicRow.Line("about", stringResource(R.string.platform_questions_about)))
+                add(mv.mns.ngo.ui.ClassicRow.Action("add", stringResource(R.string.platform_question_add), mv.mns.ngo.ui.ClassicRow.FILLED, enabled = !busy) {
+                    onQuestion(null) })
+                val inUse = requestForm.inUse
+                add(mv.mns.ngo.ui.ClassicRow.Heading("h-questions", pluralStringResource(R.plurals.platform_questions_count, inUse.size, inUse.size)))
+                if (inUse.isEmpty()) add(mv.mns.ngo.ui.ClassicRow.Line("none", stringResource(R.string.platform_questions_none)))
+                inUse.forEach { f -> add(mv.mns.ngo.ui.ClassicRow.Item("q-${f.id}", f.shown, mv.mns.ngo.ui.members.fieldSummary(requestForm, f, forMembers = false, fixed = emptyList()),
+                    stringResource(R.string.org_open)) { onQuestion(f) }) }
+                add(mv.mns.ngo.ui.ClassicRow.Action("back", stringResource(R.string.platform_back)) { home() })
+            }
+            mv.mns.ngo.ui.ClassicPage(top = { heading(stringResource(R.string.platform_questions_heading)) }, rows = rows,
+                focusId = backFrom?.takeIf { it.startsWith("q-") })
+        }
         else -> {
             androidx.activity.compose.BackHandler(onBack = onBack)
-            // Home: one line per tool, each saying what is there now.
+            // Home, in sections: one line per tool, each saying what is there now.
             val active = existing.count { it.active }
             val rows = buildList {
                 add(mv.mns.ngo.ui.ClassicRow.Line("intro", stringResource(R.string.platform_intro)))
-                if (requests.isNotEmpty()) add(mv.mns.ngo.ui.ClassicRow.Item(REQUESTS,
-                    pluralStringResource(R.plurals.platform_requests_waiting, requests.size, requests.size),
-                    requests.joinToString(", ") { it.name }, stringResource(R.string.org_open)) { open(REQUESTS) })
+                if (requests.isNotEmpty()) {
+                    add(mv.mns.ngo.ui.ClassicRow.Heading("h-waiting", stringResource(R.string.platform_section_waiting)))
+                    add(mv.mns.ngo.ui.ClassicRow.Item(REQUESTS, pluralStringResource(R.plurals.platform_requests_waiting, requests.size, requests.size),
+                        requests.joinToString(", ") { it.name }, stringResource(R.string.org_open)) { open(REQUESTS) })
+                }
+                add(mv.mns.ngo.ui.ClassicRow.Heading("h-orgs", stringResource(R.string.platform_section_orgs)))
                 add(mv.mns.ngo.ui.ClassicRow.Item(ORGS, stringResource(R.string.registered_heading),
                     when (organisations) {
                         is PlatformList.Loaded -> pluralStringResource(R.plurals.platform_orgs_count, existing.size, existing.size, active)
                         is PlatformList.Problem -> stringResource(organisations.message)
                         PlatformList.Loading -> stringResource(R.string.working)
                     }, stringResource(R.string.org_open)) { open(ORGS) })
+                add(mv.mns.ngo.ui.ClassicRow.Heading("h-joining", stringResource(R.string.platform_section_joining)))
                 add(mv.mns.ngo.ui.ClassicRow.Item(REGISTER, stringResource(R.string.register_heading),
                     stringResource(R.string.platform_register_detail), stringResource(R.string.org_open)) { open(REGISTER) })
+                add(mv.mns.ngo.ui.ClassicRow.Item(QUESTIONS, stringResource(R.string.platform_questions_heading),
+                    pluralStringResource(R.plurals.platform_questions_count, requestForm.inUse.size, requestForm.inUse.size),
+                    stringResource(R.string.org_open)) { open(QUESTIONS) })
+                add(mv.mns.ngo.ui.ClassicRow.Heading("h-safety", stringResource(R.string.platform_section_safety)))
                 add(mv.mns.ngo.ui.ClassicRow.Item(SIGN_IN, stringResource(R.string.platform_sign_in_heading),
                     when (refusing) {
                         true -> stringResource(R.string.platform_sign_in_detail_on)
@@ -192,7 +225,7 @@ fun PlatformScreen(
                 add(mv.mns.ngo.ui.ClassicRow.Action("back", stringResource(R.string.back_to_organisations), onClick = onBack))
             }
             mv.mns.ngo.ui.ClassicPage(top = { heading(stringResource(R.string.platform_heading)) }, rows = rows,
-                focusId = backFrom?.takeIf { it != FEATURES } ?: returnTo)
+                focusId = backFrom?.takeIf { !it.startsWith("q-") } ?: returnTo)
         }
     }
 
@@ -212,24 +245,34 @@ private fun orgDetail(o: RegisteredOrganisation): String = listOfNotNull(
     if (o.askedFor.isNotEmpty()) stringResource(R.string.platform_orgs_asked) else null
 ).joinToString(" ")
 
-/** One organisation's page: who owns it, whether it is open, its features, and pausing or resuming it. */
+/**
+ * One organisation's page, in sections: about it (open or paused, its first owner, what it asked for), its features
+ * (each a tick box, saved at once and seen by other platform admins at once), and pausing or resuming it.
+ */
 @Composable
 private fun OrganisationPage(org: RegisteredOrganisation, busy: Boolean, notice: Notice?, onPause: (RegisteredOrganisation) -> Unit,
-                             onResume: (RegisteredOrganisation) -> Unit, onFeatures: (RegisteredOrganisation) -> Unit, onBack: () -> Unit,
-                             focusId: String? = null) {
+                             onResume: (RegisteredOrganisation) -> Unit, onFeature: (RegisteredOrganisation, String, Boolean) -> Unit,
+                             onBack: () -> Unit) {
     val rows = buildList {
         when {
             busy -> add(mv.mns.ngo.ui.ClassicRow.Line("busy", stringResource(R.string.working), live = true))
             notice != null -> add(mv.mns.ngo.ui.ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
         }
+        add(mv.mns.ngo.ui.ClassicRow.Heading("h-about", stringResource(R.string.platform_org_about_heading)))
         add(mv.mns.ngo.ui.ClassicRow.Line("status", stringResource(if (org.active) R.string.status_active else R.string.status_paused)))
         org.firstOwner?.let { add(mv.mns.ngo.ui.ClassicRow.Line("owner", stringResource(R.string.first_owner_is, it))) }
-        add(mv.mns.ngo.ui.ClassicRow.Heading("h-features", stringResource(R.string.platform_org_features_heading)))
-        add(mv.mns.ngo.ui.ClassicRow.Line("features", featureNames(org.features)))
-        // What it asked for is said, so it is not missed.
+        // What it asked for is said, so it is not missed; each such feature says so beside its tick box too.
         if (org.askedFor.isNotEmpty()) add(mv.mns.ngo.ui.ClassicRow.Line("asked", stringResource(R.string.platform_asked_for,
-            org.askedFor.mapNotNull { mv.mns.ngo.data.Feature.byId(it) }.map { stringResource(it.title) }.joinToString(", ")).trim()))
-        add(mv.mns.ngo.ui.ClassicRow.Action("features-open", stringResource(R.string.platform_org_features_change), enabled = !busy) { onFeatures(org) })
+            org.askedFor.mapNotNull { mv.mns.ngo.data.Feature.byId(it) }.map { stringResource(it.title) }.joinToString(", ")).trim(),
+            tone = mv.mns.ngo.ui.ClassicRow.WARN))
+        add(mv.mns.ngo.ui.ClassicRow.Heading("h-features", stringResource(R.string.platform_org_features_heading)))
+        add(mv.mns.ngo.ui.ClassicRow.Line("features-about", stringResource(R.string.platform_features_intro)))
+        val given = mv.mns.ngo.data.Feature.given(org.features)
+        mv.mns.ngo.data.Feature.entries.forEach { feature ->
+            val asked = if (feature.id in org.askedFor) stringResource(R.string.platform_feature_asked) + " " else ""
+            add(mv.mns.ngo.ui.ClassicRow.Toggle("f-${feature.id}", stringResource(feature.title), asked + stringResource(feature.description),
+                feature.id in given, enabled = !busy) { on -> onFeature(org, feature.id, on) })
+        }
         add(mv.mns.ngo.ui.ClassicRow.Heading("h-open", stringResource(R.string.platform_org_open_heading)))
         if (org.active) add(mv.mns.ngo.ui.ClassicRow.Action("pause", stringResource(R.string.pause_named, org.name), mv.mns.ngo.ui.ClassicRow.DANGER,
             enabled = !busy) { onPause(org) })
@@ -238,7 +281,7 @@ private fun OrganisationPage(org: RegisteredOrganisation, busy: Boolean, notice:
     }
     mv.mns.ngo.ui.ClassicPage(top = {
         Text(org.name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
-    }, rows = rows, focusId = focusId)
+    }, rows = rows)
 }
 
 private const val HOME = "home"
@@ -246,6 +289,7 @@ private const val ORGS = "orgs"
 private const val REGISTER = "register"
 private const val SIGN_IN = "sign-in"
 private const val REQUESTS = "requests"
+private const val QUESTIONS = "questions"
 
 @Composable
 private fun RegisterForm(
@@ -303,39 +347,6 @@ private fun RegisterForm(
                 busy -> StatusText(stringResource(R.string.working), isError = false)
                 notice != null -> StatusText(notice.spoken(), notice.isError)
             }
-        }
-    }
-}
-
-/** "Members, Activities": what the organisation has (before the platform chooses, the first ones; see [mv.mns.ngo.data.Feature.given]). */
-@Composable
-internal fun featureNames(features: List<String>?): String =
-    mv.mns.ngo.data.Feature.given(features).mapNotNull { mv.mns.ngo.data.Feature.byId(it) }.map { stringResource(it.title) }.joinToString(", ")
-        .ifEmpty { stringResource(R.string.platform_no_features) }
-
-/** The features one organisation has, each a tick box; saving gives exactly those. */
-@Composable
-fun OrganisationFeaturesScreen(org: RegisteredOrganisation, busy: Boolean, notice: Notice?, onSave: (List<String>) -> Unit, onBack: () -> Unit) {
-    var chosen by remember(org.id) { mutableStateOf(mv.mns.ngo.data.Feature.given(org.features)) }
-    Page(top = { Text(org.name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }) }) {
-        Text(stringResource(R.string.platform_features_intro), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
-        Section {
-            mv.mns.ngo.data.Feature.entries.forEachIndexed { index, feature ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                val asked = if (feature.id in org.askedFor) stringResource(R.string.platform_feature_asked) + " " else ""
-                mv.mns.ngo.ui.CheckRow(stringResource(feature.title), asked + stringResource(feature.description), feature.id in chosen, !busy) { on ->
-                    chosen = if (on) chosen + feature.id else chosen - feature.id
-                }
-            }
-        }
-        Button(onClick = { onSave(mv.mns.ngo.data.Feature.entries.map { it.id }.filter { it in chosen }) }, enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.access_save_button)) }
-        when {
-            busy -> StatusText(stringResource(R.string.working), isError = false)
-            notice != null -> StatusText(notice.spoken(), notice.isError)
-        }
-        OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.platform_back))
         }
     }
 }

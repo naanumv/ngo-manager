@@ -25,7 +25,9 @@ data class OrgRequest(
     val status: String = WAITING,
     val reason: String = "",
     val orgId: String = "",
-    val sentOn: String = ""
+    val sentOn: String = "",
+    /** Answers to the platform's own questions on the request form ([PlatformSource.watchRequestForm]), by question. */
+    val answers: Map<String, Any> = emptyMap()
 ) {
     companion object {
         const val WAITING = "waiting"
@@ -61,6 +63,7 @@ class OrgRequestsSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             "ownerName" to request.ownerName.trim(),
             "phone" to request.phone.trim(),
             "notes" to request.notes.trim(),
+            "answers" to request.answers,
             "status" to OrgRequest.WAITING,
             "sentAt" to FieldValue.serverTimestamp()
         )).await()
@@ -87,7 +90,8 @@ class OrgRequestsSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             status = d.getString("status") ?: OrgRequest.WAITING,
             reason = d.getString("reason").orEmpty(),
             orgId = d.getString("orgId").orEmpty(),
-            sentOn = (d.get("sentAt") as? Timestamp)?.toDate()?.let { java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(it) }.orEmpty()
+            sentOn = (d.get("sentAt") as? Timestamp)?.toDate()?.let { java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(it) }.orEmpty(),
+            answers = (d.get("answers") as? Map<*, *>).orEmpty().mapNotNull { (k, v) -> (k as? String)?.let { key -> v?.let { key to it } } }.toMap()
         )
     }
 }

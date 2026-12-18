@@ -337,7 +337,7 @@ internal fun MoveButtons(name: String, canUp: Boolean, canDown: Boolean, enabled
 
 /** "Choice from a list, required, choices depend on Atoll, asked only when Country is Maldives, private" */
 @Composable
-private fun fieldSummary(form: MemberForm, field: FormField, forMembers: Boolean, fixed: List<mv.mns.ngo.data.FixedCondition>): String = buildList {
+internal fun fieldSummary(form: MemberForm, field: FormField, forMembers: Boolean, fixed: List<mv.mns.ngo.data.FixedCondition>): String = buildList {
     add(stringResource(field.type.title))
     if (field.required) add(stringResource(R.string.setup_summary_required))
     if (field.unique) add(stringResource(R.string.setup_summary_unique))

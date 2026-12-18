@@ -93,6 +93,12 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   person's blanks filled for them (a student's grade and place); the giver may change the words; "It will read" shown
   before giving. An activity gives certificates to those who took part (members and people, without one yet).
 - Later for certificates: a public page to check one from outside the app (needs Firebase Hosting, [SETUP]).
+- [BUILT, features] Platform admin redesigned (owner, 2026-12-18: modern, sectioned, live): home in sections (waiting for
+  your answer, organisations, joining the platform, keeping it safe); organisations under Open and Paused; an
+  organisation's page in sections with its features as tick boxes saved at once (one feature at a time, so two admins
+  never undo each other; no Save); the platform's own questions on the request form (any type, required, shown after
+  an answer, choices), answered by the one asking and shown with the request. Signers are NOT asked at registration
+  (owner: the organisation sets its positions after it gets access).
 - Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
 - Library: links to what already exists (annual reports, constitution, recordings), never copies; past annual reports
   imported from the Word files (2020-2025 in the project).
@@ -141,7 +147,9 @@ tasks_on_time_of, tasks_ticked, tasks_reminded, tasks_remind, tasks_step_reminde
 tasks_quick_*, tasks_repeat*, tasks_repeats_*, tasks_due_waiting_detail, plurals tasks_open_count and tasks_due_waiting;
 design_* (every one), colour_* (every one), letter_look_from_org, letter_share_pdf, letter_save_word,
 class_card_design_* (every one), class_card_sample_student, class_card_sample_test, class_card_sample_grade, plurals
-class_card_design_use_all and class_card_design_use_chosen. reports_saved_as_written; every certificate_* (the templates' blanks in curly brackets, like {about}, stay in English, and parts in square
+class_card_design_use_all and class_card_design_use_chosen. reports_saved_as_written; platform_section_*, platform_org_about_heading, platform_questions_*, platform_question_add,
+org_request_more_heading, plurals platform_questions_count, platform_orgs_open, platform_orgs_paused; removed
+platform_org_features_change; every certificate_* (the templates' blanks in curly brackets, like {about}, stay in English, and parts in square
 brackets stay in square brackets) and certificates_*, perm_area_certificates, every perm_cert_*, plurals
 activity_certificates_give and activity_people_count, tests_piece_member_certificates, class_certificate_give, plurals certificates_given,
 class_certificates_give_all, tests_count_certificates; report_section_changed_meanwhile CHANGED in
