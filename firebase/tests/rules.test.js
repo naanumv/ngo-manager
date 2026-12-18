@@ -3631,6 +3631,45 @@ describe("auditor round 4 (2026-12-18): other ways in", () => {
     await assertSucceeds(getDoc(doc(as(member), `${base}/tally/v1`)));
   });
 
+  const openSecretVote = async () => {
+    await seed(`organizations/${ORG}/groups/board`, group("Board", { emails: [member.email, owner.email] }));
+    await seed(`organizations/${ORG}/groups/board/meetings/m1`, { date: "2026-10-27", held: false, present: [], decisions: [], live: true,
+      openVote: "v1", openVoteSecret: true, openVoteEnds: 0, presentEmails: [member.email, owner.email], status: "draft" });
+    return `organizations/${ORG}/groups/board/meetings/m1`;
+  };
+  const castTally = (base, person, tally) => {
+    const db = as(person);
+    const b = writeBatch(db);
+    b.set(doc(db, `${base}/voters/v1_${person.email}`), { vote: "v1" });
+    b.set(doc(db, `${base}/tally/v1`), tally, { merge: true });
+    return b.commit();
+  };
+
+  it("a secret vote's count holds whole numbers only: never half a vote on each of two choices", async () => {
+    const base = await openSecretVote();
+    await assertFails(castTally(base, member, { for: 0.5, against: 0.5, n: 1 }));
+    await assertSucceeds(castTally(base, member, { for: increment(1), n: increment(1) }));
+  });
+
+  it("a secret vote's count is never read while it is open, not even by the owner while trying the app", async () => {
+    const base = await openSecretVote();
+    await assertSucceeds(castTally(base, member, { for: increment(1), n: increment(1) }));
+    // Real use not started (no settings/live): the owner may clear test entries, yet not read an open count.
+    await env.withSecurityRulesDisabled(async (c) => deleteDoc(doc(c.firestore(), `organizations/${ORG}/settings/live`)));
+    await assertFails(getDoc(doc(as(owner), `${base}/tally/v1`)));
+  });
+
+  it("a secret vote is never turned named halfway, nor opened again once closed", async () => {
+    const base = await openSecretVote();
+    await assertSucceeds(castTally(base, member, { for: increment(1), n: increment(1) }));
+    await perms(member, ["meetings.record"]);
+    await assertFails(updateDoc(doc(as(member), base), { openVoteSecret: false, ...stamp(member) }));
+    await assertSucceeds(updateDoc(doc(as(member), base), { openVote: "", ...stamp(member) }));
+    await assertFails(updateDoc(doc(as(member), base), { openVote: "v1", openVoteSecret: true, ...stamp(member) }));
+    // A new vote opens.
+    await assertSucceeds(updateDoc(doc(as(member), base), { openVote: "v2", openVoteSecret: true, ...stamp(member) }));
+  });
+
   it("a named vote: the name among those who voted only with its ballot", async () => {
     await seed(`organizations/${ORG}/groups/board`, group("Board", { emails: [member.email] }));
     const base = `organizations/${ORG}/groups/board/meetings/m1`;

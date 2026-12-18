@@ -4,12 +4,6 @@ name: Test and install database rules
 # emulator: a private, temporary copy of the database. Nothing touches the real database.
 on:
   workflow_dispatch:
-    inputs:
-      rules:
-        description: "Which rules to install (from main): the real ones, or maintenance (reads as usual, no changes)"
-        type: choice
-        options: [normal, maintenance]
-        default: normal
   push:
     branches:
       - main
@@ -103,17 +97,19 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       # Maintenance (docs/RELEASE_PLAN.md): the same rules with every change refused, made from them now so the two
-      # never drift apart; chosen only by hand (Run workflow). A push always installs the real rules.
+      # never drift apart. Which is installed is the repository variable RULES_MODE ("maintenance", or anything else for
+      # the real rules), so while it says maintenance every install, a push to main included, stays in maintenance;
+      # only changing the variable back and running this again ends it (auditor round 5).
       - name: Install the rules and indexes
         working-directory: firebase/tests
         env:
-          WHICH: ${{ inputs.rules || 'normal' }}
+          WHICH: ${{ vars.RULES_MODE }}
         run: |
           npm ci --no-audit --no-fund
           if [ "$WHICH" = "maintenance" ]; then
             python3 ../tools/maintenance_rules.py ../firestore.rules > ../firestore.rules.new
             mv ../firestore.rules.new ../firestore.rules
-            echo "::notice title=Maintenance::Maintenance rules installed: nobody can change anything until the normal rules are installed again."
+            echo "::notice title=Maintenance::Maintenance rules installed: nobody can change anything until RULES_MODE is changed back and this runs again."
           fi
           npx firebase deploy --config ../../firebase.json --project ngo-manager-9af98 \
             --only firestore:rules,firestore:indexes --non-interactive

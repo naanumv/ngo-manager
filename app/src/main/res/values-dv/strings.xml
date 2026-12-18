@@ -4593,6 +4593,7 @@
     <string name="class_work_not_given">އަދި ދަރިވަރުންނަށް ނުދޭ</string>
     <string name="class_work_release_at_once">ސޭވްކުރާ ވަގުތު ކޮންމެ މާކްސެއް ދަރިވަރަށް ފެންނާނެ.</string>
     <string name="class_work_approved">ފާސްކުރެވިއްޖެ: ދަރިވަރުންނަށް އެމީހުންގެ މާކްސް ފެންނާނެ.</string>
+    <string name="class_work_approved_locked">ފާސްކޮށްފައިވާ މާކްސް ބަދަލުކުރެވޭނީ ހަމައެކަނި ކުލާސް ބަލަހައްޓާ ފަރާތަށް.</string>
     <string name="class_work_ask_approval">މާކްސް ދައްކަން ފާސްކުރުމަށް އެދޭ</string>
     <string name="class_work_ask_approval_help">ދަރިވަރުންނަށް މާކްސް ފެނުމުގެ ކުރިން ކުލާހުގެ ކަންތައް ބަލަހައްޓާ މީހަކު ފާސްކުރާނެ.</string>
     <string name="class_work_approve">ފާސްކުރުން: ދަރިވަރުންނަށް މާކްސް ފެންނާނެ</string>

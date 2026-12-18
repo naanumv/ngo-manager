@@ -43,29 +43,41 @@ So the release needs a pause, and the pause is enforced, not only announced.
 
 ## Maintenance mode (tested)
 firebase/tools/maintenance_rules.py makes, from the real rules, rules where every read is as usual and every write is
-refused, for everyone using the app (owners and platform admins included). Installed by hand: GitHub, Actions, "Test
-and install database rules", Run workflow, rules: maintenance. Installing the normal rules (the same, rules: normal, or
-any push to main) ends it. Tested: maintenance.test.js (reads work, no write of any kind gets through); the same writes
-are accepted under the real rules, so the test is not empty.
+refused, for everyone using the app (owners and platform admins included). Which rules are installed is the GitHub
+repository variable RULES_MODE: "maintenance", or anything else for the real ones. While it says maintenance, every
+install stays maintenance, a push to main included, so nothing ends it by accident; only setting it back and running
+"Test and install database rules" again ends it. Tested: maintenance.test.js (reads work, no write of any kind gets
+through); the same writes are accepted under the real rules, so the test is not empty.
+Before release day (step 0): the workflow and the tool reach main alone, with main's present rules unchanged, so
+maintenance can be installed before the security branch is merged. That push reinstalls the same rules (no change for
+anyone). Then maintenance is tried once on a quiet day: on, the app is read-only, off.
+Writers outside the rules during the backup: none. The website-forms helper writes as an ordinary user through the
+rules (so maintenance stops it); the notification server's admin key only reads and sends notifications; the bot's own
+store is another Firebase project (MNS TTS); the GitHub rules robot cannot read or write data.
 
 ## Steps (release day, a quiet time)
 1. The owner tells everyone: the app is read-only for about an hour.
-2. Maintenance rules installed. From now on nothing changes, so the backup is a true picture.
-3. Backup (see below), restored in the emulator by the same run.
-4. The new rules installed (push to main).
+2. RULES_MODE set to maintenance, and the rules workflow run. From now on nothing changes, so the backup is a true picture.
+3. Backup (see below): restored and checked against the file by the same run; the owner downloads the file.
+4. The security branch merged into main: its push installs the maintenance form of the new rules (still read-only).
 5. The new app published as an important update (the build on main, signed with the existing key on GitHub).
-6. Checks on a real phone (below). An old app version is refused only the changed kinds of change, with the usual
-   message, so nothing is saved half-way.
-7. The notification server branch deployed (mns-tts-bot `security-review` to main; Render deploys it).
+6. RULES_MODE set back, the rules workflow run: the new rules are in force.
+7. Checks on a real phone (below). If something is wrong: maintenance again (step 2) while it is fixed.
+8. The notification server branch deployed (mns-tts-bot `security-review` to main; Render deploys it).
 
 ## Backup
+What it covers: the Firestore database (every record of NGO Manager). Not Firebase sign-in accounts (people sign in
+again; their access is in the database), not GitHub, Render or cloud settings, which their own services keep.
 A complete copy on the free plan: firebase/tools/backup.py reads every document (with all kinds of values kept) into
 one file, compressed and encrypted with a passphrase only the owner keeps; the "Back up the database" workflow then
-restores it into a private emulator in the same run and keeps the file as a download for 30 days. Tested on every rules
-change (backup_test.py: more than a thousand documents of every kind, restored exactly; a wrong passphrase opens
-nothing). Reads count against the free plan's 50,000 a day.
-Needs the owner's agreement first (a new credential): a robot account that may only read the database ("Cloud Datastore
-Viewer") with its key saved as the GitHub secret FIREBASE_BACKUP_KEY, and the passphrase as BACKUP_PASSPHRASE.
+restores it into a private emulator in the same run, checks it document by document against the file, and keeps the
+file as a download for 30 days; the owner downloads it and keeps it safe before then. Restoring writes in batches sized
+by bytes (papers and receipts come close to 1 MB each). Tested on every rules change (backup_test.py: over a thousand
+documents of every kind and four 7-piece papers, restored exactly in batches by size; a copy missing one document is
+caught; a wrong passphrase opens nothing). Reads count against the free plan's 50,000 a day.
+Needs the owner's agreement first: a robot account that may only read the database ("Cloud Datastore Viewer"), lent to
+the backup workflow on main for each run through Workload Identity Federation (no stored key), and the passphrase as the
+secret BACKUP_PASSPHRASE.
 Restoring into the real database is never done by the workflow; only with the owner's word, after a restore test.
 The app's own exports (finance Audit pack, members, activities) stay as everyday copies.
 Paid alternative (not needed): the Blaze plan's managed export.

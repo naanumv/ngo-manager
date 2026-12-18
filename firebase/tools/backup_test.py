@@ -26,6 +26,12 @@ a.document("organizations/org1/finance/e1").set({
 a.document("organizations/org1/documents/q1/pieces/0").set({"data": bytes(range(256)) * 10})
 # Under a path with no document of its own (the app's meetings under a group, say).
 a.document("organizations/org1/groups/g1/meetings/m1").set({"date": "2026-12-18", "decisions": ["Buy books"]})
+# Papers as large as the app keeps them (pieces just under 1 MB each, 7 to a paper), several of them: more bytes than one
+# write may carry, so restoring must split by size.
+big = os.urandom(800_000)
+for paper in range(4):
+    for piece in range(7):
+        a.document(f"organizations/org1/documents/big{paper}/pieces/{piece}").set({"data": big})
 for i in range(0, 1200, 400):
     batch = a.batch()
     for j in range(i, i + 400):
@@ -37,7 +43,13 @@ def run(*args):
 
 run("export", "--project", A, "--out", "/tmp/backup-test.bin")
 run("restore", "--project", B, "--file", "/tmp/backup-test.bin")
+run("verify", "--project", B, "--file", "/tmp/backup-test.bin")
 run("compare", "--project", A, "--project-b", B)
+# A restored copy that lost something is caught.
+firestore.Client(project=B).document("organizations/org1/people/p7").delete()
+lost = subprocess.run([sys.executable, os.path.join(HERE, "backup.py"), "verify", "--project", B, "--file", "/tmp/backup-test.bin"], capture_output=True)
+if lost.returncode == 0:
+    sys.exit("a restored copy missing a document passed the check")
 os.environ["BACKUP_PASSPHRASE"] = "the wrong passphrase, long enough"
 wrong = subprocess.run([sys.executable, os.path.join(HERE, "backup.py"), "restore", "--project", "demo-backup-c", "--file", "/tmp/backup-test.bin"],
                        capture_output=True)

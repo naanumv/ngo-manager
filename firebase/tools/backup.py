@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """A complete, encrypted copy of the database, and putting one back, on Firebase's free plan.
 
+What it covers: the Firestore database only (every document of NGO Manager). Not Firebase Authentication's accounts
+(people sign in with Google or a password again; their access is in the database), not GitHub (the code), Render (the
+helper server) or any cloud setting; those are kept by their own services.
+
 The free plan has no export, so every document is read (as the database's own admin tools do) and written to one
 file: each document with its path and all its fields, kinds kept exactly (times, bytes, references, places). The file
 is compressed and encrypted with a passphrase only the owner keeps (scrypt and AES-GCM), so a copy that leaks says
@@ -8,6 +12,7 @@ nothing. Restoring is tested in a private emulator, never on the real database w
 
     backup.py export  --project ID --out FILE        (passphrase from the BACKUP_PASSPHRASE environment variable)
     backup.py restore --project ID --file FILE       (into the database FIRESTORE_EMULATOR_HOST points at, if set)
+    backup.py verify  --project ID --file FILE       (the database holds exactly what the file holds)
     backup.py compare --project ID --project-b ID2   (two databases hold exactly the same documents)
 
 Reading the real database needs a key with read-only access ("Cloud Datastore Viewer"), set up only with the owner's
@@ -28,6 +33,10 @@ from google.cloud.firestore_v1 import GeoPoint
 from google.cloud.firestore_v1.document import DocumentReference
 
 MAGIC = b"NGOBACKUP1"
+# A write to Firestore may carry at most 500 documents and about 10 MB; batches stay well within both, by size, since
+# receipts and papers come close to 1 MB each.
+BATCH_DOCS = 400
+BATCH_BYTES = 6_000_000
 
 
 # -- Values, with their kind kept ------------------------------------------------------------------------------------
@@ -114,6 +123,20 @@ def unseal(blob, passphrase):
     return [(d["path"], d["data"]) for d in map(json.loads, body.decode().splitlines()) if d]
 
 
+def batches(docs):
+    """[docs] in groups small enough for one write, counted by their encoded size (larger than stored: bytes as base64)."""
+    group, size = [], 0
+    for path, data in docs:
+        n = len(path) + len(json.dumps(data))
+        if group and (len(group) >= BATCH_DOCS or size + n > BATCH_BYTES):
+            yield group
+            group, size = [], 0
+        group.append((path, data))
+        size += n
+    if group:
+        yield group
+
+
 def passphrase():
     p = os.environ.get("BACKUP_PASSPHRASE", "")
     if len(p) < 16:
@@ -123,7 +146,7 @@ def passphrase():
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("what", choices=["export", "restore", "compare"])
+    a.add_argument("what", choices=["export", "restore", "verify", "compare"])
     a.add_argument("--project", required=True)
     a.add_argument("--project-b")
     a.add_argument("--out")
@@ -138,12 +161,23 @@ def main():
         if not os.environ.get("FIRESTORE_EMULATOR_HOST"):
             sys.exit("Restoring is done into the emulator; into the real database only with the owner's word (not here).")
         docs = unseal(open(args.file, "rb").read(), passphrase())
-        for i in range(0, len(docs), 400):
+        writes = 0
+        for group in batches(docs):
             batch = db.batch()
-            for path, data in docs[i:i + 400]:
+            for path, data in group:
                 batch.set(db.document(path), decode(data, db))
             batch.commit()
-        print(f"{len(docs)} documents restored into {args.project}")
+            writes += 1
+        print(f"{len(docs)} documents restored into {args.project}, in {writes} writes")
+    elif args.what == "verify":
+        # Read back and compared with the file itself, document by document and value by value.
+        expected = unseal(open(args.file, "rb").read(), passphrase())
+        found = dump(db)
+        if found != expected:
+            missing = {p for p, _ in expected} - {p for p, _ in found}
+            sys.exit(f"the database does not hold what the file holds: {len(expected)} in the file, {len(found)} found, "
+                     f"{len(missing)} missing")
+        print(f"verified: the database holds exactly the {len(expected)} documents of the file")
     else:
         one, two = dump(db), dump(firestore.Client(project=args.project_b))
         if one != two:

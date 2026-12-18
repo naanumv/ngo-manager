@@ -1,32 +1,43 @@
 name: Back up the database
 
-# A complete, encrypted copy of the database (firebase/tools/backup.py), on Firebase's free plan, started by hand
-# (Run workflow) before a release or whenever the owner wants one. The copy is then restored into a private emulator
-# in the same run, so every backup is proved to restore, and kept as a download on this run for 30 days.
+# A complete, encrypted copy of NGO Manager's Firestore database (firebase/tools/backup.py), on Firebase's free plan,
+# started by hand (Run workflow, from main) before a release or whenever the owner wants one. The copy is restored into
+# a private emulator in the same run and checked document by document against the file, so every backup is proved, and
+# kept as a download on this run for 30 days: the owner downloads it and keeps it safe before then.
+# It covers the database only, not Firebase sign-in accounts, GitHub, Render or cloud settings (see backup.py).
 #
-# Not set up yet: it needs the owner's agreement (security review, 2026-12-18) and two secrets:
-#   FIREBASE_BACKUP_KEY  a key of a robot account that may only read the database ("Cloud Datastore Viewer")
-#   BACKUP_PASSPHRASE    the passphrase the copy is locked with; the owner keeps it, at least 16 characters
+# Signing in to Google without a stored key (Workload Identity Federation, auditor round 5): GitHub proves to Google that
+# this is this workflow of this repository on main, and Google lends a robot account that may only read the database
+# ("Cloud Datastore Viewer") for this run. Set up only with the owner's agreement, as repository variables (not secret):
+#   GCP_WORKLOAD_PROVIDER  projects/<number>/locations/global/workloadIdentityPools/github/providers/ngo-manager
+#   GCP_BACKUP_ACCOUNT     the read-only robot's email
+# and one secret: BACKUP_PASSPHRASE, the passphrase the copy is locked with (the owner keeps it; at least 16 characters).
 # Without them the run says so and stops; nothing is read.
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   backup:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
       - name: Stop unless set up
         env:
-          KEY: ${{ secrets.FIREBASE_BACKUP_KEY }}
+          PROVIDER: ${{ vars.GCP_WORKLOAD_PROVIDER }}
+          ACCOUNT: ${{ vars.GCP_BACKUP_ACCOUNT }}
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
-          if [ -z "$KEY" ] || [ -z "$PASS" ]; then
-            echo "::error title=Not set up::The backup needs FIREBASE_BACKUP_KEY and BACKUP_PASSPHRASE (see this file)."
+          if [ -z "$PROVIDER" ] || [ -z "$ACCOUNT" ] || [ -z "$PASS" ]; then
+            echo "::error title=Not set up::The backup needs GCP_WORKLOAD_PROVIDER, GCP_BACKUP_ACCOUNT and BACKUP_PASSPHRASE (see this file)."
             exit 1
           fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
       - name: Set up Java 21 and Node.js 22 (for the emulator)
         uses: actions/setup-java@v5
@@ -39,10 +50,11 @@ jobs:
           cache: npm
           cache-dependency-path: firebase/tests/package-lock.json
 
-      - name: Sign in as the read-only backup robot
+      - name: Sign in as the read-only backup robot (for this run only)
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.FIREBASE_BACKUP_KEY }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_PROVIDER }}
+          service_account: ${{ vars.GCP_BACKUP_ACCOUNT }}
 
       - name: Save the encrypted copy
         env:
@@ -51,16 +63,17 @@ jobs:
           pip install --quiet google-cloud-firestore==2.* cryptography==44.*
           python3 firebase/tools/backup.py export --project ngo-manager-9af98 --out "ngo-manager-backup-$(date -u +%Y-%m-%d).bin"
 
-      - name: Prove it restores (into a private emulator)
+      - name: Restore it into a private emulator and check it against the file
         working-directory: firebase/tests
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           npm ci --no-audit --no-fund
+          FILE=$(ls ../../ngo-manager-backup-*.bin)
           npx firebase emulators:exec --config ../../firebase.json --only firestore --project demo-ngo-manager \
-            "python3 ../tools/backup.py restore --project demo-restore --file ../../ngo-manager-backup-*.bin"
+            "python3 ../tools/backup.py restore --project demo-restore --file $FILE && python3 ../tools/backup.py verify --project demo-restore --file $FILE"
 
-      - name: Keep the copy for 30 days
+      - name: Keep the copy for 30 days (download it before then)
         uses: actions/upload-artifact@v4
         with:
           name: ngo-manager-backup

@@ -1132,6 +1132,19 @@ service cloud.firestore {
                   || (!a.diff(b).affectedKeys().hasAny(approvedKeys())
                       && decisionsKept(a.get('decisions', []), b.get('decisions', []))));
           }
+          // A vote is opened once (the app opens each new vote under a new id) and stays secret or named while it is open:
+          // reopening a secret vote, or turning one secret or named halfway, would let its count be read between voters
+          // (auditor round 5).
+          function voteKeptAsOpened() {
+            let a = request.resource.data;
+            let b = resource == null ? {} : resource.data;
+            let opened = a.get('openVote', '');
+            return opened == ''
+              || (opened == b.get('openVote', '') && a.get('openVoteSecret', false) == b.get('openVoteSecret', false))
+              || (opened != b.get('openVote', '')
+                  && !exists(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)/tally/$(opened))
+                  && !exists(/databases/$(database)/documents/organizations/$(org)/groups/$(group)/meetings/$(meeting)/ballotCount/$(opened)));
+          }
           allow read: if (featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org);
           // Those who record write any meeting; a planner writes only a notice of one not yet held.
           function writes() {
@@ -1140,7 +1153,7 @@ service cloud.firestore {
               && (r.records || (r.plans && request.resource.data.held == false
                     && (resource == null || resource.data.get('held', true) == false)));
           }
-          allow create: if stamped() && validMeeting() && recordingKeepsApprovals()
+          allow create: if stamped() && validMeeting() && recordingKeepsApprovals() && voteKeptAsOpened()
             && ((request.resource.data.get('imported', false) == true && importsMeetings())
                 || (notApprovingByRecording() && writes()));
           // Approving and asking for corrections first: they are cheap to rule out for a recording.
@@ -1148,7 +1161,7 @@ service cloud.firestore {
             && ((askingCorrection() && member(org) && featureOn(org, 'meetings.record') && inGroup(group))
                 || (approving() && member(org) && featureOn(org, 'meetings.record') && inGroup(group)
                     && (groupAt(group).get('approval', '@most') in ['@most', '@none'] || meetingRoles().approves))
-                || (validMeeting() && notApprovingByRecording() && recordingKeepsApprovals() && writes()));
+                || (validMeeting() && notApprovingByRecording() && recordingKeepsApprovals() && voteKeptAsOpened() && writes()));
           // Only one created by mistake: a notice not yet held, or a record still a draft. Approved
           // minutes are never deleted.
           allow delete: if ((resource.data.get('held', true) == false || resource.data.get('status', 'approved') == 'draft')
@@ -1196,13 +1209,16 @@ service cloud.firestore {
             return exists(tallyPath(vote)) ? get(tallyPath(vote)).data : {};
           }
           match /tally/{vote} {
-            allow read: if (featureOn(org, 'meetings.record') && seesWork() && meetingNow().get('openVote', '') != vote) || clearingTests(org);
+            // Never while the vote is open, not even while trying the app (auditor round 5).
+            allow read: if meetingNow().get('openVote', '') != vote && ((featureOn(org, 'meetings.record') && seesWork()) || clearingTests(org));
             allow delete: if clearingTests(org);
             allow create, update: if votingNow(vote) && meetingNow().get('openVoteSecret', false) == true
               && !exists(voterPath(vote)) && existsAfter(voterPath(vote)) && tallyOk(request.resource.data, tallyNow(vote));
             // Every count only grows, they grow by one in all, and only the vote's own choices are counted.
+            // Whole numbers only (auditor round 5: with fractions two choices could share the one more).
             function tallyOk(a, b) {
               return a.keys().hasOnly(meetingNow().get('openVoteChoices', ['for', 'against', 'abstain']).concat(['n']))
+                && a.n is int && a.get('for', 0) is int && a.get('against', 0) is int && a.get('abstain', 0) is int && a.get('o0', 0) is int && a.get('o1', 0) is int && a.get('o2', 0) is int && a.get('o3', 0) is int && a.get('o4', 0) is int && a.get('o5', 0) is int && a.get('o6', 0) is int && a.get('o7', 0) is int && a.get('o8', 0) is int && a.get('o9', 0) is int && a.get('o10', 0) is int && a.get('o11', 0) is int && a.get('o12', 0) is int && a.get('o13', 0) is int && a.get('o14', 0) is int && a.get('o15', 0) is int && a.get('o16', 0) is int && a.get('o17', 0) is int && a.get('o18', 0) is int && a.get('o19', 0) is int
                 && a.n == b.get('n', 0) + 1
                 && a.get('for', 0) >= b.get('for', 0) && a.get('against', 0) >= b.get('against', 0) && a.get('abstain', 0) >= b.get('abstain', 0) && a.get('o0', 0) >= b.get('o0', 0) && a.get('o1', 0) >= b.get('o1', 0) && a.get('o2', 0) >= b.get('o2', 0) && a.get('o3', 0) >= b.get('o3', 0) && a.get('o4', 0) >= b.get('o4', 0) && a.get('o5', 0) >= b.get('o5', 0) && a.get('o6', 0) >= b.get('o6', 0) && a.get('o7', 0) >= b.get('o7', 0) && a.get('o8', 0) >= b.get('o8', 0) && a.get('o9', 0) >= b.get('o9', 0) && a.get('o10', 0) >= b.get('o10', 0) && a.get('o11', 0) >= b.get('o11', 0) && a.get('o12', 0) >= b.get('o12', 0) && a.get('o13', 0) >= b.get('o13', 0) && a.get('o14', 0) >= b.get('o14', 0) && a.get('o15', 0) >= b.get('o15', 0) && a.get('o16', 0) >= b.get('o16', 0) && a.get('o17', 0) >= b.get('o17', 0) && a.get('o18', 0) >= b.get('o18', 0) && a.get('o19', 0) >= b.get('o19', 0)
                 && a.get('for', 0) + a.get('against', 0) + a.get('abstain', 0) + a.get('o0', 0) + a.get('o1', 0) + a.get('o2', 0) + a.get('o3', 0) + a.get('o4', 0) + a.get('o5', 0) + a.get('o6', 0) + a.get('o7', 0) + a.get('o8', 0) + a.get('o9', 0) + a.get('o10', 0) + a.get('o11', 0) + a.get('o12', 0) + a.get('o13', 0) + a.get('o14', 0) + a.get('o15', 0) + a.get('o16', 0) + a.get('o17', 0) + a.get('o18', 0) + a.get('o19', 0) == a.n;
