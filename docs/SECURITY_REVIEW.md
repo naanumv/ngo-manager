@@ -126,8 +126,8 @@ Reviewed and kept as designed (stated so the auditor can disagree):
   is now bound to its history line, which owners read. An organisation can keep Manage access for owners only.
 - History other than money and access is written by the app beside each change, always in the writer's own name; a
   changed app could add a misleading line, but never in someone else's name.
-- Where a single place (a position) approves minutes, the rules cannot work out who holds it; the app does, and the
-  approvers are listed on the minutes for the whole group to see.
+- Where a single place (a position) approves minutes, the rules could not work out who holds it (closed in round 4:
+  who approves is now kept on the group, as its chairs are, and checked).
 - Settings (including the finance accounts' names and numbers) are read by every member: the inbox, money requests,
   member pages and the annual report use them. Narrowing this is possible later, screen by screen.
 - Joining two people's records needs permission to change the one kept, not the one joined in.
