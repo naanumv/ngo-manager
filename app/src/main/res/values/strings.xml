@@ -3775,7 +3775,8 @@
     <string name="finance_bills_missing_detail">Add the bill or invoice to each</string>
     <string name="finance_bills_missing_about">Payments over %1$s need a bill or invoice. These have none yet; open one to add it.</string>
     <string name="finance_bills_missing_none">Every payment that needs a bill has one.</string>
-    <string name="report_section_changed_meanwhile">Someone else saved new words for this section while you were writing. Their words are below and yours are still in the box. Put them together, then save.</string>
+    <string name="report_section_changed_meanwhile">Someone else saved new words for this section while you were writing. Their words are below and yours are still in the box. Put them together in yours; they are saved once you do.</string>
+    <string name="reports_saved_as_written">Your words are saved as you write, and everyone working on the report sees them.</string>
     <string name="report_their_words">Their saved words</string>
     <string name="report_use_their_words">Use their words instead of mine</string>
     <string name="report_joined_words">I have put them together in mine</string>

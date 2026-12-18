@@ -73,7 +73,11 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   each choice saved at once, only what changed, seen at once on colleagues' phones; typed words saved a moment after
   typing stops; no Save button. One painter draws every document (DocumentPdf); the page picture on the screen is the
   same drawing, said in words to screen readers. Rules 247, app 704 (+ the translations waiting).
-- Certificates (proposed, to agree): from classes (finished a course), activities and events (took part, organised),
+- [BUILT, features] The annual report written live (owner, 2026-12-18: "if it is better, the best way"): a section's words
+  save a moment after typing stops, and colleagues see them at once; a colleague's words come in while one is not
+  typing. Saved only if nobody changed the section meanwhile: otherwise both are shown to put together, never saved
+  over. Done is saved at once. One history entry per visit. No Save button. Tests: LiveReportWritingTest.
+- [AGREED 2026-12-18] Certificates: from classes (finished a course), activities and events (took part, organised),
   competitions (places), and service (years, a role held); issued by whoever runs them, numbered, recorded, checkable,
   in the organisation's look; an issued one never changes.
 - Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
@@ -126,7 +130,8 @@ tasks_on_time_of, tasks_ticked, tasks_reminded, tasks_remind, tasks_step_reminde
 tasks_quick_*, tasks_repeat*, tasks_repeats_*, tasks_due_waiting_detail, plurals tasks_open_count and tasks_due_waiting;
 design_* (every one), colour_* (every one), letter_look_from_org, letter_share_pdf, letter_save_word,
 class_card_design_* (every one), class_card_sample_student, class_card_sample_test, class_card_sample_grade, plurals
-class_card_design_use_all and class_card_design_use_chosen. Removed (no longer used): letter_look_saved,
+class_card_design_use_all and class_card_design_use_chosen. reports_saved_as_written; report_section_changed_meanwhile CHANGED in
+English (now ends "Put them together in yours; they are saved once you do."). Removed (no longer used): letter_look_saved,
 letter_look_heading, letter_look_heading_help, letter_save_again;
 and home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
 the same sentence added.

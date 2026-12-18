@@ -411,24 +411,32 @@ class AnnualReportSource(private val db: FirebaseFirestore = FirebaseFirestore.g
     }
 
     /**
-     * Saves one section's words, and whether it is done; only that section changes (others may be writing theirs).
-     * [base]: the section's words when this person started writing. If someone saved the section since, nothing is
-     * saved and [ActionResult.Problem] says so (owner, 2026-11-15: nobody's work is lost): their words are shown,
-     * and this person's stay on the page to be put together with them and saved again.
+     * A section's words, saved as they are written (owner, 2026-12-18: live, every colleague sees them at once): saved
+     * only if the section still holds [base], the words this person last had from it, so nobody's words are ever written
+     * over; otherwise [R.string.report_section_changed_meanwhile], and the page shows both to put together. Not written to
+     * the history each time ([noteWritten] once, on leaving).
      */
-    suspend fun saveSection(orgId: String, year: String, section: ReportSection, base: String, text: String, done: Boolean,
-                            actor: Actor): ActionResult = attemptResult(orgId, actor) {
-        val doc = reports(orgId).document(year)
-        db.runTransaction<ActionResult> { t ->
-            val now = (t.get(doc).get("texts") as? Map<*, *>)?.get(section.id) as? String ?: ""
-            if (now != base) return@runTransaction ActionResult.Problem(R.string.report_section_changed_meanwhile)
-            t.set(doc, mapOf(
-                "texts" to mapOf(section.id to text),
-                "done" to if (done) FieldValue.arrayUnion(section.id) else FieldValue.arrayRemove(section.id),
-                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
-            t.set(history(orgId), historyEntry(actor, "member", "report.section", year, listOf(section.title)))
-            ActionResult.Done
-        }.await()
+    suspend fun saveWords(orgId: String, year: String, sectionId: String, base: String, text: String, actor: Actor): ActionResult =
+        attemptResult(orgId, actor) {
+            val doc = reports(orgId).document(year)
+            db.runTransaction<ActionResult> { t ->
+                val now = (t.get(doc).get("texts") as? Map<*, *>)?.get(sectionId) as? String ?: ""
+                if (now != base) return@runTransaction ActionResult.Problem(R.string.report_section_changed_meanwhile)
+                t.update(doc, FieldPath.of("texts", sectionId), text, FieldPath.of("updatedBy"), actor.uid,
+                    FieldPath.of("updatedAt"), FieldValue.serverTimestamp())
+                ActionResult.Done
+            }.await()
+        }
+
+    /** A section marked done (or not), at once, whoever else is writing. */
+    suspend fun markDone(orgId: String, year: String, sectionId: String, done: Boolean, actor: Actor): ActionResult = attempt(orgId, actor) {
+        reports(orgId).document(year).update(mapOf("done" to if (done) FieldValue.arrayUnion(sectionId) else FieldValue.arrayRemove(sectionId),
+            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+    }
+
+    /** One history entry for a visit in which this person wrote in [section]. */
+    suspend fun noteWritten(orgId: String, year: String, section: ReportSection, actor: Actor): ActionResult = attempt(orgId, actor) {
+        history(orgId).set(historyEntry(actor, "member", "report.section", year, listOf(section.title))).await()
     }
 
     /**

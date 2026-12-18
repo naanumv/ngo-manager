@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ActionResult
 import mv.mns.ngo.data.Activity
@@ -110,6 +111,13 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
     // if nobody saved the section since, and words saved meanwhile are shown, never written over (owner, 2026-11-15).
     var bases by remember { mutableStateOf(mapOf<String, String>()) }
     var backFromChoose by remember { mutableStateOf(false) }
+    // Live writing (owner, 2026-12-18): words being saved now (by "year/section"), never taken for someone else's; the
+    // sections written in on this visit (one history entry each on leaving); and why the last save could not be made.
+    var sending by remember { mutableStateOf(mapOf<String, String>()) }
+    var wrote by remember { mutableStateOf(setOf<String>()) }
+    var saveProblem by remember { mutableStateOf<Notice?>(null) }
+    // One save at a time, each from the words last saved, so this person's own saves never look like someone else's.
+    val saving = remember { kotlinx.coroutines.sync.Mutex() }
     // What sections read from other modules (meetings, members...), once per year and section.
     val reads = remember { androidx.compose.runtime.mutableStateMapOf<String, SectionRead>() }
     val scope = rememberCoroutineScope()
@@ -213,12 +221,40 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
             val draftKey = "${r.year}/${s.id}"
             if (draftKey !in bases) bases = bases + (draftKey to r.text(s.id))
             val base = bases[draftKey] ?: r.text(s.id)
-            fun leave() { drafts = drafts - draftKey; bases = bases - draftKey; go(Place.Report(r.year)) }
+            /** Saves [text] now, if nobody changed the section since this person last had it; then the part the app filled. */
+            fun saveNow(text: String, block: String?) = scope.launch {
+                saving.withLock {
+                    val from = bases[draftKey] ?: return@withLock
+                    if (text == from) return@withLock
+                    sending = sending + (draftKey to text)
+                    when (val res = source.saveWords(orgId, r.year, s.id, from, text, actor)) {
+                        ActionResult.Done -> {
+                            bases = bases + (draftKey to text)
+                            if (drafts[draftKey]?.trim() == text) drafts = drafts - draftKey
+                            wrote = wrote + draftKey
+                            saveProblem = null
+                            if (block != null && block != r.choices(s.id).filled)
+                                source.saveChoices(orgId, r.year, s.id, r.choices(s.id), r.choices(s.id).copy(filled = block), actor)
+                        }
+                        // Someone else's words came first: the page shows them with these, to put together.
+                        is ActionResult.Problem -> if (res.message != R.string.report_section_changed_meanwhile) saveProblem = Notice(res.message, args = res.args)
+                    }
+                    sending = sending - draftKey
+                }
+            }
+            fun leave() {
+                // Words not saved yet go with leaving (unless someone else's are waiting to be put together with them).
+                val pending = drafts[draftKey]?.trim()
+                if (pending != null && r.text(s.id) == bases[draftKey]) saveNow(pending, null)
+                if (draftKey in wrote) scope.launch { source.noteWritten(orgId, r.year, s, actor) }
+                drafts = drafts - draftKey; bases = bases - draftKey; wrote = wrote - draftKey; saveProblem = null
+                go(Place.Report(r.year))
+            }
             BackHandler(enabled = !busy) { leave() }
             val inYear = fill.activities?.filter { it.date.startsWith(r.year) }
             val read = sectionRead(s, r.year, orgId, membership.can(Permission.ViewPeople.id), reads)
             val reportContext = LocalContext.current
-            SectionPage(r, s, canEdit, busy, notice, fillFor(s, r.year, r.choices(s.id), membership, fill, read),
+            SectionPage(r, s, canEdit, busy, saveProblem ?: notice, fillFor(s, r.year, r.choices(s.id), membership, fill, read),
                 draft = drafts[draftKey], onDraft = { drafts = drafts + (draftKey to it) },
                 warning = (read as? SectionRead.Committee)?.let { committeeWarning(reportContext, it.year) }
                     ?: plansWarning(reportContext, s, r.year, fill, membership),
@@ -226,16 +262,15 @@ fun AnnualReportArea(membership: Membership, actor: Actor, onBack: () -> Unit, s
                 focusChoose = backFromChoose,
                 onChoose = { backFromChoose = false; go(Place.Choose(r.year, s.id)) },
                 lastFilled = r.choices(s.id).filled,
-                onSave = { text, done, block -> run(R.string.access_saved, {
-                    val saved = source.saveSection(orgId, r.year, s, base, text, done, actor)
-                    // The part the app filled, kept with the choices so filling again replaces only it.
-                    if (saved is ActionResult.Problem || block == null || block == r.choices(s.id).filled) saved
-                    else source.saveChoices(orgId, r.year, s.id, r.choices(s.id), r.choices(s.id).copy(filled = block), actor)
-                }) { drafts = drafts - draftKey; bases = bases - draftKey; place = Place.Report(r.year) } },
+                saved = base,
+                onWords = { text, block -> saveNow(text, block) },
+                onDone = { done -> scope.launch { (source.markDone(orgId, r.year, s.id, done, actor) as? ActionResult.Problem)?.let {
+                    saveProblem = Notice(it.message, args = it.args) } } },
                 onBack = { leave() },
                 others = othersOn(s.id),
-                // Saved by someone else since this person started: their words, to be joined with these.
-                theirs = r.text(s.id).takeIf { it != base },
+                // Saved by someone else since this person last had it: their words, to be joined with these (never this
+                // person's own words on their way to being saved).
+                theirs = r.text(s.id).takeIf { it != base && it != sending[draftKey] },
                 onJoined = { bases = bases + (draftKey to r.text(s.id)) })
         }
         is Place.Choose -> {
@@ -434,10 +469,14 @@ private fun ReportPage(r: AnnualReport, canEdit: Boolean, notice: Notice?, retur
  * returns to that button.
  */
 @Composable
-private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, busy: Boolean, notice: Notice?, filled: Filled,
+internal fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, busy: Boolean, notice: Notice?, filled: Filled,
                         draft: String?, onDraft: (String) -> Unit, choose: String?, focusChoose: Boolean, onChoose: () -> Unit,
-                        /** The words, done, and the part the app filled when it is in the words (null: none). */
-                        onSave: (String, Boolean, String?) -> Unit, onBack: () -> Unit,
+                        /** The words as last saved, from which this person writes. */
+                        saved: String,
+                        /** The words to save now, and the part the app filled when it is in them (null: none). */
+                        onWords: (String, String?) -> Unit,
+                        /** The section marked done or not. */
+                        onDone: (Boolean) -> Unit, onBack: () -> Unit,
                         /** Something to put right before filling (a position held by someone not in the register). */
                         warning: String? = null,
                         /** The part the app filled last time ([mv.mns.ngo.data.SectionChoices.filled]). */
@@ -451,7 +490,8 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
     var text by rememberSaveable(s.id) { mutableStateOf(draft ?: r.text(s.id)) }
     // Nothing typed here yet: words someone else saved meanwhile are simply taken, nothing to join.
     LaunchedEffect(theirs) { if (theirs != null && draft == null) { text = theirs; onJoined() } }
-    var done by rememberSaveable(s.id) { mutableStateOf(s.id in r.done) }
+    // Done as it is saved, so a colleague's tick shows here at once.
+    val done = s.id in r.done
     var filledNow by remember(s.id) { mutableStateOf(false) }
     var replacing by remember(s.id) { mutableStateOf(false) }
     // The part the app filled: from this visit, else from last time; while the words still hold it, filling
@@ -461,6 +501,12 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
     LaunchedEffect(focusChoose) { if (focusChoose && choose != null) runCatching { chooseFocus.requestFocus() } }
     val paragraph = Modifier.padding(horizontal = 4.dp)
     fun change(new: String) { text = new; onDraft(new) }
+    // Saved a moment after typing stops (owner, 2026-12-18: live), unless someone else's words wait to be put together.
+    LaunchedEffect(text, theirs, saved) {
+        if (!canEdit || theirs != null || text.trim() == saved) return@LaunchedEffect
+        kotlinx.coroutines.delay(1200)
+        onWords(text.trim(), block.takeIf { it.isNotBlank() && text.contains(it) })
+    }
     Page(top = { ReportHeading(s.title) }) {
         when {
             busy -> StatusText(stringResource(R.string.working), isError = false, paragraph)
@@ -545,12 +591,8 @@ private fun SectionPage(r: AnnualReport, s: ReportSection, canEdit: Boolean, bus
                         help = stringResource(R.string.reports_words_help))
                 }
             }
-            Section { CheckRow(stringResource(R.string.reports_done_check), stringResource(R.string.reports_done_help), done, !busy) { done = it } }
-            // Held back while words saved meanwhile wait to be joined, so they are never written over.
-            Button(onClick = { onSave(text.trim(), done, block.takeIf { it.isNotBlank() && text.contains(it) }) }, enabled = !busy && theirs == null,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.reports_save))
-            }
+            Section { CheckRow(stringResource(R.string.reports_done_check), stringResource(R.string.reports_done_help), done, !busy) { onDone(it) } }
+            StatusText(stringResource(R.string.reports_saved_as_written), isError = false, paragraph, live = false)
         }
         OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.reports_back_to_report)) }
     }
@@ -765,7 +807,7 @@ private fun PastePage(busy: Boolean, notice: Notice?, onUse: (String) -> Unit, o
 // ---- Filling sections from the app ---------------------------------------------------------------
 
 /** What the app can put into a section: words ready, not allowed for this person, still loading, or nothing (written by people). */
-private sealed interface Filled {
+internal sealed interface Filled {
     data class Ready(val lines: List<String>) : Filled
     data class NotAllowed(val who: Int) : Filled
     data object Loading : Filled
