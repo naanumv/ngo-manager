@@ -189,6 +189,23 @@ class AccessScreensTest {
     }
 
     @Test
+    fun aToolTakenOffHome_staysInTheMenu() {
+        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
+        val policies = HomeTool("policies", R.string.policies_heading, R.string.policies_heading) { opened += "policies" }
+        compose.setContent { NgoTheme { MenuScreen(person, onSignOut = {}, onBack = {}, notOnHome = listOf(policies)) } }
+        compose.onNode(hasText("Not on Home") and isHeading).assertExists()
+        tap(compose.activity.getString(R.string.policies_heading))
+        assertEquals(listOf("policies"), opened)
+    }
+
+    @Test
+    fun aMenuWithEveryToolOnHome_hasNoNotOnHomePart() {
+        val person = SignedInPerson("x@bvism.mv", null, emailConfirmed = true)
+        compose.setContent { NgoTheme { MenuScreen(person, onSignOut = {}, onBack = {}) } }
+        compose.onNode(hasText("Not on Home")).assertDoesNotExist()
+    }
+
+    @Test
     fun theMenuSaysHowYouSignIn_andGoogleOnlyCanSetAPassword() {
         var asked = 0
         val google = SignedInPerson("x@bvism.mv", null, emailConfirmed = true, withGoogle = true)

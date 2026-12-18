@@ -387,7 +387,12 @@ fun MenuScreen(
     /** After real use: the owner's "Delete records" (optional, see DeleteRecordsScreen). */
     onDeleteRecords: (() -> Unit)? = null,
     /** Emails a link to set a password (Google only) or change it (owner, 2026-11-10); null: not offered. */
-    onPasswordLink: (suspend () -> AuthResult)? = null
+    onPasswordLink: (suspend () -> AuthResult)? = null,
+    /**
+     * The tools this person took off Home (Settings, Arrange Home): always reachable here, as a phone's apps stay in its
+     * app list when taken off its home screen (owner, 2026-12-18: "if it is removed, where do I see it?").
+     */
+    notOnHome: List<HomeTool> = emptyList()
 ) {
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
@@ -408,6 +413,15 @@ fun MenuScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
+        }
+        if (notOnHome.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.menu_not_on_home))
+            notOnHome.forEach { t ->
+                OutlinedButton(onClick = t.onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(t.title))
+                }
+            }
+            SectionTitle(stringResource(R.string.menu_more_heading))
         }
         if (onSettings != null) {
             OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

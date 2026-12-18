@@ -76,7 +76,9 @@ my_photo_*, setup_photos_heading, setup_photos_title, setup_photos_description, 
 setup_photo_approval_description, setup_photo_rules, setup_photo_rules_help, setup_photo_rules_save, history_photo_approved,
 history_detail_photos_on, history_detail_photos_off, history_detail_photo_approval_on, history_detail_photo_approval_off,
 history_detail_photo_rules; perm_finance_summary_title, perm_finance_summary_description, every finance_summaries_* and
-finance_summary_*, history_finance_summary_published, history_finance_summary_withdrawn.
+finance_summary_*, history_finance_summary_published, history_finance_summary_withdrawn; menu_not_on_home, menu_more_heading, and
+home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
+the same sentence added.
 
 ## 2. For every member (the daily side of the app)
 General members (300-500 people) use the app, not only the board.

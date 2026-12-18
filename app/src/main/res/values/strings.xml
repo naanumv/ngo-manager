@@ -3333,11 +3333,13 @@
         <item quantity="other">Each meeting (%d)</item>
     </plurals>
     <string name="menu_back">Back to the menu</string>
+    <string name="menu_not_on_home">Not on Home</string>
+    <string name="menu_more_heading">More</string>
     <string name="settings_sections_open">Open long sections at once</string>
     <string name="settings_sections_open_description">A member\'s money, activities and attendance start open instead of showing only their summary.</string>
     <string name="settings_home">Home</string>
     <string name="home_arrange">Arrange Home</string>
-    <string name="home_arrange_about">Choose which tools Home shows, and their order. A tool you hide is only taken off Home: what you may do does not change.</string>
+    <string name="home_arrange_about">Choose which tools Home shows, and their order. A tool you hide is only taken off Home: it stays in the Menu, under "Not on Home", and what you may do does not change.</string>
     <string name="home_arrange_show">Show %1$s on Home</string>
     <string name="home_arrange_up">Move %1$s up</string>
     <string name="settings_back">Back to settings</string>

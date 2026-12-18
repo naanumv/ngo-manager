@@ -338,7 +338,10 @@ fun SignedInArea(
             // Only the owner, and only until real use has started.
             onClearTests = if (current?.owner == true && liveSince == null) ({ clearingTests = true }) else null,
             // After real use, the owner may still delete records, optionally (owner, 2026-12-06).
-            onDeleteRecords = if (current?.owner == true && liveSince != null) ({ deletingRecords = true }) else null)
+            onDeleteRecords = if (current?.owner == true && liveSince != null) ({ deletingRecords = true }) else null,
+            notOnHome = if (current == null) emptyList() else toolsFor(current, peopleRoles) { id ->
+                menu = false; backFromTool = null; groupsStart = null; tool = id
+            }.filter { it.id in HomeLayout.hidden })
     } else if (current != null && tool == null && SharedContent.waiting != null) {
         // Text, a document or a link shared into the app: where it goes, among the places this person may write.
         SharePlacePage(current, actor, SharedContent.waiting!!, postsInOf(current, actor, groupsOfMine), groupsOfMine,
