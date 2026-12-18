@@ -57,6 +57,18 @@ BEFORE a build, and the build waits for the corrections (owner, 2026-12-13).
 Project rule (owner, 2026-12-06): every list and page is live. A change anyone makes (the calendar's draft included,
 while others have it open) shows at once for everyone who may see it, without leaving the page or reloading.
 
+## LIVE DOCUMENT DESIGNS, THE WAKE-UP IN MNS-PUBLIC (features, 2026-12-18)
+ - Every document drawn by one painter (ui/documents/DocumentPdf.kt) in the organisation's look (data/Look.kt,
+   settings/look) and its kind's design (layout, parts shown). Pages: the look (Menu), letters' design (Set up members),
+   each class's report card design (the class's settings, cardDesigns/{class}, kept apart from the class so saving its
+   details never undoes a design). Live: changes saved at once, field by field; others' changes seen at once.
+ - Issued documents never change: a letter keeps its design and a kept look version (lookVersions, only ever the look as
+   it is now, never changed); a released report card keeps both in each student's own view.
+ - The hourly wake-up runs from mns-public (ngo-tick.yml, no permissions); the private bot-tick.yml is gone.
+ - Screens already live (database listeners): tasks, meetings, the annual report's sections and finance, classes and
+   their days, tests and results, notices, people. Forms that make a new record (give a task, a new class, a new
+   member) keep a Save or Give button: the record does not exist until then.
+
 ## THE FOUNDATION (owner, 2026-12-07): one centre, many doors - see docs/FOUNDATION.md
  Every platform (Android, iOS, Windows, Telegram bots and Mini Apps, email, AI) on one database and one copy of the
  app's logic (proposed: a shared Kotlin Multiplatform core, used by the apps and a central server), with each

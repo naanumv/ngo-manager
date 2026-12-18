@@ -349,18 +349,14 @@
     <string name="letter_ref">ނަންބަރު %1$s</string>
     <string name="letter_date">ތާރީޚު: %1$s</string>
     <string name="letter_file_name">%1$s އަށް %2$s ސިޓީ.doc</string>
-    <string name="letter_save_again">އަލުން ރައްކާކުރައްވާ</string>
     <plurals name="letters_issued">
         <item quantity="one">ނެރުނު ސިޓީ (%d)</item>
         <item quantity="other">ނެރުނު ސިޓީ (%d)</item>
     </plurals>
     <string name="letter_look">ސިޓީ ހުންނާނެ ގޮތް</string>
-    <string name="letter_look_heading">މަތީގައި ހުންނާނެ ލައިންތައް</string>
-    <string name="letter_look_heading_help">ޖަމްޢިއްޔާގެ ނަމާއި އެޑްރެހާއި ގުޅޭނެ މަޢުލޫމާތު، ކޮންމެ އެއްޗެއް ވަކި ލައިނެއްގައި.</string>
     <string name="letter_look_closing">ނިންމާލާ ބަސްތައް</string>
     <string name="letter_look_closing_help">މިސާލަކަށް: އެ ބޭފުޅާއަށް ހުރިހާ ކާމިޔާބީއެއް އެދެމެވެ.</string>
     <string name="letter_look_signers">ސޮއިކުރާނީ</string>
-    <string name="letter_look_saved">ރައްކާވެއްޖެ. އައު ސިޓީތައް ހުންނާނީ މިގޮތަށް.</string>
     <string name="letter_certify">%1$s އަކީ %2$s ގެ މެންބަރެއްކަން ޔަޤީންކޮށްދެމެވެ.</string>
     <string name="letter_certify_since">%1$s އަކީ %3$s އިން ފެށިގެން %2$s ގެ މެންބަރެއްކަން ޔަޤީންކޮށްދެމެވެ.</string>
     <string name="letter_served_as">%1$s، %2$s ގެ މަޤާމުގައި ޚިދުމަތްކުރެއްވިއެވެ (%3$s).</string>

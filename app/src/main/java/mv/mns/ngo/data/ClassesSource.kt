@@ -38,7 +38,14 @@ data class MyWork(val id: String, val name: String, val part: String, val date: 
 /** A report card as released: each part's score (by part id), the total and the grade, worked out by the teacher's app. */
 data class StudentReport(val parts: Map<String, Double?>, val total: Double, val grade: String, val attendance: Int?, val on: String,
                          /** Their place (1 first), when the class gives places and they have one. */
-                         val place: Int? = null)
+                         val place: Int? = null,
+                         /**
+                          * The card's design and the organisation's look (a kept version's id) when it was released: a
+                          * released card never changes when the design changes later (owner, 2026-12-18). Null and ""
+                          * for one released before designs: it is shown in today's.
+                          */
+                         val design: DocDesign? = null,
+                         val lookVersion: String = "")
 
 /**
  * Classes kept at organizations/{org}/classes/{class}, with sessions/{session}, tests/{test} and mine/{email} (each
@@ -569,7 +576,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * student's [results] go to their own view, as worked out from everything the teachers recorded.
      */
     suspend fun releaseReports(orgId: String, c: SchoolClass, release: Boolean, results: List<StudentResult>, approvedBy: String, today: String,
-                               actor: Actor, places: Map<String, Int> = emptyMap()): ActionResult =
+                               actor: Actor, places: Map<String, Int> = emptyMap(), design: DocDesign = DocDesign(), lookVersion: String = ""): ActionResult =
         attempt(orgId, actor) {
             db.batch().apply {
                 update(classes(orgId).document(c.id), mapOf("reportsReleased" to release, "reportsReleasedOn" to if (release) today else "",
@@ -578,7 +585,8 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
                     val email = p.email ?: return@forEach
                     val r = results.firstOrNull { it.key == p.key }
                     set(mine(orgId, c.id, email), mapOf("report" to (if (release && r != null) mapOf("parts" to r.parts, "total" to r.total,
-                        "grade" to r.grade, "attendance" to r.attendance, "on" to today, "place" to places[p.key]) else FieldValue.delete())) + stamp(actor), SetOptions.merge())
+                        "grade" to r.grade, "attendance" to r.attendance, "on" to today, "place" to places[p.key], "design" to design.stored(),
+                        "look" to lookVersion) else FieldValue.delete())) + stamp(actor), SetOptions.merge())
                 }
                 set(history(orgId), historyEntry(actor, "member", if (release) "class.reports" else "class.reports_back", c.name))
             }.commit().await()
@@ -891,7 +899,7 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
             val report = (d["report"] as? Map<*, *>)?.let { r ->
                 StudentReport((r["parts"] as? Map<*, *>).orEmpty().entries.associate { (k, v) -> k as String to (v as? Number)?.toDouble() },
                     (r["total"] as? Number)?.toDouble() ?: 0.0, r["grade"] as? String ?: "", (r["attendance"] as? Number)?.toInt(),
-                    r["on"] as? String ?: "", (r["place"] as? Number)?.toInt())
+                    r["on"] as? String ?: "", (r["place"] as? Number)?.toInt(), r["design"]?.let { DocDesign.read(it) }, r["look"] as? String ?: "")
             }
             // Work given to them, the next due first, then the rest newest first.
             val work = (d["work"] as? Map<*, *>).orEmpty().entries.mapNotNull { (id, v) ->

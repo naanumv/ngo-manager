@@ -382,6 +382,8 @@ fun MenuScreen(
     onSettings: (() -> Unit)? = null,
     /** The organisation's features and asking for more, for people who manage the organisation. */
     onFeatures: (() -> Unit)? = null,
+    /** The organisation's look (logo, colours, letterhead) for its documents, for those who run it (owner, 2026-12-18). */
+    onLook: (() -> Unit)? = null,
     /** Clearing what was entered while trying the app: for the owner, until real use has started. */
     onClearTests: (() -> Unit)? = null,
     /** After real use: the owner's "Delete records" (optional, see DeleteRecordsScreen). */
@@ -446,6 +448,11 @@ fun MenuScreen(
         if (onFeatures != null) {
             OutlinedButton(onClick = onFeatures, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.features_heading))
+            }
+        }
+        if (onLook != null) {
+            OutlinedButton(onClick = onLook, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.design_look_heading))
             }
         }
         if (onClearTests != null) {

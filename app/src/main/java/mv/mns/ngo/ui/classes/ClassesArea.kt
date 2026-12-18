@@ -110,6 +110,25 @@ fun ClassesArea(membership: Membership, actor: Actor, onBack: () -> Unit, source
         val all = classes
         if (manages && all != null) source.keepNamedStudents(orgId, all, actor)
     }
+    // The organisation's look and each class's report card design, live (owner, 2026-12-18: a change made on another
+    // phone is seen at once), for the cards made, released and designed in every class.
+    val lookSource = remember { mv.mns.ngo.data.LookSource() }
+    var orgLook by remember(orgId) { mutableStateOf(mv.mns.ngo.data.OrgLook()) }
+    var designs by remember(orgId) { mutableStateOf<Map<String, mv.mns.ngo.data.DocDesign>>(emptyMap()) }
+    LaunchedEffect(orgId) { lookSource.watch(orgId).collect { a -> a.getOrNull()?.let { orgLook = it } } }
+    LaunchedEffect(orgId) { mv.mns.ngo.data.CardDesignSource().watchAll(orgId).collect { a -> a.getOrNull()?.let { designs = it } } }
+    val docs = ClassDocs(orgLook, designs, keepLook = { classId -> lookSource.keep(orgId, orgLook, actor, forClass = classId).orEmpty() },
+        keptLook = { version -> lookSource.version(orgId, version) })
+    androidx.compose.runtime.CompositionLocalProvider(LocalClassDocs provides docs) {
+        ClassesList(membership, actor, onBack, source, startExcusesOf, startClass, startLink, groups, classes, failed, me, manages)
+    }
+}
+
+/** The classes, and the one open (see [ClassesArea]). */
+@Composable
+private fun ClassesList(membership: Membership, actor: Actor, onBack: () -> Unit, source: ClassesSource, startExcusesOf: String?, startClass: String?,
+                        startLink: String?, groups: List<Group>?, classes: List<SchoolClass>?, failed: Boolean, me: AccessEntry, manages: Boolean) {
+    val orgId = membership.orgId
     var open by rememberSaveable { mutableStateOf(startExcusesOf ?: startClass) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
@@ -323,11 +342,37 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
                 add(ClassicRow.Action(PAGE_PLAN, stringResource(R.string.class_plan_open)) { page = PAGE_PLAN; onNotice(null) })
                 add(ClassicRow.Action(PAGE_TERMS, if (c.terms.isEmpty()) stringResource(R.string.class_terms_set_up)
                     else pluralStringResource(R.plurals.class_terms_open, c.terms.size, c.terms.size)) { page = PAGE_TERMS; onNotice(null) })
+                add(ClassicRow.Action(PAGE_CARD_DESIGN, stringResource(R.string.class_card_design_open,
+                    mv.mns.ngo.ui.documents.layoutWords(LocalClassDocs.current.designOf(c.id).layout))) { page = PAGE_CARD_DESIGN; onNotice(null) })
                 if (membership.can(Permission.ManageClasses.id) && c.joinedInto == null && !c.finished)
                     add(ClassicRow.Action(PAGE_JOIN, stringResource(R.string.class_join_into)) { page = PAGE_JOIN; onNotice(null) })
                 add(ClassicRow.Action("back", stringResource(R.string.class_back)) { backFrom = PAGE_MANAGE; page = null })
             }
             ClassicPage(top = { ClassHeading(stringResource(R.string.class_settings_heading, c.name)) }, rows = rows, focusId = backFrom)
+            return
+        }
+        PAGE_CARD_DESIGN -> {
+            val docs = LocalClassDocs.current
+            val me = AccessEntry(actor.email, true, membership.owner, membership.permissions, position = membership.position)
+            // The other classes this person looks after: the design can be used for them too.
+            val kept = others.filter { it.id != c.id && roleIn(it, membership, me, groups) == ClassRole.MANAGER }
+            val designs = remember { mv.mns.ngo.data.CardDesignSource() }
+            fun saving(work: suspend () -> ActionResult, done: Notice? = null) {
+                busy = true; onNotice(null)
+                scope.launch {
+                    when (val r = work()) {
+                        ActionResult.Done -> onNotice(done)
+                        is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
+                    }
+                    busy = false
+                }
+            }
+            CardDesignPage(c, docs.designOf(c.id), docs.look, LocalOrgName.current, kept, notice, busy,
+                onLayout = { layout -> saving({ designs.layout(orgId, c.id, layout, actor) }) },
+                onPart = { part, shown -> saving({ designs.part(orgId, c.id, part, shown, actor) }) },
+                onUseFor = { chosen -> saving({ designs.useFor(orgId, chosen.map { it.id }, docs.designOf(c.id), actor) },
+                    Notice(R.string.class_card_design_used, isError = false)) },
+                onBack = leave)
             return
         }
         PAGE_JOIN -> {
@@ -605,11 +650,12 @@ private const val PAGE_STUDENTS = "students"
 private const val PAGE_MEMORISED = "memorised"
 private const val PAGE_CHANGES = "changes"
 private const val PAGE_JOIN = "join"
+private const val PAGE_CARD_DESIGN = "cardDesign"
 private const val PAGE_EXCUSES = "excuses"
 private const val PAGE_MINE = "mine"
 private const val PAGE_GIVE = "give"
 /** The pages opened from the class's settings, which go back there. */
-private val SETTINGS_PAGES = setOf(PAGE_SETUP, PAGE_PLAN, PAGE_TERMS, PAGE_JOIN)
+private val SETTINGS_PAGES = setOf(PAGE_SETUP, PAGE_PLAN, PAGE_TERMS, PAGE_JOIN, PAGE_CARD_DESIGN)
 
 /**
  * The history of the classes joined into [c] (its students' days and marks there before each join), worked out live;

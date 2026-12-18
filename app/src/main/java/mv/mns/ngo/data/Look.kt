@@ -1,0 +1,228 @@
+package mv.mns.ngo.data
+
+import com.google.firebase.firestore.Blob
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.tasks.await
+
+/*
+ * How the organisation's documents look (owner, 2026-12-18: "different NGOs prefer different colours, layouts, their
+ * own logos... a professional default, changed in settings"), as offices brand their letterheads and invoice systems
+ * their templates: the organisation's look set once (logo, colours, font, letterhead, footer) and used by every
+ * document, and each kind of document's own design (its layout and which parts it shows), set where that document lives.
+ * Chosen, never dragged, with a picture of the page after each choice: the same for those who see the screen and those
+ * who listen to it.
+ */
+
+/**
+ * The organisation's look: its [logo] (a small picture kept in the database, like members' photos), its [main] and
+ * [accent] colours, its [font] ([Looks.SANS] or [Looks.SERIF]), the [letterhead] lines under its name (address,
+ * registration) and the [footer] at the bottom of each page (phone, email, website).
+ */
+data class OrgLook(
+    val logo: ByteArray? = null,
+    val main: Int = Looks.NAVY,
+    val accent: Int = Looks.TEAL,
+    val font: String = Looks.SANS,
+    val letterhead: String = "",
+    val footer: String = "",
+    /** Which kept version this is, when read from one (lookVersions): the look an issued letter was issued with. */
+    val version: String = ""
+) {
+    override fun equals(other: Any?): Boolean = other is OrgLook && main == other.main && accent == other.accent && font == other.font &&
+        letterhead == other.letterhead && footer == other.footer && (logo?.contentEquals(other.logo ?: ByteArray(0)) ?: (other.logo == null))
+    override fun hashCode(): Int = listOf(main, accent, font, letterhead, footer, logo?.contentHashCode()).hashCode()
+}
+
+/**
+ * One kind of document's design: its [layout] ([Looks.CLASSIC], [Looks.MODERN] or [Looks.SIMPLE]) and the parts it
+ * shows, each on unless turned off ([Looks.PART_LOGO], [Looks.PART_FOOTER] and the document's own, such as a report
+ * card's attendance).
+ */
+data class DocDesign(val layout: String = Looks.CLASSIC, val hidden: Set<String> = emptySet()) {
+    fun shows(part: String) = part !in hidden
+    fun showing(part: String, on: Boolean) = copy(hidden = if (on) hidden - part else hidden + part)
+
+    fun stored(): Map<String, Any> = mapOf("layout" to layout, "hidden" to hidden.sorted())
+
+    companion object {
+        fun read(value: Any?): DocDesign {
+            val m = value as? Map<*, *> ?: return DocDesign()
+            return DocDesign((m["layout"] as? String)?.takeIf { it in Looks.LAYOUTS } ?: Looks.CLASSIC,
+                (m["hidden"] as? List<*>).orEmpty().filterIsInstance<String>().toSet())
+        }
+    }
+}
+
+object Looks {
+    const val CLASSIC = "classic"
+    const val MODERN = "modern"
+    const val SIMPLE = "simple"
+    val LAYOUTS = listOf(CLASSIC, MODERN, SIMPLE)
+
+    const val SANS = "sans"
+    const val SERIF = "serif"
+
+    const val PART_LOGO = "logo"
+    const val PART_FOOTER = "footer"
+    const val PART_SIGNATURES = "signatures"
+    const val PART_ATTENDANCE = "attendance"
+    const val PART_GRADE = "grade"
+    const val PART_PLACE = "place"
+    const val PART_TESTS = "tests"
+    /** What a report card's design may leave out, in the order its page offers them. */
+    val CARD_PARTS = listOf(PART_LOGO, PART_PLACE, PART_GRADE, PART_ATTENDANCE, PART_TESTS, PART_FOOTER)
+
+    /** The biggest logo kept (the app makes it about 60 KB); the database rules take no more. */
+    const val LOGO_LIMIT = 153_600
+
+    const val NAVY = 0xFF143047.toInt()
+    const val TEAL = 0xFF087F80.toInt()
+
+    /** Colours offered by name (the app's words for each are in [mv.mns.ngo.ui.documents]); any other by its code. */
+    val COLOURS: List<Pair<String, Int>> = listOf(
+        "navy" to NAVY, "teal" to TEAL, "maroon" to 0xFF7A1F2B.toInt(), "forest" to 0xFF22613A.toInt(),
+        "royal" to 0xFF1F4FA8.toInt(), "purple" to 0xFF5B2C83.toInt(), "gold" to 0xFF8A6A12.toInt(), "charcoal" to 0xFF333333.toInt(),
+        "black" to 0xFF000000.toInt())
+
+    /** "#087F80" for [colour]; and a typed code back to a colour (null when not a colour). */
+    fun code(colour: Int): String = "#%06X".format(colour and 0xFFFFFF)
+    fun parse(code: String): Int? = code.trim().removePrefix("#").takeIf { it.length == 6 && it.all { c -> c.isDigit() || c.lowercaseChar() in 'a'..'f' } }
+        ?.toLong(16)?.let { (0xFF000000 or it).toInt() }
+
+    private fun channel(c: Int): Double = (c / 255.0).let { if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+    private fun luminance(colour: Int): Double =
+        0.2126 * channel((colour shr 16) and 0xFF) + 0.7152 * channel((colour shr 8) and 0xFF) + 0.0722 * channel(colour and 0xFF)
+
+    /** How readable [a] is on [b] (or the other way): 1 to 21, as the web's accessibility guidelines count it. */
+    fun contrast(a: Int, b: Int): Double {
+        val (light, dark) = listOf(luminance(a), luminance(b)).sortedDescending()
+        return (light + 0.05) / (dark + 0.05)
+    }
+
+    /** Black or white, whichever reads better on [colour]: the words on a coloured band are always readable. */
+    fun textOn(colour: Int): Int = if (contrast(colour, 0xFF000000.toInt()) >= contrast(colour, 0xFFFFFFFF.toInt())) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+
+    /** A colour used for words on white paper (headings, table heads) is readable there: at least 4.5 to 1. */
+    fun readableOnPaper(colour: Int): Boolean = contrast(colour, 0xFFFFFFFF.toInt()) >= 4.5
+}
+
+/**
+ * Reads and changes the organisation's look (settings/look, by those who run the organisation). Live (owner, 2026-12-18):
+ * each change is saved at once, only the part changed, so two people choosing together see each other's choices and
+ * never undo them. The look a letter is issued with is kept as a version that never changes (lookVersions).
+ */
+class LookSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    private fun doc(orgId: String) = db.document("organizations/$orgId/settings/look")
+
+    fun watch(orgId: String): Flow<Result<OrgLook>> = doc(orgId).watch { lookOf(it) }
+
+    /** A kept version (an issued letter's look); null when it cannot be read (the letter is then shown with today's). */
+    suspend fun version(orgId: String, id: String): OrgLook? = runCatching {
+        db.document("organizations/$orgId/lookVersions/$id").get().await().takeIf { it.exists() }?.let { lookOf(it).copy(version = id) }
+    }.getOrNull()
+
+    /**
+     * Changes the parts of the look in [changes] (keys as stored: "logo", "main", "accent", "font", "letterhead",
+     * "footer"; a null logo takes it off), the rest as the others left it.
+     */
+    suspend fun change(orgId: String, changes: Map<String, Any?>, actor: Actor): ActionResult = try {
+        val fields = changes.mapValues { (key, value) ->
+            when {
+                key == "logo" -> (value as? ByteArray)?.let { Blob.fromBytes(it) } ?: FieldValue.delete()
+                value is Int -> value.toLong() and 0xFFFFFFFF
+                value is String -> value.trim().take(if (key == "letterhead") 500 else 300)
+                else -> value
+            }
+        }
+        // The first change makes the look: its standard parts come with it, so the rules see a whole look.
+        val start = if (doc(orgId).get().await().exists()) emptyMap() else mapOf("main" to (Looks.NAVY.toLong() and 0xFFFFFFFF),
+            "accent" to (Looks.TEAL.toLong() and 0xFFFFFFFF), "font" to Looks.SANS, "letterhead" to "", "footer" to "")
+        doc(orgId).set(start + fields + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()),
+            com.google.firebase.firestore.SetOptions.merge()).await()
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+
+    /**
+     * The look as it is now, kept as a version for a letter being issued: its id is drawn from its contents, so the same
+     * look is kept once however many letters use it. Null when it could not be kept (the letter then shows today's look).
+     */
+    suspend fun keep(orgId: String, look: OrgLook, actor: Actor, forClass: String? = null): String? = runCatching {
+        val id = idOf(look)
+        val ref = db.document("organizations/$orgId/lookVersions/$id")
+        if (!ref.get().await().exists()) {
+            ref.set(buildMap {
+                look.logo?.let { put("logo", Blob.fromBytes(it)) }
+                put("main", look.main.toLong() and 0xFFFFFFFF)
+                put("accent", look.accent.toLong() and 0xFFFFFFFF)
+                put("font", look.font)
+                put("letterhead", look.letterhead)
+                put("footer", look.footer)
+                // A class's report cards released by its teachers: the rules let them keep the look for that class.
+                forClass?.let { put("cls", it) }
+                put("updatedBy", actor.uid)
+                put("updatedAt", FieldValue.serverTimestamp())
+            }).await()
+        }
+        id
+    }.getOrNull()
+
+    companion object {
+        fun lookOf(d: DocumentSnapshot): OrgLook = if (!d.exists()) OrgLook() else OrgLook(
+            logo = d.getBlob("logo")?.toBytes(),
+            main = d.getLong("main")?.toInt() ?: Looks.NAVY,
+            accent = d.getLong("accent")?.toInt() ?: Looks.TEAL,
+            font = d.getString("font")?.takeIf { it == Looks.SERIF } ?: Looks.SANS,
+            letterhead = d.getString("letterhead").orEmpty(),
+            footer = d.getString("footer").orEmpty())
+
+        /** A look's version id, from its contents: the same look always has the same id. */
+        fun idOf(look: OrgLook): String {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            digest.update(listOf(look.main, look.accent, look.font, look.letterhead, look.footer).joinToString("\u0000").toByteArray())
+            look.logo?.let { digest.update(it) }
+            return "v" + digest.digest().joinToString("") { "%02x".format(it) }.take(24)
+        }
+    }
+}
+
+/**
+ * Each class's report card design (owner, 2026-12-18: "for every class a setting"), at cardDesigns/{class}. Live: a
+ * change saves only what changed (the layout, or one part shown or left out), so two people choosing together never
+ * undo each other; using a design for other classes copies it whole.
+ */
+class CardDesignSource(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+    private fun designs(orgId: String) = db.collection("organizations/$orgId/cardDesigns")
+
+    /** Every class's design that has one (the others have the standard design). */
+    fun watchAll(orgId: String): Flow<Result<Map<String, DocDesign>>> = designs(orgId).watch { s ->
+        s.documents.associate { it.id to DocDesign.read(it.data) }
+    }
+
+    suspend fun layout(orgId: String, classId: String, layout: String, actor: Actor): ActionResult =
+        write(orgId, listOf(classId), mapOf("layout" to layout), actor)
+
+    suspend fun part(orgId: String, classId: String, part: String, shown: Boolean, actor: Actor): ActionResult =
+        write(orgId, listOf(classId), mapOf("hidden" to if (shown) FieldValue.arrayRemove(part) else FieldValue.arrayUnion(part)), actor)
+
+    /** [design] used for each of [classIds] too, whole. */
+    suspend fun useFor(orgId: String, classIds: List<String>, design: DocDesign, actor: Actor): ActionResult =
+        write(orgId, classIds, design.stored(), actor)
+
+    private suspend fun write(orgId: String, classIds: List<String>, fields: Map<String, Any>, actor: Actor): ActionResult = try {
+        // At most 500 writes go together; a design is used for far fewer classes than that.
+        classIds.chunked(400).forEach { some ->
+            db.batch().apply {
+                some.forEach { id -> set(designs(orgId).document(id), fields + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()),
+                    com.google.firebase.firestore.SetOptions.merge()) }
+            }.commit().await()
+        }
+        ActionResult.Done
+    } catch (error: Exception) {
+        ActionResult.Problem(messageForDatabaseError(error))
+    }
+}

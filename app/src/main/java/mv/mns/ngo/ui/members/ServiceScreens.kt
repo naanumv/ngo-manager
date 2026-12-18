@@ -104,6 +104,8 @@ private sealed interface ServicePlace {
     data class Entry(val entry: ServiceEntry?) : ServicePlace
     data object WriteLetter : ServicePlace
     data object LetterLook : ServicePlace
+    /** An issued letter: its page as issued, shared as PDF or saved as a Word file. */
+    data class Issued(val id: String) : ServicePlace
 }
 
 /**
@@ -124,13 +126,16 @@ fun ServiceArea(
     letters: LettersSource = LettersSource(),
     holdersSource: OfficeHoldersSource = OfficeHoldersSource(),
     groupsSource: GroupsSource = GroupsSource(),
-    positionsSource: PositionsSource = PositionsSource()
+    positionsSource: PositionsSource = PositionsSource(),
+    lookSource: mv.mns.ngo.data.LookSource = mv.mns.ngo.data.LookSource()
 ) {
     val orgId = membership.orgId
     val orgName = membership.name.orEmpty()
     val canEdit = membership.can(Permission.EditPeople.id)
     val canWrite = membership.can(Permission.WriteLetters.id)
-    val canSetLook = membership.can(Permission.ManageOrganisation.id)
+    // Letters' design and words: those who set up members, or run the organisation (owner, 2026-12-18).
+    val canSetLook = membership.can(Permission.ManageOrganisation.id) || membership.can(Permission.SetUpMembers.id)
+    var orgLook by remember { mutableStateOf(mv.mns.ngo.data.OrgLook()) }
     var record by remember { mutableStateOf(ServiceRecord()) }
     var holders by remember { mutableStateOf(OfficeHolders()) }
     var groups by remember { mutableStateOf<List<Group>>(emptyList()) }
@@ -150,6 +155,9 @@ fun ServiceArea(
     LaunchedEffect(orgId) { positionsSource.watchList(orgId).collect { a -> a.getOrNull()?.let { positions = it } } }
     LaunchedEffect(orgId) { if (canWrite || canSetLook) letters.watchSettings(orgId).collect { a -> a.getOrNull()?.let { look = it } } }
     LaunchedEffect(orgId, person.id) { letters.watchFor(orgId, person.id).collect { a -> a.getOrNull()?.let { issued = it } } }
+    LaunchedEffect(orgId) { lookSource.watch(orgId).collect { a -> a.getOrNull()?.let { orgLook = it } } }
+    // The letterhead is the organisation's look's; letters set up before it keep their own lines until it has some.
+    fun withLetterhead(l: mv.mns.ngo.data.OrgLook) = if (l.letterhead.isBlank()) l.copy(letterhead = look.heading) else l
 
     val lines = ServiceLine.recordOf(person.id, record, registeredOn, holders, groups, activities, orgName)
     fun go(to: ServicePlace) { notice = null; place = to }
@@ -172,7 +180,7 @@ fun ServiceArea(
         if (uri == null) return@rememberLauncherForActivityResult
         notice = runCatching {
             context.contentResolver.openOutputStream(uri)!!.use {
-                it.write(letterDocument(look, letter, signatures, context.getString(R.string.letter_ref, letter.number),
+                it.write(letterDocument(withLetterhead(orgLook).letterhead, look.closing, letter, signatures, context.getString(R.string.letter_ref, letter.number),
                     context.getString(R.string.letter_date, Dates.shown(letter.issuedOn))).toByteArray(Charsets.UTF_8))
             }
         }.fold({ Notice(R.string.letter_saved, isError = false) }, { Notice(R.string.export_failed) })
@@ -211,7 +219,7 @@ fun ServiceArea(
                         issued.forEach { letter ->
                             add(ClassicRow.Item("letter-${letter.id}", stringResource(R.string.letter_ref, letter.number),
                                 listOf(Dates.shown(letter.issuedOn), letter.about).joinToString(". "),
-                                stringResource(R.string.letter_save_again)) { saveAsDocument(letter) })
+                                stringResource(R.string.org_open)) { returnTo = "letter-${letter.id}"; go(ServicePlace.Issued(letter.id)) })
                         }
                     }
                     if (canSetLook) add(ClassicRow.Action("look", stringResource(R.string.letter_look)) { go(ServicePlace.LetterLook) })
@@ -250,8 +258,10 @@ fun ServiceArea(
                     busy = true
                     notice = null
                     scope.launch {
-                        letters.issue(orgId, person, about, text, Conditions.today(), actor).fold(
-                            onSuccess = { letter -> notice = Notice(R.string.letter_issued, isError = false, args = listOf(letter.number)); saveAsDocument(letter) },
+                        // The look it is issued with, kept as it is now, so the letter shows the same later.
+                        val version = lookSource.keep(orgId, orgLook, actor).orEmpty()
+                        letters.issue(orgId, person, about, text, Conditions.today(), actor, look.design, version).fold(
+                            onSuccess = { letter -> notice = Notice(R.string.letter_issued, isError = false, args = listOf(letter.number)); place = ServicePlace.Issued(letter.id) },
                             onFailure = { notice = Notice(mv.mns.ngo.data.messageForDatabaseError(it)) }
                         )
                         busy = false
@@ -259,20 +269,46 @@ fun ServiceArea(
                 },
                 onBack = { go(ServicePlace.Record) })
         }
+        is ServicePlace.Issued -> {
+            val letter = issued.firstOrNull { it.id == shown.id }
+            val back = { returnTo = "letter-${shown.id}"; go(ServicePlace.Record) }
+            BackHandler(enabled = !busy, onBack = back)
+            if (letter == null) { LaunchedEffect(issued) { if (issued.isNotEmpty()) back() }; return }
+            // As issued: the look of its version (today's for letters issued before designs), and its own design.
+            var issuedLook by remember(letter.id) { mutableStateOf<mv.mns.ngo.data.OrgLook?>(null) }
+            LaunchedEffect(letter.id, orgLook) {
+                issuedLook = letter.lookVersion.takeIf { it.isNotEmpty() }?.let { lookSource.version(orgId, it) } ?: orgLook
+            }
+            val shownLook = withLetterhead(issuedLook ?: orgLook)
+            val ref = stringResource(R.string.letter_ref, letter.number)
+            val date = stringResource(R.string.letter_date, Dates.shown(letter.issuedOn))
+            val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+            val body = letterBody(letter, look.closing, signatures, ref, date)
+            Page(top = { Heading(ref) }) {
+                notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
+                mv.mns.ngo.ui.documents.PagePreview(listOf(letter.id, shownLook, signatures), mv.mns.ngo.ui.documents.pageWords(shownLook, letter.design)) {
+                    mv.mns.ngo.ui.documents.DocumentPdf.firstPage(shownLook, letter.design, orgName, rtl, body = body)
+                }
+                Button(onClick = {
+                    val pdf = runCatching { mv.mns.ngo.ui.documents.DocumentPdf.make(shownLook, letter.design, orgName, rtl, body) }.getOrNull()
+                    notice = if (pdf == null) Notice(R.string.export_failed) else mv.mns.ngo.ui.ShareFile.share(context, pdf,
+                        context.getString(R.string.letter_file_name, person.name, letter.number.replace('/', '-')) + ".pdf", "application/pdf")
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.letter_share_pdf))
+                }
+                OutlinedButton(onClick = { saveAsDocument(letter) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.letter_save_word))
+                }
+                OutlinedButton(onClick = back, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.service_back)) }
+            }
+        }
         ServicePlace.LetterLook -> {
             BackHandler(enabled = !busy) { go(ServicePlace.Record) }
-            LetterLookPage(look, positions, busy, notice,
-                onSave = { value ->
-                    busy = true
-                    scope.launch {
-                        when (val result = letters.saveSettings(orgId, value, actor)) {
-                            ActionResult.Done -> { notice = Notice(R.string.letter_look_saved, isError = false); returnTo = "look"; place = ServicePlace.Record }
-                            is ActionResult.Problem -> notice = Notice(result.message)
-                        }
-                        busy = false
-                    }
+            LetterLookPage(look, positions, withLetterhead(orgLook), orgName, notice,
+                onChange = { changes ->
+                    scope.launch { notice = (letters.changeSettings(orgId, changes, actor) as? ActionResult.Problem)?.let { Notice(it.message) } }
                 },
-                onBack = { go(ServicePlace.Record) })
+                onBack = { returnTo = "look"; go(ServicePlace.Record) })
         }
     }
 }
@@ -464,29 +500,35 @@ private fun draftLetter(name: String, orgName: String, record: ServiceRecord, li
 
 /** How letters look: the lines at the top, the closing words, and which positions sign. */
 @Composable
-private fun LetterLookPage(look: LetterSettings, positions: List<Position>, busy: Boolean, notice: Notice?, onSave: (LetterSettings) -> Unit, onBack: () -> Unit) {
-    var heading by rememberSaveable { mutableStateOf(look.heading) }
-    var closing by rememberSaveable { mutableStateOf(look.closing) }
-    var signers by rememberSaveable { mutableStateOf(look.signers) }
+private fun LetterLookPage(look: LetterSettings, positions: List<Position>, orgLook: mv.mns.ngo.data.OrgLook, orgName: String,
+                           notice: Notice?, onChange: (Map<String, Any>) -> Unit, onBack: () -> Unit) {
+    // Live (owner, 2026-12-18): each choice saved at once and seen on everyone's page; the closing words a moment after
+    // typing stops.
+    val design = look.design
+    val (closing, typeClosing) = mv.mns.ngo.ui.documents.liveText(look.closing) { onChange(mapOf("closing" to it.trim())) }
     Page(top = { Heading(stringResource(R.string.letter_look)) }) {
+        // The page as letters will come out, after each choice; the logo, colours and letterhead are the organisation's
+        // look (Menu), the same on every document.
+        mv.mns.ngo.ui.documents.SampleLetter(orgLook, design, orgName)
+        Text(stringResource(R.string.letter_look_from_org), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 4.dp))
+        mv.mns.ngo.ui.documents.DesignChoices(design, listOf(mv.mns.ngo.data.Looks.PART_LOGO to R.string.design_part_logo,
+            mv.mns.ngo.data.Looks.PART_SIGNATURES to R.string.design_part_signatures, mv.mns.ngo.data.Looks.PART_FOOTER to R.string.design_part_footer),
+            true) { onChange(mapOf("design" to it.stored())) }
         Section {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(heading, { heading = it }, stringResource(R.string.letter_look_heading), kind = InputKind.Lines,
-                    help = stringResource(R.string.letter_look_heading_help), enabled = !busy)
-                TextInput(closing, { closing = it }, stringResource(R.string.letter_look_closing), kind = InputKind.Lines,
-                    help = stringResource(R.string.letter_look_closing_help), enabled = !busy)
+                TextInput(closing, typeClosing, stringResource(R.string.letter_look_closing), kind = InputKind.Lines,
+                    help = stringResource(R.string.letter_look_closing_help))
             }
         }
         if (positions.isNotEmpty()) {
             Section {
-                MultiDropDownChoice(stringResource(R.string.letter_look_signers), positions.map { it.id to it.name }, signers.toSet(), enabled = !busy) { picked ->
-                    signers = positions.map { it.id }.filter { it in picked }
+                MultiDropDownChoice(stringResource(R.string.letter_look_signers), positions.map { it.id to it.name }, look.signers.toSet()) { picked ->
+                    onChange(mapOf("signers" to positions.map { it.id }.filter { it in picked }))
                 }
             }
         }
         notice?.let { StatusText(it.spoken(), it.isError, Modifier.padding(horizontal = 4.dp)) }
-        Button(onClick = { onSave(LetterSettings(heading.trim(), closing.trim(), signers)) }, enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.access_save_button)) }
+        StatusText(stringResource(R.string.design_live), isError = false, Modifier.padding(horizontal = 4.dp), live = false)
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.service_back)) }
     }
 }
@@ -496,13 +538,27 @@ private fun LetterLookPage(look: LetterSettings, positions: List<Position>, busy
  * at the top, the number and date, the letter's paragraphs, the closing words, and a place to sign
  * for each signing position with its holder's name.
  */
-internal fun letterDocument(look: LetterSettings, letter: Letter, signatures: List<Pair<String, String>>, ref: String, date: String): String {
+internal fun letterDocument(letterhead: String, closing: String, letter: Letter, signatures: List<Pair<String, String>>, ref: String, date: String): String {
     fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     fun paragraphs(text: String) = text.split(Regex("\\n\\s*\\n")).filter { it.isNotBlank() }
         .joinToString("") { "<p>" + esc(it.trim()).replace("\n", "<br>") + "</p>" }
-    val top = look.heading.lines().filter { it.isNotBlank() }.joinToString("<br>") { esc(it.trim()) }
+    val top = letterhead.lines().filter { it.isNotBlank() }.joinToString("<br>") { esc(it.trim()) }
     val signs = signatures.joinToString("") { (position, name) -> "<p><br><br>______________________<br>${esc(name)}<br>${esc(position)}</p>" }
     return "<html><head><meta charset=\"utf-8\"><title>${esc(ref)}</title></head><body>" +
         (if (top.isNotEmpty()) "<p style=\"text-align:center\"><b>$top</b></p>" else "") +
-        "<p>${esc(ref)}<br>${esc(date)}</p>" + paragraphs(letter.text) + paragraphs(look.closing) + signs + "</body></html>"
+        "<p>${esc(ref)}<br>${esc(date)}</p>" + paragraphs(letter.text) + paragraphs(closing) + signs + "</body></html>"
+}
+
+/**
+ * A letter's words on the page (owner, 2026-12-18), under the heading its design lays out: the number and date, the
+ * letter's paragraphs and closing words, and the places to sign where its design shows them. The same for its picture
+ * and its PDF.
+ */
+internal fun letterBody(letter: Letter, closing: String, signatures: List<Pair<String, String>>, ref: String, date: String):
+    mv.mns.ngo.ui.documents.DocumentPdf.Writer.() -> Unit = {
+    text(ref, 10.5f, after = 1f)
+    text(date, 10.5f, after = 14f)
+    (letter.text.split(Regex("\\n\\s*\\n")) + closing.split(Regex("\\n\\s*\\n"))).filter { it.isNotBlank() }
+        .forEach { text(it.trim(), 11.5f, after = 9f) }
+    if (letter.design.shows(mv.mns.ngo.data.Looks.PART_SIGNATURES)) signatures(signatures.map { (position, name) -> name to position })
 }

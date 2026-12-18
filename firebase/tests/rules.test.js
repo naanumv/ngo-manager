@@ -156,7 +156,7 @@ describe("clearing test entries before real use", () => {
     });
     // Each place TestEntries.counts reads, one by one, so a refusal names its place.
     const paths = ["presence", "notices", "groups", "groups/g1/board", "groups/g1/notes", "policies", "groups/g1/rules", "calendar", "calendarDraft",
-      "people", "roleMembers/guests/people", "roleMembers/payees/people", "changeRequests", "skills", "skillNames", "photos", "financeSummaries", "letters", "activities", "groups/g1/meetings",
+      "people", "roleMembers/guests/people", "roleMembers/payees/people", "changeRequests", "skills", "skillNames", "photos", "financeSummaries", "lookVersions", "cardDesigns", "letters", "activities", "groups/g1/meetings",
       "groups/g1/notices", "finance", "requests", "budgets", "contacts", "annualReports", "classes"];
     const refused = [];
     for (const p of paths) {
@@ -2548,6 +2548,32 @@ describe("classes", () => {
     await assertSucceeds(setDoc(doc(as(owner), `${path}/sessions/s9`), session(owner)));
   });
 
+  it("a class's report card design: changed live by those who look after it, read by all in classes; its released cards keep the look", async () => {
+    const D = `organizations/${ORG}/cardDesigns/c1`;
+    // The owner manages classes: a part left out, then the layout, each on its own.
+    await assertSucceeds(setDoc(doc(as(owner), D), { hidden: arrayUnion("place"), ...stamp(owner) }, { merge: true }));
+    await assertSucceeds(setDoc(doc(as(owner), D), { layout: "modern", ...stamp(owner) }, { merge: true }));
+    await assertFails(setDoc(doc(as(owner), D), { layout: "fancy", ...stamp(owner) }, { merge: true }));
+    await assertFails(setDoc(doc(as(owner), D), { colour: 1, ...stamp(owner) }, { merge: true }));
+    // Not for a class that does not exist; not by its teacher, its student or anyone outside.
+    await assertFails(setDoc(doc(as(owner), `organizations/${ORG}/cardDesigns/nope`), { layout: "modern", ...stamp(owner) }));
+    await assertFails(setDoc(doc(as(treasurer), D), { layout: "simple", ...stamp(treasurer) }, { merge: true }));
+    await assertFails(setDoc(doc(as(member), D), { layout: "simple", ...stamp(member) }, { merge: true }));
+    await assertFails(getDoc(doc(as(stranger), D)));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/cardDesigns`)));
+    // One chosen to look after the class (no permission) designs its cards too.
+    await env.withSecurityRulesDisabled(async (c) => updateDoc(doc(c.firestore(), path), { keeperEmails: [formerMember.email] }));
+    await assertSucceeds(setDoc(doc(as(formerMember), D), { layout: "simple", ...stamp(formerMember) }, { merge: true }));
+    // Releasing its cards, its teacher keeps the organisation's look as it is now, for this class; one who doesn't
+    // teach or look after it does not.
+    const look = (person, extra = {}) => ({ main: 1, accent: 2, font: "sans", letterhead: "", footer: "", ...stamp(person), ...extra });
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), `organizations/${ORG}/settings/look`), look({ uid: "seed" }, { updatedAt: new Date() })));
+    await assertSucceeds(setDoc(doc(as(treasurer), `organizations/${ORG}/lookVersions/v1`), look(treasurer, { cls: "c1" })));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/lookVersions/v2`), look(treasurer, { cls: "c1", footer: "made up" })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/lookVersions/v3`), look(member, { cls: "c1" })));
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/lookVersions/v4`), look(treasurer)));
+  });
+
   it("teachers write lesson notes; students read those shared, not those being prepared", async () => {
     const lesson = (person, extra = {}) => ({ title: "Lesson 1: Greetings", date: "2026-12-06", text: "Assalaamu alaikum.\nSee www.bvism.mv",
       shared: true, byName: "Teacher", byEmail: person.email, ...stamp(person), ...extra });
@@ -3980,3 +4006,38 @@ describe("tasks (2026-12-18)", () => {
     await assertSucceeds(getDocs(collection(as(member), `${T("t1")}/log`)));
   });
 });
+
+describe("the organisation's look and letter designs (2026-12-18)", () => {
+  const look = (person, extra = {}) => ({ main: 0xFF143047, accent: 0xFF087F80, font: "sans", letterhead: "Hithadhoo, Addu City",
+    footer: "bvism2010@gmail.com", ...stamp(person), ...extra });
+  const give = (email, permissions) => env.withSecurityRulesDisabled((c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${email}`), { permissions }));
+
+  it("those who run the organisation change its look live; a letter's look is kept only as the look is now", async () => {
+    await give(treasurer.email, ["org.manage"]);
+    const L = `organizations/${ORG}/settings/look`;
+    const logo = Bytes.fromUint8Array(new Uint8Array(60000).fill(3));
+    await assertSucceeds(setDoc(doc(as(treasurer), L), look(treasurer, { logo })));
+    await assertFails(setDoc(doc(as(treasurer), L), look(treasurer, { logo: Bytes.fromUint8Array(new Uint8Array(153601)) })));
+    await assertFails(setDoc(doc(as(treasurer), L), look(treasurer, { font: "comic" })));
+    await assertFails(setDoc(doc(as(member), L), look(member)));
+    // Kept by one who issues letters, exactly as it is now; never another look, never changed afterwards.
+    await give(member.email, ["letters.write"]);
+    const V = `organizations/${ORG}/lookVersions/v1`;
+    await assertFails(setDoc(doc(as(member), V), look(member, { logo, footer: "made up" })));
+    await assertFails(setDoc(doc(as(member), V), look(member)));
+    await assertSucceeds(setDoc(doc(as(member), V), look(member, { logo })));
+    await assertFails(updateDoc(doc(as(member), V), { footer: "changed", ...stamp(member) }));
+    await assertFails(setDoc(doc(as(stranger), `organizations/${ORG}/lookVersions/v2`), look(stranger, { logo })));
+    await assertSucceeds(getDoc(doc(as(member), V)));
+  });
+
+  it("letters' design is kept by those who set up members; an issued letter keeps its design", async () => {
+    await give(member.email, ["people.setup"]);
+    const L = `organizations/${ORG}/settings/letters`;
+    await assertSucceeds(setDoc(doc(as(member), L), { heading: "", closing: "", signers: [], design: { layout: "modern", hidden: [] }, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(member), L), { heading: "", closing: "", signers: [], extra: 1, ...stamp(member) }));
+    await assertFails(setDoc(doc(as(stranger), L), { heading: "", closing: "", signers: [], ...stamp(stranger) }));
+  });
+});
+

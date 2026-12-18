@@ -56,7 +56,7 @@ class ServiceTest {
     fun aLetterHasItsHeadingNumberParagraphsAndSignatures() {
         val look = LetterSettings("BVISM\nAddu City", "We wish her every success.", listOf("pos_p"))
         val letter = Letter("l1", "2026/7", "m1", "Aminath", "", "First <paragraph>.\n\nSecond.", "2026-10-26")
-        val html = letterDocument(look, letter, listOf("President" to "Ali Hassan"), "No. 2026/7", "Date: 26 Oct 2026")
+        val html = letterDocument(look.heading, look.closing, letter, listOf("President" to "Ali Hassan"), "No. 2026/7", "Date: 26 Oct 2026")
         assertTrue(html.contains("<b>BVISM<br>Addu City</b>"))
         assertTrue(html.contains("No. 2026/7"))
         assertTrue(html.contains("<p>First &lt;paragraph&gt;.</p><p>Second.</p>"))

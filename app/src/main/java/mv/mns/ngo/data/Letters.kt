@@ -13,11 +13,15 @@ import kotlinx.coroutines.tasks.await
 data class LetterSettings(
     val heading: String = "",
     val closing: String = "",
-    val signers: List<String> = emptyList()
+    val signers: List<String> = emptyList(),
+    /** How letters look (owner, 2026-12-18): their layout and parts, in the organisation's look. */
+    val design: DocDesign = DocDesign()
 )
 
 /** A letter issued about a member: its number, what it was about, and its words as issued. */
-data class Letter(val id: String, val number: String, val memberId: String, val memberName: String, val about: String, val text: String, val issuedOn: String)
+data class Letter(val id: String, val number: String, val memberId: String, val memberName: String, val about: String, val text: String, val issuedOn: String,
+                  /** As issued: its design and the version of the organisation's look ("" for letters issued before designs). */
+                  val design: DocDesign = DocDesign(), val lookVersion: String = "")
 
 /**
  * Reference letters (organizations/{org}/letters/{letter}): made from a member's service record,
@@ -31,12 +35,16 @@ class LettersSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
 
     fun watchSettings(orgId: String): Flow<Result<LetterSettings>> = settings(orgId).watch { s ->
         LetterSettings(s.getString("heading").orEmpty(), s.getString("closing").orEmpty(),
-            (s.get("signers") as? List<*>).orEmpty().filterIsInstance<String>())
+            (s.get("signers") as? List<*>).orEmpty().filterIsInstance<String>(), DocDesign.read(s.get("design")))
     }
 
-    suspend fun saveSettings(orgId: String, value: LetterSettings, actor: Actor): ActionResult = try {
-        settings(orgId).set(mapOf("heading" to value.heading, "closing" to value.closing, "signers" to value.signers,
-            "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())).await()
+    /**
+     * Changes letters' settings live (owner, 2026-12-18): only the parts in [changes] ("closing", "signers", "design"),
+     * saved at once, so two people choosing together never undo each other.
+     */
+    suspend fun changeSettings(orgId: String, changes: Map<String, Any>, actor: Actor): ActionResult = try {
+        settings(orgId).set(changes + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()),
+            com.google.firebase.firestore.SetOptions.merge()).await()
         ActionResult.Done
     } catch (error: Exception) {
         ActionResult.Problem(messageForDatabaseError(error))
@@ -47,7 +55,7 @@ class LettersSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
         letters(orgId).whereEqualTo("memberId", memberId).watch { snapshot ->
             snapshot.documents.map { d ->
                 Letter(d.id, d.getString("number").orEmpty(), memberId, d.getString("memberName").orEmpty(), d.getString("about").orEmpty(),
-                    d.getString("text").orEmpty(), d.getString("issuedOn").orEmpty())
+                    d.getString("text").orEmpty(), d.getString("issuedOn").orEmpty(), DocDesign.read(d.get("design")), d.getString("lookVersion").orEmpty())
             }.sortedByDescending { it.issuedOn + it.number.padStart(12, '0') }
         }
 
@@ -55,16 +63,18 @@ class LettersSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
      * Issues a letter: takes the next number (this year and a count that never repeats, "2026/7"),
      * keeps the letter as issued, and writes the history, all at once. Returns the letter, or why not.
      */
-    suspend fun issue(orgId: String, member: Person, about: String, text: String, today: String, actor: Actor): Result<Letter> = runCatching {
+    suspend fun issue(orgId: String, member: Person, about: String, text: String, today: String, actor: Actor,
+                      design: DocDesign = DocDesign(), lookVersion: String = ""): Result<Letter> = runCatching {
         val ref = letters(orgId).document()
         db.runTransaction { tx ->
             val next = tx.get(counter(orgId)).getLong("next") ?: 1L
             val number = today.take(4) + "/" + next
             tx.set(counter(orgId), mapOf("next" to next + 1, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             tx.set(ref, mapOf("number" to number, "memberId" to member.id, "memberName" to member.name, "about" to about, "text" to text,
-                "issuedOn" to today, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                "issuedOn" to today, "design" to design.stored(), "lookVersion" to lookVersion,
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             tx.set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "letter.issued", member.name, listOf(number)))
-            Letter(ref.id, number, member.id, member.name, about, text, today)
+            Letter(ref.id, number, member.id, member.name, about, text, today, design, lookVersion)
         }.await()
     }
 }

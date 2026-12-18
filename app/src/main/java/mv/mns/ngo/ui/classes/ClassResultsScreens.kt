@@ -68,6 +68,8 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
     var notice by remember { mutableStateOf<Notice?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // The organisation's look and the class's card design, for the cards made and released here.
+    val docs = LocalClassDocs.current
     val one = table.firstOrNull { it.first.key == open }
     if (one != null) {
         val back = { returnTo = "r-${one.first.key}"; open = null }
@@ -75,13 +77,15 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
         val (p, r) = one
         val markOf = { t: ClassTest -> t.marks[p.key]?.let { context.getString(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
             ?: context.getString(R.string.class_not_marked) }
+        // Made today, in the class's design now (a released card keeps the one it was released with: the student's page).
+        val design = docs.designOf(c.id)
         val card = reportCard(c, p.name, r.parts, r.total, r.complete, r.grade, r.attendance, placeOf[p.key],
             testsOf = { part -> tests.filter { it.part == part && it.marked && (it.sitters == null || p.key in it.sitters) }.map { it.name to markOf(it) } },
-            on = Conditions.today())
+            on = Conditions.today(), design = design)
         val cardFile = stringResource(R.string.class_card_file, p.name, c.name).take(120)
         ClassicPage(top = { ClassHeading(p.name) }, rows = listOfNotNull(notice?.let { ClassicRow.Line("notice", it.spoken(), it.isError, live = true) }) +
             reportRows(c, p, r, sessions, tests) +
-            ClassicRow.Action("card", stringResource(R.string.class_card_share), ClassicRow.FILLED) { notice = shareCard(context, card, cardFile) } +
+            ClassicRow.Action("card", stringResource(R.string.class_card_share), ClassicRow.FILLED) { notice = shareCard(context, card, docs.look, design, cardFile) } +
             ClassicRow.Action("back", stringResource(R.string.class_results_back), onClick = back))
         return
     }
@@ -105,7 +109,10 @@ internal fun ResultsArea(orgId: String, c: SchoolClass, role: ClassRole, session
             scope.launch {
                 val release = !c.reportsReleased
                 val by = if (role == ClassRole.MANAGER && c.reportsNeedApproval) actor.email else ""
-                when (val r = source.releaseReports(orgId, c, release, table.map { it.second }, by, Conditions.today(), actor, placeOf)) {
+                // Each card keeps the design and look it is released with (owner, 2026-12-18: issued documents never change).
+                val kept = if (release) docs.keepLook(c.id) else ""
+                when (val r = source.releaseReports(orgId, c, release, table.map { it.second }, by, Conditions.today(), actor, placeOf,
+                    docs.designOf(c.id), kept)) {
                     ActionResult.Done -> notice = Notice(if (release) R.string.class_reports_released else R.string.class_reports_taken_back, isError = false)
                     is ActionResult.Problem -> notice = Notice(r.message, args = r.args)
                 }
@@ -411,13 +418,16 @@ internal fun MyClassPage(orgId: String, c: SchoolClass, actor: Actor, source: Cl
                         report.grade.ifBlank { null }?.let { stringResource(R.string.class_grade, it) }).joinToString(" "), tone = ClassicRow.GOOD))
                     report.place?.let { add(ClassicRow.Line("report-place", stringResource(R.string.class_my_place, placeWord(it)), tone = ClassicRow.GOOD)) }
                     plan.parts.forEach { pt -> add(ClassicRow.Line("rp-${pt.id}", partWords(pt, report.parts[pt.id]))) }
+                    // As it was released: its design and look then, whatever they are now.
+                    val design = report.design ?: LocalClassDocs.current.designOf(c.id)
+                    val look = keptLookOf(report.lookVersion)
                     val card = reportCard(c, LocalMyName.current, report.parts, report.total, report.parts.values.all { it != null }, report.grade,
                         report.attendance, report.place, testsOf = { pid -> mine.tests.filter { it.part == pid && it.marked }.map { t ->
                             t.name to (t.marks[key]?.let { context.getString(R.string.class_mark_out_of, ClassResults.mark(it), ClassResults.mark(t.outOf)) }
                                 ?: context.getString(R.string.class_not_marked)) } },
-                        on = report.on.ifEmpty { Conditions.today() })
+                        on = report.on.ifEmpty { Conditions.today() }, design = design)
                     val cardFile = stringResource(R.string.class_card_file, LocalMyName.current, c.name).take(120)
-                    add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareCard(context, card, cardFile) })
+                    add(ClassicRow.Action("share", stringResource(R.string.class_my_report_share)) { shareCard(context, card, look, design, cardFile) })
                 }
             }
             add(ClassicRow.Action("back", stringResource(R.string.class_back), onClick = leave))
@@ -510,37 +520,40 @@ internal val LocalMyName = androidx.compose.runtime.compositionLocalOf { "" }
 /**
  * A report card, in the app's language, as [ReportCardPdf] lays it out (owner, 2026-12-06): who and which class, each
  * part with its weight and the points it gave, each marked test under its part, the total out of 100, the grade once
- * every part has its points, attendance and place; issued on [on].
+ * every part has its points, attendance and place; issued on [on]. The class's card [design] may leave out the tests,
+ * grade, attendance or place (owner, 2026-12-18).
  */
 @Composable
 internal fun reportCard(c: SchoolClass, student: String, parts: Map<String, Double?>, total: Double, complete: Boolean, grade: String,
                         attendance: Int?, place: Int?, testsOf: (String) -> List<Pair<String, String>>,
-                        on: String): ReportCardPdf.Card {
+                        on: String, design: mv.mns.ngo.data.DocDesign): ReportCardPdf.Card {
     val notYet = stringResource(R.string.class_card_not_yet)
+    val withTests = design.shows(mv.mns.ngo.data.Looks.PART_TESTS)
     val rows = c.plan.parts.flatMap { part ->
         listOf(ReportCardPdf.Row(part.name, part.weight.toString(), parts[part.id]?.let { ClassResults.points(it, part.weight) } ?: notYet)) +
-            testsOf(part.id).map { (name, mark) -> ReportCardPdf.Row(name, "", mark, indent = true) }
+            (if (withTests) testsOf(part.id) else emptyList()).map { (name, mark) -> ReportCardPdf.Row(name, "", mark, indent = true) }
     }
     return ReportCardPdf.Card(
         organisation = LocalOrgName.current,
         title = stringResource(R.string.class_card_title),
         about = listOfNotNull(stringResource(R.string.class_card_student, student), stringResource(R.string.class_card_class, c.name),
-            place?.let { stringResource(R.string.class_card_place, placeWord(it)) }),
+            place?.takeIf { design.shows(mv.mns.ngo.data.Looks.PART_PLACE) }?.let { stringResource(R.string.class_card_place, placeWord(it)) }),
         head = ReportCardPdf.Row(stringResource(R.string.class_card_part), stringResource(R.string.class_card_weight), stringResource(R.string.class_card_points)),
         rows = rows,
         total = ReportCardPdf.Row(stringResource(if (complete) R.string.class_card_total else R.string.class_card_total_so_far), "100", ClassResults.totalPoints(total)),
         // A grade only once every part has its points (a grade on a total so far is not the student's grade); what they
         // may sit is for the class during the term, not for the report card (owner, 2026-12-06).
-        after = listOfNotNull(grade.ifBlank { null }?.takeIf { complete }?.let { stringResource(R.string.class_card_grade, it) },
-            attendance?.let { stringResource(R.string.class_card_attendance, it) }),
+        after = listOfNotNull(grade.ifBlank { null }?.takeIf { complete && design.shows(mv.mns.ngo.data.Looks.PART_GRADE) }
+                ?.let { stringResource(R.string.class_card_grade, it) },
+            attendance?.takeIf { design.shows(mv.mns.ngo.data.Looks.PART_ATTENDANCE) }?.let { stringResource(R.string.class_card_attendance, it) }),
         footer = stringResource(R.string.class_card_issued, Dates.shown(on), LocalOrgName.current.ifBlank { c.name }),
         rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     )
 }
 
-/** Shares [card] as a PDF named after the student and class. */
-private fun shareCard(context: Context, card: ReportCardPdf.Card, fileName: String): Notice? =
-    runCatching { ReportCardPdf.make(card) }.fold({ mv.mns.ngo.ui.ShareFile.share(context, it, fileName, "application/pdf") },
+/** Shares [card] as a PDF in the organisation's [look] and the card's [design], named after the student and class. */
+private fun shareCard(context: Context, card: ReportCardPdf.Card, look: mv.mns.ngo.data.OrgLook, design: mv.mns.ngo.data.DocDesign, fileName: String): Notice? =
+    runCatching { ReportCardPdf.make(card, look, design) }.fold({ mv.mns.ngo.ui.ShareFile.share(context, it, fileName, "application/pdf") },
         { Notice(R.string.export_failed) })
 
 /** "First", "Second", ... (places up to five; beyond, the number). */

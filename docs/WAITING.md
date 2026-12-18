@@ -59,12 +59,23 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   says your tasks due today or late; minutes list the tasks given at the meeting. Rules 244, app 695, bot 86.
 - Later for tasks (ideas, not agreed yet): a task for a position that moves to the next holder at a handover; files
   attached; a task's time spent.
-- [SETUP] Move the hourly wake-up (bot-tick.yml) to naanumv/mns-public (owner, 2026-12-18: no new repository), where
-  schedules are free. The file .github/workflows/ngo-tick.yml is written (no permissions, the key a secret, hourly to
-  save Render's shared free hours) but GitHub refused the push: the Claude GitHub app is not allowed in mns-public.
-  Owner: allow it there, then add the secret NGO_DAILY_SECRET (Render's value) in mns-public; run it once; then remove
-  bot-tick.yml from the private repository. Note: GitHub pauses schedules in a public repository after 60 days without
-  a commit; each app build publishes update.json there, which keeps it alive.
+- [DONE] The hourly wake-up moved to naanumv/mns-public (owner, 2026-12-18: no new repository): ngo-tick.yml, hourly at
+  minute 41, no permissions, the key the secret NGO_DAILY_SECRET (added by the owner). Run once by hand: answered 202
+  (started). bot-tick.yml disabled and removed from the private repository. Note: GitHub pauses schedules in a public
+  repository after 60 days without a commit; each app build publishes update.json there, which keeps it alive.
+- [BUILT, features] Document designs (owner, 2026-12-18, like Ristora's bill designer): the organisation's look in the
+  Menu (logo, main and accent colours by name or code, font, letterhead, footer; a main colour too light for paper is
+  said and printed black). Reference letters: designed by those who set up members (layout Classic, Modern or Simple;
+  logo, places to sign, footer shown or not); an issued letter opens as a picture of its page, shared as PDF or saved
+  as Word, and keeps the look and design it was issued with. Report cards: each class's design from the class's
+  settings (layout; logo, place, grade, attendance, each test's mark, footer), used for every other class one looks
+  after or those chosen; a released card keeps the design and look it was released with. Every design page is live:
+  each choice saved at once, only what changed, seen at once on colleagues' phones; typed words saved a moment after
+  typing stops; no Save button. One painter draws every document (DocumentPdf); the page picture on the screen is the
+  same drawing, said in words to screen readers. Rules 247, app 704 (+ the translations waiting).
+- Certificates (proposed, to agree): from classes (finished a course), activities and events (took part, organised),
+  competitions (places), and service (years, a role held); issued by whoever runs them, numbered, recorded, checkable,
+  in the organisation's look; an issued one never changes.
 - Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
 - Library: links to what already exists (annual reports, constitution, recordings), never copies; past annual reports
   imported from the Word files (2020-2025 in the project).
@@ -114,6 +125,10 @@ meeting_task_choose, meeting_task_from_decision, meeting_task_give, plurals meet
 choose_event_givers, notify_task_* (with notify_task_reminded), notify_part_tasks, notify_part_tasks_about, tasks_overview*, tasks_none_short,
 tasks_on_time_of, tasks_ticked, tasks_reminded, tasks_remind, tasks_step_reminded, tasks_steps*, tasks_step_ticked,
 tasks_quick_*, tasks_repeat*, tasks_repeats_*, tasks_due_waiting_detail, plurals tasks_open_count and tasks_due_waiting;
+design_* (every one), colour_* (every one), letter_look_from_org, letter_share_pdf, letter_save_word,
+class_card_design_* (every one), class_card_sample_student, class_card_sample_test, class_card_sample_grade, plurals
+class_card_design_use_all and class_card_design_use_chosen. Removed (no longer used): letter_look_saved,
+letter_look_heading, letter_look_heading_help, letter_save_again;
 and home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
 the same sentence added.
 

@@ -1,0 +1,276 @@
+package mv.mns.ngo.ui.documents
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import mv.mns.ngo.R
+import mv.mns.ngo.data.DocDesign
+import mv.mns.ngo.data.Looks
+import mv.mns.ngo.data.OrgLook
+import mv.mns.ngo.ui.CheckRow
+import mv.mns.ngo.ui.DropDownChoice
+import mv.mns.ngo.ui.InputKind
+import mv.mns.ngo.ui.Notice
+import mv.mns.ngo.ui.Page
+import mv.mns.ngo.ui.Section
+import mv.mns.ngo.ui.SectionTitle
+import mv.mns.ngo.ui.StatusText
+import mv.mns.ngo.ui.TextInput
+import mv.mns.ngo.ui.spoken
+import java.io.ByteArrayOutputStream
+
+/**
+ * The first page of a document as a picture, drawn by the same painter as the PDF that is shared (owner, 2026-12-18:
+ * see each change at once). Said to a screen reader as [description], the page in words, since the picture tells it
+ * nothing. [draw] makes the picture, off the screen's thread; it is drawn again whenever [key] changes.
+ */
+@Composable
+fun PagePreview(key: Any, description: String, draw: () -> Bitmap) {
+    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(key) { picture = withContext(Dispatchers.Default) { runCatching { draw().asImageBitmap() }.getOrNull() } }
+    picture?.let {
+        Image(it, contentDescription = null, contentScale = ContentScale.FillWidth,
+            modifier = Modifier.fillMaxWidth().padding(4.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                .semantics { contentDescription = description })
+    }
+}
+
+/** A colour in words: its name where it is one offered, else its code ("#1A2B3C"). */
+@Composable
+fun colourWords(colour: Int): String = when (Looks.COLOURS.firstOrNull { it.second == colour }?.first) {
+    "navy" -> stringResource(R.string.colour_navy)
+    "teal" -> stringResource(R.string.colour_teal)
+    "maroon" -> stringResource(R.string.colour_maroon)
+    "forest" -> stringResource(R.string.colour_forest)
+    "royal" -> stringResource(R.string.colour_royal)
+    "purple" -> stringResource(R.string.colour_purple)
+    "gold" -> stringResource(R.string.colour_gold)
+    "charcoal" -> stringResource(R.string.colour_charcoal)
+    "black" -> stringResource(R.string.colour_black)
+    else -> Looks.code(colour)
+}
+
+@Composable
+fun layoutWords(layout: String): String = stringResource(when (layout) {
+    Looks.MODERN -> R.string.design_layout_modern
+    Looks.SIMPLE -> R.string.design_layout_simple
+    else -> R.string.design_layout_classic
+})
+
+/**
+ * The page in words, for those who listen to the screen: its layout, colours, whether the logo shows, and the font, in
+ * the order a reader meets them ("Classic layout: the logo, then the name centred in navy over a double line...").
+ */
+@Composable
+fun pageWords(look: OrgLook, design: DocDesign): String {
+    val logo = design.shows(Looks.PART_LOGO) && look.logo != null
+    return listOf(
+        stringResource(R.string.design_preview_said, layoutWords(design.layout)),
+        stringResource(when (design.layout) {
+            Looks.MODERN -> if (logo) R.string.design_said_modern_logo else R.string.design_said_modern
+            Looks.SIMPLE -> if (logo) R.string.design_said_simple_logo else R.string.design_said_simple
+            else -> if (logo) R.string.design_said_classic_logo else R.string.design_said_classic
+        }, colourWords(look.main), colourWords(look.accent)),
+        stringResource(if (look.font == Looks.SERIF) R.string.design_font_serif else R.string.design_font_sans),
+        if (design.shows(Looks.PART_FOOTER) && look.footer.isNotBlank()) stringResource(R.string.design_said_footer) else ""
+    ).filter { it.isNotEmpty() }.joinToString(". ") + "."
+}
+
+/** A colour chosen by name, or by typing its code (any colour a designer gives). */
+@Composable
+private fun ColourChoice(label: String, colour: Int, enabled: Boolean, onChange: (Int) -> Unit) {
+    val own = "own"
+    val named = Looks.COLOURS.firstOrNull { it.second == colour }
+    var typing by remember { mutableStateOf(named == null) }
+    var code by remember(colour) { mutableStateOf(Looks.code(colour)) }
+    DropDownChoice(label, Looks.COLOURS.map { (id, c) -> id to colourWords(c) } + (own to stringResource(R.string.colour_own)),
+        if (typing) own else named?.first, enabled) { id ->
+        if (id == own) typing = true
+        else { typing = false; Looks.COLOURS.firstOrNull { it.first == id }?.let { onChange(it.second) } }
+    }
+    if (typing) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            TextInput(code, { typed -> code = typed; Looks.parse(typed)?.let(onChange) }, stringResource(R.string.colour_code),
+                help = stringResource(R.string.colour_code_help), enabled = enabled)
+        }
+    }
+}
+
+/**
+ * A document's design: its layout and the parts it shows ([parts]: each part and its words), for the page it is
+ * chosen on. Every change shows on the page picture above it.
+ */
+@Composable
+fun DesignChoices(design: DocDesign, parts: List<Pair<String, Int>>, enabled: Boolean, onChange: (DocDesign) -> Unit) {
+    Section {
+        DropDownChoice(stringResource(R.string.design_layout), Looks.LAYOUTS.map { it to layoutWords(it) }, design.layout, enabled) {
+            onChange(design.copy(layout = it))
+        }
+        parts.forEach { (part, words) ->
+            CheckRow(stringResource(words), null, design.shows(part), enabled) { on -> onChange(design.showing(part, on)) }
+        }
+    }
+}
+
+/** A sample letter's first page, for seeing a look or a letter design before any is issued. */
+@Composable
+fun SampleLetter(look: OrgLook, design: DocDesign, orgName: String) {
+    val title = stringResource(R.string.design_sample_title)
+    val words = stringResource(R.string.design_sample_text)
+    val signer = stringResource(R.string.design_sample_signer)
+    val position = stringResource(R.string.design_sample_position)
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    PagePreview(listOf(look, design, orgName, title), pageWords(look, design)) {
+        DocumentPdf.firstPage(look, design, orgName, rtl) {
+            title(title)
+            text(words, 11.5f, after = 8f)
+            if (design.shows(Looks.PART_SIGNATURES)) signatures(listOf(signer to position))
+        }
+    }
+}
+
+/**
+ * Words typed into a live page: saved a moment after typing stops ([save]), and taking others' changes as they come
+ * while this person is not typing there (owner, 2026-12-18: everyone working on it sees the page as it changes).
+ */
+@Composable
+fun liveText(remote: String, save: (String) -> Unit): Pair<String, (String) -> Unit> {
+    var text by remember { mutableStateOf(remote) }
+    var typing by remember { mutableStateOf(false) }
+    LaunchedEffect(remote) { if (!typing) text = remote }
+    LaunchedEffect(text, typing) {
+        if (!typing) return@LaunchedEffect
+        kotlinx.coroutines.delay(1200)
+        typing = false
+        if (text.trim() != remote.trim()) save(text)
+    }
+    return text to { typed: String -> text = typed; typing = true }
+}
+
+/**
+ * The organisation's look (owner, 2026-12-18), for those who run it: the page picture first, then the colours, the font,
+ * the logo, the letterhead and footer words. Live: each choice is saved at once ([onChange], only the part changed) and
+ * shows on everyone's page, as two people choosing together on a call would want.
+ */
+@Composable
+fun LookPage(look: OrgLook, orgName: String, notice: Notice?, onChange: (Map<String, Any?>) -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var problem by remember { mutableStateOf<Int?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val made = withContext(Dispatchers.Default) { logoFrom(context, uri) }
+            if (made == null) problem = R.string.design_logo_failed else { problem = null; onChange(mapOf("logo" to made)) }
+        }
+    }
+    val (letterhead, typeLetterhead) = liveText(look.letterhead) { onChange(mapOf("letterhead" to it)) }
+    val (footer, typeFooter) = liveText(look.footer) { onChange(mapOf("footer" to it)) }
+    Page(top = { mv.mns.ngo.ui.members.Heading(stringResource(R.string.design_look_heading)) }) {
+        StatusText(stringResource(R.string.design_look_about), isError = false, Modifier.padding(horizontal = 4.dp), live = false)
+        SampleLetter(look, DocDesign(), orgName)
+        when {
+            notice != null -> StatusText(notice.spoken(), notice.isError, Modifier.padding(horizontal = 4.dp))
+            problem != null -> StatusText(stringResource(problem!!), isError = true, Modifier.padding(horizontal = 4.dp))
+        }
+        SectionTitle(stringResource(R.string.design_colours))
+        Section {
+            ColourChoice(stringResource(R.string.design_main_colour), look.main, true) { onChange(mapOf("main" to it)) }
+            ColourChoice(stringResource(R.string.design_accent_colour), look.accent, true) { onChange(mapOf("accent" to it)) }
+            DropDownChoice(stringResource(R.string.design_font), listOf(Looks.SANS to stringResource(R.string.design_font_sans),
+                Looks.SERIF to stringResource(R.string.design_font_serif)), look.font, true) { onChange(mapOf("font" to it)) }
+        }
+        // A main colour too light for words on white paper: headings print in black, and the app says so.
+        if (!Looks.readableOnPaper(look.main)) StatusText(stringResource(R.string.design_main_light), isError = false, Modifier.padding(horizontal = 4.dp))
+        SectionTitle(stringResource(R.string.design_logo))
+        OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(if (look.logo == null) R.string.design_logo_choose else R.string.design_logo_change))
+        }
+        if (look.logo != null) OutlinedButton(onClick = { onChange(mapOf("logo" to null)) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.design_logo_remove)) }
+        TextInput(letterhead, typeLetterhead, stringResource(R.string.design_letterhead), kind = InputKind.Lines,
+            help = stringResource(R.string.design_letterhead_help))
+        TextInput(footer, typeFooter, stringResource(R.string.design_footer), kind = InputKind.Lines,
+            help = stringResource(R.string.design_footer_help))
+        OutlinedButton(onClick = { onChange(mapOf("main" to Looks.NAVY, "accent" to Looks.TEAL, "font" to Looks.SANS)) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.design_reset_look)) }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.menu_back))
+        }
+    }
+}
+
+/** The organisation's look, live (opened from the Menu by those who run the organisation). */
+@Composable
+fun LookArea(membership: mv.mns.ngo.data.Membership, actor: mv.mns.ngo.data.Actor, onBack: () -> Unit,
+             source: mv.mns.ngo.data.LookSource = mv.mns.ngo.data.LookSource()) {
+    val scope = rememberCoroutineScope()
+    var look by remember { mutableStateOf<OrgLook?>(null) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    LaunchedEffect(membership.orgId) { source.watch(membership.orgId).collect { a -> a.getOrNull()?.let { look = it } } }
+    androidx.activity.compose.BackHandler(onBack = onBack)
+    val now = look ?: run {
+        Page(top = { mv.mns.ngo.ui.members.Heading(stringResource(R.string.design_look_heading)) }) {
+            StatusText(stringResource(R.string.working), isError = false, Modifier.padding(horizontal = 4.dp))
+        }
+        return
+    }
+    LookPage(now, membership.name.orEmpty(), notice, onChange = { changes ->
+        // Shown at once on this phone too (the database's own copy changes first), then on everyone's.
+        scope.launch {
+            notice = (source.change(membership.orgId, changes, actor) as? mv.mns.ngo.data.ActionResult.Problem)?.let { Notice(it.message) }
+        }
+    }, onBack = onBack)
+}
+
+/**
+ * A logo from the phone's pictures: at most 400 pixels on its longer side, kept as PNG (clear edges, see-through
+ * corners) or, when that is too big, as JPEG; null when it cannot be read or stays over [Looks.LOGO_LIMIT].
+ */
+internal fun logoFrom(context: Context, uri: Uri): ByteArray? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 400) sample *= 2
+    val decoded = context.contentResolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+    } ?: return null
+    val scale = 400f / maxOf(decoded.width, decoded.height)
+    val small = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1),
+        (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
+    val png = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    (if (png.size <= Looks.LOGO_LIMIT) png else ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray())
+        .takeIf { it.size <= Looks.LOGO_LIMIT }
+}.getOrNull()

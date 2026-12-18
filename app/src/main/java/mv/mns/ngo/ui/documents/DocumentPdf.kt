@@ -1,0 +1,283 @@
+package mv.mns.ngo.ui.documents
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import mv.mns.ngo.data.DocDesign
+import mv.mns.ngo.data.Looks
+import mv.mns.ngo.data.OrgLook
+import java.io.ByteArrayOutputStream
+
+/**
+ * Every document the app makes, as A4 PDF pages in the organisation's look and the document's design (owner, 2026-12-18):
+ * the heading of the first page as its layout lays it out (Classic: the logo, name and letterhead centred over a double
+ * line; Modern: a band of the main colour with the logo and name, an accent line under it; Simple: the name and
+ * letterhead plainly), the document's own words written by [Writer], and on each page the footer and its number.
+ * Words in a right-to-left script (Dhivehi) run from the right. One painter for letters, report cards and certificates,
+ * so a page is laid out in one place.
+ */
+object DocumentPdf {
+    const val WIDTH = 595  // A4, in points
+    const val HEIGHT = 842
+    const val MARGIN = 48f
+    private const val FOOTER_ROOM = 34f
+
+    /** One row of a [Writer.table]: its cells, [bold] (a heading or total row), [indent] (a row under the one before). */
+    data class Row(val cells: List<String>, val bold: Boolean = false, val indent: Boolean = false)
+
+    /**
+     * Where pages are drawn: PDF pages to share, or pictures (the live preview on the design pages, and the tests, which
+     * have no PDF engine).
+     */
+    internal interface Pages {
+        fun start(number: Int): Canvas
+        fun finish()
+    }
+
+    private class PdfPages(val doc: PdfDocument) : Pages {
+        private var page: PdfDocument.Page? = null
+        override fun start(number: Int): Canvas = doc.startPage(PdfDocument.PageInfo.Builder(WIDTH, HEIGHT, number).create()).also { page = it }.canvas
+        override fun finish() { page?.let { doc.finishPage(it) }; page = null }
+    }
+
+    /** Pages as pictures, [scale] times the page's size in points (only the first is kept: it is what a preview shows). */
+    private class PicturePages(val scale: Float) : Pages {
+        var first: Bitmap? = null
+        private var current: Bitmap? = null
+        override fun start(number: Int): Canvas {
+            val bitmap = Bitmap.createBitmap((WIDTH * scale).toInt(), (HEIGHT * scale).toInt(), Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(Color.WHITE)
+            current = bitmap
+            return Canvas(bitmap).apply { scale(scale, scale) }
+        }
+        override fun finish() { if (first == null) first = current else current?.recycle(); current = null }
+    }
+
+    /** Writes the document's own words onto the pages, starting a new page whenever one is full. */
+    class Writer internal constructor(private val pages: Pages, private val look: OrgLook, private val design: DocDesign,
+                                      private val rtl: Boolean, private val newPageHeading: (Writer) -> Unit) {
+        internal var canvas: Canvas? = null
+        internal var pageNo = 0
+        var y = 0f
+            internal set
+        private val inner = WIDTH - 2 * MARGIN
+        private val face: Typeface = if (look.font == Looks.SERIF) Typeface.SERIF else Typeface.DEFAULT
+        /** The colour for headings and table heads on white paper: the main colour where it reads well there, else black. */
+        val ink: Int = if (Looks.readableOnPaper(look.main)) look.main else Color.BLACK
+
+        fun paint(size: Float, bold: Boolean = false, color: Int = Color.BLACK) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size; this.color = color; typeface = Typeface.create(face, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        }
+
+        fun layout(text: String, p: TextPaint, width: Float, align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL): StaticLayout =
+            StaticLayout.Builder.obtain(text, 0, text.length, p, width.toInt().coerceAtLeast(1)).setAlignment(align).build()
+
+        internal fun startPage() {
+            if (canvas != null) finishPage()
+            pageNo++
+            canvas = pages.start(pageNo)
+            y = MARGIN
+            newPageHeading(this)
+        }
+
+        /** Room for [height] on this page, or a new page. */
+        fun room(height: Float) { if (canvas == null || y + height > HEIGHT - MARGIN - FOOTER_ROOM) startPage() }
+
+        fun draw(l: StaticLayout, x: Float, atY: Float = y) {
+            val c = canvas!!
+            c.save(); c.translate(x, atY); l.draw(c); c.restore()
+        }
+
+        /** A paragraph (or line) of words across the page. */
+        fun text(words: String, size: Float = 11f, bold: Boolean = false, align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
+                 color: Int = Color.BLACK, after: Float = 4f) {
+            if (words.isBlank()) { y += after; return }
+            val l = layout(words, paint(size, bold, color), inner, align)
+            room(l.height.toFloat())
+            draw(l, MARGIN)
+            y += l.height + after
+        }
+
+        /** The document's title, in the heading colour. */
+        fun title(words: String) {
+            y += 4f
+            text(words, 18f, bold = true, align = Layout.Alignment.ALIGN_CENTER, color = ink, after = 10f)
+        }
+
+        fun gap(height: Float) { y += height }
+
+        /** A line across the page, in the accent colour where [strong], else light grey. */
+        fun rule(strong: Boolean = false) {
+            room(6f)
+            canvas!!.drawLine(MARGIN, y, WIDTH - MARGIN, y, Paint().apply {
+                color = if (strong) look.accent else Color.LTGRAY; strokeWidth = if (strong) 1.4f else 0.6f
+            })
+            y += 6f
+        }
+
+        /**
+         * A table: [widths] as parts of the page's width, its [head] in the heading colour (on a band of it in the Modern
+         * layout), [rows], and a [total] row under a line. Right to left, the columns run from the right.
+         */
+        fun table(widths: List<Float>, head: Row, rows: List<Row>, total: Row?) {
+            val cols = widths.map { it * inner }
+            fun x(i: Int): Float { val before = cols.take(i).sum(); return if (rtl) WIDTH - MARGIN - before - cols[i] else MARGIN + before }
+            fun row(r: Row, isHead: Boolean = false) {
+                val color = when {
+                    isHead && design.layout == Looks.MODERN -> Looks.textOn(look.main)
+                    isHead -> ink
+                    else -> Color.BLACK
+                }
+                val p = paint(11f, r.bold || isHead, color)
+                val cells = r.cells.mapIndexed { i, words ->
+                    val width = cols[i] - 8f - if (i == 0 && r.indent) 16f else 0f
+                    layout(words, p, width, if (i == 0) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_CENTER)
+                }
+                val h = cells.maxOf { it.height }.toFloat() + 8f
+                room(h)
+                if (isHead && design.layout == Looks.MODERN) {
+                    canvas!!.drawRect(MARGIN, y, WIDTH - MARGIN, y + h, Paint().apply { this.color = look.main })
+                }
+                cells.forEachIndexed { i, l ->
+                    val shift = if (i == 0 && r.indent && !rtl) 16f else 0f
+                    draw(l, x(i) + 4f + shift, y + 4f)
+                }
+                y += h
+            }
+            if (design.layout != Looks.MODERN) rule()
+            row(head, isHead = true)
+            rule()
+            rows.forEach { row(it) }
+            total?.let { rule(); row(it.copy(bold = true)) }
+            rule(strong = true)
+        }
+
+        /** Places to sign, side by side: a line, the name, and the position under it. */
+        fun signatures(people: List<Pair<String, String>>) {
+            if (people.isEmpty()) return
+            val each = inner / people.size.coerceAtMost(3)
+            people.chunked(3).forEach { line ->
+                room(70f)
+                y += 34f
+                line.forEachIndexed { i, (name, position) ->
+                    val x = if (rtl) WIDTH - MARGIN - each * (i + 1) else MARGIN + each * i
+                    canvas!!.drawLine(x + 8f, y, x + each - 16f, y, Paint().apply { color = Color.DKGRAY; strokeWidth = 0.7f })
+                    draw(layout(name + "\n" + position, paint(10f), each - 16f, Layout.Alignment.ALIGN_CENTER), x + 8f, y + 4f)
+                }
+                y += 36f
+            }
+        }
+
+        /** The footer and number of this page, then the page is done. */
+        internal fun finishPage() {
+            val canvas = canvas ?: return
+            val bottom = HEIGHT - MARGIN + 10f
+            if (design.shows(Looks.PART_FOOTER) && look.footer.isNotBlank()) {
+                canvas.drawLine(MARGIN, bottom - 18f, WIDTH - MARGIN, bottom - 18f, Paint().apply { color = look.accent; strokeWidth = 0.8f })
+                val l = layout(look.footer.lines().filter { it.isNotBlank() }.joinToString("  ·  ") { it.trim() }, paint(8.5f, color = Color.DKGRAY),
+                    inner - 40f, Layout.Alignment.ALIGN_CENTER)
+                canvas.save(); canvas.translate(MARGIN + 20f, bottom - 14f); l.draw(canvas); canvas.restore()
+            }
+            val number = layout(pageNo.toString(), paint(8.5f, color = Color.GRAY), 30f, Layout.Alignment.ALIGN_OPPOSITE)
+            canvas.save(); canvas.translate(if (rtl) MARGIN else WIDTH - MARGIN - 30f, bottom - 14f); number.draw(canvas); canvas.restore()
+            pages.finish()
+            this.canvas = null
+        }
+    }
+
+    /**
+     * A document of [orgName]'s, in [look] and [design]: the first page's heading as the layout lays it out, then [body].
+     * [rtl]: the document's language runs right to left.
+     */
+    fun make(look: OrgLook, design: DocDesign, orgName: String, rtl: Boolean, body: Writer.() -> Unit): ByteArray {
+        val doc = PdfDocument()
+        draw(PdfPages(doc), look, design, orgName, rtl, body)
+        return ByteArrayOutputStream().also { doc.writeTo(it); doc.close() }.toByteArray()
+    }
+
+    /** The first page as a picture, [scale] times its size in points: the live preview of a design. */
+    fun firstPage(look: OrgLook, design: DocDesign, orgName: String, rtl: Boolean, scale: Float = 1.8f, body: Writer.() -> Unit): Bitmap =
+        PicturePages(scale).also { draw(it, look, design, orgName, rtl, body) }.first!!
+
+    /** How many pages the document takes (for the tests, which have no PDF engine). */
+    internal fun pageCount(look: OrgLook, design: DocDesign, orgName: String, rtl: Boolean, body: Writer.() -> Unit): Int {
+        var count = 0
+        draw(object : Pages {
+            override fun start(number: Int): Canvas { count = number; return Canvas(Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)) }
+            override fun finish() {}
+        }, look, design, orgName, rtl, body)
+        return count
+    }
+
+    private fun draw(pages: Pages, look: OrgLook, design: DocDesign, orgName: String, rtl: Boolean, body: Writer.() -> Unit) {
+        val logo: Bitmap? = if (design.shows(Looks.PART_LOGO)) look.logo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } else null
+        val writer = Writer(pages, look, design, rtl) { w -> if (w.pageNo == 1) heading(w, look, design, orgName, logo) }
+        writer.startPage()
+        writer.body()
+        writer.finishPage()
+        logo?.recycle()
+    }
+
+    /** The first page's heading, as the design's layout lays it out. */
+    private fun heading(w: Writer, look: OrgLook, design: DocDesign, orgName: String, logo: Bitmap?) {
+        val canvas = w.canvas!!
+        val inner = WIDTH - 2 * MARGIN
+        val lines = look.letterhead.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+        fun logoAt(x: Float, top: Float, height: Float): Float {
+            if (logo == null) return 0f
+            val width = height * logo.width / logo.height.coerceAtLeast(1)
+            canvas.drawBitmap(logo, null, RectF(x, top, x + width, top + height), Paint(Paint.FILTER_BITMAP_FLAG))
+            return width
+        }
+        when (design.layout) {
+            Looks.MODERN -> {
+                val band = 92f
+                canvas.drawRect(0f, 0f, WIDTH.toFloat(), band, Paint().apply { color = look.main })
+                canvas.drawRect(0f, band, WIDTH.toFloat(), band + 5f, Paint().apply { color = look.accent })
+                val on = Looks.textOn(look.main)
+                val logoWidth = logoAt(MARGIN, 18f, 56f)
+                val textX = MARGIN + if (logoWidth > 0) logoWidth + 14f else 0f
+                val name = w.layout(orgName, w.paint(18f, bold = true, color = on), WIDTH - MARGIN - textX)
+                w.draw(name, textX, 22f)
+                if (lines.isNotEmpty()) w.draw(w.layout(lines, w.paint(9.5f, color = on), WIDTH - MARGIN - textX), textX, 26f + name.height)
+                w.gap(band + 24f - MARGIN)
+            }
+            Looks.SIMPLE -> {
+                val logoWidth = logoAt(MARGIN, MARGIN, 40f)
+                val textX = MARGIN + if (logoWidth > 0) logoWidth + 12f else 0f
+                val name = w.layout(orgName, w.paint(15f, bold = true), WIDTH - MARGIN - textX)
+                w.draw(name, textX, MARGIN)
+                var used = name.height.toFloat()
+                if (lines.isNotEmpty()) {
+                    val l = w.layout(lines, w.paint(9f, color = Color.DKGRAY), WIDTH - MARGIN - textX)
+                    w.draw(l, textX, MARGIN + used + 2f); used += l.height + 2f
+                }
+                w.gap(maxOf(used, if (logoWidth > 0) 40f else 0f) + 8f)
+                w.rule()
+            }
+            else -> {
+                if (logo != null) {
+                    val height = 60f
+                    val width = height * logo.width / logo.height.coerceAtLeast(1)
+                    logoAt((WIDTH - width) / 2f, w.y, height)
+                    w.gap(height + 8f)
+                }
+                w.text(orgName, 17f, bold = true, align = Layout.Alignment.ALIGN_CENTER, color = w.ink, after = 2f)
+                if (lines.isNotEmpty()) w.text(lines, 9.5f, align = Layout.Alignment.ALIGN_CENTER, color = Color.DKGRAY, after = 6f)
+                // The double line of an official letterhead.
+                val paint = Paint().apply { color = look.main }
+                canvas.drawRect(MARGIN, w.y, MARGIN + inner, w.y + 1.8f, paint)
+                canvas.drawRect(MARGIN, w.y + 3.6f, MARGIN + inner, w.y + 4.2f, paint)
+                w.gap(14f)
+            }
+        }
+    }
+}

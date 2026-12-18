@@ -301,6 +301,28 @@ service cloud.firestore {
         return b is bytes && b.size() > 0 && b.size() <= 102400;
       }
 
+      // The organisation's look: a logo of at most 150 KB, two colours, a font, the letterhead and footer words.
+      function validLook(d, more) {
+        return d.keys().hasOnly(['logo', 'main', 'accent', 'font', 'letterhead', 'footer', 'updatedBy', 'updatedAt'].concat(more))
+          && (!('logo' in d) || (d.logo is bytes && d.logo.size() <= 153600))
+          && d.main is int && d.accent is int && d.font in ['sans', 'serif']
+          && d.letterhead is string && d.letterhead.size() <= 500 && d.footer is string && d.footer.size() <= 300 && stamped();
+      }
+
+      // In a committee: chosen by email or position, or one of its whole-membership committees.
+      function inCommitteeOf(org, g) {
+        let c = get(/databases/$(database)/documents/organizations/$(org)/groups/$(g)).data;
+        return myEmail() in c.emails || get(accountPath(org)).data.get('position', '') in c.get('orgPositions', [])
+          || (c.get('allMembers', false) == true && member(org));
+      }
+      // Looks after class [cls]: manages classes, chosen for it, or in the committee that runs it when it says so. Its
+      // report card design is kept apart from it (cardDesigns), by the same people.
+      function keepsClass(org, cls) {
+        let c = get(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)).data;
+        return can(org, 'classes.manage') || (member(org) && featureOn(org, 'classes.view') && (myEmail() in c.get('keeperEmails', [])
+          || (c.get('committeeKeeps', false) == true && c.get('runBy', null) is string && inCommitteeOf(org, c.runBy))));
+      }
+
       // The connections helper (the MNS bot, signed in as its own user with a token only its key can make): it adds
       // what a connected source sent and says how the connection went; nothing else.
       function helper() {
@@ -629,6 +651,8 @@ service cloud.firestore {
           && request.resource.data.number is string
           && request.resource.data.memberId is string
           && request.resource.data.text is string
+          // As issued: its design and the version of the organisation's look, so it is shown later as it was.
+          && request.resource.data.get('design', {}) is map && request.resource.data.get('lookVersion', '') is string
           && stamped();
         allow update: if false;
         allow delete: if clearingTests(org);
@@ -1399,12 +1423,53 @@ service cloud.firestore {
               // Whether every member may search members' skills: those who set up members (owner, 2026-12-18).
               || (name == 'skills' && can(org, 'people.setup')
                   && request.resource.data.keys().hasOnly(['everyone', 'updatedBy', 'updatedAt']) && request.resource.data.everyone is bool)
+              // The organisation's look (owner, 2026-12-18): those who run the organisation, each change saved at once (a
+              // live page, seen by the others as it changes); a small logo, colours, a font, its letterhead and footer.
+              || (name == 'look' && can(org, 'org.manage') && validLook(request.resource.data, []))
+              // Reference letters' design and wording: those who set up members, or run the organisation.
+              || (name == 'letters' && (can(org, 'people.setup') || can(org, 'org.manage'))
+                  && request.resource.data.keys().hasOnly(['heading', 'closing', 'signers', 'design', 'updatedBy', 'updatedAt'])
+                  && request.resource.data.get('design', {}) is map)
               // Every setting with its own permission above is left out here, so org.manage never reaches it (security
               // review 2026-12-17, finding 6: finance and the report format were missing).
-              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat', 'skills'])
+              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat', 'skills', 'look', 'letters'])
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
         allow delete: if (name == 'letterCounter' && clearingTests(org)) || (name == 'wipe' && isOwner(org));
+      }
+
+      // The look a letter was issued with, kept unchanged, so it is shown later as it was. Kept when a letter is issued,
+      // by those who issue letters, and only as the look is now (never one made up).
+      // Each class's report card design (owner, 2026-12-18): changed live by those who look after the class, read by all in
+      // classes. Kept apart from the class, so saving the class's details never undoes a design chosen at the same time.
+      match /cardDesigns/{cls} {
+        allow read: if member(org) && featureOn(org, 'classes.view');
+        allow create, update: if keepsClass(org, cls) && exists(/databases/$(database)/documents/organizations/$(org)/classes/$(cls))
+          && request.resource.data.keys().hasOnly(['layout', 'hidden', 'updatedBy', 'updatedAt'])
+          && (!('layout' in request.resource.data) || request.resource.data.layout in ['classic', 'modern', 'simple'])
+          && (!('hidden' in request.resource.data) || (request.resource.data.hidden is list && request.resource.data.hidden.size() <= 10))
+          && stamped();
+        allow delete: if keepsClass(org, cls) || clearingTests(org);
+      }
+
+      match /lookVersions/{version} {
+        function lookNow() {
+          return get(/databases/$(database)/documents/organizations/$(org)/settings/look).data;
+        }
+        allow read: if member(org);
+        // Kept by those who issue letters, and by a class's teachers and keepers when its report cards are released
+        // (the class named in 'cls').
+        function releasesCardsOf(cls) {
+          return cls is string && (keepsClass(org, cls)
+            || myEmail() in get(/databases/$(database)/documents/organizations/$(org)/classes/$(cls)).data.teacherEmails);
+        }
+        allow create: if (can(org, 'org.manage') || can(org, 'letters.write') || releasesCardsOf(request.resource.data.get('cls', null)))
+          && validLook(request.resource.data, ['cls'])
+          && request.resource.data.main == lookNow().main && request.resource.data.accent == lookNow().accent
+          && request.resource.data.font == lookNow().font && request.resource.data.letterhead == lookNow().letterhead
+          && request.resource.data.footer == lookNow().footer && request.resource.data.get('logo', null) == lookNow().get('logo', null);
+        allow update: if false;
+        allow delete: if clearingTests(org);
       }
 
       // -- Tasks (owner, 2026-12-18: as offices, ministries and schools give and supervise work). One record per task,
@@ -2218,14 +2283,9 @@ service cloud.firestore {
         function committeeOf(g) {
           return get(/databases/$(database)/documents/organizations/$(org)/groups/$(g)).data;
         }
-        function inCommittee(g) {
-          let c = committeeOf(g);
-          return myEmail() in c.emails || get(accountPath(org)).data.get('position', '') in c.get('orgPositions', [])
-            || (c.get('allMembers', false) == true && member(org));
-        }
         function watchesCommittee(g) {
           let c = committeeOf(g);
-          return inCommittee(g) || myEmail() in c.monitors || get(accountPath(org)).data.get('position', '') in c.get('monitorPositions', []);
+          return inCommitteeOf(org, g) || myEmail() in c.monitors || get(accountPath(org)).data.get('position', '') in c.get('monitorPositions', []);
         }
         function myPosition() {
           return get(accountPath(org)).data.get('position', '');
@@ -2240,11 +2300,8 @@ service cloud.firestore {
         function views() {
           return can(org, 'classes.view') || (classOn() && can(org, 'org.manage'));
         }
-        // Looks after this class: manages classes, chosen for it, or in the committee that runs it when it says so.
         function keeps() {
-          let c = classData();
-          return manages() || (classOn() && (myEmail() in c.get('keeperEmails', [])
-            || (c.get('committeeKeeps', false) == true && c.get('runBy', null) is string && inCommittee(c.runBy))));
+          return keepsClass(org, cls);
         }
         function teaches() {
           return classOn() && myEmail() in classData().teacherEmails;
