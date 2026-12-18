@@ -2776,6 +2776,7 @@
     <string name="finance_available_balance">Available balance: %1$s</string>
     <string name="finance_held_why">The bank holds %1$s, so it is not available. It is still the organisation\'s money, never spending.</string>
     <string name="choose_by_event">Each event with its total</string>
+    <string name="choose_event_givers">Each event, with each giver named under it</string>
     <string name="finance_well_wisher">A well-wisher</string>
     <string name="reports_fill_not_for_event">Not for an event</string>
     <string name="finance_contact_well_wisher">Show as a well-wisher in reports</string>

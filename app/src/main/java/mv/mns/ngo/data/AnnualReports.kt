@@ -123,8 +123,8 @@ data class ReportCategory(val id: String, val name: String) {
  * it (keyed by its category and group, see [sentenceKey]), with [basedOn], the app's words it was edited from,
  * so a sentence whose activities changed afterwards is pointed out, never silently replaced;
  * meetings and members: [leftOut] (meetings, decisions or people not to mention);
- * finance: [incomeAs] (each kind of money received: [EACH_GIVER], [ONE_LINE] with how many gave, or
- * [BY_EVENT]) and [groupBy] for the money spent; plans: [groupBy].
+ * finance: [incomeAs] (each kind of money received: [EACH_GIVER], [EVENT_GIVERS], [ONE_LINE] with how many gave,
+ * or [BY_EVENT]) and [groupBy] for the money spent; plans: [groupBy].
  */
 data class SectionChoices(
     val categories: List<ReportCategory> = emptyList(),
@@ -214,6 +214,8 @@ data class SectionChoices(
         const val EACH_GIVER = "each"
         const val ONE_LINE = "one"
         const val BY_EVENT = "event"
+        /** Each event as a small heading with each giver named under it, then the total (BVISM's 2025 report). */
+        const val EVENT_GIVERS = "eventGivers"
         const val LIST_BY_MONTH = "month"
         const val LIST_BY_CATEGORY = "category"
 

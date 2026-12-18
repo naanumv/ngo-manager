@@ -1119,6 +1119,16 @@ private fun statementLines(statements: List<mv.mns.ngo.data.YearStatement>, c: m
                         g.events.forEach { e -> add("${e.name.ifBlank { notForEvent }}, ${count(e.givers)} | ${money(e.total)}") }
                         add("$total | ${money(g.total)}")
                     }
+                    // Each event a small heading across the table, each giver named under it ("Road Race 2025" /
+                    // "Dhiraagu | 36,831.00 MVR"), then the kind's total: as BVISM's 2025 report the ministry accepted.
+                    mv.mns.ngo.data.SectionChoices.EVENT_GIVERS -> {
+                        add("${i + 1}. ${names[g.title]} | ")
+                        g.events.forEach { e ->
+                            add("${e.name.ifBlank { notForEvent }} | ")
+                            e.rows.forEach { (who, v) -> add("${if (who == mv.mns.ngo.data.FinanceMath.WELL_WISHER) wellWisher else who.ifBlank { others }} | ${money(v)}") }
+                        }
+                        add("$total | ${money(g.total)}")
+                    }
                     else -> {
                         add("${i + 1}. ${names[g.title]} | ")
                         g.rows.forEach { (who, v) -> add("${if (who == mv.mns.ngo.data.FinanceMath.WELL_WISHER) wellWisher else who.ifBlank { others }} | ${money(v)}") }

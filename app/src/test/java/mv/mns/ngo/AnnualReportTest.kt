@@ -118,6 +118,21 @@ class AnnualReportTest {
         assertEquals(st.opening + st.received - st.spent, st.closing)
     }
 
+    @Test
+    fun sponsorsAreNamedUnderEachEvent_asInBvismsReport_andTheTotalsAreTheSame() {
+        // BVISM's 2025 report: "Sh. awareness camp": Dhiraagu, STO, MHR; "Road Race 2025": Dhiraagu; then the total.
+        val main = FinanceAccount("main", "Main", opening = 0, openingDate = "2025-01-01")
+        fun sponsor(id: String, amount: String, who: String, purpose: String) = FinanceEntry(id, FinanceEntry.IN, "2025-03-01", "main",
+            listOf(EntryLine(Money.parse(amount)!!, "@sponsorship", purpose = purpose)), contactName = who)
+        val entries = listOf(sponsor("1", "30000", "Dhiraagu", "Sh. awareness camp"), sponsor("2", "30000", "STO", "Sh. awareness camp"),
+            sponsor("3", "10000", "MHR", "Sh. awareness camp"), sponsor("4", "36831", "Dhiraagu", "Road Race 2025"))
+        val g = YearStatements.of("2025", listOf(main), entries, emptyList()).single().income.single()
+        assertEquals(listOf("Sh. awareness camp", "Road Race 2025"), g.events.map { it.name })
+        assertEquals(listOf("Dhiraagu", "STO", "MHR"), g.events[0].rows.map { it.first })
+        assertEquals(listOf("Dhiraagu" to Money.parse("36831")!!), g.events[1].rows)
+        assertEquals(g.total, g.events.sumOf { e -> e.rows.sumOf { it.second } })
+    }
+
     private fun act(id: String, date: String, kind: String = "@workshop", involvement: String = "held", partner: String? = null, series: String = "") =
         mv.mns.ngo.data.Activity(id, date, kind, involvement, partners = listOfNotNull(partner), series = series)
 

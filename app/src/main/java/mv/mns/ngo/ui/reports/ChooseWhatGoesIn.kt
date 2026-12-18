@@ -666,12 +666,14 @@ internal fun ChooseFinance(current: SectionChoices, income: List<Pair<String, In
     val each = stringResource(R.string.choose_each_giver)
     val one = stringResource(R.string.choose_one_line)
     val byEvent = stringResource(R.string.choose_by_event)
+    val eventGivers = stringResource(R.string.choose_event_givers)
     val rows = buildList {
         add(ClassicRow.Heading("h-in", stringResource(R.string.reports_fill_money_in)))
         if (income.isEmpty()) add(ClassicRow.Line("none-in", stringResource(R.string.choose_nothing_received)))
         income.forEach { (kind, givers) ->
             add(ClassicRow.Choice("in-$kind", pluralStringResource(R.plurals.choose_kind_givers, givers, mv.mns.ngo.ui.finance.kindName(kind), givers),
-                listOf(SectionChoices.EACH_GIVER to each, SectionChoices.ONE_LINE to one, SectionChoices.BY_EVENT to byEvent), c.incomeShown(kind)) { v ->
+                listOf(SectionChoices.EACH_GIVER to each, SectionChoices.EVENT_GIVERS to eventGivers, SectionChoices.ONE_LINE to one,
+                    SectionChoices.BY_EVENT to byEvent), c.incomeShown(kind)) { v ->
                 saver.write(c.copy(incomeAs = c.incomeAs + (kind to v)))
             })
         }

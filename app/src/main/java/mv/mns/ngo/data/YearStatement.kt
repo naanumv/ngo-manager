@@ -16,8 +16,11 @@ data class MoneyGroup(val title: String, val rows: List<Pair<String, Long>>, val
     val total: Long get() = rows.sumOf { it.second }
 }
 
-/** Money received for one event ("Sausage Sizzle"; "" when not recorded for one), from [givers] givers. */
-data class EventTotal(val name: String, val givers: Int, val total: Long)
+/**
+ * Money received for one event ("Sausage Sizzle"; "" when not recorded for one), from [givers] givers; [rows]: each giver
+ * with what they gave (for a report naming each sponsor under its event, as BVISM's 2025 report does).
+ */
+data class EventTotal(val name: String, val givers: Int, val total: Long, val rows: List<Pair<String, Long>> = emptyList())
 
 /** One currency's statement for a year. Group and row titles are kinds and names as stored ("@donation"; "" = not said). */
 data class YearStatement(val currency: String, val opening: Long, val income: List<MoneyGroup>, val spending: List<MoneyGroup>, val closing: Long) {
@@ -45,7 +48,8 @@ object YearStatements {
             fun forWhat(l: EntryLine) = budgetName[l.budget] ?: l.reportedFor
             val income = lines(FinanceEntry.IN).groupBy { it.second.kind }.map { (kind, found) ->
                 val events = found.groupBy { (_, l) -> forWhat(l).lowercase() }.map { (_, same) ->
-                    EventTotal(forWhat(same.first().second), same.map { (e, _) -> e.contact.ifEmpty { e.contactName.trim().lowercase() } }.distinct().size, same.sumOf { it.second.amount })
+                    EventTotal(forWhat(same.first().second), same.map { (e, _) -> e.contact.ifEmpty { e.contactName.trim().lowercase() } }.distinct().size,
+                        same.sumOf { it.second.amount }, rows(same.map { (e, l) -> e.contactName.trim() to l.amount }))
                 }.sortedWith(compareBy<EventTotal> { it.name.isBlank() }.thenByDescending { it.total })
                 MoneyGroup(kind, rows(found.map { (e, l) -> e.contactName.trim() to l.amount }), events)
             }
