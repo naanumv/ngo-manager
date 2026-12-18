@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import mv.mns.ngo.R
 import mv.mns.ngo.data.ClassCalendar
 import mv.mns.ngo.data.AccessEntry
@@ -393,16 +394,23 @@ private fun ClassArea(membership: Membership, shown: SchoolClass, role: ClassRol
             return
         }
         PAGE_SETUP -> {
-            ClassSetupArea(membership, c, groups, others.filter { it.id != c.id }, busy, notice, onSave = { changed ->
-                busy = true; onNotice(null)
+            // Live (owner, 2026-12-18): each change saved as it is made, one at a time, only what changed; one history
+            // entry for the visit, on leaving.
+            val saving = remember { kotlinx.coroutines.sync.Mutex() }
+            var changedHere by remember { mutableStateOf(false) }
+            ClassSetupArea(membership, c, groups, others.filter { it.id != c.id }, busy, notice, onSave = {}, onCancel = {
+                if (changedHere) scope.launch { saving.withLock { source.noteChanged(orgId, c, actor) } }
+                leave()
+            }, onLiveSave = { before, after ->
                 scope.launch {
-                    when (val r = source.save(orgId, changed, c.students, actor)) {
-                        ActionResult.Done -> { close(PAGE_SETUP); onNotice(Notice(R.string.class_saved, isError = false)) }
-                        is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
+                    saving.withLock {
+                        when (val r = source.saveLive(orgId, before, after, actor)) {
+                            ActionResult.Done -> { changedHere = true; onNotice(null) }
+                            is ActionResult.Problem -> onNotice(Notice(r.message, args = r.args))
+                        }
                     }
-                    busy = false
                 }
-            }, onCancel = leave)
+            })
             return
         }
         PAGE_GIVE -> {

@@ -1,6 +1,8 @@
 package mv.mns.ngo
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -116,5 +118,26 @@ class ClassScreensTest {
             emptyList(), emptyList(), busy = false, notice = null, onSave = {}, onCancel = {}, startRunBy = "edu") } }
         compose.onNode(hasText("Go on to the other parts") and hasClickAction()).performScrollTo().performClick()
         assertTrue(compose.classicRows().toString(), compose.classicRows().any { "Run by Education committee." in it })
+    }
+
+    @Test
+    fun aClassDetailsPageIsLive_savesWhatChanged_andTakesAColleaguesChangeElsewhere() {
+        // Owner, 2026-12-18: every screen live, a colleague's change seen at once.
+        val sara = ClassPerson("m:2", "Sara Ibrahim", "2", "sara@x.mv")
+        var remote by androidx.compose.runtime.mutableStateOf(SchoolClass("c1", "Braille", about = "Reading", teachers = listOf(sara)))
+        val saves = mutableListOf<Pair<SchoolClass, SchoolClass>>()
+        compose.setContent { NgoTheme { mv.mns.ngo.ui.classes.ClassSetupPage(remote, listOf(sara), emptyList(), emptyList(), emptyList(),
+            busy = false, notice = null, onSave = {}, onCancel = {}, onLiveSave = { before, after -> saves += before to after }) } }
+        compose.onNode(hasText("Save the change") and hasClickAction()).assertDoesNotExist()
+        compose.tapRow("About the class")
+        compose.type("Name of the class", "Braille level 1")
+        compose.mainClock.advanceTimeBy(2000)
+        compose.waitForIdle()
+        assertEquals("Braille level 1", saves.last().second.name)
+        assertEquals("Reading", saves.last().second.about)
+        // A colleague changes the description: it comes in; the name changed here stays.
+        compose.runOnIdle { remote = remote.copy(name = "Braille level 1", about = "Reading and writing") }
+        assertEquals("Reading and writing", compose.field("About the class").text.toString())
+        assertEquals("Braille level 1", compose.field("Name of the class").text.toString())
     }
 }

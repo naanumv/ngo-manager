@@ -102,8 +102,6 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
 - Annual report "Publish to members": a link on the board, read or listened to in the app, Word download (Faruma).
 - Messages: sent by those given permission, to a group, filtered members or named people; a notification, kept in
   Messages; replies only to the sender.
-- Rides for events (need a ride / can give a ride, matched by area; organiser sees who is still without one).
-- Equipment lending (who has what, since when, due back, reminders).
 - [BUILT, features] My profile (was My details; your name at the top of Home opens it) with My skills: chosen as one
   types from a short common list and those others added (one spelling), "I can teach this" per skill, at most 20, no
   approval. Found by skill (those who can teach first) in Members by those who see or change members' details, and from
@@ -225,6 +223,10 @@ General members (300-500 people) use the app, not only the board.
 - [DESIGN] Offline like Telegram: the last copy shown with "Waiting for internet".
 - [DESIGN] Own database per organisation (option, later).
 - [DESIGN] Video calls in the app (services compared first).
+
+## Future, not agreed yet (owner, 2026-12-18)
+- Rides for events (need a ride / can give a ride, matched by area; organiser sees who is still without one).
+- Equipment lending (who has what, since when, due back, reminders).
 
 ## 9. Other apps (from ideas-for-later)
 - MNS screen reader; MNS TTS offline Dhivehi voice and voice choices.

@@ -66,8 +66,8 @@ while others have it open) shows at once for everyone who may see it, without le
    it is now, never changed); a released report card keeps both in each student's own view.
  - The hourly wake-up runs from mns-public (ngo-tick.yml, no permissions); the private bot-tick.yml is gone.
  - Screens already live (database listeners): tasks, meetings, classes and their days, tests and results, notices,
-   people, the annual report (its words saved as they are written, never over a colleague's). Not live: a class's
-   details page (Save). Forms that make
+   people, the annual report (its words saved as they are written, never over a colleague's), a class's details page
+   (only the fields changed are saved; a colleague's change comes into every field not being changed here). Forms that make
    a new record (give a task, a new class, a new member) keep a Save or Give button: the record does not exist until then.
 
 ## CERTIFICATES (features, 2026-12-18)

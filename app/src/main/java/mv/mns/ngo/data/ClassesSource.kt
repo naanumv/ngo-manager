@@ -203,6 +203,27 @@ class ClassesSource(private val db: FirebaseFirestore = FirebaseFirestore.getIns
     }
 
     /**
+     * A class's details changed live (owner, 2026-12-18: every screen live): only the fields that differ from [before]
+     * are written, so two people changing different things at once never undo each other. A change of its students
+     * goes the whole way a save does (their own views, new people in Students).
+     */
+    suspend fun saveLive(orgId: String, before: SchoolClass, after: SchoolClass, actor: Actor): ActionResult {
+        if (after.students != before.students) return save(orgId, after, before.students, actor)
+        return attempt(orgId, actor) {
+            val was = write(before)
+            val changed = write(after).filter { (key, value) -> was[key] != value }
+            if (changed.isNotEmpty()) classes(orgId).document(after.id).update(changed + stamp(actor)).await()
+            ActionResult.Done
+        }
+    }
+
+    /** One history entry for a visit in which this person changed the class's details live. */
+    suspend fun noteChanged(orgId: String, c: SchoolClass, actor: Actor): ActionResult = attempt(orgId, actor) {
+        history(orgId).set(historyEntry(actor, "member", "class.changed", c.name.trim())).await()
+        ActionResult.Done
+    }
+
+    /**
      * [from] joined into [into] on [on] (owner, 2026-12-03): its students come over from that day (as people already
      * there where they are), and [from] ends the day before, its history kept. Both are written as the classes' own
      * saves write them (students' own views made in the class joined into).

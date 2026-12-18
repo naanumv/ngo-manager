@@ -62,7 +62,9 @@ import mv.mns.ngo.ui.spoken
  */
 @Composable
 internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, groups: List<Group>, others: List<SchoolClass>, busy: Boolean,
-                            notice: Notice?, startRunBy: String? = null, onSave: (SchoolClass) -> Unit, onCancel: () -> Unit) {
+                            notice: Notice?, startRunBy: String? = null, onSave: (SchoolClass) -> Unit, onCancel: () -> Unit,
+                            /** An existing class: each change saved at once (from the class as last read), instead of Save. */
+                            onLiveSave: ((before: SchoolClass, after: SchoolClass) -> Unit)? = null) {
     val orgId = membership.orgId
     val canList = membership.can(Permission.ListPeople.id)
     val canSeeAccess = membership.can(Permission.ViewAccess.id) || membership.can(Permission.ManageAccess.id)
@@ -113,7 +115,7 @@ internal fun ClassSetupArea(membership: Membership, existing: SchoolClass?, grou
     // The academic calendar and the class's days changed, for what its timetable comes to.
     val entries = rememberEntries(orgId)
     val changes = rememberChanges(orgId, listOfNotNull(existing), ClassesSource())[existing?.id].orEmpty()
-    ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual,
+    ClassSetupPage(existing, candidates, groups.filter { !it.closed }, positions, others, busy, notice, onSave, onCancel, usual, onLiveSave = onLiveSave,
         from = from, managers = managers, entries = entries, changes = changes, otherStudents = otherStudents, startRunBy = startRunBy, recitationOn = membership.has(mv.mns.ngo.data.Feature.Recitation),
         addsByName = mv.mns.ngo.data.BuiltInGroups.recordsInto(membership, mv.mns.ngo.data.BuiltInGroups.STUDENTS) ||
             membership.can("people.role.${mv.mns.ngo.data.BuiltInGroups.STUDENTS}.edit"))
@@ -150,7 +152,13 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
                              * A student can be added by name, made a person in Students (only by one who may add to that
                              * group): otherwise students are chosen from members, People and those who use the app.
                              */
-                            addsByName: Boolean = true) {
+                            addsByName: Boolean = true,
+                            /**
+                             * An existing class, live (owner, 2026-12-18): each change saved a moment after it is made, from
+                             * the class as last read ([existing]); others' changes come in to whatever this person has not
+                             * changed. Null for a new class, which is added once with its button.
+                             */
+                            onLiveSave: ((before: SchoolClass, after: SchoolClass) -> Unit)? = null) {
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var about by rememberSaveable { mutableStateOf(existing?.about.orEmpty()) }
     var startsOn by rememberSaveable { mutableStateOf(existing?.startsOn ?: Conditions.today()) }
@@ -198,6 +206,41 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         recitation = if (recitationOn) recitation else existing?.recitation ?: false)
     // As it was opened: leaving with anything changed asks first, so nothing is lost by going back before saving.
     val startState = remember { current(withPlan = false) }
+    // Live (an existing class): the class as last read, so a colleague's change is taken into every field this person
+    // has not changed (a field changed here stays theirs until it is saved).
+    var lastRead by remember { mutableStateOf(existing) }
+    LaunchedEffect(existing) {
+        val was = lastRead
+        if (onLiveSave == null || existing == null || was == null || existing == was) return@LaunchedEffect
+        if (name == was.name) name = existing.name
+        if (about == was.about) about = existing.about
+        if (startsOn == was.startsOn) startsOn = existing.startsOn
+        if (endsOn == was.endsOn) endsOn = existing.endsOn
+        if (ownDates == was.ownDates) ownDates = existing.ownDates
+        if (schedule == was.schedule) schedule = existing.schedule
+        if (slots == was.slots) slots = existing.slots
+        if (onlineLink == was.onlineLink) onlineLink = existing.onlineLink
+        if (leastClasses == was.leastClasses) leastClasses = existing.leastClasses
+        if (leastHours == was.leastHours) leastHours = existing.leastHours
+        if (teachers == was.teachers) teachers = existing.teachers
+        if (students == was.students) students = existing.students
+        if (committeeKeeps == was.committeeKeeps) committeeKeeps = existing.committeeKeeps
+        if (keepers == was.keepers) keepers = existing.keepers
+        if (monitors == was.monitors) monitors = existing.monitors
+        if (monitorPositions == was.monitorPositions) monitorPositions = existing.monitorPositions
+        if (teacherAttendance == was.teacherAttendance) teacherAttendance = existing.teacherAttendance
+        if (markers == was.teacherMarkers) markers = existing.teacherMarkers
+        if (examiners == was.examiners) examiners = existing.examiners
+        if (recitation == was.recitation) recitation = existing.recitation
+        if (seeAttendance == was.studentsSeeAttendance) seeAttendance = existing.studentsSeeAttendance
+        if (attendanceImport == was.attendanceImport) attendanceImport = existing.attendanceImport
+        if (manyDays == was.manyDaysParticipation) manyDays = existing.manyDaysParticipation
+        if (viewersSeeAll == was.viewersSeeAll) viewersSeeAll = existing.viewersSeeAll
+        if (approval == was.reportsNeedApproval) approval = existing.reportsNeedApproval
+        if (finished == was.finished) finished = existing.finished
+        if (runBy == was.runBy.orEmpty()) runBy = existing.runBy.orEmpty()
+        lastRead = existing
+    }
     // Those already chosen stay choosable even when the lists cannot be read (someone added before).
     val pool = (candidates + teachers + students).distinctBy { it.key }
     fun said(p: ClassPerson) = listOfNotNull(p.name, p.email?.takeIf { it != p.name }, from[p.key]).joinToString(", ")
@@ -226,6 +269,18 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     // who look after the class mark them.
     val teacherProblem = if (teachers.isEmpty()) R.string.class_error_teacher else null
     val done: () -> Unit = { backFrom = part; part = null }
+    // Each as known now: a member given app access since is chosen with their email, to use the class.
+    fun known(c: SchoolClass) = c.copy(teachers = c.teachers.map { t -> candidates.firstOrNull { it.key == t.key } ?: t },
+        students = c.students.map { s -> candidates.firstOrNull { it.key == s.key } ?: s })
+    val live = onLiveSave != null && existing != null
+    val valid = nameProblem == null && !linkProblem && teacherProblem == null
+    val now = current(withPlan = false)
+    // Live: saved a moment after a change, when it can be (a class needs its name and a teacher; the problem is said).
+    LaunchedEffect(now, existing) {
+        if (!live || existing == null || now == existing) return@LaunchedEffect
+        kotlinx.coroutines.delay(1200)
+        if (valid) onLiveSave?.invoke(existing, known(now)) else checked = true
+    }
 
     if (part != null) {
         BackHandler(enabled = !busy, onBack = done)
@@ -410,17 +465,19 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
         return
     }
     val changed = current(withPlan = false) != startState
-    val leave: () -> Unit = { if (changed) leaving = true else onCancel() }
+    val leave: () -> Unit = when {
+        // Live: a change not saved yet goes with leaving.
+        live -> ({ if (existing != null && now != existing && valid) onLiveSave?.invoke(existing, known(now)); onCancel() })
+        changed -> ({ leaving = true })
+        else -> onCancel
+    }
     fun save() {
         checked = true
         when {
             nameProblem != null -> part = PART_ABOUT
             linkProblem -> part = PART_TIMES
             teacherProblem != null -> part = PART_PEOPLE
-            // Each as known now: a member given app access since is chosen with their email, to use the class.
-            else -> onSave(current(withPlan = true).let { c -> c.copy(
-                teachers = c.teachers.map { t -> candidates.firstOrNull { it.key == t.key } ?: t },
-                students = c.students.map { s -> candidates.firstOrNull { it.key == s.key } ?: s }) })
+            else -> onSave(known(current(withPlan = true)))
         }
     }
     if (leaving) {
@@ -433,8 +490,9 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
     val committee = groups.firstOrNull { it.id == runBy }
     val rows = buildList {
         notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
-        if (changed) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
-        if (checked && (nameProblem != null || teacherProblem != null)) add(ClassicRow.Line("problem",
+        if (live) add(ClassicRow.Line("live", stringResource(R.string.design_live)))
+        else if (changed) add(ClassicRow.Line("unsaved", stringResource(R.string.unsaved_line)))
+        if ((checked || live) && (nameProblem != null || teacherProblem != null)) add(ClassicRow.Line("problem",
             stringResource(nameProblem ?: teacherProblem!!), error = true, live = true))
         add(ClassicRow.Item(PART_ABOUT, stringResource(R.string.class_part_about), listOfNotNull(name.ifBlank { null },
             startsOn.ifBlank { null }?.let { Dates.shown(it) }).joinToString(". "), openWord) { part = PART_ABOUT })
@@ -456,12 +514,13 @@ internal fun ClassSetupPage(existing: SchoolClass?, candidates: List<ClassPerson
             if (manyDays) stringResource(R.string.class_many_days) else null,
             if (approval) stringResource(R.string.class_reports_approval) else null,
             if (finished) stringResource(R.string.class_finished_said) else null).joinToString(". "), openWord) { part = PART_SETTINGS })
-        add(ClassicRow.Action("cancel", stringResource(R.string.notice_cancel), enabled = !busy, onClick = leave))
+        add(ClassicRow.Action("cancel", stringResource(if (live) R.string.class_back else R.string.notice_cancel), enabled = !busy, onClick = leave))
     }
-    // Save stays at the top, out of the list, so it is one step away from any part (owner, 2026-12-02).
+    // A new class's Add stays at the top, out of the list, so it is one step away from any part (owner, 2026-12-02); a
+    // class already made is saved as it changes, with nothing to press.
     ClassicPage(top = {
         ClassHeading(existing?.name ?: stringResource(R.string.class_add))
-        Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        if (!live) Button(onClick = { save() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (existing == null) R.string.class_add_now else R.string.notice_save))
         }
     }, rows = rows, focusId = backFrom)
