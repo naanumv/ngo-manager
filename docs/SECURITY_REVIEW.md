@@ -96,14 +96,48 @@ Tests: rules 200 pass (7 new round-2 tests fail on the round-1 rules); app 655 p
 7. At most 8 lines: the heaviest write (a payment counted on its request, corrected at once) passed the rules' limit
    with 10 lines (tested); 8 pass.
 Tests: rules 206 pass (5 of the 6 new ones fail on the round-2 rules; the sixth checks old records keep working); app
-655 pass. Release plan: docs/RELEASE_PLAN.md (to write before package 4). Next: the developer's own review of every
-other part (people, meetings, votes, classes, notices, policies, reports, imports and exports, the server) before
-package 4.
+655 pass. Release plan: docs/RELEASE_PLAN.md. Then the developer's own review of every other part (below).
+
+## Self-audit of the rest of the app (developer, 2026-12-18)
+Every `allow` in the rules read as an attacker would (members and private details, roles, accounts, groups, meetings,
+votes, notices and responses, policies and group rules, notes, classes, calendar, annual reports, settings, history,
+platform, sign-in list). Found and fixed, each reproduced first (7 of 8 new tests fail on the round-3 rules; the eighth
+checks groups without approval keep working):
+1. Secret votes: two ballots with one "has voted" record in one write were accepted. Now each ballot is numbered by a
+   per-vote count raised with each voter, so one write can hold only one ballot (the app votes in a transaction).
+2. Minutes: those who record could write others' approvals, or change approved minutes while they stayed approved.
+   Now a recording never adds an approval, sending for approval starts with none, and approved minutes keep what was
+   approved (decisions compared one by one up to 20, sharing excepted; with more, any change goes back for approval).
+   Where most of the group approves, every person added to the group is asked and more than half are needed.
+3. Access: a changed app could give or take access without its history line. Now access changes (and groups or
+   positions that change people's permissions) are written only with their history entry, and a history entry saying
+   access changed is accepted only with the change. Removal is named after the access removed and when it last changed.
+4. Classes: a teacher could change marks a person who looks after the class had approved (or move them to another
+   part, or change what they are out of). Now only those who look after the class can; the teacher may take the release
+   back or change the rest of the work. The app locks those fields and says why (one new text, for translation).
+5. Policies and group rules: the words in force could change without a new version (members' confirmations would then
+   cover words they never read), and old versions could be deleted. Now words change only with a new version written in
+   the same step; versions are removed only with their policy.
+6. Sign-in list: anyone could ask about an email and learn which organisations added it (which can be private: a
+   society of blind people, say). Now it says only whether the email may sign in.
+
+Reviewed and kept as designed (stated so the auditor can disagree):
+- Access managers may give any permission, including to accounts they create: it is the role's purpose; every grant
+  is now bound to its history line, which owners read. An organisation can keep Manage access for owners only.
+- History other than money and access is written by the app beside each change, always in the writer's own name; a
+  changed app could add a misleading line, but never in someone else's name.
+- Where a single place (a position) approves minutes, the rules cannot work out who holds it; the app does, and the
+  approvers are listed on the minutes for the whole group to see.
+- Settings (including the finance accounts' names and numbers) are read by every member: the inbox, money requests,
+  member pages and the annual report use them. Narrowing this is possible later, screen by screen.
+- Joining two people's records needs permission to change the one kept, not the one joined in.
+Tests: rules 214 pass; app 657 of 658 (the one left checks every text is in both languages: the new text waits for
+its Dhivehi). Release plan: docs/RELEASE_PLAN.md.
 
 ## Order of release (important)
-The new rules refuse money changes without a history entry. An app version from before this round cannot save money
-changes once they are installed. So: the app version with these changes is published and installed by everyone first
-(an important update), then the rules are installed, then the server branch is deployed.
+See docs/RELEASE_PLAN.md: neither the old app with the new rules nor the new app with the old rules does everything, so
+the release is a short announced pause: backup, rules, the app as an important update, checks on a real phone, then
+the server.
 
 ## Working here
 Since 2026-12-17 the owner allowed storage.googleapis.com, dl.google.com, services.gradle.org and plugins.gradle.org:

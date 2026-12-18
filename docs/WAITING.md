@@ -114,11 +114,15 @@ General members (300-500 people) use the app, not only the board.
 - Work saved on next-build but not checked yet: one notices list in posting order, long texts grow, recitation across surahs.
 - Translation round 10 sent; build after the corrections are in.
 
-## Security review (2026-12-17) — see docs/SECURITY_REVIEW.md
-- Rounds 1 and 2 corrected on branch security-review (ngo-manager and mns-tts-bot), tested: rules 200, app 655,
-  server 81. Evidence package 3 (with an unsigned release APK) sent for the auditor. Waiting for re-verification.
-- Only after the auditor agrees: merge security-review into next-build, build (after translation round 11), install
-  the rules (they come with the app version that writes history entries: old app versions cannot save money changes
-  once the new rules are installed, so the app update goes out first), deploy the server branch.
-- Translation round 11 done (9 texts). At most 10 lines now (the text says the number, nothing to translate again).
+## Security review (2026-12-17) — see docs/SECURITY_REVIEW.md and docs/RELEASE_PLAN.md
+- Rounds 1–3 and the developer's self-audit of every other part corrected on branch security-review (ngo-manager and
+  mns-tts-bot), tested: rules 214, app 657 of 658 (one text waits for Dhivehi), server 81. Evidence package 4 next.
+- Translation: one new text for the translator before any build: class_work_approved_locked, "Only one who looks after
+  the class can change approved marks."
+- Before release day: prepare and test the bridge rules (previous rules plus the ballot count and the new sign-in
+  shape), so the release can be undone without breaking the new app.
+- Only after the auditor agrees: merge security-review into next-build, build, then release as RELEASE_PLAN.md says
+  (announced pause, backup, rules, important update, checks on a real phone, then the server branch).
+- Owner asked (2026-12-18): the annual report's finance section in the format of BVISM's 2025 report or more
+  professional. Compare after the security package; balances and reports already count approved money only.
 - The owner fixes GitHub billing (the auditor: keep the repository private).
