@@ -24,6 +24,7 @@ class NotificationTopicsTest {
         assertEquals("request|o1|r1", Notifications.topicOf(mapOf("kind" to "request_decided", "org" to "o1", "id" to "r1")))
         assertEquals("applications|o1", Notifications.topicOf(mapOf("kind" to "application_waiting", "org" to "o1")))
         assertEquals("notice|o1|n1", Notifications.topicOf(mapOf("kind" to "notice_posted", "org" to "o1", "id" to "n1", "groupId" to "g1")))
+        assertEquals("task|o1|t1", Notifications.topicOf(mapOf("kind" to "task_answered", "org" to "o1", "id" to "t1")))
         // Cleared only when tapped.
         assertEquals("", Notifications.topicOf(mapOf("kind" to "change_answered", "org" to "o1")))
         assertEquals("", Notifications.topicOf(mapOf("kind" to "class_work", "classId" to "c1")))
@@ -56,5 +57,21 @@ class NotificationTopicsTest {
         assertEquals(Notifications.IMPORTANT, shown.channel)
         assertEquals(mv.mns.ngo.data.NotifyRules.How.LOUD, mv.mns.ngo.data.NotifyRules.how("notice_posted", "", true,
             mv.mns.ngo.data.NotifyRules.Choices(off = mv.mns.ngo.data.NotifyRules.Part.entries.toSet()), "10:00", "2026-12-16"))
+    }
+
+    @Test
+    fun aTasksNotificationSaysWhoAndWhat_andEachAnswerIsItsOwn() {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        fun words(vararg extra: Pair<String, String>) = Notifications.words(context, mapOf("org" to "o1", "orgName" to "BVISM", "id" to "t1",
+            "title" to "Camp report", "due" to "2027-01-10") + extra)!!
+        val given = words("kind" to "task_given", "who" to "Aishath")
+        assertEquals("New task from Aishath", given.title)
+        assertEquals("Camp report. Due ${mv.mns.ngo.ui.Dates.shown("2027-01-10")}", given.text)
+        val ali = words("kind" to "task_answered", "who" to "Ali", "status" to "more_time")
+        val hassan = words("kind" to "task_answered", "who" to "Hassan", "status" to "submitted")
+        assertEquals("Ali: More time asked", ali.title)
+        assertEquals(true, ali.key != hassan.key)
+        // Tasks can be turned off as a part, like the other tools.
+        assertEquals(mv.mns.ngo.data.NotifyRules.Part.TASKS, mv.mns.ngo.data.NotifyRules.partOf("task_late"))
     }
 }

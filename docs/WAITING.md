@@ -42,10 +42,19 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   sends back (words), gives more time or keeps the date, changes, cancels (reason, kept). Timeline with comments.
   Chairs follow their committees' tasks. On-time record (server time of submitting) for the person and supervisors.
   On Home: the tool and "Waiting for you". Rules tests 243, app tests 689.
-- Next for tasks (same records): "Make it a task" on a meeting decision and the decision showing its task; the next
-  meeting's "Follow-up from the last meeting"; notifications and reminders (before the date, on it, overdue) and
-  escalation to the giver's supervisor, through the helper server; a supervisor's view (overdue, due this week, stuck,
-  by person); repeating tasks; a checklist of steps; a task for a position (follows whoever holds it).
+- [BUILT, features] Tasks joined to committees and meetings (one record): a committee's page has Tasks (its tasks, seen
+  by its people and chairs, as a team's plan); a held meeting shows "Tasks from this meeting" live, "Make a decision a
+  task" and "Give a task from this meeting"; its group's meetings list "Follow-up from meetings" (open tasks from
+  meetings). Where Tasks is on, the record form no longer adds old-style follow-ups (those written before stay).
+- [BUILT, features] Task notifications through the same helper server (mns-tts-bot, branch features, ngo_notify.py
+  _task and _tasks_daily): given, changed, cancelled, answered, decided, comment; daily: due tomorrow, a day late (to
+  the receiver and the giver), still late three days on (once to the committee's chairs). Tapping opens the task;
+  Settings, Notifications has a Tasks part. Bot tests 85. NOTE: daily reminders need the hourly wake-up (GitHub
+  schedule, paused by billing; see "move the wake-up to mns-public" below).
+- Next for tasks: a supervisor's view (overdue, due this week, stuck, by person); repeating tasks; a checklist of
+  steps; a task for a position (follows whoever holds it); minutes listing the meeting's tasks.
+- [SETUP] Move the hourly wake-up (bot-tick.yml) to the public repository naanumv/mns-public, where schedules are free,
+  as agreed 2026-12-07 and never finished: timed reminders stop whenever the private repository's minutes run out.
 - Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
 - Library: links to what already exists (annual reports, constitution, recordings), never copies; past annual reports
   imported from the Word files (2020-2025 in the project).
@@ -90,7 +99,9 @@ finance_summary_*, history_finance_summary_published, history_finance_summary_wi
 every tasks_* (and plurals tasks_gave, tasks_late, tasks_mine, tasks_to_answer, tasks_to_check, tasks_waiting),
 feature_tasks, feature_tasks_description, group_part_tasks, group_task_givers, group_task_givers_everyone,
 group_task_giver_places, group_task_givers_help, perm_area_tasks, perm_tasks_give_title, perm_tasks_give_description,
-perm_tasks_all_title, perm_tasks_all_description; and home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
+perm_tasks_all_title, perm_tasks_all_description, tasks_of_group, follow_ups_are_tasks, meeting_task_which_decision,
+meeting_task_choose, meeting_task_from_decision, meeting_task_give, plurals meeting_tasks and follow_up_tasks, every
+notify_task_*, notify_part_tasks, notify_part_tasks_about; and home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
 the same sentence added.
 
 ## 2. For every member (the daily side of the app)

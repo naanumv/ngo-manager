@@ -70,6 +70,8 @@ private sealed interface Place {
  * Tasks (owner, 2026-12-18), as work is given and followed in offices, ministries and schools: one's tasks (new ones to
  * accept or decline first, the late ones first), tasks one gave with how each person stands, one's committees' tasks for
  * those who lead them, and giving a task to oneself, in a committee, or to anyone for those allowed. [startTask] opens one.
+ * [forGroup]: opened from a committee's page, only its tasks, given in it. [startDraft]: opened to give a task already
+ * filled in (from a meeting's decision); giving it or not, Back returns where it came from.
  */
 @Composable
 fun TasksArea(
@@ -78,6 +80,8 @@ fun TasksArea(
     myName: String,
     onBack: () -> Unit,
     startTask: String? = null,
+    forGroup: Group? = null,
+    startDraft: WorkTask? = null,
     source: TasksSource = TasksSource(),
     groupsSource: GroupsSource = GroupsSource(),
     holdersSource: OfficeHoldersSource = OfficeHoldersSource()
@@ -95,6 +99,9 @@ fun TasksArea(
     var problem by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(orgId) { source.watchMine(orgId, actor.email).collect { a -> a.fold({ mine = it; problem = null }, { problem = mv.mns.ngo.data.messageForDatabaseError(it) }) } }
     LaunchedEffect(orgId) { source.watchGiven(orgId, actor.email).collect { a -> a.getOrNull()?.let { given = it } } }
+    // A committee's own tasks, seen by its people (as a team's plan is at work).
+    var groupTasks by remember { mutableStateOf<List<WorkTask>>(emptyList()) }
+    LaunchedEffect(orgId, forGroup?.id) { if (forGroup != null) source.watchGroup(orgId, forGroup.id).collect { a -> a.getOrNull()?.let { groupTasks = it } } }
     LaunchedEffect(orgId, seesAll) { if (seesAll) source.watchAll(orgId).collect { a -> a.getOrNull()?.let { everyTask = it } } }
     LaunchedEffect(orgId) { groupsSource.watchList(orgId).collect { a -> a.getOrNull()?.let { groups = it } } }
     LaunchedEffect(orgId) { holdersSource.watchAll(orgId).collect { a -> a.getOrNull()?.let { holders = it.now } } }
@@ -104,10 +111,15 @@ fun TasksArea(
         led = emptyMap()
         leads.forEach { g -> launch { source.watchGroup(orgId, g.id).collect { a -> a.getOrNull()?.let { led = led + (g.id to it) } } } }
     }
-    val all = (mine.orEmpty() + given + led.values.flatten() + everyTask).distinctBy { it.id }
+    val everything = (mine.orEmpty() + given + groupTasks + led.values.flatten() + everyTask).distinctBy { it.id }
+    val all = if (forGroup == null) everything else everything.filter { it.group == forGroup.id }
     val today = Conditions.today()
 
-    var place by remember { mutableStateOf<Place>(if (startTask != null) Place.Task(startTask) else Place.List) }
+    var place by remember { mutableStateOf<Place>(when {
+        startDraft != null -> Place.Give()
+        startTask != null -> Place.Task(startTask)
+        else -> Place.List
+    }) }
     var returnTo by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -130,7 +142,8 @@ fun TasksArea(
         Place.List -> {
             BackHandler(onBack = onBack)
             TaskListPage(all, actor.email, today, mine == null, problem, notice, returnTo, groupName,
-                ledIds = leads.map { it.id }.toSet(), seesAll = seesAll,
+                ledIds = leads.map { it.id }.toSet() + listOfNotNull(forGroup?.id), seesAll = seesAll, inGroup = forGroup?.name,
+                canGive = forGroup == null || TaskMath.givesIn(forGroup, me),
                 onOpen = { returnTo = it; go(Place.Task(it)) },
                 onGive = { returnTo = "give"; go(Place.Give()) },
                 onFinished = { returnTo = "finished"; go(Place.Finished) },
@@ -149,10 +162,17 @@ fun TasksArea(
         }
         is Place.Give -> {
             val changing = shown.id?.let { id -> all.firstOrNull { it.id == id } }
-            val back = { if (changing != null) go(Place.Task(changing.id)) else { returnTo = "give"; go(Place.List) } }
+            val back = when {
+                changing != null -> ({ go(Place.Task(changing.id)) })
+                startDraft != null -> onBack
+                else -> ({ returnTo = "give"; go(Place.List) })
+            }
             BackHandler(enabled = !busy, onBack = back)
-            val places = givingPlaces(groups.filter { TaskMath.givesIn(it, me) }, givesAnyone)
-            GiveTaskPage(changing, places, peopleFor = { where -> peopleIn(where, groups, holders, actor.email, myName) },
+            // From a committee (or one of its meetings): given in it; elsewhere, wherever this person gives tasks.
+            val places = if (forGroup != null) listOf(GivingPlace(forGroup.id, forGroup.name))
+                else givingPlaces(groups.filter { TaskMath.givesIn(it, me) }, givesAnyone)
+            GiveTaskPage(changing, places, peopleFor = { where -> peopleIn(where, (groups + listOfNotNull(forGroup)).distinctBy { it.id }, holders, actor.email, myName) },
+                draft = if (changing == null) startDraft else null,
                 busy = busy, notice = notice,
                 onGive = { t ->
                     if (changing != null) run(R.string.tasks_changed, { source.change(orgId, t.copy(id = changing.id), actor, myName) }) { place = Place.Task(changing.id) }
@@ -163,6 +183,7 @@ fun TasksArea(
                             val (r, id) = source.give(orgId, t, actor, myName)
                             busy = false
                             if (r is ActionResult.Problem) notice = Notice(r.message)
+                            else if (startDraft != null) onBack()
                             else if (id != null) { notice = Notice(R.string.tasks_given, isError = false); place = Place.Task(id) }
                         }
                     }
@@ -178,6 +199,8 @@ fun TasksArea(
                     ClassicRow.Action("back", stringResource(R.string.tasks_back), onClick = back)))
                 return
             }
+            // Seen here: its notifications leave the phone.
+            mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.taskTopic(orgId, t.id))
             var steps by remember(t.id) { mutableStateOf<List<TaskStep>>(emptyList()) }
             LaunchedEffect(t.id) { source.watchSteps(orgId, t.id).collect { a -> a.getOrNull()?.let { steps = it } } }
             TaskPage(t, steps, actor.email, today, busy, notice, groupName(t.group), managesIt = t.giver == actor.email || seesAll,
@@ -308,17 +331,20 @@ internal fun taskSummary(t: WorkTask, me: String, today: String, groupName: (Str
 internal fun TaskListPage(
     all: List<WorkTask>, me: String, today: String, loading: Boolean, problem: Int?, notice: Notice?, returnTo: String?,
     groupName: (String) -> String, ledIds: Set<String>, seesAll: Boolean,
-    onOpen: (String) -> Unit, onGive: () -> Unit, onFinished: () -> Unit, onBack: () -> Unit
+    onOpen: (String) -> Unit, onGive: () -> Unit, onFinished: () -> Unit, onBack: () -> Unit,
+    /** Opened from a committee's page: its name, said in the heading, and Back returns to it. */
+    inGroup: String? = null,
+    canGive: Boolean = true
 ) {
     val open = stringResource(R.string.org_open)
     fun item(t: WorkTask, detail: String) = ClassicRow.Item(t.id, t.title, detail, open) { onOpen(t.id) }
-    ClassicPage(top = { TasksHeading(stringResource(R.string.tasks_heading)) }, rows = buildList {
+    ClassicPage(top = { TasksHeading(inGroup?.let { stringResource(R.string.tasks_of_group, it) } ?: stringResource(R.string.tasks_heading)) }, rows = buildList {
         when {
             problem != null -> add(ClassicRow.Line("problem", stringResource(problem), error = true, live = true))
             notice != null -> add(ClassicRow.Line("notice", notice.spoken(), notice.isError, live = true))
             loading -> add(ClassicRow.Line("loading", stringResource(R.string.working), live = true))
         }
-        add(ClassicRow.Action("give", stringResource(R.string.tasks_give), ClassicRow.FILLED, onClick = onGive))
+        if (canGive) add(ClassicRow.Action("give", stringResource(R.string.tasks_give), ClassicRow.FILLED, onClick = onGive))
         val toAnswer = TaskMath.toAnswer(all, me)
         if (toAnswer.isNotEmpty()) {
             add(ClassicRow.Heading("h-answer", pluralStringResource(R.plurals.tasks_to_answer, toAnswer.size, toAnswer.size)))
@@ -352,7 +378,7 @@ internal fun TaskListPage(
         }
         TaskMath.onTime(all, me)?.let { (onTime, of) -> add(ClassicRow.Line("record", stringResource(R.string.tasks_my_record, onTime, of))) }
         add(ClassicRow.Action("finished", stringResource(R.string.tasks_finished), onClick = onFinished))
-        add(ClassicRow.Action("back", stringResource(R.string.back_to_home), onClick = onBack))
+        add(ClassicRow.Action("back", stringResource(if (inGroup != null) R.string.group_back_to_group else R.string.back_to_home), onClick = onBack))
     }, focusId = returnTo)
 }
 
@@ -561,14 +587,18 @@ internal fun DecidePage(t: WorkTask, key: String, busy: Boolean, notice: Notice?
  */
 @Composable
 internal fun GiveTaskPage(changing: WorkTask?, places: List<GivingPlace>, peopleFor: (String) -> List<Pair<String, String>>,
-                          busy: Boolean, notice: Notice?, onGive: (WorkTask) -> Unit, onCancel: () -> Unit) {
-    var where by rememberSaveable { mutableStateOf(changing?.let { c -> if (c.personal) FOR_ME else c.group.ifEmpty { FOR_ANYONE } } ?: places.first().id) }
+                          busy: Boolean, notice: Notice?, onGive: (WorkTask) -> Unit, onCancel: () -> Unit,
+                          /** A task already filled in (from a meeting's decision): what it is, and where it came from. */
+                          draft: WorkTask? = null) {
+    val start = changing ?: draft
+    var where by rememberSaveable { mutableStateOf(changing?.let { c -> if (c.personal) FOR_ME else c.group.ifEmpty { FOR_ANYONE } }
+        ?: draft?.group?.takeIf { g -> places.any { it.id == g } } ?: places.first().id) }
     var to by rememberSaveable { mutableStateOf(changing?.to.orEmpty()) }
     var mode by rememberSaveable { mutableStateOf(changing?.mode ?: WorkTask.EACH) }
-    var title by rememberSaveable { mutableStateOf(changing?.title.orEmpty()) }
-    var details by rememberSaveable { mutableStateOf(changing?.details.orEmpty()) }
-    var due by rememberSaveable { mutableStateOf(changing?.due?.ifEmpty { null }) }
-    var priority by rememberSaveable { mutableStateOf(changing?.priority ?: WorkTask.NORMAL) }
+    var title by rememberSaveable { mutableStateOf(start?.title.orEmpty()) }
+    var details by rememberSaveable { mutableStateOf(start?.details.orEmpty()) }
+    var due by rememberSaveable { mutableStateOf(start?.due?.ifEmpty { null }) }
+    var priority by rememberSaveable { mutableStateOf(start?.priority ?: WorkTask.NORMAL) }
     var problem by remember { mutableStateOf<Int?>(null) }
     val people = peopleFor(where)
     val chosen = if (where == FOR_ME) people.map { it.first } else to.filter { e -> people.any { it.first == e } || changing?.to?.contains(e) == true }
@@ -580,7 +610,7 @@ internal fun GiveTaskPage(changing: WorkTask?, places: List<GivingPlace>, people
         }
         Section {
             // Where it is given cannot change afterwards: who may follow it depends on it.
-            if (changing == null) DropDownChoice(stringResource(R.string.tasks_where), places.map { it.id to it.name }, where, !busy) { where = it; to = emptyList() }
+            if (changing == null && places.size > 1) DropDownChoice(stringResource(R.string.tasks_where), places.map { it.id to it.name }, where, !busy) { where = it; to = emptyList() }
             if (where != FOR_ME) {
                 MultiDropDownChoice(stringResource(R.string.tasks_who), people.map { it.first to it.second } +
                     changing?.to.orEmpty().filter { e -> people.none { it.first == e } }.map { e -> e to changing!!.nameOf(e) },
@@ -612,7 +642,7 @@ internal fun GiveTaskPage(changing: WorkTask?, places: List<GivingPlace>, people
                 val names = chosen.map { e -> people.firstOrNull { it.first == e }?.second ?: changing?.nameOf(e) ?: e }
                 onGive(WorkTask("", title.trim(), details.trim(), priority, due.orEmpty(),
                     group = changing?.group ?: if (where == FOR_ME || where == FOR_ANYONE) "" else where,
-                    to = chosen, toNames = names, mode = if (chosen.size > 1) mode else WorkTask.EACH))
+                    to = chosen, toNames = names, mode = if (chosen.size > 1) mode else WorkTask.EACH, source = draft?.source))
             }
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(if (changing != null) R.string.tasks_save else R.string.tasks_give_send))

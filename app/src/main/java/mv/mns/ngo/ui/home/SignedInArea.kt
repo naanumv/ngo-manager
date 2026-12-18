@@ -173,6 +173,15 @@ fun SignedInArea(
         mv.mns.ngo.Notifications.openNotice.value = null
         noticeStart = noticeId; tool = TOOL_NOTICES
     }
+    // A task's notification tapped (owner, 2026-12-18): that task opens in Tasks.
+    val tappedTask by mv.mns.ngo.Notifications.openTask.collectAsState()
+    var taskStart by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(tappedTask, current?.orgId) {
+        val (org, taskId) = tappedTask ?: return@LaunchedEffect
+        if (current?.orgId != org) return@LaunchedEffect
+        mv.mns.ngo.Notifications.openTask.value = null
+        taskStart = taskId; tool = TOOL_TASKS
+    }
     // Email in lower case, as the access lists and the history use it.
     val actor = Actor(person.uid, person.email.trim().lowercase(Locale.ROOT))
     // "Online" while the app is on the screen, "last seen" from when it leaves it (owner, 2026-12-06).
@@ -447,7 +456,8 @@ fun SignedInArea(
                 startClass = sharedLink?.first ?: classFromHome, startLink = sharedLink?.second)
         }
     } else if (current != null && tool == TOOL_TASKS && current.has(mv.mns.ngo.data.Feature.Tasks)) {
-        mv.mns.ngo.ui.tasks.TasksArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { leaveTool() })
+        mv.mns.ngo.ui.tasks.TasksArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { taskStart = null; leaveTool() },
+            startTask = taskStart)
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
         val myName = person.name?.ifBlank { null } ?: actor.email
         // A group's notes open in its own place, its notices with its quiet posts, as from the group (owner, 2026-12-05).

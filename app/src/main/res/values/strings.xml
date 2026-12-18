@@ -5926,6 +5926,33 @@
     <string name="perm_tasks_all_title">See and manage all tasks</string>
     <string name="perm_tasks_all_description">See every task and how it stands, and decide on, change or cancel any of them.</string>
     <string name="tasks_heading">Tasks</string>
+    <string name="follow_ups_are_tasks">What is to be done after the meeting is given as tasks, from the meeting\'s page once it is saved.</string>
+    <string name="notify_task_given">New task from %1$s</string>
+    <string name="notify_task_changed">A task was changed</string>
+    <string name="notify_task_cancelled">A task was cancelled</string>
+    <string name="notify_task_approved">Your task was approved as done</string>
+    <string name="notify_task_returned">Your task was sent back</string>
+    <string name="notify_task_time_answered">Your request for more time was answered</string>
+    <string name="notify_task_comment">Comment from %1$s</string>
+    <string name="notify_task_due">Task due tomorrow</string>
+    <string name="notify_task_late">Task late</string>
+    <string name="notify_task_late_giver">%1$s is late with a task</string>
+    <string name="notify_task_escalated">A task is still late in %1$s</string>
+    <string name="notify_part_tasks">Tasks</string>
+    <string name="notify_part_tasks_about">Tasks given to you, answers to tasks you gave, and reminders before the date and when late.</string>
+    <string name="meeting_task_which_decision">Which decision is the task for?</string>
+    <string name="meeting_task_choose">Make it a task</string>
+    <string name="meeting_task_from_decision">Make a decision a task</string>
+    <string name="meeting_task_give">Give a task from this meeting</string>
+    <plurals name="meeting_tasks">
+        <item quantity="one">Tasks from this meeting (%d)</item>
+        <item quantity="other">Tasks from this meeting (%d)</item>
+    </plurals>
+    <plurals name="follow_up_tasks">
+        <item quantity="one">Follow-up from meetings (%d)</item>
+        <item quantity="other">Follow-up from meetings (%d)</item>
+    </plurals>
+    <string name="tasks_of_group">Tasks of %1$s</string>
     <string name="tasks_entry_detail">Tasks for you and tasks you gave</string>
     <string name="tasks_give">Give a task</string>
     <string name="tasks_give_send">Give the task</string>

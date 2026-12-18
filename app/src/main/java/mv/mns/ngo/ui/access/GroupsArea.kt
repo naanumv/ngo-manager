@@ -144,6 +144,24 @@ fun GroupsArea(
     val me = AccessEntry(actor.email, true, membership.owner, membership.permissions, position = membership.position)
     val meetingsOn = membership.has(Feature.Meetings)
 
+    // A task opened or given from one of the committee's meetings: Back returns to the meeting.
+    var meetingTask by remember { mutableStateOf<String?>(null) }
+    var meetingDraft by remember { mutableStateOf<mv.mns.ngo.data.WorkTask?>(null) }
+    var committeeTasks by remember { mutableStateOf<List<mv.mns.ngo.data.WorkTask>>(emptyList()) }
+    val tasksOn = membership.has(Feature.Tasks) && group != null && (group.includes(me) || group.holds(group.chairs, me))
+    LaunchedEffect(group?.id, tasksOn) {
+        committeeTasks = emptyList()
+        if (tasksOn && group != null) mv.mns.ngo.data.TasksSource().watchGroup(orgId, group.id).collect { a -> a.getOrNull()?.let { committeeTasks = it } }
+    }
+    if (group != null && inside == INSIDE_MEETINGS && (meetingTask != null || meetingDraft != null)) {
+        mv.mns.ngo.ui.tasks.TasksArea(membership, actor, myName ?: actor.email, onBack = { meetingTask = null; meetingDraft = null },
+            startTask = meetingTask, forGroup = group, startDraft = meetingDraft)
+        return
+    }
+    if (group != null && inside == INSIDE_TASKS) {
+        mv.mns.ngo.ui.tasks.TasksArea(membership, actor, myName ?: actor.email, onBack = { inside = null; groupFocus = FOCUS_TASKS }, forGroup = group)
+        return
+    }
     if (group != null && inside == INSIDE_MEETINGS) {
         // Opened from Home (a meeting there): Back from its meeting returns to Home, not through the groups.
         val back = if (start != null && startMeeting != null) onBack else ({ inside = null; startMeeting = null; groupFocus = FOCUS_MEETINGS })
@@ -171,6 +189,12 @@ fun GroupsArea(
                 stints = mv.mns.ngo.data.Attendance.stintsOf(group, holders, register.takeIf { canListMembers }),
                 myKeys = mv.mns.ngo.data.Attendance.myKeys(group, holders, actor.email, myMember),
                 seesAllAttendance = mv.mns.ngo.ui.meetings.seesAllAttendance(rights, membership),
+                tasks = if (!tasksOn) null else mv.mns.ngo.ui.meetings.MeetingTasks(committeeTasks, mv.mns.ngo.data.TaskMath.givesIn(group, me),
+                    onGive = { m, d ->
+                        meetingDraft = mv.mns.ngo.data.WorkTask("", d?.text?.trim()?.take(200).orEmpty(), group = group.id,
+                            source = mv.mns.ngo.data.TaskSource(group.id, m.id, d?.id.orEmpty()))
+                    },
+                    onOpen = { meetingTask = it }),
                 onBack = back
             )
         } else {
@@ -281,6 +305,7 @@ fun GroupsArea(
             onMeetings = if (meetingsOn) ({ notice = null; inside = INSIDE_MEETINGS }) else null,
             onNotices = if (membership.has(Feature.Notices) && group.seesWork(me, all)) ({ notice = null; inside = INSIDE_NOTICES }) else null,
             onRules = if (membership.has(Feature.Policies) && group.seesWork(me, all)) ({ notice = null; inside = INSIDE_RULES }) else null,
+            onTasks = if (membership.has(Feature.Tasks) && (group.includes(me) || group.holds(group.chairs, me))) ({ notice = null; inside = INSIDE_TASKS }) else null,
             onPeople = { notice = null; inside = INSIDE_PEOPLE },
             onChange = if (canChange) ({ notice = null; inside = INSIDE_CHANGE }) else null,
             onBack = back
@@ -353,4 +378,5 @@ private const val INSIDE_MEETINGS = "meetings"
 private const val INSIDE_PEOPLE = "people"
 private const val INSIDE_NOTICES = "notices"
 private const val INSIDE_RULES = "rules"
+private const val INSIDE_TASKS = "tasks"
 private const val INSIDE_CHANGE = "change"

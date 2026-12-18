@@ -1410,7 +1410,7 @@ service cloud.firestore {
       // -- Tasks (owner, 2026-12-18: as offices, ministries and schools give and supervise work). One record per task,
       //    whether given from Tasks, a committee or a meeting. Given by anyone to themselves (a personal task); in a
       //    committee by those its settings allow (everyone in it unless it chooses places; an all-members group: its
-      //    chairs); to anyone by those given tasks.give. Who it is for is chosen by the app from the committee's people:
+      //    chairs), and seen by its people and chairs; to anyone by those given tasks.give, seen only by those in it. Who it is for is chosen by the app from the committee's people:
       //    the rules cannot look each one up, and a task opens nothing to anyone (it can be declined). Each receiver
       //    answers only for their own part ("all" when done together); only the giver (or tasks.all) approves, sends
       //    back, gives more time, changes or cancels. Kept for good (cancelled, never removed); its timeline is append-only. --
@@ -1426,11 +1426,13 @@ service cloud.firestore {
                 || pos in g.get('taskGiverPositions', g.get('chairPositions', []))
                 || holder in g.get('taskGiverHolders', g.get('chairHolders', [])));
         }
-        function leads(id) {
+        // A committee's tasks are its people's to see, as a team's plan is at work (owner, 2026-12-18), and its chairs'.
+        function inOrLeads(id) {
           let g = get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
           let pos = get(accountPath(org)).data.get('position', '');
           let holder = (pos is string ? pos : '') + '|' + myEmail();
-          return myEmail() in g.get('chairEmails', []) || pos in g.get('chairPositions', []) || holder in g.get('chairHolders', []);
+          return myEmail() in g.emails || pos in g.get('orgPositions', []) || (g.get('allMembers', false) == true)
+            || myEmail() in g.get('chairEmails', []) || pos in g.get('chairPositions', []) || holder in g.get('chairHolders', []);
         }
         // A receiver's answer: never "done" or "returned" (only the giver approves or sends back); [at] is when they
         // answered, the server's own time, so "on time" cannot be claimed by a phone's clock.
@@ -1459,7 +1461,7 @@ service cloud.firestore {
           return member(org) && featureOn(org, 'tasks.use') && myEmail() in resource.data.to;
         }
         function sees(d) {
-          return member(org) && featureOn(org, 'tasks.use') && (d.giver == myEmail() || myEmail() in d.to || can(org, 'tasks.all') || (d.group != '' && leads(d.group)));
+          return member(org) && featureOn(org, 'tasks.use') && (d.giver == myEmail() || myEmail() in d.to || can(org, 'tasks.all') || (d.group != '' && inOrLeads(d.group)));
         }
         allow read: if sees(resource.data);
         allow create: if validTask() && member(org) && featureOn(org, 'tasks.use')

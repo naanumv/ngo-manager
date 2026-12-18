@@ -16,6 +16,8 @@ object NotifyRules {
         MEETINGS_TO_RECORD(setOf("meeting_unrecorded")),
         MEMBER_CHANGES(setOf("change_waiting", "change_answered", "application_waiting")),
         FEATURES(setOf("feature_asked")),
+        TASKS(setOf("task_given", "task_changed", "task_cancelled", "task_answered", "task_decided", "task_comment", "task_due",
+            "task_late", "task_late_giver", "task_escalated")),
         CLASSES(setOf("class_work", "class_marks", "class_due", "class_approval", "class_excuse_asked", "class_excuse_answered",
             "class_unmarked", "teachers_unmarked", "class_behind"))
     }

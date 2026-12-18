@@ -51,6 +51,11 @@ object Push {
      * group and its notice. Quiet posts never ask.
      */
     const val NOTICE = "notice"
+    /**
+     * A task (owner, 2026-12-18): ids are the task and what happened ("given", "changed", "cancelled", "answered",
+     * "comment"), or the task, "decided" and the part decided. Through this same bot, as every notification.
+     */
+    const val TASK = "task"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val db get() = FirebaseFirestore.getInstance()

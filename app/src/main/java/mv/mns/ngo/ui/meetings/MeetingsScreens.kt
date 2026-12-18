@@ -105,6 +105,14 @@ private fun followUpWords(f: FollowUp): String = listOfNotNull(
     f.due.ifBlank { null }?.let { stringResource(R.string.follow_up_by, Dates.shown(it)) }
 ).joinToString(", ")
 
+/**
+ * A committee's tasks as its meetings show them (owner, 2026-12-18): a meeting's follow-ups are tasks, the same records
+ * as in Tasks. [canGive]: this person gives tasks in the committee; [onGive] opens a task filled in from a meeting and
+ * one of its decisions (or none); [onOpen] opens a task.
+ */
+class MeetingTasks(val tasks: List<mv.mns.ngo.data.WorkTask>, val canGive: Boolean,
+                   val onGive: (Meeting, mv.mns.ngo.data.Decision?) -> Unit, val onOpen: (String) -> Unit)
+
 /** What this person may do with a group's meetings, worked out from the group (see GroupsArea). */
 data class MeetingRights(
     /** Records its meetings: in it with "Record meetings", or holding a place that chairs or takes the minutes. */
@@ -158,6 +166,8 @@ fun MeetingsArea(
     myKeys: Set<String> = emptySet(),
     /** Sees everyone's attendance (its leaders and those overseeing it), not only their own. */
     seesAllAttendance: Boolean = false,
+    /** Its tasks, where the organisation has Tasks: they are the meetings' follow-ups. */
+    tasks: MeetingTasks? = null,
     source: MeetingsSource = MeetingsSource()
 ) {
     mv.mns.ngo.ui.SeenHere(mv.mns.ngo.Notifications.groupTopic(orgId, group.id))
@@ -304,7 +314,7 @@ fun MeetingsArea(
                         else -> act(R.string.meeting_announced, { source.announce(orgId, group, edited, actor, busyOf(edited)) }) { closeAll() }
                     }
                 },
-                onSend = null, minutesOf = { minutesOf(it, outside = false) }, onBack = { form = null })
+                onSend = null, minutesOf = { minutesOf(it, outside = false) }, onBack = { form = null }, followUpsAreTasks = tasks != null)
         }
         return
     }
@@ -338,6 +348,7 @@ fun MeetingsArea(
                 return
             }
             MeetingView(meeting, group, people, rights, busy, notice,
+                tasks = tasks,
                 minutes = { minutesOf(meeting, outside = false) },
                 onApprove = { act(R.string.meeting_approved_done, { source.approve(orgId, group, meeting.id, ::outsideOf, actor) }) { closeAll() } },
                 onCorrection = { notice = null; correcting = true },
@@ -403,7 +414,7 @@ fun MeetingsArea(
                     }
                 }),
                 minutesOf = { minutesOf(it, outside = false) },
-                onBack = { if (isNew) closeAll() else form = null })
+                onBack = { if (isNew) closeAll() else form = null }, followUpsAreTasks = tasks != null)
         }
         return
     }
@@ -519,6 +530,18 @@ fun MeetingsArea(
                     add(ClassicRow.Heading("h-coming", pluralStringResource(R.plurals.meetings_coming, coming.size, coming.size)))
                     coming.forEach { add(row(it)) }
                 }
+                // Tasks given from its meetings and still open: what the next meeting follows up (owner, 2026-12-18).
+                val fromMeetings = tasks?.tasks.orEmpty().filter { t -> !t.cancelled && t.source?.meeting?.isNotEmpty() == true &&
+                    t.keys.any { t.parts[it]?.status !in setOf(mv.mns.ngo.data.WorkTask.DONE, mv.mns.ngo.data.WorkTask.DECLINED) } }
+                if (fromMeetings.isNotEmpty()) {
+                    add(ClassicRow.Heading("h-follow-tasks", pluralStringResource(R.plurals.follow_up_tasks, fromMeetings.size, fromMeetings.size)))
+                    fromMeetings.sortedBy { it.due.ifEmpty { "9999" } }.forEach { t ->
+                        val from = meetings.firstOrNull { it.id == t.source?.meeting }
+                        add(ClassicRow.Item("t-${t.id}", t.title, listOfNotNull(
+                            from?.let { stringResource(R.string.follow_up_from, Dates.shown(it.date)) },
+                            mv.mns.ngo.ui.tasks.taskSummary(t, rights.myEmail, today) { "" }).joinToString(". "), openLabel) { tasks?.onOpen(t.id) })
+                    }
+                }
                 if (openFollowUps.isNotEmpty()) {
                     add(ClassicRow.Heading("h-follow", pluralStringResource(R.plurals.follow_ups_open, openFollowUps.size, openFollowUps.size)))
                     openFollowUps.forEach { (f, m) ->
@@ -555,6 +578,7 @@ private fun MeetingView(
     rights: MeetingRights,
     busy: Boolean,
     notice: Notice?,
+    tasks: MeetingTasks?,
     minutes: () -> List<String>,
     onApprove: () -> Unit,
     onCorrection: () -> Unit,
@@ -569,7 +593,21 @@ private fun MeetingView(
     val uriHandler = LocalUriHandler.current
     var reading by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    var choosingDecision by remember { mutableStateOf(false) }
     val today = Conditions.today()
+    if (choosingDecision && tasks != null) {
+        BackHandler { choosingDecision = false }
+        // Which decision the task carries out: each said in full, so the right one is chosen by ear.
+        ClassicPage(top = { Heading(stringResource(R.string.meeting_task_which_decision)) }, rows = buildList {
+            meeting.decisions.forEachIndexed { i, d ->
+                add(ClassicRow.Item("d-${d.id}", "${i + 1}. ${d.text}", null, stringResource(R.string.meeting_task_choose)) {
+                    choosingDecision = false; tasks.onGive(meeting, d)
+                })
+            }
+            add(ClassicRow.Action("back", stringResource(R.string.meeting_back)) { choosingDecision = false })
+        })
+        return
+    }
     if (reading) {
         BackHandler { reading = false }
         MinutesPage(stringResource(R.string.meeting_heading, group.name), minutes(),
@@ -613,6 +651,20 @@ private fun MeetingView(
                 if (meeting.recordedAs.isNotEmpty()) {
                     add(ClassicRow.Heading("h-recorded", stringResource(R.string.meeting_recorded_as)))
                     meeting.recordedAs.forEachIndexed { i, line -> add(ClassicRow.Line("r$i", line)) }
+                }
+            }
+            // Its tasks: what each decision asked of whom, and how each stands now, live (owner, 2026-12-18).
+            if (tasks != null && !meeting.imported) {
+                val mine = tasks.tasks.filter { it.source?.meeting == meeting.id }
+                add(ClassicRow.Heading("h-tasks", pluralStringResource(R.plurals.meeting_tasks, mine.size, mine.size)))
+                mine.forEach { t ->
+                    add(ClassicRow.Item("t-${t.id}", t.title, mv.mns.ngo.ui.tasks.taskSummary(t, rights.myEmail, today) { "" },
+                        stringResource(R.string.org_open)) { tasks.onOpen(t.id) })
+                }
+                if (tasks.canGive) {
+                    if (meeting.decisions.isNotEmpty()) add(ClassicRow.Action("task-decision", stringResource(R.string.meeting_task_from_decision),
+                        enabled = !busy) { choosingDecision = true })
+                    add(ClassicRow.Action("task-give", stringResource(R.string.meeting_task_give), enabled = !busy) { tasks.onGive(meeting, null) })
                 }
             }
             if (meeting.status == Meeting.FOR_APPROVAL && rights.myEmail in meeting.approvers && rights.myEmail !in meeting.approvals) {
@@ -825,7 +877,9 @@ private fun MeetingPage(
     onSend: ((Meeting) -> Unit)?,
     /** The minutes of the meeting as it stands on the page, for the group. */
     minutesOf: (Meeting) -> List<String>,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** The organisation has Tasks: follow-ups are given as tasks from the meeting's page, never added here. */
+    followUpsAreTasks: Boolean = false
 ) {
     val recording = mode == FORM_RECORD
     var kind by rememberSaveable { mutableStateOf(meeting.kind) }
@@ -1051,7 +1105,11 @@ private fun MeetingPage(
                         help = stringResource(R.string.meeting_closing_note_help), enabled = edit)
                 }
             }
-            // What is to be done after the meeting, followed up until done.
+            // What is to be done after the meeting, followed up until done. With Tasks, as tasks from the meeting's page (one
+            // record, owner, 2026-12-18); follow-ups written before stay here as they were.
+            if (followUpsAreTasks && followUps.isEmpty()) {
+                StatusText(stringResource(R.string.follow_ups_are_tasks), isError = false, Modifier.padding(horizontal = 4.dp), live = false)
+            } else {
             SectionTitle(stringResource(R.string.follow_ups_heading))
             Section {
                 if (followUps.isEmpty()) {
@@ -1070,7 +1128,7 @@ private fun MeetingPage(
                         }
                     }
                 } }
-                if (edit) {
+                if (edit && !followUpsAreTasks) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextInput(newWhat, { newWhat = it }, stringResource(R.string.follow_up_what), enabled = edit)
@@ -1086,6 +1144,7 @@ private fun MeetingPage(
                         Text(stringResource(R.string.follow_up_add))
                     }
                 }
+            }
             }
             // Corrections asked for by the group's people; those who record mark them done.
             if (corrections.isNotEmpty()) {

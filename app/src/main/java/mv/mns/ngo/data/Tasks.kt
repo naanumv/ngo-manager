@@ -17,8 +17,11 @@ import java.util.Date
  */
 data class TaskPart(val status: String = WorkTask.ASSIGNED, val due: String = "", val asked: String = "", val note: String = "", val at: Date? = null)
 
-/** Where a task came from: a meeting's decision (owner, 2026-12-18: one record, given from Tasks or from a meeting). */
-data class TaskSource(val group: String, val meeting: String, val decision: Int)
+/**
+ * Where a task came from: a meeting of a committee, and the decision it carries out ([decision]: its id, "" when given
+ * from the meeting without one). One record, whether given from Tasks or from a meeting (owner, 2026-12-18).
+ */
+data class TaskSource(val group: String, val meeting: String, val decision: String = "")
 
 /**
  * A task (owner, 2026-12-18), given as offices, ministries and schools give work: to oneself, to people of a committee,
@@ -178,6 +181,8 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
                 .set(ref, stored(t.copy(giver = actor.email, giverName = name), actor) + ("createdAt" to FieldValue.serverTimestamp()))
                 .set(ref.collection("log").document(), step(actor, name, TaskStep.GIVEN, "", t.due))
                 .commit().await()
+            // One's own task tells nobody.
+            if (t.to != listOf(actor.email)) Push.tell(orgId, Push.TASK, ref.id, TELL_GIVEN)
         }
         return result to ref.id.takeIf { result == ActionResult.Done }
     }
@@ -199,6 +204,7 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
                     "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
                 tr.set(ref.collection("log").document(), step(actor, name, status, note, if (status == WorkTask.MORE_TIME) asked else ""))
             }.await()
+            Push.tell(orgId, Push.TASK, taskId, TELL_ANSWERED)
         }
 
     /**
@@ -225,6 +231,7 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             tr.set(ref.collection("log").document(), step(actor, name, kind, listOf(who, note.trim()).filter { it.isNotEmpty() }.joinToString(": "),
                 if (moreTime == true) before.asked else ""))
         }.await()
+        Push.tell(orgId, Push.TASK, taskId, TELL_DECIDED, key)
     }
 
     /** The giver changes what the task is, its date, priority or who it is for (a receiver taken off loses their part). */
@@ -237,6 +244,7 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
                 "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             tr.set(ref.collection("log").document(), step(actor, name, TaskStep.CHANGED, "", t.due))
         }.await()
+        Push.tell(orgId, Push.TASK, t.id, TELL_CHANGED)
     }
 
     /** Cancels a task (it is kept, with the reason, never removed). */
@@ -246,11 +254,13 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
             .update(ref, mapOf("cancelled" to true, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
             .set(ref.collection("log").document(), step(actor, name, TaskStep.CANCELLED, reason, ""))
             .commit().await()
+        Push.tell(orgId, Push.TASK, taskId, TELL_CANCELLED)
     }
 
     /** Words added to the timeline by the giver or a receiver: the conversation stays with the task. */
     suspend fun comment(orgId: String, taskId: String, note: String, actor: Actor, name: String): ActionResult = attempt(orgId, actor) {
         tasks(orgId).document(taskId).collection("log").document().set(step(actor, name, TaskStep.COMMENT, note, "")).await()
+        Push.tell(orgId, Push.TASK, taskId, TELL_COMMENT)
     }
 
     private fun step(actor: Actor, name: String, kind: String, note: String, date: String): Map<String, Any> = mapOf(
@@ -302,6 +312,14 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
     private fun list(docs: List<DocumentSnapshot>): List<WorkTask> = docs.map { taskOf(it) }
 
     internal companion object {
+        // What happened, said to the helper server, which works out who hears (ngo_notify.py, _task).
+        const val TELL_GIVEN = "given"
+        const val TELL_CHANGED = "changed"
+        const val TELL_CANCELLED = "cancelled"
+        const val TELL_ANSWERED = "answered"
+        const val TELL_DECIDED = "decided"
+        const val TELL_COMMENT = "comment"
+
         fun taskOf(d: DocumentSnapshot): WorkTask {
             fun strings(v: Any?) = (v as? List<*>).orEmpty().filterIsInstance<String>()
             val parts = (d.get("parts") as? Map<*, *>).orEmpty().mapNotNull { (k, v) ->
@@ -310,7 +328,7 @@ class TasksSource(private val db: FirebaseFirestore = FirebaseFirestore.getInsta
                     m["asked"] as? String ?: "", m["note"] as? String ?: "", (m["at"] as? Timestamp)?.toDate())
             }.toMap()
             val source = (d.get("source") as? Map<*, *>)?.let { s ->
-                TaskSource(s["group"] as? String ?: "", s["meeting"] as? String ?: "", (s["decision"] as? Number)?.toInt() ?: 0)
+                TaskSource(s["group"] as? String ?: "", s["meeting"] as? String ?: "", s["decision"] as? String ?: "")
             }
             return WorkTask(d.id, d.getString("title").orEmpty(), d.getString("details").orEmpty(), d.getString("priority") ?: WorkTask.NORMAL,
                 d.getString("due").orEmpty(), d.getString("group").orEmpty(), d.getString("giver").orEmpty(), d.getString("giverName").orEmpty(),

@@ -29,6 +29,7 @@ private fun partTitle(part: NotifyRules.Part): Pair<Int, Int> = when (part) {
     NotifyRules.Part.MEMBER_CHANGES -> R.string.notify_part_member_changes to R.string.notify_part_member_changes_about
     NotifyRules.Part.CLASSES -> R.string.notify_part_classes to R.string.notify_part_classes_about
     NotifyRules.Part.FEATURES -> R.string.notify_part_features to R.string.notify_part_features_about
+    NotifyRules.Part.TASKS -> R.string.notify_part_tasks to R.string.notify_part_tasks_about
 }
 
 /** The tools notifications are grouped by (owner, 2026-12-03: "settings group-wise, smart and easy"), each with its parts. */
@@ -37,6 +38,7 @@ private val TOOLS: List<Pair<Int, List<NotifyRules.Part>>> = listOf(
     R.string.notify_group_meetings to listOf(NotifyRules.Part.MEETINGS_TO_RECORD),
     R.string.notify_group_members to listOf(NotifyRules.Part.MEMBER_CHANGES),
     R.string.notify_group_classes to listOf(NotifyRules.Part.CLASSES),
+    R.string.tasks_heading to listOf(NotifyRules.Part.TASKS),
     R.string.notify_group_platform to listOf(NotifyRules.Part.FEATURES))
 
 /**

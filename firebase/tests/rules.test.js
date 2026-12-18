@@ -3959,6 +3959,10 @@ describe("tasks (2026-12-18)", () => {
     await assertSucceeds(getDocs(query(collection(as(treasurer), `organizations/${ORG}/tasks`), where("to", "array-contains", treasurer.email))));
     await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/tasks`), where("giver", "==", member.email))));
     await assertFails(getDocs(collection(as(treasurer), `organizations/${ORG}/tasks`)));
+    // A committee's people see its tasks (a team's plan); a task given across the organisation stays with those in it.
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/tasks`), where("group", "==", "g1"))));
+    await seed("t9", task(treasurer, [owner]));
+    await assertFails(getDoc(doc(as(member), T("t9"))));
     const log = { by: treasurer.uid, name: "Treasurer", kind: "accepted", note: "", date: "", at: serverTimestamp() };
     await assertSucceeds(setDoc(doc(as(treasurer), `${T("t1")}/log/l1`), log));
     await assertFails(setDoc(doc(as(stranger), `${T("t1")}/log/l2`), { ...log, by: stranger.uid }));

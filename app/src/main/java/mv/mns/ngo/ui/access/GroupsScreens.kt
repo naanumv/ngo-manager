@@ -876,6 +876,8 @@ internal fun GroupView(
     /** The group's own notices, and its rules and procedures (for those who see its work). */
     onNotices: (() -> Unit)? = null,
     onRules: (() -> Unit)? = null,
+    /** Its tasks (owner, 2026-12-18), for its people and chairs, where the organisation has Tasks. */
+    onTasks: (() -> Unit)? = null,
     onChange: (() -> Unit)?,
     onBack: () -> Unit
 ) {
@@ -897,6 +899,7 @@ internal fun GroupView(
         about.forEachIndexed { index, line -> add(ClassicRow.Line("about$index", line)) }
         onMeetings?.let { add(ClassicRow.Action(FOCUS_MEETINGS, stringResource(R.string.group_meetings), ClassicRow.FILLED, onClick = it)) }
         onNotices?.let { add(ClassicRow.Action(FOCUS_NOTICES, stringResource(R.string.group_notices), onClick = it)) }
+        onTasks?.let { add(ClassicRow.Action(FOCUS_TASKS, stringResource(R.string.tasks_heading), onClick = it)) }
         onRules?.let { add(ClassicRow.Action(FOCUS_RULES, stringResource(R.string.group_rules), onClick = it)) }
         // A group of all members lists nobody: everyone is in it.
         if (!group.allMembers) add(ClassicRow.Action(FOCUS_PEOPLE, pluralStringResource(R.plurals.group_who_is_in, count, count), onClick = onPeople))
@@ -923,6 +926,7 @@ internal const val FOCUS_MEETINGS = "g-meetings"
 internal const val FOCUS_PEOPLE = "g-people"
 internal const val FOCUS_NOTICES = "g-notices"
 internal const val FOCUS_RULES = "g-rules"
+internal const val FOCUS_TASKS = "g-tasks"
 internal const val FOCUS_CHANGE = "g-change"
 
 /** "Quorum: half of the members (50%)" or "Quorum: 7 people"; null when none is set. */

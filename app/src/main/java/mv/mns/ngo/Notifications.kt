@@ -20,6 +20,7 @@ import mv.mns.ngo.data.FinanceEntry
 import mv.mns.ngo.data.Money
 import mv.mns.ngo.data.NotifyRules
 import mv.mns.ngo.data.Push
+import mv.mns.ngo.data.WorkTask
 import mv.mns.ngo.ui.Dates
 
 /**
@@ -42,11 +43,15 @@ object Notifications {
     const val EXTRA_CLASS = "class"
     /** The notice a tapped notification is about: it opens, not only Home. */
     const val EXTRA_NOTICE = "notice"
+    /** The task a tapped notification is about: it opens in Tasks. */
+    const val EXTRA_TASK = "task"
 
     /** A class to open, from a tapped notification: its organisation and the class; taken once it is opened. */
     val openClass = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
     /** A notice to open, from a tapped notification: its organisation and the notice. */
     val openNotice = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
+    /** A task to open, from a tapped notification: its organisation and the task. */
+    val openTask = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String>?>(null)
 
     data class Shown(val channel: String, val title: String, val text: String, val org: String, val orgName: String, val key: String,
                      /** A link to open from the notification itself ("Join on Zoom"), with its words. */
@@ -62,6 +67,7 @@ object Notifications {
     fun requestTopic(org: String, id: String) = "request|$org|$id"
     fun applicationsTopic(org: String) = "applications|$org"
     fun noticeTopic(org: String, id: String) = "notice|$org|$id"
+    fun taskTopic(org: String, id: String) = "task|$org|$id"
 
     /** The topic of a message from the bot, by its kind; "" for one cleared only when tapped. */
     fun topicOf(data: Map<String, String>): String {
@@ -74,6 +80,7 @@ object Notifications {
             kind.startsWith("request_") -> data["id"]?.let { requestTopic(org, it) }
             kind == "application_waiting" -> applicationsTopic(org)
             kind == "notice_posted" -> data["id"]?.let { noticeTopic(org, it) }
+            kind.startsWith("task_") -> data["id"]?.let { taskTopic(org, it) }
             else -> null
         }?.takeIf { org.isNotEmpty() }.orEmpty()
     }
@@ -167,9 +174,51 @@ object Notifications {
             // "New notice from the Hingaa committee" / "Day 5: ... Posted by Mohamed Nahil."
             "notice_posted" -> shown(IMPORTANT, R.string.notify_notice_posted, c.getString(R.string.notify_notice_posted_text, data["title"].orEmpty(), who),
                 data["group"]?.ifBlank { null } ?: orgName)
-            else -> null
+            else -> if (data["kind"].orEmpty().startsWith("task_")) taskWords(c, data, org, orgName) else null
         }
     }
+
+    /**
+     * A task's notification (owner, 2026-12-18): the task's title, with who and its date where it matters. Each answer by a
+     * different person is its own notification, so one never hides another.
+     */
+    private fun taskWords(c: Context, data: Map<String, String>, org: String, orgName: String): Shown? {
+        val title = data["title"].orEmpty()
+        val who = data["who"].orEmpty()
+        val due = data["due"]?.ifBlank { null }?.let { c.getString(R.string.tasks_due, Dates.shown(it)) }
+        val status = data["status"].orEmpty()
+        fun withDue() = listOfNotNull(title, due).joinToString(". ")
+        val (channel, head, text) = when (data["kind"]) {
+            "task_given" -> Triple(IMPORTANT, c.getString(R.string.notify_task_given, who), withDue())
+            "task_changed" -> Triple(QUIET, c.getString(R.string.notify_task_changed), withDue())
+            "task_cancelled" -> Triple(QUIET, c.getString(R.string.notify_task_cancelled), title)
+            "task_answered" -> Triple(IMPORTANT, "$who: " + c.getString(taskStatusWords(status)), title)
+            "task_decided" -> Triple(IMPORTANT, c.getString(when (status) {
+                WorkTask.DONE -> R.string.notify_task_approved
+                WorkTask.RETURNED -> R.string.notify_task_returned
+                else -> R.string.notify_task_time_answered
+            }), withDue())
+            "task_comment" -> Triple(QUIET, c.getString(R.string.notify_task_comment, who), title)
+            "task_due" -> Triple(IMPORTANT, c.getString(R.string.notify_task_due), title)
+            "task_late" -> Triple(IMPORTANT, c.getString(R.string.notify_task_late), withDue())
+            "task_late_giver" -> Triple(QUIET, c.getString(R.string.notify_task_late_giver, who), withDue())
+            "task_escalated" -> Triple(QUIET, c.getString(R.string.notify_task_escalated, data["group"].orEmpty()),
+                listOfNotNull("$who: $title", due).joinToString(". "))
+            else -> return null
+        }
+        return Shown(channel, head, text, org, orgName, "${data["kind"]}:${data["id"].orEmpty()}:$who:$status", topic = topicOf(data))
+    }
+
+    private fun taskStatusWords(status: String): Int = when (status) {
+        WorkTask.ACCEPTED -> R.string.tasks_status_accepted
+        WorkTask.DECLINED -> R.string.tasks_status_declined
+        WorkTask.WORKING -> R.string.tasks_status_working
+        WorkTask.STUCK -> R.string.tasks_status_stuck
+        WorkTask.MORE_TIME -> R.string.tasks_status_more_time
+        WorkTask.SUBMITTED -> R.string.tasks_status_submitted
+        else -> R.string.tasks_status_assigned
+    }
+
 
     /** Android's notification categories for this app, named in the app's language. */
     fun createChannels(context: Context) {
@@ -192,6 +241,7 @@ object Notifications {
             Intent(context, MainActivity::class.java).putExtra(EXTRA_ORG, shown.org)
                 .putExtra(EXTRA_CLASS, shown.topic.takeIf { it.startsWith("class|") }?.substringAfterLast('|'))
                 .putExtra(EXTRA_NOTICE, shown.topic.takeIf { it.startsWith("notice|") }?.substringAfterLast('|'))
+                .putExtra(EXTRA_TASK, shown.topic.takeIf { it.startsWith("task|") }?.substringAfterLast('|'))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
