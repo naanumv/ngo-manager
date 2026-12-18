@@ -225,6 +225,15 @@ class MeetingsTest {
     }
 
     @Test
+    fun todaySaysTheMeetingsLaterToday_soonestFirst_notThoseOnNowNorOnOtherDays() {
+        fun gm(group: String, date: String, time: String, live: Boolean = false) =
+            GroupMeeting("g", group, Meeting(group, date, time = time, live = live))
+        val coming = listOf(gm("Executive", "2026-12-18", "20:00"), gm("Education", "2026-12-18", "16:30"),
+            gm("Quiz", "2026-12-18", ""), gm("Sports", "2026-12-19", "09:00"), gm("Board", "2026-12-18", "10:00", live = true))
+        assertEquals(listOf("Education" to "16:30", "Executive" to "20:00", "Quiz" to ""), HomeMeetings.laterToday(coming, "2026-12-18"))
+    }
+
+    @Test
     fun homeShowsComingMeetingsSoonestFirst_andTheLatestHeldOnceEach() {
         fun gm(id: String, date: String, held: Boolean) = GroupMeeting("g", "Hingaa committee", Meeting(id, date, held = held, present = listOf("a", "b")))
         val mine = listOf(gm("past", "2026-10-01", true), gm("soon", "2026-11-02", false), gm("later", "2026-12-01", false),

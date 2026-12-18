@@ -23,6 +23,42 @@ notifications retried by Android's background work; money imported by anyone but
 - [DESIGN] Refuse an unregistered Google account before it is signed in; Google sign-in branding with a hosted
   privacy policy (needed for Google Play too).
 
+## Agreed 2026-12-18: tools for members and committees (built on branch "features", in this order)
+Owner: every tool universal, switchable per organisation, smart for everyone involved, never QR-only (always a way that
+works with TalkBack), easy (no long lists of kinds), long-term designs. Less on money, more on useful tools.
+- [BUILT, features] Today: one paragraph at the top of Home (meetings now and later today, what waits, new notices).
+- Member card: read aloud ("Aishath Ali, member 214, since 2019, active"); checked by number or name; QR only extra.
+- Fee card, apart from the member card, only where the organisation takes fees (nothing appears otherwise).
+- Money levels inside "See finance": nothing, published summaries, full detail, per person, position or committee; a
+  published event or budget report shows only totals at the summary level.
+- Tasks: from a meeting decision in one tap; the giver sees on time, late, stuck, and is told when nobody started; the
+  receiver answers done, I need help, I need more time (with a reason).
+- Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
+- Library: links to what already exists (annual reports, constitution, recordings), never copies; past annual reports
+  imported from the Word files (2020-2025 in the project).
+- Timeline and reference letters (one event or all), official: letterhead, number, signature.
+- Certificates for activities and classes, issued by whoever runs them (permission), numbered, checkable.
+- Document reader (from LAILA) inside the app.
+- Events: "I'm going" as a headcount only; attendance only by the organiser (ticking names, or bringing in a sign-in
+  sheet from Google Forms, Microsoft Forms, Excel or a list, names matched to members, unknown ones asked).
+- Notice types, a short list: Announcement, Form (asking, applying, survey, poll), Quiz. Who may post which type set per
+  committee (e.g. the education committee posts class openings only; the quiz committee posts quizzes and results).
+  Posts to chosen members by simple filters. Form answers get a status (received, being handled, done) and a handler.
+- Quizzes: a question bank written ahead, posted on a schedule (e.g. one a day for 30 days), results released by the quiz
+  committee; reuses the class question builder behind the scenes only.
+- Annual report "Publish to members": a link on the board, read or listened to in the app, Word download (Faruma).
+- Messages: sent by those given permission, to a group, filtered members or named people; a notification, kept in
+  Messages; replies only to the sender.
+- Rides for events (need a ride / can give a ride, matched by area; organiser sees who is still without one).
+- Equipment lending (who has what, since when, due back, reminders).
+- Skills on one's own profile: typing suggests skills others already added (so one spelling), plus a short common list;
+  searched by those who see members' details (to be confirmed).
+- Volunteers, fees: off by default, ready for any organisation.
+- Later: reports and notices as sound files; speak instead of type; Dhivehi to English (AI services, owner to decide).
+  Dropped: birthday greetings.
+Texts waiting for the translator (sent together before the January build): today_heading, today_live, today_meets_at,
+today_meets, today_notices, today_nothing.
+
 ## 2. For every member (the daily side of the app)
 General members (300-500 people) use the app, not only the board.
 - [DESIGN] My membership: number, joined, category, a digital card, fees paid with receipts.

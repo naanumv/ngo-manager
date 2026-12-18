@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -188,6 +189,8 @@ fun OrganisationHomeScreen(
     latest: List<HomeLink> = emptyList(),
     /** New notices on the notice board, not read yet. */
     notices: List<HomeLink> = emptyList(),
+    /** Meetings later today, not started: (group, time), for the "Today" summary. */
+    meetsToday: List<Pair<String, String>> = emptyList(),
     /** One's classes on now and excuses waiting, at the top (Classes works them out; none when nothing is on). */
     classesNow: @Composable () -> List<ClassicRow> = { emptyList() }
 ) {
@@ -200,8 +203,15 @@ fun OrganisationHomeScreen(
     fun links(list: List<HomeLink>) = list.map { ClassicRow.Item(it.id, it.title, it.detail, open, onClick = it.onOpen) }
     // Android's own list, as every long screen (owner, 2026-12-05: scrolling back with TalkBack landed on a button):
     // Home has grown long (classes on now, waiting, notices, meetings, a dozen tools).
+    val today = todaySummary(liveNow.map { it.title }, meetsToday, waiting, notices.size)
     val rows = buildList {
         addAll(classesNow())
+        // What needs this person now, in one paragraph read in one go (owner, 2026-12-18: no hunting through screens);
+        // the details follow under their own headings.
+        if (today != null) {
+            add(ClassicRow.Heading("h-today", stringResource(R.string.today_heading)))
+            add(ClassicRow.Line("today", today))
+        }
         add(ClassicRow.Line("signed-in", stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email)))
         addAll(notificationsOfferRows())
         // A newer version waiting (AppUpdates): said on Home, with Update now, until it is installed.
@@ -229,6 +239,20 @@ fun OrganisationHomeScreen(
         PageHeading(membership.name ?: stringResource(R.string.org_unnamed))
         MenuButton(onMenu, focusMenu || itemGone)
     }, rows = rows, focusId = focusTool?.takeIf { !itemGone && !focusMenu })
+}
+
+/**
+ * Home's "Today": "The Executive committee is meeting now. The Education committee meets at 20:00. 2 money entries to
+ * approve. 3 new notices." Null while what waits is still being worked out; "Nothing needs you now." when nothing does.
+ */
+@Composable
+private fun todaySummary(meetingNow: List<String>, meetsToday: List<Pair<String, String>>, waiting: List<HomeWaiting>?, newNotices: Int): String? {
+    if (waiting == null) return null
+    val parts = meetingNow.map { stringResource(R.string.today_live, it) } +
+        meetsToday.map { (group, time) -> if (time.isBlank()) stringResource(R.string.today_meets, group) else stringResource(R.string.today_meets_at, group, time) } +
+        waiting.map { it.title.trimEnd('.') + "." } +
+        listOfNotNull(newNotices.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.today_notices, it, it) })
+    return if (parts.isEmpty()) stringResource(R.string.today_nothing) else parts.joinToString(" ")
 }
 
 /**

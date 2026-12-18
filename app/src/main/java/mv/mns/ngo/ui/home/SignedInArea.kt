@@ -514,6 +514,7 @@ fun SignedInArea(
                     backFromTool = null; noticeStart = n.id; tool = TOOL_NOTICES
                 }
             },
+            meetsToday = mv.mns.ngo.data.HomeMeetings.laterToday(coming, today),
             focusTool = backFromTool,
             myPosition = myPosition,
             myGroups = myGroups,

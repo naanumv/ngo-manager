@@ -3407,6 +3407,15 @@
     <string name="notices_heading">Notice board</string>
     <string name="notices_entry_detail">Notices to everyone in the organisation</string>
     <string name="home_notices">Notices</string>
+    <string name="today_heading">Today</string>
+    <string name="today_live">%1$s is meeting now.</string>
+    <string name="today_meets_at">%1$s meets at %2$s.</string>
+    <string name="today_meets">%1$s meets today.</string>
+    <plurals name="today_notices">
+        <item quantity="one">%d new notice.</item>
+        <item quantity="other">%d new notices.</item>
+    </plurals>
+    <string name="today_nothing">Nothing needs you now.</string>
     <string name="notice_post">Post a notice</string>
     <string name="post_with_notification">With a notification to everyone it reaches</string>
     <string name="post_quietly">Quietly, without a notification</string>

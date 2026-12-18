@@ -363,7 +363,10 @@ class AccessScreensTest {
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {},
             waiting = listOf(HomeWaiting("waiting_requests", "2 changes waiting for approval", "Open to approve or reject them.") { opened += "requests" })) } }
         assertEquals(true, compose.classicHeading("Waiting for you"))
-        compose.tapRow("2 changes waiting for approval")
+        // Said first in Today's one paragraph, then as its own item, which opens it.
+        assertEquals(true, compose.classicHeading("Today"))
+        assertEquals(true, "2 changes waiting for approval." in compose.classicRows())
+        compose.tapRow("2 changes waiting for approval. Open to approve or reject them.")
         assertEquals(listOf("requests"), opened)
     }
 
@@ -373,6 +376,7 @@ class AccessScreensTest {
         val member = Membership("org", "BVISM", owner = false, status = Membership.Status.Open)
         compose.setContent { NgoTheme { OrganisationHomeScreen(person, member, null, {}, waiting = emptyList()) } }
         assertEquals(false, "Waiting for you" in compose.classicRows())
+        assertEquals(true, "Nothing needs you now." in compose.classicRows())
     }
 
     @Test

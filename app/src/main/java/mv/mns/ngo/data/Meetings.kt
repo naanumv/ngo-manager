@@ -445,6 +445,15 @@ object HomeMeetings {
             .sortedWith(compareBy({ it.meeting.date }, { it.meeting.time })).take(count)
 
     /**
+     * For Home's "Today" (owner, 2026-12-18): meetings of [coming] later [today] that have not started, soonest first, as
+     * (group, time); a meeting with no time set comes last.
+     */
+    fun laterToday(coming: List<GroupMeeting>, today: String): List<Pair<String, String>> =
+        coming.filter { !it.meeting.live && it.meeting.date == today }
+            .sortedWith(compareBy({ it.meeting.time.isBlank() }, { it.meeting.time }))
+            .map { it.groupName to it.meeting.time }
+
+    /**
      * The latest held meetings, newest first, at most [count]: those of this person's own groups
      * ([mine]) and those shared with everyone, each once.
      */
