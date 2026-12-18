@@ -191,6 +191,8 @@ fun OrganisationHomeScreen(
     notices: List<HomeLink> = emptyList(),
     /** Meetings later today, not started: (group, time), for the "Today" summary. */
     meetsToday: List<Pair<String, String>> = emptyList(),
+    /** Opens My profile, for one whose record is linked to them: their name at the top opens it, as in most apps. */
+    onProfile: (() -> Unit)? = null,
     /** One's classes on now and excuses waiting, at the top (Classes works them out; none when nothing is on). */
     classesNow: @Composable () -> List<ClassicRow> = { emptyList() }
 ) {
@@ -212,7 +214,9 @@ fun OrganisationHomeScreen(
             add(ClassicRow.Heading("h-today", stringResource(R.string.today_heading)))
             add(ClassicRow.Line("today", today))
         }
-        add(ClassicRow.Line("signed-in", stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email)))
+        val signedIn = stringResource(R.string.signed_in_as, person.name?.takeIf { it.isNotBlank() } ?: person.email)
+        if (onProfile != null) add(ClassicRow.Item("signed-in", signedIn, stringResource(R.string.my_details_heading), stringResource(R.string.org_open), onClick = onProfile))
+        else add(ClassicRow.Line("signed-in", signedIn))
         addAll(notificationsOfferRows())
         // A newer version waiting (AppUpdates): said on Home, with Update now, until it is installed.
         addAll(appUpdateRows(full = false))
@@ -373,6 +377,8 @@ fun MenuScreen(
     onMyDetails: (() -> Unit)? = null,
     /** This person's attendance at their groups' meetings (owner, 2026-11-11), while the organisation has Meetings. */
     onMyAttendance: (() -> Unit)? = null,
+    /** Finding people by skill, where the organisation lets every member search (those who see members use Members). */
+    onSkills: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
     /** The organisation's features and asking for more, for people who manage the organisation. */
     onFeatures: (() -> Unit)? = null,
@@ -416,6 +422,11 @@ fun MenuScreen(
         if (onMyAttendance != null) {
             OutlinedButton(onClick = onMyAttendance, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.attendance_mine_heading))
+            }
+        }
+        if (onSkills != null) {
+            OutlinedButton(onClick = onSkills, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.skills_find))
             }
         }
         if (onFeatures != null) {

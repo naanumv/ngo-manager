@@ -60,6 +60,8 @@ private sealed interface Place {
     data class Access(val person: Person, val email: String) : Place
     data object Filter : Place
     data object Export : Place
+    /** Finding people by a skill they listed. */
+    data object Skills : Place
     data object GiveAccess : Place
     data object SetAnswer : Place
     /** Keeping the list's filter as a group that fills itself from answers. */
@@ -86,6 +88,7 @@ fun MembersArea(
     activitiesSource: ActivitiesSource = ActivitiesSource(),
     financeSource: mv.mns.ngo.data.FinanceSource = mv.mns.ngo.data.FinanceSource(),
     self: SelfServiceSource = SelfServiceSource(),
+    skillsSource: mv.mns.ngo.data.SkillsSource = mv.mns.ngo.data.SkillsSource(),
     /** Opened from "Waiting for you" on Home: straight at the changes to approve; Back returns Home. */
     startAtRequests: Boolean = false,
     /** Opened at one member's page (from their access entry); Back returns there. */
@@ -335,6 +338,7 @@ fun MembersArea(
                 onImport = if (canEdit && form.importOn && (!form.approval || canApprove)) ({ importResult = null; go(Place.Import) }) else null,
                 // Member data leaving the app: for people who may add and change members (owner, 2026-10-25).
                 onExport = if (canEdit) ({ exporter.notice = null; go(Place.Export) }) else null,
+                onSkills = if (canSeeDetails) ({ go(Place.Skills) }) else null,
                 onRequests = if (canEdit && waitingCount > 0) ({ requests = null; go(Place.Requests) }) else null,
                 waitingCount = waitingCount,
                 onApplications = if (canApprove && applications.isNotEmpty()) ({ go(Place.Applications) }) else null,
@@ -420,6 +424,11 @@ fun MembersArea(
                 onDone = { listFilter = it; go(Place.List) },
                 onCancel = { go(Place.List) }
             )
+        }
+        Place.Skills -> {
+            SkillSearchArea(membership.orgId, actor, skillsSource, onBack = { returnTo = "skills"; go(Place.List) },
+                onOpenPerson = { id -> (state as? MembersList.Loaded)?.list?.firstOrNull { it.id == id }?.let { returnTo = it.id; go(Place.Details(it)) } },
+                canOpenToAll = canSetUp)
         }
         Place.Export -> {
             val nameForFile = context.getString(R.string.export_file_name, membership.name ?: "members")

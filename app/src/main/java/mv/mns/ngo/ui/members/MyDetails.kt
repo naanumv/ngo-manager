@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +36,8 @@ import mv.mns.ngo.data.Person
 import mv.mns.ngo.data.Seen
 import mv.mns.ngo.data.SelfChanges
 import mv.mns.ngo.data.SelfServiceSource
+import mv.mns.ngo.data.Skill
+import mv.mns.ngo.data.SkillsSource
 import mv.mns.ngo.data.messageForDatabaseError
 import mv.mns.ngo.ui.Notice
 import mv.mns.ngo.ui.Page
@@ -64,7 +67,8 @@ fun changeSummary(form: MemberForm, beforeName: String, before: Map<String, Any>
  * instead of saved. Suggestions still waiting are said at the top of the result.
  */
 @Composable
-fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Membership, actor: Actor, memberId: String, onBack: () -> Unit) {
+fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Membership, actor: Actor, memberId: String, onBack: () -> Unit,
+                  skillsSource: SkillsSource = SkillsSource()) {
     var form by remember { mutableStateOf<MemberForm?>(null) }
     var record by remember { mutableStateOf<Pair<Person, Map<String, Any>>?>(null) }
     var waiting by remember { mutableStateOf<List<ChangeRequest>>(emptyList()) }
@@ -76,6 +80,10 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
     var editing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val orgId = membership.orgId
+    // One's skills (owner, 2026-12-18): listed by the member, no approval needed; a skill opens its own page.
+    var skills by remember { mutableStateOf<List<Skill>>(emptyList()) }
+    var skillPage by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(orgId, memberId) { skillsSource.watch(orgId, memberId).collect { answer -> answer.getOrNull()?.let { skills = it } } }
 
     // Live (data/Live.kt): an approval or a change by someone responsible shows here at once.
     LaunchedEffect(orgId, memberId) { people.watchForm(orgId).collect { answer -> answer.getOrNull()?.let { form = it } } }
@@ -118,6 +126,16 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
             },
             onCancel = { editing = false }
         )
+        return
+    }
+
+    val recordName = shownRecord?.first?.name
+    val openSkill = skillPage
+    if (openSkill != null && recordName != null) {
+        if (openSkill == ADD_SKILL) AddSkillPage(orgId, memberId, recordName, skills, actor, skillsSource, onDone = { skillPage = null })
+        else skills.firstOrNull { it.name == openSkill }?.let { skill ->
+            SkillPage(orgId, memberId, recordName, skills, skill, isNew = false, actor, skillsSource, onDone = { skillPage = null })
+        } ?: LaunchedEffect(openSkill) { skillPage = null } // removed meanwhile (from another phone)
         return
     }
 
@@ -164,6 +182,7 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                 Button(onClick = { notice = null; editing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.my_details_suggest))
                 }
+                MySkillsSection(skills, enabled = !busy, onOpen = { skillPage = it }, onAdd = { skillPage = ADD_SKILL })
             }
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -219,6 +238,9 @@ fun RequestsScreen(
         }
     }
 }
+
+/** Which skill page is open on My profile when adding one (a skill's own name never starts with "+"). */
+private const val ADD_SKILL = "+add"
 
 /** How many answered suggestions My details lists: the latest are what a member wants to know. */
 private const val ANSWERED_SHOWN = 5

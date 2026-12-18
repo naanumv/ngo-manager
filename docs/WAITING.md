@@ -51,13 +51,19 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   Messages; replies only to the sender.
 - Rides for events (need a ride / can give a ride, matched by area; organiser sees who is still without one).
 - Equipment lending (who has what, since when, due back, reminders).
-- Skills on one's own profile: typing suggests skills others already added (so one spelling), plus a short common list;
-  searched by those who see members' details (to be confirmed).
+- [BUILT, features] My profile (was My details; your name at the top of Home opens it) with My skills: chosen as one
+  types from a short common list and those others added (one spelling), "I can teach this" per skill, at most 20, no
+  approval. Found by skill (those who can teach first) in Members by those who see or change members' details, and from
+  the Menu by every member where those who set up members allow it.
+- Next on My profile: the photo (rules shown, approved like other details, optional approval), then the member card.
 - Volunteers, fees: off by default, ready for any organisation.
 - Later: reports and notices as sound files; speak instead of type; Dhivehi to English (AI services, owner to decide).
   Dropped: birthday greetings.
 Texts waiting for the translator (sent together before the January build): today_heading, today_live, today_meets_at,
-today_meets, today_notices, today_nothing.
+today_meets, today_notices, today_nothing; my_details_heading (now "My profile"), choice_add_typed, my_skills_heading,
+my_skills_none, my_skills_add, my_skills_most, skill_can_teach, skill_teaches, skill_add_this, skill_remove, skill_saved,
+skills_find, skills_find_help, skills_found_none, skills_teach_only, skills_open_to_all, skills_open_to_all_help, and the
+22 common skills skill_braille ... skill_counselling.
 
 ## 2. For every member (the daily side of the app)
 General members (300-500 people) use the app, not only the board.

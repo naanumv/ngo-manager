@@ -3726,3 +3726,46 @@ describe("auditor round 4 (2026-12-18): other ways in", () => {
     await assertFails(setDoc(doc(as(owner), P), policy()));
   });
 });
+
+describe("skills (2026-12-18)", () => {
+  const skills = (person, extra = {}) => ({ list: [{ name: "@swimming", teaches: true }, { name: "Guitar", teaches: false }],
+    names: ["@swimming", "Guitar"], name: "Aminath", ...stamp(person), ...extra });
+  const link = () => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, `organizations/${ORG}/selfLinks/${member.email}`), { member: "p1", updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `organizations/${ORG}/people/p2`), { name: "Other", status: "active", updatedBy: "seed", updatedAt: new Date() });
+    await setDoc(doc(db, `organizations/${ORG}/skills/p2`), { list: [], names: [], name: "Other", updatedBy: "seed", updatedAt: new Date() });
+  });
+
+  it("a member lists their own skills, under the name their record has; nobody else's", async () => {
+    await link();
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/skills/p1`), skills(member)));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/skills/p1`), skills(member, { name: "Someone else" })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/skills/p2`), skills(member, { name: "Other" })));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/skills/p1`), skills(member, { names: ["@swimming"] })));
+    const many = Array.from({ length: 21 }, (_, i) => ({ name: `S${i}`, teaches: false }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/skills/p1`), skills(member, { list: many, names: many.map((m) => m.name) })));
+    await assertSucceeds(deleteDoc(doc(as(member), `organizations/${ORG}/skills/p1`)));
+  });
+
+  it("skills are read by the member, by those who see people's details, and by every member only where it is allowed", async () => {
+    await link();
+    await assertSucceeds(getDoc(doc(as(treasurer), `organizations/${ORG}/skills/p2`)));
+    await assertSucceeds(getDocs(query(collection(as(treasurer), `organizations/${ORG}/skills`), where("names", "array-contains", "@swimming"))));
+    await assertFails(getDoc(doc(as(member), `organizations/${ORG}/skills/p2`)));
+    // Only those who set up members open the search to everyone.
+    await assertFails(setDoc(doc(as(treasurer), `organizations/${ORG}/settings/skills`), { everyone: true, ...stamp(treasurer) }));
+    await assertSucceeds(setDoc(doc(as(owner), `organizations/${ORG}/settings/skills`), { everyone: true, ...stamp(owner) }));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/skills/p2`)));
+    await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/skills/p2`)));
+  });
+
+  it("skill names: added once by any member, written one way, never changed", async () => {
+    await assertSucceeds(setDoc(doc(as(member), `organizations/${ORG}/skillNames/sign language`), { name: "Sign language" }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/skillNames/swim`), { name: "Swimming" }));
+    await assertFails(setDoc(doc(as(member), `organizations/${ORG}/skillNames/sign language`), { name: "Sign Language" }));
+    await assertFails(setDoc(doc(as(stranger), `organizations/${ORG}/skillNames/drums`), { name: "Drums" }));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/skillNames`)));
+    await assertFails(deleteDoc(doc(as(member), `organizations/${ORG}/skillNames/sign language`)));
+  });
+});

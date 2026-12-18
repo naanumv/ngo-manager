@@ -16,6 +16,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -320,6 +321,7 @@ fun ChoiceButton(
 /**
  * Choosing from a long list on its own page: a search box that narrows the list as you type and
  * says how many match, then the choices as radio buttons. [noneLabel] adds a "not chosen" option.
+ * [onAddTyped]: what was typed may be added as a new choice ("Add “Guitar”"), when [canAdd] says so.
  */
 @Composable
 fun ChoicePage(
@@ -328,7 +330,9 @@ fun ChoicePage(
     selected: String?,
     noneLabel: String?,
     onPick: (String) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    canAdd: (String) -> Boolean = { false },
+    onAddTyped: ((String) -> Unit)? = null
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     Page {
@@ -346,6 +350,11 @@ fun ChoicePage(
                 modifier = Modifier.padding(horizontal = 4.dp),
                 live = false
             )
+        }
+        if (onAddTyped != null && canAdd(query)) {
+            Button(onClick = { onAddTyped(query.trim()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.choice_add_typed, query.trim().replace(Regex("\\s+"), " ")))
+            }
         }
         val all = (if (noneLabel != null && query.isBlank()) listOf("" to noneLabel) else emptyList()) + shown
         if (all.isNotEmpty()) {

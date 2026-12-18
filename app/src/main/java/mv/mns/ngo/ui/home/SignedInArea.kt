@@ -93,6 +93,9 @@ fun SignedInArea(
     var myMember by remember { mutableStateOf<String?>(null) }
     var myDetails by rememberSaveable { mutableStateOf(false) }
     var myAttendance by rememberSaveable { mutableStateOf(false) }
+    // Finding people by skill from the Menu, where the organisation lets every member search (owner, 2026-12-18).
+    var skillSearch by rememberSaveable { mutableStateOf(false) }
+    var skillsForAll by remember { mutableStateOf(false) }
     // A notice opened from Home's "Notices" (then Back returns to Home).
     var noticeStart by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
@@ -269,7 +272,13 @@ fun SignedInArea(
     val noticesRead = current?.let { mv.mns.ngo.ui.notices.rememberReads(it.orgId, onBoard, actor.email) }.orEmpty()
     // Not read yet: known not read (while it is being found out, it is not said new).
     val newNotices = onBoard.filter { noticesRead[it.id] == false }
-    val onHome = current != null && tool == null && !menu && !myDetails && !myAttendance && !settings
+    LaunchedEffect(current?.orgId) {
+        skillsForAll = false
+        current?.takeIf { it.has(mv.mns.ngo.data.Feature.Members) }?.let { m ->
+            mv.mns.ngo.data.SkillsSource().watchOpenToAll(m.orgId).collect { answer -> answer.getOrNull()?.let { skillsForAll = it } }
+        }
+    }
+    val onHome = current != null && tool == null && !menu && !myDetails && !myAttendance && !settings && !skillSearch
     // Live while Home is open: a new suggestion, or an answer to one's own, appears at once.
     LaunchedEffect(current, mine, onHome) {
         if (current != null && onHome) {
@@ -311,6 +320,8 @@ fun SignedInArea(
             myDetails = false
             if (detailsFromHome) { detailsFromHome = false; backFromTool = WAITING_DECIDED }
         })
+    } else if (skillSearch && current != null) {
+        mv.mns.ngo.ui.members.SkillSearchArea(current.orgId, actor, mv.mns.ngo.data.SkillsSource(), onBack = { skillSearch = false })
     } else if (myAttendance && current != null) {
         mv.mns.ngo.ui.meetings.MyAttendanceArea(current, actor.email, person.name?.ifBlank { null } ?: actor.email, mine, onBack = { myAttendance = false })
     } else if (menu) {
@@ -319,6 +330,9 @@ fun SignedInArea(
             // My details belongs to Members: only while the organisation has it.
             onMyDetails = if (mine != null && current?.has(mv.mns.ngo.data.Feature.Members) == true) ({ myDetails = true }) else null,
             onMyAttendance = if (current?.has(mv.mns.ngo.data.Feature.Meetings) == true) ({ myAttendance = true }) else null,
+            // Those who see members' details find skills in Members; everyone else here, when the organisation allows it.
+            onSkills = if (current != null && skillsForAll && !current.can(Permission.ViewPeople.id) && !current.can(Permission.EditPeople.id))
+                ({ skillSearch = true }) else null,
             onSettings = { settings = true },
             onFeatures = if (current?.can(Permission.ManageOrganisation.id) == true) ({ featureNotice = null; features = true }) else null,
             // Only the owner, and only until real use has started.
@@ -515,6 +529,7 @@ fun SignedInArea(
                 }
             },
             meetsToday = mv.mns.ngo.data.HomeMeetings.laterToday(coming, today),
+            onProfile = if (mine != null && current.has(mv.mns.ngo.data.Feature.Members)) ({ backFromTool = "signed-in"; myDetails = true }) else null,
             focusTool = backFromTool,
             myPosition = myPosition,
             myGroups = myGroups,

@@ -386,6 +386,35 @@ service cloud.firestore {
         allow delete: if clearingTests(org);
       }
 
+      // A member's skills (owner, 2026-12-18): listed by the member only if they want, each with whether they can teach
+      // it; [names] holds the skills alone, for searching; [name] is the member's name as their record says. Written by
+      // the member linked to the record, or by those who change people. Read by the member, by those who see people's
+      // details, and by every member where the organisation lets them search skills.
+      match /skills/{person} {
+        function skillsForEveryone() {
+          return member(org) && exists(/databases/$(database)/documents/organizations/$(org)/settings/skills)
+            && get(/databases/$(database)/documents/organizations/$(org)/settings/skills).data.get('everyone', false) == true;
+        }
+        allow read: if isSelf(org, person)
+          || (featureOn(org, 'people.list') && (can(org, 'people.view') || can(org, 'people.edit') || skillsForEveryone()));
+        allow create, update: if (isSelf(org, person) || can(org, 'people.edit')) && stamped()
+          && request.resource.data.keys().hasOnly(['list', 'names', 'name', 'updatedBy', 'updatedAt'])
+          && request.resource.data.list is list && request.resource.data.list.size() <= 20
+          && request.resource.data.names is list && request.resource.data.names.size() == request.resource.data.list.size()
+          && request.resource.data.name == get(/databases/$(database)/documents/organizations/$(org)/people/$(person)).data.name;
+        allow delete: if isSelf(org, person) || can(org, 'people.edit') || clearingTests(org);
+      }
+      // Skill names members have added, so the next one finds them as they type and everyone writes a skill the same way
+      // (owner, 2026-12-18). Named by the name in lower case; a name is never changed, only removed by those who change
+      // people (a mistake or something unsuitable).
+      match /skillNames/{skill} {
+        allow read: if member(org);
+        allow create: if member(org) && request.resource.data.keys().hasOnly(['name']) && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 40 && skill == request.resource.data.name.lower();
+        allow update: if false;
+        allow delete: if can(org, 'people.edit') || clearingTests(org);
+      }
+
       match /people/{person} {
         function validPerson() {
           return request.resource.data.name is string
@@ -1336,9 +1365,12 @@ service cloud.firestore {
               || (name == 'wipe' && isOwner(org) && !trying(org) && request.resource.data.keys().hasOnly(['until', 'saved', 'updatedBy', 'updatedAt'])
                   && request.resource.data.saved == true && request.resource.data.until is timestamp
                   && request.resource.data.until > request.time && request.resource.data.until <= request.time + duration.value(30, 'm'))
+              // Whether every member may search members' skills: those who set up members (owner, 2026-12-18).
+              || (name == 'skills' && can(org, 'people.setup')
+                  && request.resource.data.keys().hasOnly(['everyone', 'updatedBy', 'updatedAt']) && request.resource.data.everyone is bool)
               // Every setting with its own permission above is left out here, so org.manage never reaches it (security
               // review 2026-12-17, finding 6: finance and the report format were missing).
-              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat'])
+              || (!(name in ['memberForm', 'roles', 'peopleView', 'peopleApart', 'answerGroups', 'activities', 'activityNames', 'officeHolders', 'letterCounter', 'live', 'wipe', 'finance', 'reportFormat', 'skills'])
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
         allow delete: if (name == 'letterCounter' && clearingTests(org)) || (name == 'wipe' && isOwner(org));
