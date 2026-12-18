@@ -14,7 +14,11 @@ BRANCH features (from security-review, 2026-12-18; tested locally, not built on 
   Set up members: Member photos (on, approval, rules).
 - Money levels: permission "See finance summaries" (finance.summary, included in See finance); published summaries
   (financeSummaries/{year-YYYY | event-b<budget> | event-n<hash>}) of a year or an event, totals only, previewed before
-  publishing, withdrawn with history. Rules tests 237, app tests 677.
+  publishing, withdrawn with history.
+- A tool taken off Home stays in the Menu under "Not on Home".
+- Tasks (feature "tasks"): organizations/{org}/tasks/{id} (parts per receiver email or "all", answered with the server's
+  time; log subcollection append-only); group fields taskGivers/taskGiverPlaces kept flat (taskGiversAll,
+  taskGiverEmails/Positions/Holders); permissions tasks.give, tasks.all. Rules tests 243, app tests 689.
 - New English texts wait for the January translation batch (list in docs/WAITING.md).
 
 AFTER 0.1.247 (owner, 2026-12-16 evening; NOT CHECKED YET: GitHub stopped running jobs, payment/spending limit):

@@ -99,7 +99,7 @@ service cloud.firestore {
       let area = permission.split('[.]')[0];
       let features = get(/databases/$(database)/documents/organizations/$(org)).data.get('features', null);
       // Not chosen by the platform yet: only the first features (Feature.FROM_THE_START); newer ones wait to be given.
-      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes', 'recitation'])
+      return !(area in ['people', 'activities', 'meetings', 'finance', 'reports', 'notices', 'policies', 'notes', 'classes', 'recitation', 'tasks'])
         || (features == null && area in ['people', 'activities', 'meetings', 'finance', 'reports'])
         || (features != null && area in features);
     }
@@ -1405,6 +1405,102 @@ service cloud.firestore {
                   && !name.matches('roleForm_.*') && can(org, 'org.manage')));
         // Clearing test letters starts their numbers again at 1; nothing else in the settings is removed.
         allow delete: if (name == 'letterCounter' && clearingTests(org)) || (name == 'wipe' && isOwner(org));
+      }
+
+      // -- Tasks (owner, 2026-12-18: as offices, ministries and schools give and supervise work). One record per task,
+      //    whether given from Tasks, a committee or a meeting. Given by anyone to themselves (a personal task); in a
+      //    committee by those its settings allow (everyone in it unless it chooses places; an all-members group: its
+      //    chairs); to anyone by those given tasks.give. Who it is for is chosen by the app from the committee's people:
+      //    the rules cannot look each one up, and a task opens nothing to anyone (it can be declined). Each receiver
+      //    answers only for their own part ("all" when done together); only the giver (or tasks.all) approves, sends
+      //    back, gives more time, changes or cancels. Kept for good (cancelled, never removed); its timeline is append-only. --
+      match /tasks/{task} {
+        function givesIn(id) {
+          let g = get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
+          let pos = get(accountPath(org)).data.get('position', '');
+          let holder = (pos is string ? pos : '') + '|' + myEmail();
+          let inIt = myEmail() in g.emails || pos in g.get('orgPositions', []) || (g.get('allMembers', false) == true && member(org));
+          return g.get('closed', false) != true
+            && ((g.get('taskGiversAll', g.get('allMembers', false) != true) == true && inIt)
+                || myEmail() in g.get('taskGiverEmails', g.get('chairEmails', []))
+                || pos in g.get('taskGiverPositions', g.get('chairPositions', []))
+                || holder in g.get('taskGiverHolders', g.get('chairHolders', [])));
+        }
+        function leads(id) {
+          let g = get(/databases/$(database)/documents/organizations/$(org)/groups/$(id)).data;
+          let pos = get(accountPath(org)).data.get('position', '');
+          let holder = (pos is string ? pos : '') + '|' + myEmail();
+          return myEmail() in g.get('chairEmails', []) || pos in g.get('chairPositions', []) || holder in g.get('chairHolders', []);
+        }
+        // A receiver's answer: never "done" or "returned" (only the giver approves or sends back); [at] is when they
+        // answered, the server's own time, so "on time" cannot be claimed by a phone's clock.
+        function partOk(p) {
+          return p is map && p.keys().hasOnly(['status', 'due', 'asked', 'note', 'at']) && (!('at' in p) || p.at == request.time)
+            && p.status in ['accepted', 'declined', 'working', 'stuck', 'more_time', 'submitted']
+            && p.get('due', '') is string && p.get('due', '').size() <= 10 && p.get('asked', '') is string && p.get('asked', '').size() <= 10
+            && p.get('note', '') is string && p.get('note', '').size() <= 1000;
+        }
+        function validTask() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['title', 'details', 'priority', 'due', 'group', 'giver', 'giverName', 'to', 'toNames', 'mode', 'parts',
+                                   'source', 'cancelled', 'createdAt', 'updatedBy', 'updatedAt'])
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+            && d.details is string && d.details.size() <= 4000
+            && d.priority in ['normal', 'high', 'urgent'] && d.due is string && d.due.size() <= 10
+            && d.group is string && d.giver is string && d.giverName is string && d.giverName.size() <= 120
+            && d.to is list && d.to.size() >= 1 && d.to.size() <= 50 && d.toNames is list && d.toNames.size() == d.to.size()
+            && d.mode in ['each', 'together'] && d.parts is map && d.parts.size() <= 50
+            && d.get('source', {}) is map && d.cancelled is bool && d.createdAt is timestamp && stamped();
+        }
+        function giverHere() {
+          return member(org) && featureOn(org, 'tasks.use') && (resource.data.giver == myEmail() || can(org, 'tasks.all'));
+        }
+        function receiverHere() {
+          return member(org) && featureOn(org, 'tasks.use') && myEmail() in resource.data.to;
+        }
+        function sees(d) {
+          return member(org) && featureOn(org, 'tasks.use') && (d.giver == myEmail() || myEmail() in d.to || can(org, 'tasks.all') || (d.group != '' && leads(d.group)));
+        }
+        allow read: if sees(resource.data);
+        allow create: if validTask() && member(org) && featureOn(org, 'tasks.use')
+          && request.resource.data.giver == myEmail() && request.resource.data.cancelled == false
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.parts.size() == 0
+          && ((request.resource.data.group == '' && request.resource.data.to == [myEmail()])
+              || (request.resource.data.group != '' && givesIn(request.resource.data.group))
+              || can(org, 'tasks.give'));
+        // The giver (or tasks.all): anything but who gave it, where and when; every part with any status.
+        // Who is writing is checked first, so the other kind of update stops at once (the rules allow 1000 steps per write).
+        allow update: if giverHere() && validTask()
+          && request.resource.data.giver == resource.data.giver && request.resource.data.group == resource.data.group
+          && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.mode == resource.data.mode
+          && request.resource.data.parts.keys().hasOnly(request.resource.data.mode == 'each' ? request.resource.data.to : ['all']);
+        // A receiver: only their own part (or the shared one), never to done, never its agreed date, only while open.
+        allow update: if receiverHere() && resource.data.cancelled == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parts', 'updatedBy', 'updatedAt'])
+          && request.resource.data.parts.size() <= 50 && stamped()
+          && request.resource.data.parts.diff(resource.data.parts).affectedKeys()
+               .hasOnly([resource.data.mode == 'each' ? myEmail() : 'all'])
+          && partOk(request.resource.data.parts[resource.data.mode == 'each' ? myEmail() : 'all'])
+          && request.resource.data.parts[resource.data.mode == 'each' ? myEmail() : 'all'].get('due', '')
+             == resource.data.parts.get(resource.data.mode == 'each' ? myEmail() : 'all', {}).get('due', '');
+        allow delete: if clearingTests(org);
+
+        // Its timeline: who did what and when, said once, never changed.
+        match /log/{entry} {
+          allow read: if sees(get(/databases/$(database)/documents/organizations/$(org)/tasks/$(task)).data);
+          allow create: if member(org) && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+            && request.resource.data.keys().hasOnly(['by', 'name', 'kind', 'note', 'date', 'at'])
+            && request.resource.data.kind is string && request.resource.data.kind.size() <= 30
+            && request.resource.data.name is string && request.resource.data.name.size() <= 120
+            && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 2000
+            && request.resource.data.get('date', '') is string && request.resource.data.get('date', '').size() <= 10
+            && (getAfter(/databases/$(database)/documents/organizations/$(org)/tasks/$(task)).data.giver == myEmail()
+                || myEmail() in getAfter(/databases/$(database)/documents/organizations/$(org)/tasks/$(task)).data.to
+                || can(org, 'tasks.all'));
+          allow update: if false;
+          allow delete: if clearingTests(org);
+        }
       }
 
       // -- Activities: what the organisation did or took part in, day by day. Recorded with

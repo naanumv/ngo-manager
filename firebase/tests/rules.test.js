@@ -3874,3 +3874,95 @@ describe("published finance summaries (2026-12-18)", () => {
   });
 });
 
+
+describe("tasks (2026-12-18)", () => {
+  const T = (id) => `organizations/${ORG}/tasks/${id}`;
+  const task = (giver, to, extra = {}) => ({ title: "Write the camp report", details: "", priority: "normal", due: "2027-01-10", group: "",
+    giver: giver.email, giverName: "Giver", to: to.map((p) => p.email), toNames: to.map(() => "Name"), mode: "each", parts: {},
+    cancelled: false, createdAt: serverTimestamp(), ...stamp(giver), ...extra });
+  const committee = (extra = {}) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `organizations/${ORG}/groups/g1`), {
+    name: "Executive committee", parent: null, ancestors: [], emails: [member.email, treasurer.email], monitors: [], permissions: [], reach: [],
+    people: [], positions: [], closed: false, chairEmails: [owner.email], updatedBy: "seed", updatedAt: new Date(), ...extra }));
+  const seed = (id, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), T(id)), { ...data, createdAt: new Date(), updatedAt: new Date() }));
+  // The whole map of parts, as the app writes it (an email's dots would split a field path).
+  // The platform gives the organisation Tasks first (as Notices or Classes).
+  beforeEach(() => env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`),
+    { features: ["people", "meetings", "tasks"] })));
+  const answer = async (person, id, part, extra = {}) => {
+    let parts;
+    await env.withSecurityRulesDisabled(async (c) => { parts = (await getDoc(doc(c.firestore(), T(id)))).data().parts; });
+    return updateDoc(doc(as(person), T(id)), { parts: { ...parts, [part]: extra }, ...stamp(person) });
+  };
+
+  it("nobody uses tasks until the platform gives the organisation Tasks", async () => {
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), `organizations/${ORG}`), { features: ["people"] }));
+    await assertFails(setDoc(doc(as(member), T("t1")), task(member, [member])));
+  });
+
+  it("anyone keeps their own tasks; giving to someone else needs a committee of both or Give tasks to anyone", async () => {
+    await assertSucceeds(setDoc(doc(as(member), T("t1")), task(member, [member])));
+    await assertFails(setDoc(doc(as(member), T("t2")), task(member, [treasurer])));
+    await assertFails(setDoc(doc(as(member), T("t3")), task(treasurer, [treasurer])));
+    await assertFails(setDoc(doc(as(member), T("t4")), { ...task(member, [member]), parts: { [member.email]: { status: "done" } } }));
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${member.email}`), { permissions: ["tasks.give"] }));
+    await assertSucceeds(setDoc(doc(as(member), T("t2")), task(member, [treasurer])));
+  });
+
+  it("in a committee everyone gives tasks unless it chooses places; a closed committee gives none", async () => {
+    await committee();
+    await assertSucceeds(setDoc(doc(as(member), T("t1")), task(member, [treasurer], { group: "g1" })));
+    await assertFails(setDoc(doc(as(stranger), T("t2")), task(stranger, [member], { group: "g1" })));
+    await committee({ taskGiversAll: false, taskGiverEmails: [treasurer.email] });
+    await assertFails(setDoc(doc(as(member), T("t3")), task(member, [treasurer], { group: "g1" })));
+    await assertSucceeds(setDoc(doc(as(treasurer), T("t4")), task(treasurer, [member], { group: "g1" })));
+    // An all-members group: only its chairs, unless it says otherwise.
+    await committee({ allMembers: true, emails: [] });
+    await assertFails(setDoc(doc(as(member), T("t5")), task(member, [treasurer], { group: "g1" })));
+    await committee({ closed: true });
+    await assertFails(setDoc(doc(as(member), T("t6")), task(member, [treasurer], { group: "g1" })));
+  });
+
+  it("a receiver answers only for their own part, never approves it, never moves its date", async () => {
+    await committee();
+    await seed("t1", task(member, [treasurer, owner], { group: "g1" }));
+    await assertSucceeds(answer(treasurer, "t1", treasurer.email, { status: "accepted" }));
+    await assertSucceeds(answer(treasurer, "t1", treasurer.email, { status: "submitted", at: serverTimestamp() }));
+    await assertFails(answer(treasurer, "t1", treasurer.email, { status: "submitted", at: new Date("2027-01-01") }));
+    await assertSucceeds(answer(treasurer, "t1", treasurer.email, { status: "more_time", asked: "2027-02-01", note: "Waiting for receipts" }));
+    await assertFails(answer(treasurer, "t1", treasurer.email, { status: "done" }));
+    await assertFails(answer(treasurer, "t1", treasurer.email, { status: "submitted", due: "2027-03-01" }));
+    await assertFails(answer(treasurer, "t1", owner.email, { status: "declined" }));
+    await assertFails(updateDoc(doc(as(treasurer), T("t1")), { title: "Something else", ...stamp(treasurer) }));
+    await assertFails(answer(stranger, "t1", stranger.email, { status: "accepted" }));
+    // The giver approves, gives more time, and may not pretend someone else gave it.
+    await assertSucceeds(answer(member, "t1", treasurer.email, { status: "done", due: "2027-02-01" }));
+    await assertFails(updateDoc(doc(as(member), T("t1")), { giver: treasurer.email, ...stamp(member) }));
+    await assertFails(answer(member, "t1", stranger.email, { status: "done" }));
+    // Cancelled: nobody answers it any more.
+    await assertSucceeds(updateDoc(doc(as(member), T("t1")), { cancelled: true, ...stamp(member) }));
+    await assertFails(answer(treasurer, "t1", treasurer.email, { status: "working" }));
+    await assertFails(deleteDoc(doc(as(member), T("t1"))));
+  });
+
+  it("a task done together has one part, answered by any of them", async () => {
+    await seed("t1", task(member, [treasurer, owner], { mode: "together" }));
+    await assertSucceeds(answer(owner, "t1", "all", { status: "working" }));
+    await assertFails(answer(owner, "t1", owner.email, { status: "working" }));
+  });
+
+  it("a task is seen by its giver, its receivers, the committee's chairs and tasks.all; its timeline likewise, never changed", async () => {
+    await committee();
+    await seed("t1", task(member, [treasurer], { group: "g1" }));
+    await assertSucceeds(getDoc(doc(as(treasurer), T("t1"))));
+    await assertSucceeds(getDoc(doc(as(owner), T("t1"))));
+    await assertFails(getDoc(doc(as(stranger), T("t1"))));
+    await assertSucceeds(getDocs(query(collection(as(treasurer), `organizations/${ORG}/tasks`), where("to", "array-contains", treasurer.email))));
+    await assertSucceeds(getDocs(query(collection(as(member), `organizations/${ORG}/tasks`), where("giver", "==", member.email))));
+    await assertFails(getDocs(collection(as(treasurer), `organizations/${ORG}/tasks`)));
+    const log = { by: treasurer.uid, name: "Treasurer", kind: "accepted", note: "", date: "", at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as(treasurer), `${T("t1")}/log/l1`), log));
+    await assertFails(setDoc(doc(as(stranger), `${T("t1")}/log/l2`), { ...log, by: stranger.uid }));
+    await assertFails(updateDoc(doc(as(treasurer), `${T("t1")}/log/l1`), { note: "changed" }));
+    await assertSucceeds(getDocs(collection(as(member), `${T("t1")}/log`)));
+  });
+});

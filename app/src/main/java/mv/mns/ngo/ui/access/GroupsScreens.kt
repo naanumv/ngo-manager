@@ -508,6 +508,25 @@ fun GroupPage(
                         Text(stringResource(if (draft.minutesTemplate == null) R.string.group_minutes_template_default else R.string.group_minutes_template_own))
                     }
                 }
+                PART_TASKS -> {
+                    // Who gives tasks to its people (owner, 2026-12-18): everyone in it unless it chooses otherwise.
+                    Section {
+                        DropDownChoice(stringResource(R.string.group_task_givers), listOf(
+                            NoticeAudience.EVERYONE_IN to stringResource(R.string.group_task_givers_everyone),
+                            NoticeAudience.CHAIRS to stringResource(R.string.group_notice_posters_chairs),
+                            NoticeAudience.PLACES to stringResource(R.string.group_notice_posters_places)), draft.taskGivers, edit) {
+                            draft = draft.copy(taskGivers = it)
+                        }
+                        if (draft.taskGivers == NoticeAudience.PLACES) {
+                            if (places.isEmpty()) Text(stringResource(R.string.group_meetings_no_places), style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(16.dp))
+                            else MultiDropDownChoice(stringResource(R.string.group_task_giver_places), rolePlaces, draft.taskGiverPlaces.toSet(),
+                                enabled = edit) { picked -> draft = draft.copy(taskGiverPlaces = rolesOf(picked)) }
+                        }
+                        Text(stringResource(R.string.group_task_givers_help), style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                    }
+                }
                 PART_NOTICES -> {
                     // Who posts the group's notices, and who they reach unless the one posting chooses otherwise.
                     Section {
@@ -702,6 +721,11 @@ fun GroupPage(
                     else -> R.string.notice_audience_group
                 })).joinToString(". "), openLabel) { part = PART_NOTICES })
         }
+        add(ClassicRow.Item(PART_TASKS, stringResource(R.string.group_part_tasks), stringResource(when (draft.taskGivers) {
+            NoticeAudience.EVERYONE_IN -> R.string.group_task_givers_everyone
+            NoticeAudience.PLACES -> R.string.group_notice_posters_places
+            else -> R.string.group_notice_posters_chairs
+        }), openLabel) { part = PART_TASKS })
         add(ClassicRow.Item(PART_PRIVACY, stringResource(R.string.group_part_privacy),
             listOfNotNull(pluralStringResource(R.plurals.group_monitors_count, draft.monitors.size, draft.monitors.size),
                 draft.monitorPositions.mapNotNull { id -> allPositions.firstOrNull { it.id == id }?.name }.joinToString(", ").ifEmpty { null }
@@ -741,6 +765,7 @@ private fun partTitle(part: String): Int = when (part) {
     PART_MEETINGS -> R.string.group_part_meetings
     PART_PRIVACY -> R.string.group_part_privacy
     PART_NOTICES -> R.string.group_part_notices
+    PART_TASKS -> R.string.group_part_tasks
     else -> R.string.group_part_term
 }
 
@@ -750,6 +775,7 @@ private const val PART_APP = "app"
 private const val PART_MEETINGS = "meetings"
 private const val PART_PRIVACY = "privacy"
 private const val PART_NOTICES = "notices"
+private const val PART_TASKS = "tasks"
 private const val PART_TERM = "term"
 
 /** Who a group's official meetings are shared with: the group only, or everyone in the organisation. */

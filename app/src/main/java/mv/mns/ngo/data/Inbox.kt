@@ -23,6 +23,8 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
         const val MY_MONEY = "my_money"
         /** New members waiting for approval (from the app or a website form), for those who approve them. */
         const val APPLICATIONS = "applications"
+        /** Tasks given to this person to accept or decline (or sent back), and tasks they gave to check. */
+        const val TASKS = "tasks"
     }
 }
 
@@ -31,7 +33,7 @@ data class WaitingItem(val kind: String, val count: Int, val approved: Int = 0, 
  * to one's own appears on Home at once. [seen] is when the person last looked at their answers.
  */
 class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), private val finance: FinanceSource = FinanceSource(),
-                  private val applications: ApplicationsSource = ApplicationsSource()) {
+                  private val applications: ApplicationsSource = ApplicationsSource(), private val tasks: TasksSource = TasksSource()) {
 
     fun watch(membership: Membership, email: String, linked: Boolean, seen: Long, moneySeen: Long = 0): Flow<List<WaitingItem>> {
         val requests: Flow<List<WaitingItem>> =
@@ -69,8 +71,15 @@ class InboxSource(private val self: SelfServiceSource = SelfServiceSource(), pri
             else applications.watchWaiting(membership.orgId).map { answer ->
                 listOfNotNull(answer.getOrNull()?.size?.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.APPLICATIONS, it) })
             }
+        val myTasks: Flow<List<WaitingItem>> =
+            if (!membership.has(Feature.Tasks)) flowOf(emptyList())
+            else combine(tasks.watchMine(membership.orgId, email), tasks.watchGiven(membership.orgId, email)) { mine, given ->
+                val all = (mine.getOrNull().orEmpty() + given.getOrNull().orEmpty()).distinctBy { it.id }
+                val n = TaskMath.toAnswer(all, email).size + TaskMath.forGiver(all, email).size
+                listOfNotNull(n.takeIf { it > 0 }?.let { WaitingItem(WaitingItem.TASKS, it) })
+            }
         // Shown once every part is known, so Home knows whether an item has gone (see HomeWaiting.wasDone).
-        return combine(newMembers, requests, decided, money, myMoney) { e, a, b, c, d -> e + a + b + c + d }
+        return combine(listOf(newMembers, requests, decided, money, myMoney, myTasks)) { parts -> parts.flatMap { it } }
     }
 }
 

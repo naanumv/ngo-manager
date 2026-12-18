@@ -66,6 +66,9 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
      */
     ManageClasses("classes.manage", PermissionArea.Classes, R.string.perm_classes_manage_title, R.string.perm_classes_manage_description),
     ViewClasses("classes.view", PermissionArea.Classes, R.string.perm_classes_view_title, R.string.perm_classes_view_description),
+    /** Tasks (owner, 2026-12-18): give tasks to anyone, not only in one's committees; see and manage every task. */
+    GiveTasks("tasks.give", PermissionArea.Tasks, R.string.perm_tasks_give_title, R.string.perm_tasks_give_description),
+    ManageTasks("tasks.all", PermissionArea.Tasks, R.string.perm_tasks_all_title, R.string.perm_tasks_all_description),
     ViewAccess("access.view", PermissionArea.Access, R.string.perm_access_view_title, R.string.perm_access_view_description),
     ManageAccess("access.manage", PermissionArea.Access, R.string.perm_access_title, R.string.perm_access_description),
     ManageGroups("groups.manage", PermissionArea.Access, R.string.perm_groups_title, R.string.perm_groups_description),
@@ -93,6 +96,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         ManageClasses -> listOf(ViewClasses)
         PostNotices -> listOf(SeeNoticeResponses)
         ManagePolicies -> listOf(SeePolicyDrafts)
+        ManageTasks -> listOf(GiveTasks)
         else -> emptyList()
     }
 
@@ -123,6 +127,7 @@ enum class PermissionArea(val title: Int) {
     Notices(R.string.perm_area_notices),
     Policies(R.string.perm_area_policies),
     Classes(R.string.perm_area_classes),
+    Tasks(R.string.perm_area_tasks),
     Access(R.string.perm_area_access),
     Organisation(R.string.perm_area_organisation)
 }

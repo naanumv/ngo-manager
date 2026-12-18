@@ -34,8 +34,18 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   finance publish a year's or an event's totals from its report, after seeing exactly what readers will read (event
   names come from typed labels); withdrawn from the summary itself; each with its history. Totals only: never entries,
   givers, payees or receipts (the rules take nothing else). Read in the reader's own language.
-- Tasks: from a meeting decision in one tap; the giver sees on time, late, stuck, and is told when nobody started; the
-  receiver answers done, I need help, I need more time (with a reason).
+- [BUILT, features] Tasks, its own tool (a feature the platform turns on), as offices and ministries give work (owner,
+  2026-12-18): to oneself; in a committee by everyone in it (default), its chairs, or chosen positions (committee
+  setting "Who gives tasks here"; an all-members group starts with its chairs); to anyone with "Give tasks to anyone";
+  "See and manage all tasks". Each one or together; priority; date. Receivers accept or say "This isn't mine" (reason),
+  work, say stuck (reason), ask for more time (date and reason), submit as done (note or link); the giver approves,
+  sends back (words), gives more time or keeps the date, changes, cancels (reason, kept). Timeline with comments.
+  Chairs follow their committees' tasks. On-time record (server time of submitting) for the person and supervisors.
+  On Home: the tool and "Waiting for you". Rules tests 243, app tests 689.
+- Next for tasks (same records): "Make it a task" on a meeting decision and the decision showing its task; the next
+  meeting's "Follow-up from the last meeting"; notifications and reminders (before the date, on it, overdue) and
+  escalation to the giver's supervisor, through the helper server; a supervisor's view (overdue, due this week, stuck,
+  by person); repeating tasks; a checklist of steps; a task for a position (follows whoever holds it).
 - Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
 - Library: links to what already exists (annual reports, constitution, recordings), never copies; past annual reports
   imported from the Word files (2020-2025 in the project).
@@ -77,7 +87,10 @@ setup_photo_approval_description, setup_photo_rules, setup_photo_rules_help, set
 history_detail_photos_on, history_detail_photos_off, history_detail_photo_approval_on, history_detail_photo_approval_off,
 history_detail_photo_rules; perm_finance_summary_title, perm_finance_summary_description, every finance_summaries_* and
 finance_summary_*, history_finance_summary_published, history_finance_summary_withdrawn; menu_not_on_home, menu_more_heading, and
-home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
+every tasks_* (and plurals tasks_gave, tasks_late, tasks_mine, tasks_to_answer, tasks_to_check, tasks_waiting),
+feature_tasks, feature_tasks_description, group_part_tasks, group_task_givers, group_task_givers_everyone,
+group_task_giver_places, group_task_givers_help, perm_area_tasks, perm_tasks_give_title, perm_tasks_give_description,
+perm_tasks_all_title, perm_tasks_all_description; and home_arrange_about CHANGED in English (now says a hidden tool stays in the Menu under "Not on Home"): its Dhivehi needs
 the same sentence added.
 
 ## 2. For every member (the daily side of the app)

@@ -168,8 +168,18 @@ data class Group(
     val noticesChangedByAll: Boolean = false,
     /** Who keeps its rules and procedures: its chairs ([NoticeAudience.CHAIRS]) or the places chosen ([NoticeAudience.PLACES]). */
     val ruleKeepers: String = NoticeAudience.CHAIRS,
-    val ruleKeeperPlaces: List<String> = emptyList()
+    val ruleKeeperPlaces: List<String> = emptyList(),
+    /**
+     * Who gives tasks to the people in it (owner, 2026-12-18, as teams do at work: anyone may ask a colleague): everyone
+     * in it ([NoticeAudience.EVERYONE_IN], the default), its chairs, or the places chosen. A group of all members starts
+     * with its chairs.
+     */
+    val taskGivers: String = if (allMembers) NoticeAudience.CHAIRS else NoticeAudience.EVERYONE_IN,
+    val taskGiverPlaces: List<String> = emptyList()
 ) {
+    /** The places whose holders give its tasks when not everyone in it does. */
+    val taskGiverPlacesNow: List<String> get() = if (taskGivers == NoticeAudience.PLACES) taskGiverPlaces else chairs
+
     /** Whether [me] holds one of [places] here: by a group position, or by an organisation position the group uses. */
     fun holds(places: List<String>, me: AccessEntry): Boolean = !closed && (me.email in placeEmails(places) ||
         (me.position != null && me.position in orgPositions && Places.fills(places, me.position, me.email)))
@@ -189,7 +199,7 @@ data class Group(
     fun withoutPlace(place: String): Group {
         fun kept(places: List<String>) = places.filter { Places.positionOf(it) != place }
         return copy(chairs = kept(chairs), minuteTakers = kept(minuteTakers), planners = kept(planners),
-            approval = if (approval == place) MOST else approval)
+            approval = if (approval == place) MOST else approval, taskGiverPlaces = kept(taskGiverPlaces))
     }
 
     /** The place whose holder approves the minutes, when a place does (not most of the group, nor no approval). */
@@ -505,6 +515,12 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
             "posterPositions" to g.positionsIn(NoticeAudience.posterPlaces(g)),
             "posterHolders" to g.orgHolders(NoticeAudience.posterPlaces(g)),
             "ruleKeepers" to g.ruleKeepers, "ruleKeeperPlaces" to g.ruleKeeperPlaces,
+            // Kept flat for the database rules: who gives its tasks.
+            "taskGivers" to g.taskGivers, "taskGiverPlaces" to g.taskGiverPlaces,
+            "taskGiversAll" to (g.taskGivers == NoticeAudience.EVERYONE_IN),
+            "taskGiverEmails" to g.placeEmails(g.taskGiverPlacesNow),
+            "taskGiverPositions" to g.positionsIn(g.taskGiverPlacesNow),
+            "taskGiverHolders" to g.orgHolders(g.taskGiverPlacesNow),
             // Kept flat for the database rules: who keeps its rules and procedures.
             "keeperEmails" to g.placeEmails(g.ruleKeeperPlacesNow),
             "keeperPositions" to g.positionsIn(g.ruleKeeperPlacesNow),
@@ -589,6 +605,9 @@ class GroupsSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
                 noticesChangedByAll = d["noticesChangedByAll"] == true,
                 ruleKeepers = if (d["ruleKeepers"] == NoticeAudience.PLACES) NoticeAudience.PLACES else NoticeAudience.CHAIRS,
                 ruleKeeperPlaces = strings(d["ruleKeeperPlaces"]),
+                taskGivers = (d["taskGivers"] as? String)?.takeIf { it in listOf(NoticeAudience.CHAIRS, NoticeAudience.EVERYONE_IN, NoticeAudience.PLACES) }
+                    ?: if (d["allMembers"] == true) NoticeAudience.CHAIRS else NoticeAudience.EVERYONE_IN,
+                taskGiverPlaces = strings(d["taskGiverPlaces"]),
                 minutesTemplate = (d["minutesTemplate"] as? Map<*, *>)?.let { t ->
                     fun text(k: String) = t[k] as? String ?: ""
                     MinutesTemplate(

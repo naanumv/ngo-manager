@@ -20,7 +20,9 @@ enum class Feature(val id: String, val title: Int, val description: Int) {
     Notes("notes", R.string.feature_notes, R.string.feature_notes_description),
     Classes("classes", R.string.feature_classes, R.string.feature_classes_description),
     /** Recitation tests in classes (owner, 2026-12-03: Hifz exams), for organisations whose classes memorise a text. */
-    Recitation("recitation", R.string.feature_recitation, R.string.feature_recitation_description);
+    Recitation("recitation", R.string.feature_recitation, R.string.feature_recitation_description),
+    /** Tasks given and followed as at work (owner, 2026-12-18): to oneself, in committees, or across the organisation. */
+    Tasks("tasks", R.string.feature_tasks, R.string.feature_tasks_description);
 
     companion object {
         fun byId(id: String): Feature? = entries.firstOrNull { it.id == id }

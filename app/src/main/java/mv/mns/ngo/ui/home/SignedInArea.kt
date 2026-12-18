@@ -446,6 +446,8 @@ fun SignedInArea(
             mv.mns.ngo.ui.classes.ClassesArea(current, actor, onBack = { excusesOf = null; sharedLink = null; classFromHome = null; leaveTool() }, startExcusesOf = excusesOf,
                 startClass = sharedLink?.first ?: classFromHome, startLink = sharedLink?.second)
         }
+    } else if (current != null && tool == TOOL_TASKS && current.has(mv.mns.ngo.data.Feature.Tasks)) {
+        mv.mns.ngo.ui.tasks.TasksArea(current, actor, person.name?.ifBlank { null } ?: actor.email, onBack = { leaveTool() })
     } else if (current != null && tool == TOOL_NOTES && current.has(mv.mns.ngo.data.Feature.Notes)) {
         val myName = person.name?.ifBlank { null } ?: actor.email
         // A group's notes open in its own place, its notices with its quiet posts, as from the group (owner, 2026-12-05).
@@ -555,6 +557,11 @@ fun SignedInArea(
                         Seen.moneyNow(context, current.orgId)
                         backFromTool = null; financeAtMine = true; tool = TOOL_FINANCE
                     }
+                    WaitingItem.TASKS -> HomeWaiting(WAITING_TASKS,
+                        pluralStringResource(R.plurals.tasks_waiting, item.count, item.count),
+                        stringResource(R.string.tasks_waiting_detail)) {
+                        backFromTool = null; tool = TOOL_TASKS
+                    }
                     WaitingItem.FINANCE -> HomeWaiting(WAITING_FINANCE,
                         pluralStringResource(R.plurals.finance_inbox, item.count, item.count),
                         stringResource(R.string.finance_inbox_detail)) {
@@ -604,6 +611,7 @@ private fun postsInOf(m: Membership, actor: Actor, mine: List<mv.mns.ngo.data.Gr
     return mine.filter { it.postsNotices(me) }
 }
 private const val TOOL_NOTES = "notes"
+private const val TOOL_TASKS = "tasks"
 private const val TOOL_CLASSES = "classes"
 // Home says at most this many new notices; the board has them all.
 private const val MAX_NOTICES = 5
@@ -613,6 +621,7 @@ private const val MAX_LATEST = 5
 // How far back Home looks in this person's own groups for meetings held.
 private const val RECENT_DAYS = 60
 private const val WAITING_REQUESTS = HomeWaiting.PREFIX + WaitingItem.REQUESTS
+private const val WAITING_TASKS = HomeWaiting.PREFIX + WaitingItem.TASKS
 private const val WAITING_APPLICATIONS = HomeWaiting.PREFIX + WaitingItem.APPLICATIONS
 private const val WAITING_DECIDED = HomeWaiting.PREFIX + WaitingItem.DECIDED
 private const val WAITING_FINANCE = HomeWaiting.PREFIX + WaitingItem.FINANCE
@@ -659,6 +668,7 @@ private fun canSeePeople(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>)
 private fun toolsFor(m: Membership, roles: List<mv.mns.ngo.data.PeopleRole>, open: (String) -> Unit): List<HomeTool> = buildList {
     if (m.has(mv.mns.ngo.data.Feature.Notices)) add(HomeTool(TOOL_NOTICES, R.string.notices_heading, R.string.notices_entry_detail) { open(TOOL_NOTICES) })
     if (m.has(mv.mns.ngo.data.Feature.Notes)) add(HomeTool(TOOL_NOTES, R.string.notes_heading, R.string.notes_entry_detail) { open(TOOL_NOTES) })
+    if (m.has(mv.mns.ngo.data.Feature.Tasks)) add(HomeTool(TOOL_TASKS, R.string.tasks_heading, R.string.tasks_entry_detail) { open(TOOL_TASKS) })
     // Everyone sees the organisation's committees and teams, who is in them, and what they share.
     add(HomeTool(TOOL_GROUPS, R.string.groups_heading, R.string.groups_entry_detail) { open(TOOL_GROUPS) })
     if (canSeeActivities(m)) add(HomeTool(TOOL_ACTIVITIES, R.string.activities_heading, R.string.activities_entry_detail) { open(TOOL_ACTIVITIES) })
