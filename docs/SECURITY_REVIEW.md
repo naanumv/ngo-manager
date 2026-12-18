@@ -192,6 +192,14 @@ restrictions, signing key storage, monitoring, the MASVS checklist.
    parliament's screen), using the result wording already translated.
 5. Both Dhivehi texts done. Tests: rules 227 + maintenance 2, backup test; app 660 of 660; server 81.
 
+## Closed (auditor, 2026-12-18)
+The initial security audit is complete, with conditional approval for production release. Accepted: all reported
+corrections and tests (rules 227, app 660, server 81, maintenance 2, backup and restore), and pausing secret votes until a
+secure implementation is verified. No further broad review before release. Conditions: the repository stays private; a
+verified production backup, the signed APK, testing with TalkBack and Jieshuo+, and the controlled deployment
+(RELEASE_PLAN.md). After release: App Check (monitoring mode), API key restrictions, signing key storage, security
+monitoring, the OWASP MASVS checklist.
+
 ## Order of release (important)
 See docs/RELEASE_PLAN.md: neither the old app with the new rules nor the new app with the old rules does everything, so
 the release goes: maintenance rules (nothing can change), backup, new rules, the app as an important update, checks on a

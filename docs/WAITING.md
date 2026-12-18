@@ -116,7 +116,10 @@ General members (300-500 people) use the app, not only the board.
 
 ## Security review (2026-12-17) — see docs/SECURITY_REVIEW.md and docs/RELEASE_PLAN.md
 - Rounds 1–4 and the developer's self-audit corrected on branch security-review (ngo-manager and mns-tts-bot), tested:
-  rules 227 + maintenance 2, backup test, app 660, server 81. Auditor (round 5): conditional release approval.
+  rules 227 + maintenance 2, backup test, app 660, server 81. Audit closed 2026-12-18: conditional release approval.
+- Release checklist (in order): GitHub billing (owner); backup identity set up; production backup made and verified;
+  signed APK built and checked; real-phone test with TalkBack and Jieshuo+; controlled deployment (RELEASE_PLAN.md).
+- After release (auditor): App Check in monitoring mode, API key restrictions, signing key storage, monitoring, MASVS.
 - Backup: owner agreed (2026-12-18). Set up with him, one step at a time, once GitHub billing is fixed: Workload
   Identity Federation and the read-only robot (variables GCP_WORKLOAD_PROVIDER, GCP_BACKUP_ACCOUNT), the secret
   BACKUP_PASSPHRASE, then a weekly run.
