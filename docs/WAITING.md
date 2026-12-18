@@ -96,6 +96,8 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
   person's blanks filled for them (a student's grade and place); the giver may change the words; "It will read" shown
   before giving. An activity gives certificates to those who took part (members and people, without one yet).
 - Later for certificates: a public page to check one from outside the app (needs Firebase Hosting, [SETUP]).
+- [DONE] Self-review of everything built after the audit (docs/SECURITY_REVIEW.md, last section): one weakness fixed
+  (certificates enumerable by number with emails), limits made safe; for the auditor to see with the release.
 - [BUILT, features] Platform admin redesigned (owner, 2026-12-18: modern, sectioned, live): home in sections (waiting for
   your answer, organisations, joining the platform, keeping it safe); organisations under Open and Paused; an
   organisation's page in sections with its features as tick boxes saved at once (one feature at a time, so two admins

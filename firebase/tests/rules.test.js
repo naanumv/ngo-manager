@@ -2533,6 +2533,15 @@ describe("certificates (2026-12-18)", () => {
 
   it("each kind is given by those with its own permission, numbered, never changed, cancelled only with a reason", async () => {
     await give(member.email, ["certificates.tookPart"]);
+    // Its public part is written only with it, saying exactly what it says.
+    const check = (extra = {}) => ({ number: "2026/6", kind: "tookPart", opening: "This is to certify that", personName: "Aishath Ali",
+      title: "Certificate of Participation", words: "has taken part in the Braille workshop.", issuedOn: "2026-12-18", cancelled: false,
+      cancelReason: "", ...stamp(member), ...extra });
+    const P = `organizations/${ORG}/certificateChecks/2026-6`;
+    const together = (c) => { const db = as(member); const b = writeBatch(db); b.set(doc(db, C("2026-6")), cert(member, "2026/6")); b.set(doc(db, P), c); return b.commit(); };
+    await assertFails(together(check({ personName: "Someone else" })));
+    await assertFails(setDoc(doc(as(member), P), check()));
+    await assertSucceeds(together(check()));
     await assertSucceeds(setDoc(doc(as(member), counter), { next: 2, ...stamp(member) }));
     await assertFails(setDoc(doc(as(member), counter), { next: 1, ...stamp(member) }));
     await assertSucceeds(setDoc(doc(as(member), C("2026-1")), cert(member, "2026/1")));
@@ -2551,11 +2560,15 @@ describe("certificates (2026-12-18)", () => {
     await assertFails(deleteDoc(doc(as(member), C("2026-1"))));
   });
 
-  it("any member checks one by its number; lists for those who see people, give that kind, or whose it is", async () => {
+  it("any member checks one by its number (what it says, never whose email); lists for those who see people, give that kind, or whose it is", async () => {
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), C("2026-7")), cert({ uid: "seed" }, "2026/7", { email: treasurer.email, fromId: "a1", fromKind: "activity" })));
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `organizations/${ORG}/certificateChecks/2026-7`), { number: "2026/7" }));
     await assertSucceeds(getDoc(doc(as(treasurer), C("2026-7"))));
-    await assertSucceeds(getDoc(doc(as(member), C("2026-7"))));
-    await assertFails(getDoc(doc(as(stranger), C("2026-7"))));
+    // The certificate itself (with its email) only for those allowed; its public part for any member.
+    await assertFails(getDoc(doc(as(member), C("2026-7"))));
+    await assertSucceeds(getDoc(doc(as(member), `organizations/${ORG}/certificateChecks/2026-7`)));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/certificateChecks`)));
+    await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/certificateChecks/2026-7`)));
     await assertFails(getDocs(collection(as(member), `organizations/${ORG}/certificates`)));
     await assertSucceeds(getDocs(query(collection(as(treasurer), `organizations/${ORG}/certificates`), where("email", "==", treasurer.email))));
     // One who gives that kind lists those of an activity, asking for that kind.

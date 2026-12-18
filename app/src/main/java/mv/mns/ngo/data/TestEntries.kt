@@ -193,7 +193,7 @@ class TestEntriesSource(private val db: FirebaseFirestore = FirebaseFirestore.ge
             }
             TestPiece.MEMBER_CHANGES -> ids("$o/changeRequests")
             TestPiece.MEMBER_LETTERS -> ids("$o/letters")
-            TestPiece.MEMBER_CERTIFICATES -> ids("$o/certificates")
+            TestPiece.MEMBER_CERTIFICATES -> ids("$o/certificates") + ids("$o/certificateChecks")
             TestPiece.MEMBER_PRESENCE -> ids("$o/presence")
             TestPiece.NOTICE_BOARD -> if (!has(orgId, Feature.Notices)) emptyList() else noticesIn("$o/notices")
             TestPiece.GROUP_NOTICES -> if (!has(orgId, Feature.Notices)) emptyList() else ids("$o/groups").flatMap { g -> noticesIn("${g.path}/board") }

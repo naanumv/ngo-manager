@@ -1489,10 +1489,9 @@ service cloud.firestore {
             && d.signers is list && d.signers.size() <= 6 && d.design is map && d.lookVersion is string
             && d.cancelled == false && d.cancelReason == '' && stamped();
         }
-        allow get: if member(org);
         // Cheapest first (the rules' limit of 1000 expressions): one's own by email, then permissions, a class's keepers,
         // and last one's own member record.
-        allow list: if (resource.data.get('email', '') == myEmail() && member(org))
+        allow read: if (resource.data.get('email', '') == myEmail() && member(org))
           || (resource.data.get('fromKind', '') == 'class' && resource.data.get('kind', '') == 'course' && keepsClass(org, resource.data.fromId))
           || can(org, 'people.view') || can(org, 'certificates.' + resource.data.kind) || isSelf(org, resource.data.personKey);
         allow create: if givesCertificate(request.resource.data) && validCertificate(request.resource.data);
@@ -1500,6 +1499,28 @@ service cloud.firestore {
           && request.resource.data.cancelReason is string && request.resource.data.cancelReason.size() > 0
           && request.resource.data.cancelReason.size() <= 300
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled', 'cancelReason', 'updatedBy', 'updatedAt']) && stamped();
+        allow delete: if clearingTests(org);
+      }
+
+      // What a certificate says, for checking it by its number (self-review, 2026-12-18): any member reads one, none lists
+      // them; written only with its certificate, exactly as it says, and cancelled only with it. The certificate itself
+      // (with the person's email and record) is read only by those above, so going through the numbers gives nothing.
+      match /certificateChecks/{cert} {
+        function certPath() {
+          return /databases/$(database)/documents/organizations/$(org)/certificates/$(cert);
+        }
+        function sameAs(d, c) {
+          return d.number == c.number && d.kind == c.kind && d.opening == c.opening && d.personName == c.personName
+            && d.title == c.title && d.words == c.words && d.issuedOn == c.issuedOn
+            && d.cancelled == c.cancelled && d.cancelReason == c.cancelReason;
+        }
+        allow get: if member(org);
+        allow list: if false;
+        allow create: if !exists(certPath()) && existsAfter(certPath()) && sameAs(request.resource.data, getAfter(certPath()).data)
+          && request.resource.data.keys().hasOnly(['number', 'kind', 'opening', 'personName', 'title', 'words', 'issuedOn', 'cancelled',
+               'cancelReason', 'updatedBy', 'updatedAt']) && stamped();
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled', 'cancelReason', 'updatedBy', 'updatedAt'])
+          && sameAs(request.resource.data, getAfter(certPath()).data) && getAfter(certPath()).data.cancelled == true && stamped();
         allow delete: if clearingTests(org);
       }
 

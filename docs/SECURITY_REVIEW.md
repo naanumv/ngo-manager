@@ -209,3 +209,26 @@ real phone, then the server.
 Since 2026-12-17 the owner allowed storage.googleapis.com, dl.google.com, services.gradle.org and plugins.gradle.org:
 the rules tests run here (cd firebase/tests && npm ci && npm test) without GitHub minutes.
 After the fixes: one message for the auditor (in a code block) with what changed, test results and a new evidence zip.
+
+## Developer self-review of features built after the audit closed (2026-12-18, branch features)
+
+Scope: photos, skills, finance summaries, tasks, document designs (look, letters, report cards), live annual report,
+live class details, certificates, platform redesign (request questions, live features), member card. Each checked
+against the auditor's findings (least privilege, server-enforced rules, no client-trusted time, no data reachable by
+enumeration, history for changes) and the project rules. Rules tests 253, app tests 722 (+ translations waiting).
+
+Found and fixed:
+1. Certificates could be read one by one by number by any member, and the record carries the person's email and record
+   key: going through the numbers would have collected students' emails. Fixed: checking by number reads
+   certificateChecks/{number}, which holds only what the certificate says, is written only together with its
+   certificate and exactly as it says (rules compare every field), is never listed, and is cancelled only with it. The
+   certificate itself is read only by those who see people, give that kind, the person, or the class's keepers.
+2. Lists of certificates and look versions hit the rules' limit of 1000 expressions in some paths: the checks are
+   ordered cheapest first, ask only the one that applies (a class, a kind, or the rest), and the app's queries name
+   the kind and where it came from, so the rules can prove each query.
+
+Accepted, with reasons:
+- settings/certificateCounter can be moved forward (by 1 to 200) by any member: who may give which certificate is held
+  by each certificate's own rule, and a number moved without one is only a gap, never a certificate.
+- platform/requestForm is readable by anyone: it holds only the questions asked of an organisation wanting to join.
+- Answers on a request are free values (at most 40): they are only ever shown as text to platform admins.

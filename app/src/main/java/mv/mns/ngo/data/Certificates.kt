@@ -116,6 +116,9 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
     private fun settings(orgId: String) = db.document("organizations/$orgId/settings/certificates")
     private fun counter(orgId: String) = db.document("organizations/$orgId/settings/certificateCounter")
     private fun certificates(orgId: String) = db.collection("organizations/$orgId/certificates")
+    // What a check by number shows, kept apart (self-review, 2026-12-18): only what the certificate itself says, never
+    // the person's email or record, so going through the numbers one by one gives nobody's contact details.
+    private fun checks(orgId: String) = db.collection("organizations/$orgId/certificateChecks")
 
     fun watchSettings(orgId: String): Flow<Result<CertificateSettings>> = settings(orgId).watch { s ->
         CertificateSettings(if (s.exists()) DocDesign.read(s.get("design")) else DocDesign(Looks.CLASSIC),
@@ -149,9 +152,9 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
         certificates(orgId).whereEqualTo("fromKind", fromKind).whereEqualTo("fromId", fromId).whereEqualTo("kind", kind)
             .watch { s -> newestFirst(s.documents.map { read(it.id, it.data.orEmpty()) }) }
 
-    /** The certificate with [number], read from the server; null when there is none. */
+    /** What the certificate with [number] says (its public part), read from the server; null when there is none. */
     suspend fun check(orgId: String, number: String): Result<Certificate?> = runCatching {
-        val d = certificates(orgId).document(Certificates.idOf(number)).get(com.google.firebase.firestore.Source.SERVER).await()
+        val d = checks(orgId).document(Certificates.idOf(number)).get(com.google.firebase.firestore.Source.SERVER).await()
         if (d.exists()) read(d.id, d.data.orEmpty()) else null
     }
 
@@ -170,7 +173,9 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
                 val c = Certificate(Certificates.idOf(number), number, kind, opening.trim().take(Certificates.TITLE_LIMIT), p.key, p.name.trim(), p.email, title.trim().take(Certificates.TITLE_LIMIT),
                     words(p).trim().take(Certificates.WORDS_LIMIT), today, fromKind, fromId, fromName, signers.take(Certificates.MOST_SIGNERS),
                     design, lookVersion)
-                tx.set(certificates(orgId).document(c.id), write(c) + mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+                val stamp = mapOf("updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+                tx.set(certificates(orgId).document(c.id), write(c) + stamp)
+                tx.set(checks(orgId).document(c.id), checkOf(c) + stamp)
                 c
             }
             tx.set(counter(orgId), mapOf("next" to next, "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
@@ -183,8 +188,10 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
     /** Cancels a certificate given by mistake: it stays, said to be cancelled and why, with the history. */
     suspend fun cancel(orgId: String, c: Certificate, reason: String, actor: Actor): ActionResult = try {
         db.batch().apply {
-            update(certificates(orgId).document(c.id), mapOf("cancelled" to true, "cancelReason" to reason.trim().take(300),
-                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp()))
+            val cancelled = mapOf("cancelled" to true, "cancelReason" to reason.trim().take(300),
+                "updatedBy" to actor.uid, "updatedAt" to FieldValue.serverTimestamp())
+            update(certificates(orgId).document(c.id), cancelled)
+            update(checks(orgId).document(c.id), cancelled)
             set(db.collection("organizations/$orgId/auditLog").document(), historyEntry(actor, "member", "certificate.cancelled", c.personName, listOf(c.number)))
         }.commit().await()
         ActionResult.Done
@@ -200,6 +207,10 @@ class CertificatesSource(private val db: FirebaseFirestore = FirebaseFirestore.g
             "fromKind" to c.fromKind, "fromId" to c.fromId, "fromName" to c.fromName,
             "signers" to c.signers.map { (position, name) -> mapOf("position" to position, "name" to name) },
             "design" to c.design.stored(), "lookVersion" to c.lookVersion, "cancelled" to false, "cancelReason" to "")
+
+        /** The public part: what the certificate says, nothing that reaches the person. */
+        fun checkOf(c: Certificate): Map<String, Any> = mapOf("number" to c.number, "kind" to c.kind, "opening" to c.opening,
+            "personName" to c.personName, "title" to c.title, "words" to c.words, "issuedOn" to c.issuedOn, "cancelled" to false, "cancelReason" to "")
 
         fun read(id: String, d: Map<String, Any?>): Certificate = Certificate(id, d["number"] as? String ?: "", d["kind"] as? String ?: Certificates.OTHER,
             d["opening"] as? String ?: "", d["personKey"] as? String ?: "", d["personName"] as? String ?: "", d["email"] as? String ?: "", d["title"] as? String ?: "",
