@@ -107,6 +107,8 @@ fun MembersListScreen(
     onExport: (() -> Unit)? = null,
     /** Finding people by a skill they listed, for those who see members' details. */
     onSkills: (() -> Unit)? = null,
+    /** Checking a member card by number or name (owner, 2026-12-18). */
+    onCheck: (() -> Unit)? = null,
     /** Members' own suggestions waiting for approval; null when there are none or this person cannot decide. */
     onRequests: (() -> Unit)? = null,
     waitingCount: Int = 0,
@@ -166,6 +168,7 @@ fun MembersListScreen(
         if (onExport != null && loaded != null && loaded.list.isNotEmpty()) add(ClassicRow.Action("export", stringResource(R.string.export_button), onClick = onExport))
         if (onImport != null) add(ClassicRow.Action("import", stringResource(R.string.import_heading), onClick = onImport))
         if (onSkills != null) add(ClassicRow.Action("skills", stringResource(R.string.skills_find), onClick = onSkills))
+        if (onCheck != null) add(ClassicRow.Action("check", stringResource(R.string.member_check_heading), onClick = onCheck))
         if (canSetUp) add(ClassicRow.Action("setup", stringResource(R.string.setup_heading), onClick = onSetUp))
         when (state) {
             MembersList.Loading -> add(ClassicRow.Line("working", stringResource(R.string.working), live = true))

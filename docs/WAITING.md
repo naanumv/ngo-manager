@@ -27,7 +27,10 @@ notifications retried by Android's background work; money imported by anyone but
 Owner: every tool universal, switchable per organisation, smart for everyone involved, never QR-only (always a way that
 works with TalkBack), easy (no long lists of kinds), long-term designs. Less on money, more on useful tools.
 - [BUILT, features] Today: one paragraph at the top of Home (meetings now and later today, what waits, new notices).
-- Member card: read aloud ("Aishath Ali, member 214, since 2019, active"); checked by number or name; QR only extra.
+- [BUILT, features] Member card (owner, 2026-12-18): in My profile, the card in the organisation's colours and logo (name,
+  member number where the organisation keeps one, since when, current or former), said as one line to screen readers,
+  shared as a picture. Members: "Check a member card" by number (exactly) or name, each said in one line; a former
+  member said so. QR not added yet (only an extra; needs a scanning library).
 - Fee card, apart from the member card, only where the organisation takes fees (nothing appears otherwise).
 - [BUILT, features] Money levels: "See finance summaries" (a permission, given to a person, position or committee;
   included in See finance), so the levels are nothing, summaries, or everything. Those who approve money or set up
@@ -147,7 +150,7 @@ tasks_on_time_of, tasks_ticked, tasks_reminded, tasks_remind, tasks_step_reminde
 tasks_quick_*, tasks_repeat*, tasks_repeats_*, tasks_due_waiting_detail, plurals tasks_open_count and tasks_due_waiting;
 design_* (every one), colour_* (every one), letter_look_from_org, letter_share_pdf, letter_save_word,
 class_card_design_* (every one), class_card_sample_student, class_card_sample_test, class_card_sample_grade, plurals
-class_card_design_use_all and class_card_design_use_chosen. reports_saved_as_written; platform_section_*, platform_org_about_heading, platform_questions_*, platform_question_add,
+class_card_design_use_all and class_card_design_use_chosen. reports_saved_as_written; every member_card_* and member_check_*; platform_section_*, platform_org_about_heading, platform_questions_*, platform_question_add,
 org_request_more_heading, plurals platform_questions_count, platform_orgs_open, platform_orgs_paused; removed
 platform_org_features_change; every certificate_* (the templates' blanks in curly brackets, like {about}, stay in English, and parts in square
 brackets stay in square brackets) and certificates_*, perm_area_certificates, every perm_cert_*, plurals

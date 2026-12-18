@@ -6332,4 +6332,16 @@
         <item quantity="one">Paused (%1$d)</item>
         <item quantity="other">Paused (%1$d)</item>
     </plurals>
+    <string name="member_card_heading">My member card</string>
+    <string name="member_card_number">member %1$s</string>
+    <string name="member_card_since">since %1$s</string>
+    <string name="member_card_number_line">Member No. %1$s</string>
+    <string name="member_card_since_line">Member since %1$s</string>
+    <string name="member_card_share">Share my member card</string>
+    <string name="member_card_file">Member card - %1$s.png</string>
+    <string name="member_check_heading">Check a member card</string>
+    <string name="member_check_about">Type the member number on the card, or the name, to see whether they are a member now.</string>
+    <string name="member_check_field">Member number or name</string>
+    <string name="member_check_now">Check</string>
+    <string name="member_check_none">Nobody in the members list has the number or name %1$s.</string>
 </resources>

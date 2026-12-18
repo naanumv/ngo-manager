@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 /** Where the person is inside Members. */
 private sealed interface Place {
     data object List : Place
+    data object CheckMember : Place
     data class Details(val person: Person) : Place
     data class Edit(val person: Person?) : Place
     data object SetUp : Place
@@ -347,6 +348,7 @@ fun MembersArea(
                 // Member data leaving the app: for people who may add and change members (owner, 2026-10-25).
                 onExport = if (canEdit) ({ exporter.notice = null; go(Place.Export) }) else null,
                 onSkills = if (canSeeDetails) ({ go(Place.Skills) }) else null,
+                onCheck = if (state is MembersList.Loaded) ({ go(Place.CheckMember) }) else null,
                 onRequests = if (canEdit && waitingCount > 0) ({ requests = null; go(Place.Requests) }) else null,
                 waitingCount = waitingCount,
                 onApplications = if (canApprove && applications.isNotEmpty()) ({ go(Place.Applications) }) else null,
@@ -432,6 +434,10 @@ fun MembersArea(
                 onDone = { listFilter = it; go(Place.List) },
                 onCancel = { go(Place.List) }
             )
+        }
+        Place.CheckMember -> {
+            CheckMemberPage(membership.name.orEmpty(), (state as? MembersList.Loaded)?.list.orEmpty(), form,
+                onBack = { returnTo = "check"; go(Place.List) })
         }
         Place.Skills -> {
             SkillSearchArea(membership.orgId, actor, skillsSource, onBack = { returnTo = "skills"; go(Place.List) },

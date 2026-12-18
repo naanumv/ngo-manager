@@ -182,6 +182,9 @@ fun MyDetailsArea(self: SelfServiceSource, people: PeopleSource, membership: Mem
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(if (photo != null) R.string.my_photo_change else R.string.my_photo_add))
                 }
+                // One's member card (owner, 2026-12-18): read aloud, shown or shared where membership is asked for.
+                MemberCardSection(memberCardOf(membership.name.orEmpty(), person, values, shownForm),
+                    mv.mns.ngo.ui.documents.rememberOrgLook(orgId)) { notice = it }
                 DetailsList(shownForm, values)
                 if (waiting.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.my_details_waiting_heading))
