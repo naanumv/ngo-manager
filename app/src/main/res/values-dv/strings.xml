@@ -1090,6 +1090,7 @@
     <string name="live_vote_kind_for_against">ތާއީދު ނުވަތަ ދެކޮޅު</string>
     <string name="live_vote_kind_options">ގޮތްތަކުގެ ތެރެއިން ޚިޔާރުކުރުން</string>
     <string name="live_vote_options_heading">ގޮތްތައް</string>
+    <string name="live_vote_options_most">ވޯޓެއްގައި ހިމެނޭނީ ގިނަވެގެން %1$d ގޮތް.</string>
     <string name="live_vote_options">ގޮތްތައް: %1$s</string>
     <string name="live_option_by">%1$s، ހުށަހެޅުއްވީ %2$s</string>
     <string name="live_vote_option">%1$s އަށް ވޯޓުދިނުން</string>
