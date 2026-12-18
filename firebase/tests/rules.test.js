@@ -156,7 +156,7 @@ describe("clearing test entries before real use", () => {
     });
     // Each place TestEntries.counts reads, one by one, so a refusal names its place.
     const paths = ["presence", "notices", "groups", "groups/g1/board", "groups/g1/notes", "policies", "groups/g1/rules", "calendar", "calendarDraft",
-      "people", "roleMembers/guests/people", "roleMembers/payees/people", "changeRequests", "skills", "skillNames", "photos", "letters", "activities", "groups/g1/meetings",
+      "people", "roleMembers/guests/people", "roleMembers/payees/people", "changeRequests", "skills", "skillNames", "photos", "financeSummaries", "letters", "activities", "groups/g1/meetings",
       "groups/g1/notices", "finance", "requests", "budgets", "contacts", "annualReports", "classes"];
     const refused = [];
     for (const p of paths) {
@@ -3819,3 +3819,58 @@ describe("photos (2026-12-18)", () => {
     await assertFails(getDoc(doc(as(stranger), `organizations/${ORG}/photos/p2`)));
   });
 });
+
+describe("published finance summaries (2026-12-18)", () => {
+  const P = `organizations/${ORG}/financeSummaries/year-2025`;
+  const yearPart = { currency: "MVR", raised: 500000, spent: 300000, opening: 10000, closing: 210000,
+    raisedByKind: [{ kind: "@donation", amount: 500000 }], spentByKind: [{ kind: "@food", amount: 300000 }], events: [{ name: "Camp", raised: 100, spent: 50 }] };
+  const summary = (person, extra = {}) => ({ kind: "year", title: "2025", from: "2025-01-01", to: "2025-12-31", parts: [yearPart],
+    publishedBy: "Treasurer", ...stamp(person), ...extra });
+  const give = (email, permissions) => env.withSecurityRulesDisabled((c) =>
+    updateDoc(doc(c.firestore(), `organizations/${ORG}/accounts/${email}`), { permissions }));
+  const withdraw = async (person) => {
+    let before;
+    await env.withSecurityRulesDisabled(async (c) => { before = (await getDoc(doc(c.firestore(), P))).data(); });
+    const db = as(person);
+    const b = writeBatch(db);
+    b.delete(doc(db, P));
+    b.set(doc(db, `organizations/${ORG}/auditLog/year-2025-removed-${before.updatedAt.toMillis()}`),
+      history(person, ["financeSummaries/year-2025"], "finance.summary_withdrawn"));
+    return b.commit();
+  };
+
+  it("those who approve money publish totals only, with their history; others cannot", async () => {
+    await give(treasurer.email, ["finance.view", "finance.approve"]);
+    await give(member.email, ["finance.view", "finance.record"]);
+    await assertFails(setA(member, P, summary(member), "finance.summary_published"));
+    await assertFails(setDoc(doc(as(treasurer), P), summary(treasurer)));
+    await assertFails(setA(treasurer, P, summary(treasurer), "finance.changed"));
+    // Nothing beyond totals: no entries, no givers' names.
+    await assertFails(setA(treasurer, P, summary(treasurer, { entries: [] }), "finance.summary_published"));
+    await assertFails(setA(treasurer, P, summary(treasurer, { parts: [{ ...yearPart, givers: { "Ali": 100 } }] }), "finance.summary_published"));
+    await assertFails(setA(treasurer, P, summary(treasurer, { kind: "event", parts: [yearPart] }), "finance.summary_published"));
+    await assertSucceeds(setA(treasurer, P, summary(treasurer), "finance.summary_published"));
+    await assertSucceeds(setA(treasurer, `organizations/${ORG}/financeSummaries/event-a1`, summary(treasurer, { kind: "event", title: "Camp",
+      parts: [{ currency: "MVR", raised: 100, spent: 50, passed: 80 }] }), "finance.summary_published"));
+    // Withdrawn by those who publish, with its history; a member who only records money cannot.
+    await assertFails(withdraw(member));
+    await assertSucceeds(withdraw(treasurer));
+  });
+
+  it("summaries are read with See finance summaries or See finance; entries never with summaries alone", async () => {
+    await give(treasurer.email, ["finance.view", "finance.approve"]);
+    await assertSucceeds(setA(treasurer, P, summary(treasurer), "finance.summary_published"));
+    await give(member.email, []);
+    await assertFails(getDoc(doc(as(member), P)));
+    await give(member.email, ["finance.summary"]);
+    await assertSucceeds(getDoc(doc(as(member), P)));
+    await assertSucceeds(getDocs(collection(as(member), `organizations/${ORG}/financeSummaries`)));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/finance`)));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/budgets`)));
+    await assertFails(getDocs(collection(as(member), `organizations/${ORG}/contacts`)));
+    await assertFails(getDoc(doc(as(stranger), P)));
+    await give(member.email, ["finance.view"]);
+    await assertSucceeds(getDoc(doc(as(member), P)));
+  });
+});
+

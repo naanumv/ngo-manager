@@ -5886,4 +5886,27 @@
     <string name="history_detail_photo_approval_on">made new photos need approval</string>
     <string name="history_detail_photo_approval_off">let members put their photo without approval</string>
     <string name="history_detail_photo_rules">changed the photo rules</string>
+    <!-- Money levels: published finance summaries (owner, 2026-12-18) -->
+    <string name="perm_finance_summary_title">See finance summaries</string>
+    <string name="perm_finance_summary_description">Read the totals published for a year or an event. Never entries, names or receipts.</string>
+    <string name="finance_summaries_heading">Finance summaries</string>
+    <string name="finance_summaries_about">Totals published by those who approve money. They show no entries, names or receipts.</string>
+    <string name="finance_summaries_none">Nothing published yet.</string>
+    <string name="finance_summaries_back">Back to finance summaries</string>
+    <string name="finance_summary_year_title">Finance summary %1$s</string>
+    <string name="finance_summary_event_title">Finance summary: %1$s</string>
+    <string name="finance_summary_published_on">Published on %1$s</string>
+    <string name="finance_summary_published_by">Published by %1$s.</string>
+    <string name="finance_summary_published_by_on">Published by %1$s on %2$s.</string>
+    <string name="finance_summary_publish">Publish the totals as a finance summary</string>
+    <string name="finance_summary_publish_again">Publish the totals again</string>
+    <string name="finance_summary_published">Published. Those who see finance summaries can read the totals.</string>
+    <string name="finance_summary_preview_heading">Before publishing</string>
+    <string name="finance_summary_preview_check">This is exactly what those who see finance summaries will read. Check that no name in it should stay private, such as a label with a person\'s name.</string>
+    <string name="finance_summary_publish_now">Publish</string>
+    <string name="finance_summary_preview_cancel">Don\'t publish</string>
+    <string name="finance_summary_withdraw">Withdraw this summary</string>
+    <string name="finance_summary_withdrawn">Withdrawn. It can be published again from its report.</string>
+    <string name="history_finance_summary_published">%1$s published the finance summary %2$s.</string>
+    <string name="history_finance_summary_withdrawn">%1$s withdrew the finance summary %2$s.</string>
 </resources>

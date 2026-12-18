@@ -11,7 +11,10 @@ BRANCH features (from security-review, 2026-12-18; tested locally, not built on 
   who set up members allow it, from the Menu; a photo (taken or chosen, made square and about 50 KB on the phone, kept in
   the database: no paid file storage; sent for approval as a change and shown to the approver, or put at once where
   approval is off; the organisation's photo rules shown first; seen by the member and those who see the members list).
-  Set up members: Member photos (on, approval, rules). Rules tests 235, app tests 672.
+  Set up members: Member photos (on, approval, rules).
+- Money levels: permission "See finance summaries" (finance.summary, included in See finance); published summaries
+  (financeSummaries/{year-YYYY | event-b<budget> | event-n<hash>}) of a year or an event, totals only, previewed before
+  publishing, withdrawn with history. Rules tests 237, app tests 677.
 - New English texts wait for the January translation batch (list in docs/WAITING.md).
 
 AFTER 0.1.247 (owner, 2026-12-16 evening; NOT CHECKED YET: GitHub stopped running jobs, payment/spending limit):

@@ -367,13 +367,16 @@ private fun sampleMeeting(names: List<String>): Meeting {
  * sheet. [first]: a row above the text (the report's year); [backLabel]: where Back goes.
  */
 @Composable
-fun MinutesPage(title: String, lines: List<String>, note: String?, onBack: () -> Unit, first: ClassicRow? = null, backLabel: String? = null) {
+fun MinutesPage(title: String, lines: List<String>, note: String?, onBack: () -> Unit, first: ClassicRow? = null, backLabel: String? = null,
+                /** Rows of the page's own after [first] (publishing a finance report's totals, for example). */
+                extra: List<ClassicRow> = emptyList()) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
     val text = lines.joinToString("\n")
     val rows = buildList {
         first?.let { add(it) }
+        addAll(extra)
         note?.let { add(ClassicRow.Line("note", it)) }
         if (copied) add(ClassicRow.Line("copied", stringResource(R.string.minutes_copied), live = true))
         lines.forEachIndexed { index, line -> add(ClassicRow.Line("l$index", line)) }

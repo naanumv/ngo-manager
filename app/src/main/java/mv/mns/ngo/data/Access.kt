@@ -31,6 +31,11 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
     SetUpActivities("activities.setup", PermissionArea.Activities, R.string.perm_activities_setup_title, R.string.perm_activities_setup_description),
     RecordMeetings("meetings.record", PermissionArea.Meetings, R.string.perm_meetings_record_title, R.string.perm_meetings_record_description),
     AskForMoney("finance.request", PermissionArea.Finance, R.string.perm_finance_request_title, R.string.perm_finance_request_description),
+    /**
+     * Money levels (owner, 2026-12-18): the totals published for a year or an event, never entries, names or receipts.
+     * Included in See finance, so the levels are nothing, summaries, or everything.
+     */
+    ViewFinanceSummaries("finance.summary", PermissionArea.Finance, R.string.perm_finance_summary_title, R.string.perm_finance_summary_description),
     ViewFinance("finance.view", PermissionArea.Finance, R.string.perm_finance_view_title, R.string.perm_finance_view_description),
     RecordFinance("finance.record", PermissionArea.Finance, R.string.perm_finance_record_title, R.string.perm_finance_record_description),
     ApproveFinance("finance.approve", PermissionArea.Finance, R.string.perm_finance_approve_title, R.string.perm_finance_approve_description),
@@ -80,6 +85,7 @@ enum class Permission(val id: String, val area: PermissionArea, val title: Int, 
         WriteLetters -> listOf(ViewPeople)
         SensitivePeople -> listOf(ViewPeople)
         EditActivities, ReportActivities, SetUpActivities -> listOf(ViewActivities)
+        ViewFinance -> listOf(ViewFinanceSummaries)
         RecordFinance -> listOf(ViewFinance, ExportFinance)
         ApproveFinance, ManageBudgets, SetUpFinance, ExportFinance -> listOf(ViewFinance)
         EditReports -> listOf(ViewReports)
@@ -296,11 +302,11 @@ class AccessSource(private val db: FirebaseFirestore = FirebaseFirestore.getInst
 }
 
 /**
- * The id of the history entry that takes away [email]'s access last changed at [changed]: the database rules name it so,
- * as an email may be given access again later and taken away again (self-audit 2026-12-18). Milliseconds as the rules
- * count them (the server's time, rounded down).
+ * The id of the history entry that removes the record [id] (an email's access, a published finance summary) last changed
+ * at [changed]: the database rules name it so, as a record may come again later and be removed again (self-audit
+ * 2026-12-18). Milliseconds as the rules count them (the server's time, rounded down).
  */
-internal fun removedId(email: String, changed: com.google.firebase.Timestamp?): String {
-    val at = changed ?: error("An access entry without its time of change cannot be removed")
-    return "$email-removed-${at.seconds * 1000 + at.nanoseconds / 1_000_000}"
+internal fun removedId(id: String, changed: com.google.firebase.Timestamp?): String {
+    val at = changed ?: error("A record without its time of change cannot be removed")
+    return "$id-removed-${at.seconds * 1000 + at.nanoseconds / 1_000_000}"
 }

@@ -29,8 +29,11 @@ works with TalkBack), easy (no long lists of kinds), long-term designs. Less on 
 - [BUILT, features] Today: one paragraph at the top of Home (meetings now and later today, what waits, new notices).
 - Member card: read aloud ("Aishath Ali, member 214, since 2019, active"); checked by number or name; QR only extra.
 - Fee card, apart from the member card, only where the organisation takes fees (nothing appears otherwise).
-- Money levels inside "See finance": nothing, published summaries, full detail, per person, position or committee; a
-  published event or budget report shows only totals at the summary level.
+- [BUILT, features] Money levels: "See finance summaries" (a permission, given to a person, position or committee;
+  included in See finance), so the levels are nothing, summaries, or everything. Those who approve money or set up
+  finance publish a year's or an event's totals from its report, after seeing exactly what readers will read (event
+  names come from typed labels); withdrawn from the summary itself; each with its history. Totals only: never entries,
+  givers, payees or receipts (the rules take nothing else). Read in the reader's own language.
 - Tasks: from a meeting decision in one tap; the giver sees on time, late, stuck, and is told when nobody started; the
   receiver answers done, I need help, I need more time (with a reason).
 - Smart nudges ("3 committee members haven't replied", "last week's meeting isn't recorded").
@@ -72,7 +75,8 @@ skills_find, skills_find_help, skills_found_none, skills_teach_only, skills_open
 my_photo_*, setup_photos_heading, setup_photos_title, setup_photos_description, setup_photo_approval_title,
 setup_photo_approval_description, setup_photo_rules, setup_photo_rules_help, setup_photo_rules_save, history_photo_approved,
 history_detail_photos_on, history_detail_photos_off, history_detail_photo_approval_on, history_detail_photo_approval_off,
-history_detail_photo_rules.
+history_detail_photo_rules; perm_finance_summary_title, perm_finance_summary_description, every finance_summaries_* and
+finance_summary_*, history_finance_summary_published, history_finance_summary_withdrawn.
 
 ## 2. For every member (the daily side of the app)
 General members (300-500 people) use the app, not only the board.

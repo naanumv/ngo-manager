@@ -1822,6 +1822,39 @@ service cloud.firestore {
           allow delete: if (member(org) && reader == myEmail()) || clearingTests(org);
         }
       }
+      // Published finance summaries (owner, 2026-12-18: money levels): a year's or an event's totals, never entries, names
+      // or receipts, for those given "See finance summaries" (and everyone who sees finance). Published, and withdrawn,
+      // by those who approve money or set up finance, each with its history entry. One per year or event (republishing
+      // replaces it).
+      match /financeSummaries/{summary} {
+        function part(p, kind) {
+          return p is map && p.currency is string && p.currency.size() <= 10 && p.raised is int && p.spent is int
+            && (kind == 'year'
+                ? p.keys().hasOnly(['currency', 'raised', 'spent', 'opening', 'closing', 'raisedByKind', 'spentByKind', 'events'])
+                  && p.opening is int && p.closing is int && p.raisedByKind is list && p.raisedByKind.size() <= 60
+                  && p.spentByKind is list && p.spentByKind.size() <= 60 && p.events is list && p.events.size() <= 100
+                : p.keys().hasOnly(['currency', 'raised', 'spent', 'passed']) && (!('passed' in p) || p.passed is int));
+        }
+        function validSummary() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['kind', 'title', 'from', 'to', 'parts', 'publishedBy', 'auditId', 'updatedBy', 'updatedAt'])
+            && d.kind in ['year', 'event'] && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+            && d.from is string && d.from.size() <= 10 && d.to is string && d.to.size() <= 10
+            && d.publishedBy is string && d.publishedBy.size() <= 120 && !summary.matches('.*-removed.*')
+            && d.parts is list && d.parts.size() >= 1 && d.parts.size() <= 5 && part(d.parts[0], d.kind)
+            && (d.parts.size() < 2 || part(d.parts[1], d.kind)) && (d.parts.size() < 3 || part(d.parts[2], d.kind))
+            && (d.parts.size() < 4 || part(d.parts[3], d.kind)) && (d.parts.size() < 5 || part(d.parts[4], d.kind));
+        }
+        function publishes() {
+          return can(org, 'finance.approve') || can(org, 'finance.setup');
+        }
+        allow read: if can(org, 'finance.summary') || can(org, 'finance.view');
+        allow create, update: if publishes() && stamped() && validSummary()
+          && audited(org, 'financeSummaries/' + summary, ['finance.summary_published']);
+        allow delete: if (publishes() && auditedWith(org, summary + '-removed-' + string(resource.data.updatedAt.toMillis()),
+            'financeSummaries/' + summary, ['finance.summary_withdrawn'])) || clearingTests(org);
+      }
+
       match /contacts/{contact} {
         allow read: if can(org, 'finance.view');
         allow create, update: if stamped() && can(org, 'finance.record') && request.resource.data.name is string
@@ -2352,7 +2385,8 @@ service cloud.firestore {
             'finance.import_undone', 'finance.receipt_added', 'finance.linked', 'finance.contact_renamed', 'finance.setup',
             'finance.account.removed', 'finance.document_added', 'finance.document_removed', 'finance.budgets.imported',
             'request.added', 'request.changed', 'request.approved', 'request.approval', 'request.not_approved',
-            'request.closed', 'request.removed', 'budget.added', 'budget.changed', 'budget.moved', 'budget.removed'];
+            'request.closed', 'request.removed', 'budget.added', 'budget.changed', 'budget.moved', 'budget.removed',
+            'finance.summary_published', 'finance.summary_withdrawn'];
         }
         // Who may use the app is bound the same way (self-audit 2026-12-18): a history entry saying access was given,
         // changed or taken away comes only with that change.

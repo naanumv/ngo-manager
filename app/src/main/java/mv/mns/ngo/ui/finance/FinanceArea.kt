@@ -36,6 +36,8 @@ import mv.mns.ngo.data.FinanceEntry
 import mv.mns.ngo.data.FinanceMath
 import mv.mns.ngo.data.FinanceSettings
 import mv.mns.ngo.data.FinanceSource
+import mv.mns.ngo.data.FinanceSummaries
+import mv.mns.ngo.data.FinanceSummary
 import mv.mns.ngo.data.Membership
 import mv.mns.ngo.data.Money
 import mv.mns.ngo.data.Permission
@@ -96,6 +98,11 @@ private sealed interface Place {
     data class Report(val budget: String?, val purpose: String) : Place
     /** The annual financial report of [year]. */
     data class Year(val year: String) : Place
+    /** The published summaries (totals only, owner, 2026-12-18), and one of them. */
+    data object Summaries : Place
+    data class Summary(val id: String) : Place
+    /** What a summary about to be published says, exactly as readers will read it, before publishing it from [back]. */
+    data class Preview(val back: Place) : Place
     data object Import : Place
     /** The imports done, newest first, each one able to be undone; [key]: the one being undone. */
     data class Imports(val key: String? = null) : Place
@@ -148,7 +155,8 @@ fun FinanceArea(
     /** Back from a person's record opened from a contact: Finance starts at that contact again, Back from it to the contacts. */
     backAtContact: String? = null,
     source: FinanceSource = FinanceSource(),
-    peopleSource: mv.mns.ngo.data.PeopleSource = mv.mns.ngo.data.PeopleSource()
+    peopleSource: mv.mns.ngo.data.PeopleSource = mv.mns.ngo.data.PeopleSource(),
+    summariesSource: mv.mns.ngo.data.FinanceSummariesSource = mv.mns.ngo.data.FinanceSummariesSource()
 ) {
     val orgId = membership.orgId
     val canRecord = membership.can(Permission.RecordFinance.id)
@@ -161,6 +169,10 @@ fun FinanceArea(
     val canExport = membership.can(Permission.ExportFinance.id) || canRecord
     // Asking is its own permission (owner, 2026-11-01): recording money does not include it.
     val canAsk = membership.can(Permission.AskForMoney.id)
+    // Money levels (owner, 2026-12-18): published summaries, for those given them and everyone who sees finance (lists
+    // saved before summaries existed hold See finance alone); published and withdrawn by those who approve or set up.
+    val seesSummaries = canView || membership.can(Permission.ViewFinanceSummaries.id)
+    val canPublish = canApprove || canSetUp
     // Importing entries: as recording money (or setting up finance, for an account's start).
     val canEntriesImport = canSetUp || canRecord
     var importWhat by rememberSaveable { mutableStateOf(ImportWhat.ENTRIES) }
@@ -173,6 +185,7 @@ fun FinanceArea(
     var reload by remember { mutableIntStateOf(0) }
     // Someone who only asks for money starts (and stays) with their requests.
     var place by remember { mutableStateOf<Place>(when {
+        !canView && seesSummaries -> Place.Summaries
         !canView -> Place.Requests("")
         startAtWaiting -> Place.Entries(EntryFilter(period = EntryFilter.PERIOD_ALL, status = FinanceEntry.WAITING))
         startAtMine != null && canRecord -> Place.Mine
@@ -209,6 +222,12 @@ fun FinanceArea(
     LaunchedEffect(reload) {
         if (!canView) { entries = emptyList(); return@LaunchedEffect }
         source.watchEntries(orgId, approvedOnly = !mv.mns.ngo.data.seesUnapproved(membership)).collect { answer -> answer.fold({ entries = it; problem = null }, { problem = messageForDatabaseError(it) }) }
+    }
+    var summaries by remember { mutableStateOf<List<mv.mns.ngo.data.FinanceSummary>?>(null) }
+    // A summary made from a report, shown before it is published (its event names come from labels people typed).
+    var candidate by remember { mutableStateOf<FinanceSummary?>(null) }
+    LaunchedEffect(reload) {
+        if (seesSummaries) summariesSource.watch(orgId).collect { answer -> answer.getOrNull()?.let { summaries = it } }
     }
     LaunchedEffect(reload) {
         source.watchRequests(orgId, onlyBy = if (canView) null else actor.email).collect { answer -> answer.getOrNull()?.let { requests = it } }
@@ -322,6 +341,7 @@ fun FinanceArea(
                 onRequests = { status -> returnTo = "requests-$status"; go(Place.Requests(status)) },
                 onAsk = if (s.asking && canAsk) ({ returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) }) else null,
                 onYear = { returnTo = "year"; go(Place.Year(today.take(4))) },
+                onSummaries = { returnTo = "summaries"; go(Place.Summaries) },
                 // One import page: entries (into an account, so only once there is one) and, for those who make budgets, budgets.
                 onImport = if (s.importOn && ((canEntriesImport && s.accounts.isNotEmpty()) || canBudget)) ({ returnTo = "import"; go(Place.Import) }) else null,
                 // Undoing an import removes approved entries: those who approve money only, while importing is on, for a few days.
@@ -771,8 +791,59 @@ fun FinanceArea(
             val currency = all.firstOrNull { e -> e.lines.any { (b != null && it.budget == b.id) || it.purpose.equals(shown.purpose, ignoreCase = true) } }
                 ?.let { s.account(it.account)?.currency }.orEmpty()
             val title = stringResource(R.string.finance_report_title, b?.name ?: shown.purpose)
-            mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, FinanceMath.forReports(all, contacts), currency), null, onBack = back,
-                backLabel = stringResource(R.string.finance_budgets_back))
+            val forReports = FinanceMath.forReports(all, contacts)
+            val summaryId = FinanceSummary.eventId(b, shown.purpose)
+            mv.mns.ngo.ui.meetings.MinutesPage(title, reportLines(b?.name ?: shown.purpose, b, shown.purpose, forReports, currency), null, onBack = back,
+                backLabel = stringResource(R.string.finance_budgets_back),
+                // Its totals only (no givers, payees or payments) published for those who see summaries (owner, 2026-12-18).
+                extra = if (!canPublish) emptyList() else publishRows(summaries?.firstOrNull { it.id == summaryId }, busy, notice) {
+                    val r = FinanceMath.eventReport(forReports, b, shown.purpose)
+                    candidate = FinanceSummary(summaryId, FinanceSummary.EVENT, b?.name ?: shown.purpose, r.first, r.last,
+                        listOf(FinanceSummaries.ofEvent(forReports, b, shown.purpose, currency)), myName, null)
+                    go(Place.Preview(shown))
+                })
+        }
+        Place.Summaries -> {
+            val leave = if (canView) ({ go(Place.Home) }) else onBack
+            BackHandler(onBack = leave)
+            SummariesPage(summaries, returnTo, onOpen = { returnTo = it; go(Place.Summary(it)) }, onBack = leave,
+                backLabel = if (canView) R.string.finance_back else R.string.back_to_home,
+                onRequests = if (!canView && canAsk) ({ returnTo = "requests"; go(Place.Requests("")) }) else null)
+        }
+        is Place.Summary -> {
+            val back = { go(Place.Summaries) }
+            BackHandler(enabled = !busy, onBack = back)
+            val one = summaries?.firstOrNull { it.id == shown.id }
+            if (one == null) { LaunchedEffect(summaries) { if (summaries != null) go(Place.Summaries) }; return }
+            mv.mns.ngo.ui.meetings.MinutesPage(stringResource(if (one.kind == FinanceSummary.YEAR) R.string.finance_summary_year_title
+                    else R.string.finance_summary_event_title, one.title), summaryLines(one), null, onBack = back,
+                backLabel = stringResource(R.string.finance_summaries_back),
+                // Withdrawn by those who publish (it can be published again from its report).
+                extra = if (!canPublish) emptyList() else buildList {
+                    if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+                    notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+                    add(ClassicRow.Action("withdraw", stringResource(R.string.finance_summary_withdraw), ClassicRow.DANGER, enabled = !busy) {
+                        run(R.string.finance_summary_withdrawn, { summariesSource.withdraw(orgId, one, actor) }) { returnTo = null; place = Place.Summaries }
+                    })
+                })
+        }
+        is Place.Preview -> {
+            val back = { candidate = null; go(shown.back) }
+            BackHandler(enabled = !busy, onBack = back)
+            val c = candidate
+            if (c == null) { LaunchedEffect(Unit) { go(shown.back) }; return }
+            mv.mns.ngo.ui.meetings.MinutesPage(stringResource(R.string.finance_summary_preview_heading), summaryLines(c), null, onBack = back,
+                backLabel = stringResource(R.string.finance_summary_preview_cancel),
+                first = ClassicRow.Line("check", stringResource(R.string.finance_summary_preview_check)),
+                extra = buildList {
+                    if (busy) add(ClassicRow.Line("busy", stringResource(R.string.working), live = true))
+                    notice?.let { add(ClassicRow.Line("notice", it.spoken(), it.isError, live = true)) }
+                    add(ClassicRow.Action("publish", stringResource(R.string.finance_summary_publish_now), ClassicRow.FILLED, enabled = !busy) {
+                        run(R.string.finance_summary_published, {
+                            summariesSource.publish(orgId, c.id, c.kind, c.title, c.from, c.to, c.parts, c.publishedBy, actor)
+                        }) { candidate = null; place = shown.back }
+                    })
+                })
         }
         Place.Mine -> {
             val leave = { if (startAtMine != null) onBack() else go(Place.Home) }
@@ -919,7 +990,13 @@ fun FinanceArea(
             mv.mns.ngo.ui.meetings.MinutesPage(stringResource(R.string.finance_year_title, shown.year),
                 yearReportLines(shown.year, membership.name.orEmpty(), sv.accounts, FinanceMath.forReports(all, contacts)), null, onBack = { go(Place.Home) },
                 first = ClassicRow.Choice("year", stringResource(R.string.finance_year), years.map { it to it }, shown.year) { place = Place.Year(it) },
-                backLabel = stringResource(R.string.finance_back))
+                backLabel = stringResource(R.string.finance_back),
+                // Its totals published for those who see summaries (owner, 2026-12-18).
+                extra = if (!canPublish || sv.accounts.isEmpty()) emptyList() else publishRows(summaries?.firstOrNull { it.id == FinanceSummary.yearId(shown.year) }, busy, notice) {
+                    candidate = FinanceSummary(FinanceSummary.yearId(shown.year), FinanceSummary.YEAR, shown.year, "${shown.year}-01-01",
+                        "${shown.year}-12-31", FinanceSummaries.ofYear(shown.year, sv.accounts, FinanceMath.forReports(all, contacts)), myName, null)
+                    go(Place.Preview(shown))
+                })
         }
         is Place.EntriesText -> {
             BackHandler { go(Place.Entries(shown.filter)) }
@@ -932,13 +1009,21 @@ fun FinanceArea(
                 backLabel = stringResource(R.string.finance_entries_back))
         }
         is Place.Requests -> {
-            val back = if (canView) ({ go(Place.Home) }) else onBack
+            val back = when {
+                canView -> ({ go(Place.Home) })
+                seesSummaries -> ({ returnTo = "requests"; go(Place.Summaries) })
+                else -> onBack
+            }
             BackHandler(onBack = back)
             RequestsPage(requests, shown.status, currency, canAsk && s.asking, returnTo,
                 onStatus = { place = Place.Requests(it) },
                 onRequest = { returnTo = it; go(Place.Request(it)) },
                 onAsk = { returnTo = "ask"; go(Place.RequestForm(newRequest(s, today, actor, myName))) },
-                onBack = back, backLabel = if (canView) R.string.finance_back else R.string.back_to_home)
+                onBack = back, backLabel = when {
+                    canView -> R.string.finance_back
+                    seesSummaries -> R.string.finance_summaries_back
+                    else -> R.string.back_to_home
+                })
         }
         is Place.Request -> {
             val back = { go(Place.Requests("")) }
@@ -1187,6 +1272,7 @@ private fun FinanceHome(
     onRequests: (String) -> Unit = {},
     onAsk: (() -> Unit)? = null,
     onYear: () -> Unit = {},
+    onSummaries: () -> Unit = {},
     onImport: (() -> Unit)? = null,
     onImports: (() -> Unit)? = null,
     onContacts: (() -> Unit)? = null,
@@ -1244,6 +1330,7 @@ private fun FinanceHome(
             }
             add(ClassicRow.Action("entries", stringResource(R.string.finance_all_entries)) { onEntries(EntryFilter()) })
             add(ClassicRow.Action("year", stringResource(R.string.finance_year_open), onClick = onYear))
+            add(ClassicRow.Action("summaries", stringResource(R.string.finance_summaries_heading), onClick = onSummaries))
             onBudgets?.let { add(ClassicRow.Action("budgets", stringResource(R.string.finance_budgets_and_reports), onClick = it)) }
             onAsk?.let { add(ClassicRow.Action("ask", stringResource(R.string.finance_ask), onClick = it)) }
             if (requests != null) add(ClassicRow.Action("requests", stringResource(R.string.finance_requests_all)) { onRequests("") })

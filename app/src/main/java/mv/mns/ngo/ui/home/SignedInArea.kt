@@ -632,8 +632,9 @@ private fun myMoneyWords(m: mv.mns.ngo.data.MyMoney): String {
 
 private fun canSeeActivities(m: Membership) = m.can(Permission.ViewActivities.id) || m.can(Permission.EditActivities.id)
 
-// Someone who may only ask for money uses Finance for their own requests.
-private fun canSeeFinance(m: Membership) = m.can(Permission.ViewFinance.id) || m.can(Permission.AskForMoney.id)
+// Someone who may only ask for money uses Finance for their own requests; someone given summaries, for those.
+private fun canSeeFinance(m: Membership) = m.can(Permission.ViewFinance.id) || m.can(Permission.AskForMoney.id) ||
+    m.can(Permission.ViewFinanceSummaries.id)
 
 private fun canSeeAccess(m: Membership) = m.can(Permission.ManageAccess.id) || m.can(Permission.ViewAccess.id)
 
